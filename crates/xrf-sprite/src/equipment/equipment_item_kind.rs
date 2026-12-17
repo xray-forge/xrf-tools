@@ -1,5 +1,6 @@
 use serde::Serialize;
 use xrf_ltx::Section;
+use xrf_spawn::ClsId;
 
 use crate::equipment::{LTX_FIELD_CLASS, LTX_FIELD_KIND};
 
@@ -51,21 +52,28 @@ impl EquipmentItemKind {
     }
   }
 
-  /// By the engine's and the scripts' spellings alike, whose weapons all start `W_` or `WP_`.
+  /// By the class a spawned object is created as, or as a weapon by the start every weapon's class shares: games and
+  /// mods have weapons no class of [`ClsId`] is read from.
   fn of_class(class: &str) -> Option<Self> {
-    match class {
-      "W_SCOPE" | "W_SILENC" | "W_GLAUNC" | "WP_SCOPE" | "WP_SILEN" | "WP_GLAUN" => Some(Self::Addon),
-      "AMMO" | "AMMO_S" | "A_VOG25" | "A_OG7B" | "A_M209" | "S_VOG25" | "S_OG7B" | "S_M209" => Some(Self::Ammo),
-      "ARTEFACT" | "SCRPTART" => Some(Self::Artefact),
-      "E_HLMET" => Some(Self::Helmet),
-      "E_STLK" => Some(Self::Outfit),
-      "II_FOOD" | "S_FOOD" | "II_BOTTL" | "II_MEDKI" | "S_MEDKI" | "II_BANDG" | "II_ANTIR" => Some(Self::Consumable),
-      "D_TORCH" | "TORCH_S" | "D_FLARE" | "D_SIMDET" | "D_ADVANC" | "D_ELITE" | "D_PDA" => Some(Self::Device),
-      "S_EXPLO" | "II_EXPLO" => Some(Self::Explosive),
-      class if class.starts_with("DET_") => Some(Self::Device),
-      class if class.starts_with("EQU_") => Some(Self::Outfit),
-      class if class.starts_with("G_") => Some(Self::Explosive),
-      class if class.starts_with("W_") || class.starts_with("WP_") => Some(Self::Weapon),
+    match ClsId::from_class_name(class) {
+      Some(ClsId::WpGLaun | ClsId::WpScope | ClsId::WpSilen) => Some(Self::Addon),
+      Some(ClsId::AmmoS | ClsId::SM209 | ClsId::SOG7B | ClsId::SVog25) => Some(Self::Ammo),
+      Some(ClsId::GF1S | ClsId::GFake | ClsId::GRgd5S | ClsId::GRpg7 | ClsId::SExplo) => Some(Self::Explosive),
+      Some(ClsId::EStlk) => Some(Self::Outfit),
+      Some(ClsId::EHlmet) => Some(Self::Helmet),
+      Some(ClsId::Artefact | ClsId::ScrptArt) => Some(Self::Artefact),
+      Some(
+        ClsId::DFlare
+        | ClsId::DPda
+        | ClsId::DetAdva
+        | ClsId::DetElit
+        | ClsId::DetScie
+        | ClsId::DetSimp
+        | ClsId::SPda
+        | ClsId::TorchS,
+      ) => Some(Self::Device),
+      Some(ClsId::SFood) => Some(Self::Consumable),
+      _ if class.starts_with("W_") || class.starts_with("WP_") => Some(Self::Weapon),
       _ => None,
     }
   }

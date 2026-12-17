@@ -1,3 +1,4 @@
+import { XrfApplicationError } from "@xrf/errors";
 import { clamp } from "@xrf/math";
 
 /** Bytes ahead of the texels: the width and the height, each a little-endian `u32`. */
@@ -23,7 +24,9 @@ export function readTextureTexels(bytes: ArrayBuffer): ITextureTexels {
   const height: number = header.getUint32(4, true);
 
   if (bytes.byteLength !== HEADER_BYTES + width * height * 4) {
-    throw new Error(`Texels of ${width} x ${height} cannot be ${bytes.byteLength - HEADER_BYTES} bytes long`);
+    throw new XrfApplicationError(
+      `Texels of ${width} x ${height} cannot be ${bytes.byteLength - HEADER_BYTES} bytes long`
+    );
   }
 
   return { data: new Uint8Array(bytes, HEADER_BYTES), height, width };

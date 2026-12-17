@@ -1,3 +1,4 @@
+import { XrfApplicationError } from "@xrf/errors";
 import { Nullable } from "@xrf/types";
 
 import { ISessionIdentity, ISessionRevision } from "#/session/session.types";
@@ -9,11 +10,11 @@ import { SessionId } from "#/types/xrf-session";
  * @param session - Identity held by the owning view.
  * @returns Its native session identity.
  *
- * @throws {Error} When no session is open.
+ * @throws {XrfApplicationError} When no session is open.
  */
 export function requireSessionId(session: Nullable<ISessionIdentity>): SessionId {
   if (!session) {
-    throw new Error("No session is open");
+    throw new XrfApplicationError("No session is open");
   }
 
   return session.sessionId;

@@ -1,4 +1,4 @@
-import { transformError } from "@xrf/errors";
+import { transformError, XrfApplicationError } from "@xrf/errors";
 import { Nullable } from "@xrf/types";
 
 import { IBulkCall } from "#/bulk/bulk-call";
@@ -28,11 +28,11 @@ export async function fetchBulk(call: IBulkCall): Promise<ArrayBuffer> {
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       method: "POST",
     }).catch((error: unknown) => {
-      throw new Error(`The transport did not answer '${call.route}': ${transformError(error).message}`);
+      throw new XrfApplicationError(`The transport did not answer '${call.route}': ${transformError(error).message}`);
     });
 
     if (!response.ok) {
-      throw new Error(await readBulkFailure(response));
+      throw new XrfApplicationError(await readBulkFailure(response));
     }
 
     bytes = await response.arrayBuffer();

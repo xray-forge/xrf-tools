@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { XrfApplicationError } from "@xrf/errors";
 import { Nullable } from "@xrf/types";
 
 import { IPC_METRICS, IpcCallMeasurement, weighIpcPayload } from "#/metrics/index";
@@ -49,7 +50,7 @@ export async function invokeRaw(command: string, args: Record<string, unknown>):
   // The command answered, but not with what it promised, which is a failure of this call rather than of the backend.
   call.recordFailure();
 
-  throw new Error(
+  throw new XrfApplicationError(
     `Expected raw bytes from '${command}', got ${typeof response}. ` +
       "The tauri custom protocol is likely unavailable, so the raw response could not be transferred."
   );

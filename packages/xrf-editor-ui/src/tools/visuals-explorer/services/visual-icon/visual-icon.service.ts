@@ -1,7 +1,7 @@
 import { inject, Injectable, OnDeactivation } from "@wirestate/core";
 import { BoundAction, comparer, Computed, reaction, RefObservable, runInAction } from "@wirestate/mobx";
 import { AsyncState } from "@xrf/async";
-import { transformError } from "@xrf/errors";
+import { transformError, XrfApplicationError } from "@xrf/errors";
 import { call, LatestFlow, LeadingFlow, TFlow } from "@xrf/flow";
 import { fetchBulk } from "@xrf/ipc";
 import { visualsCommands } from "@xrf/ipc/commands/visuals";
@@ -245,7 +245,7 @@ export class VisualIconService implements INativeViewportBehavior {
       this.measured = fit ? { fit, stance } : null;
 
       if (!fit) {
-        this.setIcon(AsyncState.failed(new Error("Nothing of this model is drawn.")));
+        this.setIcon(AsyncState.failed(new XrfApplicationError("Nothing of this model is drawn.")));
       }
     } catch (error: unknown) {
       const failure: Error = transformError(error);

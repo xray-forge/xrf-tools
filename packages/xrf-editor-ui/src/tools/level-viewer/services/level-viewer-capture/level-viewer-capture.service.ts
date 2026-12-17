@@ -1,6 +1,6 @@
 import { inject, Injectable } from "@wirestate/core";
 import { BoundAction, Computed, flowResult, RefObservable, runInAction } from "@wirestate/mobx";
-import { transformError } from "@xrf/errors";
+import { transformError, XrfApplicationError } from "@xrf/errors";
 import { call, LeadingFlow, TFlow } from "@xrf/flow";
 import { levelsCommands } from "@xrf/ipc/commands/levels";
 import { JobKind } from "@xrf/ipc/types/xrf-editor-core";
@@ -371,7 +371,7 @@ export class LevelViewerCaptureService {
           const outcome: Nullable<CaptureOutcome> = await this.captureShots(request, path, { id, progress });
 
           if (!outcome) {
-            throw new Error(`The level viewer has no viewport attached to capture a ${name} in`);
+            throw new XrfApplicationError(`The level viewer has no viewport attached to capture a ${name} in`);
           }
 
           return outcome;

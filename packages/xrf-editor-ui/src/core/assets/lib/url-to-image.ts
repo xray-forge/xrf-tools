@@ -1,3 +1,5 @@
+import { XrfApplicationError } from "@xrf/errors";
+
 /**
  * Decode an object url into an image element.
  *
@@ -13,7 +15,7 @@ export function urlToImage(url: string): Promise<HTMLImageElement> {
     const image: HTMLImageElement = new Image();
 
     image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error(`Failed to decode image from ${url}`));
+    image.onerror = () => reject(new XrfApplicationError(`Failed to decode image from ${url}`));
 
     image.src = url;
   });

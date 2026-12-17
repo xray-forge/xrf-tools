@@ -10973,6 +10973,7 @@ dependencies = [
  "xrf-job",
  "xrf-ltx",
  "xrf-output",
+ "xrf-spawn",
  "xrf-testing",
  "xrf-texture",
  "xrf-units",

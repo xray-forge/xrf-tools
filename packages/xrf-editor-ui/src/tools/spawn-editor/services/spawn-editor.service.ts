@@ -1,6 +1,7 @@
 import { Injectable, OnProvision } from "@wirestate/core";
 import { BoundAction, Computed, flowResult, Observable } from "@wirestate/mobx";
 import { AsyncState } from "@xrf/async";
+import { XrfApplicationError } from "@xrf/errors";
 import { cancelFlow, LatestFlow, LeadingFlow, TFlow } from "@xrf/flow";
 import { spawnCommands } from "@xrf/ipc/commands/spawn";
 import { ESpawnChunkKind, SpawnChunk, SpawnSessionDescriptor } from "@xrf/ipc/types/xrf-editor-spawn";
@@ -265,11 +266,11 @@ export class SpawnEditorService {
  * @param answer - What `read_chunk` answered.
  * @param kind - What it was asked for.
  * @returns The chunk, of the kind asked for.
- * @throws {Error} When the backend answered another kind.
+ * @throws {XrfApplicationError} When the backend answered another kind.
  */
 function toChunkOf<K extends ESpawnChunkKind>(answer: SessionSnapshot<SpawnChunk>, kind: K): TSpawnChunkOf<K> {
   if (!isSpawnChunkOf(answer.value, kind)) {
-    throw new Error(`Asked for the ${kind} chunk, read the ${answer.value.kind} chunk`);
+    throw new XrfApplicationError(`Asked for the ${kind} chunk, read the ${answer.value.kind} chunk`);
   }
 
   return answer.value;

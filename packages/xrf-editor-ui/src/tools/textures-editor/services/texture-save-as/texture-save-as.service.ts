@@ -1,7 +1,7 @@
 import { inject, Injectable } from "@wirestate/core";
 import { Computed, flowResult, Observable } from "@wirestate/mobx";
 import { AsyncState } from "@xrf/async";
-import { transformError } from "@xrf/errors";
+import { transformError, XrfApplicationError } from "@xrf/errors";
 import { call, LatestFlow, LeadingFlow, TFlow } from "@xrf/flow";
 import { texturesCommands } from "@xrf/ipc/commands/textures";
 import {
@@ -93,7 +93,7 @@ export class TextureSaveAsService {
     }
 
     if (!destination.trim()) {
-      this.plan = this.plan.asFailed(new Error("Enter a name for the copy."));
+      this.plan = this.plan.asFailed(new XrfApplicationError("Enter a name for the copy."));
 
       return;
     }

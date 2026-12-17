@@ -292,7 +292,11 @@ fn sorts_an_item_by_its_kind_before_its_class() {
   assert_eq!(kind_of("class = S_VOG25\n"), EquipmentItemKind::Ammo);
   assert_eq!(kind_of("class = E_STLK\n"), EquipmentItemKind::Outfit);
   assert_eq!(kind_of("class = S_EXPLO\n"), EquipmentItemKind::Explosive);
-  assert_eq!(kind_of("class = S_PDA\n"), EquipmentItemKind::Other);
+  assert_eq!(kind_of("class = S_PDA\n"), EquipmentItemKind::Device);
+  assert_eq!(kind_of("class = II_ATTCH\n"), EquipmentItemKind::Other);
+  // The engine's spelling of a class, and a weapon `ClsId` has no class for.
+  assert_eq!(kind_of("class = II_MEDKI\n"), EquipmentItemKind::Consumable);
+  assert_eq!(kind_of("class = W_MAGAZ\n"), EquipmentItemKind::Weapon);
   assert_eq!(kind_of(""), EquipmentItemKind::Other);
   assert_eq!(
     kind_of("kind = i_food\nclass = II_ATTCH\n"),

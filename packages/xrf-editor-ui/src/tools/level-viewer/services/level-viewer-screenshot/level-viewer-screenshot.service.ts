@@ -1,5 +1,6 @@
 import { inject, Injectable, OnDeactivation } from "@wirestate/core";
 import { BoundAction, Computed, reaction, RefObservable } from "@wirestate/mobx";
+import { XrfApplicationError } from "@xrf/errors";
 import { cancelFlow, LeadingFlow, TFlow } from "@xrf/flow";
 import { levelsCommands } from "@xrf/ipc/commands/levels";
 import { BuildInfo } from "@xrf/ipc/types/xrf-build-info";
@@ -231,7 +232,7 @@ export class LevelViewerScreenshotService {
     const view: ILevelViewerSnapshot = this.snapshotService.describe(null);
 
     if (!(await this.capturesService.saveScreenshot(path))) {
-      throw new Error("The level viewer has no viewport attached");
+      throw new XrfApplicationError("The level viewer has no viewport attached");
     }
 
     return { ...(await readLevelViewerImage(path)), view };

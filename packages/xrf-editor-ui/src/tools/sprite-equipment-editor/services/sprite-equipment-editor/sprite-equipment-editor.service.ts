@@ -2,6 +2,7 @@ import { path } from "@tauri-apps/api";
 import { inject, Injectable, OnDeactivation, OnProvision } from "@wirestate/core";
 import { BoundAction, Computed, flowResult, Observable } from "@wirestate/mobx";
 import { AsyncState } from "@xrf/async";
+import { XrfApplicationError } from "@xrf/errors";
 import { all, call, LeadingFlow, TFlow } from "@xrf/flow";
 import { fetchBulk } from "@xrf/ipc";
 import { spriteEquipmentCommands } from "@xrf/ipc/commands/sprite-equipment";
@@ -202,7 +203,7 @@ export class SpriteEquipmentEditorService {
   /**
    * Rebuilds the sheet from the icons unpacked beside it, then reads it again.
    *
-   * @throws {Error} When nothing is open, or the sheet cannot be repacked: refusals the action never offers.
+   * @throws {XrfApplicationError} When nothing is open, or the sheet cannot be repacked: refusals the action never offers.
    */
   @LeadingFlow("repack")
   public *repackAndRefresh(): TFlow {
@@ -210,7 +211,7 @@ export class SpriteEquipmentEditorService {
     const metadata: Nullable<EquipmentSpriteMetadata> = this.sprite.value;
 
     if (!metadata || spriteImage.isLoading) {
-      throw new Error("Invalid attempt to reopen project that is loading or not open.");
+      throw new XrfApplicationError("Invalid attempt to reopen project that is loading or not open.");
     }
 
     const targets: Nullable<IEquipmentRepackTargets> = this.repackTargets;
@@ -218,11 +219,11 @@ export class SpriteEquipmentEditorService {
     // Two different refusals, kept apart because they have two different fixes: unpack the sheet first, or reopen it
     // from files a repack can actually write.
     if (!targets) {
-      throw new Error("Invalid attempt to repack a sheet that was not opened from files on disk.");
+      throw new XrfApplicationError("Invalid attempt to repack a sheet that was not opened from files on disk.");
     }
 
     if (!repackSourcePath) {
-      throw new Error(`Invalid attempt to repack DDS without base icons for '${targets.sheet}'.`);
+      throw new XrfApplicationError(`Invalid attempt to repack DDS without base icons for '${targets.sheet}'.`);
     }
 
     const completion: TCommandCompletion<Nullable<EquipmentSpritePackResult>> = yield* this.repack.run({

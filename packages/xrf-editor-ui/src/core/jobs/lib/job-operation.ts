@@ -1,7 +1,7 @@
 import { EventBus, EventUnsubscribe, inject, WireEvent } from "@wirestate/core";
 import { BoundAction, Computed, makeObservable, Observable } from "@wirestate/mobx";
 import { AsyncState } from "@xrf/async";
-import { transformError } from "@xrf/errors";
+import { transformError, XrfApplicationError } from "@xrf/errors";
 import { call, TFlow } from "@xrf/flow";
 import { IScopedSession, SessionScopeService } from "@xrf/ipc/session";
 import { JobKind } from "@xrf/ipc/types/xrf-editor-core";
@@ -188,7 +188,9 @@ export class JobOperation<T> implements IScopedSession {
     const result: Nullable<T> = (settled.result as Nullable<T>) ?? null;
 
     this.state =
-      settled.error === null ? this.state.asReady(result) : this.state.asFailed(new Error(settled.error), result);
+      settled.error === null
+        ? this.state.asReady(result)
+        : this.state.asFailed(new XrfApplicationError(settled.error), result);
 
     this.options.adopted?.(result);
   }

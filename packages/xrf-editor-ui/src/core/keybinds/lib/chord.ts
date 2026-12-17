@@ -1,3 +1,4 @@
+import { XrfApplicationError } from "@xrf/errors";
 import { Nullable, Optional } from "@xrf/types";
 
 import { isApplePlatform } from "@/lib/env/platform";
@@ -87,7 +88,7 @@ export function parseChord(chord: string): IKeyChord {
     .filter((token: string) => token.length > 0);
 
   if (tokens.length === 0) {
-    throw new Error(`Chord '${chord}' names no key.`);
+    throw new XrfApplicationError(`Chord '${chord}' names no key.`);
   }
 
   const modifiers: Set<string> = new Set();
@@ -102,7 +103,7 @@ export function parseChord(chord: string): IKeyChord {
   }
 
   if (keys.length !== 1) {
-    throw new Error(`Chord '${chord}' must name exactly one key, found ${keys.length}.`);
+    throw new XrfApplicationError(`Chord '${chord}' must name exactly one key, found ${keys.length}.`);
   }
 
   const [key] = keys;

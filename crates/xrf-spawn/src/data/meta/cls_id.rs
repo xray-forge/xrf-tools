@@ -249,6 +249,7 @@ impl ClsId {
       "D_ADVANC" => "DET_ADVA",
       "D_ELITE" => "DET_ELIT",
       "D_SIMDET" => "DET_SIMP",
+      "D_TORCH" => "TORCH_S",
       "EQU_EXO" | "EQU_MLTR" | "EQU_SCIE" | "EQU_SMPL" | "EQU_STLK" => "E_STLK",
       "G_F1" => "G_F1_S",
       "G_RGD5" => "G_RGD5_S",
@@ -336,6 +337,7 @@ mod tests {
     assert_eq!(ClsId::from_class_name("W_AK74"), Some(ClsId::WpAk74));
     assert_eq!(ClsId::from_class_name("II_MEDKI"), Some(ClsId::SFood));
     assert_eq!(ClsId::from_class_name("D_SIMDET"), Some(ClsId::DetSimp));
+    assert_eq!(ClsId::from_class_name("D_TORCH"), Some(ClsId::TorchS));
     assert_eq!(ClsId::from_class_name("EQU_STLK"), Some(ClsId::EStlk));
   }
 
