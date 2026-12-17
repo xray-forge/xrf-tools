@@ -1,5 +1,5 @@
 import { useInjection } from "@wirestate/react";
-import { Nullable } from "@xrf/types";
+import { Nullable, Optional } from "@xrf/types";
 import { EditorFileHeader } from "@xrf/ui/editor/file-header";
 import { EditorLayout } from "@xrf/ui/editor/layout";
 import { BaseComponentProps } from "@xrf/ui/element-types";
@@ -46,6 +46,7 @@ import { LevelViewportEmpty } from "@/tools/level-viewer/components/viewport/Lev
 import { LevelViewportMetrics } from "@/tools/level-viewer/components/viewport/LevelViewportMetrics";
 import { LevelViewportSpot } from "@/tools/level-viewer/components/viewport/LevelViewportSpot";
 import { ELevelViewerPanelId } from "@/tools/level-viewer/lib/panels/level-viewer-panel-id";
+import { LevelViewerCaptureService } from "@/tools/level-viewer/services/level-viewer-capture";
 
 interface ILevelViewerWorkspaceProps extends BaseComponentProps {
   /** What the open level is called, which heads the viewport. Its presence is what offers stats and picks. */
@@ -84,10 +85,15 @@ export function LevelViewerWorkspace({
 }: ILevelViewerWorkspaceProps): ReactElement {
   const viewService: LevelViewService = useInjection(LevelViewService);
   const viewportService: LevelViewportService = useInjection(LevelViewportService);
+  const captureService: LevelViewerCaptureService = useInjection(LevelViewerCaptureService);
 
   const viewOptions: ILevelViewOptions = viewService.options;
   // The go-to field stands in the camera readout's corner, as the readout made editable.
   const isGoingTo: boolean = viewportService.isGoingTo;
+
+  // Covered while a map or cubemap is captured, so it is laid out nowhere: drawn under its cover, it would take more
+  // of each frame than the capture does.
+  const viewport: Optional<string> = captureService.isCapturing ? "hidden" : undefined;
 
   const isOpen: boolean = Boolean(name);
   const heading: Nullable<string> = name ?? pending;
@@ -177,7 +183,7 @@ export function LevelViewerWorkspace({
           id={id}
           className={cn("relative flex min-h-0 min-w-0 flex-1 overflow-hidden", className)}
         >
-          {renderViewport ? renderViewport({}) : <LevelViewport />}
+          {renderViewport ? renderViewport({ className: viewport }) : <LevelViewport className={viewport} />}
 
           {isOpen && viewOptions.isStatsVisible ? (
             <>

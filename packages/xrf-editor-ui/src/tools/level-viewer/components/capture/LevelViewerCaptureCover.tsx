@@ -8,8 +8,8 @@ import { LEVEL_CAPTURE_NAMES } from "@/tools/level-viewer/lib/capture/level-capt
 import { LevelViewerCaptureService } from "@/tools/level-viewer/services/level-viewer-capture";
 
 /**
- * What stands in the viewport while a level map or cubemap is captured: the viewport draws the capture's tiles or
- * faces rather than its own frames, so it is covered, opaque and taking the pointer, until the capture ends.
+ * What stands in the viewport while a level map or cubemap is captured: the view is held meanwhile, a map's in the look
+ * it is captured in, so it is covered, opaque and taking the pointer, until it is put back.
  */
 export function LevelViewerCaptureCover({
   "data-testid": dataTestId = "level-viewer-capture-cover",

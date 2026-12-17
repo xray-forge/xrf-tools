@@ -54,7 +54,9 @@ describe("RenderFrameReadout", () => {
 
     rerender(<RenderFrameReadout device={DEVICE} report={{ ...REPORT, job: ERenderViewportJob.CAPTURE }} />);
 
-    expect(getByRole("img", { hidden: true, name: "Capturing a level map or cubemap" })).toHaveClass("text-info");
+    expect(getByRole("img", { hidden: true, name: "Capturing a level map, a cubemap or an object" })).toHaveClass(
+      "text-info"
+    );
   });
 
   it("tags the graphics API the renderer draws with", () => {

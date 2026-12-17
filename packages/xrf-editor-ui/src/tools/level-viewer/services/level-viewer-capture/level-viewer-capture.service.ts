@@ -168,8 +168,7 @@ export class LevelViewerCaptureService {
   }
 
   /**
-   * Whether a capture runs, from its look applied until the view is put back, or a capture job found running: the
-   * viewport draws its shots rather than its own frames meanwhile.
+   * Whether a capture runs, from its look applied until the view is put back, or a capture job found running.
    */
   @Computed()
   public get isCapturing(): boolean {

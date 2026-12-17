@@ -19,6 +19,7 @@ import { mockContainer } from "@/fixtures/utils/container";
 import { renderWithProviders } from "@/fixtures/utils/render";
 import { LevelViewerWorkspace } from "@/tools/level-viewer/components/LevelViewerWorkspace";
 import { container as LEVEL_VIEWER_CONTAINER } from "@/tools/level-viewer/runtime";
+import { LevelViewerCaptureService } from "@/tools/level-viewer/services/level-viewer-capture";
 
 function camera(position: Partial<IPoint3> = {}): ILevelCamera {
   return {
@@ -148,6 +149,22 @@ describe("LevelViewerWorkspace", () => {
     expect(view.getByTestId("level-viewport-cover")).toHaveClass("opacity-100");
     expect(view.getByRole("alert")).toHaveTextContent("The renderer stoppedNo GPU adapter");
     expect(view.queryByRole("progressbar")).not.toBeInTheDocument();
+  });
+
+  it("lays the viewport out nowhere while a capture covers it", () => {
+    const container: Container = mockLevelViewerContainer();
+    const view: RenderResult = renderWithProviders(<LevelViewerWorkspace name={"levels\\zaton"} />, {
+      container,
+      route: "/level-viewer",
+    });
+
+    expect(view.getByTestId("level-viewport")).not.toHaveClass("hidden");
+
+    act(() => {
+      container.get(LevelViewerCaptureService)["isViewHeld"] = true;
+    });
+    expect(view.getByTestId("level-viewport")).toHaveClass("hidden");
+    expect(view.getByTestId("level-viewer-capture-cover")).toBeInTheDocument();
   });
 
   it("says nothing is open when nothing is", () => {
