@@ -1,11 +1,10 @@
 import { Nullable } from "@xrf/types";
 import { ReactElement, useCallback } from "react";
 
-import { IconButton } from "#/button";
 import { BaseComponentProps } from "#/element-types";
-import { RestartAltIcon } from "#/icons/restart-alt";
+import { ValueReset } from "#/form/value-reset";
 import { Tooltip } from "#/overlay";
-import { cn, SLIDER_REFERENCE } from "#/theme";
+import { cn } from "#/theme";
 import { Typography } from "#/typography";
 
 import { describeSliderRecommendation, ISliderReference, isSliderWasted } from "./slider-reference";
@@ -56,21 +55,7 @@ export function SliderReadout({
 
   return (
     <span data-testid={dataTestId} id={id} className={cn("inline-flex items-center gap-0.5", className)}>
-      {resetLabel ? (
-        <Tooltip title={resetLabel}>
-          <span className={"inline-flex"}>
-            <IconButton
-              size={"small"}
-              aria-label={resetLabel}
-              disabled={isDisabled}
-              sx={{ padding: `${SLIDER_REFERENCE.resetPadding}px` }}
-              onClick={onResetClick}
-            >
-              <RestartAltIcon sx={{ fontSize: SLIDER_REFERENCE.resetIconSize }} />
-            </IconButton>
-          </span>
-        </Tooltip>
-      ) : null}
+      {resetLabel ? <ValueReset label={resetLabel} isDisabled={isDisabled} onReset={onResetClick} /> : null}
 
       <Tooltip title={warning ?? ""} disableHoverListener={!warning}>
         <Typography

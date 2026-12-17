@@ -16,6 +16,10 @@ export interface IEditorPopoverChoiceRowProps<T extends string> extends BaseComp
   /** Whether the values stack one under another, under the label, for names too long to share a row. */
   isStacked?: boolean;
   isDisabled?: boolean;
+  /** Sets the value back, from a button by the label; omit it while there is nothing to set back. */
+  onReset?: () => void;
+  /** What the reset sets it back to, its tooltip. */
+  resetLabel?: string;
   onChange: (value: T) => void;
 }
 
@@ -33,6 +37,8 @@ export function EditorPopoverChoiceRow<T extends string>({
   value,
   isStacked = false,
   isDisabled = false,
+  onReset,
+  resetLabel,
   onChange,
 }: IEditorPopoverChoiceRowProps<T>): ReactElement {
   return (
@@ -44,6 +50,8 @@ export function EditorPopoverChoiceRow<T extends string>({
       description={description}
       isDisabled={isDisabled}
       isStacked={isStacked}
+      onReset={onReset}
+      resetLabel={resetLabel}
     >
       {(control: IEditorPopoverRowControlProps) => (
         <ToggleButtonGroup

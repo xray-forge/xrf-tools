@@ -47,4 +47,27 @@ describe("EditorPopoverChoiceRow", () => {
 
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  it("sets its value back by its label, only where there is something to set back", async () => {
+    const onReset = jest.fn();
+    const { getByRole, queryByRole, rerender } = renderWithTheme(
+      <EditorPopoverChoiceRow label={"Shadows"} options={OPTIONS} value={"low"} onChange={jest.fn()} />
+    );
+
+    expect(queryByRole("button", { name: /Reset/ })).toBeNull();
+
+    rerender(
+      <EditorPopoverChoiceRow
+        label={"Shadows"}
+        options={OPTIONS}
+        value={"low"}
+        onReset={onReset}
+        resetLabel={"Reset to default: Medium"}
+        onChange={jest.fn()}
+      />
+    );
+    await userEvent.click(getByRole("button", { name: "Reset to default: Medium" }));
+
+    expect(onReset).toHaveBeenCalledTimes(1);
+  });
 });

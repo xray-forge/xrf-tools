@@ -49,6 +49,10 @@ export interface IEditorPopoverVectorRowProps extends BaseComponentProps {
    * typed with an intensity that scales them past one.
    */
   isColor?: boolean;
+  /** Sets the value back, from a button by the label; omit it while there is nothing to set back. */
+  onReset?: () => void;
+  /** What the reset sets it back to, its tooltip. */
+  resetLabel?: string;
   onChange: (value: Array<number>) => void;
 }
 
@@ -64,6 +68,8 @@ export function EditorPopoverVectorRow({
   description,
   value,
   isColor = false,
+  onReset,
+  resetLabel,
   onChange,
 }: IEditorPopoverVectorRowProps): ReactElement {
   // Only the component being typed in is a draft, so a value the owner moves meanwhile moves every other.
@@ -113,6 +119,8 @@ export function EditorPopoverVectorRow({
       label={label}
       description={description}
       isStacked
+      onReset={onReset}
+      resetLabel={resetLabel}
     >
       {(control: IEditorPopoverRowControlProps) => (
         <div className={"flex w-full min-w-0 flex-col"}>
