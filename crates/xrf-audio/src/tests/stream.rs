@@ -55,13 +55,21 @@ fn starts_a_stream_mid_file_at_the_frame_asked_for() {
 
 #[test]
 fn streams_an_ogg_sound_from_the_frame_asked_for() {
+  // The noise decodes to many times full scale, which the mixer never plays; a power of two takes it under exactly.
+  const GAIN: f32 = 1.0 / 32.0;
+
   let bytes: Arc<[u8]> = VorbisNoiseFixture::sound(1, 200).into();
   let whole: DecodedSound = DecodedSound::decode(Arc::clone(&bytes)).expect("the sound decodes");
   let AudioEngineParts { mut engine, mixer } = engine(1);
   let mut render: OfflineRender = OfflineRender::new(mixer, RATE);
-  let voice: AudioVoiceId = play(&mut engine, stream(bytes, 54_321, false));
+  let voice: AudioVoiceId = engine
+    .play(AudioPlay {
+      gain: GAIN,
+      ..AudioPlay::new(VoiceSource::Streamed(stream(bytes, 54_321, false)), AudioBus::Previews)
+    })
+    .expect("a voice starts");
   let out: Vec<f32> = render_until_audible(&engine, &mut render, voice);
-  let lefts: Vec<f32> = out.iter().step_by(2).copied().collect();
+  let lefts: Vec<f32> = out.iter().step_by(2).map(|sample| sample / GAIN).collect();
 
   assert_eq!(
     VorbisNoiseFixture::SAMPLE_RATE,

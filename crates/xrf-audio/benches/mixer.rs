@@ -1,8 +1,9 @@
 //! What one mixer period costs with every voice of the pool playing: the cost gate's scene, 1024 looping mono voices at
 //! a hundredth of their gain over every bus, rendered at 48 kHz in 480-frame periods.
 //!
-//! A source at 44.1 kHz is resampled, one at 48 kHz copied, and one at no gain skipped. The gate's own figures, as a
-//! share of the period, are `benchmarks/xrf-audio/20261104053000-block-wise-resampler.md`.
+//! A source at 44.1 kHz is resampled, one at 48 kHz copied, and one at no gain skipped. The limiter's two play one
+//! voice, within full scale and at four times it, so its own cost shows. The gate's own figures, as a share of the
+//! period, are `benchmarks/xrf-audio/20261104053000-block-wise-resampler.md`.
 
 use std::f32::consts::TAU;
 use std::hint::black_box;
@@ -40,11 +41,11 @@ struct Playing {
   _engine: AudioEngine,
 }
 
-/// A mixer with every voice looping `sound` at `gain`, warmed past its first periods.
-fn playing(sound: &Arc<DecodedSound>, gain: f32) -> Playing {
+/// A mixer with `voices` voices looping `sound` at `gain`, warmed past its first periods.
+fn playing(sound: &Arc<DecodedSound>, voices: usize, gain: f32) -> Playing {
   let AudioEngineParts { mut engine, mixer } = AudioEngineParts::new(AudioEngineSettings::default());
 
-  for index in 0..VOICES {
+  for index in 0..voices {
     engine
       .play(AudioPlay {
         gain,
@@ -71,7 +72,7 @@ fn playing(sound: &Arc<DecodedSound>, gain: f32) -> Playing {
     out.iter().any(|sample| *sample != 0.0) || gain == 0.0,
     "the voices are heard"
   );
-  assert_eq!(engine.get_playing_count(), VOICES, "every voice plays");
+  assert_eq!(engine.get_playing_count(), voices, "every voice plays");
 
   Playing {
     render,
@@ -82,12 +83,14 @@ fn playing(sound: &Arc<DecodedSound>, gain: f32) -> Playing {
 fn bench_mixer(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("mixer");
 
-  for (name, rate, gain) in [
-    ("render/resampled", 44_100, 0.01),
-    ("render/copied", RATE, 0.01),
-    ("render/silent", 44_100, 0.0),
+  for (name, rate, voices, gain) in [
+    ("render/resampled", 44_100, VOICES, 0.01),
+    ("render/copied", RATE, VOICES, 0.01),
+    ("render/silent", 44_100, VOICES, 0.0),
+    ("limiter/idle", RATE, 1, 1.0),
+    ("limiter/limiting", RATE, 1, 8.0),
   ] {
-    let mut playing: Playing = playing(&tone(rate), gain);
+    let mut playing: Playing = playing(&tone(rate), voices, gain);
     let mut out: Vec<f32> = vec![0.0; PERIOD * 2];
 
     group.bench_function(name, |bencher| {

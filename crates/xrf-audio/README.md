@@ -95,6 +95,10 @@ The four buses (`Music`, `Ambience`, `World`, `Previews`) are scaled and summed 
 and a pause, resume or stop fades over 5 ms, so nothing clicks. A device with more than two channels gets silence past
 the first two; a mono device gets the two averaged.
 
+What leaves the master never passes full scale. A mix that would is turned down at once, both channels alike, and comes
+back over about a tenth of a second; one that stays within full scale leaves bit for bit as it was mixed. A sample that
+is not a finite number leaves as silence.
+
 ### Record the mix
 
 `AudioServer::open_tap` hands a recorder the mix before the master, so the editor's volume stays out of the recording:

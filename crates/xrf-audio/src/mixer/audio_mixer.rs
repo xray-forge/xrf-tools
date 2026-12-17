@@ -10,6 +10,7 @@ use crate::control::engine::engine_shared::EngineShared;
 use crate::mixer::gain_ramp::GainRamp;
 use crate::mixer::meter::audio_mixer_meter::AudioMixerMeter;
 use crate::mixer::mixer_command::MixerCommand;
+use crate::mixer::peak_limiter::PeakLimiter;
 use crate::mixer::reverb::mixer_reverb::MixerReverb;
 use crate::mixer::reverb::reverb_parameters::ReverbParameters;
 use crate::mixer::tap::mixer_tap::MixerTap;
@@ -21,7 +22,8 @@ use crate::voice::shared::voice_status::VoiceStatus;
 use crate::voice::voice::Voice;
 
 /// The audio thread's half: a fixed pool of voice slots mixed into their buses, the buses and the listener's reverb
-/// into the master, and the master into the device's buffer; a tap takes the mix before the master.
+/// into the master, and the master, held within full scale, into the device's buffer; a tap takes the mix before the
+/// master.
 pub struct AudioMixer {
   voices: Box<[Option<Box<Voice>>]>,
   commands: Consumer<MixerCommand>,
@@ -35,6 +37,8 @@ pub struct AudioMixer {
   statuses: Arc<[VoiceStatus]>,
   buses: [GainRamp; AudioBus::COUNT],
   master: GainRamp,
+  /// Holds what leaves the master within full scale.
+  limiter: PeakLimiter,
   /// Each bus's stereo pairs for one block.
   bus_buffers: [Box<[f32]>; AudioBus::COUNT],
   /// What each bus's voices send the listener's reverb in one block, taken at the bus's gain.
@@ -98,6 +102,7 @@ impl AudioMixer {
       statuses,
       buses: [GainRamp::new(1.0); AudioBus::COUNT],
       master: GainRamp::new(1.0),
+      limiter: PeakLimiter::new(Self::DEFAULT_OUTPUT_RATE),
       bus_buffers: std::array::from_fn(|_| block()),
       reverb_sends: std::array::from_fn(|_| vec![0.0; Self::BLOCK_FRAMES].into_boxed_slice()),
       reverb_input: vec![0.0; Self::BLOCK_FRAMES].into_boxed_slice(),
@@ -158,6 +163,7 @@ impl AudioMixer {
 
     self.output_rate = rate;
     self.meter.set_rate(self.output_rate);
+    self.limiter.set_rate(self.output_rate);
     self.ramp_frames = Self::get_frames(Self::RAMP_SECONDS, self.output_rate);
     self.fade_frames = Self::get_frames(Self::FADE_SECONDS, self.output_rate);
   }
@@ -219,7 +225,7 @@ impl AudioMixer {
   }
 
   /// Renders the next block into [`Self::block`]: every voice into its bus, the buses and what they send the reverb at
-  /// their gains, the reverb, then the master.
+  /// their gains, the reverb, then the master and its limiter.
   fn render_block(&mut self) {
     for buffer in &mut self.bus_buffers {
       buffer.fill(0.0);
@@ -283,6 +289,8 @@ impl AudioMixer {
       pair[0] *= master;
       pair[1] *= master;
     }
+
+    self.limiter.apply(&mut self.block);
   }
 
   fn take_commands(&mut self) {

@@ -3,6 +3,7 @@ mod allocations;
 mod decode;
 mod device;
 mod fixtures;
+mod limiter;
 mod mixer;
 mod scene;
 mod server;
