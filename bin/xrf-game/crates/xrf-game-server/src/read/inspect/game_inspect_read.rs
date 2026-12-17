@@ -4,7 +4,7 @@ use xrf_game_health::Health;
 use xrf_game_inventory::{Inventory, InventoryOwner};
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{ObjectGroup, ObjectId, ObjectRecord, ObjectRegistry};
-use xrf_game_state::{GameCreatureEquipment, GameState};
+use xrf_game_state::GameState;
 use xrf_game_world::{Online, Store};
 use xrf_spawn::AlifeClass;
 
@@ -45,11 +45,7 @@ impl GameInspectRead {
     let state: &GameState = stepper.get_state();
     let objects: &ObjectRegistry = &state.world.objects;
     let inventory: Inventory<'_> = state.get_inventory();
-    let health: Health<'_> = Health::new(
-      &state.static_data.health,
-      state.caches.peek_health_visuals(),
-      &state.world.stores.health,
-    );
+    let health: Health<'_> = state.get_health();
     let motions: &Store<CreatureMotion, Online> = &state.world.stores.animation.motions;
     let record: &ObjectRecord = objects.get_records().get(id)?;
     let squad: Option<ObjectId> = objects.get_members().get(id).map(|member| member.group);
@@ -72,8 +68,8 @@ impl GameInspectRead {
       smart: smart.and_then(|smart| GameInspectRelative::find(objects, smart)),
       schedule: objects.get_schedules().get(id).copied(),
       creature: objects.get_creatures().get(id).copied(),
-      damage_model: health
-        .get_damage_model(id, (objects, &GameCreatureEquipment { inventory }))
+      damage_model: state
+        .get_damage_model(id)
         .map(|model| GameInspectDamageModel::of(&model, (objects, health.get_wounds(id)))),
       memory: state.world.stores.memories.get(id).map(|memory| {
         memory

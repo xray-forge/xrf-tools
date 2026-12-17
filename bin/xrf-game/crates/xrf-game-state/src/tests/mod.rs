@@ -7,6 +7,7 @@ mod game_command;
 mod game_condition;
 mod game_creatures;
 mod game_custom_data;
+mod game_damage_model;
 mod game_death_loot;
 mod game_item_use;
 mod game_look;

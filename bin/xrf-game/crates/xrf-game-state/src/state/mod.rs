@@ -29,6 +29,7 @@ pub(crate) mod game_state_control;
 pub(crate) mod game_state_corpses;
 pub(crate) mod game_state_creatures;
 pub(crate) mod game_state_death;
+pub(crate) mod game_state_health;
 pub(crate) mod game_state_inventory;
 pub(crate) mod game_state_look;
 pub(crate) mod game_state_parts;

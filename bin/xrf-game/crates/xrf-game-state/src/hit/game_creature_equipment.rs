@@ -1,10 +1,25 @@
 use xrf_game_health::CreatureEquipment;
-use xrf_game_inventory::{Inventory, InventoryConfig};
+use xrf_game_inventory::{Inventory, InventoryConfig, InventoryStores};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
+use crate::state::game_static_data::GameStaticData;
+
 /// What each creature wears as the inventory places it, for health to weigh its hits by.
-pub struct GameCreatureEquipment<'a> {
-  pub inventory: Inventory<'a>,
+pub(crate) struct GameCreatureEquipment<'a> {
+  inventory: Inventory<'a>,
+}
+
+impl<'a> GameCreatureEquipment<'a> {
+  /// What creatures wear by the rows of `stores`, read with the configs of `static_data`.
+  pub(crate) fn new(static_data: &'a GameStaticData, stores: &'a InventoryStores) -> Self {
+    Self {
+      inventory: Inventory {
+        config: &static_data.inventory,
+        items: &static_data.items,
+        stores,
+      },
+    }
+  }
 }
 
 impl CreatureEquipment for GameCreatureEquipment<'_> {

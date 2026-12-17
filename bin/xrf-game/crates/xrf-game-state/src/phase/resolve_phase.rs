@@ -4,7 +4,6 @@ use xrf_game_body::CreatureBodies;
 use xrf_game_contract::Hit;
 use xrf_game_effects::{Effects, EffectsContext};
 use xrf_game_health::{CreatureVisualConfigs, Health, HealthContext};
-use xrf_game_inventory::Inventory;
 use xrf_game_loop::LoopTime;
 use xrf_game_movement::MovementEvent;
 use xrf_game_vitals::{StaminaLoss, Vitals, VitalsContext};
@@ -105,13 +104,7 @@ impl GameState {
             hits: self.channels.hits.get(),
             changes: self.channels.attribute_changes.get(),
             objects: &mut self.world.objects,
-            equipment: &GameCreatureEquipment {
-              inventory: Inventory {
-                config: &self.static_data.inventory,
-                items: &self.static_data.items,
-                stores: &self.world.stores.inventory,
-              },
-            },
+            equipment: &GameCreatureEquipment::new(&self.static_data, &self.world.stores.inventory),
             hooks: &self.hooks.health,
             damages: self.channels.damages.write(&phase),
             deaths: self.channels.deaths.write(&phase),

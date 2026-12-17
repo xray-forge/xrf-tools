@@ -13,7 +13,6 @@ pub(crate) mod state;
 mod tests;
 pub(crate) mod time;
 
-pub use crate::hit::game_creature_equipment::GameCreatureEquipment;
 pub use crate::model::condition::game_condition_model::GameConditionModel;
 pub use crate::model::condition::game_condition_model_read::GameConditionModelRead;
 pub use crate::model::condition::game_effect_model::GameEffectModel;
