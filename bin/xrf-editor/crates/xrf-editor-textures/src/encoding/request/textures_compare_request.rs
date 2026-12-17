@@ -57,7 +57,7 @@ impl TexturesCompareRequest {
           .to_texture_path()
           .ok_or_else(|| String::from("A texture outside every root has to be named by a file path"))?;
         let bytes: Vec<u8> =
-          std::fs::read(&path).map_err(|error| format!("Cannot read '{}': {error}", format_path(&path)))?;
+          xrf_fs::read(&path).map_err(|error| format!("Cannot read '{}': {error}", format_path(&path)))?;
 
         Ok((bytes, Some(TextureFiles::of(&path))))
       }

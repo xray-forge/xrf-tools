@@ -178,7 +178,7 @@ impl TextureRenderSource {
     let path: Option<PathBuf> = asset.to_physical_path();
 
     match path {
-      Some(path) => Ok(std::fs::read(path)?),
+      Some(path) => Ok(xrf_fs::read(path)?),
       None => self
         .assets
         .search(&self.roots)

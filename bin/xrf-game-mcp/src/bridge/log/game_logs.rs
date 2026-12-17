@@ -1,4 +1,3 @@
-use std::fs::{self, File};
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
@@ -6,6 +5,7 @@ use std::time::SystemTime;
 use log::Level;
 use xrf_directories::DataDirectories;
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::File;
 use xrf_logging::{LogPanic, LogRecords};
 
 use crate::bridge::log::game_errors::GameErrors;
@@ -285,13 +285,13 @@ impl GameLogs {
     self
       .directories
       .iter()
-      .filter_map(|directory| fs::read_dir(directory).ok())
+      .filter_map(|directory| xrf_fs::read_dir(directory).ok())
       .flatten()
       .filter_map(Result::ok)
       .map(|entry| entry.path())
       .filter(|path| Self::is_game_log(path) && path.file_name().and_then(|name| name.to_str()).is_some_and(&is_named))
       .max_by_key(|path| {
-        fs::metadata(path)
+        xrf_fs::metadata(path)
           .and_then(|metadata| metadata.modified())
           .unwrap_or(SystemTime::UNIX_EPOCH)
       })

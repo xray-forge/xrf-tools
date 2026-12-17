@@ -1,6 +1,5 @@
 //! Rewrites every visual under a path into well-formed bytes and accounts for what went.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_cli_core::host_walk::HostWalk;
@@ -113,7 +112,7 @@ impl<'a> OgfFixer<'a> {
 
   /// Normalize one visual: read, normalize, prove the engine still reads the same, say what goes, then write.
   fn fix_visual(&self, output: &OutputOptions, source: &Path, destination: &Path) -> OgfFixOutcome {
-    let original: Vec<u8> = match fs::read(source) {
+    let original: Vec<u8> = match xrf_fs::read(source) {
       Ok(original) => original,
       Err(error) => return Self::fail(output, source, format!("File was not read: {error}")),
     };
@@ -196,7 +195,7 @@ impl<'a> OgfFixer<'a> {
     if let Some(parent) = destination.parent()
       && !parent.as_os_str().is_empty()
     {
-      fs::create_dir_all(parent)?;
+      xrf_fs::create_dir_all(parent)?;
     }
 
     StagedFile::write(destination, bytes)

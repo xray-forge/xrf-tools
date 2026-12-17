@@ -39,7 +39,7 @@ impl WebviewExtensions {
           .join("unpacked")
       });
 
-    let entries: Vec<PathBuf> = std::fs::read_dir(&directory)
+    let entries: Vec<PathBuf> = xrf_fs::read_dir(&directory)
       .ok()?
       .flatten()
       .map(|entry| entry.path())

@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use serde_json::{Value, json};
@@ -33,7 +32,7 @@ fn lists_every_dialog_with_its_caption_and_conditions() -> CommandResult {
   assert_eq!(dialogs[2]["caption"], Value::Null);
   assert_eq!(dialogs[3]["logicalPath"], r"configs\gameplay\dialogs_overlay.xml");
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -64,7 +63,7 @@ fn lists_the_dialogs_reaching_the_actor_from_a_profile_with_each_way_they_do() -
   assert_eq!(findings[0]["rule"], "dialog.offer-missing");
   assert_eq!(findings[0]["subject"], "snag_missing_dialog");
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -78,7 +77,7 @@ fn refuses_a_profile_the_tree_does_not_declare() -> CommandResult {
 
   assert!(error.contains("No profile 'nobody'"), "{error}");
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -93,7 +92,7 @@ fn refuses_a_class_profile_without_a_team_default_character() -> CommandResult {
 
   assert!(error.contains("which no team_default character has"), "{error}");
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }

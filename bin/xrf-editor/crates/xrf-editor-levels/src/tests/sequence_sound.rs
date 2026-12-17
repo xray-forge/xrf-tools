@@ -1,5 +1,4 @@
 use std::f32::consts::TAU;
-use std::fs;
 use std::path::PathBuf;
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
@@ -118,8 +117,8 @@ fn record(name: &str, emitters: impl Fn(Duration) -> Vec<AudioSceneEmitter>) -> 
   let sound: SequenceSound = SequenceSound::start(&SEQUENCE, &server, &tee, Some(video)).expect("the sound starts");
   let (assets, geometry): (Arc<dyn AudioAssetSource>, Arc<dyn AudioSceneGeometry>) = (sounds(), Arc::new(NoWalls));
 
-  let _ = fs::remove_dir_all(&directory);
-  fs::create_dir_all(&directory).expect("the directory to be made");
+  let _ = xrf_fs::remove_dir_all(&directory);
+  xrf_fs::create_dir_all(&directory).expect("the directory to be made");
 
   for index in (0..SEQUENCE.warm_up_frames + SEQUENCE.frames).step_by(2) {
     let time: Duration = at(index);
@@ -144,7 +143,7 @@ fn record(name: &str, emitters: impl Fn(Duration) -> Vec<AudioSceneEmitter>) -> 
   }
 
   let outcome: SequenceSoundOutcome = sound.write(&directory).expect("the sound to be written");
-  let bytes: Vec<u8> = fs::read(&outcome.file).expect("the sound to be read back");
+  let bytes: Vec<u8> = xrf_fs::read(&outcome.file).expect("the sound to be read back");
   let mut sent: Vec<f32> = Vec::new();
 
   for chunk in &heard {

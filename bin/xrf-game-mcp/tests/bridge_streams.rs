@@ -2,7 +2,6 @@
 //! it answers `initialize` and `tools/list` there, and says it lists its own tools alone, and why, on standard error
 //! and in its own log file.
 
-use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Output, Stdio};
@@ -41,9 +40,9 @@ fn writes_the_protocol_alone_on_standard_output_and_its_warning_on_standard_erro
   let folder: PathBuf = std::env::temp_dir().join(format!("xrf-game-mcp-streams-{}", std::process::id()));
   let bridge: PathBuf = folder.join(built.file_name().expect("named"));
 
-  let _ = fs::remove_dir_all(&folder);
-  fs::create_dir_all(&folder).expect("the folder");
-  fs::copy(built, &bridge).expect("copied");
+  let _ = xrf_fs::remove_dir_all(&folder);
+  xrf_fs::create_dir_all(&folder).expect("the folder");
+  xrf_fs::copy(built, &bridge).expect("copied");
 
   let output: Output = serve(&bridge);
   let answers: Vec<Value> = String::from_utf8(output.stdout)
@@ -70,7 +69,7 @@ fn writes_the_protocol_alone_on_standard_output_and_its_warning_on_standard_erro
   assert!(errors.contains(&warning), "{errors}");
   assert!(errors.contains("cargo make build-game"), "{errors}");
 
-  let logs: Vec<PathBuf> = fs::read_dir(folder.join("appdata").join("logs"))
+  let logs: Vec<PathBuf> = xrf_fs::read_dir(folder.join("appdata").join("logs"))
     .expect("the logs")
     .map(|entry| entry.expect("an entry").path())
     .collect();
@@ -84,7 +83,7 @@ fn writes_the_protocol_alone_on_standard_output_and_its_warning_on_standard_erro
       && logs[0].extension().is_some_and(|extension| extension == "log"),
     "{name}"
   );
-  assert!(fs::read_to_string(&logs[0]).expect("read").contains(&warning));
+  assert!(xrf_fs::read_to_string(&logs[0]).expect("read").contains(&warning));
 
-  let _ = fs::remove_dir_all(&folder);
+  let _ = xrf_fs::remove_dir_all(&folder);
 }

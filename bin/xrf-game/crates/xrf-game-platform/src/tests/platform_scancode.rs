@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::event::platform_scancode::PlatformScancode;
@@ -9,7 +8,7 @@ fn code(name: &str) -> Option<u16> {
 
 /// Collects every Rust file under `directory` outside `tests` directories into `files`.
 fn gather_sources(directory: &Path, files: &mut Vec<PathBuf>) {
-  for entry in fs::read_dir(directory)
+  for entry in xrf_fs::read_dir(directory)
     .expect("a source directory")
     .filter_map(Result::ok)
   {
@@ -58,7 +57,10 @@ fn leaves_no_key_of_the_games_crates_written_by_its_number_outside_its_own_names
 
   gather_sources(&crates.join("../src"), &mut files);
 
-  for entry in fs::read_dir(&crates).expect("the game's crates").filter_map(Result::ok) {
+  for entry in xrf_fs::read_dir(&crates)
+    .expect("the game's crates")
+    .filter_map(Result::ok)
+  {
     let source: PathBuf = entry.path().join("src");
 
     if source.is_dir() {
@@ -68,9 +70,9 @@ fn leaves_no_key_of_the_games_crates_written_by_its_number_outside_its_own_names
 
   let written: Vec<String> = files
     .iter()
-    .filter(|file| fs::canonicalize(file).ok() != fs::canonicalize(&own).ok())
+    .filter(|file| xrf_fs::canonicalize(file).ok() != xrf_fs::canonicalize(&own).ok())
     .flat_map(|file| {
-      let text: String = fs::read_to_string(file).expect("a source file");
+      let text: String = xrf_fs::read_to_string(file).expect("a source file");
 
       text
         .match_indices("PlatformScancode(")

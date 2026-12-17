@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -62,7 +61,7 @@ fn refuses_a_value_past_its_bound_before_any_process_starts_and_leaves_contradic
 #[test]
 fn writes_each_verb_option_and_enumerated_value_the_games_pinned_description_takes() {
   let pinned: GameDescription = serde_json::from_slice(
-    &fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../xrf-game/src/tests/snapshots/game_description.json"))
+    &xrf_fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../xrf-game/src/tests/snapshots/game_description.json"))
       .expect("the game's pinned description"),
   )
   .expect("a description");

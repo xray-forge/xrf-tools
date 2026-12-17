@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_editor_core::TauriResult;
@@ -58,7 +57,7 @@ impl LevelViewerDirectory {
   ///
   /// Returns an error when the directory cannot be made.
   pub(crate) fn make(directory: PathBuf) -> TauriResult<PathBuf> {
-    fs::create_dir_all(&directory).map_err(|error| format!("Failed to make '{}': {error}", directory.display()))?;
+    xrf_fs::create_dir_all(&directory).map_err(|error| format!("Failed to make '{}': {error}", directory.display()))?;
 
     Ok(directory)
   }

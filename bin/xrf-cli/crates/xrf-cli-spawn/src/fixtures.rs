@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::Path;
 
 use uuid::{Uuid, uuid};
@@ -105,7 +104,7 @@ pub(crate) fn write_level_spawn_list(path: &Path, objects: Vec<LevelSpawnObject>
 
   let bytes: Vec<u8> = writer.into_bytes();
 
-  fs::write(path, &bytes)?;
+  xrf_fs::write(path, &bytes)?;
 
   Ok(bytes)
 }

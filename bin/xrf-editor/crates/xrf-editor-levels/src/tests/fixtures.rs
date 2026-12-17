@@ -1,7 +1,6 @@
 //! Shared test builders: Level Editor scenes on disk and a silent audio server. Level builders are
 //! `xrf_level_source::fixtures`.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -57,8 +56,8 @@ pub(super) fn write_scene(resource: &str) -> SceneSource {
   );
   let path: PathBuf = levels.join(format!("{SCENE_NAME}.{}", EditableLevelFile::EXTENSION));
 
-  fs::create_dir_all(levels.join(SCENE_NAME)).expect("the part directory is made");
-  fs::write(&path, level.write_to_bytes().expect("the .level writes")).expect("the .level is written");
+  xrf_fs::create_dir_all(levels.join(SCENE_NAME)).expect("the part directory is made");
+  xrf_fs::write(&path, level.write_to_bytes().expect("the .level writes")).expect("the .level is written");
 
   SceneSource {
     path: path.to_string_lossy().into_owned(),
@@ -69,22 +68,24 @@ pub(super) fn write_scene(resource: &str) -> SceneSource {
 pub(super) fn write_scene_part(source: &SceneSource, file: &str, bytes: impl AsRef<[u8]>) {
   let parts: PathBuf = Path::new(&source.path).with_extension("");
 
-  fs::write(parts.join(file), bytes).expect("the part is written");
+  xrf_fs::write(parts.join(file), bytes).expect("the part is written");
 }
 
 /// Write a placeholder library object at `reference` into the tree's `objects` directory.
 pub(super) fn write_scene_library_object(source: &SceneSource, reference: &str) {
   let path: PathBuf = scene_object_path(source, reference);
 
-  fs::create_dir_all(path.parent().expect("an object lies in a directory")).expect("the object's directory is made");
-  fs::write(path, "object").expect("the object is written");
+  xrf_fs::create_dir_all(path.parent().expect("an object lies in a directory"))
+    .expect("the object's directory is made");
+  xrf_fs::write(path, "object").expect("the object is written");
 }
 
 /// Write `object` as the library object at `reference` into the tree's `objects` directory.
 pub(super) fn write_scene_object_file(source: &SceneSource, reference: &str, object: &EditableObjectFile) {
   let path: PathBuf = scene_object_path(source, reference);
 
-  fs::create_dir_all(path.parent().expect("an object lies in a directory")).expect("the object's directory is made");
+  xrf_fs::create_dir_all(path.parent().expect("an object lies in a directory"))
+    .expect("the object's directory is made");
   object.write_to_path(&path).expect("the object is written");
 }
 

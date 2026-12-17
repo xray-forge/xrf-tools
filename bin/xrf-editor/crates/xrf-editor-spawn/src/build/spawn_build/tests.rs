@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -24,16 +23,16 @@ fn request(case: &str) -> GameSpawnRequest {
   let root: PathBuf = GeneratedResources::create_dir(&format!("spawn/build/{case}")).expect("scratch directory");
   let (gamedata, levels) = (root.join("gamedata"), root.join("levels"));
 
-  fs::create_dir_all(gamedata.join("configs")).expect("configs directory");
-  fs::write(
+  xrf_fs::create_dir_all(gamedata.join("configs")).expect("configs directory");
+  xrf_fs::write(
     gamedata.join("configs/game_levels.ltx"),
     "[levels]\nlevel150\n\n[level150]\nname = labx8\noffset = 0, 0, 0\nid = 150\n",
   )
   .expect("level list");
-  fs::create_dir_all(levels.join("labx8")).expect("level directory");
+  xrf_fs::create_dir_all(levels.join("labx8")).expect("level directory");
 
   for file in ["level.ai", "level.spawn", "level.game"] {
-    fs::write(levels.join("labx8").join(file), b"").expect("level file");
+    xrf_fs::write(levels.join("labx8").join(file), b"").expect("level file");
   }
 
   GameSpawnRequest {
@@ -131,8 +130,8 @@ fn a_staged_spawn_publishes_as_a_commit_of_the_mounted_tree() {
   let root: PathBuf = GeneratedResources::create_dir("spawn/build/published").expect("scratch directory");
   let destination: PathBuf = root.join("spawns").join("all.spawn");
 
-  fs::create_dir_all(root.join("spawns")).expect("spawns directory");
-  fs::write(&destination, b"old").expect("old spawn");
+  xrf_fs::create_dir_all(root.join("spawns")).expect("spawns directory");
+  xrf_fs::write(&destination, b"old").expect("old spawn");
 
   let assets: AssetMountState = AssetMountState::new();
   let roots: XrayRoots = XrayRoots::one(root, XrayMountMode::Directory);

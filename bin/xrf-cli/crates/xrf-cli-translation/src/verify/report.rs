@@ -54,7 +54,6 @@ impl TranslationVerifyReport {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::path::PathBuf;
 
   use xrf_error::XrfError;
@@ -78,13 +77,13 @@ mod tests {
     let root: PathBuf = GeneratedResources::create_dir("translation_verify/report").unwrap();
     let translation_path: PathBuf = root.join("dialogs.json");
 
-    fs::write(&translation_path, r#"{"st_dialog_hello":{"ukr":null}}"#).unwrap();
+    xrf_fs::write(&translation_path, r#"{"st_dialog_hello":{"ukr":null}}"#).unwrap();
 
     let result = TranslationVerifier::verify_file(&translation_path, &options(TranslationLanguage::Ukrainian)).unwrap();
     let json: serde_json::Value =
       serde_json::to_value(TranslationVerifyReport::new(&result, &result.to_report().into_strict())).unwrap();
 
-    fs::remove_dir_all(&root).unwrap();
+    xrf_fs::remove_dir_all(&root).unwrap();
 
     assert_eq!(json["status"], "failed");
     assert_eq!(json["checkedTranslations"], 1);
@@ -108,13 +107,13 @@ mod tests {
     let root: PathBuf = GeneratedResources::create_dir("translation_verify/engine").unwrap();
     let translation_path: PathBuf = root.join("dialogs.json");
 
-    fs::write(&translation_path, r#"{"st_dialog_hello":{"eng":"José"}}"#).unwrap();
+    xrf_fs::write(&translation_path, r#"{"st_dialog_hello":{"eng":"José"}}"#).unwrap();
 
     let result = TranslationVerifier::verify_file(&translation_path, &options(TranslationLanguage::English)).unwrap();
     let json: serde_json::Value =
       serde_json::to_value(TranslationVerifyReport::new(&result, &result.to_report())).unwrap();
 
-    fs::remove_dir_all(&root).unwrap();
+    xrf_fs::remove_dir_all(&root).unwrap();
 
     assert_eq!(json["missingTranslations"], 0);
     assert_eq!(json["engineFindings"], 1);

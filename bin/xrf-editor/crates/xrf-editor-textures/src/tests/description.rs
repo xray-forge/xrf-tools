@@ -81,7 +81,7 @@ fn a_texture_outside_every_root_is_described_from_its_own_path() {
   let root: PathBuf = loose_directory("plain");
   let texture: PathBuf = root.join("wall.dds");
 
-  std::fs::write(&texture, encode_dds(8)).expect("texture is writable");
+  xrf_fs::write(&texture, encode_dds(8)).expect("texture is writable");
 
   let (vfs, id) = mount(&FixtureTree::new("textures_standalone_roots"));
   let description: TextureDescription =
@@ -113,7 +113,7 @@ fn a_standalone_texture_reads_the_descriptor_beside_it_and_offers_to_author_one(
   let texture: PathBuf = root.join("wall.dds");
   let descriptor: PathBuf = root.join("wall.thm");
 
-  std::fs::write(&texture, encode_dds(8)).expect("texture is writable");
+  xrf_fs::write(&texture, encode_dds(8)).expect("texture is writable");
 
   let (vfs, id) = mount(&FixtureTree::new("textures_standalone_descriptor_roots"));
   let search: XraySearch = search_over(vfs, id);
@@ -145,7 +145,7 @@ fn a_standalone_texture_reads_the_descriptor_beside_it_and_offers_to_author_one(
   );
 
   // The sibling `.thm` is read straight off disk, because no mount holds it either.
-  std::fs::write(&descriptor, ThmFixture::image().to_bytes()).expect("descriptor is writable");
+  xrf_fs::write(&descriptor, ThmFixture::image().to_bytes()).expect("descriptor is writable");
 
   let described: TextureDescription =
     TextureDescription::describe(&search, file_source(texture), XrayRoots::default()).expect("described");
@@ -163,8 +163,8 @@ fn a_descriptor_opened_on_its_own_outside_a_root_finds_its_texture() {
   // Either half of the pair may be picked, exactly as inside a tree.
   let root: PathBuf = loose_directory("from_thm");
 
-  std::fs::write(root.join("wall.dds"), encode_dds(8)).expect("texture is writable");
-  std::fs::write(root.join("wall.thm"), ThmFixture::image().to_bytes()).expect("descriptor is writable");
+  xrf_fs::write(root.join("wall.dds"), encode_dds(8)).expect("texture is writable");
+  xrf_fs::write(root.join("wall.thm"), ThmFixture::image().to_bytes()).expect("descriptor is writable");
 
   let (vfs, id) = mount(&FixtureTree::new("textures_standalone_thm_roots"));
   let description: TextureDescription = TextureDescription::describe(
@@ -189,7 +189,7 @@ fn a_standalone_description_is_readable_back_by_its_own_path_with_nothing_mounte
   let root: PathBuf = loose_directory("readable_back");
   let texture: PathBuf = root.join("wall.dds");
 
-  std::fs::write(&texture, encode_dds(8)).expect("texture is writable");
+  xrf_fs::write(&texture, encode_dds(8)).expect("texture is writable");
 
   let (vfs, id) = mount(&FixtureTree::new("textures_readable_back_roots"));
   let description: TextureDescription = TextureDescription::describe(

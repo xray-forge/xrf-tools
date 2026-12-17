@@ -44,7 +44,7 @@ impl AssetTextureDescriptor {
     Some(Self {
       size: match &metadata {
         Some(metadata) => metadata.file_size,
-        None => std::fs::metadata(path).ok()?.len(),
+        None => xrf_fs::metadata(path).ok()?.len(),
       },
       shape: metadata.as_ref().map(AssetTextureShape::from),
     })

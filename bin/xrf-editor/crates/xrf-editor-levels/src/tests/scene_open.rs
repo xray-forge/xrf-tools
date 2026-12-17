@@ -187,7 +187,7 @@ fn counts_the_binary_tools_without_their_payload() {
 fn a_scene_with_no_part_directory_opens_holding_no_tool() {
   let source: SceneSource = write_scene("scene_open/no_parts");
 
-  std::fs::remove_dir(Path::new(&source.path).with_extension("")).unwrap();
+  xrf_fs::remove_dir(Path::new(&source.path).with_extension("")).unwrap();
 
   let assets: AssetMountState = AssetMountState::new();
   let opened: Arc<SessionSnapshot<SelectedScene>> = open_scene(&new_scenes(&assets), &assets, &source);

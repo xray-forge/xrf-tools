@@ -4,10 +4,10 @@
 //! a panic, reports ready on a level named as its spawn, then started from spawn `dies` exits at the first request,
 //! else runs until input closes.
 
+use std::io;
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
-use std::{fs, io};
 
 use log::{Level, Record};
 use xrf_game_mcp::{GameBridge, GameFailure, GameLogs};
@@ -138,7 +138,7 @@ fn write_log(logs: &Path, process: u32) {
   };
   let panic: String = format!("{}'main' at src\\console.rs:5:3: the reason", LogPanic::PREFIX);
 
-  fs::write(
+  xrf_fs::write(
     logs.join(format!("xrf-game.2026-11-29T00-00-00Z.{process}.log")),
     [
       line(Level::Info, "xrf_game", "the game starts"),
@@ -156,8 +156,8 @@ fn a_started_game_dying_mid_request_is_said_gone_by_its_exit_code_and_a_new_star
   let logs: PathBuf = std::env::temp_dir().join(format!("xrf-game-mcp-child-dying-{}", std::process::id()));
   let root: String = logs.to_string_lossy().into_owned();
 
-  let _ = fs::remove_dir_all(&logs);
-  fs::create_dir_all(&logs).expect("the directory");
+  let _ = xrf_fs::remove_dir_all(&logs);
+  xrf_fs::create_dir_all(&logs).expect("the directory");
 
   let mut bridge: GameBridge = GameBridge::new(
     std::env::current_exe().expect("this executable"),
@@ -210,7 +210,7 @@ fn a_started_game_dying_mid_request_is_said_gone_by_its_exit_code_and_a_new_star
   assert!(!bridge.is_development(), "the bridge lists for the run it drives");
   assert_eq!(bridge.quit().expect("quit"), "The game exited with exit code 0");
 
-  let _ = fs::remove_dir_all(&logs);
+  let _ = xrf_fs::remove_dir_all(&logs);
 }
 
 /// A started or verified game exiting as one refusing its command line is answered with the end of its standard error,

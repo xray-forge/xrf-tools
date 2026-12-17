@@ -1,8 +1,8 @@
-use std::fs::File;
 use std::io::{BufReader, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
+use xrf_fs::File;
 use xrf_logging::LogRecords;
 
 use crate::bridge::log::game_log_mark::GameLogMark;

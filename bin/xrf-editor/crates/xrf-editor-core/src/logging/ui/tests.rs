@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use env_filter::Filter;
@@ -14,15 +13,15 @@ const NEW_YEAR_2026: u64 = 1_767_225_600;
 fn ui_log_path(case: &str) -> PathBuf {
   let directory: PathBuf = GeneratedResources::path(&format!("log_file/{case}"));
 
-  let _ = fs::remove_dir_all(&directory);
+  let _ = xrf_fs::remove_dir_all(&directory);
 
-  fs::create_dir_all(&directory).expect("the directory is made");
+  xrf_fs::create_dir_all(&directory).expect("the directory is made");
 
   directory.join("xrf-editor.ui.log")
 }
 
 fn read_records(path: &Path) -> Vec<String> {
-  let text: String = fs::read_to_string(path).expect("the UI log reads");
+  let text: String = xrf_fs::read_to_string(path).expect("the UI log reads");
   let mut lines = text.split_inclusive('\n');
 
   // `[2026-01-01T00:00:05.250Z INFO  xrf_ui] ...`: stamped to the millisecond, as every record is.

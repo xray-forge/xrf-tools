@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use tauri::State;
@@ -15,7 +14,7 @@ pub(crate) async fn levels_read_view(execution: State<'_, ExecutionState>, path:
 
   execution
     .run_blocking("Reading a level view", move || {
-      fs::read_to_string(&path).map_err(|error| format!("Failed to read the view '{}': {error}", path.display()))
+      xrf_fs::read_to_string(&path).map_err(|error| format!("Failed to read the view '{}': {error}", path.display()))
     })
     .await?
 }

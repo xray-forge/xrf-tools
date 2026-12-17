@@ -2,8 +2,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
+use std::thread;
 use std::time::Duration;
-use std::{fs, thread};
 
 use xrf_job::parallel::ThreadPool;
 use xrf_job::parallel::prelude::*;
@@ -758,7 +758,7 @@ fn a_fresh_search_reads_a_file_changed_behind_the_app_again_and_moves_its_sessio
   assert_eq!(unchanged.get_vfs().get_revision(), XrayRevision::MOUNTED);
   assert_eq!(**session.get().unwrap(), "opened", "nothing changed moves nothing");
 
-  fs::write(root.join("configs/system.ltx"), b"edited behind the app").expect("file rewritten");
+  xrf_fs::write(root.join("configs/system.ltx"), b"edited behind the app").expect("file rewritten");
 
   let fresh: XraySearch = assets.search_fresh(&roots_at(&root)).expect("the roots open afresh");
   let next: Arc<SessionSnapshot<&str>> = session.get().unwrap();

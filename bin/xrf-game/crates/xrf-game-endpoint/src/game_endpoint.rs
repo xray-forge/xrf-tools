@@ -4,8 +4,8 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::task::Waker;
+use std::thread;
 use std::time::{Duration, Instant};
-use std::{fs, thread};
 
 use serde::Serialize;
 use xrf_error::{XrfError, XrfResult};
@@ -91,8 +91,8 @@ impl GameEndpoint {
     };
     let attach_file: PathBuf = directory.join(GameAttach::FILE_NAME);
 
-    fs::create_dir_all(directory)?;
-    fs::write(
+    xrf_fs::create_dir_all(directory)?;
+    xrf_fs::write(
       &attach_file,
       serde_json::to_vec_pretty(&attach).map_err(|error| XrfError::serialization(error.to_string()))?,
     )?;
@@ -303,7 +303,7 @@ impl GameEndpoint {
 impl Drop for GameEndpoint {
   fn drop(&mut self) {
     if let Some(file) = &self.attach_file
-      && let Err(error) = fs::remove_file(file)
+      && let Err(error) = xrf_fs::remove_file(file)
     {
       log::warn!(target: GameLaunch::LOG_TARGET, "The attach file '{}' was not removed: {error}", file.display());
     }

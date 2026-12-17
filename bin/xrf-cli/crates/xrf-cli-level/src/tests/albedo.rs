@@ -1,6 +1,5 @@
 //! How `level albedo` gathers a level's base textures and finds them as the renderer does.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_dds::{DdsEncoding, DdsMipChain, DdsMipmaps, ImageFormat, Quality, Rgba, RgbaImage};
@@ -19,7 +18,7 @@ fn write_grey(root: &Path, path: &str, value: u8) -> XrfResult {
   let target: PathBuf = root.join(path);
   let image: RgbaImage = RgbaImage::from_pixel(8, 8, Rgba([value, value, value, u8::MAX]));
 
-  fs::create_dir_all(target.parent().expect("a texture directory"))?;
+  xrf_fs::create_dir_all(target.parent().expect("a texture directory"))?;
 
   DdsEncoding::new(ImageFormat::Rgba8Unorm, Quality::Fast)
     .encode(&DdsMipChain::build(image, DdsMipmaps::Disabled)?)?

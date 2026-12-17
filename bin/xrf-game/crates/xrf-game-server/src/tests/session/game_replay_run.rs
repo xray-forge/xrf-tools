@@ -120,7 +120,7 @@ fn run_request(tree: &OpeningTree, request: &GameLoadRequest) -> XrfResult<GameR
 
 /// Writes a copy of the recording `file` to `copy` with the digest at [`CHANGED_AT`] changed.
 fn write_parted_copy(file: &Path, copy: &Path) {
-  let lines: Vec<String> = std::fs::read_to_string(file)
+  let lines: Vec<String> = xrf_fs::read_to_string(file)
     .expect("the recording reads")
     .lines()
     .map(
@@ -140,7 +140,7 @@ fn write_parted_copy(file: &Path, copy: &Path) {
     )
     .collect();
 
-  std::fs::write(copy, lines.join("\n") + "\n").expect("the copy is written");
+  xrf_fs::write(copy, lines.join("\n") + "\n").expect("the copy is written");
 }
 
 #[test]

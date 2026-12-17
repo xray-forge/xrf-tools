@@ -1,4 +1,3 @@
-use std::fs;
 use std::num::NonZeroUsize;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -176,7 +175,7 @@ fn publishes_nothing_when_no_report_was_asked_for() {
 fn report_path(name: &str) -> PathBuf {
   let directory: PathBuf = GeneratedResources::path(&format!("core/reporting/{name}"));
 
-  fs::create_dir_all(&directory).expect("the report directory to be created");
+  xrf_fs::create_dir_all(&directory).expect("the report directory to be created");
 
   directory.join("report.json")
 }
@@ -186,13 +185,13 @@ fn replaces_a_report_a_previous_run_wrote() {
   let path: PathBuf = report_path("replaces");
   let envelope: CommandEnvelope = CommandEnvelope::new(&build(), Vec::new(), &Ok(()), Duration::ZERO, &plan(), None);
 
-  fs::write(&path, b"{\"sentinel\":true}").expect("the previous report to be seeded");
+  xrf_fs::write(&path, b"{\"sentinel\":true}").expect("the previous report to be seeded");
 
   envelope
     .publish(&ReportDestination::File(path.clone()))
     .expect("the report to be published");
 
-  let written: String = fs::read_to_string(&path).expect("the report to be readable");
+  let written: String = xrf_fs::read_to_string(&path).expect("the report to be readable");
 
   assert!(!written.contains("sentinel"), "{written}");
   assert!(written.contains("\"exitCode\": 0"), "{written}");
@@ -204,7 +203,7 @@ fn keeps_the_previous_report_when_publication_fails() {
   let path: PathBuf = report_path("preserves");
   let envelope: CommandEnvelope = CommandEnvelope::new(&build(), Vec::new(), &Ok(()), Duration::ZERO, &plan(), None);
 
-  fs::write(&path, b"{\"sentinel\":true}").expect("the previous report to be seeded");
+  xrf_fs::write(&path, b"{\"sentinel\":true}").expect("the previous report to be seeded");
   StagingFaults::fail_next_write();
 
   let error: CommandError = envelope
@@ -213,7 +212,7 @@ fn keeps_the_previous_report_when_publication_fails() {
 
   assert_eq!(error.exit_code(), 1);
   assert_eq!(
-    fs::read(&path).expect("the report to be readable"),
+    xrf_fs::read(&path).expect("the report to be readable"),
     b"{\"sentinel\":true}"
   );
 }

@@ -25,6 +25,7 @@ xrf-world = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }
+xrf-fs = { workspace = true }
 
 [lints]
 workspace = true

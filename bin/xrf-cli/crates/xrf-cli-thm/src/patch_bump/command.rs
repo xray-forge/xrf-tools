@@ -60,7 +60,7 @@ impl GenericCommand for PatchBumpCommand {
       .map_or(path.as_path(), |it| it.as_path());
     let is_dry_run: bool = matches.get_flag("dry-run");
     let output: OutputOptions = context.get_output().clone();
-    let original: Vec<u8> = std::fs::read(path).map_err(|error| {
+    let original: Vec<u8> = xrf_fs::read(path).map_err(|error| {
       XrfError::io(
         format!("THM file was not read: {}, error: {error}", format_path(path)),
         error.kind(),

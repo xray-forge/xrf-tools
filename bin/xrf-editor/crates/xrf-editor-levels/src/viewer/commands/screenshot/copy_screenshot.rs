@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use tauri::State;
@@ -23,7 +22,8 @@ pub(crate) async fn levels_copy_screenshot(
 
   execution
     .run_blocking("Copying a screenshot", move || {
-      let bytes: Vec<u8> = fs::read(&path).map_err(|error| format!("Failed to read '{}': {error}", path.display()))?;
+      let bytes: Vec<u8> =
+        xrf_fs::read(&path).map_err(|error| format!("Failed to read '{}': {error}", path.display()))?;
 
       StagedFile::write(&target, &bytes)
         .map_err(|error| format!("Failed to copy '{}' to '{}': {error}", path.display(), target.display()))

@@ -86,7 +86,7 @@ fn answers_a_capture_only_once_its_file_is_written_with_its_mode_by_the_readings
   assert!(path.starts_with(&directory) && path.ends_with("capture_2026-11-30_14-03-22_(zaton).png"));
   assert_eq!(result["widthPx"], 4);
   assert_eq!(result["heightPx"], 3);
-  assert_eq!(result["sizeBytes"], std::fs::metadata(&path).expect("the file").len());
+  assert_eq!(result["sizeBytes"], xrf_fs::metadata(&path).expect("the file").len());
   assert_eq!(result["metadata"]["kind"], "tools");
   assert_eq!(result["metadata"]["isDeveloperLayerShown"], true);
   // Nothing omitted: a value not known is present and null, and its absence named.
@@ -107,7 +107,7 @@ fn answers_a_capture_only_once_its_file_is_written_with_its_mode_by_the_readings
   );
 
   drop(writer);
-  let _ = std::fs::remove_dir_all(&directory);
+  let _ = xrf_fs::remove_dir_all(&directory);
 }
 
 #[test]

@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
@@ -68,7 +67,7 @@ fn refuses_a_file_of_neither_kind_naming_both() -> CommandResult {
   let path: PathBuf = GeneratedResources::create_dir("spawn_info/neither")?.join("container.spawn");
 
   // One chunk holding four bytes: a container, but neither a game spawn's header nor a spawn packet.
-  fs::write(&path, [7, 0, 0, 0, 4, 0, 0, 0, 1, 2, 3, 4])?;
+  xrf_fs::write(&path, [7, 0, 0, 0, 4, 0, 0, 0, 1, 2, 3, 4])?;
 
   let error: CommandError = run(&path).expect_err("a file of neither kind is refused");
 

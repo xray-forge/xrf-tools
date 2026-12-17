@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use image::RgbaImage;
@@ -424,9 +423,9 @@ fn writes_the_annotations_over_a_map_at_the_size_it_was_captured() -> TauriResul
   let map: PathBuf = root.join("map.png");
   let target: PathBuf = root.join("map.svg");
 
-  let _ = fs::remove_dir_all(&root);
+  let _ = xrf_fs::remove_dir_all(&root);
 
-  fs::create_dir_all(&root).expect("directory created");
+  xrf_fs::create_dir_all(&root).expect("directory created");
   RgbaImage::new(40, 20).save(&map).expect("map written");
 
   let canvas: AnnotationCanvas = AnnotationCanvas::over_map(&MapAnnotationsWriteRequest {
@@ -447,7 +446,7 @@ fn writes_the_annotations_over_a_map_at_the_size_it_was_captured() -> TauriResul
 
   assert_eq!((canvas.width, canvas.height), (40, 20));
   assert!(svg.contains(r#"viewBox="0 0 40 20""#));
-  assert_eq!(fs::read_to_string(&target).expect("annotations written"), svg);
+  assert_eq!(xrf_fs::read_to_string(&target).expect("annotations written"), svg);
 
   Ok(())
 }

@@ -1,6 +1,5 @@
 //! Pins what the editor writes: the descriptor form's round trip, where a save lands, and what it refuses.
 
-use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -9,6 +8,7 @@ use std::time::{Duration, SystemTime};
 use xrf_dds::{DdsEncoding, DdsFile, DdsMipChain, DdsMipmaps, ImageFormat, Quality};
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::{SessionDerived, SessionId, SessionScopes, Sessions};
+use xrf_fs::File;
 use xrf_job::{JobHandle, JobOutcome};
 use xrf_material::fixtures::{FixtureTree, ThmFixture};
 use xrf_texture::TextureEncodingFormat;
@@ -159,7 +159,7 @@ fn saving_a_descriptor_writes_it_and_says_where() {
   let root: PathBuf = editing_directory("descriptor");
   let path: PathBuf = root.join("ston_beton05.thm");
 
-  std::fs::write(&path, ThmFixture::image().to_bytes()).expect("descriptor is writable");
+  xrf_fs::write(&path, ThmFixture::image().to_bytes()).expect("descriptor is writable");
 
   let mut form: TextureDescriptorForm = TextureDescriptorForm::read(&read_descriptor(&path));
 
@@ -263,7 +263,7 @@ fn a_save_into_a_mounted_tree_commits_so_its_retained_descriptor_and_sessions_fo
   );
   assert_eq!(
     *read(&after),
-    std::fs::read(&path).expect("descriptor is readable"),
+    xrf_fs::read(&path).expect("descriptor is readable"),
     "the next read parses what was written"
   );
   assert_eq!(parses.load(Ordering::Relaxed), 2);
@@ -277,13 +277,13 @@ fn a_target_that_changed_on_disk_is_refused_rather_than_overwritten() {
   let root: PathBuf = editing_directory("stale");
   let path: PathBuf = root.join("ston_beton05.thm");
 
-  std::fs::write(&path, ThmFixture::image().to_bytes()).expect("descriptor is writable");
+  xrf_fs::write(&path, ThmFixture::image().to_bytes()).expect("descriptor is writable");
 
   let stamped: TextureSaveTarget = target(&path);
-  let before: Vec<u8> = std::fs::read(&path).expect("descriptor is readable");
+  let before: Vec<u8> = xrf_fs::read(&path).expect("descriptor is readable");
 
   // Somebody else rewrote it - an SDK, a converter, another window - after the editor read it.
-  std::fs::write(&path, ThmFixture::image().with_virtual_height(0.25).to_bytes()).expect("descriptor is writable");
+  xrf_fs::write(&path, ThmFixture::image().with_virtual_height(0.25).to_bytes()).expect("descriptor is writable");
 
   rewritten_later(&path);
 
@@ -299,7 +299,7 @@ fn a_target_that_changed_on_disk_is_refused_rather_than_overwritten() {
 
   assert!(refused.is_err_and(|error| error.contains("changed on disk")));
   assert_ne!(
-    std::fs::read(&path).expect("descriptor is readable"),
+    xrf_fs::read(&path).expect("descriptor is readable"),
     before,
     "expect the refusal to leave the other writer's file, not restore ours"
   );
@@ -310,7 +310,7 @@ fn a_file_that_appeared_where_the_editor_saw_none_is_refused_too() {
   let root: PathBuf = editing_directory("appeared");
   let path: PathBuf = root.join("ston_beton05.thm");
 
-  std::fs::write(&path, ThmFixture::image().to_bytes()).expect("descriptor is writable");
+  xrf_fs::write(&path, ThmFixture::image().to_bytes()).expect("descriptor is writable");
 
   let refused = TextureSaver::save(
     &AssetMountState::new(),
@@ -335,8 +335,8 @@ fn saving_a_texture_writes_its_bytes_and_syncs_the_descriptor_format() {
   let texture_path: PathBuf = root.join("ston_beton05.dds");
   let descriptor_path: PathBuf = root.join("ston_beton05.thm");
 
-  std::fs::write(&texture_path, b"placeholder").expect("texture is writable");
-  std::fs::write(&descriptor_path, ThmFixture::image().to_bytes()).expect("descriptor is writable");
+  xrf_fs::write(&texture_path, b"placeholder").expect("texture is writable");
+  xrf_fs::write(&descriptor_path, ThmFixture::image().to_bytes()).expect("descriptor is writable");
 
   let outcome: TextureSaveOutcome = TextureSaver::save(
     &AssetMountState::new(),
@@ -384,7 +384,7 @@ fn a_bc1_texture_names_the_format_its_own_alpha_flag_says() {
     let texture_path: PathBuf = root.join("ston_beton05.dds");
     let descriptor_path: PathBuf = root.join("ston_beton05.thm");
 
-    std::fs::write(&texture_path, b"placeholder").expect("texture is writable");
+    xrf_fs::write(&texture_path, b"placeholder").expect("texture is writable");
 
     let mut form: TextureDescriptorForm = TextureDescriptorForm::read(&ThmFile::new_texture());
 
@@ -425,8 +425,8 @@ fn a_bc7_texture_leaves_the_descriptors_format_alone() {
   let texture_path: PathBuf = root.join("ston_beton05.dds");
   let descriptor_path: PathBuf = root.join("ston_beton05.thm");
 
-  std::fs::write(&texture_path, b"placeholder").expect("texture is writable");
-  std::fs::write(&descriptor_path, ThmFixture::image().to_bytes()).expect("descriptor is writable");
+  xrf_fs::write(&texture_path, b"placeholder").expect("texture is writable");
+  xrf_fs::write(&descriptor_path, ThmFixture::image().to_bytes()).expect("descriptor is writable");
 
   let before: Option<ThmFormat> = read_descriptor(&descriptor_path)
     .texture_param
@@ -463,10 +463,10 @@ fn a_save_asked_to_stop_before_it_writes_writes_nothing() {
   let texture_path: PathBuf = root.join("ston_beton05.dds");
   let descriptor_path: PathBuf = root.join("ston_beton05.thm");
 
-  std::fs::write(&texture_path, b"placeholder").expect("texture is writable");
-  std::fs::write(&descriptor_path, ThmFixture::image().to_bytes()).expect("descriptor is writable");
+  xrf_fs::write(&texture_path, b"placeholder").expect("texture is writable");
+  xrf_fs::write(&descriptor_path, ThmFixture::image().to_bytes()).expect("descriptor is writable");
 
-  let before: Vec<u8> = std::fs::read(&descriptor_path).expect("descriptor is readable");
+  let before: Vec<u8> = xrf_fs::read(&descriptor_path).expect("descriptor is readable");
   let job: JobHandle = JobHandle::inert();
 
   job.cancel();
@@ -481,9 +481,9 @@ fn a_save_asked_to_stop_before_it_writes_writes_nothing() {
 
   assert_eq!(outcome.outcome, JobOutcome::Cancelled);
   assert!(outcome.written.is_empty());
-  assert_eq!(std::fs::read(&descriptor_path).expect("descriptor is readable"), before);
+  assert_eq!(xrf_fs::read(&descriptor_path).expect("descriptor is readable"), before);
   assert_eq!(
-    std::fs::read(&texture_path).expect("texture is readable"),
+    xrf_fs::read(&texture_path).expect("texture is readable"),
     b"placeholder"
   );
 }
@@ -495,11 +495,11 @@ fn a_save_still_refuses_a_stale_target_before_it_looks_at_cancellation() {
   let root: PathBuf = editing_directory("cancelled_stale");
   let path: PathBuf = root.join("ston_beton05.thm");
 
-  std::fs::write(&path, ThmFixture::image().to_bytes()).expect("descriptor is writable");
+  xrf_fs::write(&path, ThmFixture::image().to_bytes()).expect("descriptor is writable");
 
   let stamped: TextureSaveTarget = target(&path);
 
-  std::fs::write(&path, ThmFixture::image().with_virtual_height(0.25).to_bytes()).expect("descriptor is writable");
+  xrf_fs::write(&path, ThmFixture::image().with_virtual_height(0.25).to_bytes()).expect("descriptor is writable");
 
   rewritten_later(&path);
 

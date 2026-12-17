@@ -214,13 +214,10 @@ fn replays_two_level_changes_to_every_digest_saved_and_loaded_back_and_recorded_
 
   drop(replayed);
 
-  let text: String = std::fs::read_to_string(&file).expect("the recording reads");
+  let text: String = xrf_fs::read_to_string(&file).expect("the recording reads");
 
   assert!(text.contains(r#"{"replace_level":{"level":"jupiter"}}"#), "{text}");
-  assert_eq!(
-    std::fs::read_to_string(&again).expect("the recording again reads"),
-    text
-  );
+  assert_eq!(xrf_fs::read_to_string(&again).expect("the recording again reads"), text);
 }
 
 #[test]

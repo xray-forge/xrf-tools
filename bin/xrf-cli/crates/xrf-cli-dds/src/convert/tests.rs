@@ -14,7 +14,7 @@ use crate::convert::command::ConvertCommand;
 fn source(case: &str) -> CommandResult<PathBuf> {
   let path: PathBuf = GeneratedResources::path(&format!("dds_convert/{case}/source.dds"));
 
-  std::fs::create_dir_all(path.parent().expect("case directory"))?;
+  xrf_fs::create_dir_all(path.parent().expect("case directory"))?;
 
   let base: RgbaImage = RgbaImage::from_fn(32, 32, |x, y| {
     Rgba([(x * 7 + y * 13) as u8, (x * 31 + y * 3) as u8, (x * 17) as u8, u8::MAX])

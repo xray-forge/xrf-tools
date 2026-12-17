@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use serde::Deserialize;
@@ -28,7 +27,7 @@ pub(crate) async fn levels_read_screenshot(
   let png: Vec<u8> = app
     .state::<ExecutionState>()
     .run_blocking("Reading a screenshot", move || {
-      fs::read(&path).map_err(|error| format!("Failed to read the screenshot '{}': {error}", path.display()))
+      xrf_fs::read(&path).map_err(|error| format!("Failed to read the screenshot '{}': {error}", path.display()))
     })
     .await??;
 

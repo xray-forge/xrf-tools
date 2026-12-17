@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_editor_core::TauriResult;
@@ -101,7 +100,7 @@ impl TextureSaveAsWriter {
       .and_then(XrayAsset::to_physical_path);
     let is_same: bool = planned
       .as_deref()
-      .and_then(|planned| Some((fs::canonicalize(planned).ok()?, fs::canonicalize(read).ok()?)))
+      .and_then(|planned| Some((xrf_fs::canonicalize(planned).ok()?, xrf_fs::canonicalize(read).ok()?)))
       .is_some_and(|(planned, read)| planned == read);
 
     if is_same {

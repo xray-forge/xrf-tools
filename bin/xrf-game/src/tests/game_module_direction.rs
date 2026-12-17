@@ -6,7 +6,6 @@
 //! `use` at any depth, grouped or `pub`, and a qualified path in an expression or a type, `super::` resolved by file.
 //! It takes no exceptions.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::tests::fixtures::list_rust_sources;
@@ -491,7 +490,7 @@ fn src() -> PathBuf {
 
 /// Reads `file` of the crate's sources, relative to them.
 fn read_source(src: &Path, file: &str) -> String {
-  fs::read_to_string(src.join(file)).expect("a source reads")
+  xrf_fs::read_to_string(src.join(file)).expect("a source reads")
 }
 
 /// The refusals `source`, the file `file` of the crate, earns from every layer: where it names one from outside its

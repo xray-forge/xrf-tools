@@ -1,6 +1,5 @@
 //! Exercises the `translation format` command end to end.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
@@ -36,13 +35,13 @@ fn normalizes_a_source_and_reports_it() -> CommandResult {
   let root: PathBuf = create_root("normalize")?;
   let file: PathBuf = root.join("st_a.json");
 
-  fs::write(&file, UNSORTED)?;
+  xrf_fs::write(&file, UNSORTED)?;
 
   let (verdict, result) = run_command_with_result(&FormatCommand, &arguments(&root, &["--json"]));
 
   verdict?;
 
-  assert_eq!(fs::read_to_string(&file)?, CANONICAL);
+  assert_eq!(xrf_fs::read_to_string(&file)?, CANONICAL);
 
   let result: Value = result.expect("Expected a deposited result");
 
@@ -52,7 +51,7 @@ fn normalizes_a_source_and_reports_it() -> CommandResult {
   assert_eq!(result["toFormat"].as_array().expect("Expected a list").len(), 1);
   assert_eq!(result["outcome"], "completed");
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -62,7 +61,7 @@ fn a_check_fails_without_writing() -> CommandResult {
   let root: PathBuf = create_root("check")?;
   let file: PathBuf = root.join("st_a.json");
 
-  fs::write(&file, UNSORTED)?;
+  xrf_fs::write(&file, UNSORTED)?;
 
   let (verdict, result) = run_command_with_result(&FormatCommand, &arguments(&root, &["--check", "--json"]));
 
@@ -73,13 +72,13 @@ fn a_check_fails_without_writing() -> CommandResult {
       .exit_code(),
     3
   );
-  assert_eq!(fs::read_to_string(&file)?, UNSORTED);
+  assert_eq!(xrf_fs::read_to_string(&file)?, UNSORTED);
   assert_eq!(
     result.expect("Expected findings to be deposited before the verdict")["invalidFiles"],
     1
   );
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -88,11 +87,11 @@ fn a_check_fails_without_writing() -> CommandResult {
 fn a_check_over_a_canonical_tree_succeeds() -> CommandResult {
   let root: PathBuf = create_root("clean")?;
 
-  fs::write(root.join("st_a.json"), CANONICAL)?;
+  xrf_fs::write(root.join("st_a.json"), CANONICAL)?;
 
   run_command(&FormatCommand, &arguments(&root, &["--check"]))?;
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -102,19 +101,19 @@ fn formatting_is_idempotent() -> CommandResult {
   let root: PathBuf = create_root("idempotent")?;
   let file: PathBuf = root.join("st_a.json");
 
-  fs::write(&file, UNSORTED)?;
+  xrf_fs::write(&file, UNSORTED)?;
 
   run_command(&FormatCommand, &arguments(&root, &[]))?;
 
-  let once: String = fs::read_to_string(&file)?;
+  let once: String = xrf_fs::read_to_string(&file)?;
 
   run_command(&FormatCommand, &arguments(&root, &[]))?;
 
-  assert_eq!(fs::read_to_string(&file)?, once);
+  assert_eq!(xrf_fs::read_to_string(&file)?, once);
   // And the second run has nothing left to do, which is what makes it safe as a gate.
   run_command(&FormatCommand, &arguments(&root, &["--check"]))?;
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -124,7 +123,7 @@ fn an_asserted_line_ending_is_written_and_judged() -> CommandResult {
   let root: PathBuf = create_root("endings")?;
   let file: PathBuf = root.join("st_a.json");
 
-  fs::write(&file, CANONICAL)?;
+  xrf_fs::write(&file, CANONICAL)?;
 
   // Without the flag the file is already formatted, endings unjudged.
   run_command(&FormatCommand, &arguments(&root, &["--check"]))?;
@@ -142,9 +141,9 @@ fn an_asserted_line_ending_is_written_and_judged() -> CommandResult {
 
   run_command(&FormatCommand, &arguments(&root, &["--line-endings", "crlf"]))?;
 
-  assert!(fs::read_to_string(&file)?.contains("\r\n"));
+  assert!(xrf_fs::read_to_string(&file)?.contains("\r\n"));
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -154,7 +153,7 @@ fn an_unusable_line_ending_is_refused_before_anything_is_written() -> CommandRes
   let root: PathBuf = create_root("bad-endings")?;
   let file: PathBuf = root.join("st_a.json");
 
-  fs::write(&file, UNSORTED)?;
+  xrf_fs::write(&file, UNSORTED)?;
 
   // Clap rejects the value against its list, so nothing reaches the formatter. The exit code is not asserted here:
   // `CommandError` carries only execution and check failures, and the usage exit is `application.rs`'s to produce, so
@@ -162,9 +161,9 @@ fn an_unusable_line_ending_is_refused_before_anything_is_written() -> CommandRes
   run_command(&FormatCommand, &arguments(&root, &["--line-endings", "cr"]))
     .expect_err("Expected an unsupported line ending to be refused");
 
-  assert_eq!(fs::read_to_string(&file)?, UNSORTED);
+  assert_eq!(xrf_fs::read_to_string(&file)?, UNSORTED);
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -173,7 +172,7 @@ fn an_unusable_line_ending_is_refused_before_anything_is_written() -> CommandRes
 fn a_malformed_source_is_an_execution_failure() -> CommandResult {
   let root: PathBuf = create_root("malformed")?;
 
-  fs::write(root.join("st_a.json"), "{ not json")?;
+  xrf_fs::write(root.join("st_a.json"), "{ not json")?;
 
   // Exit 1, not a finding: a formatter has nothing to write except what it read.
   assert_eq!(
@@ -183,7 +182,7 @@ fn a_malformed_source_is_an_execution_failure() -> CommandResult {
     1
   );
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -192,7 +191,7 @@ fn a_malformed_source_is_an_execution_failure() -> CommandResult {
 fn a_tree_holding_no_sources_is_an_execution_failure() -> CommandResult {
   let root: PathBuf = create_root("empty")?;
 
-  fs::write(root.join("notes.txt"), "ignored")?;
+  xrf_fs::write(root.join("notes.txt"), "ignored")?;
 
   // Unlike `ltx format`, which formats an empty set successfully. A renamed directory would otherwise make this gate
   // pass over nothing at all.
@@ -203,7 +202,7 @@ fn a_tree_holding_no_sources_is_an_execution_failure() -> CommandResult {
     1
   );
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }

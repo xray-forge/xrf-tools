@@ -1,4 +1,3 @@
-use std::fs;
 use std::io::Cursor;
 use std::path::Path;
 
@@ -59,7 +58,8 @@ impl ViewerImage {
   ///
   /// Returns an error when it cannot be read or decoded.
   pub(crate) fn read_capture(source: &Path) -> TauriResult<RgbaImage> {
-    let bytes: Vec<u8> = fs::read(source).map_err(|error| format!("Failed to read '{}': {error}", source.display()))?;
+    let bytes: Vec<u8> =
+      xrf_fs::read(source).map_err(|error| format!("Failed to read '{}': {error}", source.display()))?;
     // A borrowed cursor, the reader every other decode uses: `image` compiles each codec once per reader type.
     let mut reader: ImageReader<Cursor<&[u8]>> =
       ImageReader::with_format(Cursor::new(bytes.as_slice()), ImageFormat::Png);

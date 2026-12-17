@@ -1,7 +1,6 @@
 // What counts as a difference is pinned in `xrf-object-rawdata`; these cover refusals and how differences become
 // checks.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -75,7 +74,7 @@ fn write_pair(name: &str, object: &EditableObjectFile) -> XrfResult<(PathBuf, Pa
   let (source, reference) = (root.join("model.object"), root.join("model.ogf"));
 
   object.write_to_path(&source)?;
-  fs::write(&reference, header_only()?)?;
+  xrf_fs::write(&reference, header_only()?)?;
 
   Ok((source, reference))
 }
@@ -104,7 +103,7 @@ fn refuses_an_object_the_compile_refuses() -> XrfResult {
 fn refuses_a_reference_that_is_not_an_ogf() -> XrfResult {
   let (source, reference) = write_pair("unread", &empty_object(EditableObjectFile::DYNAMIC_FLAG))?;
 
-  fs::write(&reference, b"not an ogf")?;
+  xrf_fs::write(&reference, b"not an ogf")?;
 
   assert!(verify(&source, &reference).is_err());
 

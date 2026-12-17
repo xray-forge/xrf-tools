@@ -1,6 +1,5 @@
 //! Where one compiled level's files come from, so a command reads the same level loose or archived.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
@@ -64,7 +63,7 @@ impl LevelAssets {
           return Ok(None);
         }
 
-        Ok(Some(fs::read(&path).map_err(|error| {
+        Ok(Some(xrf_fs::read(&path).map_err(|error| {
           XrfError::io(
             format!("Level file was not read: {}, error: {error}", format_path(&path)),
             error.kind(),

@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -88,8 +87,8 @@ fn write_model(source: &SceneSource, visual: &str, bytes: &[u8]) {
     .join("meshes")
     .join(format!("{}.ogf", visual.replace('\\', "/")));
 
-  fs::create_dir_all(path.parent().expect("a model lies in a directory")).expect("the meshes are made");
-  fs::write(path, bytes).expect("the model is written");
+  xrf_fs::create_dir_all(path.parent().expect("a model lies in a directory")).expect("the meshes are made");
+  xrf_fs::write(path, bytes).expect("the model is written");
 }
 
 /// The unit square as a skinned visual, one piece of one link a vertex, as a dynamic object's export lays it out.

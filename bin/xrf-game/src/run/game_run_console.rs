@@ -1,10 +1,10 @@
-use std::fs::File;
 use std::io::{self, BufRead, BufReader, Write};
 use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::File;
 use xrf_game_console::{ConsoleAnswer, ConsoleLine, ConsoleRegistry, ConsoleReply};
 use xrf_game_presentation::{GameConsoleFlights, GameQuitReason, GameRunEnd};
 use xrf_game_server::{

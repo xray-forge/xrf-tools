@@ -1,6 +1,5 @@
 //! Exercises how `archive pack` reads a volume-size request, which is the one place the engine's cap can be lifted.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_archive_pack::ArchiveVolumeSettings;
@@ -16,8 +15,8 @@ fn create_roots(name: &str) -> XrfResult<(PathBuf, PathBuf)> {
   let root: PathBuf = GeneratedResources::create_dir(&format!("archive_pack/{name}"))?;
   let source: PathBuf = root.join("gamedata");
 
-  fs::create_dir_all(source.join("configs"))?;
-  fs::write(
+  xrf_fs::create_dir_all(source.join("configs"))?;
+  xrf_fs::write(
     source.join("configs").join("system.ltx"),
     "[section]
 value = 1
@@ -29,7 +28,7 @@ value = 1
 
 /// Remove a case's roots, which share the parent [`create_roots`] made.
 fn remove_roots(source: &Path) -> CommandResult {
-  fs::remove_dir_all(source.parent().expect("case root"))?;
+  xrf_fs::remove_dir_all(source.parent().expect("case root"))?;
 
   Ok(())
 }

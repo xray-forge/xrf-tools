@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -43,7 +42,7 @@ impl AssetSource {
   /// Returns an error where the file cannot be read, or the asset resolves to nothing or cannot be read.
   pub fn read(&self, search: &XraySearch) -> XrfResult<Vec<u8>> {
     match self {
-      Self::File { path } => Ok(fs::read(path)?),
+      Self::File { path } => Ok(xrf_fs::read(path)?),
       Self::Asset { logical_path } => search.read(logical_path),
     }
   }
@@ -57,7 +56,7 @@ impl AssetSource {
   /// cannot be read.
   pub fn read_in(&self, assets: &AssetMountState, roots: &XrayRoots) -> XrfResult<Vec<u8>> {
     match self {
-      Self::File { path } => Ok(fs::read(path)?),
+      Self::File { path } => Ok(xrf_fs::read(path)?),
       Self::Asset { logical_path } => assets.search(roots).map_err(XrfError::invalid)?.read(logical_path),
     }
   }

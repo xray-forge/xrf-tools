@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_asset_pipeline::{AssetRule, GamedataProfile, GamedataTargets};
@@ -16,8 +15,8 @@ fn decompiles_a_gamedata_and_compiles_it_back() -> XrfResult {
   let rawdata: PathBuf = root.join("rawdata");
   let compiled: PathBuf = root.join("compiled");
 
-  fs::create_dir_all(gamedata.join("configs"))?;
-  fs::write(gamedata.join("configs/system.ltx"), "[system]")?;
+  xrf_fs::create_dir_all(gamedata.join("configs"))?;
+  xrf_fs::write(gamedata.join("configs/system.ltx"), "[system]")?;
 
   let decompile: GamedataDecompileSummary = GamedataDecompileSummary::run(
     &GamedataDecompileRequest {
@@ -51,7 +50,7 @@ fn decompiles_a_gamedata_and_compiles_it_back() -> XrfResult {
       .and_then(|result| result.rules.get(&AssetRule::Kept).map(|tally| tally.written)),
     Some(1)
   );
-  assert_eq!(fs::read(compiled.join("configs/system.ltx"))?, b"[system]");
+  assert_eq!(xrf_fs::read(compiled.join("configs/system.ltx"))?, b"[system]");
 
   Ok(())
 }
@@ -61,8 +60,8 @@ fn ends_a_decompile_cancelled_before_it_starts_as_stopped() -> XrfResult {
   let root: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), "cancelled"))?;
   let job: JobHandle = JobHandle::inert();
 
-  fs::create_dir_all(root.join("gamedata/configs"))?;
-  fs::write(root.join("gamedata/configs/system.ltx"), "[system]")?;
+  xrf_fs::create_dir_all(root.join("gamedata/configs"))?;
+  xrf_fs::write(root.join("gamedata/configs/system.ltx"), "[system]")?;
   job.cancel();
 
   let summary: GamedataDecompileSummary = GamedataDecompileSummary::run(

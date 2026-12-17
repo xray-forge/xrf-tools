@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_cli_core::command::CommandResult;
@@ -30,9 +29,9 @@ fn get_error(verdict: CommandResult) -> String {
 fn gamedata(name: &str) -> XrfResult<PathBuf> {
   let root: PathBuf = GeneratedResources::create_dir(&format!("spawn-build/{name}"))?;
 
-  fs::create_dir_all(root.join("configs"))?;
-  fs::create_dir_all(root.join("levels/zaton"))?;
-  fs::write(
+  xrf_fs::create_dir_all(root.join("configs"))?;
+  xrf_fs::create_dir_all(root.join("levels/zaton"))?;
+  xrf_fs::write(
     root.join("configs/game_levels.ltx"),
     "[levels]\nlevel108\n\n[level108]\nname = zaton\ncaption = \"zaton\"\noffset = 12000.0, 1000.0, 10000.0\nid = 108\n",
   )?;
@@ -105,14 +104,14 @@ fn reads_the_levels_and_writes_the_spawn_where_named() -> XrfResult {
   let built: PathBuf = root.join("built");
   let spawns: PathBuf = root.join("spawn");
 
-  fs::create_dir_all(built.join("zaton"))?;
+  xrf_fs::create_dir_all(built.join("zaton"))?;
 
   for file in ["level.ai", "level.spawn", "level.game"] {
-    fs::write(built.join("zaton").join(file), b"")?;
+    xrf_fs::write(built.join("zaton").join(file), b"")?;
   }
 
-  fs::create_dir_all(&spawns)?;
-  fs::write(spawns.join("all.spawn"), [0u8; 4])?;
+  xrf_fs::create_dir_all(&spawns)?;
+  xrf_fs::write(spawns.join("all.spawn"), [0u8; 4])?;
 
   let levels_root: String = built.display().to_string();
 
@@ -142,14 +141,14 @@ fn reads_the_levels_and_writes_the_spawn_where_named() -> XrfResult {
 fn refuses_to_write_over_a_spawn_unless_forced() -> XrfResult {
   let root: PathBuf = gamedata("game-spawn")?;
 
-  fs::create_dir_all(root.join("spawns"))?;
-  fs::write(root.join("spawns/test.spawn"), [0u8; 4])?;
+  xrf_fs::create_dir_all(root.join("spawns"))?;
+  xrf_fs::write(root.join("spawns/test.spawn"), [0u8; 4])?;
 
   let named: String = root.join("spawns/TEST.spawn").display().to_string();
   let error: String = get_error(run(&root, &["--dest", &named]));
 
   assert!(error.contains("test.spawn"), "Unexpected error: {error}");
-  assert_eq!(fs::read(root.join("spawns/test.spawn"))?, [0u8; 4]);
+  assert_eq!(xrf_fs::read(root.join("spawns/test.spawn"))?, [0u8; 4]);
 
   let forced: String = get_error(run(&root, &["--dest", &named, "--force"]));
 

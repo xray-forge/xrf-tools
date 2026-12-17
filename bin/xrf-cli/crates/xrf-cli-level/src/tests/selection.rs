@@ -1,6 +1,5 @@
 //! How a command of the domain is told which level to read.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
@@ -21,14 +20,14 @@ fn create_root(name: &str, levels: &[&str]) -> XrfResult<PathBuf> {
   let root: PathBuf = GeneratedResources::create_dir(&format!("level/selection/{name}"))?;
 
   for level in levels {
-    fs::create_dir_all(root.join("levels").join(level))?;
-    fs::write(root.join("levels").join(level).join("level"), b"bundle")?;
-    fs::write(root.join("levels").join(level).join("level.geom"), b"geometry")?;
+    xrf_fs::create_dir_all(root.join("levels").join(level))?;
+    xrf_fs::write(root.join("levels").join(level).join("level"), b"bundle")?;
+    xrf_fs::write(root.join("levels").join(level).join("level.geom"), b"geometry")?;
   }
 
   // A directory of lightmaps alone is not a level, and is here to prove the listing says so.
-  fs::create_dir_all(root.join("levels").join("not_a_level"))?;
-  fs::write(root.join("levels").join("not_a_level").join("lmap#1_1.dds"), b"picture")?;
+  xrf_fs::create_dir_all(root.join("levels").join("not_a_level"))?;
+  xrf_fs::write(root.join("levels").join("not_a_level").join("lmap#1_1.dds"), b"picture")?;
 
   Ok(root)
 }

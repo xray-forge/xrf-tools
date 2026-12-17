@@ -1,7 +1,7 @@
 use std::io::{BufRead, BufReader, Write};
 use std::net::{Ipv4Addr, Shutdown, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::{fs, thread};
+use std::thread;
 
 use log::Level;
 use serde_json::json;
@@ -24,7 +24,7 @@ fn write_log(logs: &Path, process: u32) {
     LogPanic::PREFIX
   );
 
-  fs::write(
+  xrf_fs::write(
     logs.join(format!("xrf-game.2026-11-29T00-00-00Z.{process}.log")),
     [
       line(Level::Info, "xrf_game", "the game starts"),
@@ -72,8 +72,8 @@ fn an_attached_game_whose_connection_closes_mid_request_is_said_gone_with_its_lo
     is_development: true,
   };
 
-  fs::create_dir_all(&logs).expect("the directory");
-  fs::write(&file, serde_json::to_vec(&attach).expect("written")).expect("the attach file");
+  xrf_fs::create_dir_all(&logs).expect("the directory");
+  xrf_fs::write(&file, serde_json::to_vec(&attach).expect("written")).expect("the attach file");
   write_log(&logs, std::process::id());
 
   let game = thread::spawn(move || play_dying_game(listener));
@@ -115,7 +115,7 @@ fn an_attached_game_whose_connection_closes_mid_request_is_said_gone_with_its_lo
     "the gone game is let go"
   );
 
-  let _ = fs::remove_dir_all(&root);
+  let _ = xrf_fs::remove_dir_all(&root);
 }
 
 #[test]
@@ -145,7 +145,7 @@ fn a_game_that_exits_before_it_is_ready_is_said_to_by_its_exit_code_and_a_new_st
     );
   }
 
-  let _ = fs::remove_dir_all(&logs);
+  let _ = xrf_fs::remove_dir_all(&logs);
 }
 
 #[test]

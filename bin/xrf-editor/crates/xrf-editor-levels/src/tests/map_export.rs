@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use image::{ImageFormat, Rgba, RgbaImage};
@@ -24,15 +23,15 @@ fn write_map(name: &str) -> TauriResult<(PathBuf, PathBuf)> {
     }
   });
 
-  let _ = fs::remove_dir_all(&directory);
-  fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
+  let _ = xrf_fs::remove_dir_all(&directory);
+  xrf_fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
 
   let path: PathBuf = directory.join("map_zaton.png");
 
   map
     .save_with_format(&path, ImageFormat::Png)
     .map_err(|error| error.to_string())?;
-  fs::write(
+  xrf_fs::write(
     path.with_extension("svg"),
     r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 20"><rect x="15" y="0" width="15" height="20" fill="#ffffff"/></svg>"##,
   )
@@ -146,8 +145,8 @@ fn writes_an_svg_only_of_the_annotations_alone() -> TauriResult<()> {
     MapExportOutcome { width: 30, height: 20 }
   );
   assert_eq!(
-    fs::read_to_string(&target).map_err(|error| error.to_string())?,
-    fs::read_to_string(path.with_extension("svg")).map_err(|error| error.to_string())?
+    xrf_fs::read_to_string(&target).map_err(|error| error.to_string())?,
+    xrf_fs::read_to_string(path.with_extension("svg")).map_err(|error| error.to_string())?
   );
 
   Ok(())

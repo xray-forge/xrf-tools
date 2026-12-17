@@ -131,7 +131,7 @@ impl SequenceSound {
       .map_err(|_| String::from("The sequence's sound stopped on a panic"))??;
     let file = directory.join("sound.wav");
 
-    std::fs::write(&file, Self::encode_wave(&samples))
+    xrf_fs::write(&file, Self::encode_wave(&samples))
       .map_err(|error| format!("The sequence's sound cannot be written to {}: {error}", file.display()))?;
 
     Ok(SequenceSoundOutcome {

@@ -121,7 +121,7 @@ impl SetFieldCommand {
   /// Reads the descriptor at `path` and sets the fields `edit` names on it, skipping a thumbnail that is not a texture
   /// descriptor and refusing one [`ThmTextureEdit::rewrite`] refuses.
   fn edit(path: &Path, edit: &ThmTextureEdit) -> XrfResult<ThmSetFieldOutcome> {
-    let original: Vec<u8> = std::fs::read(path)?;
+    let original: Vec<u8> = xrf_fs::read(path)?;
 
     if ThmKind::detect(original.clone())? != Some(ThmKind::Texture) {
       return Ok(ThmSetFieldOutcome::Skipped);

@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_archive_pack::{ArchivePackConfig, ArchivePackDirectory, ArchivePacker};
@@ -69,7 +68,7 @@ fn copied(tree: &FixtureTree, name: &str) -> PathBuf {
 fn a_copy_writes_the_texture_its_pair_and_its_descriptor_under_the_new_name() {
   let tree: FixtureTree = bumped_tree("save_as_whole");
   let assets: AssetMountState = AssetMountState::new();
-  let original: Vec<u8> = fs::read(copied(&tree, "ston_beton05.thm")).expect("descriptor is readable");
+  let original: Vec<u8> = xrf_fs::read(copied(&tree, "ston_beton05.thm")).expect("descriptor is readable");
 
   let outcome: TextureSaveAsOutcome = write(&assets, &request(&tree, COPY)).expect("the copy is written");
 
@@ -89,12 +88,12 @@ fn a_copy_writes_the_texture_its_pair_and_its_descriptor_under_the_new_name() {
 
   assert_eq!(outcome.written.len(), 4);
   assert_eq!(
-    fs::read(copied(&tree, "ston_beton05_copy_bump.dds")).expect("copied bump is readable"),
-    fs::read(copied(&tree, "ston_beton05_bump.dds")).expect("original bump is readable"),
+    xrf_fs::read(copied(&tree, "ston_beton05_copy_bump.dds")).expect("copied bump is readable"),
+    xrf_fs::read(copied(&tree, "ston_beton05_bump.dds")).expect("original bump is readable"),
     "expect the pair copied byte for byte, since it is measured against the original's encoder"
   );
   assert_eq!(
-    fs::read(copied(&tree, "ston_beton05.thm")).expect("descriptor is readable"),
+    xrf_fs::read(copied(&tree, "ston_beton05.thm")).expect("descriptor is readable"),
     original,
     "expect the original left exactly as it was"
   );
@@ -182,10 +181,10 @@ fn a_texture_served_out_of_an_archive_is_refused() {
   let gamedata: PathBuf = GeneratedResources::path("textures_save_as/archived/gamedata");
   let volumes: PathBuf = GeneratedResources::path("textures_save_as/archived/db");
 
-  let _ = fs::remove_dir_all(GeneratedResources::path("textures_save_as/archived"));
+  let _ = xrf_fs::remove_dir_all(GeneratedResources::path("textures_save_as/archived"));
 
-  fs::create_dir_all(gamedata.join("textures").join("ston")).expect("tree is creatable");
-  fs::write(gamedata.join("textures").join("ston").join("ston_beton05.dds"), b"dds").expect("texture is writable");
+  xrf_fs::create_dir_all(gamedata.join("textures").join("ston")).expect("tree is creatable");
+  xrf_fs::write(gamedata.join("textures").join("ston").join("ston_beton05.dds"), b"dds").expect("texture is writable");
 
   let mut config: ArchivePackConfig = ArchivePackConfig::new(&gamedata, &volumes, "gamedata");
 
@@ -219,7 +218,7 @@ fn a_copy_that_cannot_land_whole_writes_none_of_its_files() {
   assets.search(&roots_of(&tree)).expect("the tree mounts");
 
   // Somebody else's descriptor appears where the copy's would go, after the roots were read.
-  fs::write(copied(&tree, "ston_beton05_copy.thm"), b"theirs").expect("stray file is writable");
+  xrf_fs::write(copied(&tree, "ston_beton05_copy.thm"), b"theirs").expect("stray file is writable");
 
   assert!(
     write(&assets, &request(&tree, COPY)).is_err_and(|error| error.contains("appeared on disk")),
@@ -235,7 +234,7 @@ fn a_copy_that_cannot_land_whole_writes_none_of_its_files() {
   }
 
   assert_eq!(
-    fs::read(copied(&tree, "ston_beton05_copy.thm")).expect("stray file is readable"),
+    xrf_fs::read(copied(&tree, "ston_beton05_copy.thm")).expect("stray file is readable"),
     b"theirs"
   );
 }
@@ -272,8 +271,8 @@ fn a_copy_of_a_file_the_roots_do_not_answer_with_is_refused() {
   let tree: FixtureTree = bumped_tree("save_as_elsewhere");
   let elsewhere: PathBuf = GeneratedResources::path("textures_save_as/elsewhere/ston_beton05.dds");
 
-  fs::create_dir_all(elsewhere.parent().expect("a file sits in a directory")).expect("directory is creatable");
-  fs::write(&elsewhere, b"another texture").expect("texture is writable");
+  xrf_fs::create_dir_all(elsewhere.parent().expect("a file sits in a directory")).expect("directory is creatable");
+  xrf_fs::write(&elsewhere, b"another texture").expect("texture is writable");
 
   let mut asked: TexturesSaveAsRequest = request(&tree, COPY);
 

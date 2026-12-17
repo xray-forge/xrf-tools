@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use log::Level;
@@ -12,15 +11,15 @@ const NEW_YEAR_2026_MILLIS: u64 = 1_767_225_600_000;
 fn ui_log_path(name: &str) -> PathBuf {
   let directory: PathBuf = GeneratedResources::path(&format!("ui-log/{name}"));
 
-  let _ = fs::remove_dir_all(&directory);
+  let _ = xrf_fs::remove_dir_all(&directory);
 
-  fs::create_dir_all(&directory).expect("a test directory");
+  xrf_fs::create_dir_all(&directory).expect("a test directory");
 
   directory.join("xrf-editor.ui.log")
 }
 
 fn read_lines_after_first(path: &Path) -> Vec<String> {
-  fs::read_to_string(path)
+  xrf_fs::read_to_string(path)
     .expect("the UI log reads")
     .lines()
     .skip(1)

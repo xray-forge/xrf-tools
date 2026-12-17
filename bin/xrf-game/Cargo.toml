@@ -43,6 +43,7 @@ xrf-cache = { workspace = true }
 xrf-directories = { workspace = true }
 xrf-build-info = { workspace = true }
 xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
 xrf-game-command = { workspace = true }
 xrf-game-console = { workspace = true }
 xrf-game-contract = { workspace = true }

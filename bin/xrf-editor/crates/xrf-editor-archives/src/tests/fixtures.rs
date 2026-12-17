@@ -1,7 +1,6 @@
 //! The vocabulary every archives test is written in: the trees it writes, the searches and worlds it mounts over them,
 //! and the volume sets it packs out of them.
 
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_archive_pack::{ArchivePackConfig, ArchivePackDirectory, ArchivePacker};
@@ -40,7 +39,7 @@ pub(crate) fn volumes(case: &str, files: &[(&str, &[u8])]) -> PathBuf {
   let destination: PathBuf = GeneratedResources::path(&format!("archives/{case}/db"));
   let mut config: ArchivePackConfig = ArchivePackConfig::new(&source, &destination, "gamedata");
 
-  let _ = fs::remove_dir_all(&destination);
+  let _ = xrf_fs::remove_dir_all(&destination);
 
   config.include_directories = vec![ArchivePackDirectory {
     is_recursive: true,

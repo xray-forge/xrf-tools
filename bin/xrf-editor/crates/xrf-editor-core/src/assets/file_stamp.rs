@@ -1,9 +1,8 @@
-use std::fs::Metadata;
 use std::path::Path;
 use std::time::UNIX_EPOCH;
 
 use serde::{Deserialize, Serialize};
-use xrf_fs::format_path;
+use xrf_fs::{Metadata, format_path};
 
 use crate::tauri_result::TauriResult;
 
@@ -26,7 +25,7 @@ impl FileStamp {
   /// Returns an error when the path exists and cannot be read, which is not the same as it being absent: a file behind
   /// a permission wall is a write that must refuse rather than one that may create.
   pub fn read(path: &Path) -> TauriResult<Option<Self>> {
-    match std::fs::metadata(path) {
+    match xrf_fs::metadata(path) {
       Ok(metadata) => Ok(Some(Self::of(&metadata))),
       Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
       Err(error) => Err(format!("Cannot read '{}': {error}", format_path(path))),

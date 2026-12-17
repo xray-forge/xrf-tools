@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use image::imageops::FilterType;
@@ -34,7 +33,8 @@ impl MapExporter {
       .map(|_| {
         let path: PathBuf = LevelViewerDirectory::get_annotations_path(source);
 
-        fs::read_to_string(&path).map_err(|error| format!("Failed to read annotations '{}': {error}", path.display()))
+        xrf_fs::read_to_string(&path)
+          .map_err(|error| format!("Failed to read annotations '{}': {error}", path.display()))
       })
       .transpose()?;
 

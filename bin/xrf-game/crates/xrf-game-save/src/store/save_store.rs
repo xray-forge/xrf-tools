@@ -1,10 +1,9 @@
-use std::fs::{self, File};
 use std::io::{BufReader, ErrorKind};
 use std::path::{Path, PathBuf};
 
 use log::warn;
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{StagedFile, format_path};
+use xrf_fs::{File, StagedFile, format_path};
 
 use crate::file::save_file::SaveFile;
 use crate::file::save_summary::SaveSummary;
@@ -59,7 +58,7 @@ impl SaveStore {
   /// When the directory cannot be made, or the save cannot be written, synced or moved into place; the save that was
   /// there is then as it was.
   pub fn write(&self, slot: &SaveSlot, bytes: &[u8]) -> XrfResult<PathBuf> {
-    fs::create_dir_all(&self.directory)?;
+    xrf_fs::create_dir_all(&self.directory)?;
 
     let path: PathBuf = self.get_path(slot);
     let staged: StagedFile = StagedFile::stage(&path, &StagedFile::name_sibling(&path, "tmp")?, bytes)?;
@@ -131,7 +130,7 @@ impl SaveStore {
   ///
   /// When the directory exists but does not list.
   pub fn list(&self) -> XrfResult<Vec<SaveListing>> {
-    let entries: fs::ReadDir = match fs::read_dir(&self.directory) {
+    let entries: xrf_fs::ReadDir = match xrf_fs::read_dir(&self.directory) {
       Ok(entries) => entries,
       Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
       Err(error) => return Err(error.into()),
@@ -245,9 +244,9 @@ impl SaveStore {
   ///
   /// When there is no such save, or either file does not delete.
   pub fn delete(&self, slot: &SaveSlot) -> XrfResult<()> {
-    fs::remove_file(self.get_path(slot))?;
+    xrf_fs::remove_file(self.get_path(slot))?;
 
-    match fs::remove_file(self.get_backup_path(slot)) {
+    match xrf_fs::remove_file(self.get_backup_path(slot)) {
       Err(error) if error.kind() != ErrorKind::NotFound => Err(error.into()),
       _ => Ok(()),
     }
@@ -255,13 +254,13 @@ impl SaveStore {
 
   /// Keeps the save at `path` as `backup`, replacing the backup before it; a first save keeps nothing.
   fn keep_backup(&self, path: &Path, backup: &Path) -> XrfResult<()> {
-    if let Err(error) = fs::remove_file(backup)
+    if let Err(error) = xrf_fs::remove_file(backup)
       && error.kind() != ErrorKind::NotFound
     {
       return Err(error.into());
     }
 
-    match fs::hard_link(path, backup) {
+    match xrf_fs::hard_link(path, backup) {
       Ok(()) => Ok(()),
       Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
       // A file system without hard links still keeps a backup, as a synced copy.
@@ -271,12 +270,12 @@ impl SaveStore {
           format_path(&self.directory)
         );
 
-        Ok(StagedFile::write(backup, &fs::read(path)?)?)
+        Ok(StagedFile::write(backup, &xrf_fs::read(path)?)?)
       }
     }
   }
 
   fn read_file(path: &Path) -> XrfResult<SaveFile> {
-    SaveFile::decode(&fs::read(path)?)
+    SaveFile::decode(&xrf_fs::read(path)?)
   }
 }

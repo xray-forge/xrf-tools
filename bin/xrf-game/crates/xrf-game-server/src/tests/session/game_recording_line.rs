@@ -129,7 +129,7 @@ fn forms() -> Vec<GameRecordedCommand> {
 fn write_recording(name: &str, lines: &[&str]) -> PathBuf {
   let file: PathBuf = std::env::temp_dir().join(format!("xrf-game-line-{}-{name}.jsonl", std::process::id()));
 
-  std::fs::write(&file, lines.join("\n")).expect("the recording is written");
+  xrf_fs::write(&file, lines.join("\n")).expect("the recording is written");
 
   file
 }
@@ -142,7 +142,7 @@ fn read_refusal(name: &str, lines: &[&str]) -> String {
     .map(|error| error.to_string())
     .unwrap_or_default();
 
-  std::fs::remove_file(&file).expect("the recording is removed");
+  xrf_fs::remove_file(&file).expect("the recording is removed");
 
   refusal
 }
@@ -201,7 +201,7 @@ fn every_command_form_round_trips_through_a_line() {
   let file: PathBuf = write_recording("forms", &[HEADER, r#"{"kind":"end","tick":10}"#]);
 
   assert!(GameReplay::read(&file).is_ok(), "the header and end read");
-  std::fs::remove_file(&file).expect("the recording is removed");
+  xrf_fs::remove_file(&file).expect("the recording is removed");
 }
 
 #[test]
@@ -285,7 +285,7 @@ fn refuses_a_header_without_rules_at_its_line() {
   let file: PathBuf = write_recording("rules", &[HEADER, r#"{"kind":"end","tick":10}"#]);
   let replay: GameReplay = GameReplay::read(&file).expect("the recording reads");
 
-  std::fs::remove_file(&file).expect("the recording is removed");
+  xrf_fs::remove_file(&file).expect("the recording is removed");
 
   assert_eq!(replay.get_header().rules.difficulty, Difficulty::Stalker);
 }
@@ -301,7 +301,7 @@ fn reads_the_fields_a_header_names_and_refuses_a_digest_holding_another_count_of
   let file: PathBuf = write_recording("fields", &[named, valued]);
   let replay: GameReplay = GameReplay::read(&file).expect("the recording reads");
 
-  std::fs::remove_file(&file).expect("the recording is removed");
+  xrf_fs::remove_file(&file).expect("the recording is removed");
 
   assert_eq!(replay.get_header().fields, ["tick", "level.entered"]);
   assert_eq!(

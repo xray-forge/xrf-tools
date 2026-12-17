@@ -95,7 +95,6 @@ impl GamedataVerifySummary {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::path::PathBuf;
   use std::sync::{Arc, Mutex};
   use std::time::Duration;
@@ -169,8 +168,8 @@ mod tests {
   #[test]
   fn a_cancel_after_the_last_check_keeps_the_completed_result() {
     let root = GeneratedResources::path("gamedata_job/late_cancel");
-    fs::create_dir_all(root.join("configs")).expect("configs directory");
-    fs::write(root.join("configs/system.ltx"), "[system]\nversion = 1\n").expect("system config");
+    xrf_fs::create_dir_all(root.join("configs")).expect("configs directory");
+    xrf_fs::write(root.join("configs/system.ltx"), "[system]\nversion = 1\n").expect("system config");
     let sink = Arc::new(CancelAtPhase {
       job: Mutex::new(None),
       phase: "checks",

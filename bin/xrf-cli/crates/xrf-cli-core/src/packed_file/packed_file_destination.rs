@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
@@ -40,19 +39,19 @@ impl PackedFileDestination {
     let exported: R = match export(&staged) {
       Ok(exported) => exported,
       Err(error) => {
-        let _ = fs::remove_dir_all(&staged);
+        let _ = xrf_fs::remove_dir_all(&staged);
 
         return Err(error);
       }
     };
 
     if dest.is_dir() {
-      fs::remove_dir_all(dest)?;
+      xrf_fs::remove_dir_all(dest)?;
     } else {
-      fs::remove_file(dest)?;
+      xrf_fs::remove_file(dest)?;
     }
 
-    fs::rename(&staged, dest)?;
+    xrf_fs::rename(&staged, dest)?;
 
     Ok(exported)
   }

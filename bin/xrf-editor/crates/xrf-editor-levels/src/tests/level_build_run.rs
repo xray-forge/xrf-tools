@@ -61,13 +61,13 @@ fn refuses_the_whole_run_before_writing_where_the_compile_would_refuse() -> XrfR
       .to_string()
   };
 
-  std::fs::create_dir_all(&destination)?;
-  std::fs::create_dir_all(&gamedata)?;
-  std::fs::write(gamedata.join(ShaderCompilerFile::FILE_NAME), b"")?;
+  xrf_fs::create_dir_all(&destination)?;
+  xrf_fs::create_dir_all(&gamedata)?;
+  xrf_fs::write(gamedata.join(ShaderCompilerFile::FILE_NAME), b"")?;
   // An earlier compile's details, plus the details step's inputs the build does not write.
-  std::fs::write(destination.join(LevelDetailsFile::FILE_NAME), b"kept")?;
-  std::fs::write(destination.join(BuildCformFile::FILE_NAME), b"")?;
-  std::fs::write(destination.join(LevelLightsFile::FILE_NAME), b"")?;
+  xrf_fs::write(destination.join(LevelDetailsFile::FILE_NAME), b"kept")?;
+  xrf_fs::write(destination.join(BuildCformFile::FILE_NAME), b"")?;
+  xrf_fs::write(destination.join(LevelLightsFile::FILE_NAME), b"")?;
 
   assert!(
     refuse(LevelBuildRequest {
@@ -77,7 +77,7 @@ fn refuses_the_whole_run_before_writing_where_the_compile_would_refuse() -> XrfR
     .contains("name them")
   );
   assert!(refuse(build).contains(LevelDetailsFile::FILE_NAME));
-  assert_eq!(std::fs::read(destination.join(LevelDetailsFile::FILE_NAME))?, b"kept");
+  assert_eq!(xrf_fs::read(destination.join(LevelDetailsFile::FILE_NAME))?, b"kept");
   assert!(!destination.join("level.game").exists(), "a refusal writes nothing");
 
   Ok(())

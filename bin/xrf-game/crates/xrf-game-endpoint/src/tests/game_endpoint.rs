@@ -4,8 +4,8 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, mpsc};
 use std::task::{Wake, Waker};
+use std::thread;
 use std::time::{Duration, Instant};
-use std::{fs, thread};
 
 use serde_json::json;
 use xrf_game_wire::{
@@ -125,7 +125,8 @@ fn answers_the_refusal_of_an_unreadable_line_to_its_driver() {
   )
   .expect("listening");
   let attach: GameAttach =
-    serde_json::from_slice(&fs::read(directory.join(GameAttach::FILE_NAME)).expect("the attach file")).expect("read");
+    serde_json::from_slice(&xrf_fs::read(directory.join(GameAttach::FILE_NAME)).expect("the attach file"))
+      .expect("read");
 
   assert!(!attach.is_development, "the attach file tells the run's level");
   let mut bridge: TcpStream = TcpStream::connect((Ipv4Addr::LOCALHOST, attach.port)).expect("connected");
@@ -161,7 +162,7 @@ fn answers_the_refusal_of_an_unreadable_line_to_its_driver() {
 
   drop(endpoint);
 
-  let _ = fs::remove_dir_all(&directory);
+  let _ = xrf_fs::remove_dir_all(&directory);
 }
 
 #[test]

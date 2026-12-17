@@ -1,4 +1,3 @@
-use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -326,7 +325,7 @@ impl GameBridge {
       .find(|file| file.is_file())
       .ok_or_else(|| GameFailure::refused("no game listens; start one by hand with --listen, or use game_start"))?;
     let read: Vec<u8> =
-      fs::read(file).map_err(|error| GameFailure::refused(format!("'{}': {error}", file.display())))?;
+      xrf_fs::read(file).map_err(|error| GameFailure::refused(format!("'{}': {error}", file.display())))?;
     let attach: GameAttach = serde_json::from_slice(&read)
       .map_err(|error| GameFailure::refused(format!("'{}' does not read: {error}", file.display())))?;
     let image: String = self

@@ -199,9 +199,9 @@ fn refuses_a_replay_whose_header_names_other_rules_than_the_save_it_starts_from(
   assert_eq!(replayed(&file).expect("the replay opens").state.rules, veteran);
 
   let copy: PathBuf = tree.get_recording("from-save-stalker");
-  let text: String = std::fs::read_to_string(&file).expect("the recording reads");
+  let text: String = xrf_fs::read_to_string(&file).expect("the recording reads");
 
-  std::fs::write(
+  xrf_fs::write(
     &copy,
     text.replacen(
       r#""rules":{"difficulty":"veteran"}"#,

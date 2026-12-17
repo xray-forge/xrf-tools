@@ -3,8 +3,8 @@ use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::task::Waker;
+use std::thread;
 use std::time::{Duration, Instant};
-use std::{fs, thread};
 
 use serde_json::{Value, json};
 use xrf_game_endpoint::{GameEndpoint, GameEndpointMessage};
@@ -120,7 +120,7 @@ impl PlayedGame {
 
   /// Reads its attach file.
   fn read_attach(&self) -> GameAttach {
-    serde_json::from_slice(&fs::read(&self.file).expect("the attach file")).expect("read")
+    serde_json::from_slice(&xrf_fs::read(&self.file).expect("the attach file")).expect("read")
   }
 
   /// Creates a bridge using this game's attach file, with this test executable as the game image, listing from the
@@ -145,7 +145,7 @@ impl PlayedGame {
 
     self.thread.join().expect("played");
 
-    let _ = fs::remove_dir_all(&self.directory);
+    let _ = xrf_fs::remove_dir_all(&self.directory);
   }
 }
 
@@ -311,7 +311,7 @@ fn says_an_attach_file_a_game_that_no_longer_runs_left_behind_is_left_over_and_k
     is_development: true,
   };
 
-  fs::write(&file, serde_json::to_vec(&attach).expect("written")).expect("the attach file");
+  xrf_fs::write(&file, serde_json::to_vec(&attach).expect("written")).expect("the attach file");
 
   let mut bridge: GameBridge = GameBridge::new(
     PathBuf::from("xrf-game.exe"),
@@ -330,7 +330,7 @@ fn says_an_attach_file_a_game_that_no_longer_runs_left_behind_is_left_over_and_k
   );
   assert!(file.is_file(), "the file is left in place");
 
-  let _ = fs::remove_dir_all(&directory);
+  let _ = xrf_fs::remove_dir_all(&directory);
 }
 
 #[test]

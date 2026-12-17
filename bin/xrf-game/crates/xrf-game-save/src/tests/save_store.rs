@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_fs::StagingFaults;
@@ -61,11 +60,11 @@ fn keeps_the_save_it_replaced_and_reads_it_when_the_save_is_damaged() {
   assert_eq!(store.read(&name).expect("read").file, second);
 
   let path: PathBuf = store.get_path(&name);
-  let mut damaged: Vec<u8> = fs::read(&path).expect("save");
+  let mut damaged: Vec<u8> = xrf_fs::read(&path).expect("save");
   let last: usize = damaged.len() - 1;
 
   damaged[last] ^= 0xff;
-  fs::write(&path, damaged).expect("damaged");
+  xrf_fs::write(&path, damaged).expect("damaged");
 
   let read: SaveRead = store.read(&name).expect("read");
 
@@ -87,7 +86,7 @@ fn refuses_a_damaged_save_without_a_backup_and_a_missing_one() {
   );
 
   write(&store, &name, 10);
-  fs::write(store.get_path(&name), b"XRFGS\r\n\x1a").expect("damaged");
+  xrf_fs::write(store.get_path(&name), b"XRFGS\r\n\x1a").expect("damaged");
 
   assert!(store.read(&name).is_err());
 }
@@ -116,16 +115,16 @@ fn leaves_the_save_as_it_was_when_a_write_fails() {
   write(&store, &name, 10);
 
   let second: SaveFile = write(&store, &name, 20);
-  let backup: Vec<u8> = fs::read(store.get_backup_path(&name)).expect("backup");
+  let backup: Vec<u8> = xrf_fs::read(store.get_backup_path(&name)).expect("backup");
   let bytes: Vec<u8> = sample::file(30, 64).encode(SaveCompression::DEFAULT).expect("encoded");
 
   StagingFaults::fail_next_write();
 
   assert!(store.write(&name, &bytes).is_err());
   assert_eq!(store.read(&name).expect("read").file, second);
-  assert_eq!(fs::read(store.get_backup_path(&name)).expect("backup"), backup);
+  assert_eq!(xrf_fs::read(store.get_backup_path(&name)).expect("backup"), backup);
 
-  let leftovers: usize = fs::read_dir(store.get_directory()).expect("listed").count();
+  let leftovers: usize = xrf_fs::read_dir(store.get_directory()).expect("listed").count();
 
   assert_eq!(leftovers, 2, "the save and its backup, no staged file");
 }
@@ -139,9 +138,9 @@ fn lists_saves_newest_first() {
   write(&store, &slot("new"), 30);
   write(&store, &slot("middle"), 20);
   write(&store, &slot("middle"), 25);
-  fs::write(store.get_directory().join("broken.xrfgs"), b"no save").expect("broken");
-  fs::write(store.get_directory().join("notes.txt"), b"notes").expect("notes");
-  fs::write(store.get_directory().join(".hidden.xrfgs"), b"hidden").expect("hidden");
+  xrf_fs::write(store.get_directory().join("broken.xrfgs"), b"no save").expect("broken");
+  xrf_fs::write(store.get_directory().join("notes.txt"), b"notes").expect("notes");
+  xrf_fs::write(store.get_directory().join(".hidden.xrfgs"), b"hidden").expect("hidden");
 
   let listings: Vec<SaveListing> = store.list().expect("listed");
   let names: Vec<&str> = listings.iter().map(SaveListing::get_name).collect();
@@ -191,7 +190,7 @@ fn finds_the_last_save_that_reads() {
 
   assert_eq!(last_slot(&store).as_deref(), Some("manual"));
 
-  fs::write(store.get_path(&slot("manual")), b"no save").expect("damaged");
+  xrf_fs::write(store.get_path(&slot("manual")), b"no save").expect("damaged");
 
   assert_eq!(last_slot(&store).as_deref(), Some("quicksave_2"));
 }

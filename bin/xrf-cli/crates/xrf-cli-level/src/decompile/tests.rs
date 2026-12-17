@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_chunk::ChunkWriter;
@@ -54,9 +53,9 @@ fn level_root(name: &str) -> XrfResult<PathBuf> {
     }],
   }
   .write(&mut writer)?;
-  fs::create_dir_all(root.join("level"))?;
-  fs::create_dir_all(root.join("scenes"))?;
-  fs::write(root.join("level").join(LevelEnvModFile::FILE_NAME), writer.buffer)?;
+  xrf_fs::create_dir_all(root.join("level"))?;
+  xrf_fs::create_dir_all(root.join("scenes"))?;
+  xrf_fs::write(root.join("level").join(LevelEnvModFile::FILE_NAME), writer.buffer)?;
 
   Ok(root)
 }
@@ -69,7 +68,7 @@ fn writes_the_scene_its_parts_and_its_sidecar() -> XrfResult {
   decompile(&root.join("level"), &destination, &[]).expect("the level decompiles");
 
   let sidecar: LevelSceneProvenance =
-    serde_json::from_slice(&fs::read(root.join("scenes/test_level.level.xrf.json"))?).map_serialization_err()?;
+    serde_json::from_slice(&xrf_fs::read(root.join("scenes/test_level.level.xrf.json"))?).map_serialization_err()?;
 
   assert!(destination.is_file());
   assert!(root.join("scenes/test_level/spawn.part").is_file());
@@ -83,7 +82,7 @@ fn refuses_to_replace_a_scene_without_force() -> XrfResult {
   let root: PathBuf = level_root("existing")?;
   let destination: PathBuf = root.join("scenes").join("test_level.level");
 
-  fs::write(&destination, b"authored")?;
+  xrf_fs::write(&destination, b"authored")?;
 
   let error: String = get_error(decompile(&root.join("level"), &destination, &[]));
 
@@ -91,7 +90,7 @@ fn refuses_to_replace_a_scene_without_force() -> XrfResult {
     error.contains("already holds") && error.contains("test_level.level"),
     "Expect the refusal to name the existing scene: {error}"
   );
-  assert_eq!(fs::read(&destination)?, b"authored");
+  assert_eq!(xrf_fs::read(&destination)?, b"authored");
   assert!(!root.join("scenes/test_level.level.xrf.json").exists());
 
   Ok(())
@@ -104,8 +103,8 @@ fn refuses_a_scene_directory_unforced_and_removes_the_parts_it_no_longer_writes_
   let destination: PathBuf = root.join("scenes").join("test_level.level");
   let stale: PathBuf = root.join("scenes/test_level/scene_object.part");
 
-  fs::create_dir_all(root.join("scenes/test_level"))?;
-  fs::write(&stale, b"[guid]")?;
+  xrf_fs::create_dir_all(root.join("scenes/test_level"))?;
+  xrf_fs::write(&stale, b"[guid]")?;
 
   let error: String = get_error(decompile(&root.join("level"), &destination, &[]));
 
@@ -134,7 +133,7 @@ fn reads_no_game_spawn_where_the_default_one_is_absent() -> XrfResult {
   decompile(&root.join("level"), &destination, &[]).expect("the level decompiles");
 
   let sidecar: LevelSceneProvenance =
-    serde_json::from_slice(&fs::read(root.join("scenes/test_level.level.xrf.json"))?).map_serialization_err()?;
+    serde_json::from_slice(&xrf_fs::read(root.join("scenes/test_level.level.xrf.json"))?).map_serialization_err()?;
 
   assert_eq!(sidecar.game_spawn, None);
 

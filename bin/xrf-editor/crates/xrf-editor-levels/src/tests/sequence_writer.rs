@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 use std::sync::mpsc::{Sender, channel};
 
@@ -27,8 +26,8 @@ const REFERENCE: RenderSequenceCapture = RenderSequenceCapture {
 fn directory(name: &str) -> PathBuf {
   let directory: PathBuf = GeneratedResources::path(&format!("sequence_writer/{name}"));
 
-  let _ = fs::remove_dir_all(&directory);
-  fs::create_dir_all(&directory).expect("the directory to be made");
+  let _ = xrf_fs::remove_dir_all(&directory);
+  xrf_fs::create_dir_all(&directory).expect("the directory to be made");
 
   directory
 }
@@ -229,7 +228,7 @@ fn removes_the_directory_of_a_sequence_that_fails_while_writing_its_video() {
 fn refuses_a_sequence_name_that_is_taken_or_not_one_file_name() {
   let sequences: PathBuf = directory("names");
 
-  fs::create_dir_all(sequences.join("taken")).expect("the taken sequence to be made");
+  xrf_fs::create_dir_all(sequences.join("taken")).expect("the taken sequence to be made");
 
   assert_eq!(
     LevelViewerDirectory::find_new_sequence(&sequences, "zaton").expect("a free name"),

@@ -196,7 +196,7 @@ impl RecorderInputs {
 
     // A recording refused before its first frame, such as while another long job runs, leaves no empty file.
     if state.frames == 0 {
-      let _ = std::fs::remove_file(&self.file);
+      let _ = xrf_fs::remove_file(&self.file);
 
       return Err(state.ended.unwrap_or_else(|| String::from("No frame was recorded")));
     }

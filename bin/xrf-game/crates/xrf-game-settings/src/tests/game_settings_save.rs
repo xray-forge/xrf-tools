@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_ltx::Ltx;
@@ -11,7 +10,7 @@ use crate::game_settings::GameSettings;
 fn create_file(name: &str) -> PathBuf {
   let directory: PathBuf = std::env::temp_dir().join(format!("xrf-game-settings-{name}-{}", std::process::id()));
 
-  let _ = fs::remove_dir_all(&directory);
+  let _ = xrf_fs::remove_dir_all(&directory);
 
   directory.join("settings.ltx")
 }
@@ -96,7 +95,7 @@ fn saves_changes_over_the_files_own_settings_and_reads_them_back() {
   assert_eq!(written, file);
   assert_eq!(read, expected);
 
-  let _ = fs::remove_dir_all(file.parent().expect("a directory"));
+  let _ = xrf_fs::remove_dir_all(file.parent().expect("a directory"));
 }
 
 #[test]
@@ -110,12 +109,12 @@ fn saves_a_volume_and_reads_it_back_under_a_runs_own_argument() {
     None,
     &[String::from("audio.volumes.world=3")],
   );
-  let text: String = fs::read_to_string(&file).expect("written");
+  let text: String = xrf_fs::read_to_string(&file).expect("written");
 
   assert!(text.contains("[audio.volumes]"), "{text}");
   assert!((read.audio.volumes.music - 0.5).abs() < 1e-6);
   assert!((read.audio.volumes.world - 1.0).abs() < 1e-6, "held to full");
   assert!((read.audio.volumes.master - 1.0).abs() < 1e-6);
 
-  let _ = fs::remove_dir_all(file.parent().expect("a directory"));
+  let _ = xrf_fs::remove_dir_all(file.parent().expect("a directory"));
 }

@@ -1,4 +1,3 @@
-use std::fs::create_dir_all;
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -9,7 +8,7 @@ use xrf_cli_core::arguments::{LtxDialectArgument, XrayRootsArguments};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::CliJob;
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{StagedBatch, WrittenFiles, format_path};
+use xrf_fs::{StagedBatch, WrittenFiles, create_dir_all, format_path};
 use xrf_icon_renderer::{IconModel, IconPicture, IconRenderConfig, IconSettings, OffscreenRenderer};
 use xrf_item::Item;
 use xrf_job::JobScope;

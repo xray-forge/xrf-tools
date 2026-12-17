@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use serde_json::{Value, json};
@@ -30,7 +29,7 @@ fn explains_a_dialog_with_its_conditions_and_every_phrase() -> CommandResult {
   );
   assert_eq!(result["alsoDeclaredIn"], json!([]));
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -62,7 +61,7 @@ fn reads_the_first_declaration_and_names_the_others_or_the_one_file_asked_for() 
   assert_eq!(asked["dialog"]["phrases"][0]["textKey"], "overlay_0");
   assert_eq!(asked["alsoDeclaredIn"], json!([r"configs\gameplay\dialogs.xml"]));
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -90,7 +89,7 @@ fn refuses_a_dialog_no_file_declares_or_a_file_that_does_not_declare_it() -> Com
   assert!(missing.contains("declares dialog 'nothing'"), "{missing}");
   assert!(elsewhere.contains("is not declared in"), "{elsewhere}");
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }

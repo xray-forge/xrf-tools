@@ -1,6 +1,6 @@
-use std::fs::{self, File};
 use std::path::PathBuf;
 
+use xrf_fs::File;
 use xrf_testing::GeneratedResources;
 
 use crate::paths::description::PathKind;
@@ -12,10 +12,10 @@ fn root(name: &str) -> PathBuf {
   let path: PathBuf = GeneratedResources::path(&format!("describe-path/{name}"));
 
   if path.exists() {
-    fs::remove_dir_all(&path).expect("a removable test root");
+    xrf_fs::remove_dir_all(&path).expect("a removable test root");
   }
 
-  fs::create_dir_all(&path).expect("a test root");
+  xrf_fs::create_dir_all(&path).expect("a test root");
 
   path
 }
@@ -42,8 +42,8 @@ fn the_application_storage_is_measured_by_kind() {
   ] {
     let file: PathBuf = root.join(path);
 
-    fs::create_dir_all(file.parent().unwrap()).expect("a directory");
-    fs::write(&file, vec![0u8; bytes]).expect("a file");
+    xrf_fs::create_dir_all(file.parent().unwrap()).expect("a directory");
+    xrf_fs::write(&file, vec![0u8; bytes]).expect("a file");
   }
 
   let usage: EditorStorageUsage = EditorStorageUsage::measure(&root);
@@ -100,7 +100,7 @@ fn only_immediate_entries_are_counted() {
 
   File::create(directory.join("a.ltx")).expect("a file");
   File::create(directory.join("b.ltx")).expect("a file");
-  fs::create_dir(&nested).expect("a directory");
+  xrf_fs::create_dir(&nested).expect("a directory");
   File::create(nested.join("c.ltx")).expect("a file");
 
   let described: PathDescription = PathDescription::read(&directory).expect("a description");

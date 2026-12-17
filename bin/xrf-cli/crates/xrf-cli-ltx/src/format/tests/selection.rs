@@ -1,6 +1,5 @@
 //! Chooses which LTX files a set of paths means, and what cannot be formatted.
 
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_error::XrfResult;
@@ -17,7 +16,7 @@ fn create_root(name: &str) -> XrfResult<PathBuf> {
 fn create_installation(name: &str, configs: &[&str]) -> XrfResult<PathBuf> {
   let root: PathBuf = create_root(name)?;
 
-  fs::write(
+  xrf_fs::write(
     root.join("fsgame.ltx"),
     "$arch_dir$ = false | false | $fs_root$ | db\\\n$game_data$ = true | true | $fs_root$ | gamedata\\\n",
   )?;
@@ -25,8 +24,8 @@ fn create_installation(name: &str, configs: &[&str]) -> XrfResult<PathBuf> {
   for config in configs {
     let path: PathBuf = root.join("gamedata").join(config.replace('\\', "/"));
 
-    fs::create_dir_all(path.parent().expect("config parent"))?;
-    fs::write(&path, "[a]\n")?;
+    xrf_fs::create_dir_all(path.parent().expect("config parent"))?;
+    xrf_fs::write(&path, "[a]\n")?;
   }
 
   Ok(root)
@@ -37,16 +36,16 @@ fn collects_ltx_files_from_directory_recursively() -> XrfResult {
   let root: PathBuf = create_root("directory")?;
   let nested: PathBuf = root.join("nested");
 
-  fs::create_dir_all(&nested)?;
-  fs::write(root.join("first.ltx"), "[a]\n")?;
-  fs::write(nested.join("second.ltx"), "[b]\n")?;
-  fs::write(root.join("ignored.txt"), "text")?;
+  xrf_fs::create_dir_all(&nested)?;
+  xrf_fs::write(root.join("first.ltx"), "[a]\n")?;
+  xrf_fs::write(nested.join("second.ltx"), "[b]\n")?;
+  xrf_fs::write(root.join("ignored.txt"), "text")?;
 
   let files: Vec<PathBuf> = LtxFormatSelection::select(&[&root])?.files;
 
   assert_eq!(files, vec![root.join("first.ltx"), nested.join("second.ltx")]);
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -57,14 +56,14 @@ fn collects_explicitly_provided_files_regardless_of_extension() -> XrfResult {
   let ltx: PathBuf = root.join("first.ltx");
   let ini: PathBuf = root.join("second.ini");
 
-  fs::write(&ltx, "[a]\n")?;
-  fs::write(&ini, "[b]\n")?;
+  xrf_fs::write(&ltx, "[a]\n")?;
+  xrf_fs::write(&ini, "[b]\n")?;
 
   let files: Vec<PathBuf> = LtxFormatSelection::select(&[&ltx, &ini])?.files;
 
   assert_eq!(files, vec![ltx, ini]);
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -74,14 +73,14 @@ fn de_duplicates_mixed_directory_and_file_paths() -> XrfResult {
   let root: PathBuf = create_root("mixed")?;
   let first: PathBuf = root.join("first.ltx");
 
-  fs::write(&first, "[a]\n")?;
-  fs::write(root.join("second.ltx"), "[b]\n")?;
+  xrf_fs::write(&first, "[a]\n")?;
+  xrf_fs::write(root.join("second.ltx"), "[b]\n")?;
 
   let files: Vec<PathBuf> = LtxFormatSelection::select(&[&root, &first])?.files;
 
   assert_eq!(files, vec![first, root.join("second.ltx")]);
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -92,14 +91,14 @@ fn sorts_multiple_explicit_paths() -> XrfResult {
   let first: PathBuf = root.join("first.ltx");
   let second: PathBuf = root.join("second.ltx");
 
-  fs::write(&first, "[a]\n")?;
-  fs::write(&second, "[b]\n")?;
+  xrf_fs::write(&first, "[a]\n")?;
+  xrf_fs::write(&second, "[b]\n")?;
 
   let files: Vec<PathBuf> = LtxFormatSelection::select(&[&second, &first])?.files;
 
   assert_eq!(files, vec![first, second]);
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -111,7 +110,7 @@ fn fails_on_missing_path() -> XrfResult {
 
   assert!(LtxFormatSelection::select(&[&missing]).is_err());
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -135,7 +134,7 @@ fn selects_an_installation_through_the_vfs_and_finds_its_loose_configs() -> XrfR
     "only loose gamedata files are selected"
   );
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -144,14 +143,14 @@ fn selects_an_installation_through_the_vfs_and_finds_its_loose_configs() -> XrfR
 fn ignores_non_ltx_entries_of_an_installation() -> XrfResult {
   let root: PathBuf = create_installation("installation-mixed", &["configs\\system.ltx"])?;
 
-  fs::create_dir_all(root.join("gamedata/textures"))?;
-  fs::write(root.join("gamedata/textures/wpn.dds"), [0u8; 4])?;
+  xrf_fs::create_dir_all(root.join("gamedata/textures"))?;
+  xrf_fs::write(root.join("gamedata/textures/wpn.dds"), [0u8; 4])?;
 
   let selection: LtxFormatSelection = LtxFormatSelection::select(&[&root])?;
 
   assert_eq!(selection.files.len(), 1);
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -160,11 +159,11 @@ fn ignores_non_ltx_entries_of_an_installation() -> XrfResult {
 fn an_installation_with_no_configs_selects_nothing_rather_than_failing() -> XrfResult {
   let root: PathBuf = create_installation("installation-empty", &[])?;
 
-  fs::create_dir_all(root.join("gamedata"))?;
+  xrf_fs::create_dir_all(root.join("gamedata"))?;
 
   assert!(LtxFormatSelection::select(&[&root])?.is_empty());
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }

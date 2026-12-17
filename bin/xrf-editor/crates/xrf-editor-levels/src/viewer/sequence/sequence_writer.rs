@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::Duration;
@@ -126,7 +125,7 @@ impl SequenceWriter {
         drop(self.video.take());
         drop(self.sound.take());
 
-        if let Err(removal) = fs::remove_dir_all(&self.directory) {
+        if let Err(removal) = xrf_fs::remove_dir_all(&self.directory) {
           log::warn!(
             "Could not remove the failed sequence's folder '{}': {removal}",
             self.directory.display()

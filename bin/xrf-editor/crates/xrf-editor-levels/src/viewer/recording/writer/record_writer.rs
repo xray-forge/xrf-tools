@@ -54,7 +54,7 @@ impl RecordWriter {
       Err(_) => writer.take_error(),
     };
 
-    let _ = std::fs::remove_file(&file);
+    let _ = xrf_fs::remove_file(&file);
 
     Err(refused)
   }

@@ -1,6 +1,5 @@
 //! Exercises how `archive pack` reads `--config`: which codec it selects, and what an explicit option still wins over.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
@@ -14,13 +13,13 @@ use crate::pack::command::PackCommand;
 fn create_roots(name: &str) -> CommandResult<(PathBuf, PathBuf)> {
   let root: PathBuf = GeneratedResources::create_dir(&format!("archive_pack_config/{name}"))?;
 
-  fs::create_dir_all(root.join("source").join("configs"))?;
-  fs::create_dir_all(root.join("source").join("meshes"))?;
-  fs::write(
+  xrf_fs::create_dir_all(root.join("source").join("configs"))?;
+  xrf_fs::create_dir_all(root.join("source").join("meshes"))?;
+  xrf_fs::write(
     root.join("source").join("configs").join("system.ltx"),
     "[section]\nvalue = 1\n",
   )?;
-  fs::write(root.join("source").join("meshes").join("actor.ogf"), "visual")?;
+  xrf_fs::write(root.join("source").join("meshes").join("actor.ogf"), "visual")?;
 
   Ok((root.join("source"), root.join("packed")))
 }
@@ -64,8 +63,8 @@ fn reads_both_serializations_of_one_configuration() -> CommandResult {
   let ltx: PathBuf = root.join("pack.ltx");
   let json: PathBuf = root.join("pack.json");
 
-  fs::write(&ltx, "[include_folders]\nconfigs = true\n")?;
-  fs::write(
+  xrf_fs::write(&ltx, "[include_folders]\nconfigs = true\n")?;
+  xrf_fs::write(
     &json,
     r#"{ "includeDirectories": [{ "path": "configs", "isRecursive": true }] }"#,
   )?;
@@ -86,7 +85,7 @@ fn refuses_a_configuration_whose_extension_names_no_format() -> CommandResult {
 
   // The contents are a perfectly good LTX; the name is what is refused, because guessing would let a mistyped path
   // succeed against the wrong reader.
-  fs::write(&config, "[include_folders]\nconfigs = true\n")?;
+  xrf_fs::write(&config, "[include_folders]\nconfigs = true\n")?;
 
   let mut arguments: Vec<String> = pack_arguments(&source, &destination, "cfg");
 
@@ -110,7 +109,7 @@ fn keeps_an_explicit_option_winning_over_an_imported_one() -> CommandResult {
 
   // The file owns selection rules and the header; the volume name and the extension are the invocation's, and a
   // configuration file carries neither, so naming them on the command line is the only thing that decides them.
-  fs::write(
+  xrf_fs::write(
     &config,
     // A file's `[header]` is the whole section, so it names both keys the engine reads unconditionally. Naming only
     // one would be refused before precedence ever came up.
@@ -134,7 +133,7 @@ fn keeps_an_explicit_option_winning_over_an_imported_one() -> CommandResult {
   assert!(
     destination.join("chosen.xdb").exists(),
     "the command line named the volume, not the configuration file: {:?}",
-    fs::read_dir(&destination)?
+    xrf_fs::read_dir(&destination)?
       .filter_map(Result::ok)
       .map(|entry| entry.file_name())
       .collect::<Vec<_>>()
@@ -148,7 +147,7 @@ fn selects_the_same_files_named_directly_as_through_a_configuration() -> Command
   let (source, destination) = create_roots("direct")?;
   let config: PathBuf = source.parent().expect("a parent").join("pack.json");
 
-  fs::write(
+  xrf_fs::write(
     &config,
     r#"{ "includeDirectories": [{ "path": "configs", "isRecursive": true }] }"#,
   )?;
@@ -177,7 +176,7 @@ fn refuses_a_configuration_file_beside_a_direct_selection() -> CommandResult {
   let (source, destination) = create_roots("conflict")?;
   let config: PathBuf = source.parent().expect("a parent").join("pack.json");
 
-  fs::write(&config, r#"{ "includeFiles": [] }"#)?;
+  xrf_fs::write(&config, r#"{ "includeFiles": [] }"#)?;
 
   let mut arguments: Vec<String> = pack_arguments(&source, &destination, "cfg");
 
@@ -219,7 +218,7 @@ fn writes_the_header_entries_named_on_the_command_line() -> CommandResult {
   run_command(&PackCommand, &arguments)?;
 
   // Read back out of the volume the run published, which is where the header actually has to land.
-  let volume: Vec<u8> = fs::read(destination.join("cfg.db"))?;
+  let volume: Vec<u8> = xrf_fs::read(destination.join("cfg.db"))?;
   let text: String = String::from_utf8_lossy(&volume).into_owned();
 
   for expected in [
@@ -288,7 +287,7 @@ fn packs_the_whole_tree_when_nothing_is_selected() -> CommandResult {
   );
 
   // The mountable default header survives a run that named no header of its own.
-  let volume: Vec<u8> = fs::read(destination.join("cfg.db"))?;
+  let volume: Vec<u8> = xrf_fs::read(destination.join("cfg.db"))?;
 
   assert!(
     String::from_utf8_lossy(&volume).contains("entry_point = $fs_root$\\gamedata\\"),

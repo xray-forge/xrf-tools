@@ -1,7 +1,6 @@
 //! A small particle library the particle commands' tests read, written out as the unpacked library `particle pack`
 //! reads, then packed.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
@@ -145,10 +144,10 @@ pub(crate) fn create_library(name: &str) -> XrfResult<PathBuf> {
   let unpacked: PathBuf = root.join("unpacked");
   let packed: PathBuf = root.join("particles.xr");
 
-  fs::create_dir_all(&unpacked)?;
-  fs::write(unpacked.join("header.ltx"), HEADER)?;
-  fs::write(unpacked.join("effects.ltx"), EFFECTS)?;
-  fs::write(unpacked.join("groups.ltx"), GROUPS)?;
+  xrf_fs::create_dir_all(&unpacked)?;
+  xrf_fs::write(unpacked.join("header.ltx"), HEADER)?;
+  xrf_fs::write(unpacked.join("effects.ltx"), EFFECTS)?;
+  xrf_fs::write(unpacked.join("groups.ltx"), GROUPS)?;
 
   ParticlesFile::import_from_path(&unpacked)?.write_to_path(&packed)?;
 

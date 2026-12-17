@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -44,7 +43,7 @@ impl EditorStorageUsage {
     let mut pending: Vec<PathBuf> = vec![root.to_path_buf()];
 
     while let Some(directory) = pending.pop() {
-      let Ok(entries) = fs::read_dir(&directory) else {
+      let Ok(entries) = xrf_fs::read_dir(&directory) else {
         continue;
       };
 

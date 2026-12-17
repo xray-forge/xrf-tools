@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_archive::{ArchiveFileDescriptor, ArchiveProject};
@@ -18,8 +17,8 @@ fn vanished_set(name: &str) -> CommandResult<(PathBuf, ArchiveProject)> {
   let source: PathBuf = root.join("gamedata");
   let destination: PathBuf = root.join("packed");
 
-  fs::create_dir_all(source.join("configs"))?;
-  fs::write(source.join("configs").join("system.ltx"), "[section]\nvalue = 1\n")?;
+  xrf_fs::create_dir_all(source.join("configs"))?;
+  xrf_fs::write(source.join("configs").join("system.ltx"), "[section]\nvalue = 1\n")?;
 
   run_command(
     &PackCommand,
@@ -34,7 +33,7 @@ fn vanished_set(name: &str) -> CommandResult<(PathBuf, ArchiveProject)> {
 
   let project: ArchiveProject = ArchiveProject::new(&destination)?;
 
-  fs::remove_file(destination.join("gamedata.db"))?;
+  xrf_fs::remove_file(destination.join("gamedata.db"))?;
 
   Ok((root, project))
 }
@@ -51,7 +50,7 @@ fn fails_a_set_that_does_not_open_with_entries() -> CommandResult {
   assert_eq!(status, Status::Error);
   assert_eq!(findings.len(), 1);
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -64,7 +63,7 @@ fn fails_a_set_that_does_not_open_with_no_entries() -> CommandResult {
   assert_eq!(status, Status::Error);
   assert_eq!(findings.len(), 1);
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }

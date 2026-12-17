@@ -1,8 +1,8 @@
-use std::fs::File;
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::File;
 use xrf_game_state::GameRules;
 
 use crate::session::record::game_recording_header::GameRecordingHeader;
@@ -27,7 +27,7 @@ impl GameRecordingFile {
   /// Returns an error when the file cannot be created.
   pub(crate) fn create(path: &Path, header: &GameRecordingHeader) -> XrfResult<Self> {
     if let Some(directory) = path.parent().filter(|directory| !directory.as_os_str().is_empty()) {
-      std::fs::create_dir_all(directory).map_err(|error| Self::describe(path, &error))?;
+      xrf_fs::create_dir_all(directory).map_err(|error| Self::describe(path, &error))?;
     }
 
     let file: Self = Self {

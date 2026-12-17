@@ -1,6 +1,5 @@
 //! What `ogf fix` writes, reports and refuses.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
@@ -28,7 +27,7 @@ fn argument(path: &Path) -> String {
 }
 
 fn names_in(root: &Path) -> XrfResult<Vec<String>> {
-  let mut names: Vec<String> = fs::read_dir(root)?
+  let mut names: Vec<String> = xrf_fs::read_dir(root)?
     .filter_map(Result::ok)
     .map(|entry| entry.file_name().to_string_lossy().to_string())
     .collect();
@@ -43,14 +42,14 @@ fn normalizes_a_split_visual_in_place_and_names_what_it_dropped() -> XrfResult {
   let root: PathBuf = fixtures::create_root("in-place")?;
   let file: PathBuf = root.join("split.ogf");
 
-  fs::write(&file, fixtures::split_motion_ref()?)?;
+  xrf_fs::write(&file, fixtures::split_motion_ref()?)?;
 
   let (verdict, result) = fix(&[&argument(&file)]);
   let result: Value = result.expect("Expect a result to be deposited");
 
   verdict.expect("Expect the visual to be fixed");
 
-  assert_eq!(fs::read(&file)?, fixtures::well_formed()?);
+  assert_eq!(xrf_fs::read(&file)?, fixtures::well_formed()?);
   assert_eq!(result["checked"], 1);
   assert_eq!(result["files"].as_array().map(Vec::len), Some(1));
   assert_eq!(result["unchanged"], 0);
@@ -74,7 +73,7 @@ fn leaves_a_visual_it_already_normalized_alone() -> XrfResult {
   let root: PathBuf = fixtures::create_root("idempotent")?;
   let file: PathBuf = root.join("split.ogf");
 
-  fs::write(&file, fixtures::split_motion_ref()?)?;
+  xrf_fs::write(&file, fixtures::split_motion_ref()?)?;
 
   fix(&[&argument(&file)])
     .0
@@ -85,7 +84,7 @@ fn leaves_a_visual_it_already_normalized_alone() -> XrfResult {
 
   verdict.expect("Expect the second run to succeed");
 
-  assert_eq!(fs::read(&file)?, fixtures::well_formed()?);
+  assert_eq!(xrf_fs::read(&file)?, fixtures::well_formed()?);
   assert_eq!(result["checked"], 1);
   assert_eq!(result["unchanged"], 1);
   assert_eq!(result["files"], Value::Array(Vec::new()));
@@ -98,14 +97,14 @@ fn reports_a_dry_run_without_writing() -> XrfResult {
   let root: PathBuf = fixtures::create_root("dry-run")?;
   let file: PathBuf = root.join("split.ogf");
 
-  fs::write(&file, fixtures::split_motion_ref()?)?;
+  xrf_fs::write(&file, fixtures::split_motion_ref()?)?;
 
   let (verdict, result) = fix(&[&argument(&file), "--dry-run"]);
   let result: Value = result.expect("Expect a result to be deposited");
 
   verdict.expect("Expect a dry run to succeed");
 
-  assert_eq!(fs::read(&file)?, fixtures::split_motion_ref()?);
+  assert_eq!(xrf_fs::read(&file)?, fixtures::split_motion_ref()?);
   assert_eq!(result["isDryRun"], true);
   assert_eq!(result["files"].as_array().map(Vec::len), Some(1));
   assert_eq!(result["files"][0]["discardedReference"], fixtures::SPLIT_REF);
@@ -120,11 +119,11 @@ fn sweeps_a_directory_and_fails_for_what_it_refused() -> XrfResult {
   let root: PathBuf = fixtures::create_root("directory")?;
   let nested: PathBuf = root.join("nested");
 
-  fs::create_dir_all(&nested)?;
-  fs::write(root.join("clean.ogf"), fixtures::well_formed()?)?;
-  fs::write(nested.join("split.OGF"), fixtures::split_motion_ref()?)?;
-  fs::write(root.join("unexplained.ogf"), fixtures::unexplained_residue()?)?;
-  fs::write(root.join("notes.txt"), b"not a visual")?;
+  xrf_fs::create_dir_all(&nested)?;
+  xrf_fs::write(root.join("clean.ogf"), fixtures::well_formed()?)?;
+  xrf_fs::write(nested.join("split.OGF"), fixtures::split_motion_ref()?)?;
+  xrf_fs::write(root.join("unexplained.ogf"), fixtures::unexplained_residue()?)?;
+  xrf_fs::write(root.join("notes.txt"), b"not a visual")?;
 
   let (verdict, result) = fix(&[&argument(&root)]);
   let result: Value = result.expect("Expect a result to be deposited beside the failure");
@@ -154,13 +153,13 @@ fn sweeps_a_directory_and_fails_for_what_it_refused() -> XrfResult {
     "{finding}"
   );
 
-  assert_eq!(fs::read(nested.join("split.OGF"))?, fixtures::well_formed()?);
-  assert_eq!(fs::read(root.join("clean.ogf"))?, fixtures::well_formed()?);
+  assert_eq!(xrf_fs::read(nested.join("split.OGF"))?, fixtures::well_formed()?);
+  assert_eq!(xrf_fs::read(root.join("clean.ogf"))?, fixtures::well_formed()?);
   assert_eq!(
-    fs::read(root.join("unexplained.ogf"))?,
+    xrf_fs::read(root.join("unexplained.ogf"))?,
     fixtures::unexplained_residue()?
   );
-  assert_eq!(fs::read(root.join("notes.txt"))?, b"not a visual");
+  assert_eq!(xrf_fs::read(root.join("notes.txt"))?, b"not a visual");
 
   Ok(())
 }
@@ -171,15 +170,15 @@ fn writes_to_a_destination_and_leaves_the_source_alone() -> XrfResult {
   let file: PathBuf = root.join("split.ogf");
   let destination: PathBuf = root.join("out").join("fixed.ogf");
 
-  fs::write(&file, fixtures::split_motion_ref()?)?;
+  xrf_fs::write(&file, fixtures::split_motion_ref()?)?;
 
   let (verdict, result) = fix(&[&argument(&file), "--dest", &argument(&destination)]);
   let result: Value = result.expect("Expect a result to be deposited");
 
   verdict.expect("Expect the visual to be fixed");
 
-  assert_eq!(fs::read(&file)?, fixtures::split_motion_ref()?);
-  assert_eq!(fs::read(&destination)?, fixtures::well_formed()?);
+  assert_eq!(xrf_fs::read(&file)?, fixtures::split_motion_ref()?);
+  assert_eq!(xrf_fs::read(&destination)?, fixtures::well_formed()?);
   assert!(
     result["files"][0]["destination"]
       .as_str()
@@ -197,14 +196,14 @@ fn copies_a_well_formed_visual_to_a_destination() -> XrfResult {
   let file: PathBuf = root.join("clean.ogf");
   let destination: PathBuf = root.join("copy.ogf");
 
-  fs::write(&file, fixtures::well_formed()?)?;
+  xrf_fs::write(&file, fixtures::well_formed()?)?;
 
   let (verdict, result) = fix(&[&argument(&file), "--dest", &argument(&destination)]);
   let result: Value = result.expect("Expect a result to be deposited");
 
   verdict.expect("Expect the copy to succeed");
 
-  assert_eq!(fs::read(&destination)?, fixtures::well_formed()?);
+  assert_eq!(xrf_fs::read(&destination)?, fixtures::well_formed()?);
   assert_eq!(result["unchanged"], 1);
   assert_eq!(result["files"], Value::Array(Vec::new()));
 
@@ -215,7 +214,7 @@ fn copies_a_well_formed_visual_to_a_destination() -> XrfResult {
 fn refuses_a_destination_for_a_directory() -> XrfResult {
   let root: PathBuf = fixtures::create_root("directory-destination")?;
 
-  fs::write(root.join("clean.ogf"), fixtures::well_formed()?)?;
+  xrf_fs::write(root.join("clean.ogf"), fixtures::well_formed()?)?;
 
   let (verdict, result) = fix(&[&argument(&root), "--dest", &argument(&root.join("out.ogf"))]);
   let error: String = verdict.expect_err("Expect the arguments to be refused").to_string();
@@ -231,7 +230,7 @@ fn refuses_a_destination_for_a_directory() -> XrfResult {
 fn refuses_a_directory_holding_no_visuals() -> XrfResult {
   let root: PathBuf = fixtures::create_root("empty")?;
 
-  fs::write(root.join("notes.txt"), b"not a visual")?;
+  xrf_fs::write(root.join("notes.txt"), b"not a visual")?;
 
   let error: String = fix(&[&argument(&root)])
     .0
@@ -249,7 +248,7 @@ fn keeps_the_source_when_the_write_fails() -> XrfResult {
   let root: PathBuf = fixtures::create_root("failed-write")?;
   let file: PathBuf = root.join("split.ogf");
 
-  fs::write(&file, fixtures::split_motion_ref()?)?;
+  xrf_fs::write(&file, fixtures::split_motion_ref()?)?;
   StagingFaults::fail_next_write();
 
   let (verdict, result) = fix(&[&argument(&file)]);
@@ -257,7 +256,7 @@ fn keeps_the_source_when_the_write_fails() -> XrfResult {
 
   verdict.expect_err("Expect the run to fail for the visual it could not write");
 
-  assert_eq!(fs::read(&file)?, fixtures::split_motion_ref()?);
+  assert_eq!(xrf_fs::read(&file)?, fixtures::split_motion_ref()?);
   assert_eq!(result["findings"].as_array().map(Vec::len), Some(1));
   assert!(
     result["findings"][0]["message"]

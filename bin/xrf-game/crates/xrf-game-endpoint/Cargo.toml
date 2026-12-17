@@ -20,6 +20,7 @@ serde_json = { workspace = true }
 uuid = { workspace = true, features = ["v4"] }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
 xrf-game-wire = { workspace = true }
 xrf-units = { workspace = true }
 

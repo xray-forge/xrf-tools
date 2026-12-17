@@ -1,7 +1,6 @@
 //! Pins what `open_project` does with a scripts project: the externs a readable one answers, and the handle a missing
 //! one leaves behind, which is none.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use tauri::test::{MockRuntime, mock_builder, mock_context, noop_assets};
@@ -49,10 +48,10 @@ fn a_project_opens_with_every_extern_it_declares() {
   let root: PathBuf = GeneratedResources::path("exports/open/declared");
   let source: PathBuf = root.join("src/engine/tasks.ts");
 
-  let _ = fs::remove_dir_all(&root);
+  let _ = xrf_fs::remove_dir_all(&root);
 
-  fs::create_dir_all(source.parent().expect("a file sits in a directory")).expect("test tree is creatable");
-  fs::write(&source, r#"extern("tasks.run", (count?: number): boolean => true);"#).expect("test file is writable");
+  xrf_fs::create_dir_all(source.parent().expect("a file sits in a directory")).expect("test tree is creatable");
+  xrf_fs::write(&source, r#"extern("tasks.run", (count?: number): boolean => true);"#).expect("test file is writable");
 
   let (session_id, opened) = open(&application, &tool, &root);
 
@@ -81,7 +80,7 @@ fn a_missing_project_opens_nothing_and_leaves_no_binding() {
   let tool: SessionScope = SessionScope::new("main", "exports-explorer");
   let root: PathBuf = GeneratedResources::path("exports/open/missing");
 
-  let _ = fs::remove_dir_all(&root);
+  let _ = xrf_fs::remove_dir_all(&root);
 
   let (session_id, opened) = open(&application, &tool, &root);
 

@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_chunk::ChunkWriter;
@@ -57,9 +56,9 @@ fn scene_root(name: &str) -> XrfResult<PathBuf> {
     }],
   }
   .write(&mut writer)?;
-  fs::create_dir_all(root.join("level"))?;
-  fs::create_dir_all(root.join("scenes"))?;
-  fs::write(root.join("level").join(LevelEnvModFile::FILE_NAME), writer.buffer)?;
+  xrf_fs::create_dir_all(root.join("level"))?;
+  xrf_fs::create_dir_all(root.join("scenes"))?;
+  xrf_fs::write(root.join("level").join(LevelEnvModFile::FILE_NAME), writer.buffer)?;
   run(
     "decompile",
     &root.join("level"),
@@ -79,8 +78,8 @@ fn builds_the_game_files_every_build_writes() -> XrfResult {
   run("build", &root.join("scenes/test_level.level"), &built, &[]).expect("the scene builds");
 
   assert_eq!(
-    fs::read(built.join(LevelEnvModFile::FILE_NAME))?,
-    fs::read(root.join("level").join(LevelEnvModFile::FILE_NAME))?
+    xrf_fs::read(built.join(LevelEnvModFile::FILE_NAME))?,
+    xrf_fs::read(root.join("level").join(LevelEnvModFile::FILE_NAME))?
   );
   assert!(built.join("level.game").is_file());
   assert!(built.join("level.fog_vol").is_file());
@@ -135,7 +134,7 @@ fn needs_objects_named_or_beside_the_scene_to_write_build_prj() -> XrfResult {
 fn refuses_to_replace_a_levels_files_without_force() -> XrfResult {
   let root: PathBuf = scene_root("existing")?;
   let level: PathBuf = root.join("level");
-  let before: Vec<u8> = fs::read(level.join(LevelEnvModFile::FILE_NAME))?;
+  let before: Vec<u8> = xrf_fs::read(level.join(LevelEnvModFile::FILE_NAME))?;
   let error: String = get_error(run("build", &root.join("scenes/test_level.level"), &level, &[]));
 
   assert!(
@@ -146,7 +145,7 @@ fn refuses_to_replace_a_levels_files_without_force() -> XrfResult {
 
   run("build", &root.join("scenes/test_level.level"), &level, &["--force"]).expect("the scene builds over");
 
-  assert_eq!(fs::read(level.join(LevelEnvModFile::FILE_NAME))?, before);
+  assert_eq!(xrf_fs::read(level.join(LevelEnvModFile::FILE_NAME))?, before);
 
   Ok(())
 }
@@ -157,9 +156,9 @@ fn refuses_a_file_of_its_own_unforced_and_removes_it_forced_where_the_scene_no_l
   let built: PathBuf = root.join("built");
   let scene: PathBuf = root.join("scenes/test_level.level");
 
-  fs::create_dir_all(&built)?;
+  xrf_fs::create_dir_all(&built)?;
   // Named in another case than the build writes, which the game reads as the same file.
-  fs::write(built.join("Level.PS_Static"), b"particles")?;
+  xrf_fs::write(built.join("Level.PS_Static"), b"particles")?;
 
   let error: String = get_error(run("build", &scene, &built, &[]));
 

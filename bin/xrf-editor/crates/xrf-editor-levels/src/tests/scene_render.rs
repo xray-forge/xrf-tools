@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -111,8 +110,8 @@ fn write_compiler_library(source: &SceneSource) {
   let mut library: ChunkWriter = ChunkWriter::new();
 
   compiler_library().write(&mut library).expect("the library writes");
-  fs::create_dir_all(&game_data).unwrap();
-  fs::write(game_data.join(ShaderCompilerFile::FILE_NAME), library.buffer).unwrap();
+  xrf_fs::create_dir_all(&game_data).unwrap();
+  xrf_fs::write(game_data.join(ShaderCompilerFile::FILE_NAME), library.buffer).unwrap();
 }
 
 fn part_id(index: u32, kind: SceneSurfaceKind) -> u32 {
@@ -607,8 +606,8 @@ fn reads_textures_from_the_game_data_beside_the_rawdata_and_none_without_it() {
     .join(SceneSource::GAME_DATA_DIRECTORY);
   let texture: PathBuf = game_data.join("textures").join("wood").join("wood_planks.dds");
 
-  fs::create_dir_all(texture.parent().unwrap()).unwrap();
-  fs::write(&texture, b"planks").unwrap();
+  xrf_fs::create_dir_all(texture.parent().unwrap()).unwrap();
+  xrf_fs::write(&texture, b"planks").unwrap();
 
   let (_, opened, drawn) = show(&source);
 

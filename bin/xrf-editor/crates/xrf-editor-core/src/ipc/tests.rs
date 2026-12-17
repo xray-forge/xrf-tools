@@ -112,7 +112,6 @@ fn a_bulk_route_is_served_by_the_transport_and_never_dispatched() {
 
 #[cfg(feature = "typescript-bindings")]
 mod bindings {
-  use std::fs;
   use std::path::PathBuf;
 
   use xrf_error::XrfResult;
@@ -150,7 +149,7 @@ mod bindings {
 
     IpcBindingsGenerator::new(MirrorImports::new("#")).generate(&output, &[fixture::surface::<tauri::Wry>()])?;
 
-    let read = |name: &str| fs::read_to_string(output.join("commands").join(name));
+    let read = |name: &str| xrf_fs::read_to_string(output.join("commands").join(name));
     let typed: String = read("fixture.ts")?;
     let raw: String = read("fixture-raw.ts")?;
     let bulk: String = read("fixture-bulk.ts")?;

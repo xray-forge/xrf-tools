@@ -1,9 +1,8 @@
-use std::fs::{self, File};
 use std::io::{ErrorKind, Result as IoResult, Write};
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
-use xrf_fs::{StagedFile, format_path};
+use xrf_fs::{File, StagedFile, format_path};
 use xrf_vfs::XrayInputRecord;
 
 use crate::assets::AssetMountState;
@@ -35,7 +34,7 @@ impl AssetWrites {
   pub fn stage_with(&mut self, path: &Path, write: impl FnOnce(&mut File) -> IoResult<()>) -> TauriResult {
     let staged: IoResult<StagedFile> = (|| {
       if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)?;
+        xrf_fs::create_dir_all(parent)?;
       }
 
       StagedFile::stage_with(path, &StagedFile::name_sibling(path, "staged")?, write)
@@ -65,9 +64,9 @@ impl AssetWrites {
 
     // What the writer left that was not adopted: its directories, or everything after a failure.
     let removed: IoResult<()> = if staging.is_dir() {
-      fs::remove_dir_all(&staging)
+      xrf_fs::remove_dir_all(&staging)
     } else {
-      fs::remove_file(&staging)
+      xrf_fs::remove_file(&staging)
     };
 
     if let Err(error) = removed
@@ -107,7 +106,7 @@ impl AssetWrites {
     let mut directories: Vec<PathBuf> = vec![staging.to_path_buf()];
 
     while let Some(directory) = directories.pop() {
-      for entry in fs::read_dir(&directory)? {
+      for entry in xrf_fs::read_dir(&directory)? {
         let path: PathBuf = entry?.path();
 
         if path.is_dir() {
@@ -126,7 +125,7 @@ impl AssetWrites {
         let target: PathBuf = destination.join(path.strip_prefix(staging).expect("a written file sits below staging"));
 
         if let Some(parent) = target.parent() {
-          fs::create_dir_all(parent)?;
+          xrf_fs::create_dir_all(parent)?;
         }
 
         StagedFile::adopt(&target, &path)

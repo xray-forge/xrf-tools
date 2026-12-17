@@ -154,7 +154,7 @@ fn read_lines(file: &Path) -> Lines {
     fields: Vec::new(),
   };
 
-  for line in std::fs::read_to_string(file).expect("the recording reads").lines() {
+  for line in xrf_fs::read_to_string(file).expect("the recording reads").lines() {
     match serde_json::from_str::<GameRecordingLine>(line).expect("a recording's line") {
       GameRecordingLine::Header(read) => {
         assert_eq!(read, recorded_header());
@@ -288,7 +288,7 @@ fn records_a_walk_to_a_file_and_replays_it_to_every_digest() {
 
   assert_eq!(check.get_parted_at(), None);
 
-  std::fs::remove_file(&file).expect("the recording is removed");
+  xrf_fs::remove_file(&file).expect("the recording is removed");
 }
 
 /// A quick-load of the recorded walk is kept with the state it put in place, and its replay takes it where it was
@@ -385,7 +385,7 @@ fn records_a_load_with_its_save_and_replays_it_where_it_was_taken() {
   );
   assert_eq!(GameStateDigest::of(WALK_TICKS, stepper.get_state()), recorded);
 
-  std::fs::remove_file(&file).expect("the recording is removed");
+  xrf_fs::remove_file(&file).expect("the recording is removed");
 }
 
 /// A session opened from a save is recorded with the state it started from, and its replay opens from that state and
@@ -493,7 +493,7 @@ fn records_a_session_from_a_save_with_the_state_it_started_from_and_replays_it_f
   );
   assert_eq!(GameStateDigest::of(WALK_TICKS, stepper.get_state()), recorded);
 
-  std::fs::remove_file(&file).expect("the recording is removed");
+  xrf_fs::remove_file(&file).expect("the recording is removed");
 }
 
 #[test]
@@ -538,7 +538,7 @@ fn records_a_level_change_by_name_and_replays_it_on_the_level_supplied_at_its_ti
   }
 
   // Kept by the level's name, which the replay asks for at the tick that enters it.
-  let text: String = std::fs::read_to_string(&file).expect("the recording reads");
+  let text: String = xrf_fs::read_to_string(&file).expect("the recording reads");
 
   assert!(text.contains(r#"{"replace_level":{"level":"jupiter"}}"#), "{text}");
 
@@ -572,7 +572,7 @@ fn records_a_level_change_by_name_and_replays_it_on_the_level_supplied_at_its_ti
   assert_eq!(check.count_matched() as u64, LEVEL_TICKS / GameStateDigest::INTERVAL);
   assert_eq!(replayed.get_state().level.entered, 1);
 
-  std::fs::remove_file(&file).expect("the recording is removed");
+  xrf_fs::remove_file(&file).expect("the recording is removed");
 }
 
 /// A replay recorded again, as `replay` with `--record` runs it, writes its recording line for line, ending where
@@ -610,13 +610,13 @@ fn records_a_replay_again_line_for_line_to_its_end() {
 
   // Read with the observer still held: the recording again ended at its tick, not on drop.
   assert_eq!(
-    std::fs::read_to_string(&again).expect("the recording again reads"),
-    std::fs::read_to_string(&file).expect("the recording reads")
+    xrf_fs::read_to_string(&again).expect("the recording again reads"),
+    xrf_fs::read_to_string(&file).expect("the recording reads")
   );
 
   drop(observer);
-  std::fs::remove_file(&file).expect("the recording is removed");
-  std::fs::remove_file(&again).expect("the recording again is removed");
+  xrf_fs::remove_file(&file).expect("the recording is removed");
+  xrf_fs::remove_file(&again).expect("the recording again is removed");
 }
 
 #[test]
@@ -683,7 +683,7 @@ fn says_where_a_replay_parted_from_its_recording() {
     GameReplayOutcome::Passed
   );
 
-  std::fs::remove_file(&file).expect("the recording is removed");
+  xrf_fs::remove_file(&file).expect("the recording is removed");
 }
 
 /// A recording made before fields were named, its header naming none and its digests holding no values, reads and
@@ -695,7 +695,7 @@ fn replays_a_recording_naming_no_fields_and_says_its_parting_names_none() {
 
   record_walk(&file);
 
-  let lines: Vec<String> = std::fs::read_to_string(&file)
+  let lines: Vec<String> = xrf_fs::read_to_string(&file)
     .expect("the recording reads")
     .lines()
     .map(
@@ -715,9 +715,9 @@ fn replays_a_recording_naming_no_fields_and_says_its_parting_names_none() {
     .map(|line| serde_json::to_string(&line).expect("the line writes"))
     .collect();
 
-  std::fs::write(&fieldless, lines.join("\n") + "\n").expect("the copy is written");
+  xrf_fs::write(&fieldless, lines.join("\n") + "\n").expect("the copy is written");
 
-  let text: String = std::fs::read_to_string(&fieldless).expect("the copy reads");
+  let text: String = xrf_fs::read_to_string(&fieldless).expect("the copy reads");
   let replay: GameReplay = GameReplay::read(&fieldless).expect("the copy reads back");
   let digests: BTreeMap<u64, GameRecordedDigest> = read_lines(&file)
     .digests
@@ -768,8 +768,8 @@ fn replays_a_recording_naming_no_fields_and_says_its_parting_names_none() {
     "{verdict}"
   );
 
-  std::fs::remove_file(&file).expect("the recording is removed");
-  std::fs::remove_file(&fieldless).expect("the copy is removed");
+  xrf_fs::remove_file(&file).expect("the recording is removed");
+  xrf_fs::remove_file(&fieldless).expect("the copy is removed");
 }
 
 /// Returns the walk commands with the day sped up at tick 300 and advanced to 22:00 at tick 800.
@@ -799,7 +799,7 @@ fn records_the_time_set_and_moved_on_and_replays_it_to_every_digest() {
 
   let recorded: Lines = read_lines(&timed);
   let untimed: Lines = read_lines(&plain);
-  let times: Vec<GameTimeCommand> = std::fs::read_to_string(&timed)
+  let times: Vec<GameTimeCommand> = xrf_fs::read_to_string(&timed)
     .expect("the recording reads")
     .lines()
     .filter_map(
@@ -833,8 +833,8 @@ fn records_the_time_set_and_moved_on_and_replays_it_to_every_digest() {
   assert_eq!(check.get_parted_at(), None);
   assert_eq!(check.count_matched(), recorded.digests.len());
 
-  std::fs::remove_file(&timed).expect("the recording is removed");
-  std::fs::remove_file(&plain).expect("the recording is removed");
+  xrf_fs::remove_file(&timed).expect("the recording is removed");
+  xrf_fs::remove_file(&plain).expect("the recording is removed");
 }
 
 /// Returns the walk commands with a refused time factor sent at tick 300.
@@ -864,7 +864,7 @@ fn records_a_refused_command_and_replays_it_to_the_digests_of_the_walk_without_i
   // The refused command is the tick's as a taken one is, so the file holds it; and it changed nothing.
   assert_eq!(recorded.log.len(), walked.log.len() + 1);
   assert!(
-    std::fs::read_to_string(&refused)
+    xrf_fs::read_to_string(&refused)
       .expect("the recording reads")
       .lines()
       .any(
@@ -886,8 +886,8 @@ fn records_a_refused_command_and_replays_it_to_the_digests_of_the_walk_without_i
   assert_eq!(check.get_parted_at(), None);
   assert_eq!(check.count_matched(), recorded.digests.len());
 
-  std::fs::remove_file(&refused).expect("the recording is removed");
-  std::fs::remove_file(&plain).expect("the recording is removed");
+  xrf_fs::remove_file(&refused).expect("the recording is removed");
+  xrf_fs::remove_file(&plain).expect("the recording is removed");
 }
 
 /// Returns the walk commands with the player's use key pressed at tick 300, looking at nothing.
@@ -916,7 +916,7 @@ fn records_a_use_and_replays_it_to_the_digests_of_the_walk_without_it() {
   // changed nothing.
   assert_eq!(recorded.log.len(), walked.log.len() + 1);
   assert!(
-    std::fs::read_to_string(&used)
+    xrf_fs::read_to_string(&used)
       .expect("the recording reads")
       .lines()
       .any(
@@ -942,8 +942,8 @@ fn records_a_use_and_replays_it_to_the_digests_of_the_walk_without_it() {
   assert_eq!(check.get_parted_at(), None);
   assert_eq!(check.count_matched(), recorded.digests.len());
 
-  std::fs::remove_file(&used).expect("the recording is removed");
-  std::fs::remove_file(&plain).expect("the recording is removed");
+  xrf_fs::remove_file(&used).expect("the recording is removed");
+  xrf_fs::remove_file(&plain).expect("the recording is removed");
 }
 
 /// Section of the rifles the dropping and searching walks hold.
@@ -1028,7 +1028,7 @@ fn records_a_drop_of_the_hand_and_replays_it_to_every_digest_with_the_item_let_g
   assert_eq!(check.count_matched(), recorded.digests.len());
   assert_eq!(count_held(&replayed), 0);
 
-  std::fs::remove_file(&file).expect("the recording is removed");
+  xrf_fs::remove_file(&file).expect("the recording is removed");
 }
 
 /// The armed walking game, its player alive beside an inventory box, each holding one rifle.
@@ -1118,7 +1118,7 @@ fn records_a_take_all_and_replays_it_to_every_digest_with_an_item_put_in_meanwhi
   assert_eq!(check.count_matched(), lines.digests.len());
   assert_eq!(list_held(&replayed, player_id()), [boxed, carried]);
 
-  std::fs::remove_file(&file).expect("the recording is removed");
+  xrf_fs::remove_file(&file).expect("the recording is removed");
 }
 
 /// Steps `game_loop` `ticks` ticks under the developer pause and waits until it stands still.
@@ -1199,7 +1199,7 @@ fn a_walk_paused_and_stepped_while_recorded_replays_to_the_digests_of_one_walked
   assert_eq!(check.get_parted_at(), None);
   assert_eq!(check.count_matched(), straight_digests.len());
 
-  std::fs::remove_file(&file).expect("the recording is removed");
+  xrf_fs::remove_file(&file).expect("the recording is removed");
 }
 
 #[test]
@@ -1208,7 +1208,7 @@ fn refuses_a_recording_of_another_format_saying_why_or_without_a_header() {
   let headless: PathBuf = recording_file("headless");
   let line = |line: &GameRecordingLine| serde_json::to_string(line).expect("a line");
 
-  std::fs::write(
+  xrf_fs::write(
     &other,
     line(&GameRecordingLine::Header(GameRecordingHeader {
       version: GameRecordingHeader::VERSION + 1,
@@ -1216,7 +1216,7 @@ fn refuses_a_recording_of_another_format_saying_why_or_without_a_header() {
     })),
   )
   .expect("a file");
-  std::fs::write(
+  xrf_fs::write(
     &headless,
     line(&GameRecordingLine::Command {
       tick: 0,
@@ -1237,8 +1237,8 @@ fn refuses_a_recording_of_another_format_saying_why_or_without_a_header() {
   assert!(GameReplay::read_header(&headless).is_err());
   assert!(GameReplay::read(&recording_file("missing")).is_err());
 
-  std::fs::remove_file(&other).expect("the recording is removed");
-  std::fs::remove_file(&headless).expect("the recording is removed");
+  xrf_fs::remove_file(&other).expect("the recording is removed");
+  xrf_fs::remove_file(&headless).expect("the recording is removed");
 }
 
 #[test]

@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -19,9 +18,9 @@ fn request(case: &str) -> SpawnConvertRequest {
   let directory: PathBuf = GeneratedResources::path(&format!("spawn/conversion/{case}"));
 
   // Emptied, as an output an earlier run left would refuse an unforced conversion.
-  let _ = fs::remove_dir_all(&directory);
+  let _ = xrf_fs::remove_dir_all(&directory);
 
-  fs::create_dir_all(&directory).expect("scratch directory");
+  xrf_fs::create_dir_all(&directory).expect("scratch directory");
 
   SpawnConvertRequest {
     source: directory.join("source.spawn"),
@@ -58,7 +57,7 @@ fn pack_and_unpack_share_one_lease_until_work_finishes() {
 fn cancellation_before_reading_preserves_existing_output() {
   let request: SpawnConvertRequest = request("cancelled");
 
-  fs::write(&request.destination, b"existing output").expect("existing destination");
+  xrf_fs::write(&request.destination, b"existing output").expect("existing destination");
 
   let job: JobHandle = JobHandle::inert();
 
@@ -74,7 +73,7 @@ fn cancellation_before_reading_preserves_existing_output() {
     );
   }
 
-  assert_eq!(fs::read(&request.destination).unwrap(), b"existing output");
+  assert_eq!(xrf_fs::read(&request.destination).unwrap(), b"existing output");
 }
 
 #[test]
@@ -144,8 +143,8 @@ fn conversions_round_trip_and_retain_the_output() {
 
   assert_eq!(packed.outcome, JobOutcome::Completed);
   assert_eq!(
-    fs::read(&request.source).unwrap(),
-    fs::read(&packed.destination).unwrap()
+    xrf_fs::read(&request.source).unwrap(),
+    xrf_fs::read(&packed.destination).unwrap()
   );
   assert!(
     registry
@@ -161,8 +160,8 @@ fn an_output_already_there_is_refused_before_reading_unless_forced() {
   let request: SpawnConvertRequest = request("refusal");
   let existing: PathBuf = request.destination.join("stale");
 
-  fs::create_dir_all(&request.destination).expect("existing destination");
-  fs::write(&existing, b"existing output").expect("existing file");
+  xrf_fs::create_dir_all(&request.destination).expect("existing destination");
+  xrf_fs::write(&existing, b"existing output").expect("existing file");
 
   // Named in another case, as the game and Windows read names regardless of it; the source is never read.
   let refused: SpawnConvertRequest = SpawnConvertRequest {
@@ -178,7 +177,7 @@ fn an_output_already_there_is_refused_before_reading_unless_forced() {
       .expect_err("unforced, an output already there is refused");
 
     assert!(error.contains("force it to replace them"), "{operation:?}: {error}");
-    assert_eq!(fs::read(&existing).unwrap(), b"existing output", "{operation:?}");
+    assert_eq!(xrf_fs::read(&existing).unwrap(), b"existing output", "{operation:?}");
   }
 
   synthetic_spawn().write_to_path(&request.source).expect("packed source");

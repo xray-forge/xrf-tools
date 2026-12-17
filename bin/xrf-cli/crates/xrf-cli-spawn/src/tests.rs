@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
@@ -59,7 +58,7 @@ fn judges_a_file_of_neither_kind() -> XrfResult {
   let path: PathBuf = GeneratedResources::create_dir("spawn/verify_neither")?.join("container.spawn");
 
   // One chunk holding four bytes: a container, but neither a game spawn's header nor a spawn packet.
-  fs::write(&path, [7, 0, 0, 0, 4, 0, 0, 0, 1, 2, 3, 4])?;
+  xrf_fs::write(&path, [7, 0, 0, 0, 4, 0, 0, 0, 1, 2, 3, 4])?;
 
   let error: CommandError = run(&VerifyCommand::<SpawnFileFormat>::default(), &path, &[]).expect_err("judged");
 
@@ -80,7 +79,7 @@ fn repacks_a_level_spawn_list_byte_for_byte() -> XrfResult {
   )
   .expect("a level's spawn list repacks");
 
-  assert_eq!(fs::read(&dest)?, bytes);
+  assert_eq!(xrf_fs::read(&dest)?, bytes);
 
   Ok(())
 }
@@ -123,8 +122,8 @@ fn unpacks_a_level_spawn_list_and_packs_it_back_byte_for_byte() -> CommandResult
   .expect("the directory re-unpacks");
 
   assert_eq!(
-    fs::read(re_unpacked.join(LevelSpawnFile::UNPACKED_FILE_NAME))?,
-    fs::read(unpacked.join(LevelSpawnFile::UNPACKED_FILE_NAME))?
+    xrf_fs::read(re_unpacked.join(LevelSpawnFile::UNPACKED_FILE_NAME))?,
+    xrf_fs::read(unpacked.join(LevelSpawnFile::UNPACKED_FILE_NAME))?
   );
 
   run(
@@ -134,7 +133,7 @@ fn unpacks_a_level_spawn_list_and_packs_it_back_byte_for_byte() -> CommandResult
   )
   .expect("the directory packs");
 
-  assert_eq!(fs::read(&repacked)?, bytes);
+  assert_eq!(xrf_fs::read(&repacked)?, bytes);
 
   Ok(())
 }

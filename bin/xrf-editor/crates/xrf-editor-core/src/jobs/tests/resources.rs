@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -10,7 +9,7 @@ use crate::jobs::{JobRegistry, JobResource, JobStart};
 
 fn new_scratch_path() -> PathBuf {
   let root: PathBuf = GeneratedResources::path("job_resources").join(Uuid::new_v4().to_string());
-  fs::create_dir_all(&root).expect("scratch directory");
+  xrf_fs::create_dir_all(&root).expect("scratch directory");
   root
 }
 
@@ -66,8 +65,8 @@ fn a_missing_destination_keeps_its_identity_after_creation() {
   let path: PathBuf = root.join("new/sub/texture.dds");
   let before: PathBuf = JobResource::resolve_path(&path).expect("missing path");
 
-  fs::create_dir_all(path.parent().expect("parent")).expect("new parents");
-  fs::write(&path, []).expect("new file");
+  xrf_fs::create_dir_all(path.parent().expect("parent")).expect("new parents");
+  xrf_fs::write(&path, []).expect("new file");
 
   assert_eq!(before, JobResource::resolve_path(&path).expect("existing path"));
   assert_eq!(
@@ -80,7 +79,7 @@ fn a_missing_destination_keeps_its_identity_after_creation() {
 fn an_invalid_resource_takes_neither_the_group_nor_other_resources() {
   let root: PathBuf = new_scratch_path();
 
-  fs::write(root.join("file"), []).expect("file, not directory");
+  xrf_fs::write(root.join("file"), []).expect("file, not directory");
 
   let registry: Arc<JobRegistry> = Arc::new(JobRegistry::new());
 
@@ -157,7 +156,7 @@ fn symlinked_ancestors_resolve_missing_children_and_parent_components() {
   use std::os::unix::fs::symlink;
 
   let root: PathBuf = new_scratch_path();
-  fs::create_dir_all(root.join("real/sub")).expect("target");
+  xrf_fs::create_dir_all(root.join("real/sub")).expect("target");
 
   symlink(root.join("real/sub"), root.join("alias")).expect("symlink");
 

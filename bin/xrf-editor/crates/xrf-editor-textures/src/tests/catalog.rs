@@ -1,7 +1,6 @@
 //! Pins what a listing holds - the fold onto references, the loose directory's own addressing - and what the sweep
 //! makes of each descriptor it reads.
 
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_material::fixtures::{FixtureTree, ThmFixture};
@@ -74,8 +73,8 @@ fn a_texture_outside_the_textures_directory_is_counted_and_left_out() {
   let tree: FixtureTree = FixtureTree::new("textures_outside").with_texture(BASE);
   let lightmap: PathBuf = tree.root().join("levels").join("l01_escape").join("lmap#0_1.dds");
 
-  fs::create_dir_all(lightmap.parent().expect("lightmap sits in a directory")).expect("level directory");
-  fs::write(&lightmap, b"lightmap").expect("lightmap written");
+  xrf_fs::create_dir_all(lightmap.parent().expect("lightmap sits in a directory")).expect("level directory");
+  xrf_fs::write(&lightmap, b"lightmap").expect("lightmap written");
 
   let catalog: TextureCatalog = catalog(&tree);
 
@@ -104,10 +103,10 @@ fn a_plain_directory_lists_every_texture_it_holds_rather_than_none() {
   // so listed as a game tree it is an empty tree with a count beside it. Listed as itself, every file is the point.
   let root: PathBuf = loose_directory("loose_listing");
 
-  fs::create_dir_all(root.join("wall")).expect("nested directory");
-  fs::write(root.join("brick01.dds"), encode_dds(4)).expect("texture is writable");
-  fs::write(root.join("brick01.thm"), ThmFixture::image().to_bytes()).expect("descriptor is writable");
-  fs::write(root.join("wall").join("brick01.dds"), encode_dds(4)).expect("texture is writable");
+  xrf_fs::create_dir_all(root.join("wall")).expect("nested directory");
+  xrf_fs::write(root.join("brick01.dds"), encode_dds(4)).expect("texture is writable");
+  xrf_fs::write(root.join("brick01.thm"), ThmFixture::image().to_bytes()).expect("descriptor is writable");
+  xrf_fs::write(root.join("wall").join("brick01.dds"), encode_dds(4)).expect("texture is writable");
 
   let mut vfs: XrayVfs = XrayVfs::new();
   let id: XrayMountId = vfs

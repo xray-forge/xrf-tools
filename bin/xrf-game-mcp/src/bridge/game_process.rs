@@ -78,7 +78,7 @@ impl GameProcess {
   /// another user's process. A replaced executable links as `<path> (deleted)` and still counts.
   #[cfg(target_os = "linux")]
   pub(crate) fn is_running(&self) -> Option<bool> {
-    match std::fs::read_link(format!("/proc/{}/exe", self.id)) {
+    match xrf_fs::read_link(format!("/proc/{}/exe", self.id)) {
       Ok(executable) => {
         let link: String = executable.to_string_lossy().into_owned();
 

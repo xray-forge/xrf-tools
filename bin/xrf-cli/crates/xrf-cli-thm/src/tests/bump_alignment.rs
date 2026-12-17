@@ -1,6 +1,5 @@
 //! How `thm bump-alignment` gathers the sets a root's descriptors declare and finds their files.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_dds::{DdsEncoding, DdsMipChain, DdsMipmaps, ImageFormat, Quality, Rgba, RgbaImage};
@@ -79,7 +78,7 @@ fn write_descriptor(root: &Path, name: &str, bump: &str) -> XrfResult {
 fn compares_each_declared_set_and_tells_its_own_bump_from_a_borrowed_one() -> XrfResult {
   let root: PathBuf = GeneratedResources::create_dir("thm/bump_alignment/survey")?;
 
-  fs::create_dir_all(root.join("textures"))?;
+  xrf_fs::create_dir_all(root.join("textures"))?;
 
   write_diffuse(&root, "stone", &tiles(7))?;
   write_bump(&root, "stone_bump", &tiles(7))?;

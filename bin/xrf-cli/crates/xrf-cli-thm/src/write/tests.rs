@@ -14,9 +14,9 @@ use crate::write::command::WriteCommand;
 fn texture(case: &str) -> CommandResult<PathBuf> {
   let path: PathBuf = GeneratedResources::path(&format!("thm_write/{case}/wall.dds"));
 
-  std::fs::create_dir_all(path.parent().expect("case directory"))?;
+  xrf_fs::create_dir_all(path.parent().expect("case directory"))?;
 
-  let _ = std::fs::remove_file(path.with_extension("thm"));
+  let _ = xrf_fs::remove_file(path.with_extension("thm"));
 
   DdsEncoding::new(ImageFormat::BC3RgbaUnorm, Quality::Fast)
     .encode(&DdsMipChain::build(
@@ -125,7 +125,7 @@ fn refuses_a_descriptor_already_there_unless_forced() -> CommandResult {
 fn writes_where_told_and_nothing_on_a_dry_run() -> CommandResult {
   let source: PathBuf = texture("destination")?;
   let destination: PathBuf = source.with_file_name("named.thm");
-  let _ = std::fs::remove_file(&destination);
+  let _ = xrf_fs::remove_file(&destination);
 
   let report: Value = run(&source, &["-d", &destination.display().to_string(), "--dry-run"])?;
 

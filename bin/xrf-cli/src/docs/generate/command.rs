@@ -1,4 +1,3 @@
-use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
@@ -91,7 +90,7 @@ impl GenerateCommand {
     is_forced: bool,
     output: &OutputOptions,
   ) -> CommandResult {
-    fs::create_dir_all(directory)?;
+    xrf_fs::create_dir_all(directory)?;
 
     let (removed, foreign): (Vec<String>, Vec<String>) = Self::sort_existing_pages(directory, pages)?;
 
@@ -105,7 +104,7 @@ impl GenerateCommand {
 
     for name in &removed {
       xrf_output::info!(output, "Removing stale documentation page: {name}");
-      fs::remove_file(directory.join(name))?;
+      xrf_fs::remove_file(directory.join(name))?;
     }
 
     for (name, content) in pages {
@@ -131,7 +130,7 @@ impl GenerateCommand {
     let mut stale: Vec<String> = Vec::new();
 
     for (name, content) in pages {
-      match fs::read_to_string(directory.join(name)) {
+      match xrf_fs::read_to_string(directory.join(name)) {
         // Windows checkouts may materialize committed pages with CRLF endings.
         Ok(existing) if existing.replace("\r\n", "\n") == *content => {}
         Ok(_) => stale.push(format!("outdated: {name}")),
@@ -180,8 +179,8 @@ impl GenerateCommand {
     let mut stale: Vec<String> = Vec::new();
     let mut foreign: Vec<String> = Vec::new();
 
-    for entry in fs::read_dir(directory)? {
-      let entry: fs::DirEntry = entry?;
+    for entry in xrf_fs::read_dir(directory)? {
+      let entry: xrf_fs::DirEntry = entry?;
       let Ok(name) = entry.file_name().into_string() else {
         continue;
       };
@@ -191,7 +190,7 @@ impl GenerateCommand {
       }
 
       let is_generated: bool =
-        fs::read_to_string(entry.path()).is_ok_and(|content| content.starts_with(GENERATED_HEADER));
+        xrf_fs::read_to_string(entry.path()).is_ok_and(|content| content.starts_with(GENERATED_HEADER));
 
       if !is_generated {
         foreign.push(name);
@@ -238,7 +237,7 @@ impl GenerateCommand {
   }
 
   fn list_unexpected_pages(directory: &Path, pages: &[(String, String)]) -> Vec<String> {
-    let Ok(entries) = fs::read_dir(directory) else {
+    let Ok(entries) = xrf_fs::read_dir(directory) else {
       return Vec::new();
     };
 
@@ -252,7 +251,6 @@ impl GenerateCommand {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::path::{Path, PathBuf};
 
   use clap::ArgMatches;
@@ -289,7 +287,7 @@ mod tests {
     generate(&directory, &[])?;
 
     for (page, content) in extra {
-      fs::write(directory.join(page), content)?;
+      xrf_fs::write(directory.join(page), content)?;
     }
 
     Ok(directory)
@@ -334,7 +332,7 @@ mod tests {
     assert!(error.contains("(README.md, notes.md)"), "{error}");
     assert!(directory.join("renamed.md").is_file());
     assert_eq!(
-      fs::read_to_string(directory.join("README.md"))?,
+      xrf_fs::read_to_string(directory.join("README.md"))?,
       "# Hand-written index\n"
     );
 
@@ -353,8 +351,8 @@ mod tests {
 
     generate(&directory, &["--force"])?;
 
-    assert_eq!(fs::read_to_string(directory.join("notes.md"))?, "# Notes\n");
-    assert!(fs::read_to_string(directory.join("README.md"))?.starts_with(GENERATED_HEADER));
+    assert_eq!(xrf_fs::read_to_string(directory.join("notes.md"))?, "# Notes\n");
+    assert!(xrf_fs::read_to_string(directory.join("README.md"))?.starts_with(GENERATED_HEADER));
 
     Ok(())
   }

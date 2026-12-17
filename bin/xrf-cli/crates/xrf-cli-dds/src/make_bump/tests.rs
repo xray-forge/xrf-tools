@@ -14,7 +14,7 @@ use crate::make_bump::command::MakeBumpCommand;
 fn height(case: &str) -> CommandResult<PathBuf> {
   let path: PathBuf = GeneratedResources::path(&format!("dds_make_bump/{case}/height.png"));
 
-  std::fs::create_dir_all(path.parent().expect("case directory"))?;
+  xrf_fs::create_dir_all(path.parent().expect("case directory"))?;
 
   RgbaImage::from_fn(16, 16, |_, y| {
     let level: u8 = (y * 16) as u8;

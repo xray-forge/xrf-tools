@@ -1,4 +1,3 @@
-use std::fs;
 use std::io::ErrorKind;
 use std::path::PathBuf;
 
@@ -22,13 +21,13 @@ pub(crate) async fn levels_delete_screenshot(
 
   execution
     .run_blocking("Deleting a screenshot", move || {
-      fs::remove_file(&path).map_err(|error| format!("Failed to delete '{}': {error}", path.display()))?;
+      xrf_fs::remove_file(&path).map_err(|error| format!("Failed to delete '{}': {error}", path.display()))?;
 
       for beside in [
         LevelViewerDirectory::get_report_path(&path),
         LevelViewerDirectory::get_annotations_path(&path),
       ] {
-        match fs::remove_file(&beside) {
+        match xrf_fs::remove_file(&beside) {
           Err(error) if error.kind() != ErrorKind::NotFound => {
             return Err(format!("Failed to delete '{}': {error}", beside.display()));
           }

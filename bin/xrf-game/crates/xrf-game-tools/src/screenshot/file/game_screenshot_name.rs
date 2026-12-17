@@ -1,4 +1,3 @@
-use std::fs;
 use std::io::{Error as IoError, ErrorKind, Result as IoResult};
 use std::path::{Path, PathBuf};
 
@@ -55,7 +54,7 @@ impl GameScreenshotName {
   ///
   /// Returns an error when the directory, staged file or link cannot be created, or every name is taken.
   pub(crate) fn write(&self, directory: &Path, png: &[u8]) -> IoResult<PathBuf> {
-    fs::create_dir_all(directory)?;
+    xrf_fs::create_dir_all(directory)?;
 
     let first: PathBuf = directory.join(self.format_file_name(1));
     let staged: StagedFile = StagedFile::stage(&first, &StagedFile::name_sibling(&first, Self::STAGED)?, png)?;
@@ -63,7 +62,7 @@ impl GameScreenshotName {
     for attempt in 1..=Self::MOST_NAMES {
       let path: PathBuf = directory.join(self.format_file_name(attempt));
 
-      match fs::hard_link(staged.get_staged_path(), &path) {
+      match xrf_fs::hard_link(staged.get_staged_path(), &path) {
         Ok(()) => return Ok(path),
         Err(error) if error.kind() == ErrorKind::AlreadyExists => {}
         Err(error) => return Err(error),

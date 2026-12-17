@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use serde_json::json;
@@ -35,9 +34,9 @@ fn a_packed_spawn_opens_described_and_a_failed_open_leaves_no_binding() {
   let (packed, corrupt): (PathBuf, PathBuf) = (directory.join("all.spawn"), directory.join("corrupt.spawn"));
   let source: SpawnFile = synthetic_spawn();
 
-  fs::create_dir_all(&directory).unwrap();
+  xrf_fs::create_dir_all(&directory).unwrap();
   source.write_to_path(&packed).unwrap();
-  fs::write(&corrupt, b"invalid spawn").unwrap();
+  xrf_fs::write(&corrupt, b"invalid spawn").unwrap();
 
   let scopes: SessionScopes = SessionScopes::default();
   let files: SpawnFiles = SpawnFiles::new("spawn file", &scopes);

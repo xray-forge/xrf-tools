@@ -3,7 +3,6 @@
   reason = "reads the written video back through Media Foundation's COM calls"
 )]
 
-use std::fs;
 use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Sender;
@@ -39,8 +38,8 @@ const TICKS: i64 = 10_000_000;
 fn directory(name: &str) -> PathBuf {
   let directory: PathBuf = GeneratedResources::path(&format!("sequence_video/{name}"));
 
-  let _ = fs::remove_dir_all(&directory);
-  fs::create_dir_all(&directory).expect("the directory to be made");
+  let _ = xrf_fs::remove_dir_all(&directory);
+  xrf_fs::create_dir_all(&directory).expect("the directory to be made");
 
   directory
 }
@@ -337,7 +336,7 @@ fn closes_the_file_of_a_writer_dropped_unfinished() {
   drop(writer);
 
   // Opened sharing nothing, which fails while any handle to the file is still open.
-  let opened = fs::OpenOptions::new().read(true).share_mode(0).open(&file);
+  let opened = xrf_fs::OpenOptions::new().read(true).share_mode(0).open(&file);
 
   assert!(opened.is_ok(), "the dropped writer still holds its file: {opened:?}");
 }

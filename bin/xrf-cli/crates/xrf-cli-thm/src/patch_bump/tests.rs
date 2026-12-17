@@ -14,8 +14,8 @@ use crate::tests::fixtures::{raw_chunk, sound_thumbnail, texture_descriptor};
 fn descriptor(case: &str, bump: ThmBumpChunk) -> CommandResult<PathBuf> {
   let path: PathBuf = GeneratedResources::path(&format!("thm_patch_bump/{case}.thm"));
 
-  std::fs::create_dir_all(path.parent().expect("case directory"))?;
-  std::fs::write(
+  xrf_fs::create_dir_all(path.parent().expect("case directory"))?;
+  xrf_fs::write(
     &path,
     ThmFile {
       bump: Some(bump),
@@ -80,9 +80,9 @@ fn turns_a_declaration_off_as_the_sdk_writes_one() -> CommandResult {
 #[test]
 fn writes_a_destination_and_nothing_on_a_dry_run() -> CommandResult {
   let path: PathBuf = descriptor("destination", used("wpn\\source_bump", ThmBumpMode::Use))?;
-  let original: Vec<u8> = std::fs::read(&path)?;
+  let original: Vec<u8> = xrf_fs::read(&path)?;
   let destination: PathBuf = path.with_file_name("destination_patched.thm");
-  let _ = std::fs::remove_file(&destination);
+  let _ = xrf_fs::remove_file(&destination);
 
   let report: Value = run(&path, &["--to", "wpn\\other_bump", "--dry-run"])?;
 
@@ -92,14 +92,14 @@ fn writes_a_destination_and_nothing_on_a_dry_run() -> CommandResult {
     original.len() - 1,
     "one character shorter a name"
   );
-  assert_eq!(std::fs::read(&path)?, original);
+  assert_eq!(xrf_fs::read(&path)?, original);
 
   run(
     &path,
     &["--to", "wpn\\other_bump", "-d", &destination.display().to_string()],
   )?;
 
-  assert_eq!(std::fs::read(&path)?, original);
+  assert_eq!(xrf_fs::read(&path)?, original);
   assert_eq!(bump_of(&destination)?, Some(used("wpn\\other_bump", ThmBumpMode::Use)));
 
   Ok(())
@@ -109,8 +109,8 @@ fn writes_a_destination_and_nothing_on_a_dry_run() -> CommandResult {
 fn refuses_a_file_declaring_no_bump() -> CommandResult {
   let path: PathBuf = GeneratedResources::path("thm_patch_bump/sound.thm");
 
-  std::fs::create_dir_all(path.parent().expect("case directory"))?;
-  std::fs::write(&path, sound_thumbnail().write_to_bytes()?)?;
+  xrf_fs::create_dir_all(path.parent().expect("case directory"))?;
+  xrf_fs::write(&path, sound_thumbnail().write_to_bytes()?)?;
 
   assert!(run(&path, &["--to", "any"]).is_err());
 
@@ -120,18 +120,18 @@ fn refuses_a_file_declaring_no_bump() -> CommandResult {
 #[test]
 fn refuses_a_descriptor_it_could_not_keep_byte_for_byte() -> CommandResult {
   let path: PathBuf = descriptor("unkept", used("wpn\\source_bump", ThmBumpMode::Use))?;
-  let original: Vec<u8> = std::fs::read(&path)?;
+  let original: Vec<u8> = xrf_fs::read(&path)?;
   // An unknown chunk after the ten-byte version chunk, which the writer would move to the end of the file.
   let reordered: Vec<u8> = [&original[..10], &raw_chunk(0x0900, &[1, 2, 3]), &original[10..]].concat();
 
-  std::fs::write(&path, &reordered)?;
+  xrf_fs::write(&path, &reordered)?;
 
   let refusal: String = run(&path, &["--to", "wpn\\other_bump"])
     .expect_err("an unkept descriptor is refused")
     .to_string();
 
   assert!(refusal.contains("would not be written back byte for byte"), "{refusal}");
-  assert_eq!(std::fs::read(&path)?, reordered);
+  assert_eq!(xrf_fs::read(&path)?, reordered);
 
   Ok(())
 }

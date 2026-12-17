@@ -31,6 +31,7 @@ xrf-collections = { workspace = true }
 xrf-dltx = { workspace = true }
 xrf-engine-target = { workspace = true }
 xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
 xrf-game-alife = { workspace = true }
 xrf-game-animation = { workspace = true }
 xrf-game-archive = { workspace = true }

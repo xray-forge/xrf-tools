@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
@@ -45,7 +44,7 @@ fn packing_refuses_a_destination_that_is_there_and_keeps_it() -> XrfResult {
   let library: PathBuf = create_library("packed_file_refused")?;
   let unpacked: PathBuf = library.with_file_name("unpacked");
 
-  fs::write(&library, b"previous")?;
+  xrf_fs::write(&library, b"previous")?;
 
   let refused = run(
     &PackCommand::<ParticlesFileFormat>::default(),
@@ -54,7 +53,7 @@ fn packing_refuses_a_destination_that_is_there_and_keeps_it() -> XrfResult {
   );
 
   assert!(refused.is_err());
-  assert_eq!(fs::read(&library)?, b"previous");
+  assert_eq!(xrf_fs::read(&library)?, b"previous");
 
   run(
     &PackCommand::<ParticlesFileFormat>::default(),
@@ -75,9 +74,9 @@ fn a_forced_unpack_of_a_bad_source_keeps_the_old_directory() -> XrfResult {
   let source: PathBuf = root.join("broken.xr");
   let dest: PathBuf = root.join("unpacked");
 
-  fs::write(&source, b"not a particles file")?;
-  fs::create_dir_all(&dest)?;
-  fs::write(dest.join("kept.ltx"), b"kept")?;
+  xrf_fs::write(&source, b"not a particles file")?;
+  xrf_fs::create_dir_all(&dest)?;
+  xrf_fs::write(dest.join("kept.ltx"), b"kept")?;
 
   assert!(
     run(
@@ -87,7 +86,7 @@ fn a_forced_unpack_of_a_bad_source_keeps_the_old_directory() -> XrfResult {
     )
     .is_err()
   );
-  assert_eq!(fs::read(dest.join("kept.ltx"))?, b"kept");
+  assert_eq!(xrf_fs::read(dest.join("kept.ltx"))?, b"kept");
 
   Ok(())
 }
@@ -97,8 +96,8 @@ fn a_forced_unpack_replaces_the_old_directory_whole() -> XrfResult {
   let library: PathBuf = create_library("packed_file_unpack_replaces")?;
   let dest: PathBuf = library.with_file_name("replaced");
 
-  fs::create_dir_all(&dest)?;
-  fs::write(dest.join("stale.ltx"), b"stale")?;
+  xrf_fs::create_dir_all(&dest)?;
+  xrf_fs::write(dest.join("stale.ltx"), b"stale")?;
 
   run(
     &UnpackCommand::<ParticlesFileFormat>::default(),
@@ -145,7 +144,7 @@ fn verifies_a_library_packed_or_unpacked_and_judges_a_broken_one() -> XrfResult 
   let library: PathBuf = create_library("packed_file_verify")?;
   let broken: PathBuf = library.with_file_name("broken.xr");
 
-  fs::write(&broken, b"not a particles file")?;
+  xrf_fs::write(&broken, b"not a particles file")?;
 
   assert!(run(&VerifyCommand::<ParticlesFileFormat>::default(), &library, &[]).is_ok());
   assert!(

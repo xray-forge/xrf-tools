@@ -25,5 +25,8 @@ xrf-renderer-host = { workspace = true }
 windows = { workspace = true, features = ["Win32_Foundation", "Win32_System_LibraryLoader"] }
 xrf-directories = { workspace = true }
 
+[dev-dependencies]
+xrf-fs = { workspace = true }
+
 [lints]
 workspace = true

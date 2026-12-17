@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -39,13 +38,13 @@ fn a_stamp_tells_a_missing_file_from_an_unreadable_one() {
   let root: PathBuf = GeneratedResources::path("core/assets/stamp");
   let path: PathBuf = root.join("ston_beton05.thm");
 
-  let _ = fs::remove_dir_all(&root);
+  let _ = xrf_fs::remove_dir_all(&root);
 
-  fs::create_dir_all(&root).expect("case directory");
+  xrf_fs::create_dir_all(&root).expect("case directory");
 
   assert_eq!(FileStamp::read(&path).expect("absent is not an error"), None);
 
-  fs::write(&path, b"twelve bytes").expect("file is writable");
+  xrf_fs::write(&path, b"twelve bytes").expect("file is writable");
 
   assert_eq!(
     FileStamp::read(&path)
@@ -81,7 +80,7 @@ fn stage(target: &Path, contents: &str) -> AssetWrites {
 
 /// Lists every file in a directory, staged leftovers included.
 fn list_names(directory: &Path) -> Vec<String> {
-  let mut names: Vec<String> = fs::read_dir(directory)
+  let mut names: Vec<String> = xrf_fs::read_dir(directory)
     .expect("the directory lists")
     .map(|entry| entry.expect("an entry").file_name().to_string_lossy().into_owned())
     .collect();
@@ -97,9 +96,9 @@ fn writes_a_mounted_file_as_a_commit_and_one_outside_every_mount_in_place() {
   let outside: PathBuf = root.with_file_name("write_files_outside");
   let before: XrayRevision = assets.get_vfs().get_revision();
 
-  let _ = fs::remove_dir_all(&outside);
+  let _ = xrf_fs::remove_dir_all(&outside);
 
-  fs::create_dir_all(&outside).expect("the outside directory is made");
+  xrf_fs::create_dir_all(&outside).expect("the outside directory is made");
 
   let mut writes: AssetWrites = stage(&outside.join("export.ltx"), "exported");
 
@@ -124,7 +123,7 @@ fn writes_a_mounted_file_as_a_commit_and_one_outside_every_mount_in_place() {
     b"edited"
   );
   assert_eq!(
-    fs::read(outside.join("export.ltx")).expect("the export reads"),
+    xrf_fs::read(outside.join("export.ltx")).expect("the export reads"),
     b"exported"
   );
   assert_eq!(list_names(&root.join("configs")), ["system.ltx"]);
@@ -150,7 +149,7 @@ fn refuses_a_write_whose_reads_moved_and_leaves_nothing_staged() {
     .expect_err("what the writer read moved");
 
   assert!(error.contains("stale"), "{error}");
-  assert_eq!(fs::read(&target).expect("the file reads"), b"someone else");
+  assert_eq!(xrf_fs::read(&target).expect("the file reads"), b"someone else");
   assert_eq!(list_names(&root.join("configs")), ["system.ltx"]);
 }
 
@@ -165,14 +164,14 @@ fn writes_a_streamed_file_where_its_writer_names_it() {
     .stage_written(&target, |staging| {
       assert_ne!(staging, target, "the writer writes beside the target");
 
-      Ok(fs::write(staging, b"streamed")?)
+      Ok(xrf_fs::write(staging, b"streamed")?)
     })
     .expect("the file is staged");
 
   let written: Vec<PathBuf> = writes.publish(&assets, None).expect("the file is written");
 
   assert_eq!(written, std::slice::from_ref(&target));
-  assert_eq!(fs::read(&target).expect("the file reads"), b"streamed");
+  assert_eq!(xrf_fs::read(&target).expect("the file reads"), b"streamed");
   assert_eq!(list_names(&root.join("configs")), ["system.ltx"]);
 }
 
@@ -186,10 +185,10 @@ fn writes_a_streamed_tree_into_a_mount_as_one_commit() {
 
   writes
     .stage_written(&destination, |staging| {
-      fs::create_dir_all(staging.join("graphs"))?;
-      fs::write(staging.join("header"), b"header")?;
+      xrf_fs::create_dir_all(staging.join("graphs"))?;
+      xrf_fs::write(staging.join("header"), b"header")?;
 
-      Ok(fs::write(staging.join("graphs/level"), b"level")?)
+      Ok(xrf_fs::write(staging.join("graphs/level"), b"level")?)
     })
     .expect("the tree is staged");
 
@@ -208,7 +207,7 @@ fn writes_a_streamed_tree_into_a_mount_as_one_commit() {
     "the whole tree is one commit"
   );
   assert_eq!(
-    fs::read(destination.join("header")).expect("the header reads"),
+    xrf_fs::read(destination.join("header")).expect("the header reads"),
     b"header"
   );
   assert_eq!(list_names(&destination), ["graphs", "header"]);
@@ -222,14 +221,14 @@ fn a_failed_streamed_write_publishes_nothing_and_leaves_nothing() {
 
   let error: String = AssetWrites::default()
     .stage_written(&target, |staging| {
-      fs::write(staging, b"partial")?;
+      xrf_fs::write(staging, b"partial")?;
 
       Err(std::io::Error::other("the writer gave up").into())
     })
     .expect_err("the writer failed");
 
   assert!(error.contains("the writer gave up"), "{error}");
-  assert_eq!(fs::read(&target).expect("the file reads"), b"payload");
+  assert_eq!(xrf_fs::read(&target).expect("the file reads"), b"payload");
   assert_eq!(list_names(&root.join("configs")), ["system.ltx"]);
 }
 
@@ -242,7 +241,7 @@ fn writes_dropped_unpublished_leave_nothing_staged() {
 
   assert_eq!(assets.get_vfs().get_revision(), before);
   assert_eq!(
-    fs::read(root.join("configs/system.ltx")).expect("the file reads"),
+    xrf_fs::read(root.join("configs/system.ltx")).expect("the file reads"),
     b"payload"
   );
   assert_eq!(list_names(&root.join("configs")), ["system.ltx"]);

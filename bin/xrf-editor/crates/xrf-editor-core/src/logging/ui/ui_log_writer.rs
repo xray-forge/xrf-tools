@@ -1,6 +1,7 @@
-use std::fs::File;
 use std::io::{self, Write};
 use std::sync::{Mutex, PoisonError};
+
+use xrf_fs::File;
 
 /// The open UI log file, written a whole line at a time.
 pub(super) struct UiLogWriter {

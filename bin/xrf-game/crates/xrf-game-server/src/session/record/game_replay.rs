@@ -1,10 +1,10 @@
 use std::collections::BTreeMap;
-use std::fs::File;
 use std::io::{BufRead, BufReader};
 use std::ops::Range;
 use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::File;
 use xrf_game_loop::{LoopCommandLog, LoopLoggedRestore, LoopObserver, LoopReplay, LoopSession};
 use xrf_game_state::{GameCommand, GameState};
 use xrf_text::UrlBase64;

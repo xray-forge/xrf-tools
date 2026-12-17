@@ -1,7 +1,6 @@
 //! Holds what a crash says: the whole report for its file, and for the dialog the cause, the panic cut to its first
 //! lines and where the report is.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, UNIX_EPOCH};
 
@@ -96,9 +95,9 @@ fn saves_a_report_in_a_directory_of_its_own_with_its_logs_and_settings_copies() 
   let log: PathBuf = directory.join("run.log");
   let settings: PathBuf = directory.join("settings.ltx");
 
-  fs::create_dir_all(&directory).expect("the test directory is made");
-  fs::write(&log, "the run's log").expect("the log is written");
-  fs::write(&settings, "[window]").expect("the settings are written");
+  xrf_fs::create_dir_all(&directory).expect("the test directory is made");
+  xrf_fs::write(&log, "the run's log").expect("the log is written");
+  xrf_fs::write(&settings, "[window]").expect("the settings are written");
 
   let saved: PathBuf = GameCrashReports::new(directory.join("crashes"))
     .write(&report(None, Some(panic_of(2)), Some(log)), Some(&settings))
@@ -106,18 +105,18 @@ fn saves_a_report_in_a_directory_of_its_own_with_its_logs_and_settings_copies() 
 
   assert_eq!(saved, directory.join("crashes").join("2026-12-07T19-23-25Z.4242"));
   assert!(
-    fs::read_to_string(saved.join(GameCrashReports::REPORT_FILE))
+    xrf_fs::read_to_string(saved.join(GameCrashReports::REPORT_FILE))
       .expect("the report is read")
       .contains("frame 1")
   );
   assert_eq!(
-    fs::read_to_string(saved.join(GameCrashReports::LOG_FILE))
+    xrf_fs::read_to_string(saved.join(GameCrashReports::LOG_FILE))
       .ok()
       .as_deref(),
     Some("the run's log")
   );
   assert_eq!(
-    fs::read_to_string(saved.join(GameCrashReports::SETTINGS_FILE))
+    xrf_fs::read_to_string(saved.join(GameCrashReports::SETTINGS_FILE))
       .ok()
       .as_deref(),
     Some("[window]")
@@ -130,7 +129,7 @@ fn keeps_the_newest_reports_and_leaves_other_directories_alone() {
   let reports: GameCrashReports = GameCrashReports::new(directory.clone());
   let foreign: PathBuf = directory.join("0000-placed-by-hand");
 
-  fs::create_dir_all(&foreign).expect("a directory without a report is made");
+  xrf_fs::create_dir_all(&foreign).expect("a directory without a report is made");
 
   for process in 0..GameCrashReports::KEPT_REPORTS as u32 + 2 {
     let crash: GameCrashReport = GameCrashReport {
@@ -141,7 +140,7 @@ fn keeps_the_newest_reports_and_leaves_other_directories_alone() {
     reports.write(&crash, None).expect("the report is saved");
   }
 
-  let mut names: Vec<String> = fs::read_dir(&directory)
+  let mut names: Vec<String> = xrf_fs::read_dir(&directory)
     .expect("the store is read")
     .filter_map(Result::ok)
     .filter_map(|entry| entry.file_name().into_string().ok())

@@ -1,6 +1,5 @@
 //! Texture and bump pair rebuilds: processor output published through the shared mount.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_dds::{DdsFile, DdsMipFilter, Quality};
@@ -32,7 +31,7 @@ fn bump_options(bump: PathBuf) -> GenerateBumpOptions {
 
 /// Lists every file in a directory, staged leftovers included.
 fn list_names(directory: &Path) -> Vec<String> {
-  let mut names: Vec<String> = fs::read_dir(directory)
+  let mut names: Vec<String> = xrf_fs::read_dir(directory)
     .expect("the directory lists")
     .map(|entry| entry.expect("an entry").file_name().to_string_lossy().into_owned())
     .collect();
@@ -48,13 +47,13 @@ fn a_pair_generated_into_a_mounted_tree_lands_as_one_commit() {
   let assets: AssetMountState = AssetMountState::new();
   let search: XraySearch = assets.search(&roots_of(&tree)).expect("the tree mounts");
   let bump: PathBuf = tree.root().join("textures").join(BUMP.replace('\\', "/"));
-  let before: Vec<u8> = fs::read(bump.with_extension("dds")).expect("the shipped bump reads");
+  let before: Vec<u8> = xrf_fs::read(bump.with_extension("dds")).expect("the shipped bump reads");
   let mut writer: TextureStagedWriter = TextureStagedWriter::default();
   let result: GenerateBumpResult =
     GenerateBumpProcessor::generate_into(&bump_options(bump), &mut writer).expect("the pair generates");
 
   assert_eq!(
-    fs::read(&result.bump).expect("the bump reads"),
+    xrf_fs::read(&result.bump).expect("the bump reads"),
     before,
     "nothing lands before the publish"
   );
@@ -73,7 +72,7 @@ fn a_pair_generated_into_a_mounted_tree_lands_as_one_commit() {
     XrayRevision::MOUNTED,
     "the pair is a commit"
   );
-  assert_ne!(fs::read(&result.bump).expect("the bump reads"), before);
+  assert_ne!(xrf_fs::read(&result.bump).expect("the bump reads"), before);
   assert!(DdsFile::read_from_path(&result.companion).is_ok());
   assert!(search.holds_file(&result.companion), "the companion is the mounted one");
   assert_eq!(

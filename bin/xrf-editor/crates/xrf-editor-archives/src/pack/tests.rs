@@ -1,6 +1,5 @@
 //! Pins what the packing-configuration commands read and write, and that neither depends on which format a path names.
 
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_archive_pack::ArchivePackConfig;
@@ -20,9 +19,9 @@ fn run<T>(command: impl Future<Output = TauriResult<T>>) -> TauriResult<T> {
 fn test_directory(name: &str) -> PathBuf {
   let directory: PathBuf = GeneratedResources::path(&format!("archives/pack_config/{name}"));
 
-  let _ = fs::remove_dir_all(&directory);
+  let _ = xrf_fs::remove_dir_all(&directory);
 
-  fs::create_dir_all(&directory).expect("test directory is created");
+  xrf_fs::create_dir_all(&directory).expect("test directory is created");
 
   directory
 }
@@ -99,7 +98,7 @@ fn refuses_a_path_whose_extension_names_no_format() {
   assert!(!PathBuf::from(&path).exists(), "a refused export writes nothing");
 
   // The contents would parse as LTX; the name is what decides, so the reader is never guessed from bytes.
-  fs::write(&path, "[include_files]\ngamemtl.xr\n").expect("a configuration is written under the wrong name");
+  xrf_fs::write(&path, "[include_files]\ngamemtl.xr\n").expect("a configuration is written under the wrong name");
 
   let imported: String =
     run(archives_import_pack_config(&path, open_form())).expect_err("an unsupported source is refused");
@@ -114,7 +113,7 @@ fn keeps_the_previous_configuration_when_an_export_is_refused() {
   for name in ["pack.ltx", "pack.json"] {
     let path: PathBuf = directory.join(name);
 
-    fs::write(&path, b"previous").expect("previous configuration is written");
+    xrf_fs::write(&path, b"previous").expect("previous configuration is written");
 
     // The write over the existing file fails as a full device would, in either format.
     StagingFaults::fail_next_write();
@@ -123,6 +122,10 @@ fn keeps_the_previous_configuration_when_an_export_is_refused() {
       run(archives_export_pack_config(&path.display().to_string(), open_form())).is_err(),
       "{name}"
     );
-    assert_eq!(fs::read(&path).expect("previous is readable"), b"previous", "{name}");
+    assert_eq!(
+      xrf_fs::read(&path).expect("previous is readable"),
+      b"previous",
+      "{name}"
+    );
   }
 }

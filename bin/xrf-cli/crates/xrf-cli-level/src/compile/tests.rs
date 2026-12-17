@@ -11,8 +11,8 @@ fn refuses_a_level_missing_a_steps_input_before_running_it() -> XrfResult {
   let root: PathBuf = GeneratedResources::create_dir("level-compile/missing")?;
   let level: PathBuf = root.join("gamedata").join("levels").join("test_level");
 
-  std::fs::create_dir_all(&level)?;
-  std::fs::write(level.join("build.prj"), b"")?;
+  xrf_fs::create_dir_all(&level)?;
+  xrf_fs::write(level.join("build.prj"), b"")?;
 
   let error: String = run_command(
     &CompileCommand,

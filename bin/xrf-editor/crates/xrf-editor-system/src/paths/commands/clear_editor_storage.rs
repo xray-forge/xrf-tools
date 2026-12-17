@@ -30,7 +30,7 @@ pub(crate) async fn system_clear_editor_storage(
   execution
     .run_blocking(
       "Clearing the application's storage",
-      move || match std::fs::remove_dir_all(&path) {
+      move || match xrf_fs::remove_dir_all(&path) {
         Err(error) if error.kind() != io::ErrorKind::NotFound => {
           Err(format!("Could not clear {}: {error}", path.display()))
         }

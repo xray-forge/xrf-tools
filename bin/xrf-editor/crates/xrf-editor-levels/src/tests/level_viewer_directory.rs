@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_testing::GeneratedResources;
@@ -9,10 +8,10 @@ use crate::viewer::LevelViewerDirectory;
 fn numbers_a_screenshot_whose_name_is_taken() {
   let directory: PathBuf = GeneratedResources::path("level-viewer-free-screenshot");
 
-  fs::create_dir_all(&directory).expect("the directory to be made");
+  xrf_fs::create_dir_all(&directory).expect("the directory to be made");
 
   for name in ["zaton.png", "zaton-2.png", "zaton-3.png"] {
-    let _ = fs::remove_file(directory.join(name));
+    let _ = xrf_fs::remove_file(directory.join(name));
   }
 
   assert_eq!(
@@ -20,8 +19,8 @@ fn numbers_a_screenshot_whose_name_is_taken() {
     directory.join("zaton.png")
   );
 
-  fs::write(directory.join("zaton.png"), b"").expect("the first to be written");
-  fs::write(directory.join("zaton-2.png"), b"").expect("the second to be written");
+  xrf_fs::write(directory.join("zaton.png"), b"").expect("the first to be written");
+  xrf_fs::write(directory.join("zaton-2.png"), b"").expect("the second to be written");
 
   assert_eq!(
     LevelViewerDirectory::find_free_screenshot(&directory, "zaton").expect("a free name"),

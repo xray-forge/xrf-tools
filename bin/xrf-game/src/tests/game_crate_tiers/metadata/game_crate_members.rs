@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::tests::game_crate_tiers::fixtures::game_root;
@@ -14,7 +13,7 @@ fn reads_as_crates_the_root_and_every_crate_on_disk() {
     .collect();
   let mut on_disk: Vec<String> = vec![String::from("Cargo.toml")];
 
-  for entry in fs::read_dir(game_root().join("crates")).expect("the crates list") {
+  for entry in xrf_fs::read_dir(game_root().join("crates")).expect("the crates list") {
     let directory: PathBuf = entry.expect("a crate entry").path();
 
     if directory.join("Cargo.toml").is_file() {

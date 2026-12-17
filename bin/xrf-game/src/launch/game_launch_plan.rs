@@ -1,5 +1,4 @@
 use std::ffi::OsString;
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -147,7 +146,7 @@ impl GameLaunchPlan {
   ///
   /// Returns an error naming the file when it cannot be read, is not a save or names no spawn.
   fn read_save(file: &Path) -> XrfResult<SaveRead> {
-    let bytes: Vec<u8> = fs::read(file).map_err(|error| {
+    let bytes: Vec<u8> = xrf_fs::read(file).map_err(|error| {
       XrfError::io(
         format!("the save '{}' cannot be read: {error}", file.display()),
         error.kind(),

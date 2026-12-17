@@ -1,4 +1,3 @@
-use std::fs;
 use std::ops::Range;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -148,7 +147,7 @@ impl GameSaveRoundTrip {
   fn keep(&self, tick: u64, bytes: &[u8]) -> String {
     let path: PathBuf = self.get_kept_path(tick);
 
-    match fs::write(&path, bytes) {
+    match xrf_fs::write(&path, bytes) {
       Ok(()) => format!("its save is kept at {}", path.display()),
       Err(error) => format!("its save was not kept at {}: {error}", path.display()),
     }

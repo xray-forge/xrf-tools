@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -204,7 +203,7 @@ impl RepackCommand {
 
   /// One omf file's bytes, and the same file read from them and written back.
   fn repack_into_buffer(path: &Path) -> XrfResult<(Vec<u8>, Vec<u8>)> {
-    let original: Vec<u8> = fs::read(path)?;
+    let original: Vec<u8> = xrf_fs::read(path)?;
     let omf_file: OmfFile = OmfFile::read_from_bytes(original.clone())?;
     let mut repacked: Vec<u8> = Vec::with_capacity(original.len());
 

@@ -1,6 +1,5 @@
 //! Exercises the `ltx format` command end to end.
 
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_cli_core::command::CommandResult;
@@ -21,7 +20,7 @@ fn preserves_standalone_semicolon_comments() -> CommandResult {
   let root: PathBuf = create_root("standalone-comment")?;
   let file: PathBuf = root.join("comment.ltx");
 
-  fs::write(&file, ";\n")?;
+  xrf_fs::write(&file, ";\n")?;
 
   let command: FormatCommand = FormatCommand;
   let arguments: Vec<String> = vec![
@@ -32,9 +31,9 @@ fn preserves_standalone_semicolon_comments() -> CommandResult {
 
   run_command(&command, &arguments)?;
 
-  assert_eq!(fs::read_to_string(&file)?, ";\r\n");
+  assert_eq!(xrf_fs::read_to_string(&file)?, ";\r\n");
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -45,7 +44,7 @@ fn formatting_standalone_comment_is_idempotent() -> CommandResult {
   let file: PathBuf = root.join("comment.ltx");
   let expected: Vec<u8> = b";\r\n".to_vec();
 
-  fs::write(&file, &expected)?;
+  xrf_fs::write(&file, &expected)?;
 
   let command: FormatCommand = FormatCommand;
   let arguments: Vec<String> = vec![
@@ -55,15 +54,15 @@ fn formatting_standalone_comment_is_idempotent() -> CommandResult {
   ];
 
   run_command(&command, &arguments)?;
-  let formatted_once: Vec<u8> = fs::read(&file)?;
+  let formatted_once: Vec<u8> = xrf_fs::read(&file)?;
 
   run_command(&command, &arguments)?;
-  let formatted_twice: Vec<u8> = fs::read(&file)?;
+  let formatted_twice: Vec<u8> = xrf_fs::read(&file)?;
 
   assert_eq!(formatted_once, expected);
   assert_eq!(formatted_twice, formatted_once);
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -74,12 +73,12 @@ fn formats_the_loose_configs_of_an_installation() -> CommandResult {
   let root: PathBuf = create_root("installation-format")?;
   let config: PathBuf = root.join("gamedata/configs/system.ltx");
 
-  fs::write(
+  xrf_fs::write(
     root.join("fsgame.ltx"),
     "$arch_dir$ = false | false | $fs_root$ | db\\\n$game_data$ = true | true | $fs_root$ | gamedata\\\n",
   )?;
-  fs::create_dir_all(config.parent().expect("config parent"))?;
-  fs::write(&config, ";\n")?;
+  xrf_fs::create_dir_all(config.parent().expect("config parent"))?;
+  xrf_fs::write(&config, ";\n")?;
 
   let command: FormatCommand = FormatCommand;
   let arguments: Vec<String> = vec![
@@ -90,9 +89,9 @@ fn formats_the_loose_configs_of_an_installation() -> CommandResult {
 
   run_command(&command, &arguments)?;
 
-  assert_eq!(fs::read_to_string(&config)?, ";\r\n");
+  assert_eq!(xrf_fs::read_to_string(&config)?, ";\r\n");
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }

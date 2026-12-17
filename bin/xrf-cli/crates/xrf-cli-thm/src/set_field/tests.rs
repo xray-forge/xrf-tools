@@ -13,9 +13,9 @@ use crate::tests::fixtures::{group_thumbnail, object_thumbnail, raw_chunk, sound
 
 fn case(name: &str) -> CommandResult<PathBuf> {
   let directory: PathBuf = GeneratedResources::path(&format!("thm_set_field/{name}"));
-  let _ = std::fs::remove_dir_all(&directory);
+  let _ = xrf_fs::remove_dir_all(&directory);
 
-  std::fs::create_dir_all(&directory)?;
+  xrf_fs::create_dir_all(&directory)?;
 
   Ok(directory)
 }
@@ -46,10 +46,10 @@ fn changes_the_bytes_of_the_field_named_and_no_others() -> CommandResult {
   let path: PathBuf = case("one_field")?.join("wall.thm");
   let original: Vec<u8> = descriptor()?;
 
-  std::fs::write(&path, &original)?;
+  xrf_fs::write(&path, &original)?;
 
   let report: Value = run(&path, &["--fade-amount", "40"])?;
-  let edited: Vec<u8> = std::fs::read(&path)?;
+  let edited: Vec<u8> = xrf_fs::read(&path)?;
   let differing: Vec<usize> = (0..original.len())
     .filter(|index| original[*index] != edited[*index])
     .collect();
@@ -78,12 +78,12 @@ fn edits_every_texture_descriptor_below_a_directory_and_skips_every_other_kind()
   let directory: PathBuf = case("directory")?;
   let others: [(&str, Vec<u8>); 3] = other_thumbnails()?;
 
-  std::fs::create_dir_all(directory.join("nested"))?;
-  std::fs::write(directory.join("a.thm"), descriptor()?)?;
-  std::fs::write(directory.join("nested").join("b.thm"), descriptor()?)?;
+  xrf_fs::create_dir_all(directory.join("nested"))?;
+  xrf_fs::write(directory.join("a.thm"), descriptor()?)?;
+  xrf_fs::write(directory.join("nested").join("b.thm"), descriptor()?)?;
 
   for (name, bytes) in &others {
-    std::fs::write(directory.join("nested").join(name), bytes)?;
+    xrf_fs::write(directory.join("nested").join(name), bytes)?;
   }
 
   // `b` already says what the run asks, so only `a` is rewritten.
@@ -106,7 +106,7 @@ fn edits_every_texture_descriptor_below_a_directory_and_skips_every_other_kind()
   );
 
   for (name, bytes) in &others {
-    assert_eq!(&std::fs::read(directory.join("nested").join(name))?, bytes, "{name}");
+    assert_eq!(&xrf_fs::read(directory.join("nested").join(name))?, bytes, "{name}");
   }
 
   Ok(())
@@ -119,8 +119,8 @@ fn writes_nothing_when_one_descriptor_cannot_be_kept_byte_for_byte() -> CommandR
   // An unknown chunk after the ten-byte version chunk, which the writer would move to the end of the file.
   let reordered: Vec<u8> = [&original[..10], &raw_chunk(0x0900, &[1, 2, 3]), &original[10..]].concat();
 
-  std::fs::write(directory.join("a.thm"), &original)?;
-  std::fs::write(directory.join("b.thm"), &reordered)?;
+  xrf_fs::write(directory.join("a.thm"), &original)?;
+  xrf_fs::write(directory.join("b.thm"), &reordered)?;
 
   let refusal: String = run(&directory, &["--fade-amount", "40"])
     .expect_err("an unkept descriptor refuses the run")
@@ -130,8 +130,8 @@ fn writes_nothing_when_one_descriptor_cannot_be_kept_byte_for_byte() -> CommandR
     refusal.contains("b.thm would not be written back byte for byte"),
     "{refusal}"
   );
-  assert_eq!(std::fs::read(directory.join("a.thm"))?, original);
-  assert_eq!(std::fs::read(directory.join("b.thm"))?, reordered);
+  assert_eq!(xrf_fs::read(directory.join("a.thm"))?, original);
+  assert_eq!(xrf_fs::read(directory.join("b.thm"))?, reordered);
 
   Ok(())
 }
@@ -143,10 +143,10 @@ fn refuses_each_other_kind_named_on_its_own_and_leaves_it_as_it_was() -> Command
   for (name, bytes) in other_thumbnails()? {
     let path: PathBuf = directory.join(name);
 
-    std::fs::write(&path, &bytes)?;
+    xrf_fs::write(&path, &bytes)?;
 
     assert!(run(&path, &["--fade-amount", "40"]).is_err(), "{name}");
-    assert_eq!(std::fs::read(&path)?, bytes, "{name}");
+    assert_eq!(xrf_fs::read(&path)?, bytes, "{name}");
   }
 
   Ok(())
@@ -157,7 +157,7 @@ fn needs_a_field_to_set_and_writes_nothing_on_a_dry_run() -> CommandResult {
   let path: PathBuf = case("dry_run")?.join("wall.thm");
   let original: Vec<u8> = descriptor()?;
 
-  std::fs::write(&path, &original)?;
+  xrf_fs::write(&path, &original)?;
 
   assert!(run(&path, &[]).is_err());
 
@@ -165,7 +165,7 @@ fn needs_a_field_to_set_and_writes_nothing_on_a_dry_run() -> CommandResult {
 
   assert_eq!(report["isDryRun"], true);
   assert_eq!(report["changed"].as_array().map(Vec::len), Some(1));
-  assert_eq!(std::fs::read(&path)?, original);
+  assert_eq!(xrf_fs::read(&path)?, original);
 
   Ok(())
 }

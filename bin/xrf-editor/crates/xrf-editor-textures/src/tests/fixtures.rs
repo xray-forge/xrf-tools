@@ -1,7 +1,6 @@
 //! The vocabulary every textures test is written in: the trees it mounts, the scratch it writes to, and the pictures
 //! it measures against.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -83,7 +82,7 @@ pub(crate) fn bumped_tree(case: &str) -> FixtureTree {
 pub(crate) fn implied_root_tree(case: &str) -> FixtureTree {
   let tree: FixtureTree = FixtureTree::new(&format!("textures_{case}")).with_texture(BASE);
 
-  fs::create_dir_all(tree.root().join("meshes")).expect("meshes directory");
+  xrf_fs::create_dir_all(tree.root().join("meshes")).expect("meshes directory");
 
   tree
 }
@@ -154,9 +153,9 @@ pub(crate) fn encode_dds(size: u32) -> Vec<u8> {
 fn create_scratch_directory(prefix: &str, case: &str) -> PathBuf {
   let root: PathBuf = GeneratedResources::path(&format!("{prefix}/{case}"));
 
-  let _ = fs::remove_dir_all(&root);
+  let _ = xrf_fs::remove_dir_all(&root);
 
-  fs::create_dir_all(&root).expect("case directory");
+  xrf_fs::create_dir_all(&root).expect("case directory");
 
   root
 }

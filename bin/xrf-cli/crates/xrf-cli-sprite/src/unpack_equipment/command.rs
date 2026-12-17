@@ -1,4 +1,3 @@
-use std::fs::create_dir_all;
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -7,7 +6,7 @@ use xrf_cli_core::arguments::{InputArgument, LinkPolicyArgument, LtxDialectArgum
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::CliJob;
 use xrf_dds::{DdsFile, DdsMetadata, ImageFormat};
-use xrf_fs::format_path;
+use xrf_fs::{create_dir_all, format_path};
 use xrf_ltx::Ltx;
 use xrf_output::OutputOptions;
 use xrf_sprite::{EquipmentSpriteUnpackOptions, EquipmentSpriteUnpacker, SpriteRunPrinter};

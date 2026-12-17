@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use serde_json::{Value, json};
@@ -23,7 +22,7 @@ const DRINKS: &str = r#"<game_dialogs>
 fn create_drinks_tree(name: &str) -> CommandResult<PathBuf> {
   let root: PathBuf = create_tree(name)?;
 
-  fs::write(root.join("configs").join("gameplay").join("dialogs_drinks.xml"), DRINKS)?;
+  xrf_fs::write(root.join("configs").join("gameplay").join("dialogs_drinks.xml"), DRINKS)?;
 
   Ok(root)
 }
@@ -89,7 +88,7 @@ fn finds_where_dialogs_check_give_and_take_an_info_portion() -> CommandResult {
   assert_eq!(result["references"][0]["logicalPath"], r"configs\gameplay\dialogs.xml");
   assert_eq!(result["references"][0]["element"]["kind"], "dontHasInfo");
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -110,7 +109,7 @@ fn marks_an_entry_phrase_condition_the_engine_never_reads() -> CommandResult {
     )]
   );
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -151,7 +150,7 @@ fn finds_a_function_by_its_full_name_or_by_its_name_in_any_module() -> CommandRe
     ]
   );
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -163,7 +162,7 @@ fn answers_a_name_nothing_references_with_no_references() -> CommandResult {
 
   assert_eq!(result["references"], json!([]));
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -179,7 +178,7 @@ fn refuses_a_search_naming_nothing_to_find() -> CommandResult {
 
   assert!(run_command_for_result(&FindCommand, &arguments).is_err());
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }

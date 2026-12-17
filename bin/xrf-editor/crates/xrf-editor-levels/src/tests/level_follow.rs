@@ -1,7 +1,6 @@
 //! An open level through commits: one to a file the level itself was read from reads it again off the commit and its
 //! scene streams afresh; one to a file only a part read, a render read's or the start's, names that part stale.
 
-use std::fs;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -80,11 +79,11 @@ fn level_tree(name: &str) -> (AssetMountState, XrayRoots, XraySearch) {
   let root: PathBuf = GeneratedResources::path(&format!("level_follow/{name}"));
   let level: PathBuf = root.join("levels").join("l01");
 
-  let _ = fs::remove_dir_all(&root);
+  let _ = xrf_fs::remove_dir_all(&root);
 
-  fs::create_dir_all(&level).expect("level directory created");
-  fs::write(level.join("level"), level_bytes()).expect("level written");
-  fs::write(level.join("level.geom"), geometry_bytes()).expect("geometry written");
+  xrf_fs::create_dir_all(&level).expect("level directory created");
+  xrf_fs::write(level.join("level"), level_bytes()).expect("level written");
+  xrf_fs::write(level.join("level.geom"), geometry_bytes()).expect("geometry written");
 
   let assets: AssetMountState = AssetMountState::new();
   let roots: XrayRoots = XrayRoots::one(root, XrayMountMode::Directory);

@@ -466,7 +466,7 @@ fn starts_a_new_game_at_the_difficulty_its_words_name_as_the_console_reads_them(
 fn starts_a_replay_as_the_game_its_header_names_with_its_rules() {
   let file: PathBuf = std::env::temp_dir().join(format!("xrf-game-arguments-replay-{}.jsonl", std::process::id()));
 
-  std::fs::write(
+  xrf_fs::write(
     &file,
     concat!(
       r#"{"kind":"header","version":1,"spawn":"all","spawn_guid":"e08f2bd6-0991-7e8a-401f-acbc743ded58","seed":7,"#,
@@ -480,7 +480,7 @@ fn starts_a_replay_as_the_game_its_header_names_with_its_rules() {
     .read_start()
     .expect("the replay's start reads");
 
-  std::fs::remove_file(&file).expect("the recording is removed");
+  xrf_fs::remove_file(&file).expect("the recording is removed");
 
   let request: GameLoadRequest = request.expect("a game starts");
 

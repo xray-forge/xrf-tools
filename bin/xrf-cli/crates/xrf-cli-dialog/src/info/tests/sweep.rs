@@ -1,6 +1,5 @@
 //! What a sweep counts, and how it answers.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
@@ -49,7 +48,7 @@ fn run_for_result(path: &Path, extra: &[&str]) -> CommandResult<Option<Value>> {
 fn counts_what_the_files_hold() -> XrfResult {
   let root: PathBuf = create_root("census")?;
 
-  fs::write(
+  xrf_fs::write(
     root.join("dialogs.xml"),
     r#"<game_dialogs>
       <dialog id="with_phrases" priority="-5">
@@ -88,7 +87,7 @@ fn counts_what_the_files_hold() -> XrfResult {
   assert_eq!(stats.phrase_elements.get("next"), Some(&2));
   assert_eq!(stats.phrase_elements.get("text"), Some(&2));
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -97,7 +96,7 @@ fn counts_what_the_files_hold() -> XrfResult {
 fn reports_an_off_schema_element_as_a_schema_finding() -> XrfResult {
   let root: PathBuf = create_root("schema-finding")?;
 
-  fs::write(
+  xrf_fs::write(
     root.join("dialogs.xml"),
     r#"<game_dialogs><dialog id="d"><phrase_list><phrase id="0"><go_back>1</go_back></phrase></phrase_list></dialog></game_dialogs>"#,
   )?;
@@ -119,7 +118,7 @@ fn reports_an_off_schema_element_as_a_schema_finding() -> XrfResult {
   assert_eq!(schema.findings()[0].rule_id().as_str(), "dialog.unknown-element");
   assert_eq!(schema.findings()[0].severity(), Severity::Warning);
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -128,8 +127,8 @@ fn reports_an_off_schema_element_as_a_schema_finding() -> XrfResult {
 fn reports_an_unparsable_file_without_stopping_the_sweep() -> XrfResult {
   let root: PathBuf = create_root("unreadable")?;
 
-  fs::write(root.join("dialogs_broken.xml"), "<game_dialogs><dialog id=\"d\">")?;
-  fs::write(
+  xrf_fs::write(root.join("dialogs_broken.xml"), "<game_dialogs><dialog id=\"d\">")?;
+  xrf_fs::write(
     root.join("dialogs_good.xml"),
     r#"<game_dialogs><dialog id="ok"/></game_dialogs>"#,
   )?;
@@ -152,7 +151,7 @@ fn reports_an_unparsable_file_without_stopping_the_sweep() -> XrfResult {
   assert_eq!(read.clone().into_strict().status(), Status::Failed);
   assert_eq!(read.findings()[0].rule_id().as_str(), "dialog.unreadable");
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -161,7 +160,7 @@ fn reports_an_unparsable_file_without_stopping_the_sweep() -> XrfResult {
 fn succeeds_on_findings_unless_strict_was_asked_for() -> CommandResult {
   let root: PathBuf = create_root("strict")?;
 
-  fs::write(
+  xrf_fs::write(
     root.join("dialogs.xml"),
     r#"<game_dialogs><dialog id="d" weight="3"/></game_dialogs>"#,
   )?;
@@ -175,7 +174,7 @@ fn succeeds_on_findings_unless_strict_was_asked_for() -> CommandResult {
     other => panic!("expected a check failure, got {other:?}"),
   }
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -184,7 +183,7 @@ fn succeeds_on_findings_unless_strict_was_asked_for() -> CommandResult {
 fn reports_its_checks_when_a_report_was_asked_for() -> CommandResult {
   let root: PathBuf = create_root("report")?;
 
-  fs::write(
+  xrf_fs::write(
     root.join("dialogs.xml"),
     r#"<game_dialogs><dialog id="d"/></game_dialogs>"#,
   )?;
@@ -197,7 +196,7 @@ fn reports_its_checks_when_a_report_was_asked_for() -> CommandResult {
   assert!(written.contains("dialog.read"));
   assert!(written.contains("dialog.schema"));
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -206,14 +205,14 @@ fn reports_its_checks_when_a_report_was_asked_for() -> CommandResult {
 fn deposits_nothing_when_no_report_was_asked_for() -> CommandResult {
   let root: PathBuf = create_root("no-report")?;
 
-  fs::write(
+  xrf_fs::write(
     root.join("dialogs.xml"),
     r#"<game_dialogs><dialog id="d"/></game_dialogs>"#,
   )?;
 
   assert_eq!(run_for_result(&root, &["--source", "directory"])?, None);
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -224,7 +223,7 @@ fn reads_files_in_a_stable_order() -> XrfResult {
   let root: PathBuf = create_root("order")?;
 
   for name in ["dialogs_zaton.xml", "dialogs.xml", "dialogs_jupiter.xml"] {
-    fs::write(
+    xrf_fs::write(
       root.join(name),
       format!(r#"<game_dialogs><dialog id="{name}" weight="1"/></game_dialogs>"#),
     )?;
@@ -246,7 +245,7 @@ fn reads_files_in_a_stable_order() -> XrfResult {
   assert_eq!(subjects(&first), subjects(&second));
   assert_eq!(subjects(&first).len(), 3);
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -271,7 +270,7 @@ fn refuses_a_path_that_does_not_exist() -> XrfResult {
 fn refuses_a_directory_holding_no_dialogs() -> XrfResult {
   let root: PathBuf = create_root("no-subjects")?;
 
-  fs::write(root.join("info_zaton.xml"), "<game_information_portions/>")?;
+  xrf_fs::write(root.join("info_zaton.xml"), "<game_information_portions/>")?;
 
   // Skipped is not a verdict, so it is an execution failure even without `--strict`.
   match run(&root, &["--source", "directory"]) {
@@ -279,7 +278,7 @@ fn refuses_a_directory_holding_no_dialogs() -> XrfResult {
     other => panic!("expected an execution failure, got {other:?}"),
   }
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }

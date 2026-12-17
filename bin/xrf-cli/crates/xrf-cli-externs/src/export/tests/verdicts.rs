@@ -1,6 +1,5 @@
 //! Which `externs export` failures are a verdict on content and which are the command's own.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
@@ -15,9 +14,9 @@ use crate::export::command::ExportCommand;
 fn create_root(name: &str, declarations: &str) -> XrfResult<PathBuf> {
   let root: PathBuf = GeneratedResources::create_dir(&format!("externs-export/{name}"))?;
 
-  fs::create_dir_all(root.join("declarations"))?;
-  fs::write(root.join("declarations/externs.ts"), declarations)?;
-  fs::write(root.join("externs.json"), "{\n  \"exports\": {}\n}\n")?;
+  xrf_fs::create_dir_all(root.join("declarations"))?;
+  xrf_fs::write(root.join("declarations/externs.ts"), declarations)?;
+  xrf_fs::write(root.join("externs.json"), "{\n  \"exports\": {}\n}\n")?;
 
   Ok(root)
 }
@@ -90,7 +89,7 @@ fn judges_malformed_typescript_and_keeps_the_position_it_reported() -> XrfResult
 fn refuses_a_missing_declarations_root_as_an_execution_failure() -> XrfResult {
   let root: PathBuf = create_root("missing-root", "export {};")?;
 
-  fs::remove_dir_all(root.join("declarations"))?;
+  xrf_fs::remove_dir_all(root.join("declarations"))?;
 
   // Nothing was judged, so this is the command failing rather than a verdict on content.
   match check(&root).0 {

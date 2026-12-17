@@ -2,7 +2,6 @@
 //!
 //! What a readable visual is described as is `xrf-visual`'s to pin, over the visuals its own fixtures build.
 
-use std::fs;
 use std::path::PathBuf;
 
 use tauri::test::{MockRuntime, mock_builder, mock_context, noop_assets};
@@ -37,10 +36,10 @@ fn a_visual_that_cannot_be_read_opens_nothing_and_leaves_no_binding() {
   let path: PathBuf = directory.join("stalker.ogf");
   let session_id: SessionId = SessionId::generate();
 
-  let _ = fs::remove_dir_all(&directory);
+  let _ = xrf_fs::remove_dir_all(&directory);
 
-  fs::create_dir_all(&directory).expect("test directory is creatable");
-  fs::write(&path, b"not a visual").expect("test file is writable");
+  xrf_fs::create_dir_all(&directory).expect("test directory is creatable");
+  xrf_fs::write(&path, b"not a visual").expect("test file is writable");
   application.state::<SessionScopes>().bind(session_id, tool.clone());
 
   let opened = tauri::async_runtime::block_on(visuals_open_model(

@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::task::Waker;
+use std::thread;
 use std::time::{Duration, Instant};
-use std::{fs, thread};
 
 use serde_json::{Map, Value};
 use xrf_error::XrfResult;
@@ -37,7 +37,7 @@ fn start_writer(directory: &Path) -> GameScreenshotWriter {
 
 /// Returns the sorted file names in `directory`; empty when it was never created.
 fn list_files(directory: &Path) -> Vec<String> {
-  let mut names: Vec<String> = fs::read_dir(directory)
+  let mut names: Vec<String> = xrf_fs::read_dir(directory)
     .map(|entries| {
       entries
         .filter_map(Result::ok)
@@ -104,10 +104,10 @@ fn two_screenshots_in_one_second_never_replace_each_other() {
     ],
     "two names and no staged file left beside them"
   );
-  assert_eq!(fs::read(&first).expect("read"), b"first");
-  assert_eq!(fs::read(&second).expect("read"), b"second");
+  assert_eq!(xrf_fs::read(&first).expect("read"), b"first");
+  assert_eq!(xrf_fs::read(&second).expect("read"), b"second");
 
-  let _ = fs::remove_dir_all(&directory);
+  let _ = xrf_fs::remove_dir_all(&directory);
 }
 
 #[test]
@@ -122,7 +122,7 @@ fn a_screenshot_carries_its_metadata_in_one_text_chunk_read_back_whole() {
   frame.send(Ok(screenshot_copy(4, 3))).expect("the writer waits for it");
 
   let saved: GameScreenshotSaved = wait_screenshot(&answer, WAIT).expect("saved");
-  let bytes: Vec<u8> = fs::read(&saved.path).expect("the file is there once answered");
+  let bytes: Vec<u8> = xrf_fs::read(&saved.path).expect("the file is there once answered");
   let read: Value = GameScreenshotPng::read_metadata(&bytes).expect("one xrf-game text chunk");
   let read_fields: &Map<String, Value> = read.as_object().expect("an object");
   let written_fields: &Map<String, Value> = written.as_object().expect("an object");
@@ -147,7 +147,7 @@ fn a_screenshot_carries_its_metadata_in_one_text_chunk_read_back_whole() {
   );
 
   drop(writer);
-  let _ = fs::remove_dir_all(&directory);
+  let _ = xrf_fs::remove_dir_all(&directory);
 }
 
 #[test]
@@ -190,7 +190,7 @@ fn the_writer_refuses_a_ninth_shot_while_eight_are_written() {
 
   drop(writer);
   drop(frames);
-  let _ = fs::remove_dir_all(&directory);
+  let _ = xrf_fs::remove_dir_all(&directory);
 }
 
 #[test]
@@ -242,7 +242,7 @@ fn the_writer_ends_with_the_game_answering_what_waits_and_leaving_no_temporary_f
     "the one written, and no staged file"
   );
 
-  let _ = fs::remove_dir_all(&directory);
+  let _ = xrf_fs::remove_dir_all(&directory);
 }
 
 #[test]
@@ -287,7 +287,7 @@ fn a_frame_that_came_while_other_shots_were_written_is_taken_however_late_the_wr
   assert!(wait_screenshot(&answer, WAIT).is_ok(), "written");
 
   drop(writer);
-  let _ = fs::remove_dir_all(&directory);
+  let _ = xrf_fs::remove_dir_all(&directory);
 }
 
 #[test]

@@ -1,6 +1,5 @@
 //! A small gamedata tree the dialog commands' tests read.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
@@ -63,15 +62,15 @@ pub(crate) fn create_tree(name: &str) -> XrfResult<PathBuf> {
   let gameplay: PathBuf = root.join("configs").join("gameplay");
   let text: PathBuf = root.join("configs").join("text").join("eng");
 
-  fs::create_dir_all(&gameplay)?;
-  fs::create_dir_all(&text)?;
+  xrf_fs::create_dir_all(&gameplay)?;
+  xrf_fs::create_dir_all(&text)?;
 
-  fs::write(gameplay.join("dialogs.xml"), DIALOGS)?;
-  fs::write(gameplay.join("dialogs_overlay.xml"), OVERLAY)?;
-  fs::write(gameplay.join("character_desc_zaton.xml"), CHARACTERS)?;
-  fs::write(gameplay.join("npc_profile.xml"), PROFILES)?;
-  fs::write(gameplay.join("info_portions.xml"), INFO_PORTIONS)?;
-  fs::write(text.join("st_dialogs.xml"), STRINGS)?;
+  xrf_fs::write(gameplay.join("dialogs.xml"), DIALOGS)?;
+  xrf_fs::write(gameplay.join("dialogs_overlay.xml"), OVERLAY)?;
+  xrf_fs::write(gameplay.join("character_desc_zaton.xml"), CHARACTERS)?;
+  xrf_fs::write(gameplay.join("npc_profile.xml"), PROFILES)?;
+  xrf_fs::write(gameplay.join("info_portions.xml"), INFO_PORTIONS)?;
+  xrf_fs::write(text.join("st_dialogs.xml"), STRINGS)?;
 
   Ok(root)
 }

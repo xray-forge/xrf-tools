@@ -1,5 +1,5 @@
+use std::io;
 use std::path::Path;
-use std::{fs, io};
 
 use serde::Serialize;
 
@@ -22,7 +22,7 @@ impl PathDescription {
   ///
   /// Returns an error when the path exists but its metadata cannot be read.
   pub(crate) fn read(target: &Path) -> io::Result<Self> {
-    let metadata: fs::Metadata = match fs::metadata(target) {
+    let metadata: xrf_fs::Metadata = match xrf_fs::metadata(target) {
       Ok(metadata) => metadata,
       Err(error) if error.kind() == io::ErrorKind::NotFound => {
         return Ok(Self {
@@ -48,6 +48,6 @@ impl PathDescription {
 
   /// Counts what a directory lists, or answers `None` where it cannot be listed at all.
   fn count_entries(directory: &Path) -> Option<u64> {
-    Some(fs::read_dir(directory).ok()?.flatten().count() as u64)
+    Some(xrf_fs::read_dir(directory).ok()?.flatten().count() as u64)
   }
 }

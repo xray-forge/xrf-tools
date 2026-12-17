@@ -32,7 +32,7 @@ impl GenericCommand for InfoCommand {
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
     let path: &PathBuf = InputArgument::of(matches);
     let output: OutputOptions = context.get_output().clone();
-    let bytes: Vec<u8> = std::fs::read(path)?;
+    let bytes: Vec<u8> = xrf_fs::read(path)?;
 
     xrf_output::info!(output, "Read thm file {}", format_path(path));
 

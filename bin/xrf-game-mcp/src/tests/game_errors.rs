@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use log::Level;
@@ -17,7 +16,7 @@ fn groups_warnings_and_errors_by_message_with_counts_errors_first_and_a_panic_wh
     LogPanic::PREFIX
   );
 
-  fs::write(
+  xrf_fs::write(
     logs.join("xrf-game.2026-11-27T02-00-00Z.2.log"),
     [
       create_line(1, Level::Warn, "xrf_audio", "a voice is dropped"),
@@ -51,7 +50,7 @@ fn groups_warnings_and_errors_by_message_with_counts_errors_first_and_a_panic_wh
     "WARN xrf_audio, 3 times from 2026-11-29T00:00:01.000Z to 2026-11-29T00:00:05.000Z:"
   );
 
-  let _ = fs::remove_dir_all(&logs);
+  let _ = xrf_fs::remove_dir_all(&logs);
 }
 
 #[test]
@@ -61,12 +60,12 @@ fn shows_a_bounded_number_of_groups_and_says_how_many_were_left_out() {
     .map(|index| create_line(1, Level::Warn, "xrf_world", &format!("object {index} has no visual")))
     .collect();
 
-  fs::write(logs.join("xrf-game.2026-11-27T02-00-00Z.2.log"), text).expect("written");
+  xrf_fs::write(logs.join("xrf-game.2026-11-27T02-00-00Z.2.log"), text).expect("written");
 
   let answer: String = GameLogs::new(vec![logs.clone()]).read_errors(None, None).expect("read");
 
   assert!(answer.ends_with("5 more groups left out, 5 records"), "{answer}");
   assert_eq!(answer.matches("WARN xrf_world, once").count(), GameErrors::MOST_SHOWN);
 
-  let _ = fs::remove_dir_all(&logs);
+  let _ = xrf_fs::remove_dir_all(&logs);
 }

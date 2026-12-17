@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_chunk::{ChunkLayout, ChunkReadWrite, ChunkWriter};
@@ -59,7 +58,7 @@ fn refuses_to_replace_an_ogf_without_force() -> XrfResult {
   let destination: PathBuf = root.join("model.ogf");
 
   empty_object(EditableObjectFile::DYNAMIC_FLAG).write_to_path(&source)?;
-  fs::write(&destination, b"exported")?;
+  xrf_fs::write(&destination, b"exported")?;
 
   let error: String = get_error(compile(&source, &destination, &[]));
 
@@ -67,7 +66,7 @@ fn refuses_to_replace_an_ogf_without_force() -> XrfResult {
     error.contains("model.ogf") && error.contains("force"),
     "Expect the refusal to name the OGF and ask for force: {error}"
   );
-  assert_eq!(fs::read(&destination)?, b"exported");
+  assert_eq!(xrf_fs::read(&destination)?, b"exported");
 
   Ok(())
 }
@@ -95,7 +94,7 @@ fn compiles_a_decompiled_detail_model_back_to_its_bytes_through_the_sidecar() ->
   let mut writer: ChunkWriter = ChunkWriter::new();
 
   leaf.write(&mut writer)?;
-  fs::write(&model, writer.into_bytes())?;
+  xrf_fs::write(&model, writer.into_bytes())?;
 
   let decompiled: CommandResult = run_command(
     &DecompileCommand,
@@ -111,7 +110,7 @@ fn compiles_a_decompiled_detail_model_back_to_its_bytes_through_the_sidecar() ->
 
   assert!(decompiled.is_ok(), "{decompiled:?}");
   assert!(compile(&object, &compiled, &[]).is_ok());
-  assert_eq!(fs::read(&compiled)?, fs::read(&model)?);
+  assert_eq!(xrf_fs::read(&compiled)?, xrf_fs::read(&model)?);
 
   Ok(())
 }

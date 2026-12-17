@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_chunk::ChunkWriter;
@@ -62,8 +61,8 @@ fn refuses_to_replace_an_object_without_force() -> XrfResult {
   let source: PathBuf = root.join("model.ogf");
   let destination: PathBuf = root.join("model.object");
 
-  fs::write(&source, header_only(SKELETON_RIGID)?)?;
-  fs::write(&destination, b"authored")?;
+  xrf_fs::write(&source, header_only(SKELETON_RIGID)?)?;
+  xrf_fs::write(&destination, b"authored")?;
 
   let error: String = get_error(decompile(&source, &destination, &[]));
 
@@ -71,7 +70,7 @@ fn refuses_to_replace_an_object_without_force() -> XrfResult {
     error.contains("model.object") && error.contains("force"),
     "Expect the refusal to name the object and ask for force: {error}"
   );
-  assert_eq!(fs::read(&destination)?, b"authored");
+  assert_eq!(xrf_fs::read(&destination)?, b"authored");
   assert!(!root.join("model.object.xrf.json").exists());
 
   Ok(())
@@ -83,7 +82,7 @@ fn refuses_a_model_no_object_exports_to_and_writes_nothing() -> XrfResult {
   let source: PathBuf = root.join("model.ogf");
   let destination: PathBuf = root.join("model.object");
 
-  fs::write(&source, header_only(PARTICLE_EFFECT)?)?;
+  xrf_fs::write(&source, header_only(PARTICLE_EFFECT)?)?;
 
   let error: String = get_error(decompile(&source, &destination, &["--force"]));
 

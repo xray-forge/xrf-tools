@@ -1,4 +1,3 @@
-use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
@@ -43,14 +42,14 @@ fn write_log(logs: &Path, name: &str) -> PathBuf {
   ]
   .concat();
 
-  fs::write(&path, text).expect("written");
+  xrf_fs::write(&path, text).expect("written");
 
   path
 }
 
 /// Backdates `path` by a minute, so another file is newest.
 fn age(path: &Path) {
-  fs::File::options()
+  xrf_fs::File::options()
     .write(true)
     .open(path)
     .and_then(|file| file.set_modified(SystemTime::now() - Duration::from_secs(60)))
@@ -63,8 +62,8 @@ fn reads_the_newest_game_log_and_no_other_log_while_no_game_is_driven_and_says_s
   let older: PathBuf = logs.join("xrf-game.2026-11-27T01-00-00Z.1.log");
   let newer: PathBuf = write_log(&logs, "xrf-game.2026-11-27T02-00-00Z.2.log");
 
-  fs::write(&older, create_line(0, Level::Info, "old", "old")).expect("written");
-  fs::write(logs.join("xrf-editor.2026-11-27T03-00-00Z.3.log"), "the app's\n").expect("written");
+  xrf_fs::write(&older, create_line(0, Level::Info, "old", "old")).expect("written");
+  xrf_fs::write(logs.join("xrf-editor.2026-11-27T03-00-00Z.3.log"), "the app's\n").expect("written");
   age(&older);
 
   let answer: String = GameLogs::new(vec![logs.clone()])
@@ -81,7 +80,7 @@ fn reads_the_newest_game_log_and_no_other_log_while_no_game_is_driven_and_says_s
   assert!(answer.contains("2 earlier records left out"), "{answer}");
   assert!(answer.ends_with("] ran status\n[2026-11-29T00:00:04.000Z WARN  xrf_audio] a voice is dropped"));
 
-  let _ = fs::remove_dir_all(&logs);
+  let _ = xrf_fs::remove_dir_all(&logs);
 }
 
 /// The bridge writes its own log beside the game's, named as its logger names it, and with the bridge's process
@@ -94,7 +93,7 @@ fn never_takes_the_bridges_own_newer_log_for_the_games() {
     &format!("xrf-game.2026-11-27T01-00-00Z.{}.log", std::process::id()),
   );
   let bridge: LogRun = LogRun::open(GameBridgeLogSetup::LOG_NAME, std::slice::from_ref(&logs)).expect("opened");
-  let mut file: &fs::File = &bridge.log.file;
+  let mut file: &xrf_fs::File = &bridge.log.file;
 
   file
     .write_all(create_line(5, Level::Error, "xrf_game_mcp", "the bridge's error").as_bytes())
@@ -120,7 +119,7 @@ fn never_takes_the_bridges_own_newer_log_for_the_games() {
   );
 
   drop(bridge);
-  let _ = fs::remove_dir_all(&logs);
+  let _ = xrf_fs::remove_dir_all(&logs);
 }
 
 #[test]
@@ -128,7 +127,7 @@ fn reads_the_driven_games_own_log_while_another_game_writes_a_newer_one() {
   let logs: PathBuf = create_directory("driven");
   let driven: PathBuf = write_log(&logs, "xrf-game.2026-11-27T01-00-00Z.41.log");
 
-  fs::write(
+  xrf_fs::write(
     logs.join("xrf-game.2026-11-27T02-00-00Z.42.log"),
     create_line(0, Level::Error, "xrf_game", "another game's error"),
   )
@@ -159,7 +158,7 @@ fn reads_the_driven_games_own_log_while_another_game_writes_a_newer_one() {
       .contains("the driven game (process 43) has written no log yet")
   );
 
-  let _ = fs::remove_dir_all(&logs);
+  let _ = xrf_fs::remove_dir_all(&logs);
 }
 
 #[test]
@@ -185,7 +184,7 @@ fn keeps_or_drops_a_record_whole_by_its_level_and_by_text_in_any_of_its_lines() 
       .ends_with("No record matches")
   );
 
-  let _ = fs::remove_dir_all(&logs);
+  let _ = xrf_fs::remove_dir_all(&logs);
 }
 
 #[test]
@@ -195,10 +194,10 @@ fn answers_only_the_records_after_a_mark_and_says_when_the_driven_log_is_another
   let reads: GameLogs = GameLogs::new(vec![logs.clone()]);
   let mark: GameLogMark = find_mark(&reads.read(&query(json!({})), None).expect("read"));
 
-  fs::write(
+  xrf_fs::write(
     &path,
     [
-      fs::read_to_string(&path).expect("read"),
+      xrf_fs::read_to_string(&path).expect("read"),
       create_line(9, Level::Info, "xrf_game", "later"),
     ]
     .concat(),
@@ -250,7 +249,7 @@ fn answers_only_the_records_after_a_mark_and_says_when_the_driven_log_is_another
   assert!(other.contains("The log is another file now, a new game's"), "{other}");
   assert!(other.contains("the game starts"), "read from its top: {other}");
 
-  let _ = fs::remove_dir_all(&logs);
+  let _ = xrf_fs::remove_dir_all(&logs);
 }
 
 #[test]
@@ -293,5 +292,5 @@ fn says_when_the_game_wrote_no_log() {
 
   assert!(GameLogs::new(vec![logs.clone()]).read(&query(json!({})), None).is_err());
 
-  let _ = fs::remove_dir_all(&logs);
+  let _ = xrf_fs::remove_dir_all(&logs);
 }

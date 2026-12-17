@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -37,11 +36,11 @@ fn read(search: &XraySearch, logical_path: &str, parses: &AtomicU32) -> Arc<Vec<
 fn a_format_commits_its_rewrites_so_retained_configs_and_sessions_follow() {
   let root: PathBuf = GeneratedResources::path("configs_format/committed");
 
-  let _ = fs::remove_dir_all(&root);
+  let _ = xrf_fs::remove_dir_all(&root);
 
-  fs::create_dir_all(root.join("configs")).expect("the tree is creatable");
-  fs::write(root.join("configs/system.ltx"), "[a]\nkey=value\n").expect("config written");
-  fs::write(root.join("configs/game.ltx"), "[b]\r\nkey = value\r\n").expect("config written");
+  xrf_fs::create_dir_all(root.join("configs")).expect("the tree is creatable");
+  xrf_fs::write(root.join("configs/system.ltx"), "[a]\nkey=value\n").expect("config written");
+  xrf_fs::write(root.join("configs/game.ltx"), "[b]\r\nkey = value\r\n").expect("config written");
 
   let roots: XrayRoots = XrayRoots::one(root.clone(), XrayMountMode::Directory);
   let assets: AssetMountState = AssetMountState::new();
@@ -68,7 +67,7 @@ fn a_format_commits_its_rewrites_so_retained_configs_and_sessions_follow() {
 
   assert_eq!((result.total_files, result.invalid_files), (2, 1));
   assert_eq!(
-    fs::read_to_string(root.join("configs/system.ltx")).unwrap(),
+    xrf_fs::read_to_string(root.join("configs/system.ltx")).unwrap(),
     "[a]\r\nkey = value\r\n"
   );
   assert_ne!(
@@ -91,11 +90,11 @@ fn a_format_commits_its_rewrites_so_retained_configs_and_sessions_follow() {
 fn an_open_project_lists_a_config_committed_beside_it_once_read_again() {
   let root: PathBuf = GeneratedResources::path("configs_follow/created");
 
-  let _ = fs::remove_dir_all(&root);
+  let _ = xrf_fs::remove_dir_all(&root);
 
-  fs::create_dir_all(root.join("configs")).expect("the tree is creatable");
-  fs::write(root.join("configs/system.ltx"), "[a]\nkey = value\n").expect("config written");
-  fs::write(root.join("configs/game.ltx"), "[b]\nkey = value\n").expect("config written");
+  xrf_fs::create_dir_all(root.join("configs")).expect("the tree is creatable");
+  xrf_fs::write(root.join("configs/system.ltx"), "[a]\nkey = value\n").expect("config written");
+  xrf_fs::write(root.join("configs/game.ltx"), "[b]\nkey = value\n").expect("config written");
 
   let roots: XrayRoots = XrayRoots::one(root, XrayMountMode::Directory);
   let assets: AssetMountState = AssetMountState::new();
@@ -131,17 +130,17 @@ fn an_open_project_lists_a_config_committed_beside_it_once_read_again() {
 fn a_declaration_search_compares_sections_as_the_dialect_does_and_caps_its_answer() {
   let root: PathBuf = GeneratedResources::path("configs_find/declarations");
 
-  let _ = fs::remove_dir_all(&root);
+  let _ = xrf_fs::remove_dir_all(&root);
 
-  fs::create_dir_all(root.join("configs")).expect("the tree is creatable");
+  xrf_fs::create_dir_all(root.join("configs")).expect("the tree is creatable");
 
   // More statements writing `cost` than one answer carries, so the cut and the count both show.
   let many: String = (0..ConfigsDeclarationSearch::MAXIMUM_DECLARATIONS + 20)
     .map(|index| format!("[wpn_{index}]\ncost = {index}\n"))
     .collect();
 
-  fs::write(root.join("configs/system.ltx"), format!("[wpn_ak74]\ncost = 1\n{many}")).expect("config written");
-  fs::write(root.join("configs/mod_system_a.ltx"), "![WPN_AK74]\ncost = 2\n").expect("config written");
+  xrf_fs::write(root.join("configs/system.ltx"), format!("[wpn_ak74]\ncost = 1\n{many}")).expect("config written");
+  xrf_fs::write(root.join("configs/mod_system_a.ltx"), "![WPN_AK74]\ncost = 2\n").expect("config written");
 
   let roots: XrayRoots = XrayRoots::one(root, XrayMountMode::Directory);
   let search: XraySearch = AssetMountState::new().search(&roots).expect("the tree mounts");

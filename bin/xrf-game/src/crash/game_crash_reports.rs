@@ -1,5 +1,5 @@
+use std::io;
 use std::path::{Path, PathBuf};
-use std::{fs, io};
 
 use crate::crash::game_crash_report::GameCrashReport;
 
@@ -39,10 +39,10 @@ impl GameCrashReports {
       .directory
       .join(format!("{}.{}", report.time.format_file_stamp(), report.process));
 
-    fs::create_dir_all(&self.directory)?;
+    xrf_fs::create_dir_all(&self.directory)?;
     self.prune();
-    fs::create_dir_all(&directory)?;
-    fs::write(directory.join(Self::REPORT_FILE), report.to_string())?;
+    xrf_fs::create_dir_all(&directory)?;
+    xrf_fs::write(directory.join(Self::REPORT_FILE), report.to_string())?;
 
     let copies = [
       (report.log_file.as_deref(), Self::LOG_FILE),
@@ -51,7 +51,7 @@ impl GameCrashReports {
 
     for (source, name) in copies {
       if let Some(source) = source
-        && let Err(error) = fs::copy(source, directory.join(name))
+        && let Err(error) = xrf_fs::copy(source, directory.join(name))
       {
         log::warn!("The crash report keeps no copy of '{}': {error}", source.display());
       }
@@ -63,7 +63,7 @@ impl GameCrashReports {
   /// Removes the oldest reports so at most [`Self::KEPT_REPORTS`] remain with the new one. Only directories holding a
   /// report count, so nothing else placed here is touched.
   fn prune(&self) {
-    let Ok(entries) = fs::read_dir(&self.directory) else {
+    let Ok(entries) = xrf_fs::read_dir(&self.directory) else {
       return;
     };
     let mut directories: Vec<PathBuf> = entries
@@ -78,7 +78,7 @@ impl GameCrashReports {
     let excess: usize = directories.len().saturating_sub(Self::KEPT_REPORTS - 1);
 
     for directory in directories.into_iter().take(excess) {
-      if let Err(error) = fs::remove_dir_all(&directory) {
+      if let Err(error) = xrf_fs::remove_dir_all(&directory) {
         log::warn!(
           "An old crash report '{}' cannot be removed: {error}",
           directory.display()

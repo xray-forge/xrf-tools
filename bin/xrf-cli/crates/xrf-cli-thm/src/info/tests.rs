@@ -15,8 +15,8 @@ use crate::tests::fixtures::{group_thumbnail, object_thumbnail, raw_chunk, sound
 fn file(name: &str, bytes: &[u8]) -> CommandResult<PathBuf> {
   let path: PathBuf = GeneratedResources::path(&format!("thm_info/{name}"));
 
-  std::fs::create_dir_all(path.parent().expect("case directory"))?;
-  std::fs::write(&path, bytes)?;
+  xrf_fs::create_dir_all(path.parent().expect("case directory"))?;
+  xrf_fs::write(&path, bytes)?;
 
   Ok(path)
 }

@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use tauri::State;
@@ -20,7 +19,7 @@ pub(crate) async fn levels_delete_recording(
 
   execution
     .run_blocking("Deleting a recording", move || {
-      fs::remove_file(&path).map_err(|error| format!("Failed to delete '{}': {error}", path.display()))
+      xrf_fs::remove_file(&path).map_err(|error| format!("Failed to delete '{}': {error}", path.display()))
     })
     .await?
 }

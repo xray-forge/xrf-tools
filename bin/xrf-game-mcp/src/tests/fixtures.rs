@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 
@@ -14,8 +13,8 @@ use xrf_logging::{LogLayout, LogTimestamp};
 pub(crate) fn create_directory(name: &str) -> PathBuf {
   let directory: PathBuf = std::env::temp_dir().join(format!("xrf-game-mcp-{name}-{}", std::process::id()));
 
-  let _ = fs::remove_dir_all(&directory);
-  fs::create_dir_all(&directory).expect("the directory is made");
+  let _ = xrf_fs::remove_dir_all(&directory);
+  xrf_fs::create_dir_all(&directory).expect("the directory is made");
 
   directory
 }
@@ -209,7 +208,7 @@ pub(crate) fn read_pinned_description() -> GameDescription {
   let path: PathBuf =
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../xrf-game/src/tests/snapshots/game_description.json");
 
-  serde_json::from_slice(&fs::read(path).expect("the game's pinned description")).expect("a description")
+  serde_json::from_slice(&xrf_fs::read(path).expect("the game's pinned description")).expect("a description")
 }
 
 /// A game's description holding `commands`, of its command line the `start` verb's arguments alone, and the reads the
