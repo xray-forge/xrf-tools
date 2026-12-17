@@ -148,7 +148,11 @@ impl SequenceWriter {
           time,
           picture,
           flags,
-        }) => self.take(index, sample.unwrap_or(0), time, picture, &flags)?,
+        }) => {
+          let picture: RenderCapture = picture.read().map_err(|error| error.to_string())?;
+
+          self.take(index, sample.unwrap_or(0), time, picture, &flags)?;
+        }
         Ok(SequenceEvent::Finished) => {
           // The sound's thread ends first, having sent the video the rest of its sound.
           if let Some(sound) = self.sound.take() {

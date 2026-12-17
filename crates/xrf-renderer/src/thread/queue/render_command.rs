@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use xrf_error::XrfResult;
 use xrf_renderer_contract::{
-  RenderCapture, RenderCubeCapture, RenderEventSink, RenderFrameReport, RenderLoadReport, RenderMapCapture,
+  RenderCaptureCopy, RenderCubeCapture, RenderEventSink, RenderFrameReport, RenderLoadReport, RenderMapCapture,
   RenderMemoryDetail, RenderMemoryReport, RenderObjectCapture, RenderOverlay, RenderPick, RenderRetainId,
   RenderSceneId, RenderScreenshot, RenderSelection, RenderSequenceCapture, RenderSettings, RenderTextureReport,
   RenderUiOverlay, RenderUiOverlayTextures, RenderViewOptions, RenderViewportId, RenderViewportLayout,
@@ -129,14 +129,14 @@ pub enum RenderCommand {
   /// Reads a viewport's next presented frame back; the answer never comes for a viewport the renderer does not draw.
   Capture {
     id: RenderViewportId,
-    reply: Sender<XrfResult<RenderCapture>>,
+    reply: Sender<XrfResult<RenderCaptureCopy>>,
   },
   /// Reads a viewport's next finished frame back whole, drawn as `screenshot` asks, whatever of it the window shows;
   /// the answer never comes for a viewport the renderer does not draw.
   Screenshot {
     id: RenderViewportId,
     screenshot: RenderScreenshot,
-    reply: Sender<XrfResult<RenderCapture>>,
+    reply: Sender<XrfResult<RenderCaptureCopy>>,
   },
   /// Captures a level map in a viewport, beside its own frames until it ends, telling `events` of each tile as it
   /// comes back; one capture at a time a viewport. Dropping the receiving end stops it, at its next word.

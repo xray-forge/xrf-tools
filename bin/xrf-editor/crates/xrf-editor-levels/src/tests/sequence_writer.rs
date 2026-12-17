@@ -5,7 +5,7 @@ use std::sync::mpsc::{Sender, channel};
 use image::RgbaImage;
 use xrf_error::XrfError;
 use xrf_renderer::{SequenceEvent, SequenceGBufferFlags};
-use xrf_renderer_contract::{RenderCapture, RenderSequenceCapture};
+use xrf_renderer_contract::{RenderCapture, RenderCaptureCopy, RenderSequenceCapture};
 use xrf_testing::GeneratedResources;
 
 use crate::viewer::LevelViewerDirectory;
@@ -40,12 +40,14 @@ fn send_sample(events: &Sender<SequenceEvent>, sample: Option<u32>, shade: u8, f
       index: 0,
       sample,
       time: 600.0,
-      picture: RenderCapture {
-        width: 2,
-        height: 1,
-        pixels: [shade, shade, shade, 255].repeat(2),
-        frame: 0,
-      },
+      picture: RenderCaptureCopy::new(move || {
+        Ok(RenderCapture {
+          width: 2,
+          height: 1,
+          pixels: [shade, shade, shade, 255].repeat(2),
+          frame: 0,
+        })
+      }),
       flags: SequenceGBufferFlags {
         width: 2,
         height: 1,
@@ -190,12 +192,14 @@ fn removes_the_directory_of_a_sequence_that_fails_while_writing_its_video() {
       index: 0,
       sample: None,
       time: 600.0,
-      picture: RenderCapture {
-        width: 128,
-        height: 72,
-        pixels: vec![96; 128 * 72 * 4],
-        frame: 0,
-      },
+      picture: RenderCaptureCopy::new(|| {
+        Ok(RenderCapture {
+          width: 128,
+          height: 72,
+          pixels: vec![96; 128 * 72 * 4],
+          frame: 0,
+        })
+      }),
       flags: SequenceGBufferFlags {
         width: 2,
         height: 1,

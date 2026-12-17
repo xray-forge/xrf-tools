@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use serde_json::Value;
 use xrf_error::XrfResult;
 use xrf_game_presentation::{GameScreenshotAnswer, GameScreenshotSaved};
-use xrf_renderer_contract::RenderCapture;
+use xrf_renderer_contract::{RenderCapture, RenderCaptureCopy};
 
 use crate::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
 use crate::screenshot::file::game_screenshot_name::GameScreenshotName;
@@ -18,7 +18,7 @@ use crate::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
 #[derive(Debug)]
 pub(crate) struct GameScreenshotJob {
   /// Frame readback from the renderer; none arrives while the window draws nothing.
-  pub(crate) frame: Receiver<XrfResult<RenderCapture>>,
+  pub(crate) frame: Receiver<XrfResult<RenderCaptureCopy>>,
   /// File name.
   pub(crate) name: GameScreenshotName,
   /// Picture content and game state.
@@ -43,6 +43,7 @@ impl GameScreenshotJob {
     let directory: &Path = directories.get(self.name.place)?;
     let capture: RenderCapture = self
       .wait_frame(ending)?
+      .and_then(RenderCaptureCopy::read)
       .map_err(|error| format!("the renderer read no frame back: {error}"))?;
     let metadata: Value = serde_json::to_value(&self.metadata)
       .map_err(|error| format!("the screenshot's metadata cannot be written: {error}"))?;
@@ -70,7 +71,7 @@ impl GameScreenshotJob {
   /// Returns the renderer frame answer once it comes within [`Self::FRAME_WAIT`], or why none came: timeout, game end
   /// or a dropped request. A frame that arrived while earlier jobs were written is taken whenever the writer reaches
   /// it; only its absence is judged against the wait.
-  fn wait_frame(&self, ending: &AtomicBool) -> Result<XrfResult<RenderCapture>, String> {
+  fn wait_frame(&self, ending: &AtomicBool) -> Result<XrfResult<RenderCaptureCopy>, String> {
     let deadline: Instant = self.asked + Self::FRAME_WAIT;
 
     loop {

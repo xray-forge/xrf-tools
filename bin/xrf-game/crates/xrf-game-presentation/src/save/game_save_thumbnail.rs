@@ -6,7 +6,7 @@ use png::{
 };
 use xrf_game_overlay::OverlayImage;
 use xrf_game_server::GameSaveFrame;
-use xrf_renderer_contract::RenderCapture;
+use xrf_renderer_contract::{RenderCapture, RenderCaptureCopy};
 
 use crate::render::game_view::GameView;
 
@@ -24,8 +24,10 @@ impl GameSaveThumbnail {
     let screenshot = view.share_screenshot();
 
     Box::new(move |wait: Duration| match screenshot().recv_timeout(wait) {
-      Ok(Ok(capture)) => Self::encode(&capture),
-      Ok(Err(error)) => Err(format!("the renderer read no frame back: {error}")),
+      Ok(copy) => copy
+        .and_then(RenderCaptureCopy::read)
+        .map_err(|error| format!("the renderer read no frame back: {error}"))
+        .and_then(|capture| Self::encode(&capture)),
       Err(_) => Err(String::from("no frame was drawn in time")),
     })
   }

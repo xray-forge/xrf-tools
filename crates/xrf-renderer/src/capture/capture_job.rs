@@ -204,18 +204,18 @@ impl CaptureJob {
   pub(crate) fn poll(&mut self) {
     if let Some(framed) = self.framed.take() {
       match framed.take() {
-        Some(Ok(framed)) => match self.plan.frame(&framed) {
+        // Read here, the one small view the next frame's shot is planned from.
+        Some(framed) => match framed.read().and_then(|framed| self.plan.frame(&framed)) {
           Ok(()) => self.stage = CaptureStage::Shot { index: 0, frames: 0 },
           Err(error) => return self.stop(error),
         },
-        Some(Err(error)) => return self.stop(error),
         None => self.framed = Some(framed),
       }
     }
 
     for (index, capture) in std::mem::take(&mut self.in_flight) {
       match capture.take() {
-        Some(Ok(capture)) => match self.plan.shots.get(index).copied() {
+        Some(capture) => match self.plan.shots.get(index).copied() {
           Some(shot) => self.send(CaptureEvent::Shot { shot, capture }),
           None => {
             return self.stop(XrfError::internal(format!(
@@ -223,7 +223,6 @@ impl CaptureJob {
             )));
           }
         },
-        Some(Err(error)) => return self.stop(error),
         None => self.in_flight.push((index, capture)),
       }
     }

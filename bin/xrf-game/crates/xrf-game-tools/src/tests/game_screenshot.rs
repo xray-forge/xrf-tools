@@ -7,7 +7,7 @@ use std::{fs, thread};
 use serde_json::{Map, Value};
 use xrf_error::XrfResult;
 use xrf_game_presentation::{GameScreenshotAnswer, GameScreenshotKind, GameScreenshotPlace, GameScreenshotSaved};
-use xrf_renderer_contract::RenderCapture;
+use xrf_renderer_contract::RenderCaptureCopy;
 
 use crate::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
 use crate::screenshot::file::game_screenshot_name::GameScreenshotName;
@@ -16,8 +16,8 @@ use crate::screenshot::game_screenshot_job::GameScreenshotJob;
 use crate::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
 use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
 use crate::tests::fixtures::{
-  GameScreenshotJobFixture, SCREENSHOT_TIME, screenshot_frame, screenshot_job, screenshot_metadata,
-  temporary_directory, wait_screenshot,
+  GameScreenshotJobFixture, SCREENSHOT_TIME, screenshot_copy, screenshot_job, screenshot_metadata, temporary_directory,
+  wait_screenshot,
 };
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
@@ -119,7 +119,7 @@ fn a_screenshot_carries_its_metadata_in_one_text_chunk_read_back_whole() {
   let written: Value = serde_json::to_value(&job.metadata).expect("the metadata as JSON");
 
   writer.write(job);
-  frame.send(Ok(screenshot_frame(4, 3))).expect("the writer waits for it");
+  frame.send(Ok(screenshot_copy(4, 3))).expect("the writer waits for it");
 
   let saved: GameScreenshotSaved = wait_screenshot(&answer, WAIT).expect("saved");
   let bytes: Vec<u8> = fs::read(&saved.path).expect("the file is there once answered");
@@ -158,7 +158,7 @@ fn the_writer_refuses_a_ninth_shot_while_eight_are_written() {
   let held: Vec<GameScreenshotJobFixture> = (0..GameScreenshotWriter::MOST_PENDING)
     .map(|_| screenshot_job(GameScreenshotKind::Tools, GameScreenshotPlace::Captures))
     .collect();
-  let mut frames: Vec<Sender<XrfResult<RenderCapture>>> = Vec::new();
+  let mut frames: Vec<Sender<XrfResult<RenderCaptureCopy>>> = Vec::new();
   let mut waiting: Vec<Receiver<GameScreenshotAnswer>> = Vec::new();
 
   for GameScreenshotJobFixture { job, frame, answer } in held {
@@ -210,7 +210,7 @@ fn the_writer_ends_with_the_game_answering_what_waits_and_leaving_no_temporary_f
 
   writer.write(drawn);
   drawn_frame
-    .send(Ok(screenshot_frame(2, 2)))
+    .send(Ok(screenshot_copy(2, 2)))
     .expect("the writer waits for it");
   writer.write(undrawn);
 
@@ -278,7 +278,7 @@ fn a_frame_that_came_while_other_shots_were_written_is_taken_however_late_the_wr
     screenshot_job(GameScreenshotKind::Clean, GameScreenshotPlace::Screenshots);
 
   // Drawn as asked, but reached by the writer only past the wait, as a burst's last waits behind the others' encoding.
-  frame.send(Ok(screenshot_frame(2, 2))).expect("held for the writer");
+  frame.send(Ok(screenshot_copy(2, 2))).expect("held for the writer");
   job.asked = Instant::now()
     .checked_sub(GameScreenshotJob::FRAME_WAIT)
     .expect("the clock runs long enough");

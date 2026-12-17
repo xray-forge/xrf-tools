@@ -1,4 +1,5 @@
 mod copied_rows;
+mod frame_capture;
 mod frame_clock;
 mod frame_pacer;
 mod frame_statistics;

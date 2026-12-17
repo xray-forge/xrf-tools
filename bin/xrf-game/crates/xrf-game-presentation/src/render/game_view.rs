@@ -15,7 +15,7 @@ use xrf_icon_renderer::IconRenderer;
 use xrf_level_presentation::LevelObjectKind;
 use xrf_renderer::{RenderCommand, RenderQueue, RenderWait};
 use xrf_renderer_contract::{
-  RenderCapture, RenderDebugView, RenderDeviceReport, RenderFrameReport, RenderHelperOptions, RenderLoadReport,
+  RenderCaptureCopy, RenderDebugView, RenderDeviceReport, RenderFrameReport, RenderHelperOptions, RenderLoadReport,
   RenderMemoryDetail, RenderMemoryReport, RenderOverlay, RenderPick, RenderRect, RenderSceneId, RenderScreenshot,
   RenderSelection, RenderSettleReport, RenderViewOptions, RenderViewportId, RenderViewportLayout, RenderWindowHost,
   RenderWorkers, RenderWorld,
@@ -292,7 +292,7 @@ impl GameView {
   }
 
   /// Asks for a readback of the next finished window frame; none arrives while the window draws nothing.
-  pub fn capture(&self) -> Receiver<XrfResult<RenderCapture>> {
+  pub fn capture(&self) -> Receiver<XrfResult<RenderCaptureCopy>> {
     let (reply, answer) = mpsc::channel();
 
     self.queue.send(RenderCommand::Capture {
@@ -306,19 +306,19 @@ impl GameView {
   /// Asks for a renderer screenshot of the next view frame: world and debug view only, without overlays, selection
   /// outline, helpers or UI overlay. None arrives while the view draws no scene, and the renderer reports why when it
   /// has none.
-  pub fn screenshot(&self) -> Receiver<XrfResult<RenderCapture>> {
+  pub fn screenshot(&self) -> Receiver<XrfResult<RenderCaptureCopy>> {
     Self::request_screenshot(&self.queue)
   }
 
   /// Returns the ask of a screenshot as [`Self::screenshot`] makes it, for another thread to make later.
-  pub(crate) fn share_screenshot(&self) -> impl FnOnce() -> Receiver<XrfResult<RenderCapture>> + Send + 'static {
+  pub(crate) fn share_screenshot(&self) -> impl FnOnce() -> Receiver<XrfResult<RenderCaptureCopy>> + Send + 'static {
     let queue: RenderQueue = self.queue.clone();
 
     move || Self::request_screenshot(&queue)
   }
 
   /// Asks `queue` for a screenshot of the view's next frame (`screenshot`).
-  fn request_screenshot(queue: &RenderQueue) -> Receiver<XrfResult<RenderCapture>> {
+  fn request_screenshot(queue: &RenderQueue) -> Receiver<XrfResult<RenderCaptureCopy>> {
     // todo: keep the HUD layer in a clean shot once the game draws one: the renderer's screenshot draws no UI overlay,
     //  and the view takes one UI overlay a viewport, which the overlay holds.
     let (reply, answer) = mpsc::channel();

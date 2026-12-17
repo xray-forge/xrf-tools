@@ -104,7 +104,7 @@ impl RenderViewport {
       let _ = reply.send(
         capture
           .take()
-          .unwrap_or_else(|| Err(XrfError::internal("The GPU went before the capture was read back"))),
+          .ok_or_else(|| XrfError::internal("The GPU went before the capture was read back")),
       );
     }
   }
@@ -151,8 +151,8 @@ impl RenderViewport {
 
     for entry in captures {
       match entry.capture.take() {
-        Some(result) => {
-          let _ = entry.reply.send(result);
+        Some(copy) => {
+          let _ = entry.reply.send(Ok(copy));
         }
         None => self.captures_in_flight.push(entry),
       }

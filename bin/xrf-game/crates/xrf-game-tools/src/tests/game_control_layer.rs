@@ -27,7 +27,7 @@ use crate::control::game_wait_log::GameWaitLog;
 use crate::control::read::game_read_line::GameReadLine;
 use crate::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
 use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
-use crate::tests::fixtures::{GameScreenshotJobFixture, screenshot_frame, screenshot_job, temporary_directory};
+use crate::tests::fixtures::{GameScreenshotJobFixture, screenshot_copy, screenshot_job, temporary_directory};
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
@@ -76,7 +76,7 @@ fn answers_a_capture_only_once_its_file_is_written_with_its_mode_by_the_readings
   );
   assert!(!directory.exists(), "nothing written yet");
 
-  frame.send(Ok(screenshot_frame(4, 3))).expect("the writer waits for it");
+  frame.send(Ok(screenshot_copy(4, 3))).expect("the writer waits for it");
 
   let response: Value = serde_json::to_value(poll_capture(&mut pending)).expect("JSON");
   let result: &Value = &response["result"];

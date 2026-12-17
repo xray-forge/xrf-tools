@@ -37,7 +37,7 @@ impl IconPicture {
         Ok(CaptureEvent::Shot {
           shot: CaptureShot::Object(shot),
           capture,
-        }) => icon = Some(ObjectPicture::reduce(&shot, capture)?),
+        }) => icon = Some(ObjectPicture::reduce(&shot, capture.read()?)?),
         Ok(CaptureEvent::Shot { .. }) => {
           return Err(XrfError::internal("An icon came back with another capture's shot"));
         }

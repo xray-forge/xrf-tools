@@ -10,11 +10,11 @@ use xrf_material::XraySurfaceDescriptor;
 use xrf_math::glam::{Mat4, Vec3, camera};
 use xrf_renderer_contract::{
   CameraFrame, CameraJump, CameraJumps, LevelPart, LevelParts, LibraryLocator, RenderAssetSource, RenderCapture,
-  RenderFrameRate, RenderFrameReport, RenderHelperIcon, RenderHelperObject, RenderHelperOptions, RenderHelperShape,
-  RenderLevelHelpers, RenderLevelHit, RenderLevelPart, RenderLevelSource, RenderPageBackdrop, RenderPagePlane,
-  RenderPick, RenderRect, RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderSettings,
-  RenderStreamingProgress, RenderViewFrame, RenderViewInput, RenderViewOptions, RenderViewportId, RenderViewportLayout,
-  RenderWorld,
+  RenderCaptureCopy, RenderFrameRate, RenderFrameReport, RenderHelperIcon, RenderHelperObject, RenderHelperOptions,
+  RenderHelperShape, RenderLevelHelpers, RenderLevelHit, RenderLevelPart, RenderLevelSource, RenderPageBackdrop,
+  RenderPagePlane, RenderPick, RenderRect, RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderSceneUpdate,
+  RenderSettings, RenderStreamingProgress, RenderViewFrame, RenderViewInput, RenderViewOptions, RenderViewportId,
+  RenderViewportLayout, RenderWorld,
 };
 use xrf_renderer_core::ProxyAllocator;
 
@@ -208,11 +208,15 @@ fn lay_out(queue: &RenderQueue, width: u32) {
 
 /// Reads the viewport's next frame back.
 fn capture(queue: &RenderQueue, wait: Duration) -> RenderCapture {
-  let (reply, answer): (Sender<XrfResult<RenderCapture>>, Receiver<_>) = channel();
+  let (reply, answer): (Sender<XrfResult<RenderCaptureCopy>>, Receiver<_>) = channel();
 
   queue.send(RenderCommand::Capture { id: VIEWPORT, reply });
 
-  answer.recv_timeout(wait).expect("an answer").expect("a frame captured")
+  answer
+    .recv_timeout(wait)
+    .expect("an answer")
+    .and_then(RenderCaptureCopy::read)
+    .expect("a frame captured")
 }
 
 /// What is under the viewport's centre.

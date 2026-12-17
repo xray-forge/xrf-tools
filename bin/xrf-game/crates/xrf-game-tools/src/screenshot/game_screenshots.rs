@@ -5,7 +5,7 @@ use std::time::Instant;
 
 use xrf_error::XrfResult;
 use xrf_game_presentation::{GameLayerContext, GameScreenshotAsk, GameScreenshotTaker};
-use xrf_renderer_contract::RenderCapture;
+use xrf_renderer_contract::RenderCaptureCopy;
 
 use crate::game_tools_state::GameToolsState;
 use crate::read::presentation_status::game_presentation_status::GamePresentationStatus;
@@ -49,7 +49,7 @@ impl GameScreenshotTaker for GameScreenshots {
       context.view.get_frame_report().as_deref(),
       kind,
     );
-    let frame: Receiver<XrfResult<RenderCapture>> = if kind.is_tools() {
+    let frame: Receiver<XrfResult<RenderCaptureCopy>> = if kind.is_tools() {
       context.view.capture()
     } else {
       context.view.screenshot()

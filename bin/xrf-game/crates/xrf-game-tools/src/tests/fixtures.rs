@@ -31,7 +31,7 @@ use xrf_game_server::GameFlowStage;
 pub(crate) use xrf_game_server::fixtures::fixture_server::{WAIT, wait_line};
 use xrf_game_settings::GameSettingsStore;
 use xrf_logging::{LogFilter, LogLevels};
-use xrf_renderer_contract::RenderCapture;
+use xrf_renderer_contract::RenderCaptureCopy;
 
 use crate::control::read::declared::game_control_sound_read::GameControlSoundRead;
 use crate::control::read::game_read_line::GameReadLine;
@@ -161,10 +161,18 @@ pub(crate) fn panels_mut(tools: &GameTools) -> RefMut<'_, GamePanels> {
   RefMut::map(tools.state.borrow_mut(), |state| &mut state.panels)
 }
 
+/// Creates a `width` by `height` frame (`screenshot_frame`) as the renderer hands it over, yet to be read.
+pub(crate) fn screenshot_copy(width: u32, height: u32) -> RenderCaptureCopy {
+  RenderCaptureCopy::new(move || Ok(screenshot_frame(width, height)))
+}
+
 /// Creates a `kind` screenshot job filed at `place` on `zaton` at 14:03:22 on 30 November 2026, asked now, with its
 /// frame and answer channels.
 pub(crate) fn screenshot_job(kind: GameScreenshotKind, place: GameScreenshotPlace) -> GameScreenshotJobFixture {
-  let (frame, frame_taken): (Sender<XrfResult<RenderCapture>>, Receiver<XrfResult<RenderCapture>>) = mpsc::channel();
+  let (frame, frame_taken): (
+    Sender<XrfResult<RenderCaptureCopy>>,
+    Receiver<XrfResult<RenderCaptureCopy>>,
+  ) = mpsc::channel();
   let (reply, answer): (Sender<GameScreenshotAnswer>, Receiver<GameScreenshotAnswer>) = mpsc::channel();
 
   GameScreenshotJobFixture {
@@ -199,7 +207,7 @@ pub(crate) struct GameScreenshotJobFixture {
   /// Job for the writer.
   pub job: GameScreenshotJob,
   /// Frame sender the test answers as the renderer would.
-  pub frame: Sender<XrfResult<RenderCapture>>,
+  pub frame: Sender<XrfResult<RenderCaptureCopy>>,
   /// Answer receiver the writer answers on.
   pub answer: Receiver<GameScreenshotAnswer>,
 }

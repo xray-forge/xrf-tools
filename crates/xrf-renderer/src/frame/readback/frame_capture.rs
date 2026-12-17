@@ -1,20 +1,22 @@
+use std::sync::Arc;
 use std::sync::mpsc::Sender;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_renderer_contract::{RenderCapture, RenderRect, RenderScreenshot};
+use xrf_renderer_contract::{RenderCapture, RenderCaptureCopy, RenderRect, RenderScreenshot};
 
 use crate::frame::readback::copied_rows::CopiedRows;
 use crate::frame::readback::gpu_readback::GpuReadback;
 
 /// Where a capture's reply goes.
-pub(crate) type CaptureReply = Sender<XrfResult<RenderCapture>>;
+pub(crate) type CaptureReply = Sender<XrfResult<RenderCaptureCopy>>;
 
 /// A viewport's rectangle of a presented frame on its way back, for a capture asked of the renderer rather than of the
-/// screen, which another window may cover: copied out with the frame, read once a later frame's poll finds it mapped.
+/// screen, which another window may cover: copied out with the frame, handed over once a later frame's poll finds it
+/// mapped.
 /// A screenshot's is the viewport's finished frame whole, drawn apart from the window without its overlays, its level
 /// object helpers over it where asked.
 pub(crate) struct FrameCapture {
-  readback: GpuReadback,
+  readback: Arc<GpuReadback>,
   rect: RenderRect,
   format: wgpu::TextureFormat,
   frame: u64,
@@ -22,7 +24,7 @@ pub(crate) struct FrameCapture {
   /// How a screenshot is drawn, the defaults for any other capture.
   screenshot: RenderScreenshot,
   /// A level map's tile's depth on its way back beside it, its coverage (`CopiedRows::write_coverage`).
-  coverage: Option<GpuReadback>,
+  coverage: Option<Arc<GpuReadback>>,
 }
 
 impl FrameCapture {
@@ -45,7 +47,7 @@ impl FrameCapture {
     }
 
     Ok(Self {
-      readback: CopiedRows::new((rect.width, rect.height)).create_readback(device, "capture"),
+      readback: Arc::new(CopiedRows::new((rect.width, rect.height)).create_readback(device, "capture")),
       rect,
       format,
       frame,
@@ -82,7 +84,7 @@ impl FrameCapture {
   /// The same, its depth's coverage waiting for its copy too, as a map's tile's is.
   pub(crate) fn with_coverage(self, device: &wgpu::Device) -> Self {
     Self {
-      coverage: Some(self.get_rows().create_readback(device, "map tile coverage")),
+      coverage: Some(Arc::new(self.get_rows().create_readback(device, "map tile coverage"))),
       ..self
     }
   }
@@ -153,7 +155,7 @@ impl FrameCapture {
 
   /// Whether its copies were recorded with the frame, which a frame that drew nothing of it did not.
   pub(crate) fn is_recorded(&self) -> bool {
-    self.readback.is_recorded() && self.coverage.as_ref().is_none_or(GpuReadback::is_recorded)
+    self.readback.is_recorded() && self.coverage.as_ref().is_none_or(|coverage| coverage.is_recorded())
   }
 
   /// Asks for the copy back, after the frame copying it is submitted.
@@ -165,32 +167,40 @@ impl FrameCapture {
     }
   }
 
-  /// The capture once it is back, as eight bit RGBA rows top to bottom, a map tile's alpha its coverage; nothing while
-  /// it, or a map tile's depth, is on its way.
-  pub(crate) fn take(&self) -> Option<XrfResult<RenderCapture>> {
-    if self.coverage.as_ref().is_some_and(|coverage| !coverage.is_back()) {
+  /// The capture once it is back, for whoever asked to read on a thread of their own: eight bit RGBA rows top to bottom,
+  /// a map tile's alpha its coverage. Nothing while it, or a map tile's depth, is on its way.
+  pub(crate) fn take(&self) -> Option<RenderCaptureCopy> {
+    if !self.readback.is_back() || self.coverage.as_ref().is_some_and(|coverage| !coverage.is_back()) {
       return None;
     }
 
+    let readback: Arc<GpuReadback> = Arc::clone(&self.readback);
+    let coverage: Option<Arc<GpuReadback>> = self.coverage.clone();
     let rows: CopiedRows = self.get_rows();
-    let (width, height): (u32, u32) = rows.get_size();
-    let picture: XrfResult<Vec<u8>> = self.readback.take(|copied| rows.read_opaque(copied, self.format))?;
+    let format: wgpu::TextureFormat = self.format;
+    let frame: u64 = self.frame;
 
-    Some(picture.and_then(|mut pixels| {
-      if let Some(covered) = self
-        .coverage
-        .as_ref()
-        .and_then(|coverage| coverage.take(|copied| rows.write_coverage(copied, &mut pixels)))
-      {
-        covered?;
+    Some(RenderCaptureCopy::new(move || {
+      let (width, height): (u32, u32) = rows.get_size();
+      let mut pixels: Vec<u8> = Self::read_back(&readback, |copied| rows.read_opaque(copied, format))?;
+
+      if let Some(coverage) = coverage {
+        Self::read_back(&coverage, |copied| rows.write_coverage(copied, &mut pixels))?;
       }
 
       Ok(RenderCapture {
         width,
         height,
         pixels,
-        frame: self.frame,
+        frame,
       })
     }))
+  }
+
+  /// What `read` makes of `readback`, found back before it was handed over.
+  fn read_back<R>(readback: &GpuReadback, read: impl FnOnce(&[u8]) -> R) -> XrfResult<R> {
+    readback
+      .take(read)
+      .unwrap_or_else(|| Err(XrfError::internal("A capture was read before it was back")))
   }
 }

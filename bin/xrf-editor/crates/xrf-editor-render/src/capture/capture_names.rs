@@ -56,7 +56,7 @@ impl CaptureNames {
         }
         Ok(CaptureEvent::Shot { shot, capture }) => {
           silent = Duration::ZERO;
-          place(shot, capture)?;
+          place(shot, capture.read().map_err(|error| error.to_string())?)?;
         }
         Ok(CaptureEvent::Finished) => break,
         Ok(CaptureEvent::Stopped { error }) => return Err(format!("The {name} stopped: {error}")),

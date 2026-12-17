@@ -1,5 +1,5 @@
 use xrf_error::XrfError;
-use xrf_renderer_contract::RenderCapture;
+use xrf_renderer_contract::RenderCaptureCopy;
 
 use crate::capture::sequence::sequence_gbuffer_flags::SequenceGBufferFlags;
 
@@ -7,12 +7,13 @@ use crate::capture::sequence::sequence_gbuffer_flags::SequenceGBufferFlags;
 #[derive(Debug)]
 pub enum SequenceEvent {
   /// A frame read back: its place among the frames read back, the sample of it a reference drew (none otherwise), the
-  /// scene's seconds it was drawn at, the finished frame at the viewport's size and its G-buffer's flags.
+  /// scene's seconds it was drawn at, the finished frame at the viewport's size for the caller to read and its
+  /// G-buffer's flags.
   Shot {
     index: u32,
     sample: Option<u32>,
     time: f64,
-    picture: RenderCapture,
+    picture: RenderCaptureCopy,
     flags: SequenceGBufferFlags,
   },
   /// Every frame was read back.

@@ -1,5 +1,5 @@
 use xrf_error::XrfResult;
-use xrf_renderer_contract::RenderCapture;
+use xrf_renderer_contract::RenderCaptureCopy;
 
 use crate::capture::sequence::sequence_event::SequenceEvent;
 use crate::capture::sequence::sequence_frame::SequenceFrame;
@@ -72,23 +72,17 @@ impl SequenceShot {
       return None;
     }
 
-    let picture: XrfResult<RenderCapture> = self.picture.take()?;
+    let picture: RenderCaptureCopy = self.picture.take()?;
     let flags: XrfResult<Vec<u8>> = self.material.take(|copied| self.material_rows.read_alpha(copied))?;
     let (width, height): (u32, u32) = self.material_rows.get_size();
     let SequenceFrame { index, sample, time } = self.frame;
 
-    Some(picture.and_then(|picture| {
-      Ok(SequenceEvent::Shot {
-        index,
-        sample,
-        time,
-        picture,
-        flags: SequenceGBufferFlags {
-          width,
-          height,
-          flags: flags?,
-        },
-      })
+    Some(flags.map(|flags| SequenceEvent::Shot {
+      index,
+      sample,
+      time,
+      picture,
+      flags: SequenceGBufferFlags { width, height, flags },
     }))
   }
 }

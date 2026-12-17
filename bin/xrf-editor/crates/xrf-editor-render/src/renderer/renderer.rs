@@ -8,7 +8,7 @@ use xrf_editor_core::TauriResult;
 use xrf_error::XrfResult;
 use xrf_renderer::{CaptureEvent, EmbeddedShaders, RecordEvent, RenderCommand, RenderQueue, RenderWait, SequenceEvent};
 use xrf_renderer_contract::{
-  RenderCapture, RenderCubeCapture, RenderDeviceReport, RenderEventSink, RenderFrameReport, RenderLevelHit,
+  RenderCaptureCopy, RenderCubeCapture, RenderDeviceReport, RenderEventSink, RenderFrameReport, RenderLevelHit,
   RenderLibraries, RenderLoadReport, RenderMapCapture, RenderMemoryDetail, RenderMemoryReport, RenderObjectCapture,
   RenderOverlay, RenderPick, RenderRetainId, RenderSceneId, RenderScreenshot, RenderSelection, RenderSequenceCapture,
   RenderSettings, RenderTextureReport, RenderViewOptions, RenderViewportId, RenderViewportLayout, RenderWindowHost,
@@ -186,7 +186,7 @@ impl Renderer {
 
   /// A viewport's next presented frame, read back; the reply is let go unanswered for a viewport the renderer does not
   /// draw.
-  pub fn capture_viewport(&self, id: RenderViewportId) -> Receiver<XrfResult<RenderCapture>> {
+  pub fn capture_viewport(&self, id: RenderViewportId) -> Receiver<XrfResult<RenderCaptureCopy>> {
     self.ask(|reply| RenderCommand::Capture { id, reply })
   }
 
@@ -196,7 +196,7 @@ impl Renderer {
     &self,
     id: RenderViewportId,
     screenshot: RenderScreenshot,
-  ) -> Receiver<XrfResult<RenderCapture>> {
+  ) -> Receiver<XrfResult<RenderCaptureCopy>> {
     self.ask(|reply| RenderCommand::Screenshot { id, screenshot, reply })
   }
 
