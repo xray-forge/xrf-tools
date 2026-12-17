@@ -1,6 +1,7 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
+use xrf_game_contract::PlayerLens;
 use xrf_game_loop::{LoopRead, LoopSnapshots};
 use xrf_game_objects::TeleportKind;
 use xrf_game_state::GameFrame;
@@ -31,6 +32,15 @@ pub(crate) struct GameViewProvider {
 }
 
 impl GameViewProvider {
+  /// Creates the camera a game's world is drawn through before its first frame poses it: the player's lens.
+  pub(crate) fn create_lens() -> WorldHostCamera {
+    WorldHostCamera {
+      field_of_view: PlayerLens::FIELD_OF_VIEW,
+      near: PlayerLens::NEAR,
+      ..WorldHostCamera::default()
+    }
+  }
+
   pub(crate) fn new(
     snapshots: Arc<LoopSnapshots<GameFrame>>,
     camera_manager: Arc<GameCameraManager>,

@@ -60,8 +60,6 @@ impl MovementCamera {
   /// actor camera does (`CActor::cam_Update`): the eye swings by half the roll on a circle of half the eye height
   /// around the point that high over the feet, sideways along the ground, and the view rolls by a quarter of it.
   pub fn leaned(&self, roll: f32, eye: f32) -> Self {
-    // todo: shorten the lean where the leaned eye would meet level geometry, as `cam_Lookout` does, so a lean against a
-    //  wall never looks through it.
     if roll == 0.0 {
       return *self;
     }

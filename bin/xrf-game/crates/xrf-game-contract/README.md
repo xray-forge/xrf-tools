@@ -46,6 +46,11 @@ depends on another.
 - **`StaminaActivity`**: what the body did over the step: standing (also in the air or anything not on foot), walking
   with accelerate held, running or sprinting.
 
+## View
+
+- **`PlayerLens`**: the world lens's vertical field of view and near distance. Presentation draws through it and
+  movement shortens a lean by it, so the two never differ.
+
 ## Combat
 
 - **`Shot`**: a round leaving a barrel, as X-Ray's `CShootingObject::FireBullet` receives it. It names the weapon,

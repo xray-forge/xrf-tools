@@ -89,6 +89,12 @@ or landing stands the actor up, and a leaning actor cannot run or sprint. `Movem
 X-Ray's `CActor::cam_Update` does (on a circle of half the eye height, rolling the view by a quarter of the lean); the
 camera the loop keeps stays upright.
 
+A lean never looks through a wall. `WalkLean` follows X-Ray's `cam_Lookout`: the space between the eye and the near
+plane, a box turned with the leaned view, must meet no solid level face. The whole lean is tried first, so leaning away
+from a wall the actor stands against is whole; where it is blocked, the actor leans as far as stays clear, and not at all
+into a wall it touches. The box is `PlayerLens`'s at a fixed 21:9, never the window's, so a lean plays the same on every
+screen. Passable faces (bushes, anomaly fields), obstacles and creatures do not shorten it.
+
 ## Ladders
 
 `MovementLadder` is a ladder's box from the spawn: its longest axis is the climb direction, its middle axis the width,

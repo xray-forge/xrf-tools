@@ -10,7 +10,7 @@ use xrf_game_settings::{GameAudioSettings, GameInputSettings, GameSettings};
 use xrf_game_state::GameEvent;
 use xrf_game_weapons::WeaponEventKind;
 use xrf_level_source::LevelEnvironment;
-use xrf_world::{WorldHostCamera, WorldLevelSource, WorldOneShotSounds};
+use xrf_world::{WorldLevelSource, WorldOneShotSounds};
 
 use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_music::GameConsoleMusic;
@@ -151,7 +151,7 @@ impl GameRunning {
         GameViewProvider::new(
           Arc::clone(simulation.get_loop().get_snapshots()),
           Arc::clone(&self.camera_manager),
-          WorldHostCamera::default(),
+          GameViewProvider::create_lens(),
         )
         .with_player_hud(Arc::clone(&self.player_hud)),
       ),

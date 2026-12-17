@@ -1,3 +1,4 @@
+use xrf_error::XrfResult;
 use xrf_game_archive::{Archived, StateHandle};
 use xrf_game_contract::MovementLean;
 use xrf_math::glam::Vec3;
@@ -34,7 +35,8 @@ pub struct WalkState {
   pub is_jump_latched: bool,
   /// Side the actor leans to (`mstate_real & mcLookout`): the asked side while on its feet, `None` otherwise.
   pub lean: Option<MovementLean>,
-  /// Torso roll of the lean in radians, right positive (`r_torso_tgt_roll`), easing to the lean's angle.
+  /// Torso roll of the lean in radians, right positive (`r_torso_tgt_roll`), easing to the lean's angle or as much of
+  /// it as the level leaves room for.
   pub lean_roll: f32,
   /// Ladder the actor holds among the level's, climbing it or by it.
   pub ladder: Option<WalkLadder>,
@@ -72,20 +74,55 @@ impl WalkState {
     self.fall > 0.0 || self.is_falling || self.landing > 0.0
   }
 
-  /// Leans to `wanted` unless jumping, falling or landing, and eases the roll towards `angle` radians that side, or
-  /// upright, over `seconds`. The roll closes four times the eye height's share of the gap a second
-  /// (`angle_inertion_var` with `CurrentHeight * PI_MUL_2` over `PI_DIV_2`).
-  pub(crate) fn lean_to(&mut self, wanted: Option<MovementLean>, angle: f32, seconds: f32) {
+  /// Leans to `wanted` unless jumping, falling or landing.
+  pub(crate) fn set_lean(&mut self, wanted: Option<MovementLean>) {
     self.lean = wanted.filter(|_| !self.is_airborne_or_landing());
+  }
 
-    let target: f32 = self.lean.map_or(0.0, |lean| lean.get_sign() * angle);
+  /// Eases the roll over `seconds` towards its lean, or upright, as far as `find_limit` says a side may roll from where
+  /// the actor now stands; a roll already past its side's limit is cut to it at once. The roll closes four times the
+  /// eye height's share of the gap a second (`angle_inertion_var` with `CurrentHeight * PI_MUL_2` over `PI_DIV_2`). An
+  /// upright actor that leans nowhere asks for no limit.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when `find_limit` does.
+  pub(crate) fn ease_lean(
+    &mut self,
+    seconds: f32,
+    mut find_limit: impl FnMut(MovementLean) -> XrfResult<f32>,
+  ) -> XrfResult {
+    let wanted: Option<(MovementLean, f32)> = match self.lean {
+      Some(lean) => Some((lean, find_limit(lean)?)),
+      None => None,
+    };
+    let target: f32 = wanted.map_or(0.0, |(lean, limit)| lean.get_sign() * limit);
     let share: f32 = (Self::LEAN_RATE * self.eye * seconds).min(1.0);
 
     self.lean_roll += (target - self.lean_roll) * share;
+
+    // The side still rolled to, which is not the wanted one while the actor straightens or changes sides.
+    let rolled: MovementLean = if self.lean_roll < 0.0 {
+      MovementLean::Left
+    } else {
+      MovementLean::Right
+    };
+    let limit: f32 = match wanted {
+      Some((lean, limit)) if lean == rolled => limit,
+      _ if self.lean_roll.abs() <= Self::UPRIGHT_ROLL => return Ok(()),
+      _ => find_limit(rolled)?,
+    };
+
+    self.lean_roll = self.lean_roll.clamp(-limit, limit);
+
+    Ok(())
   }
 
   /// Share of the lean's gap closed a second per metre of eye height.
   const LEAN_RATE: f32 = 4.0;
+
+  /// Roll in radians an easing actor counts as upright under, its eye within half a millimetre of there.
+  const UPRIGHT_ROLL: f32 = 0.001;
 
   /// Counts the time off the ground after a move ending `after`, met at `impact` m/s downwards, over `seconds`. Returns
   /// the landing where a fall touches ground, which latches the jump key and starts the jump wait as X-Ray's touch

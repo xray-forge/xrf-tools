@@ -7,7 +7,7 @@ use oxijolt::{
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Aabb;
-use xrf_math::glam::Vec3;
+use xrf_math::glam::{self, Vec3};
 
 use crate::character::character_controller_entry::CharacterControllerEntry;
 use crate::character::character_controller_id::CharacterControllerId;
@@ -402,6 +402,38 @@ impl PhysicsWorld {
         .map_err(Self::create_error)?
         .map(|hit| hit.distance),
     )
+  }
+
+  /// Returns whether the box of `half_extents` metres about `center`, turned by `rotation`, meets a solid level face
+  /// from either side. Passable and injurious faces, obstacles and characters are never met, as with
+  /// [`Self::cast_solid_ray`].
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the box is out of the engine's range or an extent is not positive.
+  pub fn is_box_in_solid(&self, center: Vec3, rotation: glam::Quat, half_extents: Vec3) -> XrfResult<bool> {
+    let Some(solid) = self.solid else {
+      return Ok(false);
+    };
+    // Sharp edges, so the box is met to its corners.
+    let shape: Shape =
+      Shape::new_box_with_convex_radius(JoltVectors::create_vector(half_extents), 0.0).map_err(Self::create_error)?;
+    let is_solid = move |body: BodyId| body == solid;
+    let hits: Vec<CollideShapeHit> = self
+      .world
+      .collide_shape(
+        &CollideShape::new(
+          &shape,
+          JoltVectors::create_position(center),
+          JoltVectors::create_rotation(rotation.normalize()),
+        )
+        // A face whose plane the box's centre is past is still in the box.
+        .collide_with_back_faces(true),
+        &QueryFilter::new().body_filter(&is_solid),
+      )
+      .map_err(Self::create_error)?;
+
+    Ok(!hits.is_empty())
   }
 
   /// Returns the passable material a character of `entry`'s shape standing on `feet` is deepest in, the lowest id of

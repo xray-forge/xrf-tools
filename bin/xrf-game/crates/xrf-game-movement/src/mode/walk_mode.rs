@@ -20,6 +20,7 @@ use crate::ladder::ladder_climber::LadderClimber;
 use crate::ladder::walk_ladder::WalkLadder;
 use crate::mode::movement_footing::MovementFooting;
 use crate::mode::walk_context::WalkContext;
+use crate::mode::walk_lean::WalkLean;
 use crate::mode::walk_pace::WalkPace;
 use crate::mode::walk_stance::WalkStance;
 use crate::mode::walk_state::WalkState;
@@ -139,7 +140,8 @@ impl WalkMode {
   /// or any move as monolith's stamina does, and a lean refuses a run.
   /// A ladder of the context's the actor touches is held and climbed as `CElevatorState` climbs it: along its run at
   /// the climbing factor, without gravity, standing, walking and never jumping. The camera ends at the actor's upright
-  /// eye with its heading kept; the lean bends only the drawn view (`MovementCamera::leaned`).
+  /// eye with its heading kept; the lean bends only the drawn view (`MovementCamera::leaned`), as far as the level
+  /// leaves it room (`WalkLean`).
   ///
   /// # Errors
   ///
@@ -182,7 +184,7 @@ impl WalkMode {
     let before: CharacterControllerState = physics.get_character(character)?;
 
     self.change_stance(input, state, physics, character, before.ground)?;
-    state.lean_to(input.get_lean(), self.lean_angle, seconds);
+    state.set_lean(input.get_lean());
 
     Self::end_sprint(input, state, sprint);
 
@@ -340,7 +342,14 @@ impl WalkMode {
     });
     *camera = MovementCamera::facing(after.feet + Vec3::Y * state.eye, heading);
 
-    Ok(())
+    // Last, from where the move left the eye, so walking up to a wall shortens the lean the same step.
+    let lean: WalkLean = WalkLean {
+      camera: *camera,
+      eye: state.eye,
+      angle: self.lean_angle,
+    };
+
+    state.ease_lean(seconds, |side| lean.find_limit(side, physics))
   }
 
   /// `UpdateStaticDamage` and `UpdateCollisionDamage` for a landing at `fall` m/s down and `slide` along the ground on

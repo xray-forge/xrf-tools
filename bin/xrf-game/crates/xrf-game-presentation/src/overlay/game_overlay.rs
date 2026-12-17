@@ -3,6 +3,7 @@ use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
 use xrf_game_command::{CommandDeclaration, CommandRefusal};
+use xrf_game_contract::PlayerLens;
 use xrf_game_loop::{LoopFrame, LoopPace};
 use xrf_game_overlay::{
   OverlayBuild, OverlayCopy, OverlayFrame, OverlayHold, OverlayHolds, OverlayHost, OverlayTaken, OverlayToast,
@@ -15,7 +16,6 @@ use xrf_game_server::{
 };
 use xrf_game_state::GameFrame;
 use xrf_game_ui::{UiItemPictureView, UiMainMenu, UiSaves};
-use xrf_world::WorldHostCamera;
 
 use crate::catalog::game_item_icons::GameItemIcons;
 use crate::catalog::game_item_icons_request::GameItemIconsRequest;
@@ -174,7 +174,7 @@ impl GameOverlay {
     let PlatformSize { width, height } = window.get_size();
     let aspect: f32 = if height == 0 { 1.0 } else { width as f32 / height as f32 };
 
-    (WorldHostCamera::default().field_of_view.to_radians() / 2.0).tan() * aspect
+    (PlayerLens::FIELD_OF_VIEW.to_radians() / 2.0).tan() * aspect
   }
 
   /// Closes the player's screen open over the game, letting input go back to the game.

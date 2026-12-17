@@ -5,6 +5,7 @@ pub(crate) mod intent;
 pub(crate) mod movement;
 pub(crate) mod rules;
 pub(crate) mod sound;
+pub(crate) mod view;
 
 #[cfg(test)]
 mod tests;
@@ -28,3 +29,4 @@ pub use crate::movement::stamina_exertion::StaminaExertion;
 pub use crate::rules::difficulty::Difficulty;
 pub use crate::sound::sound_cue::SoundCue;
 pub use crate::sound::sound_kind::SoundKind;
+pub use crate::view::player_lens::PlayerLens;
