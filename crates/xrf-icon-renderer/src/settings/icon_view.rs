@@ -31,9 +31,9 @@ impl IconView {
   pub const BLADE: Self = Self::turned(-68.0, 14.0);
   /// The side of what is long and flat, as a scope is.
   pub const SIDE: Self = Self::turned(90.0, 0.0);
-  /// The front of what is worn.
-  pub const WORN: Self = Self::turned(0.0, 10.0);
-  /// The face of a helmet, whose model lies on its back.
+  /// The front of an outfit, whose model lies folded on its back: from above, a little off upright to keep its depth.
+  pub const OUTFIT: Self = Self::turned(180.0, 80.0);
+  /// The face of a helmet, midway between those whose models stand and those whose models lie on their backs.
   pub const HELMET: Self = Self::turned(180.0, 45.0);
   /// Three quarters from above, which shows a small thing's top and two sides.
   pub const SMALL: Self = Self::turned(30.0, 30.0);
@@ -49,7 +49,7 @@ impl IconView {
       | ItemCategory::Rifles
       | ItemCategory::SniperRifles => Self::WEAPON,
       ItemCategory::WeaponAddons => Self::SIDE,
-      ItemCategory::OutfitsLight | ItemCategory::OutfitsMedium | ItemCategory::OutfitsHeavy => Self::WORN,
+      ItemCategory::OutfitsLight | ItemCategory::OutfitsMedium | ItemCategory::OutfitsHeavy => Self::OUTFIT,
       _ => Self::SMALL,
     }
   }
