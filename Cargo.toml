@@ -294,6 +294,14 @@ opt-level = 3
 [profile.release.package.xrf-visual]
 opt-level = 3
 
+# The crates a level build's own CPU work runs in, at level 3 likewise: a whole level builds in about a fifth less time,
+# its geometry in two fifths less, for a 1.6% larger command line.
+[profile.release.package.xrf-level-compiler]
+opt-level = 3
+
+[profile.release.package.xrf-geometry]
+opt-level = 3
+
 # Keep development builds fast. Line tables keep panics and backtraces readable; full debug information for a debugger
 # lives in the `debugging` profile, as it slows every compile and link and doubles the target directory.
 [profile.dev]
