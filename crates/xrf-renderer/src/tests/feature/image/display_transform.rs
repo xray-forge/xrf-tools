@@ -303,6 +303,37 @@ fn the_display_inverse_shows_what_it_was_given() {
   }
 }
 
+/// A grey is shown as that grey under any grading, none of its saturation left included, as a view's backdrop is.
+#[test]
+fn the_display_inverse_shows_a_grey_under_any_grading() {
+  let mut cases: Vec<(Vec3, Vec4)> = Vec::new();
+
+  for mode in [DisplayMode::EngineEncoded, DisplayMode::Agx, DisplayMode::PbrNeutral] {
+    for (contrast, saturation) in [(0.5, 0.0), (2.0, 0.0), (0.5, 2.0), (2.0, 2.0)] {
+      for grey in [0.2, 0.5, 0.85] {
+        cases.push((
+          Vec3::splat(grey),
+          Vec4::new(mode.get_index() as f32, contrast, saturation, 0.0),
+        ));
+      }
+    }
+  }
+
+  let Some(shown) = run_probe(
+    "shown_for_display(scene_for_display(probe.first.rgb, probe.second), probe.second)",
+    &cases,
+  ) else {
+    return;
+  };
+
+  for ((grey, display), shown) in cases.iter().zip(shown) {
+    assert!(
+      (shown - *grey).abs().max_element() < 2e-3,
+      "{display}: {shown} against {grey}"
+    );
+  }
+}
+
 /// AgX's sigmoid inverted gives back the log-encoded value each curved one came from, within 2e-5, across its range.
 #[test]
 fn agxs_sigmoid_inverse_finds_what_it_curved() {

@@ -62,6 +62,16 @@ fn backdrop_at(pixel: vec2<f32>) -> vec3<f32> {
   return select(backdrop, checkerboard.rgb, ((cell.x + cell.y) & 1) == 1);
 }
 
+// A backdrop's colour as the scene holds it: no part of what is lit, so it enters as whatever the display shows as that
+// very colour, and no transform or grading of the light changes it.
+fn scene_from_backdrop(shown: vec3<f32>) -> vec3<f32> {
+  if (is_light_linear()) {
+    return scene_for_display(shown, lighting.display);
+  }
+
+  return scene_from_shown(shown);
+}
+
 // The scene, tonemapped, and its high part (`tonemap`'s `low` and `high`).
 struct CombineOutput {
   @location(0) low: vec4<f32>,
@@ -142,7 +152,7 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
       return combined(scene_from_light(fog_seen, scale), tonemap_high(fog_seen, scale));
     }
 
-    return combined(scene_from_shown(backdrop_at(in.clip.xy)), vec3<f32>(0.0));
+    return combined(scene_from_backdrop(backdrop_at(in.clip.xy)), vec3<f32>(0.0));
   }
 
   var albedo: vec4<f32> = textureLoad(albedo_target, texel, 0);

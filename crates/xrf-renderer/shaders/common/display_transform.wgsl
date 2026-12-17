@@ -160,11 +160,12 @@ fn pbr_neutral_inverse(shown: vec3<f32>) -> vec3<f32> {
   return max(scaled * (peak / compressed), vec3<f32>(0.0));
 }
 
-// `graded` undone: the light that `contrast`, `saturation` and `stops` grade into `graded_light`.
+// `graded` undone: the light that `contrast`, `saturation` and `stops` grade into `graded_light`. Its colour is spread
+// from its luminance, so a grey stays that grey where no saturation is left to undo.
 fn ungraded(graded_light: vec3<f32>, contrast: f32, saturation: f32, stops: f32) -> vec3<f32> {
   let light: vec3<f32> = graded_light * exp2(-stops);
   let luminance_is: f32 = max(luminance(light), 1e-6);
-  let scaled: vec3<f32> = (light - (1.0 - saturation) * luminance_is) / max(saturation, 1e-3);
+  let scaled: vec3<f32> = luminance_is + (light - luminance_is) / max(saturation, 1e-3);
   let luminance_was: f32 = MIDDLE_GREY * pow(luminance_is / MIDDLE_GREY, 1.0 / max(contrast, 1e-3));
 
   return max(scaled * (luminance_was / luminance_is), vec3<f32>(0.0));

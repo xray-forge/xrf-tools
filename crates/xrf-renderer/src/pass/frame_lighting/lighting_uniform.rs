@@ -104,8 +104,8 @@ pub(crate) struct LightingUniform {
   /// values (`fs_sun_shafts_over`) at the authored levels and the forward passes take as the engine binds it
   /// (`sun_shown`) at the anchored, where the sun itself is anchored; nought elsewhere.
   pub summed_light: Vec4,
-  /// How the present shows the frame (`DisplayMode::get_display`), which the game's pictures enter the scene through
-  /// the inverse of (`picture_for_display` in `common/display_transform`).
+  /// How the present shows the frame (`DisplayMode::get_display`), which the game's pictures and a view's backdrop
+  /// enter the scene through the inverse of (`picture_for_display`, `scene_for_display` in `common/display_transform`).
   pub display: Vec4,
   /// The eye's world position, then nothing: the height fog is taken along the ray from it (`fog_amount_at`).
   pub eye: Vec4,
