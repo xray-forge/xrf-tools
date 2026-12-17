@@ -246,12 +246,15 @@ impl LevelParticles {
     std::mem::take(&mut self.finished)
   }
 
-  /// Starts stepping every playing effect on the frame's `pool` to engine time `time`, as the actor's `view` sees them.
+  /// Starts stepping every playing effect on the frame's `pool` to engine time `time`: every frame one any of
+  /// `frustums` reaches, as it is drawn, and else as often as the engine's scheduler would by its distance from the
+  /// `actor`'s eye.
   ///
   /// Engine time never runs back, unlike the level's clock. Does nothing while particles are not drawn.
   pub(crate) fn start_simulation(
     &mut self,
-    view: &CameraView,
+    actor: &CameraView,
+    frustums: Vec<CameraFrustum>,
     options: &RenderViewOptions,
     time: Duration,
     pool: &ThreadPool,
@@ -269,8 +272,7 @@ impl LevelParticles {
     }
 
     let now: u64 = time.as_millis() as u64;
-    let eye: Vec3 = EngineSpace::mirror(view.position);
-    let frustum: CameraFrustum = view.get_frustum();
+    let eye: Vec3 = EngineSpace::mirror(actor.position);
     let (library, profile, collider) = (Arc::clone(&level.library), level.profile, level.collider.clone());
     let mut emitters: ProxyStore<ParticleEmitterProxy, RenderEmitter> = std::mem::take(&mut self.emitters);
 
@@ -289,7 +291,8 @@ impl LevelParticles {
         .iter_mut()
         .flat_map(|emitter| emitter.objects.iter_mut())
         .filter_map(|object| {
-          let is_in_view: bool = Self::is_in_view(&frustum, object.get_instance().get_bounds());
+          let bounds: ParticleBounds = object.get_instance().get_bounds();
+          let is_in_view: bool = frustums.iter().any(|frustum| Self::is_in_view(frustum, bounds));
 
           object.is_due(now, is_in_view).then_some((object, is_in_view))
         })

@@ -4,8 +4,8 @@ use std::time::Instant;
 
 use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
 use xrf_renderer_contract::{
-  CameraJumps, CameraView, RenderDebugView, RenderLevelWeather, RenderLighting, RenderRect, RenderScale, RenderSceneId,
-  RenderViewFrame, RenderViewOptions,
+  CameraFrustum, CameraJumps, CameraView, RenderDebugView, RenderLevelWeather, RenderLighting, RenderRect, RenderScale,
+  RenderSceneId, RenderViewFrame, RenderViewOptions,
 };
 
 use super::RenderThread;
@@ -53,6 +53,20 @@ struct DrawnView {
   id: ViewId,
   rect: RenderRect,
   scene: Option<RenderSceneId>,
+}
+
+impl DrawnView {
+  /// The views of `drawn` whose sight of a scene's effects keeps them moving every frame: the first, which steps the
+  /// scene, and every other viewport's own. Another view that is a capture's does not count: a capture changes nothing
+  /// the windows show, and a map's tile sees the whole level.
+  fn list_watching(drawn: &[Self], scene: RenderSceneId) -> impl Iterator<Item = &Self> {
+    drawn
+      .iter()
+      .filter(move |view| view.scene == Some(scene))
+      .enumerate()
+      .filter(|(index, view)| *index == 0 || !view.id.is_capture())
+      .map(|(_, view)| view)
+  }
 }
 
 impl RenderThread {
@@ -138,8 +152,9 @@ impl RenderThread {
     drawn
   }
 
-  /// Steps each scene once by its first view of `drawn`, which stands for the actor, before any view reads it; its
-  /// effects step on the workers while the views are readied, and its settle waits for them.
+  /// Steps each scene once by its first view of `drawn`, which stands for the actor, before any view reads it, its
+  /// effects in view where any view watching them sees them (`DrawnView::list_watching`); they step on the workers
+  /// while the views are readied, and its settle waits for them.
   fn begin_scenes(&mut self, drawn: &[DrawnView]) {
     let mut simulated: Vec<RenderSceneId> = Vec::new();
 
@@ -158,9 +173,17 @@ impl RenderThread {
       {
         let (lighting, _): (Cow<'_, RenderLighting>, Option<&Arc<RenderLevelWeather>>) =
           Self::get_view_lighting(viewport.get_options(), viewport.get_world());
+        let frustums: Vec<CameraFrustum> = DrawnView::list_watching(drawn, scene_id)
+          .filter_map(|view| {
+            let viewport: &RenderViewport = self.viewports.get(&view.id.get_viewport())?;
+
+            Some(Self::get_camera_view(viewport, &view.rect).get_frustum())
+          })
+          .collect();
 
         scene.begin_frame(
           &Self::get_camera_view(viewport, rect),
+          frustums,
           viewport.get_options(),
           &lighting,
           self.frame_threads.get_pool(),
@@ -760,5 +783,46 @@ impl RenderThread {
       Some(rig) => (Cow::Owned(RenderLighting::for_asset(rig)), None),
       None => (Cow::Borrowed(&world.lighting), world.weather.as_ref()),
     }
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use xrf_renderer_contract::{RenderRect, RenderSceneId, RenderViewportId};
+
+  use super::DrawnView;
+  use crate::view::view_id::ViewId;
+
+  fn draw(id: ViewId, scene: u32) -> DrawnView {
+    DrawnView {
+      id,
+      rect: RenderRect::default(),
+      scene: Some(RenderSceneId(scene)),
+    }
+  }
+
+  fn list_watching(drawn: &[DrawnView], scene: u32) -> Vec<ViewId> {
+    DrawnView::list_watching(drawn, RenderSceneId(scene))
+      .map(|view| view.id)
+      .collect()
+  }
+
+  // A capture beside the windows' views moves nothing they show; one drawn alone steps its scene, so it watches.
+  #[test]
+  fn every_own_view_of_a_scene_watches_its_effects_and_a_capture_only_where_it_steps_them() {
+    let own = |viewport: u32| ViewId::Own(RenderViewportId(viewport));
+    let capture = |viewport: u32| ViewId::Capture(RenderViewportId(viewport));
+    let drawn: [DrawnView; 6] = [
+      draw(own(1), 1),
+      draw(capture(1), 1),
+      draw(own(2), 1),
+      draw(own(3), 2),
+      draw(capture(4), 3),
+      draw(capture(5), 3),
+    ];
+
+    assert_eq!(list_watching(&drawn, 1), [own(1), own(2)]);
+    assert_eq!(list_watching(&drawn, 2), [own(3)]);
+    assert_eq!(list_watching(&drawn, 3), [capture(4)]);
   }
 }

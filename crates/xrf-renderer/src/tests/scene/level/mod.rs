@@ -3,6 +3,7 @@ mod helpers;
 mod level_clock;
 mod level_lights;
 mod level_load;
+mod level_particles;
 mod level_time;
 mod level_wetness;
 mod overlays;

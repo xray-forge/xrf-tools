@@ -6,9 +6,10 @@ use xrf_collections::{HashMap, HashSet};
 use xrf_job::parallel::ThreadPool;
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::{
-  AmbientGust, CameraView, RenderAssetSource, RenderGrassBender, RenderLevelSource, RenderLighting, RenderLoadReport,
-  RenderModelFailure, RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderSector, RenderSectorFailure,
-  RenderTextureGroup, RenderTextureReport, RenderViewOptions, RenderViewportId, WeatherTextureKind,
+  AmbientGust, CameraFrustum, CameraView, RenderAssetSource, RenderGrassBender, RenderLevelSource, RenderLighting,
+  RenderLoadReport, RenderModelFailure, RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderSector,
+  RenderSectorFailure, RenderTextureGroup, RenderTextureReport, RenderViewOptions, RenderViewportId,
+  WeatherTextureKind,
 };
 use xrf_renderer_core::ProxyHandle;
 use xrf_visual::SectorPackage;
@@ -242,18 +243,21 @@ impl LevelScene {
 
   /// Begins this frame's step by the actor's view, once before any view prepares.
   ///
-  /// Starts the particle step on the frame's `pool`, joined in [`Self::settle`], and advances the wetness by that view's
-  /// rain.
+  /// Starts the particle step on the frame's `pool`, joined in [`Self::settle`], an effect in view where any of
+  /// `frustums`, the views the frame's windows draw of it, reaches it; and advances the wetness by the actor's rain.
   pub(crate) fn begin_frame(
     &mut self,
     actor: &CameraView,
+    frustums: Vec<CameraFrustum>,
     options: &RenderViewOptions,
     lighting: &RenderLighting,
     pool: &ThreadPool,
   ) {
     let time: LevelTime = self.get_time();
 
-    self.particles.start_simulation(actor, options, self.engine_time, pool);
+    self
+      .particles
+      .start_simulation(actor, frustums, options, self.engine_time, pool);
     self.wetness.advance(lighting, &options.features.rain, time);
   }
 
