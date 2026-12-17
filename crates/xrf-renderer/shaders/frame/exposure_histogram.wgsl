@@ -46,8 +46,15 @@ fn engine_scale(luminance: f32) -> f32 {
   let unit: f32 = light_unit(lighting) / params.compensation_scale;
   let current: f32 = pow(max(unit * state.adapted, 1e-12), 1.0 / SRGB_DISPLAY_POWER);
   let wanted: f32 = params.engine_target / (luminance * params.engine_weight + params.engine_floor);
-  let blend: f32 = select(params.engine_blend, 1.0, params.snap > 0.5);
-  let next: f32 = clamp(mix(current, wanted, blend), ENGINE_LEAST_SCALE, ENGINE_MOST_SCALE);
+  var next: f32 = mix(current, wanted, params.engine_blend);
+
+  if (params.snap > 0.5) {
+    next = engine_settled_scale(
+      luminance, current, params.engine_target, params.engine_weight, params.engine_floor,
+    );
+  }
+
+  next = clamp(next, ENGINE_LEAST_SCALE, ENGINE_MOST_SCALE);
 
   return pow(next, SRGB_DISPLAY_POWER) / unit;
 }

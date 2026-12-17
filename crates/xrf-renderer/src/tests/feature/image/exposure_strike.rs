@@ -3,6 +3,8 @@ use std::time::{Duration, Instant};
 use xrf_renderer_contract::{RenderColorSpace, RenderLightLevel, RenderViewOptions};
 
 use crate::feature::image::exposure::exposure_feature::ExposureFeature;
+use crate::feature::view::view_feature::ViewFeature;
+use crate::feature::view::view_restart::ViewRestart;
 use crate::tests::support::test_context::create_test_context;
 
 // A lightning strike reads as a flash: the physical levels' law takes no step while a bolt lights the frame, nor a
@@ -49,4 +51,31 @@ fn a_strike_holds_the_physical_law_where_it_stands() {
     exposure.get_histogram().engine_blend > 0.0,
     "the engine's adaptation moves through a strike"
   );
+}
+
+// A camera cutting away under a strike still takes the place it lands in whole, in the frame it lands, then holds there
+// while the strike lasts.
+#[test]
+fn a_cut_under_a_strike_still_takes_its_measure_whole() {
+  let Some(context) = create_test_context("to adapt with") else {
+    return;
+  };
+  let queue: &wgpu::Queue = &context.queue;
+  let mut options: RenderViewOptions = RenderViewOptions::default();
+  let start: Instant = Instant::now();
+  let mut exposure: ExposureFeature = ExposureFeature::new(&context.device, queue);
+
+  options.features.color_space = RenderColorSpace::Linear;
+  options.features.light_level = RenderLightLevel::Physical;
+
+  exposure.prepare(queue, &options, false, start);
+  exposure.restart(ViewRestart::Cut);
+  exposure.prepare(queue, &options, true, start + Duration::from_millis(16));
+
+  assert_eq!(exposure.get_histogram().snap, 1.0);
+
+  exposure.prepare(queue, &options, true, start + Duration::from_millis(32));
+
+  assert_eq!(exposure.get_histogram().snap, 0.0);
+  assert_eq!(exposure.get_histogram().delta, 0.0);
 }

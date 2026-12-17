@@ -62,8 +62,8 @@ pub(crate) struct ExposureFeature {
   /// What linear lighting's histogram last metered: the key it is shown at, the histogram's or a daylit exterior's
   /// at the scale it starts at or holds, and the bright end and the land's level, none while it holds.
   metering: ExposureMetering,
-  /// Whether the scale holds where it stands, metered no more: a capture's tiles or faces share one exposure, or
-  /// their seams show.
+  /// Whether the scale holds where it stands, metered no more: a capture's tiles share one exposure, or their seams
+  /// show.
   is_frozen: bool,
   /// Whether the next metered frame takes its measure whole, the view having restarted.
   is_restarted: bool,
@@ -234,17 +234,15 @@ impl ExposureFeature {
     }
 
     let delta: Duration = self.get_delta(now);
-    // A restarted view's first metered frame moves the scale all the way.
-    let blend: f32 = if std::mem::take(&mut self.is_restarted) {
-      1.0
-    } else {
-      self.advance_rate(delta, settings)
-    };
 
     self.is_adapting = true;
     self.is_measuring = true;
     self.last = Some(now);
-    self.params = ExposureUniform::new(settings, blend);
+    self.params = if std::mem::take(&mut self.is_restarted) {
+      ExposureUniform::new_whole(settings)
+    } else {
+      ExposureUniform::new(settings, self.advance_rate(delta, settings))
+    };
   }
 
   /// Advances the rate by `delta`, `f_luminance_adapt = .9 * f + .1 * dt * adaptation`, and gives how far this frame
@@ -438,16 +436,14 @@ impl ViewFeature for ExposureFeature {
     self.readback.abandon();
   }
 
-  /// Its motion restarted, its adaptation starts again from nothing: the next frame it meters takes its measure whole,
-  /// as a first frame does, its rate back where a new view's starts, rather than easing from the scale the frames
-  /// before left. What a view draws from a restart then follows from its frames since alone, as two sequences from one
-  /// time must. A frozen scale holds, and takes the measure whole once it adapts again. A cut leaves it adapting, as
-  /// the eye adapts to the place it lands in.
-  fn restart(&mut self, restart: ViewRestart) {
-    if restart == ViewRestart::Motion {
-      self.last = None;
-      self.rate = Self::START_RATE;
-      self.is_restarted = true;
-    }
+  /// Its adaptation starts again from nothing: the next frame it meters takes its measure whole, as a first frame does,
+  /// its rate back where a new view's starts, rather than easing from the scale the frames before left. What a view
+  /// draws from a restarted motion then follows from its frames since alone, as two sequences from one time must, and
+  /// the place a cut lands in is never shown by the light of the place before. A frozen scale holds, and takes the
+  /// measure whole once it adapts again.
+  fn restart(&mut self, _: ViewRestart) {
+    self.last = None;
+    self.rate = Self::START_RATE;
+    self.is_restarted = true;
   }
 }

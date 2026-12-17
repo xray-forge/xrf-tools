@@ -5,6 +5,7 @@ mod dlss_modes;
 mod exposure_readback;
 mod exposure_restart;
 mod exposure_strike;
+mod exposure_whole_step;
 mod fsr;
 mod image_corrections;
 mod mip_chain_bloom;

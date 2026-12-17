@@ -658,6 +658,7 @@ struct ExposureParams {
   weight: f32,
   floor_luminance: f32,
   blend: f32,
+  snap: f32,
 }
 
 struct ExposureBuffer {

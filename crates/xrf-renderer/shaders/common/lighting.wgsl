@@ -122,6 +122,16 @@ fn engine_metered_shown(shown: vec3<f32>) -> f32 {
   return engine_metered(round(saturate(shown / DEF_HDR) * HIGH_LEVELS) / HIGH_LEVELS);
 }
 
+// The scale the engine's adaptation settles at in a place whose frame, shown at the scale `current`, its meter reads
+// `luminance` of. The meter reads what is shown, so the scale the engine moves towards changes as it moves and stands
+// still only where `scale * (luminance / current * scale * weight + low) = wanted`, which this solves: one step lands
+// where its steps would end, but for what the meter clipped or rounded away at `current`.
+fn engine_settled_scale(luminance: f32, current: f32, wanted: f32, weight: f32, low: f32) -> f32 {
+  let slope: f32 = luminance * weight / max(current, 1e-6);
+
+  return 2.0 * wanted / (low + sqrt(low * low + 4.0 * slope * wanted));
+}
+
 // The tonemap undone: from the colour a frame showed back to the light it was given at the scale it used, each
 // channel `y = x (1 + x / W²) / (1 + x)` solved for `x`.
 fn untonemapped(colour: vec3<f32>, scale: f32) -> vec3<f32> {
