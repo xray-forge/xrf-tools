@@ -8,6 +8,9 @@ use crate::console::commands::alife::game_alife_status_command::GameAlifeStatusC
 use crate::console::commands::alife::game_find_command::{GameFindArguments, GameFindCommand};
 use crate::console::commands::alife::game_spawn_command::{GameSpawnArguments, GameSpawnCommand};
 use crate::console::commands::inventory::game_inventory_command::{GameInventoryArguments, GameInventoryCommand};
+use crate::console::commands::inventory::game_inventory_drop_active_command::{
+  GameInventoryDropActiveArguments, GameInventoryDropActiveCommand,
+};
 use crate::console::commands::inventory::game_inventory_drop_command::{
   GameInventoryDropArguments, GameInventoryDropCommand,
 };
@@ -196,6 +199,7 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
       owner,
     });
     read_back::<GameInventoryDropCommand>(&GameInventoryDropArguments { item: 12, owner });
+    read_back::<GameInventoryDropActiveCommand>(&GameInventoryDropActiveArguments { owner });
     read_back::<GameInventoryUseCommand>(&GameInventoryUseArguments { item: 12, owner });
 
     for place in ["3", "belt", "ruck"] {

@@ -3,13 +3,12 @@ use std::sync::Arc;
 use xrf_game_inventory::{
   InventoryCommand, InventoryConfig, InventoryMut, InventoryRefusal, ItemConfig, ItemConfigs, ItemPlace,
 };
-use xrf_game_loop::{LoopModelRead, LoopOutcome, LoopState};
+use xrf_game_loop::{LoopOutcome, LoopState};
 use xrf_game_objects::{ObjectId, ObjectRecord};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
 use crate::fixtures::fixture_states::{SPAWN_LEVEL, player_control, player_id, record, state, static_data_mut};
-use crate::model::inventory::game_inventory_model_read::GameInventoryModelRead;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
 use crate::state::game_error::GameError;
@@ -75,9 +74,7 @@ fn the_player_takes_only_within_reach_of_its_eye() {
     Some(ItemPlace::Slot(InventoryConfig::RIFLE_SLOT))
   );
   assert_eq!(
-    GameInventoryModelRead { owner: player_id() }
-      .build(&near)
-      .find_active_item(),
+    near.get_inventory().get_active_item(&near.world.objects, player_id()),
     Some(item),
     "the actor's take puts the rifle in hand"
   );
@@ -110,9 +107,7 @@ fn a_dropped_item_lands_half_a_metre_ahead_of_the_player() {
   assert_eq!(game.world.objects.get_parent(item), None);
   assert_eq!(game.get_inventory().get_place(item), None);
   assert_eq!(
-    GameInventoryModelRead { owner: player_id() }
-      .build(&game)
-      .find_active_item(),
+    game.get_inventory().get_active_item(&game.world.objects, player_id()),
     None
   );
 }

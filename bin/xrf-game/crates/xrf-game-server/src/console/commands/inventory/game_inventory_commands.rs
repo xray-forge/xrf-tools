@@ -3,6 +3,7 @@ use xrf_game_inventory::InventoryCommand;
 use xrf_game_state::{GameCommand, GameControl, GameControlCommand};
 
 use crate::console::commands::inventory::game_inventory_command::GameInventoryCommand;
+use crate::console::commands::inventory::game_inventory_drop_active_command::GameInventoryDropActiveCommand;
 use crate::console::commands::inventory::game_inventory_drop_command::GameInventoryDropCommand;
 use crate::console::commands::inventory::game_inventory_give_command::GameInventoryGiveCommand;
 use crate::console::commands::inventory::game_inventory_move_command::GameInventoryMoveCommand;
@@ -30,6 +31,7 @@ impl GameInventoryCommands {
     registry.register(ConsoleCommand::of::<GameInventoryTakeCommand>());
     registry.register(ConsoleCommand::of::<GameInventoryPutCommand>());
     registry.register(ConsoleCommand::of::<GameInventoryDropCommand>());
+    registry.register(ConsoleCommand::of::<GameInventoryDropActiveCommand>());
     registry.register(ConsoleCommand::of::<GameInventoryUseCommand>());
     registry.register(ConsoleCommand::of::<GameInventoryMoveCommand>());
     registry.register(ConsoleCommand::of::<GameInventoryWieldCommand>());
@@ -65,6 +67,7 @@ impl GameInventoryCommands {
       InventoryCommand::Put { holder, item } => format!("Object {owner} puts item {item} into object {holder}"),
       InventoryCommand::Move { item, place } => format!("Object {owner} moves item {item} to its {place}"),
       InventoryCommand::Drop { item } => format!("Object {owner} drops item {item}"),
+      InventoryCommand::DropActive => format!("Object {owner} drops what it holds in hand"),
       InventoryCommand::Use { item } => format!("Object {owner} uses item {item}"),
       InventoryCommand::SetQuick {
         slot,

@@ -58,7 +58,6 @@ impl Player {
       is_held: self.is_held,
       is_replaying: self.is_replaying,
       taken: Some(self.taken),
-      inventory: None,
       sensitivity: SENSITIVITY,
       now: self.now,
     };
@@ -552,6 +551,7 @@ fn the_players_keys_ask_the_loop_and_the_inventory_key_its_window_while_it_runs(
 
   for (name, act) in [
     ("F", GamePlayerAct::Control(GameControl::Use)),
+    ("G", inventory(InventoryCommand::DropActive)),
     ("3", inventory(InventoryCommand::Activate { slot: 3 })),
     ("F1", inventory(InventoryCommand::UseQuick { slot: 1 })),
     ("R", weapon(WeaponCommand::Reload)),

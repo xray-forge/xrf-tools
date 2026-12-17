@@ -13,7 +13,6 @@ mod game_frame_report;
 mod game_frame_times;
 mod game_free_flight;
 mod game_hud;
-mod game_inventory_input;
 mod game_inventory_window;
 mod game_item_catalog;
 mod game_layers;

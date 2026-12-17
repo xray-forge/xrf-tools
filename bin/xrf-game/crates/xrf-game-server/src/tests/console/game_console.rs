@@ -288,6 +288,18 @@ fn sends_the_inventory_verbs_for_the_player_unless_an_owner_is_named() {
     wielded.lines,
     [format!("Object {} puts everything away", player_id().get_raw())]
   );
+
+  for line in [
+    String::from("inventory drop_active"),
+    format!("inventory drop_active {}", player_id().get_raw()),
+  ] {
+    assert_eq!(
+      wait_line(&mut played.ask(&line)),
+      ConsoleAnswer::fail("Not taken: nothing is in hand"),
+      "{line}"
+    );
+  }
+
   assert_eq!(
     played.run("inventory quick_use 5"),
     ConsoleAnswer::fail("slot is 5, past its bounds 1 to 4")

@@ -49,6 +49,7 @@ fn forms() -> Vec<GameRecordedCommand> {
       place: ItemPlace::Belt,
     },
     InventoryCommand::Drop { item: 7 },
+    InventoryCommand::DropActive,
     InventoryCommand::Activate { slot: 2 },
     InventoryCommand::Use { item: 7 },
     InventoryCommand::SetQuick {
@@ -161,6 +162,17 @@ fn every_command_form_round_trips_through_a_line() {
     }))))
     .expect("a line"),
     r#"{"kind":"command","tick":5,"command":{"control":{"creature":982,"control":{"inventory":{"take":{"item":7}}}}}}"#
+  );
+  assert_eq!(
+    serde_json::to_string(&line(control(GameControl::Inventory(InventoryCommand::Drop {
+      item: 7
+    }))))
+    .expect("a line"),
+    r#"{"kind":"command","tick":5,"command":{"control":{"creature":982,"control":{"inventory":{"drop":{"item":7}}}}}}"#
+  );
+  assert_eq!(
+    serde_json::to_string(&line(control(GameControl::Inventory(InventoryCommand::DropActive)))).expect("a line"),
+    r#"{"kind":"command","tick":5,"command":{"control":{"creature":982,"control":{"inventory":"drop_active"}}}}"#
   );
   assert_eq!(
     serde_json::to_string(&line(control(GameControl::Use))).expect("a line"),

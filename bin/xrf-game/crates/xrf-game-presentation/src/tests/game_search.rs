@@ -10,15 +10,11 @@ use xrf_game_inventory::{
 use xrf_game_loop::{LoopModel, LoopModelRead};
 use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
 use xrf_game_state::fixtures::fixture_states::{player_id, record, state, static_data_mut};
-use xrf_game_state::{
-  GameControl, GameEvent, GameInventoryModel, GameItemModel, GameSearchModel, GameSearchModelRead, GameState,
-};
+use xrf_game_state::{GameEvent, GameInventoryModel, GameItemModel, GameSearchModel, GameSearchModelRead, GameState};
 use xrf_game_ui::{UiSearch, UiSearchAction};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
-use crate::input::game_binding_press::GameBindingPress;
-use crate::input::game_inventory_input::GameInventoryInput;
 use crate::screen::game_screen::GameScreen;
 use crate::screen::game_search_window::GameSearchWindow;
 
@@ -189,16 +185,11 @@ fn keeps_a_search_screen_open_until_its_read_refuses_the_holder() {
 }
 
 #[test]
-fn the_use_key_reads_to_use_and_the_players_search_opens_its_window() {
+fn the_players_search_alone_opens_its_window() {
   let holder: ObjectId = ObjectId::of_index(3);
   let other: ObjectId = ObjectId::of_index(0);
   let told = |owner: ObjectId| GameEvent::Search(HolderSearch { owner, holder });
 
-  assert_eq!(
-    GameInventoryInput::read(GameBindingPress::Use, None),
-    Some(GameControl::Use),
-    "a use for the loop to resolve, not a search opened here"
-  );
   assert_eq!(
     GameScreen::find_opened(&told(player_id()), player_id()),
     Some(GameScreen::Search { holder })

@@ -1238,6 +1238,26 @@
         "answer": null
       },
       {
+        "name": "inventory drop_active",
+        "about": "drops the item in hand, landing as a dropped item does; refused with nothing in hand",
+        "availability": "development",
+        "usage": "[owner]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "owner": {
+              "description": "The owner's id, as find shows it; the player unless given",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "inventory give",
         "about": "makes an item of the section in an owner's hands, placed as a take places it, an ammo box full",
         "availability": "development",

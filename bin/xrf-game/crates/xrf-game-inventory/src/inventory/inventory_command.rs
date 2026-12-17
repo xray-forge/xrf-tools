@@ -19,6 +19,8 @@ pub enum InventoryCommand {
   Move { item: u64, place: ItemPlace },
   /// The owner drops `item` it holds onto the ground ahead of it.
   Drop { item: u64 },
+  /// The owner drops the item it holds in hand as the tick takes it, then as `Drop` (`kDROP`).
+  DropActive,
   /// The owner takes `slot`'s item in hand, or puts it away; slot 0 puts away whatever is.
   Activate { slot: u8 },
   /// The owner uses `item` it holds, eats or drinks it (`GEG_PLAYER_ITEM_EAT`). The inventory only checks it: the game

@@ -2,10 +2,10 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
-use xrf_game_loop::{LoopEvent, LoopModel};
+use xrf_game_loop::LoopEvent;
 use xrf_game_platform::PlatformEvent;
 use xrf_game_server::{GameFlowStage, GameSimulation};
-use xrf_game_state::{GameEvent, GameInventoryModel};
+use xrf_game_state::GameEvent;
 
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::input::game_binding_press::GameBindingPress;
@@ -37,10 +37,6 @@ impl GamePlayerLayer {
   ) -> T {
     let camera_manager: Arc<GameCameraManager> = Arc::clone(context.flow.get_camera_manager());
     let simulation: Option<&GameSimulation> = context.server.get_simulation();
-    let inventory: Option<Arc<LoopModel<GameInventoryModel>>> = context
-      .flow
-      .get_running()
-      .and_then(|running| running.get_hud_models().get_inventory());
     let situation: GamePlayerSituation<'_> = GamePlayerSituation {
       camera_manager: &camera_manager,
       is_held: simulation.is_some_and(|simulation| !simulation.get_pace().is_running()),
@@ -51,7 +47,6 @@ impl GamePlayerLayer {
           tick: frame.tick,
           held: frame.state.held,
         }),
-      inventory: inventory.as_deref().map(|inventory| &inventory.model),
       sensitivity: context.settings.get().input.sensitivity,
       now: Instant::now(),
     };

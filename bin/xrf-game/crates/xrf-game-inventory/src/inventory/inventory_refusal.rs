@@ -39,6 +39,8 @@ pub enum InventoryRefusal {
   CannotPut,
   /// The `inventory.search` guard refused the search.
   SearchRefused,
+  /// The owner holds nothing in hand.
+  HandEmpty,
   /// No quick slot has that number: they run from 1 to 4.
   NoQuickSlot,
   /// The quick slot names no section.
@@ -68,6 +70,7 @@ impl Display for InventoryRefusal {
       Self::Closed => "it is closed",
       Self::CannotPut => "it takes nothing in, or the item is a quest item",
       Self::SearchRefused => "the search guard refused it",
+      Self::HandEmpty => "nothing is in hand",
       Self::NoQuickSlot => "there is no such quick slot",
       Self::QuickSlotEmpty => "the quick slot names nothing",
       Self::NoneCarried => "none of it is carried with a use left",

@@ -1,9 +1,8 @@
 use xrf_game_contract::WeaponCommand;
 use xrf_game_movement::MovementInput;
 
-/// Ask of a bound key: actor movement input, the noclip toggle, an inventory ask resolved against the latest inventory
-/// model, a weapon command, or a screenshot, quick save, quick load or pause the overlay takes first so it works in
-/// tools mode and paused.
+/// Ask of a bound key: actor movement input, the noclip toggle, a use, an inventory key's, a weapon command, or a
+/// screenshot, quick save, quick load or pause the overlay takes first so it works in tools mode and paused.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum GameBindingPress {
   /// Actor movement held or released.

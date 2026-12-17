@@ -3,6 +3,7 @@ use std::time::Duration;
 
 use xrf_game_command::{CommandDeclaration, CommandNoArguments};
 use xrf_game_contract::{MovementInputKind, WeaponCommand};
+use xrf_game_inventory::InventoryCommand;
 use xrf_game_movement::MovementInput;
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformScancode};
 use xrf_game_server::GameNoclipCommand;
@@ -10,7 +11,6 @@ use xrf_game_state::GameControl;
 
 use crate::console::commands::camera::game_camera_free_command::{GameCameraFreeArguments, GameCameraFreeCommand};
 use crate::input::game_binding_press::GameBindingPress;
-use crate::input::game_inventory_input::GameInventoryInput;
 use crate::layer::game_input_reply::GameInputReply;
 use crate::layer::game_player_act::GamePlayerAct;
 use crate::layer::game_player_held::GamePlayerHeld;
@@ -90,6 +90,8 @@ impl GamePlayerInput {
     situation: &GamePlayerSituation<'_>,
     acts: &mut Vec<GamePlayerAct>,
   ) -> GameInputReply {
+    let inventory = |command: InventoryCommand| GamePlayerAct::Control(GameControl::Inventory(command));
+
     match press {
       GameBindingPress::Screenshot
       | GameBindingPress::QuickSave
@@ -107,9 +109,10 @@ impl GamePlayerInput {
       GameBindingPress::Weapon(WeaponCommand::Aim { is_down: false }) => self.release_sights(acts),
       GameBindingPress::Weapon(command) => acts.push(GamePlayerAct::Control(GameControl::Weapon(command))),
       GameBindingPress::Inventory => acts.push(GamePlayerAct::OpenInventory),
-      GameBindingPress::Use | GameBindingPress::Drop | GameBindingPress::Slot(_) | GameBindingPress::QuickUse(_) => {
-        acts.extend(GameInventoryInput::read(press, situation.inventory).map(GamePlayerAct::Control));
-      }
+      GameBindingPress::Use => acts.push(GamePlayerAct::Control(GameControl::Use)),
+      GameBindingPress::Drop => acts.push(inventory(InventoryCommand::DropActive)),
+      GameBindingPress::Slot(slot) => acts.push(inventory(InventoryCommand::Activate { slot })),
+      GameBindingPress::QuickUse(slot) => acts.push(inventory(InventoryCommand::UseQuick { slot })),
     }
 
     GameInputReply::Handled

@@ -114,11 +114,14 @@ impl<'a> InventoryMut<'a> {
       InventoryCommand::Move { item, place } => self
         .move_to(scene.registry, (owner, find_id(item)?), place)
         .map(|()| None),
-      InventoryCommand::Drop { item } => {
-        let item: ObjectId = find_id(item)?;
-        let place: ObjectPlace = Self::find_drop_place(scene.get(), owner)?;
+      InventoryCommand::Drop { item } => self.drop_ahead(scene, (owner, find_id(item)?)).map(|()| None),
+      InventoryCommand::DropActive => {
+        let item: ObjectId = self
+          .get()
+          .get_active_item(scene.registry, owner)
+          .ok_or(InventoryRefusal::HandEmpty)?;
 
-        self.drop_item(scene.registry, (owner, item), place).map(|()| None)
+        self.drop_ahead(scene, (owner, item)).map(|()| None)
       }
       InventoryCommand::Activate { slot } => self.activate(scene.registry, owner, slot).map(|_| None),
       // The item's effects are the game's, so a use is only checked here and made by `use_item` at the next tick.
@@ -371,6 +374,17 @@ impl<'a> InventoryMut<'a> {
     self.set_active(owner, slot);
 
     Ok(slot)
+  }
+
+  /// `owner` drops `item` where its drops land ([`Self::find_drop_place`]).
+  fn drop_ahead(
+    &mut self,
+    scene: InventorySceneMut<'_>,
+    (owner, item): (ObjectId, ObjectId),
+  ) -> Result<(), InventoryRefusal> {
+    let place: ObjectPlace = Self::find_drop_place(scene.get(), owner)?;
+
+    self.drop_item(scene.registry, (owner, item), place)
   }
 
   /// Where an item `owner` drops lands: on the ground half a metre ahead of its eye's view along the level's plane, or

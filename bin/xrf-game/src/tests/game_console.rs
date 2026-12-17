@@ -50,6 +50,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "inspect",
       "inventory",
       "inventory drop",
+      "inventory drop_active",
       "inventory give",
       "inventory move",
       "inventory put",
@@ -146,9 +147,9 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
   }
 
   // draw's 6 kinds by 2, view debug's 32, panel's 6 by 2, screenshot's 2, 5 switches' 2 each, bind's 34 actions,
-  // which show the action's keys, travel's 2 levels of the game played, rules difficulty's 4, and the 36 verbs of the
+  // which show the action's keys, travel's 2 levels of the game played, rules difficulty's 4, and the 37 verbs of the
   // alife, camera, inventory, log, music, patrol, saves, settings, time, timings, weapon and weather groups.
-  assert_eq!(lines.len(), 12 + 32 + 12 + 2 + 5 * 2 + 34 + 2 + 4 + 36, "{lines:?}");
+  assert_eq!(lines.len(), 12 + 32 + 12 + 2 + 5 * 2 + 34 + 2 + 4 + 37, "{lines:?}");
   // A second of frames for `timings frame` to read.
   played.frame_times.lock().expect("the times").push(&[20.0; 50]);
 
@@ -160,13 +161,19 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
     let answer: ConsoleAnswer = wait_line(&mut reply);
 
     // A verb is taken as offered; one whose word no list gives (a save's name, a cycle, a track, a creature) asks for
-    // it, as `<verb> needs its <argument>: <usage>`, and the music needs a level's sounds the tests do not read.
+    // it, as `<verb> needs its <argument>: <usage>`, the music needs a level's sounds the tests do not read, and the
+    // player has nothing in hand to drop.
     let asked: String = format!("{} needs its ", line.trim());
 
     assert!(
       !answer.is_failed
         || answer.lines[0].starts_with(&asked)
-        || [GameConsoleMusic::NO_LEVEL, GameConsoleMusic::NOT_READ].contains(&answer.lines[0].as_str()),
+        || [
+          GameConsoleMusic::NO_LEVEL,
+          GameConsoleMusic::NOT_READ,
+          "Not taken: nothing is in hand"
+        ]
+        .contains(&answer.lines[0].as_str()),
       "'{line}' was refused: {:?}",
       answer.lines
     );

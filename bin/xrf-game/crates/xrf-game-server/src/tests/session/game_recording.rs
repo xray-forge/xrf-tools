@@ -6,18 +6,21 @@ use std::time::{Duration, Instant};
 
 use uuid::{Uuid, uuid};
 use xrf_game_contract::{MovementAction, MovementHeading};
+use xrf_game_inventory::{InventoryCommand, InventoryConfig, ItemConfig, ItemConfigs};
 use xrf_game_loop::{
   GameLoop, LoopClock, LoopCommandLog, LoopLoggedRestore, LoopObserver, LoopPace, LoopReplay, LoopSession, LoopStepper,
 };
 use xrf_game_movement::MovementMode;
 use xrf_game_state::fixtures::fixture_states::{
-  NEXT_LEVEL, STEP, give_travel_graph, load_next_level, next_level, player_control, player_id, press, walking_state,
+  NEXT_LEVEL, STEP, give_travel_graph, load_next_level, next_level, player_control, player_id, press, static_data_mut,
+  walking_state,
 };
 use xrf_game_state::fixtures::fixture_walks::{WALK_TICKS, Walked, commands_at, walk, walking_stepper};
 use xrf_game_state::{
   GameCommand, GameControl, GameControlCommand, GamePauseReason, GameRules, GameState, GameStateDigest,
   GameStateDigests, GameTimeCommand, GameWorldCommand,
 };
+use xrf_spawn::ClsId;
 
 use crate::fixtures::fixture_saves::save_context;
 use crate::save::file::game_save_codec::GameSaveCodec;
@@ -92,8 +95,16 @@ fn record_walk(file: &Path) {
 
 /// Records to `file` a session taking `commands_at` commands per tick, as the loop thread would.
 fn record(file: &Path, commands_at: impl Fn(u64) -> Vec<GameCommand>) {
+  record_over(file, walking_stepper(), commands_at);
+}
+
+/// Records to `file` the session `stepper` steps taking `commands_at` commands per tick, returning it at its end.
+fn record_over(
+  file: &Path,
+  mut stepper: LoopStepper<GameState>,
+  commands_at: impl Fn(u64) -> Vec<GameCommand>,
+) -> LoopStepper<GameState> {
   let mut recorder: GameRecorder = recorder(file);
-  let mut stepper: LoopStepper<GameState> = walking_stepper();
 
   for tick in 0..WALK_TICKS {
     let commands: Vec<GameCommand> = commands_at(tick);
@@ -102,18 +113,29 @@ fn record(file: &Path, commands_at: impl Fn(u64) -> Vec<GameCommand>) {
     stepper.step(commands).expect("a step");
     recorder.on_step(&stepper);
   }
+
+  stepper
 }
 
 /// Steps a new game through `log` to its end, comparing each tick with `check`.
-fn step_through(mut replay: LoopReplay<GameState>, check: &mut GameReplayCheck) {
-  let mut stepper: LoopStepper<GameState> = walking_stepper();
+fn step_through(replay: LoopReplay<GameState>, check: &mut GameReplayCheck) {
+  step_over(walking_stepper(), replay, check);
+}
 
+/// Steps `stepper` through `replay` to its end, comparing each tick with `check`, returning it there.
+fn step_over(
+  mut stepper: LoopStepper<GameState>,
+  mut replay: LoopReplay<GameState>,
+  check: &mut GameReplayCheck,
+) -> LoopStepper<GameState> {
   for tick in 0..replay.get_end() {
     let commands: Vec<GameCommand> = replay.take_at(tick).collect();
 
     stepper.step(commands).expect("a step");
     check.on_step(&stepper);
   }
+
+  stepper
 }
 
 /// Recording file contents, read a line at a time.
@@ -935,6 +957,86 @@ fn records_a_use_and_replays_it_to_the_digests_of_the_walk_without_it() {
 
   std::fs::remove_file(&used).expect("the recording is removed");
   std::fs::remove_file(&plain).expect("the recording is removed");
+}
+
+/// Section of the rifle the dropping walk gives the player.
+const RIFLE: &str = "wpn_test";
+
+/// Creates a stepper of the walking game whose inventory knows `RIFLE`.
+fn armed_stepper() -> LoopStepper<GameState> {
+  let mut state: GameState = walking_state();
+
+  static_data_mut(&mut state).items = Arc::new(ItemConfigs::new([(
+    String::from(RIFLE),
+    ClsId::WpAk74,
+    ItemConfig {
+      slot: Some(InventoryConfig::RIFLE_SLOT),
+      is_ruck_default: false,
+      ..ItemConfig::default()
+    },
+  )]));
+
+  LoopStepper::new(STEP, state)
+}
+
+/// Returns the walk commands with a rifle given the player at tick 100 and put away at 200, then taken in hand and the
+/// hand dropped, both at tick 300.
+fn dropping_walk_at(tick: u64) -> Vec<GameCommand> {
+  let mut commands: Vec<GameCommand> = commands_at(tick);
+  let inventory = |command: InventoryCommand| player_control(GameControl::Inventory(command));
+
+  match tick {
+    100 => commands.push(GameCommand::World(GameWorldCommand::Give {
+      owner: player_id().get_raw(),
+      section: String::from(RIFLE),
+    })),
+    200 => commands.push(inventory(InventoryCommand::Activate { slot: 0 })),
+    300 => commands.extend([
+      inventory(InventoryCommand::Activate {
+        slot: InventoryConfig::RIFLE_SLOT,
+      }),
+      inventory(InventoryCommand::DropActive),
+    ]),
+    _ => {}
+  }
+
+  commands
+}
+
+#[test]
+fn records_a_drop_of_the_hand_and_replays_it_to_every_digest_with_the_item_let_go() {
+  let file: PathBuf = recording_file("dropped");
+  let count_held = |stepper: &LoopStepper<GameState>| stepper.get_state().world.objects.get_children(player_id()).len();
+  let kept: LoopStepper<GameState> = record_over(&file, armed_stepper(), |tick| {
+    let mut commands: Vec<GameCommand> = dropping_walk_at(tick);
+
+    commands.retain(|command| {
+      !matches!(
+        command,
+        GameCommand::Control(GameControlCommand {
+          control: GameControl::Inventory(InventoryCommand::DropActive),
+          ..
+        })
+      )
+    });
+    commands
+  });
+
+  assert_eq!(count_held(&kept), 1, "the rifle is held where nothing drops it");
+
+  let dropped: LoopStepper<GameState> = record_over(&file, armed_stepper(), dropping_walk_at);
+
+  assert_eq!(count_held(&dropped), 0);
+
+  let recorded: Lines = read_lines(&file);
+  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), WALK_TICKS, recorded.fields.clone());
+  let replayed: LoopStepper<GameState> = step_over(armed_stepper(), recorded.log.into(), &mut check);
+
+  assert_eq!(check.get_parted_at(), None);
+  assert_eq!(check.count_matched(), recorded.digests.len());
+  assert_eq!(count_held(&replayed), 0);
+
+  std::fs::remove_file(&file).expect("the recording is removed");
 }
 
 /// Steps `game_loop` `ticks` ticks under the developer pause and waits until it stands still.

@@ -8,8 +8,8 @@ use xrf_game_state::{
 };
 
 /// The models the HUD shows while a game plays, subscribed to as the game starts and let go with it: the player's
-/// drawn firearm, its condition and its inventory, whose quick slots the HUD lists and which the inventory window and
-/// the drop key read too.
+/// drawn firearm, its condition and its inventory, whose quick slots the HUD lists and which the inventory window reads
+/// too.
 #[derive(Debug)]
 pub(crate) struct GameHudModels {
   weapon: LoopSubscription<Option<GameWeaponModel>>,

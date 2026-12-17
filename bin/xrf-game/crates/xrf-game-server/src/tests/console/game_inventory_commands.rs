@@ -4,6 +4,9 @@ use xrf_game_command::{CommandDeclaration, CommandValues};
 use xrf_game_inventory::{InventoryCommand, ItemPlace};
 
 use crate::console::commands::inventory::game_inventory_command::{GameInventoryArguments, GameInventoryCommand};
+use crate::console::commands::inventory::game_inventory_drop_active_command::{
+  GameInventoryDropActiveArguments, GameInventoryDropActiveCommand,
+};
 use crate::console::commands::inventory::game_inventory_drop_command::{
   GameInventoryDropArguments, GameInventoryDropCommand,
 };
@@ -59,6 +62,10 @@ fn reads_each_verbs_words_the_owner_left_for_the_player_unless_named() {
       item: 12,
       owner: Some(40),
     })
+  );
+  assert_eq!(
+    read::<GameInventoryDropActiveCommand>("40"),
+    Ok(GameInventoryDropActiveArguments { owner: Some(40) })
   );
   assert_eq!(
     read::<GameInventoryTakeCommand>("12"),
