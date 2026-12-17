@@ -13,19 +13,21 @@ import { OPEN_TOOL_HELP_KEYBIND_COMMAND } from "@/core/help/commands";
 import { OPEN_SETTINGS_KEYBIND_COMMAND } from "@/core/settings-dialog/commands";
 import { ESettingsSection } from "@/core/settings-dialog/lib/settings-section";
 import { SettingsDialogService } from "@/core/settings-dialog/services/settings-dialog";
-import { CLOSE_TOOL_KEYBIND_COMMAND } from "@/core/shell/commands";
+import { CLOSE_TOOL_KEYBIND_COMMAND, REDO_KEYBIND_COMMAND, UNDO_KEYBIND_COMMAND } from "@/core/shell/commands";
 import { useShellContribution } from "@/core/shell/contributions";
 import { EMenuEntryKind, IMenuContribution } from "@/core/shell/menu/lib";
-import { FILE_MENU, HELP_MENU } from "@/core/shell/menu/menus";
+import { EDIT_MENU, FILE_MENU, HELP_MENU } from "@/core/shell/menu/menus";
+import { ShellKeybindsService } from "@/core/shell/services/shell-keybinds";
 import { resolveAppWindow } from "@/lib/tauri/app-window";
 
 function onOpenRepository(): void {
   open(REPOSITORY_URL).catch(Logger.error);
 }
 
-/** Publishes the shell's own File and Help entries under its key, beside whatever the open tool adds. */
+/** Publishes the shell's own File, Edit and Help entries under its key, beside whatever the open tool adds. */
 export function useShellOwnMenus(): void {
   const settingsDialogService: SettingsDialogService = useInjection(SettingsDialogService);
+  const shellKeybindsService: ShellKeybindsService = useInjection(ShellKeybindsService);
   const [appWindow] = useState<Nullable<Window>>(resolveAppWindow);
 
   const contributions: Array<IMenuContribution> = useMemo(
@@ -46,6 +48,21 @@ export function useShellOwnMenus(): void {
             // Closing asks the window to close, which the page's close guard then answers like the caption's close
             // button.
             onSelect: () => appWindow?.close().catch(Logger.error),
+          },
+        ],
+      },
+      {
+        section: EDIT_MENU.sections.history,
+        entries: [
+          {
+            kind: EMenuEntryKind.COMMAND,
+            command: UNDO_KEYBIND_COMMAND,
+            getLabel: () => shellKeybindsService.undoTitle,
+          },
+          {
+            kind: EMenuEntryKind.COMMAND,
+            command: REDO_KEYBIND_COMMAND,
+            getLabel: () => shellKeybindsService.redoTitle,
           },
         ],
       },
@@ -73,7 +90,7 @@ export function useShellOwnMenus(): void {
         ],
       },
     ],
-    [appWindow, settingsDialogService]
+    [appWindow, settingsDialogService, shellKeybindsService]
   );
 
   useShellContribution("menus", SHELL_SESSION_TOOL, contributions);

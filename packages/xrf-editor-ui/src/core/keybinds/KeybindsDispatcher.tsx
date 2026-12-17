@@ -20,8 +20,7 @@ export function KeybindsDispatcher(): ReactElement {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent): void {
-      // A held key repeats; an action is not something to run sixty times because a finger stayed down.
-      if (event.defaultPrevented || event.repeat) {
+      if (event.defaultPrevented) {
         return;
       }
 
@@ -37,13 +36,22 @@ export function KeybindsDispatcher(): ReactElement {
         return;
       }
 
+      if (command.isNativeInText) {
+        event.preventDefault();
+      }
+
+      // A held key repeats; an action is not something to run sixty times because a finger stayed down.
+      if (event.repeat && !command.isRepeatable) {
+        return;
+      }
+
       // A modal or an open menu holds the keyboard, so the tool behind it cannot be reached by pointer; a chord
       // must not reach it either. Probed only once a chord matched, which is rare, rather than on every key typed.
       if (isModalOpen()) {
         return;
       }
 
-      // Only a command that actually ran consumes the key: a chord swallowed by a guard that refused it, or by a
+      // Any other command consumes the key only when it ran: a chord swallowed by a guard that refused it, or by a
       // command nothing implements, would be a shortcut that silently disables a key the webview still needs.
       if (commandsService.execute(command)) {
         event.preventDefault();

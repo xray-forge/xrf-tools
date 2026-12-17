@@ -1,10 +1,22 @@
 import { describe, expect, it, jest } from "@jest/globals";
+import { act } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
+import { Nullable } from "@xrf/types";
 import { IconButton } from "@xrf/ui/button";
 import { RefreshIcon } from "@xrf/ui/icons/refresh";
+import { ReactElement } from "react";
 
+import { IToolDocument } from "@/core/editing";
+import { mockEditedDocument } from "@/core/editing/fixtures/edited-document.mocks";
 import { EditorToolbar } from "@/core/shell/chrome/EditorToolbar";
+import { useToolDocument } from "@/core/shell/lifecycle";
 import { renderWithProviders } from "@/fixtures/utils/render";
+
+function Publisher({ document }: { document: IToolDocument }): ReactElement {
+  useToolDocument(document);
+
+  return <></>;
+}
 
 describe("EditorToolbar", () => {
   it("resolves its title from the route rather than a caller supplied string", () => {
@@ -125,5 +137,45 @@ describe("EditorToolbar", () => {
 
     expect(getByText("C:\\game\\all.spawn")).toBeInTheDocument();
     expect(getByText("Spawn editor")).toBeInTheDocument();
+  });
+
+  it("draws undo and redo for an open document, naming the step and the chord", async () => {
+    const { document, part } = mockEditedDocument();
+
+    function renderContent(opened: Nullable<IToolDocument>): ReactElement {
+      return (
+        <>
+          <EditorToolbar />
+          {opened ? <Publisher document={opened} /> : null}
+        </>
+      );
+    }
+
+    const { getByRole, queryByRole, getByTestId, queryByTestId, rerender } = renderWithProviders(
+      renderContent(document),
+      { route: "/spawn-editor" }
+    );
+
+    expect(getByTestId("editor-toolbar-separator")).toBeInTheDocument();
+    expect(getByRole("button", { name: "Undo" })).toBeDisabled();
+
+    act(() => document.edit("Move wpn_ak74", () => part.change({ x: 1 })));
+
+    expect(getByRole("button", { name: "Undo" })).toHaveAccessibleDescription("Undo Move wpn_ak74 (Ctrl + Z)");
+
+    await userEvent.click(getByRole("button", { name: "Undo" }));
+
+    expect(part.get("x")).toBe(0);
+    expect(getByRole("button", { name: "Undo" })).toBeDisabled();
+    expect(getByRole("button", { name: "Redo" })).toHaveAccessibleDescription("Redo Move wpn_ak74 (Ctrl + Shift + Z)");
+
+    await userEvent.click(getByRole("button", { name: "Redo" }));
+
+    expect(part.get("x")).toBe(1);
+
+    rerender(renderContent(null));
+
+    expect(queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
+    expect(queryByTestId("editor-toolbar-separator")).not.toBeInTheDocument();
   });
 });

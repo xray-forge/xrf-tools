@@ -3,13 +3,14 @@ import { describe, expect, it } from "@jest/globals";
 import { IMenu } from "@/core/routing/menu-descriptor";
 import { IMenuExtension } from "@/core/routing/menu-extension";
 import { IToolDescriptor } from "@/core/routing/tool";
-import { FILE_MENU, HELP_MENU } from "@/core/shell/menu/menus";
+import { EDIT_MENU, FILE_MENU, HELP_MENU } from "@/core/shell/menu/menus";
 import { TOOL_CATALOG } from "@/ToolCatalog";
 
 describe("the menu catalog", () => {
   it("declares each menu id once, so two menus cannot be mistaken for one when entries are laid out", () => {
     const ids: Array<string> = [
       FILE_MENU.id,
+      EDIT_MENU.id,
       HELP_MENU.id,
       ...TOOL_CATALOG.tools.flatMap((it: IToolDescriptor) => (it.menus ?? []).map((menu: IMenu) => menu.id)),
     ];

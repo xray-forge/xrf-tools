@@ -4,13 +4,15 @@ import { userEvent } from "@testing-library/user-event";
 import { ReactElement, ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 
+import { IToolDocument, useEditSeal } from "@/core/editing";
+import { IMockEditedDocument, mockEditedDocument } from "@/core/editing/fixtures/edited-document.mocks";
 import { KeybindsDispatcher } from "@/core/keybinds";
 import { NotificationsService } from "@/core/notifications/services";
 import { SettingsDialog } from "@/core/settings-dialog/components/SettingsDialog";
 import { CLOSE_TOOL_KEYBIND_COMMAND } from "@/core/shell/commands";
 import { useShellMenus } from "@/core/shell/contributions";
 import { useShellToolRoute } from "@/core/shell/frame/use-shell-tool-route";
-import { useToolBusy, useToolDirty } from "@/core/shell/lifecycle";
+import { useToolBusy, useToolDirty, useToolDocument } from "@/core/shell/lifecycle";
 import { EMenuEntryKind, IMenuContribution } from "@/core/shell/menu/lib";
 import { useShellOwnMenus } from "@/core/shell/menu/use-shell-own-menus";
 import { ApplicationMenu } from "@/core/shell/title-bar/ApplicationMenu";
@@ -82,7 +84,14 @@ function SpriteSubmenuPublisher({ onChoose }: { onChoose: () => void }): ReactEl
   return <div>sprite editor</div>;
 }
 
-/** Publishes the shell's own File and Help entries and lets Close leave the tool, as the frame does around the menu. */
+function EditedTool({ document }: { document: IToolDocument }): ReactElement {
+  useToolDocument(document);
+  useEditSeal();
+
+  return <input aria-label={"field"} />;
+}
+
+/** Publishes the shell's own entries and lets Close leave the tool, as the frame does around the menu. */
 function ShellOwnMenus(): null {
   useShellOwnMenus();
   useShellToolRoute();
@@ -177,7 +186,7 @@ describe("ApplicationMenu", () => {
       within(bar)
         .getAllByRole("menuitem")
         .map((it: HTMLElement) => it.textContent)
-    ).toEqual(["File", "Sprite", "Help"]);
+    ).toEqual(["File", "Edit", "Sprite", "Help"]);
 
     await userEvent.hover(within(bar).getByRole("menuitem", { name: "Sprite" }));
     await userEvent.click(result.getByRole("menuitem", { name: "Repack" }));
@@ -245,5 +254,52 @@ describe("ApplicationMenu", () => {
     const dialog: HTMLElement = result.getByRole("dialog", { name: "Settings" });
 
     expect(within(dialog).getByRole("button", { name: "About" })).toHaveClass("Mui-selected");
+  });
+
+  it("offers Edit on every screen, with nothing to choose where no document is open", async () => {
+    const result: RenderResult = renderMenu(<Location />, "/");
+
+    await openMenu(result, "Edit");
+
+    expect(result.getByRole("menuitem", { name: /^Undo/ })).toHaveAttribute("aria-disabled", "true");
+    expect(result.getByRole("menuitem", { name: /^Redo/ })).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("undoes the open document's named step from Edit, whatever had the focus", async () => {
+    const { document, part }: IMockEditedDocument = mockEditedDocument();
+    const result: RenderResult = renderMenu(<EditedTool document={document} />, PLANNED_ROUTE);
+
+    act(() => document.edit("Move wpn_ak74", () => part.change({ x: 1 })));
+    await userEvent.type(result.getByLabelText("field"), "typed");
+    await openMenu(result, "Edit");
+
+    expect(part.get("x")).toBe(1);
+
+    await userEvent.click(result.getByRole("menuitem", { name: /^Undo Move wpn_ak74/ }));
+
+    expect(part.get("x")).toBe(0);
+    expect(result.getByLabelText("field")).toHaveValue("typed");
+
+    // The bar shown from the keyboard, with the caret on the rows.
+    act(() => result.getByLabelText("field").focus());
+    await userEvent.keyboard("{F10}{ArrowRight}{ArrowDown}");
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+
+    expect(part.get("x")).toBe(1);
+  });
+
+  it("leaves a gesture going while the menubar is opened and put away", async () => {
+    const { document, part }: IMockEditedDocument = mockEditedDocument();
+    const result: RenderResult = renderMenu(<EditedTool document={document} />, PLANNED_ROUTE);
+    const gesture = document.begin("Drag");
+
+    act(() => gesture.change(() => part.change({ x: 1 })));
+    await openMenu(result, "Edit");
+    await userEvent.keyboard("{Escape}");
+    act(() => gesture.change(() => part.change({ x: 2 })));
+    act(() => gesture.cancel());
+
+    expect(part.get("x")).toBe(0);
+    expect(document.history.undoLabel).toBeNull();
   });
 });

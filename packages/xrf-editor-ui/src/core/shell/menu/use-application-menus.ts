@@ -11,10 +11,10 @@ import { IToolDescriptor } from "@/core/routing/tool";
 import { IShellContributed, useShellContributions } from "@/core/shell/contributions";
 import { toCommandMenubarItem, toCommandShortcut } from "@/core/shell/menu/components/Menubar";
 import { assembleMenus, EMenuEntryKind, IAssembledMenu, IMenuContribution, TMenuEntry } from "@/core/shell/menu/lib";
-import { FILE_MENU, HELP_MENU } from "@/core/shell/menu/menus";
+import { EDIT_MENU, FILE_MENU, HELP_MENU } from "@/core/shell/menu/menus";
 
 /**
- * The window's menus as the menubar draws them: File, the open tool's own menus, then Help, with the sections
+ * The window's menus as the menubar draws them: File, Edit, the open tool's own menus, then Help, with the sections
  * the tool adds to File and Help, each holding the shell's entries and then whatever the open tool publishes.
  *
  * @returns The menus with something in them, in bar order.
@@ -32,7 +32,11 @@ export function useApplicationMenus(): Array<IMenubarMenu> {
           case EMenuEntryKind.COMMAND: {
             const item: IMenubarItem = toCommandMenubarItem(entry.command, commandsService, keymapService);
 
-            return { ...item, label: entry.label ?? item.label, icon: entry.icon ?? item.icon };
+            return {
+              ...item,
+              label: entry.getLabel?.() ?? entry.label ?? item.label,
+              icon: entry.icon ?? item.icon,
+            };
           }
           case EMenuEntryKind.ACTION:
             return {
@@ -85,10 +89,11 @@ export function useApplicationMenus(): Array<IMenubarMenu> {
     [commandsService, keymapService]
   );
 
-  return assembleMenus([FILE_MENU, ...(tool?.menus ?? EMPTY_ARRAY), HELP_MENU], tool?.menuExtensions ?? EMPTY_ARRAY, [
-    ...contributed.shell,
-    ...contributed.tool,
-  ]).map(({ menu, sections }: IAssembledMenu) => ({
+  return assembleMenus(
+    [FILE_MENU, EDIT_MENU, ...(tool?.menus ?? EMPTY_ARRAY), HELP_MENU],
+    tool?.menuExtensions ?? EMPTY_ARRAY,
+    [...contributed.shell, ...contributed.tool]
+  ).map(({ menu, sections }: IAssembledMenu) => ({
     id: menu.id,
     label: menu.label,
     // Asked as the menu opens, so a command's guard is read then rather than kept current while nobody looks.

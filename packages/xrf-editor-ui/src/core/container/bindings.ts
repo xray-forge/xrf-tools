@@ -11,6 +11,7 @@ import { AudioSettingsService } from "@/core/audio/services/audio-settings.servi
 import { KeybindCommandsService } from "@/core/commands";
 import { ROOT_KEYBIND_COMMANDS } from "@/core/container/root-commands";
 import { RuntimeUsageService } from "@/core/diagnostics/services/runtime-usage.service";
+import { ActiveDocumentService } from "@/core/editing";
 import { HelpService } from "@/core/help/services/help.service";
 import { HOME_KEYBIND_COMMANDS } from "@/core/home/commands";
 import { HOME_HELP } from "@/core/home/help";
@@ -41,6 +42,7 @@ export const ROOT_BINDINGS: ReadonlyArray<Binding> = [
   { token: KEYMAP_ROOT_COMMANDS, value: ROOT_KEYBIND_COMMANDS },
   { token: HOME_SCREEN, value: { help: HOME_HELP, keybindCommands: HOME_KEYBIND_COMMANDS } },
   SessionScopeService,
+  ActiveDocumentService,
   AudioSettingsService,
   ErrorCaptureService,
   HelpService,

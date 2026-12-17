@@ -4,8 +4,11 @@ import { userEvent } from "@testing-library/user-event";
 import { Nullable } from "@xrf/types";
 import { ReactElement } from "react";
 
-import { TToolSaver, useRequestLeave, useToolDirty } from "@/core/shell/lifecycle";
+import { IToolDocument } from "@/core/editing";
+import { mockEditedDocument } from "@/core/editing/fixtures/edited-document.mocks";
+import { TToolSaver, useRequestLeave, useToolDirty, useToolDocument } from "@/core/shell/lifecycle";
 import { renderWithProviders } from "@/fixtures/utils/render";
+import { noop } from "@/lib/callbacks/noop";
 
 function Leaver({
   dirtyCount,
@@ -22,6 +25,18 @@ function Leaver({
 
   return (
     <button type={"button"} onClick={() => requestLeave(onLeave)}>
+      Leave
+    </button>
+  );
+}
+
+function DocumentLeaver({ document }: { document: IToolDocument }): ReactElement {
+  const requestLeave: (leave: () => void) => void = useRequestLeave();
+
+  useToolDocument(document);
+
+  return (
+    <button type={"button"} onClick={() => requestLeave(noop)}>
       Leave
     </button>
   );
@@ -101,6 +116,16 @@ describe("ToolLeaveDialog", () => {
     await userEvent.click(getByText("Leave"));
 
     expect(getByText(/1 file has edits/)).toBeInTheDocument();
+  });
+
+  it("counts changes for a document that holds them by value", async () => {
+    const { document, part } = mockEditedDocument();
+    const { getByText } = renderWithProviders(<DocumentLeaver document={document} />);
+
+    document.edit("Set", () => part.change({ x: 1, y: 1 }));
+    await userEvent.click(getByText("Leave"));
+
+    expect(getByText(/^2 changes are not written to disk/)).toBeInTheDocument();
   });
 
   it("offers no save for an editor that published nothing to save with", async () => {

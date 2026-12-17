@@ -16,7 +16,7 @@ export interface IKeybinding {
 export interface IKeymap {
   /** Fires wherever focus is. */
   readonly anywhere: ReadonlyArray<IKeybinding>;
-  /** Bare printable chords, which text entry keeps. */
+  /** Chords text entry keeps: bare printable ones, and those the webview answers there itself. */
   readonly outsideTextEntry: ReadonlyArray<IKeybinding>;
 }
 
@@ -56,7 +56,7 @@ export function buildKeymap(
 
       claimed.add(canonical);
       claimedChords.set(command.id, claimed);
-      (isSuppressedInTextEntry(chord) ? outsideTextEntry : anywhere).push({ chord, command });
+      (command.isNativeInText || isSuppressedInTextEntry(chord) ? outsideTextEntry : anywhere).push({ chord, command });
     }
   }
 

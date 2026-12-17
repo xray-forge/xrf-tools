@@ -56,6 +56,13 @@ export interface IKeybindCommand {
    * while `core/keybinds` owns every parse, normalization and match.
    */
   readonly chords: ReadonlyArray<string>;
+  /** Runs again while its chord is held. */
+  readonly isRepeatable?: boolean;
+  /**
+   * The webview answers these chords in a text field, and keeps them there. Anywhere else the chord is the command's
+   * even when nothing runs: left to the webview, it would act on a field that no longer has the focus.
+   */
+  readonly isNativeInText?: boolean;
 }
 
 /** A descriptor as authored, before defaults are filled in. */

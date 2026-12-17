@@ -1,16 +1,20 @@
 import { EventBus, inject, Injectable, OnDeprovision, OnProvision, ProvisionId } from "@wirestate/core";
-import { BoundAction, Computed, Observable, runInAction } from "@wirestate/mobx";
+import { BoundAction, Computed, Observable, RefObservable, runInAction } from "@wirestate/mobx";
 import { transformError } from "@xrf/errors";
 import { systemCommands } from "@xrf/ipc/commands/system";
 import { ELeaveDecision } from "@xrf/ipc/types/xrf-editor-system";
 import { Logger } from "@xrf/logging";
 import { Nullable } from "@xrf/types";
 
+import { ActiveDocumentService, IToolDocument } from "@/core/editing";
 import { APPLICATION_SOURCE, emitNotification, ENotificationSeverity } from "@/core/notifications/lib";
 import { ShellToolService } from "@/core/routing/services/shell-tool.service";
 
-/** Writes all pending edits; false keeps the tool open. */
-export type TToolSaver = () => Promise<boolean>;
+/** An action that abandons a document, waiting for a decision about that document alone. */
+interface ILeaveRequest {
+  readonly document: IToolDocument;
+  readonly leave: () => void;
+}
 
 /** Owns navigation blocking and the active document's save/discard/stay sequence. */
 @Injectable()
@@ -18,30 +22,29 @@ export class ToolLifecycleService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
   @Observable()
-  public dirtyCount: number = 0;
-
-  @Observable()
   public isSaving: boolean = false;
 
   @Observable()
   private busyOwners: ReadonlySet<string> = new Set();
 
-  @Observable()
-  private save: Nullable<TToolSaver> = null;
-
-  @Observable()
-  private pendingLeave: Nullable<() => void> = null;
+  @RefObservable()
+  private leaveRequest: Nullable<ILeaveRequest> = null;
 
   @Observable()
   private pendingExit: Nullable<() => void> = null;
 
-  private draftOwner: Nullable<string> = null;
-  private savingRequest: Nullable<() => void> = null;
+  private savingRequest: Nullable<ILeaveRequest> = null;
 
-  /** Whether any registered operation or the leave prompt is saving. */
+  /** How many edits of the active document are unsaved. */
+  @Computed()
+  public get dirtyCount(): number {
+    return this.activeDocumentService.document?.unsavedCount ?? 0;
+  }
+
+  /** Whether a registered operation runs, or the active document or the leave prompt is saving. */
   @Computed()
   public get isBusy(): boolean {
-    return this.isSaving || this.busyOwners.size > 0;
+    return this.isSaving || this.busyOwners.size > 0 || Boolean(this.activeDocumentService.document?.isSaving);
   }
 
   /** Whether a leave request is waiting for a decision. */
@@ -56,15 +59,22 @@ export class ToolLifecycleService {
     return this.pendingExit !== null;
   }
 
-  /** Whether the active document supplied an operation to save its edits. */
+  /** Whether the leave prompt offers a save, which it goes on showing while that save writes. */
   @Computed()
   public get canSave(): boolean {
-    return this.save !== null;
+    return this.isSaving || Boolean(this.activeDocumentService.document?.canSave);
+  }
+
+  /** The leave waiting for a decision. One asked about a document that is no longer active waits for nothing. */
+  @Computed()
+  private get pendingLeave(): Nullable<ILeaveRequest> {
+    return this.leaveRequest?.document === this.activeDocumentService.document ? this.leaveRequest : null;
   }
 
   public constructor(
     private readonly eventBus: EventBus = inject(EventBus),
-    private readonly shellToolService: ShellToolService = inject(ShellToolService)
+    private readonly shellToolService: ShellToolService = inject(ShellToolService),
+    private readonly activeDocumentService: ActiveDocumentService = inject(ActiveDocumentService)
   ) {}
 
   @OnProvision()
@@ -78,10 +88,7 @@ export class ToolLifecycleService {
 
     runInAction(() => {
       this.busyOwners = new Set();
-      this.draftOwner = null;
-      this.dirtyCount = 0;
-      this.save = null;
-      this.pendingLeave = null;
+      this.leaveRequest = null;
       this.pendingExit = null;
       this.savingRequest = null;
       this.isSaving = false;
@@ -106,29 +113,6 @@ export class ToolLifecycleService {
     this.busyOwners = owners;
   }
 
-  /** Publishes the active document; replacing its owner invalidates an older leave request. */
-  @BoundAction()
-  public setDraft(owner: string, dirtyCount: number, save: Nullable<TToolSaver>): void {
-    if (this.draftOwner !== owner) {
-      this.pendingLeave = null;
-    }
-
-    this.draftOwner = owner;
-    this.dirtyCount = dirtyCount;
-    this.save = save;
-  }
-
-  /** Releases only the document belonging to this registration. */
-  @BoundAction()
-  public releaseDraft(owner: string): void {
-    if (this.draftOwner === owner) {
-      this.draftOwner = null;
-      this.dirtyCount = 0;
-      this.save = null;
-      this.pendingLeave = null;
-    }
-  }
-
   /** Leaves immediately when clean, asks when dirty, and refuses while busy or already asking. */
   @BoundAction()
   public requestLeave(leave: () => void): void {
@@ -144,11 +128,13 @@ export class ToolLifecycleService {
       return;
     }
 
-    if (this.dirtyCount > 0) {
+    const { document } = this.activeDocumentService;
+
+    if (document && document.unsavedCount > 0) {
       this.report(ELeaveDecision.ASKED_ABOUT_UNSAVED);
 
       // A distinct request identity prevents a late save from completing a newer request.
-      this.pendingLeave = () => leave();
+      this.leaveRequest = { document, leave };
     } else {
       this.report(ELeaveDecision.LEFT);
       leave();
@@ -206,7 +192,7 @@ export class ToolLifecycleService {
         this.report(ELeaveDecision.KEPT_OPEN);
       }
 
-      this.pendingLeave = null;
+      this.leaveRequest = null;
     }
   }
 
@@ -219,27 +205,26 @@ export class ToolLifecycleService {
       return;
     }
 
-    const leave = this.pendingLeave;
+    const request: Nullable<ILeaveRequest> = this.pendingLeave;
 
-    if (leave) {
+    if (request) {
       this.report(ELeaveDecision.DISCARDED);
     }
 
-    this.pendingLeave = null;
-    leave?.();
+    this.leaveRequest = null;
+    request?.leave();
   }
 
   /** Saves once and leaves only on success while the original document and request still exist. */
   @BoundAction()
   public async saveAndLeave(): Promise<void> {
-    const request = this.pendingLeave;
-    const save = this.save;
+    const request: Nullable<ILeaveRequest> = this.pendingLeave;
 
-    if (this.isBusy || !request || !save) {
+    if (this.isBusy || !request?.document.canSave) {
       this.report(ELeaveDecision.SAVE_REFUSED, {
         isBusy: this.isBusy,
         hasRequest: Boolean(request),
-        canSave: Boolean(save),
+        canSave: this.canSave,
       });
 
       return;
@@ -248,12 +233,10 @@ export class ToolLifecycleService {
     this.isSaving = true;
     this.savingRequest = request;
 
-    const owner: Nullable<string> = this.draftOwner;
-
     this.report(ELeaveDecision.SAVING);
 
     try {
-      const isWritten: boolean = await save();
+      const isWritten: boolean = await request.document.save();
 
       this.report(isWritten ? ELeaveDecision.SAVED : ELeaveDecision.SAVE_NOT_WRITTEN, {
         isCurrent: this.pendingLeave === request,
@@ -261,12 +244,12 @@ export class ToolLifecycleService {
 
       runInAction(() => {
         if (isWritten && this.pendingLeave === request) {
-          this.pendingLeave = null;
-          request();
+          this.leaveRequest = null;
+          request.leave();
         }
       });
     } catch (error: unknown) {
-      this.log.error("Failed to save before leaving:", owner, error);
+      this.log.error("Failed to save before leaving:", error);
       this.report(ELeaveDecision.SAVE_FAILED);
 
       if (this.pendingLeave === request) {
@@ -295,7 +278,7 @@ export class ToolLifecycleService {
    * @param details - More for the console alone.
    */
   private report(decision: ELeaveDecision, ...details: Array<unknown>): void {
-    this.log.info("Leave decision:", decision, this.draftOwner, this.dirtyCount, ...details);
+    this.log.info("Leave decision:", decision, this.shellToolService.tool?.id, this.dirtyCount, ...details);
 
     systemCommands
       .reportLeaveDecision(decision, this.dirtyCount)

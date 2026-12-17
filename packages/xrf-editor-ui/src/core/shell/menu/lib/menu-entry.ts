@@ -21,6 +21,8 @@ export interface IMenuCommandEntry {
   readonly command: IKeybindCommand;
   /** Said in place of the command's own label while what it does has turned, as Record stopping a recording. */
   readonly label?: string;
+  /** Asked for such a label as the menu opens, where it turns too often to publish, as Undo naming its step. */
+  readonly getLabel?: () => string;
   /** Drawn in place of the command's own icon beside such a label. */
   readonly icon?: ReactNode;
 }

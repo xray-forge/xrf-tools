@@ -3,8 +3,11 @@ import { act, fireEvent } from "@testing-library/react";
 import { Container, Injectable } from "@wirestate/core";
 import { Logger } from "@xrf/logging";
 
-import { KeybindCommand } from "@/core/commands";
+import { defineKeybindCommand, EKeybindCommandCategory, IKeybindCommand, KeybindCommand } from "@/core/commands";
+import { ActiveDocumentService } from "@/core/editing";
+import { IMockEditedDocument, mockEditedDocument } from "@/core/editing/fixtures/edited-document.mocks";
 import { HelpService } from "@/core/help/services/help.service";
+import { KEYMAP_ROOT_COMMANDS } from "@/core/keybinds/lib/keymap-root-commands";
 import { ShellToolService } from "@/core/routing/services/shell-tool.service";
 import { IToolDescriptor } from "@/core/routing/tool";
 import { FOCUS_SEARCH_KEYBIND_COMMAND } from "@/core/search/commands";
@@ -190,5 +193,103 @@ describe("KeybindsDispatcher", () => {
 
     // The handler is bound either way; only the routed tool's declarations put F5 in the keymap.
     expect(container.get(ReloadFixtureService).calls).toBe(expected);
+  });
+
+  describe("undo and redo", () => {
+    function renderEditedDocument(): IDispatcherHarness & IMockEditedDocument {
+      const harness: IDispatcherHarness = renderDispatcher();
+      const mocked: IMockEditedDocument = mockEditedDocument();
+
+      act(() => {
+        harness.container.get(ActiveDocumentService).publish(mocked.document);
+
+        for (const x of [1, 2, 3]) {
+          mocked.document.history.seal();
+          mocked.document.edit("Set", () => mocked.part.change({ x }));
+        }
+      });
+
+      return { ...harness, ...mocked };
+    }
+
+    function press(target: Element, init: KeyboardEventInit): KeyboardEvent {
+      const event: KeyboardEvent = new KeyboardEvent("keydown", {
+        bubbles: true,
+        cancelable: true,
+        ctrlKey: true,
+        ...init,
+      });
+
+      fireEvent(target, event);
+
+      return event;
+    }
+
+    it("reaches the open document, and goes on while the key is held", () => {
+      const { part } = renderEditedDocument();
+
+      press(document.body, { key: "z" });
+      press(document.body, { key: "z", repeat: true });
+
+      expect(part.get("x")).toBe(1);
+
+      press(document.body, { key: "Z", shiftKey: true });
+      press(document.body, { key: "y", repeat: true });
+
+      expect(part.get("x")).toBe(3);
+    });
+
+    it("leaves a text field its own undo, and takes the key from a slider", () => {
+      const { field, part } = renderEditedDocument();
+
+      expect(press(field, { key: "z" }).defaultPrevented).toBe(false);
+      expect(part.get("x")).toBe(3);
+
+      const slider: HTMLInputElement = document.createElement("input");
+
+      slider.type = "range";
+      document.body.appendChild(slider);
+
+      expect(press(slider, { key: "z" }).defaultPrevented).toBe(true);
+      expect(part.get("x")).toBe(2);
+
+      slider.remove();
+    });
+
+    it("keeps the key from the webview with nothing to undo, which would undo in a field left before", () => {
+      renderDispatcher();
+
+      expect(press(document.body, { key: "z" }).defaultPrevented).toBe(true);
+    });
+
+    it("keeps the repeats of a held key from the webview for a command that does not run again", () => {
+      const command: IKeybindCommand = defineKeybindCommand({
+        category: EKeybindCommandCategory.EDITING,
+        chords: ["mod+z"],
+        description: "Fixture.",
+        id: "fixture/once",
+        isNativeInText: true,
+        label: "Once",
+      });
+
+      renderWithProviders(<KeybindsDispatcher />, {
+        container: mockContainer([{ token: KEYMAP_ROOT_COMMANDS, value: [command] }]),
+      });
+
+      expect(press(document.body, { key: "z", repeat: true }).defaultPrevented).toBe(true);
+    });
+
+    it("undoes nothing behind a dialog, and keeps the key all the same", () => {
+      const { part } = renderEditedDocument();
+      const dialog: HTMLElement = document.createElement("div");
+
+      dialog.setAttribute("aria-modal", "true");
+      document.body.appendChild(dialog);
+
+      expect(press(document.body, { key: "z" }).defaultPrevented).toBe(true);
+      expect(part.get("x")).toBe(3);
+
+      dialog.remove();
+    });
   });
 });

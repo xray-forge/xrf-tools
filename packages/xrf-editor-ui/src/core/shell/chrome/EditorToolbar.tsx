@@ -1,3 +1,4 @@
+import { useInjection } from "@wirestate/react";
 import { Nullable } from "@xrf/types";
 import { iconButtonClasses } from "@xrf/ui/button";
 import { EditorToolbarCrumb, EditorToolbarPathSeparator, EditorToolbarSeparator } from "@xrf/ui/editor/toolbar";
@@ -7,8 +8,10 @@ import { cn, CONTROL } from "@xrf/ui/theme";
 import { svgIconClasses } from "@xrf/ui/theme/styles";
 import { ReactElement, ReactNode, useCallback } from "react";
 
+import { ActiveDocumentService } from "@/core/editing";
 import { useCurrentTool } from "@/core/routing/current-tool.context";
 import { IToolDescriptor } from "@/core/routing/tool";
+import { EditorHistoryActions } from "@/core/shell/chrome/EditorHistoryActions";
 import { useIsToolBusy, useRequestLeave } from "@/core/shell/lifecycle";
 
 interface IEditorToolbarProps extends BaseComponentProps {
@@ -22,7 +25,8 @@ interface IEditorToolbarProps extends BaseComponentProps {
 }
 
 /**
- * The active tool's row inside the window caption.
+ * The active tool's row inside the window caption: where one is, the open document's undo and redo, then the tool's
+ * own actions.
  */
 export function EditorToolbar({
   "data-testid": dataTestId = "editor-toolbar",
@@ -33,6 +37,7 @@ export function EditorToolbar({
   actions,
   onBack,
 }: IEditorToolbarProps): ReactElement {
+  const activeDocumentService: ActiveDocumentService = useInjection(ActiveDocumentService);
   const tool: Nullable<IToolDescriptor> = useCurrentTool();
 
   const isBusy: boolean = useIsToolBusy();
@@ -40,7 +45,8 @@ export function EditorToolbar({
 
   const label: Nullable<string> = title ?? tool?.label ?? null;
 
-  const hasActions: boolean = Boolean(actions);
+  const hasHistory: boolean = Boolean(activeDocumentService.document?.history);
+  const hasActions: boolean = Boolean(actions) || hasHistory;
 
   const onGoBack = useCallback(() => {
     if (onBack) {
@@ -92,6 +98,8 @@ export function EditorToolbar({
               [`& .${svgIconClasses.root}`]: { fontSize: CONTROL.editorActionIconSize },
             }}
           >
+            {hasHistory ? <EditorHistoryActions /> : null}
+
             {actions}
           </Box>
 

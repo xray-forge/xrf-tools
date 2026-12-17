@@ -1,8 +1,11 @@
 import { useInjection } from "@wirestate/react";
 import { Nullable } from "@xrf/types";
-import { useEffect, useId } from "react";
+import { useEffect, useId, useState } from "react";
 
-import { ToolLifecycleService, TToolSaver } from "@/core/shell/services/tool-lifecycle";
+import { ActiveDocumentService, IToolDocument } from "@/core/editing";
+import { ToolLifecycleService } from "@/core/shell/services/tool-lifecycle";
+
+import { CountedDocument, TToolSaver } from "./counted-document";
 
 export interface IToolLifecycle {
   isBusy: boolean;
@@ -29,16 +32,28 @@ export function useToolBusy(isBusy: boolean): void {
   }, [isBusy, lifecycle, owner]);
 }
 
-/** Publishes the active document's edits and saver; panels must not own this registration. */
-export function useToolDirty(dirtyCount: number, save: Nullable<TToolSaver> = null): void {
-  const lifecycle: ToolLifecycleService = useInjection(ToolLifecycleService);
-  const owner: string = useId();
+/**
+ * Publishes the document the tool edits for as long as its owner is mounted; panels must not own this registration.
+ *
+ * @param document - The document the shell undoes, saves and asks about.
+ */
+export function useToolDocument(document: IToolDocument): void {
+  const activeDocumentService: ActiveDocumentService = useInjection(ActiveDocumentService);
 
   useEffect(() => {
-    lifecycle.setDraft(owner, dirtyCount, save);
-  }, [dirtyCount, lifecycle, owner, save]);
+    activeDocumentService.publish(document);
 
-  useEffect(() => () => lifecycle.releaseDraft(owner), [lifecycle, owner]);
+    return () => activeDocumentService.release(document);
+  }, [activeDocumentService, document]);
+}
+
+/** Publishes the edits of a tool that keeps them itself, and their saver; panels must not own this registration. */
+export function useToolDirty(dirtyCount: number, save: Nullable<TToolSaver> = null): void {
+  const [document] = useState<CountedDocument>(() => new CountedDocument());
+
+  useEffect(() => document.update(dirtyCount, save), [dirtyCount, document, save]);
+
+  useToolDocument(document);
 }
 
 /** Returns whether any tool operation or save-and-leave operation blocks navigation. */
