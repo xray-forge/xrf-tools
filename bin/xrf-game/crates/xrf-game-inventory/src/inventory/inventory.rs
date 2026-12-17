@@ -55,6 +55,12 @@ impl<'a> Inventory<'a> {
       .filter(move |child| self.find_config(registry, *child).is_some())
   }
 
+  /// Whether the game's rule leaves `item` with its owner, neither dropped nor put into a box or a body by its command:
+  /// a quest item (`CInventoryItem::IsQuestItem`). The rule alone, for what a window may offer: no guard is asked.
+  pub fn is_kept(self, registry: &ObjectRegistry, item: ObjectId) -> bool {
+    self.find_config(registry, item).is_some_and(|config| config.is_quest)
+  }
+
   /// Every placed item `owner` holds: its slots by number, then the belt and the ruck, each in the order filled.
   pub fn list(self, registry: &ObjectRegistry, owner: ObjectId) -> Vec<(ObjectId, ItemPlace)> {
     let mut items: Vec<(ObjectId, ItemEntry)> = registry

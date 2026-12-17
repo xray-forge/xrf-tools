@@ -13,6 +13,7 @@ fn item(id: u64, name: &str) -> UiSearchItem {
     name: String::from(name),
     weight: String::from("0.30 kg"),
     uses: None,
+    is_movable: true,
   }
 }
 
@@ -52,6 +53,27 @@ fn offers_no_take_all_for_an_empty_holder() {
   };
 
   assert_eq!(list_buttons(empty), ["Close window", "Put"]);
+}
+
+#[test]
+fn offers_no_button_for_an_item_that_may_not_change_sides() {
+  let kept = |ui: &egui::Ui| {
+    UiSearchView::show(
+      ui,
+      &UiSearch {
+        carried: vec![UiSearchItem {
+          is_movable: false,
+          ..item(13, "quest_statue")
+        }],
+        ..search()
+      },
+    )
+  };
+  let mut buttons: Vec<String> = list_buttons(kept);
+
+  buttons.sort();
+
+  assert_eq!(buttons, ["Close window", "Take", "Take all"]);
 }
 
 #[test]

@@ -76,6 +76,7 @@ fn lists_every_point_the_game_registers_in_name_order_with_its_kind() {
       ["death.can_release", "guard", "default"],
       ["death.loot", "modifier", "default"],
       ["health.hit", "modifier", "default"],
+      ["inventory.drop", "guard", "default"],
       ["inventory.search", "guard", "default"],
       ["inventory.use", "guard", "default"],
       ["simulation.choose_character", "modifier", "default"],

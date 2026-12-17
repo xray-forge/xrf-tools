@@ -2,6 +2,7 @@ use xrf_game_objects::{ObjectAmmo, ObjectId, ObjectLifecycle, ObjectPlace, Objec
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
+use crate::hooks::inventory_drop::InventoryDrop;
 use crate::inventory::inventory::Inventory;
 use crate::inventory::inventory_command::InventoryCommand;
 use crate::inventory::inventory_config::InventoryConfig;
@@ -122,14 +123,14 @@ impl<'a> InventoryMut<'a> {
       InventoryCommand::Move { item, place } => self
         .move_to(scene.registry, (owner, find_id(item)?), place)
         .map(|()| None),
-      InventoryCommand::Drop { item } => self.drop_ahead(scene, (owner, find_id(item)?)).map(|()| None),
+      InventoryCommand::Drop { item } => self.drop_ahead(scene, (owner, find_id(item)?), false).map(|()| None),
       InventoryCommand::DropActive => {
         let item: ObjectId = self
           .get()
           .get_active_item(scene.registry, owner)
           .ok_or(InventoryRefusal::HandEmpty)?;
 
-        self.drop_ahead(scene, (owner, item)).map(|()| None)
+        self.drop_ahead(scene, (owner, item), true).map(|()| None)
       }
       InventoryCommand::Activate { slot } => self.activate(scene.registry, owner, slot).map(|_| None),
       // The item's effects are the game's, so a use is only checked here and made by `use_item` at the next tick.
@@ -336,7 +337,8 @@ impl<'a> InventoryMut<'a> {
   ///
   /// # Errors
   ///
-  /// Refuses an item `owner` does not hold.
+  /// Refuses an item `owner` does not hold. What an owner's own command may not drop is the command's to refuse
+  /// ([`Self::apply`]), and no guard is asked.
   pub fn drop_item(
     &mut self,
     registry: &mut ObjectRegistry,
@@ -382,15 +384,54 @@ impl<'a> InventoryMut<'a> {
     Ok(slot)
   }
 
-  /// `owner` drops `item` where its drops land ([`Self::find_drop_place`]).
+  /// `owner` drops `item` where its drops land ([`Self::find_drop_place`]), as its own command asks, `is_from_hand`
+  /// where the command names only the hand: the scene's `inventory.drop` guard is told the rule's answer once and its
+  /// own stands.
   fn drop_ahead(
     &mut self,
     scene: InventorySceneMut<'_>,
     (owner, item): (ObjectId, ObjectId),
+    is_from_hand: bool,
   ) -> Result<(), InventoryRefusal> {
+    if scene.registry.get_parent(item) != Some(owner) {
+      return Err(InventoryRefusal::NotHeld);
+    }
+
     let place: ObjectPlace = Self::find_drop_place(scene.get(), owner)?;
+    let refusal: Option<InventoryRefusal> = self.find_drop_refusal(scene.registry, (owner, item), is_from_hand);
+    let drop: InventoryDrop = InventoryDrop {
+      owner,
+      item,
+      is_allowed: refusal.is_none(),
+    };
+
+    if !(scene.hooks.before_drop.get())(scene.registry, drop) {
+      return Err(refusal.unwrap_or(InventoryRefusal::DropRefused));
+    }
 
     self.drop_item(scene.registry, (owner, item), place)
+  }
+
+  /// Why the game's rule keeps `owner`'s command from dropping `item`, as `CActor::g_PerformDrop` and the actor menu
+  /// refuse it: a quest item, or from the hand one in a persistent slot; `None` for one it lets go.
+  fn find_drop_refusal(
+    &self,
+    registry: &ObjectRegistry,
+    (owner, item): (ObjectId, ObjectId),
+    is_from_hand: bool,
+  ) -> Option<InventoryRefusal> {
+    let read: Inventory<'_> = self.get();
+
+    if read.is_kept(registry, item) {
+      return Some(InventoryRefusal::QuestItem);
+    }
+
+    let is_persistent: bool = self
+      .config
+      .get_slot(read.get_active_slot(owner))
+      .is_some_and(|slot| slot.is_persistent);
+
+    (is_from_hand && is_persistent).then_some(InventoryRefusal::SlotPersistent)
   }
 
   /// Where an item `owner` drops lands: on the ground half a metre ahead of its eye's view along the level's plane, or

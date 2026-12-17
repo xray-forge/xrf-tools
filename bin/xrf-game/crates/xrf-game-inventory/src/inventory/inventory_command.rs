@@ -17,13 +17,15 @@ pub enum InventoryCommand {
   /// each as `Take` would in the registry's order, as the actor menu's take all does: one it may not take stays and the
   /// next is tried.
   TakeAll { holder: u64 },
-  /// The owner puts `item` it holds into `holder`, an inventory box or a dead body it may search.
+  /// The owner puts `item` it holds into `holder`, an inventory box or a dead body it may search; never a quest item.
   Put { holder: u64, item: u64 },
   /// The owner moves `item` it holds to `place`.
   Move { item: u64, place: ItemPlace },
-  /// The owner drops `item` it holds onto the ground ahead of it.
+  /// The owner drops `item` it holds onto the ground ahead of it; a quest item only where the
+  /// `inventory.drop` guard lets it.
   Drop { item: u64 },
-  /// The owner drops the item it holds in hand as the tick takes it, then as `Drop` (`kDROP`).
+  /// The owner drops the item it holds in hand as the tick takes it, then as `Drop` (`kDROP`); one in a persistent
+  /// slot likewise only where the guard lets it.
   DropActive,
   /// The owner takes `slot`'s item in hand, or puts it away; slot 0 puts away whatever is.
   Activate { slot: u8 },

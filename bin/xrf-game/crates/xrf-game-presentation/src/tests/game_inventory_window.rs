@@ -21,6 +21,8 @@ fn inventory() -> GameInventoryModel {
     place: Some(place),
     weight_kg: 0.5,
     uses_left,
+    // The flask stands for a quest item.
+    is_kept: section == "flask",
   };
 
   GameInventoryModel {
@@ -89,6 +91,7 @@ fn shows_the_weight_every_quick_slot_and_each_item_with_what_it_allows() {
       uses: Some(String::from("1 use left")),
       details: vec![String::from("10 RU"), String::from("Fresh.")],
       is_usable: true,
+      is_droppable: true,
       is_eatable: true,
     }
   );
@@ -97,6 +100,7 @@ fn shows_the_weight_every_quick_slot_and_each_item_with_what_it_allows() {
     "a section the catalog lacks shows as itself"
   );
   assert_eq!(window.items[0].picture, None);
+  assert!(!window.items[2].is_droppable, "an item its owner keeps");
   assert!(
     !window.items[0].is_eatable && !window.items[0].is_usable,
     "a rifle is neither"

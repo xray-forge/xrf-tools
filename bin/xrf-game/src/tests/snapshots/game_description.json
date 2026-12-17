@@ -1210,7 +1210,7 @@
       },
       {
         "name": "inventory drop",
-        "about": "drops a held item, the player's half a metre ahead on the ground, a creature's at its feet",
+        "about": "drops a held item, the player's half a metre ahead on the ground, a creature's at its feet; a quest item is refused",
         "availability": "development",
         "usage": "<item> [owner]",
         "input": {
@@ -1239,7 +1239,7 @@
       },
       {
         "name": "inventory drop_active",
-        "about": "drops the item in hand, landing as a dropped item does; refused with nothing in hand",
+        "about": "drops the item in hand, landing as a dropped item does; refused with nothing in hand, for a quest item and in a slot that always keeps its item",
         "availability": "development",
         "usage": "[owner]",
         "input": {

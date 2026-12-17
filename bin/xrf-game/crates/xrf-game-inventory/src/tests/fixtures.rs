@@ -36,6 +36,8 @@ pub(crate) const SECOND_AMMO: &str = "ammo_5.45x39_ap";
 pub(crate) const PDA: &str = "device_pda";
 /// A 9 kg quest item no one can take.
 pub(crate) const STATUE: &str = "quest_statue";
+/// A bolt: slot 6, taken in hand and persistent.
+pub(crate) const BOLT: &str = "bolt";
 /// Bread of two uses, gone once eaten.
 pub(crate) const BREAD: &str = "bread";
 /// A flask of one use, kept once drunk.
@@ -127,6 +129,11 @@ pub(crate) fn items() -> Arc<ItemConfigs> {
         box_size: Some(30),
         ..ItemConfig::default()
       },
+    ),
+    (
+      String::from(BOLT),
+      ClsId::IIBolt,
+      slotted(InventoryConfig::BOLT_SLOT, 0.1),
     ),
     (String::from(PDA), ClsId::DPda, slotted(InventoryConfig::PDA_SLOT, 0.1)),
     (

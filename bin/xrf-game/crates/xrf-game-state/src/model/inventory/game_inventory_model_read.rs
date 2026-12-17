@@ -20,7 +20,8 @@ pub struct GameInventoryModelRead {
 }
 
 impl GameInventoryModelRead {
-  /// `item` for a model, standing at `place`: its section, weight and, for an eatable, its uses left.
+  /// `item` for a model, standing at `place`: its section, weight, an eatable's uses left and whether its
+  /// owner keeps it.
   pub(crate) fn build_item(state: &GameState, item: ObjectId, place: Option<ItemPlace>) -> GameItemModel {
     let objects: &ObjectRegistry = &state.world.objects;
     let inventory: Inventory<'_> = state.get_inventory();
@@ -38,6 +39,7 @@ impl GameInventoryModelRead {
         .find_config(objects, item)
         .and_then(|config| config.usage.as_ref())
         .map(|_| inventory.get_uses_left(objects, item)),
+      is_kept: inventory.is_kept(objects, item),
     }
   }
 

@@ -21,7 +21,8 @@ pub(crate) struct GameInventoryDropActiveCommand;
 impl CommandDeclaration for GameInventoryDropActiveCommand {
   const NAME: &'static str = "drop_active";
   const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
-  const ABOUT: &'static str = "drops the item in hand, landing as a dropped item does; refused with nothing in hand";
+  const ABOUT: &'static str = "drops the item in hand, landing as a dropped item does; refused with nothing in hand, \
+    for a quest item and in a slot that always keeps its item";
 
   type Availability = Development;
   type Arguments = GameInventoryDropActiveArguments;

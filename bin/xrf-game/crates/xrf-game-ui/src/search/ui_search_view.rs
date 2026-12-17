@@ -48,7 +48,8 @@ impl UiSearchView {
     actions
   }
 
-  /// Paints `side`'s items in a striped grid, one a row: name, weight, uses left and the side's one button.
+  /// Paints `side`'s items in a striped grid, one a row: name, weight, uses left and the side's one button where
+  /// it may move.
   fn show_items(ui: &mut egui::Ui, side: UiSearchSide, items: &[UiSearchItem], actions: &mut Vec<UiSearchAction>) {
     if items.is_empty() {
       ui.label("Nothing");
@@ -66,7 +67,7 @@ impl UiSearchView {
             ui.label(&item.weight);
             ui.label(item.uses.as_deref().unwrap_or_default());
 
-            if ui.button(side.get_button()).clicked() {
+            if item.is_movable && ui.button(side.get_button()).clicked() {
               actions.push(side.ask(item.id));
             }
 

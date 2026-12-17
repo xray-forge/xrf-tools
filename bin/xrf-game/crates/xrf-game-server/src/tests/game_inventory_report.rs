@@ -18,6 +18,7 @@ fn describes_the_owner_its_weights_each_item_with_its_uses_and_the_quick_slots()
           place: Some(ItemPlace::Slot(3)),
           weight_kg: 3.2,
           uses_left: None,
+          is_kept: false,
         },
         GameItemModel {
           id: ObjectId::of_raw(13).expect("an id"),
@@ -25,6 +26,7 @@ fn describes_the_owner_its_weights_each_item_with_its_uses_and_the_quick_slots()
           place: Some(ItemPlace::Ruck),
           weight_kg: 0.3,
           uses_left: Some(2),
+          is_kept: false,
         },
       ],
       active_slot: 3,

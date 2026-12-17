@@ -11,7 +11,8 @@ pub(crate) mod supply;
 #[cfg(test)]
 mod tests;
 
-pub use crate::hooks::inventory_hooks::{InventoryHooks, InventorySearchGuard, InventoryUseGuard};
+pub use crate::hooks::inventory_drop::InventoryDrop;
+pub use crate::hooks::inventory_hooks::{InventoryDropGuard, InventoryHooks, InventorySearchGuard, InventoryUseGuard};
 pub use crate::inventory::inventory::Inventory;
 pub use crate::inventory::inventory_command::InventoryCommand;
 pub use crate::inventory::inventory_config::InventoryConfig;

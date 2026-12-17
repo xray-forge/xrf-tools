@@ -16,6 +16,8 @@ pub struct UiInventoryItem {
   pub details: Vec<String>,
   /// Whether it has a use left, which shows its use button.
   pub is_usable: bool,
+  /// Whether it may be dropped, which shows its drop button.
+  pub is_droppable: bool,
   /// Whether it is eatable, which shows its quick slot buttons, as only eatables go to quick slots.
   pub is_eatable: bool,
 }

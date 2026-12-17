@@ -374,7 +374,7 @@ fn puts_nothing_into_a_box_that_takes_nothing_in_nor_a_quest_item_anywhere() {
   };
 
   assert_eq!(put(shut, bread), Err(InventoryRefusal::CannotPut));
-  assert_eq!(put(open, statue), Err(InventoryRefusal::CannotPut));
+  assert_eq!(put(open, statue), Err(InventoryRefusal::QuestItem));
   assert_eq!(put(open, bread), Ok(None));
 }
 

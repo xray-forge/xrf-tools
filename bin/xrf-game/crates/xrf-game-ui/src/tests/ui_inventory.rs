@@ -25,6 +25,7 @@ fn inventory() -> UiInventory {
     uses: uses.map(String::from),
     details: Vec::new(),
     is_usable: uses.is_some(),
+    is_droppable: true,
     is_eatable: uses.is_some(),
   };
   let quick = |slot: u8, text: Option<&str>| UiInventoryQuick {
@@ -49,7 +50,7 @@ fn show(ui: &egui::Ui) -> Vec<UiInventoryAction> {
 }
 
 #[test]
-fn shows_use_and_quick_slot_buttons_for_eatables_alone_drop_for_all_and_emptying_for_named_slots() {
+fn shows_use_and_quick_slot_buttons_for_eatables_alone_drop_for_each_and_emptying_for_named_slots() {
   let mut buttons: Vec<String> = list_buttons(show);
 
   buttons.sort();
@@ -59,6 +60,23 @@ fn shows_use_and_quick_slot_buttons_for_eatables_alone_drop_for_all_and_emptying
     ["1", "2", "3", "4", "Close window", "Drop", "Drop", "Use", "x"],
     "one use and four quick slot buttons for the bread, one emptying button for slot 2"
   );
+}
+
+#[test]
+fn offers_no_drop_for_an_item_that_may_not_be_dropped() {
+  let kept = |ui: &egui::Ui| {
+    let mut inventory: UiInventory = inventory();
+
+    inventory.items.truncate(1);
+    inventory.items[0].is_droppable = false;
+
+    UiInventoryView::show(ui, &inventory)
+  };
+  let mut buttons: Vec<String> = list_buttons(kept);
+
+  buttons.sort();
+
+  assert_eq!(buttons, ["Close window", "x"]);
 }
 
 #[test]

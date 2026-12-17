@@ -108,7 +108,7 @@ missing.
 | X                         | Toggle sprint.                                                                                           |
 | Q, E                      | Lean left or right while held, or toggle with `input.lookout_toggle`.                                    |
 | F                         | Take the item you look at within 2 m, or search an open box or a dead stalker or trader.                 |
-| G                         | Drop the item in hand half a metre ahead.                                                                |
+| G                         | Drop the item in hand half a metre ahead; never a quest item or a persistent slot's, as the knife.       |
 | 1 to 6                    | Take a slot in hand or put it away.                                                                      |
 | Left / right mouse button | Fire / aim down the sights.                                                                              |
 | R, Y                      | Reload; reload with the next ammo type.                                                                  |

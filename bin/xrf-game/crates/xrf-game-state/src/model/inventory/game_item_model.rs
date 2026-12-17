@@ -2,7 +2,7 @@ use xrf_game_inventory::ItemPlace;
 use xrf_game_objects::ObjectId;
 
 /// An item an owner or a box holds, as the inventory and search windows and `inventory` show it: id, section, where it
-/// is, what it weighs and, for an eatable, the uses it has left.
+/// is, what it weighs, for an eatable the uses it has left, and whether its owner keeps it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameItemModel {
   pub id: ObjectId,
@@ -12,6 +12,8 @@ pub struct GameItemModel {
   pub weight_kg: f32,
   /// `None` for an item that is not eatable.
   pub uses_left: Option<u8>,
+  /// Whether the game's rule has its owner neither drop it nor put it away (`Inventory::is_kept`).
+  pub is_kept: bool,
 }
 
 impl GameItemModel {

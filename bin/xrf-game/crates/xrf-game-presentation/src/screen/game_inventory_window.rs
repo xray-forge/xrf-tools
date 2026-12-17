@@ -74,6 +74,7 @@ impl GameInventoryWindow {
           .collect()
       }),
       is_usable: item.uses_left.is_some_and(|uses| uses > 0),
+      is_droppable: !item.is_kept,
       is_eatable: item.uses_left.is_some(),
     }
   }

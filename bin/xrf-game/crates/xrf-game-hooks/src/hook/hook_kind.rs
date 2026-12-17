@@ -3,7 +3,7 @@
 pub enum HookKind {
   /// Notified afterwards in id order; cannot change anything.
   Event,
-  /// Asked before an action; may refuse it.
+  /// Asked before an action; may refuse it, and allow one the game's rule refuses where it is told the rule's answer.
   Guard,
   /// Given a value; may change it.
   Modifier,

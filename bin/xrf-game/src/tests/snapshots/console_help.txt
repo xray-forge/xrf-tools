@@ -14,8 +14,8 @@ find <text> [count] - finds the objects whose name, section, class or story id h
 hooks - every hook point the game registered, in name order, with its kind (event, guard, modifier, condition, effect) and whether it holds its default or was replaced
 inspect <id> - shows an object of the running game in the inspector panel, opening it, and says who it is
 inventory [owner] - lists what an owner holds, the player unless an id is given: each item's id, section, place and weight, with the weight carried against the carry limit
-  inventory drop <item> [owner] - drops a held item, the player's half a metre ahead on the ground, a creature's at its feet
-  inventory drop_active [owner] - drops the item in hand, landing as a dropped item does; refused with nothing in hand
+  inventory drop <item> [owner] - drops a held item, the player's half a metre ahead on the ground, a creature's at its feet; a quest item is refused
+  inventory drop_active [owner] - drops the item in hand, landing as a dropped item does; refused with nothing in hand, for a quest item and in a slot that always keeps its item
   inventory give <section> [owner] - makes an item of the section in an owner's hands, placed as a take places it, an ammo box full
   inventory move <item> <slot|belt|ruck> [owner] - moves a held item to a slot by its number, the belt or the ruck, as dragging it in the inventory does, by the item's rules
   inventory put <holder> <item> [owner] - has a living owner put a held item into an open inventory box or a dead stalker's body, a body's ruck; a box that takes nothing in and a quest item are refused
@@ -133,8 +133,8 @@ inspect <id> - shows an object of the running game in the inspector panel, openi
 
 > help inventory
 inventory [owner] - lists what an owner holds, the player unless an id is given: each item's id, section, place and weight, with the weight carried against the carry limit
-  inventory drop <item> [owner] - drops a held item, the player's half a metre ahead on the ground, a creature's at its feet
-  inventory drop_active [owner] - drops the item in hand, landing as a dropped item does; refused with nothing in hand
+  inventory drop <item> [owner] - drops a held item, the player's half a metre ahead on the ground, a creature's at its feet; a quest item is refused
+  inventory drop_active [owner] - drops the item in hand, landing as a dropped item does; refused with nothing in hand, for a quest item and in a slot that always keeps its item
   inventory give <section> [owner] - makes an item of the section in an owner's hands, placed as a take places it, an ammo box full
   inventory move <item> <slot|belt|ruck> [owner] - moves a held item to a slot by its number, the belt or the ruck, as dragging it in the inventory does, by the item's rules
   inventory put <holder> <item> [owner] - has a living owner put a held item into an open inventory box or a dead stalker's body, a body's ruck; a box that takes nothing in and a quest item are refused
@@ -146,10 +146,10 @@ inventory [owner] - lists what an owner holds, the player unless an id is given:
   inventory wield <slot> [owner] - takes a slot in hand, or puts it away when in hand already; slot 0 puts everything away
 
 > help inventory drop
-inventory drop <item> [owner] - drops a held item, the player's half a metre ahead on the ground, a creature's at its feet
+inventory drop <item> [owner] - drops a held item, the player's half a metre ahead on the ground, a creature's at its feet; a quest item is refused
 
 > help inventory drop_active
-inventory drop_active [owner] - drops the item in hand, landing as a dropped item does; refused with nothing in hand
+inventory drop_active [owner] - drops the item in hand, landing as a dropped item does; refused with nothing in hand, for a quest item and in a slot that always keeps its item
 
 > help inventory give
 inventory give <section> [owner] - makes an item of the section in an owner's hands, placed as a take places it, an ammo box full

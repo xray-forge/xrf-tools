@@ -70,6 +70,7 @@ fn offers_open_boxes_and_dead_bodies_within_reach_with_what_they_hold() {
       place: None,
       weight_kg: 0.0,
       uses_left: None,
+      is_kept: false,
     }]),
     "a box keeps its items in no place"
   );
@@ -147,6 +148,29 @@ fn shows_both_sides_and_turns_each_click_into_a_search_of_its_holder() {
   );
 }
 
+#[test]
+fn offers_to_take_a_kept_item_and_never_to_put_one() {
+  let kept = |id: u64| GameItemModel {
+    is_kept: true,
+    ..item(id, None)
+  };
+  let window: UiSearch = GameSearchWindow::create(
+    &GameSearchModel {
+      name: String::from("box"),
+      position: Vec3::Z,
+      items: vec![kept(12)],
+    },
+    &GameInventoryModel {
+      items: vec![kept(13), item(14, None)],
+      ..GameInventoryModel::default()
+    },
+  );
+
+  assert!(window.searched[0].is_movable);
+  assert!(!window.carried[0].is_movable);
+  assert!(window.carried[1].is_movable);
+}
+
 fn item(id: u64, place: Option<ItemPlace>) -> GameItemModel {
   GameItemModel {
     id: ObjectId::of_raw(id).expect("an id"),
@@ -154,5 +178,6 @@ fn item(id: u64, place: Option<ItemPlace>) -> GameItemModel {
     place,
     weight_kg: 0.5,
     uses_left: None,
+    is_kept: false,
   }
 }

@@ -4,7 +4,6 @@ use crate::inventory::inventory::Inventory;
 use crate::inventory::inventory_mut::InventoryMut;
 use crate::inventory::inventory_owner::InventoryOwner;
 use crate::inventory::inventory_refusal::InventoryRefusal;
-use crate::item::item_config::ItemConfig;
 use crate::item::item_place::ItemPlace;
 use crate::scene::inventory_scene_mut::InventorySceneMut;
 use crate::search::holder_search::HolderSearch;
@@ -85,12 +84,16 @@ impl InventoryMut<'_> {
       return Err(InventoryRefusal::NotHeld);
     }
 
-    let config: &ItemConfig = self
+    self
       .get()
       .find_config(scene.registry, item)
       .ok_or(InventoryRefusal::NoItem)?;
 
-    if config.is_quest || !found.can_take_in() {
+    if self.get().is_kept(scene.registry, item) {
+      return Err(InventoryRefusal::QuestItem);
+    }
+
+    if !found.can_take_in() {
       return Err(InventoryRefusal::CannotPut);
     }
 

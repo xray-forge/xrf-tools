@@ -16,8 +16,17 @@ impl GameSearchWindow {
     UiSearch {
       title: searchable.name.clone(),
       weight: inventory.describe_weight(),
-      carried: inventory.items.iter().map(Self::create_item).collect(),
-      searched: searchable.items.iter().map(Self::create_item).collect(),
+      carried: inventory
+        .items
+        .iter()
+        .map(|item| Self::create_item(item, !item.is_kept))
+        .collect(),
+      // What the player may keep to itself it may still take.
+      searched: searchable
+        .items
+        .iter()
+        .map(|item| Self::create_item(item, true))
+        .collect(),
     }
   }
 
@@ -33,12 +42,14 @@ impl GameSearchWindow {
     }))
   }
 
-  fn create_item(item: &GameItemModel) -> UiSearchItem {
+  /// The row of `item`, offered to the other side where `is_movable`.
+  fn create_item(item: &GameItemModel, is_movable: bool) -> UiSearchItem {
     UiSearchItem {
       id: item.id.get_raw(),
       name: item.section.clone(),
       weight: format!("{:.2} kg", item.weight_kg),
       uses: item.describe_uses(),
+      is_movable,
     }
   }
 }

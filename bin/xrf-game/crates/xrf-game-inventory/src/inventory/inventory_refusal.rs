@@ -35,8 +35,14 @@ pub enum InventoryRefusal {
   NotSearchable,
   /// The inventory box is closed.
   Closed,
-  /// The box takes nothing in, or the item is a quest item.
+  /// The box takes nothing in.
   CannotPut,
+  /// The item is a quest item, which its owner neither drops nor puts away.
+  QuestItem,
+  /// The item in hand stands in a slot that a drop never empties (`slot_persistent_N`).
+  SlotPersistent,
+  /// The `inventory.drop` guard refused a drop the game's rule allows.
+  DropRefused,
   /// The `inventory.search` guard refused the search.
   SearchRefused,
   /// The owner holds nothing in hand.
@@ -68,7 +74,10 @@ impl Display for InventoryRefusal {
       Self::OwnerDead => "the one searching is dead",
       Self::NotSearchable => "it is neither an inventory box nor a dead body",
       Self::Closed => "it is closed",
-      Self::CannotPut => "it takes nothing in, or the item is a quest item",
+      Self::CannotPut => "it takes nothing in",
+      Self::QuestItem => "it is a quest item",
+      Self::SlotPersistent => "its slot always keeps what it holds",
+      Self::DropRefused => "the drop guard refused it",
       Self::SearchRefused => "the search guard refused it",
       Self::HandEmpty => "nothing is in hand",
       Self::NoQuickSlot => "there is no such quick slot",

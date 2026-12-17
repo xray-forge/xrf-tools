@@ -6,4 +6,6 @@ pub struct UiSearchItem {
   pub name: String,
   pub weight: String,
   pub uses: Option<String>,
+  /// Whether it may change sides, which shows its button.
+  pub is_movable: bool,
 }
