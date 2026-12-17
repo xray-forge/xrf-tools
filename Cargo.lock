@@ -10392,6 +10392,7 @@ dependencies = [
  "windows",
  "xrf-bench",
  "xrf-error",
+ "xrf-profiler",
  "xrf-units",
 ]
 

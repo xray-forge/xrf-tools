@@ -9,7 +9,6 @@ use xrf_shaders::ShaderCompilerFile;
 
 use crate::compile::compiler_output::CompilerOutput;
 use crate::compile::level_compile_context::LevelCompileContext;
-use crate::compile::level_compile_phases::LevelCompilePhases;
 use crate::compile::level_compile_step_output::LevelCompileStepOutput;
 use crate::compile::level_compile_step_run::LevelCompileStepRun;
 use crate::geometry::level::geometry_level::GeometryLevel;
@@ -64,7 +63,7 @@ impl GeometryStep {
     job.check_cancelled()?;
 
     let mut ray_model: Vec<u8> = Vec::new();
-    let mut compiled: GeometryLevel = GeometryLevel::compile(
+    let compiled: GeometryLevel = GeometryLevel::compile(
       &GeometryLevelRequest {
         project,
         library,
@@ -84,14 +83,12 @@ impl GeometryStep {
 
     job.check_cancelled()?;
 
-    let mut phases: LevelCompilePhases = LevelCompilePhases::of(std::mem::take(&mut compiled.phases));
-    let files: BTreeMap<String, Vec<u8>> = phases.time("files", || Self::encode_files(&compiled, ray_model))?;
+    let files: BTreeMap<String, Vec<u8>> = job.in_span("files", || Self::encode_files(&compiled, ray_model))?;
 
     Ok(GeometryStepRun {
       output: LevelCompileStepOutput {
         run: LevelCompileStepRun::GeometryCompiler { stats: compiled.stats },
         files,
-        phases: phases.into_phases(),
       },
       bake: compiled.light,
     })

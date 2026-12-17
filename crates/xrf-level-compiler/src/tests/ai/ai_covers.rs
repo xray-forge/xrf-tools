@@ -14,7 +14,6 @@ use crate::ai::cover::mix::ai_cover_tree::AiCoverTree;
 use crate::ai::cover::mix::ai_cover_walk::AiCoverWalk;
 use crate::ai::cover::trace::ai_cover_sector::AiCoverSector;
 use crate::ai::cover::trace::ai_cover_tracing::AiCoverTracing;
-use crate::compile::level_compile_phases::LevelCompilePhases;
 use crate::ray::ray_backend::RayBackend;
 use crate::ray::ray_scene::RayScene;
 use crate::ray::ray_tracing::RayTracing;
@@ -83,7 +82,6 @@ pub(crate) fn covers(tracer: &BvhTracer, backend: RayBackend, dxc: Option<&Path>
       tracing: &RayTracing::new(backend, dxc.map(Path::to_path_buf), None),
     },
     &JobHandle::inert(),
-    &mut LevelCompilePhases::default(),
   )?;
 
   Ok(

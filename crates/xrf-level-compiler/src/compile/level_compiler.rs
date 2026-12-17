@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::FileSource;
-use xrf_job::{JobHandle, JobScope};
+use xrf_job::{JobHandle, JobScope, JobSpan};
 use xrf_level::{BuildCformFile, BuildPrjFile, LevelLightsFile};
 use xrf_shaders::ShaderCompilerFile;
 
@@ -187,15 +187,16 @@ impl LevelCompiler {
       xrf_profiler::scope!("level compile step", step.get_name());
 
       let started: Instant = Instant::now();
-      let (duration, output): (Duration, LevelCompileStepOutput) = match step {
+      let step_job: JobHandle = job.recording_spans();
+      let (duration, output, phases): (Duration, LevelCompileStepOutput, Vec<JobSpan>) = match step {
         LevelCompileStep::Geometry => {
-          let GeometryStepRun { output, bake } = GeometryStep::run(&context, job, light, &mut on_ray_model)?;
+          let GeometryStepRun { output, bake } = GeometryStep::run(&context, &step_job, light, &mut on_ray_model)?;
           // The bake ran within the geometry's compile; its time is the light step's.
           let light: Duration = bake.as_ref().map_or(Duration::ZERO, |bake| bake.duration);
 
           baked = bake;
 
-          (started.elapsed().saturating_sub(light), output)
+          (started.elapsed().saturating_sub(light), output, step_job.take_spans())
         }
         LevelCompileStep::Light => {
           let bake: LightBake = baked
@@ -210,19 +211,19 @@ impl LevelCompiler {
                 traced_on: bake.traced_on,
               },
               files: BTreeMap::new(),
-              phases: bake.phases,
             },
+            bake.phases,
           )
         }
         LevelCompileStep::Details => {
-          let output: LevelCompileStepOutput = DetailStep::run(&context, job)?;
+          let output: LevelCompileStepOutput = DetailStep::run(&context, &step_job)?;
 
-          (started.elapsed(), output)
+          (started.elapsed(), output, step_job.take_spans())
         }
         LevelCompileStep::Ai => {
-          let output: LevelCompileStepOutput = AiStep::run(&context, job)?;
+          let output: LevelCompileStepOutput = AiStep::run(&context, &step_job)?;
 
-          (started.elapsed(), output)
+          (started.elapsed(), output, step_job.take_spans())
         }
       };
 
@@ -233,7 +234,7 @@ impl LevelCompiler {
         step: *step,
         duration,
         run: output.run,
-        phases: output.phases,
+        phases,
       });
       scope.advance();
     }

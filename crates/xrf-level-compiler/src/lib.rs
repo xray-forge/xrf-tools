@@ -24,7 +24,6 @@ pub use crate::ai::cover::mix::ai_cover_corner::AiCoverCorner;
 pub use crate::ai::cover::mix::ai_cover_mix_scratch::AiCoverMixScratch;
 pub use crate::ai::cover::mix::ai_cover_mixer::AiCoverMixer;
 pub use crate::compile::level_compilation::LevelCompilation;
-pub use crate::compile::level_compile_phase::LevelCompilePhase;
 pub use crate::compile::level_compile_report::LevelCompileReport;
 pub use crate::compile::level_compile_request::LevelCompileRequest;
 pub use crate::compile::level_compile_settings::LevelCompileSettings;

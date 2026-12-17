@@ -65,6 +65,20 @@ created, and the current `detail`.
   worker gets there first, so a sink is called from any thread and blocking in it blocks that worker.
 - `report_if_due` lets a phase with nothing to count still report; `get_progress` reads the current snapshot.
 
+### Spans
+
+A span is a named stretch of a job's work, timed by the job's clock: `in_span(name, work)` runs `work` as a profiler zone
+on its thread, then records the span's `start` and `duration` (`JobSpan`). Use one per phase a report names, never one
+per unit.
+
+- A handle's clones and its `without_progress` handles record into one record, from any thread, so work run beside
+  other work records spans that overlap.
+- `recording_spans` gives a handle of the same run (progress, cancellation, clock) with a record of its own, which is
+  how a step's report takes only its own spans: `take_spans` answers them in the order they started and empties the
+  record.
+- Scopes are not timed: a `JobScope` may leave on another thread, where a profiler zone may not end, and its id names a
+  progress bar, not a phase.
+
 ### Sinks
 
 - `NoopSink` discards snapshots.

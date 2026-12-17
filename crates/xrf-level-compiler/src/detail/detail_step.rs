@@ -53,7 +53,6 @@ impl DetailStep {
         String::from(Self::OUTPUT),
         CompilerOutput::encode(|writer| lighting.details.write(writer))?,
       )]),
-      phases: Vec::new(),
     })
   }
 }

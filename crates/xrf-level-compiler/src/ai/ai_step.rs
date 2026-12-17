@@ -11,7 +11,6 @@ use crate::ai::ai_map_compiler::AiMapCompiler;
 use crate::ai::ai_map_covers::AiMapCovers;
 use crate::ai::ai_map_request::AiMapRequest;
 use crate::compile::level_compile_context::LevelCompileContext;
-use crate::compile::level_compile_phases::LevelCompilePhases;
 use crate::compile::level_compile_step_output::LevelCompileStepOutput;
 use crate::compile::level_compile_step_run::LevelCompileStepRun;
 use crate::ray::ray_model::RayModel;
@@ -32,8 +31,7 @@ impl AiStep {
   /// map does not compile or links a node to itself, the backend cannot trace, or the job is cancelled; no `level.ai`
   /// is written in each case.
   pub(crate) fn run(context: &LevelCompileContext<'_>, job: &JobHandle) -> XrfResult<LevelCompileStepOutput> {
-    let mut phases: LevelCompilePhases = LevelCompilePhases::default();
-    let aimap: BuildAimapFile = phases.time("input", || {
+    let aimap: BuildAimapFile = job.in_span("input", || {
       BuildAimapFile::read_from_bytes(context.read(BuildAimapFile::FILE_NAME)?)
     })?;
     // The map already there is what a spawn was last built against, so its identity goes before the one asked for.
@@ -42,7 +40,7 @@ impl AiStep {
       .or(context.settings.ai_identity);
     let model: Option<RayModel> = match context.settings.ai_covers {
       AiMapCovers::None => None,
-      AiMapCovers::Full => Some(phases.time("ray model", || RayModel::read(context))?),
+      AiMapCovers::Full => Some(job.in_span("ray model", || RayModel::read(context))?),
     };
     let compiled: AiMapCompilation = AiMapCompiler::compile(
       AiMapRequest {
@@ -55,9 +53,7 @@ impl AiStep {
       job,
     )?;
 
-    phases.extend(compiled.phases);
-
-    let checked: LevelAiGraphVerifyResult = phases.time("graph check", || {
+    let checked: LevelAiGraphVerifyResult = job.in_span("graph check", || {
       LevelAiGraphVerifier::verify(&compiled.map.file.header, &compiled.map.nodes, Self::OUTPUT)
     });
 
@@ -76,7 +72,7 @@ impl AiStep {
       )));
     }
 
-    let bytes: Vec<u8> = phases.time("files", || compiled.map.get_bytes())?;
+    let bytes: Vec<u8> = job.in_span("files", || compiled.map.get_bytes())?;
 
     Ok(LevelCompileStepOutput {
       run: LevelCompileStepRun::AiMapCompiler {
@@ -87,7 +83,6 @@ impl AiStep {
         graph: checked.report,
       },
       files: BTreeMap::from([(String::from(Self::OUTPUT), bytes)]),
-      phases: phases.into_phases(),
     })
   }
 

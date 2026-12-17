@@ -15,6 +15,7 @@ use crate::ai::ai_map_request::AiMapRequest;
 use crate::compile::level_compile_report::LevelCompileReport;
 use crate::compile::level_compile_request::LevelCompileRequest;
 use crate::compile::level_compile_step::LevelCompileStep;
+use crate::compile::level_compile_step_report::LevelCompileStepReport;
 use crate::compile::level_compile_step_run::LevelCompileStepRun;
 use crate::compile::level_compiler::LevelCompiler;
 use crate::ray::ray_scene::RayScene;
@@ -43,6 +44,34 @@ fn request(fixture: &Fixture, covers: AiMapCovers, is_forced: bool) -> LevelComp
 
 fn run(report: &LevelCompileReport) -> &LevelCompileStepRun {
   &report.steps[0].run
+}
+
+#[test]
+fn reports_the_spans_of_its_work_in_the_order_they_started() -> XrfResult {
+  let fixture: Fixture = level("spans", &aimap())?;
+  let report: LevelCompileReport =
+    LevelCompiler::compile(&request(&fixture, AiMapCovers::Full, false), &JobHandle::inert())?;
+  let step: &LevelCompileStepReport = &report.steps[0];
+  let names: Vec<&str> = step.phases.iter().map(|span| span.name.as_str()).collect();
+
+  assert_eq!(
+    names,
+    [
+      "input",
+      "ray model",
+      "nodes",
+      "backend start",
+      "corner covers",
+      "other covers",
+      "save",
+      "graph check",
+      "files"
+    ]
+  );
+  assert!(step.phases.windows(2).all(|pair| pair[0].start <= pair[1].start));
+  assert!(step.phases.iter().all(|span| span.duration <= step.duration));
+
+  Ok(())
 }
 
 #[test]

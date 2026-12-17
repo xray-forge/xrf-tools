@@ -106,7 +106,6 @@ impl AiMapCompiler {
       },
       guid,
       traced_on: None,
-      phases: Vec::new(),
     })
   }
 

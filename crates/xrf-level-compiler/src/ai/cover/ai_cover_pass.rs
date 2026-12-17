@@ -8,7 +8,6 @@ use crate::ai::cover::mix::ai_cover_corner::AiCoverCorner;
 use crate::ai::cover::mix::ai_cover_mixer::AiCoverMixer;
 use crate::ai::cover::trace::ai_cover_backend::AiCoverBackend;
 use crate::ai::cover::trace::ai_cover_tracing::AiCoverTracing;
-use crate::compile::level_compile_phases::LevelCompilePhases;
 use crate::ray::ray_trace_device::RayTraceDevice;
 
 /// xrAI's covers (`xrCover`, `xrAI/compiler_cover.cpp`), in single precision and the same order: each corner node
@@ -23,8 +22,8 @@ impl AiCoverPass {
   /// What a job reports tracing under: the nodes at the map's corners.
   pub(crate) const PROGRESS_CORNERS: &'static str = "corner nodes";
 
-  /// Computes every node's covers, the map's cells `cell_size` across, tracing as `rays` says, each stage timed in
-  /// `phases`; returns what traced them.
+  /// Computes every node's covers, the map's cells `cell_size` across, tracing as `rays` says, each stage a span of
+  /// `job`; returns what traced them.
   ///
   /// # Errors
   ///
@@ -35,7 +34,6 @@ impl AiCoverPass {
     cell_size: f32,
     rays: &AiCoverTracing<'_>,
     job: &JobHandle,
-    phases: &mut LevelCompilePhases,
   ) -> XrfResult<RayTraceDevice> {
     let nodes: Vec<AiCoverNode> = vertices.iter().map(AiCoverNode::from).collect();
     let is_corner: Vec<bool> = vertices
@@ -46,11 +44,11 @@ impl AiCoverPass {
       .filter(|node| is_corner[*node as usize])
       .collect();
     let scope: JobScope = job.enter(Self::PROGRESS_CORNERS, Some(corners.len() as u64));
-    let backend: AiCoverBackend<'_> = phases.time("backend start", || AiCoverBackend::start(rays))?;
+    let backend: AiCoverBackend<'_> = job.in_span("backend start", || AiCoverBackend::start(rays))?;
     let traced: Vec<AiNodeCovers> =
-      phases.time("corner covers", || backend.trace_corners(&nodes, &corners, job, &scope))?;
+      job.in_span("corner covers", || backend.trace_corners(&nodes, &corners, job, &scope))?;
 
-    let mixed: Vec<Option<AiNodeCovers>> = phases.time("other covers", || {
+    let mixed: Vec<Option<AiNodeCovers>> = job.in_span("other covers", || {
       let corners = corners.iter().zip(&traced).map(|(node, covers)| AiCoverCorner {
         node: *node,
         covers: *covers,

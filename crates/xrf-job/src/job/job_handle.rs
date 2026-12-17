@@ -5,11 +5,14 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::job::{JobScope, JobState};
 use crate::progress::{JobProgress, NoopSink, ProgressSink, ProgressUnit};
+use crate::span::{JobSpan, SpanRecord};
 
-/// A job's progress and its cancellation, as one thing an operation is handed.
+/// A job's progress, its cancellation and the spans of its work, as one thing an operation is handed.
 #[derive(Clone)]
 pub struct JobHandle {
   state: Arc<JobState>,
+  /// Shared by its clones and the handles of [`Self::without_progress`]; [`Self::recording_spans`] starts another.
+  spans: Arc<SpanRecord>,
 }
 
 impl JobHandle {
@@ -23,28 +26,56 @@ impl JobHandle {
 
   /// A job reporting to `sink` no more often than `interval`.
   pub fn with_interval(sink: Arc<dyn ProgressSink>, interval: Duration) -> Self {
-    Self {
-      state: Arc::new(JobState::new(sink, true, interval)),
-    }
+    Self::of(JobState::new(sink, true, interval))
   }
 
   /// A job that reports nowhere, though whoever holds it can still cancel it.
   pub fn inert() -> Self {
-    Self {
-      state: Arc::new(JobState::new(
-        Arc::new(NoopSink),
-        false,
-        Self::DEFAULT_PROGRESS_INTERVAL,
-      )),
-    }
+    Self::of(JobState::new(
+      Arc::new(NoopSink),
+      false,
+      Self::DEFAULT_PROGRESS_INTERVAL,
+    ))
   }
 
   /// The same run, reporting nothing: cancelling either handle cancels both and their clocks agree, but scopes, units
-  /// and detail given to this one reach no sink.
+  /// and detail given to this one reach no sink. Its spans are recorded with this one's.
   pub fn without_progress(&self) -> Self {
     Self {
       state: Arc::new(self.state.without_progress()),
+      spans: Arc::clone(&self.spans),
     }
+  }
+
+  /// The same run, its spans recorded apart: progress, cancellation and the clock are this one's, and
+  /// [`Self::take_spans`] on it answers only the spans closed through it, its clones and its handles without progress.
+  pub fn recording_spans(&self) -> Self {
+    Self {
+      state: Arc::clone(&self.state),
+      spans: Arc::default(),
+    }
+  }
+
+  /// Runs `work` as the span `name`: a profiler zone on this thread while it runs, then recorded with when it started
+  /// and how long it ran. Work run beside it records its own spans, so spans may overlap.
+  #[track_caller]
+  pub fn in_span<T>(&self, name: &str, work: impl FnOnce() -> T) -> T {
+    let _zone: xrf_profiler::Scope = xrf_profiler::Scope::enter(name);
+    let start: Duration = self.state.elapsed();
+    let value: T = work();
+
+    self.spans.push(JobSpan {
+      name: name.to_owned(),
+      start,
+      duration: self.state.elapsed().saturating_sub(start),
+    });
+
+    value
+  }
+
+  /// The spans closed so far through this handle's record, in the order they started, leaving the record empty.
+  pub fn take_spans(&self) -> Vec<JobSpan> {
+    self.spans.take()
   }
 
   /// Enter a scope, reporting it until the returned scope is dropped.
@@ -96,6 +127,15 @@ impl JobHandle {
     let progress: JobProgress = self.state.describe();
 
     (!progress.scopes.is_empty()).then_some(progress)
+  }
+}
+
+impl JobHandle {
+  fn of(state: JobState) -> Self {
+    Self {
+      state: Arc::new(state),
+      spans: Arc::default(),
+    }
   }
 }
 

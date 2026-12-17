@@ -4,7 +4,7 @@ use xrf_collections::HashMap;
 use xrf_dds::RgbaImage;
 use xrf_error::{XrfError, XrfResult};
 use xrf_geometry::ProgressiveWindow;
-use xrf_job::{JobHandle, JobScope};
+use xrf_job::{JobHandle, JobScope, parallel};
 use xrf_level::{
   BuildCformFile, BuildPrjFile, LevelCformFile, LevelCformGeometry, LevelCformHeader, LevelGeomBuffers,
   LevelGeomPacker, LevelGeomSlideWindowItem, LevelGlow, LevelHeaderChunk, LevelLightsFile, LevelPortal, LevelRecord,
@@ -16,8 +16,6 @@ use xrf_ogf::{
   OgfModelType, OgfSlideWindow, OgfSwiContainerChunk, OgfSwiDataChunk, OgfTreeColor, OgfTreeDefinitionChunk,
 };
 
-use crate::compile::level_compile_phase::LevelCompilePhase;
-use crate::compile::level_compile_phases::LevelCompilePhases;
 use crate::geometry::collision::geometry_collision::GeometryCollision;
 use crate::geometry::collision::geometry_ray_model::GeometryRayModel;
 use crate::geometry::hierarchy::geometry_bounds::GeometryBounds;
@@ -73,8 +71,6 @@ pub(crate) struct GeometryLevel {
   pub(crate) stats: GeometryLevelStats,
   /// How the light was baked, for the light step's report; none for the neutral light.
   pub(crate) light: Option<LightBake>,
-  /// The compile's phases in order, the bake's apart in `light`.
-  pub(crate) phases: Vec<LevelCompilePhase>,
 }
 
 impl GeometryLevel {
@@ -109,9 +105,8 @@ impl GeometryLevel {
       ..
     } = *request;
     let scope: JobScope = job.enter(Self::PROGRESS_PHASES, Some(Self::PHASES));
-    let mut phases: LevelCompilePhases = LevelCompilePhases::default();
     let shaders: CompilerShaders = CompilerShaders::resolve(project, library)?;
-    let mesh: GeometryMesh = phases.time("mesh", || -> XrfResult<GeometryMesh> {
+    let mesh: GeometryMesh = job.in_span("mesh", || -> XrfResult<GeometryMesh> {
       let mut mesh: GeometryMesh = GeometryMesh::load(project)?;
 
       mesh.optimize(project.params.weld_distance)?;
@@ -119,30 +114,30 @@ impl GeometryLevel {
 
       Ok(mesh)
     })?;
-    let ((normals, coordinates, (ray_model, tangents)), collision) = phases.join(
-      |phases| {
-        let normals: GeometryNormals = phases.time("normals", || GeometryNormals::of(&mesh));
+    let ((normals, coordinates, (ray_model, tangents)), collision) = parallel::join(
+      || {
+        let normals: GeometryNormals = job.in_span("normals", || GeometryNormals::of(&mesh));
         let coordinates: GeometryBaseCoordinates =
-          phases.time("coordinates", || GeometryBaseCoordinates::of(&mesh, &normals));
-        let traced: (XrfResult<BuildCformFile>, GeometryTangents) = phases.join(
-          |phases| {
-            phases.time("ray model", || {
+          job.in_span("coordinates", || GeometryBaseCoordinates::of(&mesh, &normals));
+        let traced: (XrfResult<BuildCformFile>, GeometryTangents) = parallel::join(
+          || {
+            job.in_span("ray model", || {
               GeometryRayModel::build(&mesh, &normals, &coordinates, project, &shaders)
             })
           },
-          |phases| phases.time("tangents", || GeometryTangents::of(&mesh, &normals, &coordinates)),
+          || job.in_span("tangents", || GeometryTangents::of(&mesh, &normals, &coordinates)),
         );
 
         (normals, coordinates, traced)
       },
-      |phases| phases.time("collision", || GeometryCollision::build(&mesh, project, &shaders)),
+      || job.in_span("collision", || GeometryCollision::build(&mesh, project, &shaders)),
     );
     let collision: LevelCformGeometry = collision?;
     let ray_model: BuildCformFile = ray_model?;
 
     // Handed on once nothing above is waited for: what it starts may be a job of many seconds, which a thread waiting in
     // a join would take whole.
-    phases.time("ray model encoded", || on_ray_model(&ray_model))?;
+    job.in_span("ray model encoded", || on_ray_model(&ray_model))?;
 
     let lights: LevelLightsFile = LightLayers::build(project, quality)?;
 
@@ -164,16 +159,16 @@ impl GeometryLevel {
         (splits, Some(light))
       }
       None => (
-        phases.time("splits", || GeometrySplits::cut(&mesh, &shaders, None).splits),
+        job.in_span("splits", || GeometrySplits::cut(&mesh, &shaders, None).splits),
         None,
       ),
     };
 
     Self::finish_phase(job, &scope)?;
 
-    let (visuals, models) = phases.join(
-      |phases| {
-        phases.time("visuals", || {
+    let (visuals, models) = parallel::join(
+      || {
+        job.in_span("visuals", || {
           // Splits on one lightmap page only are joined, so the light decides the visuals.
           splits.merge(&mesh, light.as_ref().map(|light| light.faces.pages.as_slice()));
 
@@ -191,8 +186,8 @@ impl GeometryLevel {
           })
         })
       },
-      |phases| {
-        phases.time("models", || {
+      || {
+        job.in_span("models", || {
           GeometryModels::build(project, &shaders, textures, light.as_ref().map(|light| &light.models))
         })
       },
@@ -200,7 +195,7 @@ impl GeometryLevel {
     let visuals: GeometryVisuals = visuals?;
     let models: GeometryModels = models?;
     let hierarchy: GeometryHierarchy =
-      phases.time("hierarchy", || GeometryHierarchy::build(&visuals, &models, project))?;
+      job.in_span("hierarchy", || GeometryHierarchy::build(&visuals, &models, project))?;
 
     Self::finish_phase(job, &scope)?;
 
@@ -211,7 +206,7 @@ impl GeometryLevel {
     let mut geometry: LevelGeomPacker = LevelGeomPacker::default();
     let mut fast: LevelGeomPacker = LevelGeomPacker::default();
     let mut slide_windows: Vec<LevelGeomSlideWindowItem> = Vec::new();
-    let (packed_models, packed_visuals) = phases.time(
+    let (packed_models, packed_visuals) = job.in_span(
       "buffers",
       || -> XrfResult<(Vec<Vec<GeometryPackedVisual>>, Vec<GeometryPackedVisual>)> {
         Ok((
@@ -450,7 +445,6 @@ impl GeometryLevel {
       implicit_maps,
       stats,
       light,
-      phases: phases.into_phases(),
     })
   }
 

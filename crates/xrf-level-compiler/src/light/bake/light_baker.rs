@@ -5,9 +5,9 @@ use xrf_dds::RgbaImage;
 use xrf_error::XrfResult;
 use xrf_fs::FileSource;
 use xrf_geometry::BvhTracer;
+use xrf_job::{JobHandle, parallel};
 use xrf_level::{BuildCformFile, BuildCformRaycastFace, BuildPrjFile};
 
-use crate::compile::level_compile_phases::LevelCompilePhases;
 use crate::geometry::collision::geometry_ray_model::GeometryRayModel;
 use crate::geometry::mesh::geometry_mesh::GeometryMesh;
 use crate::geometry::split::geometry_cut::GeometryCut;
@@ -71,6 +71,8 @@ impl LightBaker {
       lights,
     } = *request;
     let project: &BuildPrjFile = level.project;
+    // The bake runs within the geometry's compile, and its spans are the light step's.
+    let job: JobHandle = level.job.recording_spans();
     let sources: LightSources = LightSources::from_file(lights);
     let load = |faces: &[BuildCformRaycastFace]| {
       ShadowMaterials::load(&ShadowMaterialsRequest {
@@ -80,14 +82,13 @@ impl LightBaker {
         textures: level.texture_files,
       })
     };
-    let mut phases: LevelCompilePhases = LevelCompilePhases::default();
-    let (hemispheres, (scene, GeometryCut { splits, charts })) = phases.join(
-      |phases| -> XrfResult<Vec<f32>> {
-        let welded: BuildCformFile = phases.time("welded ray model", || {
+    let (hemispheres, (scene, GeometryCut { splits, charts })) = parallel::join(
+      || -> XrfResult<Vec<f32>> {
+        let welded: BuildCformFile = job.in_span("welded ray model", || {
           GeometryRayModel::build_welded(mesh, project, shaders)
         })?;
 
-        phases.time("hemispheres", || {
+        job.in_span("hemispheres", || {
           Ok(LightHemisphere::of(
             mesh,
             &sources.hemi,
@@ -96,8 +97,8 @@ impl LightBaker {
           ))
         })
       },
-      |phases| {
-        let scene: LightChartScene<'_> = phases.time("chart scene", || {
+      || {
+        let scene: LightChartScene<'_> = job.in_span("chart scene", || {
           LightChartScene::of(
             mesh,
             normals,
@@ -110,7 +111,7 @@ impl LightBaker {
             level.quality.get_jitter_samples(project.params.lightmap_jitter_samples),
           )
         });
-        let cut: GeometryCut = phases.time("charts", || GeometrySplits::cut(mesh, shaders, Some(&scene)));
+        let cut: GeometryCut = job.in_span("charts", || GeometrySplits::cut(mesh, shaders, Some(&scene)));
 
         (scene, cut)
       },
@@ -118,14 +119,14 @@ impl LightBaker {
     let hemispheres: Vec<f32> = hemispheres?;
     let shadows: ShadowMaterials = load(&ray_model.raycast_faces)?;
 
-    level.job.check_cancelled()?;
+    job.check_cancelled()?;
 
-    let tracer: BvhTracer = phases.time("ray tree", || ray_model.build_tracer());
-    let vertices: Vec<LightColor> = phases.time("vertex light", || {
+    let tracer: BvhTracer = job.in_span("ray tree", || ray_model.build_tracer());
+    let vertices: Vec<LightColor> = job.in_span("vertex light", || {
       LightVertices::of(mesh, normals, shaders, &hemispheres, &sources, &tracer, &shadows)
     });
 
-    level.job.check_cancelled()?;
+    job.check_cancelled()?;
 
     let ray_faces: Vec<Option<u32>> = GeometryRayModel::get_static_faces(mesh, normals, shaders);
     let lighter: LightChartLighter<'_> = LightChartLighter {
@@ -140,8 +141,8 @@ impl LightBaker {
       rms_zero: 4_u32.midpoint(project.params.lightmap_rms_zero),
       rms_shrink: 8_u32.midpoint(project.params.lightmap_rms),
     };
-    let backend: LightBackend = phases.time("backend start", || LightBackend::start(tracing, &lighter))?;
-    let models: LightModels = phases.time("model light", || -> XrfResult<LightModels> {
+    let backend: LightBackend = job.in_span("backend start", || LightBackend::start(tracing, &lighter))?;
+    let models: LightModels = job.in_span("model light", || -> XrfResult<LightModels> {
       let model_faces: LightModelFaces = LightModels::get_model_faces(project, shaders)?;
 
       LightModels::of_by(
@@ -157,32 +158,32 @@ impl LightBaker {
       )
     })?;
 
-    level.job.check_cancelled()?;
+    job.check_cancelled()?;
 
-    let lit: Vec<LitChart> = phases.time("chart light", || backend.light_charts(&lighter, &charts, level.job))?;
+    let lit: Vec<LitChart> = job.in_span("chart light", || backend.light_charts(&lighter, &charts, &job))?;
     // The atlas packs on one thread while the implicit maps mostly wait for the device.
-    let ((atlas, lightmaps), implicit_maps) = phases.join(
-      |phases| {
-        let atlas: LightmapAtlas = phases.time("atlas", || LightmapAtlas::pack(&charts, &lit, &scene));
-        let lightmaps: LightmapImages = phases.time("pages", || atlas.compose_all(&lit));
+    let ((atlas, lightmaps), implicit_maps) = parallel::join(
+      || {
+        let atlas: LightmapAtlas = job.in_span("atlas", || LightmapAtlas::pack(&charts, &lit, &scene));
+        let lightmaps: LightmapImages = job.in_span("pages", || atlas.compose_all(&lit));
 
         drop(lit);
 
         (atlas, lightmaps)
       },
-      |phases| -> XrfResult<Vec<ImplicitMap>> {
+      || -> XrfResult<Vec<ImplicitMap>> {
         // xrLC lights no texture implicitly at draft quality (`ImplicitLighting`).
         if project.params.is_draft() {
           return Ok(Vec::new());
         }
 
-        phases.time("implicit maps", || {
+        job.in_span("implicit maps", || {
           Self::get_implicit_maps(
             &backend,
             &ImplicitLighter {
               lighter: &lighter,
               coordinates: &coordinates.faces,
-              job: level.job,
+              job: &job,
             },
             mesh,
             project,
@@ -211,7 +212,7 @@ impl LightBaker {
           stats,
           traced_on: backend.get_traced_on().clone(),
           duration: started.elapsed(),
-          phases: phases.into_phases(),
+          phases: job.take_spans(),
         },
       },
     })

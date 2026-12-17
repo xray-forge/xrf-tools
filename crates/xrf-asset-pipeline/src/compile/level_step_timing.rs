@@ -1,10 +1,11 @@
 use std::time::Duration;
 
 use serde::Serialize;
-use xrf_level_compiler::{LevelCompilePhase, LevelCompileStep, LevelCompileStepReport, RayTraceDevice};
+use xrf_job::JobSpan;
+use xrf_level_compiler::{LevelCompileStep, LevelCompileStepReport, RayTraceDevice};
 
-/// How long one step of a level's part ran, where its rays were traced, and its phases: its report without what the
-/// step made.
+/// How long one step of a level's part ran, where its rays were traced, and the spans of its work: its report without
+/// what the step made.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -16,7 +17,8 @@ pub struct LevelStepTiming {
   pub duration: Duration,
   /// What traced its rays, none where it traced none.
   pub traced_on: Option<RayTraceDevice>,
-  pub phases: Vec<LevelCompilePhase>,
+  /// The spans of its work, in the order they started.
+  pub phases: Vec<JobSpan>,
 }
 
 impl From<LevelCompileStepReport> for LevelStepTiming {

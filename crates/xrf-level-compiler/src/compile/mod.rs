@@ -5,8 +5,6 @@ pub(crate) mod compile_pipeline;
 pub(crate) mod compiler_output;
 pub(crate) mod level_compilation;
 pub(crate) mod level_compile_context;
-pub(crate) mod level_compile_phase;
-pub(crate) mod level_compile_phases;
 pub(crate) mod level_compile_plan;
 pub(crate) mod level_compile_report;
 pub(crate) mod level_compile_request;
