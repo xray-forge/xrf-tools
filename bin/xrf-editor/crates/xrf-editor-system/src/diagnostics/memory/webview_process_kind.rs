@@ -4,6 +4,13 @@ use serde::Serialize;
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+  not(windows),
+  expect(
+    dead_code,
+    reason = "only WebView2 names its processes, and the frontend mirrors every kind on each platform"
+  )
+)]
 pub(crate) enum WebviewProcessKind {
   /// The browser process, which owns the others.
   Browser,

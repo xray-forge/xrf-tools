@@ -4,6 +4,7 @@ use xrf_collections::HashMap;
 use xrf_editor_core::TauriResult;
 use xrf_editor_render::WorldState;
 use xrf_fs::format_path;
+#[cfg(any(windows, test))]
 use xrf_renderer_contract::RenderViewportId;
 
 use crate::viewer::recording::{RecordingOutcome, SlotRecording};
@@ -67,6 +68,7 @@ impl<R: SlotRecording> RecordingSlot<R> {
   /// # Errors
   ///
   /// Returns an error where a recording runs already, the page went, or `open` fails.
+  #[cfg(any(windows, test))]
   pub(crate) fn start<T>(
     &self,
     window: &str,

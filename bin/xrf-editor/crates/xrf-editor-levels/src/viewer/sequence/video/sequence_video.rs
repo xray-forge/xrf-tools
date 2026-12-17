@@ -80,7 +80,15 @@ impl SequenceVideo {
 
     #[cfg(not(windows))]
     {
-      let _ = (index, picture, &self.heard, self.size, self.step, self.is_heard);
+      let _ = (
+        index,
+        picture,
+        &self.file,
+        &self.heard,
+        self.size,
+        self.step,
+        self.is_heard,
+      );
 
       Err(MediaProbe::MEDIA_FOUNDATION.load().err().unwrap_or_default())
     }

@@ -41,7 +41,7 @@ impl PathReveal {
   ///
   /// Returns an error when the file manager cannot be started.
   #[cfg(target_os = "macos")]
-  pub fn reveal(target: &Path) -> io::Result<()> {
+  pub(crate) fn reveal(target: &Path) -> io::Result<()> {
     Command::new("open").arg("-R").arg(target).spawn()?;
 
     Ok(())
@@ -53,7 +53,7 @@ impl PathReveal {
   ///
   /// Returns an error when the file manager cannot be started.
   #[cfg(all(unix, not(target_os = "macos")))]
-  pub fn reveal(target: &Path) -> io::Result<()> {
+  pub(crate) fn reveal(target: &Path) -> io::Result<()> {
     // Selecting the item needs the file manager's own dbus interface, which not every desktop provides,
     // so the containing directory is opened and the file is merely visible in it.
     let directory: &Path = if target.is_dir() {

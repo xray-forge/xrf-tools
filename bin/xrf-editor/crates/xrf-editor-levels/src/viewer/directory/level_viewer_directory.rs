@@ -125,6 +125,7 @@ impl LevelViewerDirectory {
   /// # Errors
   ///
   /// Returns an error when `name` is not one file name Windows takes, or starts with a dot.
+  #[cfg(windows)]
   pub(crate) fn find_free_recording(directory: &Path, name: &str) -> TauriResult<PathBuf> {
     Self::find_free(directory, name, Self::RECORDING_EXTENSION, "recording")
   }

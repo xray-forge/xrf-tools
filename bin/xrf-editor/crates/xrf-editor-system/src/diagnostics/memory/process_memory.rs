@@ -48,7 +48,7 @@ impl ProcessMemory {
 
   /// Read nothing, on the platforms whose webview is not WebView2 and whose figures would not be these.
   #[cfg(not(windows))]
-  pub fn read(_pid: u32) -> Option<Self> {
+  pub(crate) fn read(_pid: u32) -> Option<Self> {
     None
   }
 
