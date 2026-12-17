@@ -14,7 +14,7 @@ fn read(fields: &str) -> XrfResult<IconRenderConfig> {
   .expect("the test config reads");
   let item: Item = Item::read(&ltx, "wpn_test", &|_| false).expect("the rifle is an item");
 
-  IconRenderConfig::read_item(&ltx, &item)
+  IconRenderConfig::read_item(&ltx, &item).map(|config| config.expect("the rifle is drawn"))
 }
 
 fn refuse(fields: &str) -> String {

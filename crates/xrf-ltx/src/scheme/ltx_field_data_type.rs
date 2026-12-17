@@ -18,7 +18,8 @@ pub enum LtxFieldDataType {
   TypeI8,
   TypeRgb,
   TypeRgba,
-  TypeSection,
+  /// A section of the config, or one of these words in its place.
+  TypeSection(Vec<String>),
   TypeString,
   TypeTuple(Vec<Self>, Vec<String>, TupleSeparator),
   TypeU16,
@@ -52,7 +53,7 @@ impl LtxFieldDataType {
       "i8" => Self::TypeI8,
       "rgb" => Self::TypeRgb,
       "rgba" => Self::TypeRgba,
-      "section" => Self::TypeSection,
+      "section" => Self::TypeSection(Vec::new()),
       "string" => Self::TypeString,
       "u16" => Self::TypeU16,
       "u32" => Self::TypeU32,
@@ -60,7 +61,9 @@ impl LtxFieldDataType {
       "vector" => Self::TypeVector,
       field_type => {
         if field_type.starts_with("enum") {
-          Self::parse_enum(field_name, section_name, data)?
+          Self::TypeEnum(Self::parse_words("enum", field_name, section_name, data)?)
+        } else if field_type.starts_with("section:") {
+          Self::TypeSection(Self::parse_words("section", field_name, section_name, data)?)
         } else if field_type.starts_with("tuple") {
           Self::parse_tuple(field_name, section_name, data)?
         } else if field_type.starts_with("const") {
@@ -84,13 +87,14 @@ impl LtxFieldDataType {
 }
 
 impl LtxFieldDataType {
-  fn parse_enum(field_name: &str, section_name: &str, value: &str) -> XrfResult<Self> {
+  /// The words the type `kind` lists after its colon.
+  fn parse_words(kind: &str, field_name: &str, section_name: &str, value: &str) -> XrfResult<Vec<String>> {
     let mut allowed_values: Vec<String> = Vec::new();
 
     match value.split_once(':') {
       None => {
         return Err(XrfError::invalid(format!(
-          "Failed to read scheme enum type for field '{section_name}', expected ':' separated type and values"
+          "Failed to read scheme {kind} type for field '{section_name}', expected ':' separated type and values"
         )));
       }
       Some((_, allowed_values_string)) => {
@@ -108,10 +112,10 @@ impl LtxFieldDataType {
       Err(LtxSchemeParser::new_declaration_error(
         section_name,
         field_name,
-        "Failed to parse enum type, expected comma separated list of possible values after 'enum:'",
+        &format!("Failed to parse {kind} type, expected comma separated list of possible values after '{kind}:'"),
       ))
     } else {
-      Ok(Self::TypeEnum(allowed_values))
+      Ok(allowed_values)
     }
   }
 
@@ -275,7 +279,8 @@ impl Display for LtxFieldDataType {
       Self::TypeI8 => String::from("i8"),
       Self::TypeRgb => String::from("rgb"),
       Self::TypeRgba => String::from("rgba"),
-      Self::TypeSection => String::from("section"),
+      Self::TypeSection(words) if words.is_empty() => String::from("section"),
+      Self::TypeSection(words) => format!("section:{}", words.join(",")),
       Self::TypeString => String::from("string"),
       Self::TypeTuple(_, raw_types, separator) => match separator {
         TupleSeparator::Comma => format!("tuple:{}", raw_types.join(",")),
@@ -332,7 +337,21 @@ mod tests {
   #[test]
   fn names_each_type_as_a_scheme_file_spells_it() {
     for spelling in [
-      "bool", "condlist", "f32", "i16", "i32", "i8", "rgb", "rgba", "section", "string", "u16", "u32", "u8", "vector",
+      "bool",
+      "condlist",
+      "f32",
+      "i16",
+      "i32",
+      "i8",
+      "rgb",
+      "rgba",
+      "section",
+      "section:none",
+      "string",
+      "u16",
+      "u32",
+      "u8",
+      "vector",
     ] {
       assert_eq!(
         LtxFieldDataType::from_field_data("field", "section", spelling)

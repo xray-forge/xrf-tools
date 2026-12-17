@@ -40,16 +40,16 @@ yaw = 112
 rim_intensity = 5
 ```
 
-| Key                                                | What it decides                                                                  |
-| -------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `visual`                                           | The model drawn, named as an item's `visual` is; the item's own unless given     |
-| `hide_bones`                                       | Bones left out with all that hangs from them, comma-separated                    |
-| `yaw`, `pitch`, `roll`, `field_of_view`, `margin`  | How the model is turned and fills the picture (`IconView`)                       |
-| `look`                                             | The preset the look starts from: `neutral`, `warm` or `dark_metal`               |
-| `key_*`, `fill_*`, `rim_*`                         | A light's `angle`, `elevation`, `intensity` and `color`                          |
-| The rest of `RenderObjectLook`, such as `contrast` | One value of the look, over the preset wherever the two stand in the section     |
+| Key                                                | What it decides                                                              |
+| -------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `visual`                                           | The model drawn, named as an item's `visual` is; the item's own unless given |
+| `hide_bones`                                       | Bones left out with all that hangs from them, comma-separated                |
+| `yaw`, `pitch`, `roll`, `field_of_view`, `margin`  | How the model is turned and fills the picture (`IconView`)                   |
+| `look`                                             | The preset the look starts from: `neutral`, `warm` or `dark_metal`           |
+| `key_*`, `fill_*`, `rim_*`                         | A light's `angle`, `elevation`, `intensity` and `color`                      |
+| The rest of `RenderObjectLook`, such as `contrast` | One value of the look, over the preset wherever the two stand in the section |
 
-`IconRenderConfig::read_item` refuses a section the configs lack, an unknown key, and a value of the wrong kind or past
+`inv_icon_render = none` keeps an item from being drawn so, and `IconRenderConfig::read_item` then answers none. It refuses a section the configs lack, an unknown key, and a value of the wrong kind or past
 its bounds, naming the section and the item. A new setting of `IconView` or `RenderObjectLook` is a key of the section
 with no more code: both describe themselves (`xrf-setting-schema`). `write_section` writes the section back, only what
 its look's preset does not say already.

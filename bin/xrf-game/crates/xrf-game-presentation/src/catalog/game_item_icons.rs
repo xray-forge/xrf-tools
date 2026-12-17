@@ -49,7 +49,11 @@ impl GameItemIcons {
       // A picture of the item's own was chosen for it, so it is never drawn over.
       ItemIconSource::File { .. } | ItemIconSource::Rendered { .. } => false,
       ItemIconSource::Sheet { .. } => {
-        source == GameItemPictureSource::Model && (listed.render.visual.is_some() || listed.item.visual.is_some())
+        source == GameItemPictureSource::Model
+          && listed
+            .render
+            .as_ref()
+            .is_some_and(|render| render.visual.is_some() || listed.item.visual.is_some())
       }
       // Nothing else of it shows.
       ItemIconSource::Model => true,

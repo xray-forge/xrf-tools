@@ -12,7 +12,7 @@ use xrf_cli_core::terminal::CliJob;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedBatch, WrittenFiles, format_path};
 use xrf_icon_renderer::{IconModel, IconPicture, IconRenderConfig, ModelFiles, OffscreenRenderer};
-use xrf_item::{Item, ItemList};
+use xrf_item::{Item, ItemIconRender, ItemList};
 use xrf_job::JobScope;
 use xrf_ltx::{Ltx, LtxResolution};
 use xrf_output::OutputOptions;
@@ -29,18 +29,21 @@ pub(crate) struct RenderItemsCommand;
 
 impl RenderItemsCommand {
   /// How `item` is drawn: as the flags given say, then as the configs `ltx` do where they are asked, then as its
-  /// category is.
-  fn read_render(matches: &ArgMatches, ltx: &Ltx, item: &Item) -> XrfResult<IconRenderConfig> {
-    let mut config: IconRenderConfig = if matches.get_flag("use-config") {
+  /// category is; `None` where those configs keep it from being drawn.
+  fn read_render(matches: &ArgMatches, ltx: &Ltx, item: &Item) -> XrfResult<Option<IconRenderConfig>> {
+    let config: Option<IconRenderConfig> = if matches.get_flag("use-config") {
       IconRenderConfig::read_item(ltx, item)?
     } else {
-      IconRenderConfig::of_category(item.category)
+      Some(IconRenderConfig::of_category(item.category))
+    };
+    let Some(mut config) = config else {
+      return Ok(None);
     };
 
     IconViewArguments::apply(matches, &mut config.view);
     IconPictureArguments::apply(matches, &mut config)?;
 
-    Ok(config)
+    Ok(Some(config))
   }
 }
 
@@ -76,8 +79,8 @@ impl GenericCommand for RenderItemsCommand {
       .arg(
         Arg::new("use-config")
           .help(
-            "Draw each item as the section its configs name (inv_icon_render) says, as the native game does; the flags \
-             given still come first",
+            "Draw each item as the section its configs name (inv_icon_render) says and leave out those saying none, as \
+             the native game does; the flags given still come first",
           )
           .long("use-config")
           .action(ArgAction::SetTrue),
@@ -124,48 +127,63 @@ impl GenericCommand for RenderItemsCommand {
     let is_configured: bool = matches.get_flag("use-config");
     let items: Vec<Item> = ItemList::of_configs(&configs.ltx, files.get_search())?.items;
     let selected: Vec<&Item> = ItemSelection::of(matches).select(&items, |item| {
-      item.visual.is_some() || is_configured && item.icon_render.is_some()
+      item.visual.is_some() || is_configured && matches!(item.icon_render, ItemIconRender::Section { .. })
     })?;
 
-    if selected.is_empty() {
-      return Err(XrfError::not_found("No item asked for names a model to draw").into());
-    }
-
     // Read before anything is drawn, so a section that is wrong stops the run at once.
-    let renders: Vec<IconRenderConfig> = selected
+    let renders: Vec<(&Item, IconRenderConfig)> = selected
       .iter()
-      .map(|item| Self::read_render(matches, &configs.ltx, item))
+      .filter_map(|item| {
+        Self::read_render(matches, &configs.ltx, item)
+          .transpose()
+          .map(|render| render.map(|render| (*item, render)))
+      })
       .collect::<XrfResult<_>>()?;
     let density: u32 = IconPictureArguments::get_density(matches);
-    let described: usize = selected.iter().filter(|item| item.icon_render.is_some()).count();
+    let kept: usize = selected.len() - renders.len();
+    let described: usize = selected
+      .iter()
+      .filter(|item| item.icon_render != ItemIconRender::Category)
+      .count();
 
     if described > 0 && !is_configured {
       xrf_output::warning!(
         output,
-        "{described} of the items name a render section the game would draw them by, left aside without --use-config"
+        "{described} of the items say how the game draws them, or that it does not, left aside without --use-config"
       );
     }
 
-    let names: Vec<String> = selected
+    if kept > 0 {
+      xrf_output::info!(
+        output,
+        "{kept} of the items keep the picture they have, as their configs say"
+      );
+    }
+
+    if renders.is_empty() {
+      return Err(XrfError::not_found("No item asked for is drawn from a model").into());
+    }
+
+    let names: Vec<String> = renders
       .iter()
-      .map(|item| format!("{}.{format}", item.section))
+      .map(|(item, _)| format!("{}.{format}", item.section))
       .collect();
 
     WrittenFiles::new(destination)
       .with_files(names.iter().map(String::as_str))
       .ensure_free(matches.get_flag("force"))?;
 
-    xrf_output::info!(output, "Drawing the icons of {} items", selected.len());
+    xrf_output::info!(output, "Drawing the icons of {} items", renders.len());
 
     let mut renderer: OffscreenRenderer = IconRendering::start(&files)?;
     let icons: StagedBatch = StagedBatch::default();
-    let working: JobScope = CliJob::for_output(&output).enter("Drawing icons", Some(selected.len() as u64));
+    let working: JobScope = CliJob::for_output(&output).enter("Drawing icons", Some(renders.len() as u64));
     let mut rendered: Vec<String> = Vec::new();
     let mut skipped: Vec<SkippedItem> = Vec::new();
 
     create_dir_all(destination)?;
 
-    for ((item, render), name) in selected.into_iter().zip(renders).zip(names) {
+    for ((item, render), name) in renders.into_iter().zip(names) {
       let drawn: XrfResult<RgbaImage> = IconModel::read_item(item, &render, &files).and_then(|model| {
         renderer
           .get_icons()

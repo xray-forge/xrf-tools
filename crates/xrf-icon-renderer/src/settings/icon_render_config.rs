@@ -2,7 +2,7 @@ use std::fmt::Write;
 
 use serde::{Deserialize, Serialize};
 use xrf_error::{XrfError, XrfResult};
-use xrf_item::{Item, ItemCategory};
+use xrf_item::{Item, ItemCategory, ItemIconRender};
 use xrf_ltx::{Ltx, Section};
 use xrf_renderer_contract::RenderObjectLook;
 use xrf_setting_schema::SettingSection;
@@ -50,28 +50,31 @@ impl IconRenderConfig {
     Self::from(IconView::of_category(category))
   }
 
-  /// How the configs `ltx` resolved to draw `item`: as the section it names says, else as its category starts from.
+  /// How the configs `ltx` resolved to draw `item`: as the section it names says, else as its category starts from;
+  /// `None` where they keep its icon from being drawn from a model.
   ///
   /// # Errors
   ///
   /// Returns an error when the item names a section the configs lack, or one holding what no icon is drawn by.
-  pub fn read_item(ltx: &Ltx, item: &Item) -> XrfResult<Self> {
+  pub fn read_item(ltx: &Ltx, item: &Item) -> XrfResult<Option<Self>> {
+    let name: &String = match &item.icon_render {
+      ItemIconRender::Never => return Ok(None),
+      ItemIconRender::Category => return Ok(Some(Self::of_category(item.category))),
+      ItemIconRender::Section { name } => name,
+    };
+    let section: &Section = ltx.section(name).ok_or_else(|| {
+      XrfError::not_found(format!(
+        "The item '{}' is drawn by [{name}], which no config holds",
+        item.section
+      ))
+    })?;
     let mut config: Self = Self::of_category(item.category);
 
-    if let Some(name) = &item.icon_render {
-      let section: &Section = ltx.section(name).ok_or_else(|| {
-        XrfError::not_found(format!(
-          "The item '{}' is drawn by [{name}], which no config holds",
-          item.section
-        ))
-      })?;
+    config
+      .apply(section.iter().filter(|(key, _)| !key.starts_with('$')))
+      .map_err(|refusal| XrfError::invalid(format!("[{name}], which draws '{}': {refusal}", item.section)))?;
 
-      config
-        .apply(section.iter().filter(|(key, _)| !key.starts_with('$')))
-        .map_err(|refusal| XrfError::invalid(format!("[{name}], which draws '{}': {refusal}", item.section)))?;
-    }
-
-    Ok(config)
+    Ok(Some(config))
   }
 
   /// Changes what `entries` say, each a key and its value as a section writes them, `look` first wherever it stands.

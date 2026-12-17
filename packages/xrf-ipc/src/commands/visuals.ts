@@ -75,7 +75,10 @@ export const visualsCommands = {
    */
   openMotion: (sessionId: SessionId, motionId: SessionId, name: string) =>
     __TAURI_INVOKE<SessionSnapshot<VisualMotionBake>>(EVisualsCommand.OPEN_MOTION, { sessionId, motionId, name }),
-  /** How the configs of `roots` draw the icon of the item `section` from a model, read afresh from disk on the pool. */
+  /**
+   * How the configs of `roots` draw the icon of the item `section` from a model, as its category is where they keep it
+   * from that, read afresh from disk on the pool.
+   */
   readIconRender: (roots: XrayRoots, section: string) =>
     __TAURI_INVOKE<IconRenderConfig>(EVisualsCommand.READ_ICON_RENDER, { roots, section }),
   /** The roots `tool` browses in the asking window, the newest it opened. */

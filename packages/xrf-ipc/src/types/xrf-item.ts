@@ -57,11 +57,8 @@ export type Item = {
   icon: ItemIcon;
   /** The model it lies in the world as, where it names one; whether a tree holds it is not looked up. */
   visual: XrayLogicalPath | null;
-  /**
-   * The section saying how its icon is drawn from a model (`inv_icon_render`), where it names one; whether the configs
-   * hold it is not looked up.
-   */
-  iconRender: string | null;
+  /** Whether its icon may be drawn from a model, and what says how. */
+  iconRender: ItemIconRender;
   /** The addons a weapon takes; none for an item that is no weapon. */
   addons: WeaponAddons | null;
 };
@@ -122,6 +119,25 @@ export type ItemIcon = {
   cells: ItemCells;
   source: ItemIconSource;
 };
+
+/** Every `kind` the `ItemIconRender` union is told apart by, so a switch or a comparison names one. */
+export enum EItemIconRender {
+  /** Its configs say nothing, so it is drawn as its category is. */
+  CATEGORY = "category",
+  /** As the section `name` says; whether the configs hold it is not looked up. */
+  SECTION = "section",
+  /** Never (`none`): it keeps the picture it has. */
+  NEVER = "never",
+}
+
+/** Whether an item's icon may be drawn from a model, and what says how (`inv_icon_render`). */
+export type ItemIconRender =
+  /** Its configs say nothing, so it is drawn as its category is. */
+  | { kind: "category" }
+  /** As the section `name` says; whether the configs hold it is not looked up. */
+  | { kind: "section"; name: string }
+  /** Never (`none`): it keeps the picture it has. */
+  | { kind: "never" };
 
 /** Every `kind` the `ItemIconSource` union is told apart by, so a switch or a comparison names one. */
 export enum EItemIconSource {

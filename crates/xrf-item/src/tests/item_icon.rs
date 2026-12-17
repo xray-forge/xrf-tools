@@ -49,6 +49,11 @@ fn shows_its_model_alone_where_it_has_no_picture_but_says_how_to_draw_one() {
     None,
     "an empty one names none"
   );
+  assert_eq!(
+    icon_of(&format!("{CELLS}inv_icon_render = none\n"), &[]),
+    None,
+    "one never drawn shows nothing"
+  );
 }
 
 #[test]

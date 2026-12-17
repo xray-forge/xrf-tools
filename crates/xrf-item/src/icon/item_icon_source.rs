@@ -3,7 +3,7 @@ use xrf_ltx::Section;
 use xrf_math::Rect;
 use xrf_vfs::{XrayAssetType, XrayLogicalPath};
 
-use crate::icon::{ItemIcon, ItemIconSheet};
+use crate::icon::{ItemIconRender, ItemIconSheet};
 
 /// Where the pictures rendered from models lie, under the textures, each named for its item's section.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
@@ -36,7 +36,7 @@ impl ItemIconSource {
       .filter(has_file)
       .map(|texture| Self::Rendered { texture })
       .or_else(|| ItemIconSheet::read_cells(section).map(|cells| Self::Sheet { cells }))
-      .or_else(|| ItemIcon::read_render(section).map(|_| Self::Model))
+      .or_else(|| matches!(ItemIconRender::read(section), ItemIconRender::Section { .. }).then_some(Self::Model))
   }
 
   fn locate(reference: &str) -> Option<XrayLogicalPath> {

@@ -137,11 +137,13 @@ fn names_and_describes_an_item_in_the_tables_language_and_finds_its_icon() {
 
 #[test]
 fn draws_an_items_model_unless_its_tree_chose_a_picture_whatever_kind_it_is() {
-  let rifle: GameCatalogItem = catalog().get("wpn_ak74").unwrap().clone();
+  let mut rifle: GameCatalogItem = catalog().get("wpn_ak74").unwrap().clone();
+
+  rifle.item.visual = Some(XrayLogicalPath::new("meshes\\wpn_ak74.ogf").unwrap());
+
   let is_drawn = |source: GameItemPictureSource, change: &dyn Fn(&mut Item)| -> bool {
     let mut listed: GameCatalogItem = rifle.clone();
 
-    listed.item.visual = Some(XrayLogicalPath::new("meshes\\wpn_ak74.ogf").unwrap());
     change(&mut listed.item);
 
     GameItemIcons::is_drawn(&listed, source)
@@ -162,14 +164,24 @@ fn draws_an_items_model_unless_its_tree_chose_a_picture_whatever_kind_it_is() {
       ItemIconSource::Model),
     "nothing else of it shows"
   );
+  assert!(
+    !GameItemIcons::is_drawn(
+      &GameCatalogItem {
+        render: None,
+        ..rifle.clone()
+      },
+      GameItemPictureSource::Model
+    ),
+    "its configs keep its picture"
+  );
 }
 
 #[test]
 fn draws_an_item_as_its_section_says_or_as_its_category_where_that_is_wrong() {
-  let render_of = |section: &str| -> IconRenderConfig {
+  let render_of = |name: &str, section: &str| -> Option<IconRenderConfig> {
     let system: String = format!(
       "{SYSTEM}\n[wpn_gold]\n$spawn = weapons\\gold\nclass = WP_AK74\nkind = w_rifle\ninv_grid_x = 0\n\
-       inv_grid_y = 4\ninv_grid_width = 5\ninv_grid_height = 2\ninv_icon_render = icon_gold\n\n{section}"
+       inv_grid_y = 4\ninv_grid_width = 5\ninv_grid_height = 2\ninv_icon_render = {name}\n\n{section}"
     );
     let strings: TranslationTable = TranslationTable::default();
 
@@ -180,9 +192,19 @@ fn draws_an_item_as_its_section_says_or_as_its_category_where_that_is_wrong() {
       .clone()
   };
 
-  assert_eq!(render_of("[icon_gold]\nyaw = 10\n").view.yaw, 10.0);
+  assert_eq!(render_of("none", ""), None);
+  assert_eq!(
+    render_of("icon_gold", "[icon_gold]\nyaw = 10\n")
+      .expect("drawn")
+      .view
+      .yaw,
+    10.0
+  );
 
   for wrong in ["[icon_gold]\nyaw = 999\n", "[icon_gold]\nyaww = 10\n", ""] {
-    assert_eq!(render_of(wrong), IconRenderConfig::of_category(ItemCategory::Rifles));
+    assert_eq!(
+      render_of("icon_gold", wrong),
+      Some(IconRenderConfig::of_category(ItemCategory::Rifles))
+    );
   }
 }

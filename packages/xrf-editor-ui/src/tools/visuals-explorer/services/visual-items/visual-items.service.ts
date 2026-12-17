@@ -7,7 +7,7 @@ import { itemsCommands } from "@xrf/ipc/commands/items";
 import { visualsCommands } from "@xrf/ipc/commands/visuals";
 import { AssetSource, EAssetSource } from "@xrf/ipc/types/xrf-editor-core";
 import { IconRenderConfig } from "@xrf/ipc/types/xrf-icon-renderer";
-import { ItemList } from "@xrf/ipc/types/xrf-item";
+import { EItemIconRender, ItemList } from "@xrf/ipc/types/xrf-item";
 import { SessionId, SessionSnapshot } from "@xrf/ipc/types/xrf-session";
 import { XrayRoots } from "@xrf/ipc/types/xrf-vfs";
 import { WeaponAddons } from "@xrf/ipc/types/xrf-weapon";
@@ -199,7 +199,7 @@ export class VisualItemsService {
 
     this.render = null;
 
-    if (!roots || !item.iconRender) {
+    if (!roots || item.iconRender.kind !== EItemIconRender.SECTION) {
       return;
     }
 

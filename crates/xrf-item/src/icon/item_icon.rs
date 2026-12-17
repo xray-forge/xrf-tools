@@ -20,15 +20,6 @@ impl ItemIcon {
     section.get_bool("$inventory_icon")
   }
 
-  /// The section a `section` names for how its icon is drawn from a model (`inv_icon_render`), or `None` where it names
-  /// none, an empty one clearing an inherited one.
-  pub fn read_render(section: &Section) -> Option<&str> {
-    section
-      .get("inv_icon_render")
-      .map(str::trim)
-      .filter(|name| !name.is_empty())
-  }
-
   /// The icon of the section `name`, `has_file` saying which files its tree holds; `None` for one taking no cell,
   /// having no picture, or refusing an icon (`$inventory_icon = false`).
   pub fn read(name: &str, section: &Section, has_file: &dyn Fn(&XrayLogicalPath) -> bool) -> Option<Self> {

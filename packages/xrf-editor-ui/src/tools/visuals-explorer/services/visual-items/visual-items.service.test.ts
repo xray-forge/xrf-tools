@@ -13,7 +13,7 @@ import {
   IconView,
   IconViewEntry,
 } from "@xrf/ipc/types/xrf-icon-renderer";
-import { EItemCategory, EItemIconSource, ItemIconSource, ItemList } from "@xrf/ipc/types/xrf-item";
+import { EItemCategory, EItemIconRender, EItemIconSource, ItemIconSource, ItemList } from "@xrf/ipc/types/xrf-item";
 import { XrayRoots } from "@xrf/ipc/types/xrf-vfs";
 import { Maybe, Nullable } from "@xrf/types";
 
@@ -99,7 +99,7 @@ describe("VisualItemsService", () => {
     });
 
     await container.get(VisualsBrowseService).open("C:\\gamedata");
-    await service.open({ ...ITEM, iconRender: "icon_knife" });
+    await service.open({ ...ITEM, iconRender: { kind: EItemIconRender.SECTION, name: "icon_knife" } });
 
     expect(service.item?.section).toBe("wpn_knife");
     expect(iconService.settings).toMatchObject({ ...render.view, look: render.look });
@@ -123,7 +123,7 @@ describe("VisualItemsService", () => {
     });
 
     await container.get(VisualsBrowseService).open("C:\\gamedata");
-    await service.open({ ...ITEM, iconRender: "icon_knife" });
+    await service.open({ ...ITEM, iconRender: { kind: EItemIconRender.SECTION, name: "icon_knife" } });
 
     expect(service.item?.section).toBe("wpn_knife");
     expect(container.get(VisualIconService).isShown).toBe(true);

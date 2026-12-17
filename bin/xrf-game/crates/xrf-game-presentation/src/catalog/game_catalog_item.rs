@@ -6,8 +6,8 @@ use xrf_item::Item;
 pub struct GameCatalogItem {
   /// What its section says of it to whoever shows it: its category, its icon, what fits it.
   pub item: Item,
-  /// How its icon is drawn from a model, as its configs say.
-  pub render: IconRenderConfig,
+  /// How its icon is drawn from a model, as its configs say; none where they keep it from being drawn so.
+  pub render: Option<IconRenderConfig>,
   /// The `class` key as the section spells it.
   pub class: String,
   /// Its `inv_name` in the tree's language, else the section.

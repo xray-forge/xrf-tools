@@ -138,13 +138,13 @@ impl GameItemCatalog {
     self.sections.get(section).and_then(|index| self.items.get(*index))
   }
 
-  /// How the configs `ltx` draw `item`'s icon from a model; one it cannot be drawn by is logged and leaves it drawn as
-  /// its category is.
-  fn read_render(ltx: &Ltx, item: &Item) -> IconRenderConfig {
+  /// How the configs `ltx` draw `item`'s icon from a model, `None` where they keep it from that; a section it cannot be
+  /// drawn by is logged and leaves it drawn as its category is.
+  fn read_render(ltx: &Ltx, item: &Item) -> Option<IconRenderConfig> {
     IconRenderConfig::read_item(ltx, item).unwrap_or_else(|error| {
       log::error!("An item's icon is drawn as its category's are: {error}");
 
-      IconRenderConfig::of_category(item.category)
+      Some(IconRenderConfig::of_category(item.category))
     })
   }
 

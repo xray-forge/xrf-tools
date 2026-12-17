@@ -1,4 +1,11 @@
-import { EItemCategory, EItemIconSource, Item, ItemList, VANILLA_ICON_CELL_SIZE } from "@xrf/ipc/types/xrf-item";
+import {
+  EItemCategory,
+  EItemIconRender,
+  EItemIconSource,
+  Item,
+  ItemList,
+  VANILLA_ICON_CELL_SIZE,
+} from "@xrf/ipc/types/xrf-item";
 
 import { mockRect } from "@/core/sprite-equipment/fixtures/sprite.mocks";
 
@@ -15,7 +22,7 @@ export function mockItem(section: string, overrides: Partial<Omit<Item, "section
     category: EItemCategory.OTHER,
     icon: { cells: { columns: 1, rows: 1 }, source: { kind: EItemIconSource.SHEET, cells: mockRect() } },
     visual: null,
-    iconRender: null,
+    iconRender: { kind: EItemIconRender.CATEGORY },
     addons: null,
     ...overrides,
   };

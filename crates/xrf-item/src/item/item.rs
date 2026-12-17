@@ -3,7 +3,7 @@ use xrf_ltx::{Ltx, Section};
 use xrf_vfs::{XrayAssetType, XrayLogicalPath};
 use xrf_weapon::WeaponAddons;
 
-use crate::icon::ItemIcon;
+use crate::icon::{ItemIcon, ItemIconRender};
 use crate::item::ItemCategory;
 
 /// An inventory item as its section describes it to whoever shows it.
@@ -16,9 +16,8 @@ pub struct Item {
   pub icon: ItemIcon,
   /// The model it lies in the world as, where it names one; whether a tree holds it is not looked up.
   pub visual: Option<XrayLogicalPath>,
-  /// The section saying how its icon is drawn from a model (`inv_icon_render`), where it names one; whether the configs
-  /// hold it is not looked up.
-  pub icon_render: Option<String>,
+  /// Whether its icon may be drawn from a model, and what says how.
+  pub icon_render: ItemIconRender,
   /// The addons a weapon takes; none for an item that is no weapon.
   pub addons: Option<WeaponAddons>,
 }
@@ -49,7 +48,7 @@ impl Item {
         .map(str::trim)
         .filter(|visual| !visual.is_empty())
         .and_then(|visual| XrayAssetType::Ogf.get_rules()?.locate(visual).ok()),
-      icon_render: ItemIcon::read_render(section).map(String::from),
+      icon_render: ItemIconRender::read(section),
       addons: WeaponAddons::read_declared(ltx, name),
     })
   }

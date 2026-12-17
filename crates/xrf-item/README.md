@@ -42,7 +42,9 @@ the first of these the item has:
 
 `inv_icon_render` names the section an icon is drawn from a model by (`Item::icon_render`), which
 [xrf-icon-renderer](../xrf-icon-renderer/README.md) reads. Whoever shows items chooses whether that stands in for the
-sheet's picture; it never stands in for a file. A section inherits its parent's `inv_icon` like any key, so a child
+sheet's picture; it never stands in for a file. `none` in its place keeps an item from being drawn from a model at all,
+so it shows the picture it has; saying nothing, or nothing after the sign, leaves it drawn as its category is
+(`ItemIconRender`). A section inherits its parent's `inv_icon` like any key, so a child
 drawn from its model clears it with an empty one.
 
 `$inventory_icon = false` leaves a section without an icon, as it does for the packing tools.

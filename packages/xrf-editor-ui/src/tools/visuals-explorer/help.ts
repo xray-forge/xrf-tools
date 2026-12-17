@@ -78,7 +78,7 @@ export const VISUALS_EXPLORER_HELP: IToolHelp = {
       "only: what is saved is transparent.",
     "`Copy as config section` copies how the icon is drawn, to paste into the configs under any name. An item naming " +
       "the section in `inv_icon_render` is drawn so by the native game, and by `icon render-items --use-config`. " +
-      "Several items can name one. Fitted addons are left out: the configs say what a weapon comes with.",
+      "Several items can name one, and `none` in its place keeps an item its sheet picture there. Fitted addons are left out: the configs say what a weapon comes with.",
     "An item's icon comes from the first of four places: the texture its section names in `inv_icon`, the texture " +
       "`ui\\item_icons\\<section>`, its model as the native game draws it, or its cells of the inventory sheet. An icon " +
       "saved for an open item is offered as that second texture, so putting it there is enough. X-Ray engines read " +

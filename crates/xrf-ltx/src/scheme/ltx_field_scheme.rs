@@ -103,12 +103,14 @@ impl LtxFieldScheme {
     Ok(())
   }
 
-  /// Validate one value, or one entry of a list: a section has to be defined in the config judged.
+  /// Validate one value, or one entry of a list: a section has to be defined in the config judged, unless the field
+  /// takes that word in its place, or may be left out and is left empty.
   fn validate_entry(&self, ltx: &Ltx, value: &str) -> Result<(), String> {
-    if self.data_type == LtxFieldDataType::TypeSection {
-      self.validate_section_type_defined(ltx, value)
-    } else {
-      self.validate_data_entry_by_type(&self.data_type, value)
+    match &self.data_type {
+      LtxFieldDataType::TypeSection(words) if words.iter().any(|word| word == value) => Ok(()),
+      LtxFieldDataType::TypeSection(_) if value.is_empty() && self.is_optional => Ok(()),
+      LtxFieldDataType::TypeSection(_) => self.validate_section_type_defined(ltx, value),
+      data_type => self.validate_data_entry_by_type(data_type, value),
     }
   }
 
@@ -125,7 +127,7 @@ impl LtxFieldScheme {
       LtxFieldDataType::TypeI8 => self.validate_i8_type(field_data),
       LtxFieldDataType::TypeRgb => self.validate_rgb_type(field_data),
       LtxFieldDataType::TypeRgba => self.validate_rgba_type(field_data),
-      LtxFieldDataType::TypeSection => self.validate_section_type(field_data),
+      LtxFieldDataType::TypeSection(_) => self.validate_section_type(field_data),
       LtxFieldDataType::TypeString => self.validate_string_type(field_data),
       LtxFieldDataType::TypeTuple(_, _, _) => self.validate_tuple_type(field_data),
       LtxFieldDataType::TypeU16 => self.validate_u16_type(field_data),
@@ -140,7 +142,7 @@ impl LtxFieldScheme {
 impl LtxFieldScheme {
   // Whether field is defined as section.
   pub fn is_section(&self) -> bool {
-    self.data_type == LtxFieldDataType::TypeSection
+    matches!(self.data_type, LtxFieldDataType::TypeSection(_))
   }
 }
 
@@ -586,15 +588,40 @@ mod tests {
   fn judges_a_section_list_as_any_list() -> XrfResult {
     let ltx: Ltx = Ltx::read_from_str("[ammo_a]\n[ammo_b]\n")?;
     let required: LtxFieldScheme =
-      LtxFieldScheme::new_with_array_type("test_section", "test_field", LtxFieldDataType::TypeSection);
-    let optional: LtxFieldScheme =
-      LtxFieldScheme::new_with_array_optional_type("test_section", "test_field", LtxFieldDataType::TypeSection);
+      LtxFieldScheme::new_with_array_type("test_section", "test_field", LtxFieldDataType::TypeSection(Vec::new()));
+    let optional: LtxFieldScheme = LtxFieldScheme::new_with_array_optional_type(
+      "test_section",
+      "test_field",
+      LtxFieldDataType::TypeSection(Vec::new()),
+    );
 
     assert!(required.validate_value(&ltx, "ammo_a, ammo_b").is_ok());
     assert!(required.validate_value(&ltx, "ammo_a, ammo_c").is_err());
     assert!(required.validate_value(&ltx, "").is_err());
     assert!(required.validate_value(&ltx, " , ").is_err());
     assert!(optional.validate_value(&ltx, "").is_ok());
+
+    Ok(())
+  }
+
+  #[test]
+  fn takes_a_listed_word_in_a_sections_place_and_an_empty_optional_one() -> XrfResult {
+    let ltx: Ltx = Ltx::read_from_str("[icon_rifle]\n")?;
+    let plain: LtxFieldScheme =
+      LtxFieldScheme::new_with_type("test_section", "test_field", LtxFieldDataType::TypeSection(Vec::new()));
+    let worded: LtxFieldScheme = LtxFieldScheme::new_with_optional_type(
+      "test_section",
+      "test_field",
+      LtxFieldDataType::from_field_data("test_field", "test_section", "?section:none")?,
+    );
+
+    for value in ["icon_rifle", "none", ""] {
+      assert!(worded.validate_value(&ltx, value).is_ok(), "{value}");
+    }
+
+    assert!(worded.validate_value(&ltx, "icon_rifel").is_err());
+    assert!(plain.validate_value(&ltx, "none").is_err());
+    assert!(plain.validate_value(&ltx, "").is_err());
 
     Ok(())
   }
