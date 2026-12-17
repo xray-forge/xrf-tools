@@ -1,6 +1,7 @@
 mod bump_alignment;
 mod bump_alignment_level;
 mod bump_alignment_verdict;
+mod bump_correlation_sums;
 
 #[cfg(test)]
 mod tests;

@@ -1,8 +1,7 @@
 use image::{Rgba, RgbaImage};
 use xrf_job::parallel::prelude::*;
-use xrf_math::Vector3d;
 
-use crate::bump::bump_vector::BumpVector;
+use crate::bump::bump_normal_cache::BumpNormalCache;
 use crate::bump::grey_plane::GreyPlane;
 
 /// The normals a height plane implies, as the bytes a bump texture stores: `ConvertAlphaToNormalMap_4x` and
@@ -16,15 +15,16 @@ impl BumpNormalMap {
   /// This is the pairing that shipped.
   const HEIGHT_SCALE: f32 = 200.0;
 
+  /// Rows a worker takes at least, so that its cache is worth filling.
+  const ROWS_MIN: usize = 8;
+
   /// The slope along each axis is the difference between the two neighbours either side, halved, which is the
   /// narrowest kernel that is still centred. Taking neighbours from the opposite edge rather than clamping is what
   /// makes a tiling texture tile without a seam, and the SDK passes `wrap` for exactly that.
   ///
-  /// The cross product of the two slope vectors `(1, 0, du)` and `(0, 1, dv)` is `(-du, -dv, 1)`, so a flat region
-  /// answers straight up and a steep one leans against the slope. Each kernel is summed in the order its elements are
-  /// listed, as the convolver sums them.
+  /// Each kernel is summed in the order its elements are listed, as the convolver sums them.
   ///
-  /// Rows are derived on every worker at once, no texel depending on another.
+  /// Rows are derived on every worker at once, each with a cache of its own, no texel depending on another.
   pub(crate) fn derive(height: &GreyPlane, virtual_height: f32) -> RgbaImage {
     let scale: f32 = virtual_height * Self::HEIGHT_SCALE;
     let mut normals: RgbaImage = RgbaImage::new(height.width, height.height);
@@ -33,7 +33,8 @@ impl BumpNormalMap {
     normals
       .par_chunks_mut(row_length)
       .zip(0..height.height)
-      .for_each(|(row, y)| {
+      .with_min_len(Self::ROWS_MIN)
+      .for_each_init(BumpNormalCache::new, |cache, (row, y)| {
         let y: i64 = i64::from(y);
         let rows: [&[u8]; 3] = [
           height.get_row_wrapped(y - 1),
@@ -42,7 +43,7 @@ impl BumpNormalMap {
         ];
 
         for (pixel, x) in row.as_chunks_mut::<4>().0.iter_mut().zip(0..height.width as usize) {
-          *pixel = Self::normal_at(rows, x, scale).0;
+          *pixel = Self::normal_at(rows, x, scale, cache).0;
         }
       });
 
@@ -50,7 +51,7 @@ impl BumpNormalMap {
   }
 
   /// The normal at column `x` of the middle of `rows`, the rows above, at and below it, as the bytes it is stored in.
-  fn normal_at([above, row, below]: [&[u8]; 3], x: usize, scale: f32) -> Rgba<u8> {
+  fn normal_at([above, row, below]: [&[u8]; 3], x: usize, scale: f32, cache: &mut BumpNormalCache) -> Rgba<u8> {
     // The columns either side, wrapped across the tile without a division.
     let left: usize = if x == 0 { row.len() - 1 } else { x - 1 };
     let right: usize = if x + 1 == row.len() { 0 } else { x + 1 };
@@ -59,8 +60,7 @@ impl BumpNormalMap {
     // The v kernel reads the row below as positive, which is what puts the normal in the handedness the packed pair is
     // authored against.
     let dv: f32 = (level(below, x) * 0.5 + level(above, x) * -0.5) * scale;
-    let magnitude: f32 = (du * du + dv * dv + 1.0).sqrt();
-    let [red, green, blue] = BumpVector::pack(&Vector3d::new(-du / magnitude, -dv / magnitude, 1.0 / magnitude));
+    let [red, green, blue] = cache.get_packed(du, dv);
 
     // Alpha is left at nought here; the gloss reversal fills it with the normal's own red a step later.
     Rgba([red, green, blue, 0])

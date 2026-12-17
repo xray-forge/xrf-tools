@@ -2,7 +2,10 @@ use image::imageops::{self, FilterType};
 use image::{ImageBuffer, Luma};
 use serde::Serialize;
 use xrf_dds::RgbaImage;
+use xrf_math::simd::prelude::*;
+use xrf_math::simd::{Level, dispatch, f32x8};
 
+use crate::alignment::bump_correlation_sums::BumpCorrelationSums;
 use crate::alignment::{BumpAlignmentLevel, BumpAlignmentVerdict};
 
 /// One value a texel, as both textures are compared: `f32` storage for a texture-sized buffer, the correlation taken
@@ -45,7 +48,9 @@ impl BumpAlignment {
   /// The spread a field's values stay under when it carries nothing to compare.
   const FEATURELESS_SPREAD: f64 = 1e-3;
   /// Correlations a comparison takes: the tile as it lies, and each shift measuring chance.
-  const SHIFTS: usize = Self::CHANCE_SHIFTS as usize + 1;
+  pub(super) const SHIFTS: usize = Self::CHANCE_SHIFTS as usize + 1;
+  /// Texels whose gradients are measured at once.
+  const LANES: usize = 8;
 
   /// Compares a diffuse with its bump, each read at its largest level within [`Self::MEASURED_SIDE`].
   ///
@@ -125,18 +130,10 @@ impl BumpAlignment {
   /// How sharply the picture in `channels` of `image` changes at each texel at `width` by `height`, each byte read
   /// through `value`: every channel's gradient length together.
   fn edges_of(image: &RgbaImage, channels: [usize; 3], value: impl Fn(f32) -> f32, width: u32, height: u32) -> Field {
-    if image.dimensions() == (width, height) {
-      let mut table: [f32; 256] = [0.0; 256];
+    let mut table: [f32; 256] = [0.0; 256];
 
-      for (byte, entry) in (0..=u8::MAX).zip(&mut table) {
-        *entry = value(f32::from(byte));
-      }
-
-      let texels: &[u8] = image.as_raw();
-
-      return Self::edges_from(width, height, |channel, texel| {
-        table[usize::from(texels[texel * 4 + channels[channel]])]
-      });
+    for (byte, entry) in (0..=u8::MAX).zip(&mut table) {
+      *entry = value(f32::from(byte));
     }
 
     let planes: [Field; 3] = channels.map(|channel| {
@@ -144,54 +141,82 @@ impl BumpAlignment {
       let values: &mut [f32] = &mut plane;
 
       for (texel, pixel) in values.iter_mut().zip(image.as_raw().as_chunks::<4>().0) {
-        *texel = value(f32::from(pixel[channel]));
+        *texel = table[usize::from(pixel[channel])];
       }
 
-      imageops::resize(&plane, width, height, FilterType::Triangle)
+      if image.dimensions() == (width, height) {
+        plane
+      } else {
+        imageops::resize(&plane, width, height, FilterType::Triangle)
+      }
     });
 
-    Self::edges_from(width, height, |channel, texel| planes[channel].as_raw()[texel])
+    Self::edges_from(&planes)
   }
 
-  /// Three channels' Sobel gradient lengths together at each texel, wrapping at the tile's edges; `sample` answers a
-  /// channel's value at a texel index.
-  fn edges_from(width: u32, height: u32, sample: impl Fn(usize, usize) -> f32) -> Field {
+  /// Three same-sized channels' Sobel gradient lengths together at each texel, wrapping at the tile's edges.
+  fn edges_from(planes: &[Field; 3]) -> Field {
+    let (width, height): (u32, u32) = planes[0].dimensions();
     let (columns, rows): (usize, usize) = (width as usize, height as usize);
     let mut edges: Field = Field::new(width, height);
     let values: &mut [f32] = &mut edges;
+    // Whole vectors, what is past the row's end being measured and dropped.
+    let padded: usize = columns.next_multiple_of(Self::LANES);
+    let mut squares: Vec<f32> = vec![0.0; padded];
+    // The row above, this one and the one below, each with the texel before its first and the one after its last.
+    let mut window: [Vec<f32>; 3] = std::array::from_fn(|_| vec![0.0; padded + 2]);
 
     for (y, row) in values.chunks_exact_mut(columns).enumerate() {
-      // The first texel of the row above, this one and the one below.
-      let above: usize = Self::wrapped(y + rows - 1, rows) * columns;
-      let middle: usize = y * columns;
-      let below: usize = Self::wrapped(y + 1, rows) * columns;
+      squares.fill(0.0);
 
-      for (x, edge) in row.iter_mut().enumerate() {
-        let (left, right): (usize, usize) = (Self::wrapped(x + columns - 1, columns), Self::wrapped(x + 1, columns));
-        let gradients: [f32; 3] = std::array::from_fn(|channel| {
-          let at = |row_start: usize, column: usize| sample(channel, row_start + column);
-          let across: f32 = at(above, right) + 2.0 * at(middle, right) + at(below, right)
-            - at(above, left)
-            - 2.0 * at(middle, left)
-            - at(below, left);
-          let down: f32 = at(below, left) + 2.0 * at(below, x) + at(below, right)
-            - at(above, left)
-            - 2.0 * at(above, x)
-            - at(above, right);
+      for plane in planes {
+        for (line, source) in window.iter_mut().zip([y + rows - 1, y, y + 1]) {
+          let source: &[f32] = &plane.as_raw()[source % rows * columns..][..columns];
 
-          across.hypot(down)
-        });
+          line[0] = source[columns - 1];
+          line[1..=columns].copy_from_slice(source);
+          line[columns + 1] = source[0];
+        }
 
-        *edge = gradients.iter().map(|gradient| gradient.powi(2)).sum::<f32>().sqrt();
+        dispatch!(Level::new(), simd => Self::add_squared_gradients(simd, &window, &mut squares));
+      }
+
+      for (edge, square) in row.iter_mut().zip(&squares) {
+        *edge = square.sqrt();
       }
     }
 
     edges
   }
 
-  /// `index`, less than a `length` past the axis's end, wrapped back into it without a division per texel.
-  fn wrapped(index: usize, length: usize) -> usize {
-    if index >= length { index - length } else { index }
+  /// Adds one channel's squared gradient length at each texel of a row to `squares`, `window` holding the rows about it.
+  ///
+  /// The length is taken as `hypot` answers it, in `f64`, whose range no squared `f32` leaves.
+  #[inline(always)]
+  fn add_squared_gradients<S: Simd>(simd: S, [above, middle, below]: &[Vec<f32>; 3], squares: &mut [f32]) {
+    let two: f32x8<S> = f32x8::splat(simd, 2.0);
+
+    for (squares, first) in squares
+      .as_chunks_mut::<{ Self::LANES }>()
+      .0
+      .iter_mut()
+      .zip((0..).step_by(Self::LANES))
+    {
+      // A row of `window` from the texel before, at or after each of these, at 0, 1 or 2.
+      let at = |line: &[f32], offset: usize| f32x8::from_slice(simd, &line[first + offset..][..Self::LANES]);
+      let across: f32x8<S> =
+        at(above, 2) + two * at(middle, 2) + at(below, 2) - at(above, 0) - two * at(middle, 0) - at(below, 0);
+      let down: f32x8<S> =
+        at(below, 0) + two * at(below, 1) + at(below, 2) - at(above, 0) - two * at(above, 1) - at(above, 2);
+      let (across_low, across_high) = simd.widen_f32x8(across);
+      let (down_low, down_high) = simd.widen_f32x8(down);
+      let lengths: f32x8<S> = simd.narrow_f64x4(
+        (across_low * across_low + down_low * down_low).sqrt(),
+        (across_high * across_high + down_high * down_high).sqrt(),
+      );
+
+      (f32x8::from_slice(simd, squares) + lengths * lengths).store_slice(squares);
+    }
   }
 
   /// Pearson's correlation of two same-sized fields at each of `shifts`, the second read that many texels along the
@@ -202,41 +227,28 @@ impl BumpAlignment {
     let (width, height): (u32, u32) = first.dimensions();
     let count: f64 = f64::from(width) * f64::from(height);
     let mean = |field: &Field| field.pixels().map(|it| f64::from(it[0])).sum::<f64>() / count;
-    let (first_mean, second_mean): (f64, f64) = (mean(first), mean(second));
-    let mut first_variance: f64 = 0.0;
-    let mut covariances: [f64; Self::SHIFTS] = [0.0; Self::SHIFTS];
-    let mut second_variances: [f64; Self::SHIFTS] = [0.0; Self::SHIFTS];
+    let mut sums: BumpCorrelationSums = BumpCorrelationSums::new(mean(first), mean(second));
     let (columns, rows): (usize, usize) = (width as usize, height as usize);
     let offsets: [(usize, usize); Self::SHIFTS] =
       shifts.map(|(across, down)| ((across % width) as usize, (down % height) as usize));
     let second_values: &[f32] = second.as_raw();
+    // What each shift reads beside each texel of the first field's row.
+    let mut shifted_row: Vec<[f32; Self::SHIFTS]> = vec![[0.0; Self::SHIFTS]; columns];
 
     for (y, first_row) in first.as_raw().chunks_exact(columns).enumerate() {
-      let second_rows: [&[f32]; Self::SHIFTS] =
-        offsets.map(|(_, down)| &second_values[Self::wrapped(y + down, rows) * columns..][..columns]);
+      for (shift, (across, down)) in offsets.iter().enumerate() {
+        let (start, end): (&[f32], &[f32]) = second_values[(y + down) % rows * columns..][..columns].split_at(*across);
 
-      for (x, value) in first_row.iter().enumerate() {
-        let a: f64 = f64::from(*value) - first_mean;
-
-        first_variance += a * a;
-
-        for (shift, ((across, _), second_row)) in offsets.iter().zip(&second_rows).enumerate() {
-          let b: f64 = f64::from(second_row[Self::wrapped(x + across, columns)]) - second_mean;
-
-          covariances[shift] += a * b;
-          second_variances[shift] += b * b;
+        for (texel, value) in shifted_row.iter_mut().zip(end.iter().chain(start)) {
+          texel[shift] = *value;
         }
       }
+
+      sums.add_row(first_row, &shifted_row);
     }
 
     let spread: f64 = Self::FEATURELESS_SPREAD.powi(2) * count;
 
-    std::array::from_fn(|shift| {
-      if first_variance < spread || second_variances[shift] < spread {
-        return None;
-      }
-
-      Some(covariances[shift] / (first_variance * second_variances[shift]).sqrt())
-    })
+    std::array::from_fn(|shift| sums.get_correlation(shift, spread))
   }
 }

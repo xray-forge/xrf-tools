@@ -150,3 +150,67 @@ fn a_flat_bump_has_nothing_to_compare() {
 
   assert_eq!(alignment.verdict, BumpAlignmentVerdict::Featureless, "{alignment:?}");
 }
+
+/// The edges of three channels of `image`, read through `value`, one texel at a time.
+fn edges_plainly(image: &RgbaImage, channels: [usize; 3], value: impl Fn(f32) -> f32) -> Vec<f32> {
+  let (width, height): (u32, u32) = image.dimensions();
+
+  (0..height)
+    .flat_map(|y| (0..width).map(move |x| (x, y)))
+    .map(|(x, y)| {
+      let mut square: f32 = 0.0;
+
+      for channel in channels {
+        // The texel `across` and `down` of this one, each counted from the one before it.
+        let at = |across: u32, down: u32| {
+          let pixel: &Rgba<u8> = image.get_pixel((x + width + across - 1) % width, (y + height + down - 1) % height);
+
+          value(f32::from(pixel.0[channel]))
+        };
+        let across: f32 = at(2, 0) + 2.0 * at(2, 1) + at(2, 2) - at(0, 0) - 2.0 * at(0, 1) - at(0, 2);
+        let down: f32 = at(0, 2) + 2.0 * at(1, 2) + at(2, 2) - at(0, 0) - 2.0 * at(1, 0) - at(2, 0);
+        let length: f32 = (f64::from(across).powi(2) + f64::from(down).powi(2)).sqrt() as f32;
+
+        square += length * length;
+      }
+
+      square.sqrt()
+    })
+    .collect()
+}
+
+#[test]
+fn texels_measured_side_by_side_answer_as_one_at_a_time() {
+  // Sides no whole number of vectors fills, under noise, so every lane and every rounding counts.
+  let (width, height): (u32, u32) = (21, 13);
+  let mut state: u32 = 77;
+  let mut noise = || {
+    RgbaImage::from_fn(width, height, |_, _| {
+      state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+
+      Rgba((state ^ (state >> 15)).to_le_bytes())
+    })
+  };
+  let (diffuse, bump): (RgbaImage, RgbaImage) = (noise(), noise());
+  let first: Vec<f32> = edges_plainly(&diffuse, [0, 1, 2], |byte| byte / 255.0);
+  let second: Vec<f32> = edges_plainly(&bump, [3, 2, 1], |byte| byte / 255.0 * 2.0 - 1.0);
+  let mean = |values: &[f32]| values.iter().map(|it| f64::from(*it)).sum::<f64>() / values.len() as f64;
+  let (first_mean, second_mean): (f64, f64) = (mean(&first), mean(&second));
+  let (mut first_variance, mut covariance, mut second_variance): (f64, f64, f64) = (0.0, 0.0, 0.0);
+
+  for (first, second) in first.iter().zip(&second) {
+    let (a, b): (f64, f64) = (f64::from(*first) - first_mean, f64::from(*second) - second_mean);
+
+    first_variance += a * a;
+    covariance += a * b;
+    second_variance += b * b;
+  }
+
+  let sizes: [u32; 2] = [width, height];
+  let alignment: BumpAlignment = BumpAlignment::measure(sizes, &diffuse, sizes, &bump);
+
+  assert_eq!(
+    alignment.correlation,
+    Some(covariance / (first_variance * second_variance).sqrt())
+  );
+}

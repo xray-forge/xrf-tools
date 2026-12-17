@@ -1,6 +1,6 @@
-use std::ops::RangeInclusive;
-
 use xrf_math::Vector3d;
+use xrf_math::simd::prelude::*;
+use xrf_math::simd::{Level, dispatch, f32x8, mask32x8, u32x8};
 
 /// Unit vectors as the three bytes a bump texture stores them in, `vpack` (`xray/trunk/xrDXT/NormalMapGen.cpp`).
 ///
@@ -12,7 +12,13 @@ pub(crate) struct BumpVector;
 
 impl BumpVector {
   /// How far either side of the naive packing the search looks, in byte steps.
-  const SEARCH_RADIUS: u8 = 2;
+  const SEARCH_RADIUS: u32 = 2;
+
+  /// Bytes the search tries for each component.
+  const SEARCH_STEPS: usize = Self::SEARCH_RADIUS as usize * 2 + 1;
+
+  /// Candidates judged at once, the steps of one component rounded up to a whole vector.
+  const LANES: usize = 8;
 
   /// How far a candidate's decoded length may sit from one before it is refused outright.
   const LENGTH_TOLERANCE: f32 = 0.03;
@@ -47,54 +53,88 @@ impl BumpVector {
   ///
   /// Every candidate is judged by the same float operations in the same order as decoding it whole would take, its
   /// squared length `x² + y² + z²` and its cosine `dx·x/l + dy·y/l + dz·z/l`, so the answer is the one a plain search
-  /// gives; only work that repeats is hoisted. A column of `z` is skipped whole once `x² + y²` alone puts its length
-  /// past the tolerance: adding a square never shortens it.
+  /// gives. The bytes tried for `z` are judged side by side, a lane each, and each lane keeps its best; a lane past the
+  /// search, or a byte past either end of the range, decodes to a NaN no comparison takes.
   pub(crate) fn pack(vector: &Vector3d) -> [u8; 3] {
     let direction: Vector3d = vector.normalize_safe();
     let guess: [u8; 3] = [direction.x, direction.y, direction.z].map(Self::pack_component);
-    let mut best: [u8; 3] = guess;
-    let mut best_error: f32 = f32::MAX;
+    let around: [[f32; Self::LANES]; 3] = guess.map(Self::unpack_around);
 
-    for x in Self::search_range(guess[0]) {
-      let component_x: f32 = Self::UNPACKED[usize::from(x)];
-      let square_x: f32 = component_x * component_x;
+    dispatch!(Level::new(), simd => Self::search(simd, &direction, guess, &around))
+  }
 
-      for y in Self::search_range(guess[1]) {
-        let component_y: f32 = Self::UNPACKED[usize::from(y)];
-        let square_xy: f32 = square_x + component_y * component_y;
+  /// The best byte triple around `guess`, whose candidates decode to `around`, a component each.
+  #[inline(always)]
+  fn search<S: Simd>(simd: S, direction: &Vector3d, guess: [u8; 3], [xs, ys, zs]: &[[f32; Self::LANES]; 3]) -> [u8; 3] {
+    let splat = |value: f32| f32x8::splat(simd, value);
+    let (direction_x, direction_y, direction_z) = (splat(direction.x), splat(direction.y), splat(direction.z));
+    let (one, tolerance) = (splat(1.0), splat(Self::LENGTH_TOLERANCE));
+    let zs: f32x8<S> = f32x8::from_slice(simd, zs);
+    let squares_z: f32x8<S> = zs * zs;
+    let mut best_errors: f32x8<S> = splat(f32::MAX);
+    // The steps of `x` and `y` each lane's best was met at, as one number in the order they are walked.
+    let mut best_steps: u32x8<S> = u32x8::splat(simd, 0);
+    let mut step: u32 = 0;
 
-        if square_xy.sqrt() - 1.0 > Self::LENGTH_TOLERANCE {
-          continue;
-        }
+    for x in &xs[..Self::SEARCH_STEPS] {
+      for y in &ys[..Self::SEARCH_STEPS] {
+        let lengths: f32x8<S> = (splat(x * x + y * y) + squares_z).sqrt();
+        // One minus the cosine between the two, so nought is a candidate pointing exactly where it was asked to.
+        let cosines: f32x8<S> =
+          direction_x * (splat(*x) / lengths) + direction_y * (splat(*y) / lengths) + direction_z * (zs / lengths);
+        let errors: f32x8<S> = (cosines - one).abs();
+        let is_better: mask32x8<S> = (lengths - one).abs().simd_le(tolerance) & errors.simd_lt(best_errors);
 
-        for z in Self::search_range(guess[2]) {
-          let component_z: f32 = Self::UNPACKED[usize::from(z)];
-          let length: f32 = (square_xy + component_z * component_z).sqrt();
-
-          if (length - 1.0).abs() > Self::LENGTH_TOLERANCE {
-            continue;
-          }
-
-          // One minus the cosine between the two, so nought is a candidate pointing exactly where it was asked to.
-          let cosine: f32 = direction.x * (component_x / length)
-            + direction.y * (component_y / length)
-            + direction.z * (component_z / length);
-          let error: f32 = (cosine - 1.0).abs();
-
-          if error < best_error {
-            best_error = error;
-            best = [x, y, z];
-          }
-        }
+        best_errors = is_better.select(errors, best_errors);
+        best_steps = is_better.select(u32x8::splat(simd, step), best_steps);
+        step += 1;
       }
     }
 
-    best
+    let mut errors: [f32; Self::LANES] = [0.0; Self::LANES];
+    let mut steps: [u32; Self::LANES] = [0; Self::LANES];
+
+    best_errors.store_slice(&mut errors);
+    best_steps.store_slice(&mut steps);
+
+    Self::choose(guess, &errors, &steps)
   }
 
-  /// The bytes the search walks around one component of the first guess.
-  fn search_range(center: u8) -> RangeInclusive<u8> {
-    center.saturating_sub(Self::SEARCH_RADIUS)..=center.saturating_add(Self::SEARCH_RADIUS)
+  /// The best of every lane's best: the first a walk over `x`, then `y`, then `z` would meet among equal ones, or
+  /// `guess` itself where no lane took any.
+  fn choose(guess: [u8; 3], errors: &[f32; Self::LANES], steps: &[u32; Self::LANES]) -> [u8; 3] {
+    let mut best: Option<(f32, u32, u32)> = None;
+
+    for ((error, step), z) in errors.iter().zip(steps).zip(0..) {
+      let is_better: bool = match best {
+        Some((best_error, best_step, _)) => *error < best_error || (*error == best_error && *step < best_step),
+        None => *error < f32::MAX,
+      };
+
+      if is_better {
+        best = Some((*error, *step, z));
+      }
+    }
+
+    let Some((_, step, z)) = best else {
+      return guess;
+    };
+    let steps: u32 = Self::SEARCH_STEPS as u32;
+    let offsets: [u32; 3] = [step / steps, step % steps, z];
+
+    std::array::from_fn(|axis| (u32::from(guess[axis]) + offsets[axis]).wrapping_sub(Self::SEARCH_RADIUS) as u8)
+  }
+
+  /// What each byte the search walks around `center` decodes to, lowest first, and a NaN where there is none.
+  fn unpack_around(center: u8) -> [f32; Self::LANES] {
+    std::array::from_fn(|step| {
+      let byte: Option<usize> = (usize::from(center) + step).checked_sub(Self::SEARCH_RADIUS as usize);
+
+      byte
+        .filter(|_| step < Self::SEARCH_STEPS)
+        .and_then(|byte| Self::UNPACKED.get(byte).copied())
+        .unwrap_or(f32::NAN)
+    })
   }
 }
 
@@ -166,5 +206,47 @@ mod tests {
       cosine(packed) >= cosine(guess),
       "the search answered a worse direction than rounding did"
     );
+  }
+  /// The cube walked one candidate at a time, as the SDK walks it.
+  fn pack_plainly(vector: &Vector3d) -> [u8; 3] {
+    let direction: Vector3d = vector.normalize_safe();
+    let guess: [u8; 3] = [direction.x, direction.y, direction.z].map(BumpVector::pack_component);
+    let [xs, ys, zs] = guess.map(|center| center.saturating_sub(2)..=center.saturating_add(2));
+    let mut best: [u8; 3] = guess;
+    let mut best_error: f32 = f32::MAX;
+
+    for x in xs {
+      for y in ys.clone() {
+        for z in zs.clone() {
+          let decoded: Vector3d = BumpVector::unpack([x, y, z]);
+          let length: f32 = (decoded.x * decoded.x + decoded.y * decoded.y + decoded.z * decoded.z).sqrt();
+          let cosine: f32 = direction.x * (decoded.x / length)
+            + direction.y * (decoded.y / length)
+            + direction.z * (decoded.z / length);
+          let error: f32 = (cosine - 1.0).abs();
+
+          if (length - 1.0).abs() <= BumpVector::LENGTH_TOLERANCE && error < best_error {
+            best = [x, y, z];
+            best_error = error;
+          }
+        }
+      }
+    }
+
+    best
+  }
+
+  #[test]
+  fn candidates_judged_side_by_side_answer_as_one_at_a_time() {
+    // Every side of the sphere, its poles and the axes among them, where a component's bytes end.
+    for across in -8..=8 {
+      for down in -8..=8 {
+        for up in [-3, 0, 1, 5] {
+          let vector: Vector3d = Vector3d::new(across as f32, down as f32, up as f32);
+
+          assert_eq!(BumpVector::pack(&vector), pack_plainly(&vector), "{vector:?}");
+        }
+      }
+    }
   }
 }

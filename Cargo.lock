@@ -10687,6 +10687,7 @@ dependencies = [
 name = "xrf-math"
 version = "0.1.0"
 dependencies = [
+ "fearless_simd",
  "glam",
  "serde",
  "serde_json",

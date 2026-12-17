@@ -1,5 +1,6 @@
 //! The `_bump` and `_bump#` pair a bumped surface binds, generated the way the SDK's own converter does.
 
+mod bump_normal_cache;
 mod bump_normal_map;
 mod bump_vector;
 mod generate_bump_format;
