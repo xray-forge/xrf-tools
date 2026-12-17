@@ -1453,6 +1453,35 @@
         "answer": null
       },
       {
+        "name": "inventory take_all",
+        "about": "has a living owner take every item out of an open inventory box or a dead stalker's body it searches, the player within 3 m, each placed as a take places it; one it may not take stays, refused where all of them do",
+        "availability": "development",
+        "usage": "<holder> [owner]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "holder": {
+              "description": "The open inventory box's or dead stalker's id, as find shows it",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "owner": {
+              "description": "The owner's id, as find shows it; the player unless given",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "holder"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "inventory use",
         "about": "has a living owner eat, drink or apply a held item at the next tick: one of its uses taken, its effects put on, an item spent released where its section says so",
         "availability": "development",

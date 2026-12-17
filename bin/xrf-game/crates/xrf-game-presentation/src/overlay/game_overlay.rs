@@ -5,6 +5,7 @@ use xrf_error::XrfResult;
 use xrf_game_command::{CommandDeclaration, CommandRefusal};
 use xrf_game_inventory::InventoryCommand;
 use xrf_game_loop::{LoopFrame, LoopModel, LoopPace};
+use xrf_game_objects::ObjectId;
 use xrf_game_overlay::{
   OverlayBuild, OverlayCopy, OverlayFrame, OverlayHold, OverlayHolds, OverlayHost, OverlayTaken, OverlayToast,
   OverlayView,
@@ -190,23 +191,17 @@ impl GameOverlay {
     self.is_changed = true;
   }
 
-  /// Returns the commands `ask` asks of the player as its window showed the player's `inventory` and the holder
-  /// `searched`: the inventory's, or a search window's against the holder it showed; none for closing, which is the
-  /// window's, and none for a window whose model it no longer has.
+  /// Returns the command `ask` asks of the player: its inventory window's as it showed `inventory`, or its search
+  /// window's over the holder `searched`; `None` for closing, which is the window's, and for a window that showed
+  /// nothing.
   fn read_window_ask(
     ask: GamePlayerAsk,
     inventory: Option<&GameInventoryModel>,
-    searched: Option<&GameSearchModel>,
-  ) -> Vec<InventoryCommand> {
+    searched: Option<ObjectId>,
+  ) -> Option<InventoryCommand> {
     match ask {
-      _ if ask.is_close() => Vec::new(),
-      GamePlayerAsk::Inventory(action) => inventory
-        .and_then(|inventory| GameInventoryWindow::read(action, inventory))
-        .into_iter()
-        .collect(),
-      GamePlayerAsk::Search(action) => searched
-        .map(|searched| GameSearchWindow::read(action, searched))
-        .unwrap_or_default(),
+      GamePlayerAsk::Inventory(action) => GameInventoryWindow::read(action, inventory?),
+      GamePlayerAsk::Search(action) => GameSearchWindow::read(action, searched?),
     }
   }
 
@@ -487,9 +482,12 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
       )
     };
 
-    // What the window was clicked for, read against the models it showed, sent as the player's commands, refused only
-    // as every player command is, or by the inventory, which the loop logs; its close button closes it.
+    // What the window was clicked for, read against the inventory or the holder it showed, sent as the player's
+    // commands, refused only as every player command is, or by the inventory, which the loop logs; its close button
+    // closes it.
     if let Some(overlay) = overlay {
+      let searched: Option<ObjectId> = searched_model.map(|searched| searched.holder);
+
       if overlay.asked.iter().any(|ask| ask.is_close()) {
         self.close_screen(context);
       }
@@ -497,7 +495,7 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
       for command in overlay
         .asked
         .into_iter()
-        .flat_map(|ask| Self::read_window_ask(ask, carried_model, searched_model))
+        .filter_map(|ask| Self::read_window_ask(ask, carried_model, searched))
       {
         context.send_player(GameControl::Inventory(command));
       }

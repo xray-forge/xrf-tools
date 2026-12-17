@@ -11,9 +11,10 @@ use xrf_game_loop::{
   GameLoop, LoopClock, LoopCommandLog, LoopLoggedRestore, LoopObserver, LoopPace, LoopReplay, LoopSession, LoopStepper,
 };
 use xrf_game_movement::MovementMode;
+use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
 use xrf_game_state::fixtures::fixture_states::{
-  NEXT_LEVEL, STEP, give_travel_graph, load_next_level, next_level, player_control, player_id, press, static_data_mut,
-  walking_state,
+  NEXT_LEVEL, STEP, give_travel_graph, load_next_level, next_level, player_control, player_id, press,
+  record as fixture_record, static_data_mut, walking_state,
 };
 use xrf_game_state::fixtures::fixture_walks::{WALK_TICKS, Walked, commands_at, walk, walking_stepper};
 use xrf_game_state::{
@@ -959,11 +960,11 @@ fn records_a_use_and_replays_it_to_the_digests_of_the_walk_without_it() {
   std::fs::remove_file(&plain).expect("the recording is removed");
 }
 
-/// Section of the rifle the dropping walk gives the player.
+/// Section of the rifles the dropping and searching walks hold.
 const RIFLE: &str = "wpn_test";
 
-/// Creates a stepper of the walking game whose inventory knows `RIFLE`.
-fn armed_stepper() -> LoopStepper<GameState> {
+/// Creates the walking game whose inventory knows `RIFLE`.
+fn armed_state() -> GameState {
   let mut state: GameState = walking_state();
 
   static_data_mut(&mut state).items = Arc::new(ItemConfigs::new([(
@@ -976,7 +977,12 @@ fn armed_stepper() -> LoopStepper<GameState> {
     },
   )]));
 
-  LoopStepper::new(STEP, state)
+  state
+}
+
+/// Creates a stepper of the walking game whose inventory knows `RIFLE`.
+fn armed_stepper() -> LoopStepper<GameState> {
+  LoopStepper::new(STEP, armed_state())
 }
 
 /// Returns the walk commands with a rifle given the player at tick 100 and put away at 200, then taken in hand and the
@@ -1035,6 +1041,96 @@ fn records_a_drop_of_the_hand_and_replays_it_to_every_digest_with_the_item_let_g
   assert_eq!(check.get_parted_at(), None);
   assert_eq!(check.count_matched(), recorded.digests.len());
   assert_eq!(count_held(&replayed), 0);
+
+  std::fs::remove_file(&file).expect("the recording is removed");
+}
+
+/// The armed walking game, its player alive beside an inventory box, each holding one rifle.
+struct BoxedGame {
+  stepper: LoopStepper<GameState>,
+  /// The inventory box.
+  holder: ObjectId,
+  /// The rifle in the box.
+  boxed: ObjectId,
+  /// The rifle the player holds.
+  carried: ObjectId,
+}
+
+/// Creates the armed walking game with an inventory box beside its player.
+fn boxed_game() -> BoxedGame {
+  let mut state: GameState = armed_state();
+  let objects: &mut ObjectRegistry = &mut state.world.objects;
+  let standing: ObjectPlace = objects.get_place(player_id()).expect("the player stands somewhere");
+  let mut create = |section: &str, class: ClsId| -> ObjectId {
+    let made: ObjectRecord = ObjectRecord {
+      section: String::from(section),
+      ..fixture_record(
+        String::from(section),
+        class,
+        standing.position,
+        ObjectRecord::NO_SPAWN_ID,
+      )
+    };
+
+    objects.create(made, standing.level).expect("an id")
+  };
+  let holder: ObjectId = create("inventory_box", ClsId::SInvBox);
+  let (boxed, carried) = (create(RIFLE, ClsId::WpAk74), create(RIFLE, ClsId::WpAk74));
+
+  objects.set_creature(player_id(), ObjectCreature { health: 1.0 });
+  objects.set_box(holder, ObjectBox::default());
+  objects.transfer(boxed, Some(holder), 0);
+  objects.transfer(carried, Some(player_id()), 0);
+
+  BoxedGame {
+    stepper: LoopStepper::new(STEP, state),
+    holder,
+    boxed,
+    carried,
+  }
+}
+
+#[test]
+fn records_a_take_all_and_replays_it_to_every_digest_with_an_item_put_in_meanwhile() {
+  let file: PathBuf = recording_file("taken-all");
+  let BoxedGame {
+    stepper,
+    holder,
+    boxed,
+    carried,
+  } = boxed_game();
+  let list_held = |stepper: &LoopStepper<GameState>, id: ObjectId| -> Vec<ObjectId> {
+    stepper.get_state().world.objects.get_children(id).to_vec()
+  };
+  let searching_walk_at = |tick: u64| -> Vec<GameCommand> {
+    let mut commands: Vec<GameCommand> = commands_at(tick);
+    let inventory = |command: InventoryCommand| player_control(GameControl::Inventory(command));
+
+    match tick {
+      20 => commands.push(inventory(InventoryCommand::Put {
+        holder: holder.get_raw(),
+        item: carried.get_raw(),
+      })),
+      30 => commands.push(inventory(InventoryCommand::TakeAll {
+        holder: holder.get_raw(),
+      })),
+      _ => {}
+    }
+
+    commands
+  };
+  let recorded: LoopStepper<GameState> = record_over(&file, stepper, searching_walk_at);
+
+  assert_eq!(list_held(&recorded, player_id()), [boxed, carried]);
+  assert!(list_held(&recorded, holder).is_empty());
+
+  let lines: Lines = read_lines(&file);
+  let mut check: GameReplayCheck = GameReplayCheck::new(lines.digests.clone(), WALK_TICKS, lines.fields.clone());
+  let replayed: LoopStepper<GameState> = step_over(boxed_game().stepper, lines.log.into(), &mut check);
+
+  assert_eq!(check.get_parted_at(), None);
+  assert_eq!(check.count_matched(), lines.digests.len());
+  assert_eq!(list_held(&replayed, player_id()), [boxed, carried]);
 
   std::fs::remove_file(&file).expect("the recording is removed");
 }

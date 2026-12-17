@@ -7,7 +7,7 @@ use crate::state::game_state::GameState;
 
 impl GameState {
   /// The holders `searcher` may search now, in id order, with where each stands: online objects
-  /// `Inventory::check_search` admits, within its reach. The `inventory.search` guard is asked only as an item moves,
+  /// `Inventory::check_search` admits, within its reach. The `inventory.search` guard is asked only as items move,
   /// so a holder it refuses is offered and each take or put refused.
   pub(crate) fn find_searchable_holders(&self, searcher: ObjectId) -> Vec<GameSearchableHolder> {
     let objects: &ObjectRegistry = &self.world.objects;

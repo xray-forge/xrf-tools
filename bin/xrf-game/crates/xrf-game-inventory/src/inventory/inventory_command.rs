@@ -13,6 +13,10 @@ pub enum InventoryCommand {
   /// pickup reach, or out of a box or a body it may search, as the actor menu moves one out of it. Every holder is
   /// alike to the registry, so the command names none: who may reach in is the search rule's.
   Take { item: u64 },
+  /// The owner takes every item `holder`, an inventory box or a dead body it may search, holds as the tick takes it,
+  /// each as `Take` would in the registry's order, as the actor menu's take all does: one it may not take stays and the
+  /// next is tried.
+  TakeAll { holder: u64 },
   /// The owner puts `item` it holds into `holder`, an inventory box or a dead body it may search.
   Put { holder: u64, item: u64 },
   /// The owner moves `item` it holds to `place`.

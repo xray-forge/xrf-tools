@@ -16,7 +16,8 @@ pub struct InventoryHooks {
   /// Whether a checked use goes ahead, asked before its effects apply. Monolith asks `_G.CInventory__eat` after them,
   /// so its refusal only keeps the menu's item; asked first, a refusal leaves the item and its owner untouched.
   pub before_use: Hook<InventoryUseGuard>,
-  /// Whether a search of a box or a body goes ahead, asked before each item moves in or out of it.
+  /// Whether a search of a box or a body goes ahead, asked once before a command moves items in or out
+  /// of it, however many.
   pub before_search: Hook<InventorySearchGuard>,
 }
 

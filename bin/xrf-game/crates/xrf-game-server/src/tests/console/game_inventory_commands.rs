@@ -25,6 +25,9 @@ use crate::console::commands::inventory::game_inventory_quick_slot_command::{
 use crate::console::commands::inventory::game_inventory_quick_use_command::{
   GameInventoryQuickUseArguments, GameInventoryQuickUseCommand,
 };
+use crate::console::commands::inventory::game_inventory_take_all_command::{
+  GameInventoryTakeAllArguments, GameInventoryTakeAllCommand,
+};
 use crate::console::commands::inventory::game_inventory_take_command::{
   GameInventoryTakeArguments, GameInventoryTakeCommand,
 };
@@ -71,6 +74,13 @@ fn reads_each_verbs_words_the_owner_left_for_the_player_unless_named() {
     read::<GameInventoryTakeCommand>("12"),
     Ok(GameInventoryTakeArguments { item: 12, owner: None })
   );
+  for (words, owner) in [("30", None), ("30 40", Some(40))] {
+    assert_eq!(
+      read::<GameInventoryTakeAllCommand>(words),
+      Ok(GameInventoryTakeAllArguments { holder: 30, owner })
+    );
+  }
+
   assert_eq!(
     read::<GameInventoryWieldCommand>("0"),
     Ok(GameInventoryWieldArguments { slot: 0, owner: None })

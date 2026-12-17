@@ -10,6 +10,7 @@ use crate::console::commands::inventory::game_inventory_move_command::GameInvent
 use crate::console::commands::inventory::game_inventory_put_command::GameInventoryPutCommand;
 use crate::console::commands::inventory::game_inventory_quick_slot_command::GameInventoryQuickSlotCommand;
 use crate::console::commands::inventory::game_inventory_quick_use_command::GameInventoryQuickUseCommand;
+use crate::console::commands::inventory::game_inventory_take_all_command::GameInventoryTakeAllCommand;
 use crate::console::commands::inventory::game_inventory_take_command::GameInventoryTakeCommand;
 use crate::console::commands::inventory::game_inventory_use_command::GameInventoryUseCommand;
 use crate::console::commands::inventory::game_inventory_wield_command::GameInventoryWieldCommand;
@@ -29,6 +30,7 @@ impl GameInventoryCommands {
     registry.register(ConsoleCommand::of::<GameInventoryCommand>());
     registry.register(ConsoleCommand::of::<GameInventoryGiveCommand>());
     registry.register(ConsoleCommand::of::<GameInventoryTakeCommand>());
+    registry.register(ConsoleCommand::of::<GameInventoryTakeAllCommand>());
     registry.register(ConsoleCommand::of::<GameInventoryPutCommand>());
     registry.register(ConsoleCommand::of::<GameInventoryDropCommand>());
     registry.register(ConsoleCommand::of::<GameInventoryDropActiveCommand>());
@@ -64,6 +66,7 @@ impl GameInventoryCommands {
   fn describe(owner: u64, command: &InventoryCommand) -> String {
     match command {
       InventoryCommand::Take { item } => format!("Object {owner} takes item {item}"),
+      InventoryCommand::TakeAll { holder } => format!("Object {owner} takes all it may from object {holder}"),
       InventoryCommand::Put { holder, item } => format!("Object {owner} puts item {item} into object {holder}"),
       InventoryCommand::Move { item, place } => format!("Object {owner} moves item {item} to its {place}"),
       InventoryCommand::Drop { item } => format!("Object {owner} drops item {item}"),

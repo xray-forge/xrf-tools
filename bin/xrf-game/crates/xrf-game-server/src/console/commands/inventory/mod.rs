@@ -10,6 +10,7 @@ pub(crate) mod game_inventory_move_command;
 pub(crate) mod game_inventory_put_command;
 pub(crate) mod game_inventory_quick_slot_command;
 pub(crate) mod game_inventory_quick_use_command;
+pub(crate) mod game_inventory_take_all_command;
 pub(crate) mod game_inventory_take_command;
 pub(crate) mod game_inventory_use_command;
 pub(crate) mod game_inventory_wield_command;

@@ -1,9 +1,10 @@
 use xrf_game_inventory::InventoryCommand;
+use xrf_game_objects::ObjectId;
 use xrf_game_state::{GameInventoryModel, GameItemModel, GameSearchModel};
 use xrf_game_ui::{UiSearch, UiSearchAction, UiSearchItem};
 
 /// The search window over the holder's model: `xrf-game-ui`'s model of a holder searched beside the player's
-/// inventory, and the inventory commands each click asks for.
+/// inventory, and the inventory command each click asks for.
 pub(crate) struct GameSearchWindow;
 
 impl GameSearchWindow {
@@ -18,22 +19,15 @@ impl GameSearchWindow {
     }
   }
 
-  /// The commands `action` asks of the player searching `searchable` as the window showed it: take all takes each
-  /// searched item in the order shown, each refused on its own; none for closing, which is the window's.
-  pub(crate) fn read(action: UiSearchAction, searchable: &GameSearchModel) -> Vec<InventoryCommand> {
-    let holder: u64 = searchable.holder.get_raw();
+  /// The command `action` asks of the player searching `holder`; `None` for closing, which is the window's.
+  pub(crate) fn read(action: UiSearchAction, holder: ObjectId) -> Option<InventoryCommand> {
+    let holder: u64 = holder.get_raw();
 
     match action {
-      UiSearchAction::Take { item } => vec![InventoryCommand::Take { item }],
-      UiSearchAction::Put { item } => vec![InventoryCommand::Put { holder, item }],
-      UiSearchAction::TakeAll => searchable
-        .items
-        .iter()
-        .map(|item| InventoryCommand::Take {
-          item: item.id.get_raw(),
-        })
-        .collect(),
-      UiSearchAction::Close => Vec::new(),
+      UiSearchAction::Take { item } => Some(InventoryCommand::Take { item }),
+      UiSearchAction::Put { item } => Some(InventoryCommand::Put { holder, item }),
+      UiSearchAction::TakeAll => Some(InventoryCommand::TakeAll { holder }),
+      UiSearchAction::Close => None,
     }
   }
 

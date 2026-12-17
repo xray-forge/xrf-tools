@@ -45,6 +45,16 @@ impl<'a> Inventory<'a> {
     self.get_slot_item(registry, owner, self.get_active_slot(owner))
   }
 
+  /// The items `holder` holds, placed or not, in the registry's order: what a search of it shows and takes. An object
+  /// of no item section is none.
+  pub fn get_held_items(self, registry: &ObjectRegistry, holder: ObjectId) -> impl Iterator<Item = ObjectId> {
+    registry
+      .get_children(holder)
+      .iter()
+      .copied()
+      .filter(move |child| self.find_config(registry, *child).is_some())
+  }
+
   /// Every placed item `owner` holds: its slots by number, then the belt and the ruck, each in the order filled.
   pub fn list(self, registry: &ObjectRegistry, owner: ObjectId) -> Vec<(ObjectId, ItemPlace)> {
     let mut items: Vec<(ObjectId, ItemEntry)> = registry

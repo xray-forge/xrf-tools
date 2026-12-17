@@ -5,7 +5,7 @@ use crate::model::inventory::game_item_model::GameItemModel;
 
 /// A holder the player searches, as the search window shows it: an open inventory box or a dead stalker or trader
 /// within reach that the inventory's search rule admits, with what it holds. The `inventory.search` guard is asked only
-/// as an item moves.
+/// as items move.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameSearchModel {
   pub holder: ObjectId,

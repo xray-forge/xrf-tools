@@ -13,7 +13,7 @@ impl Inventory<'_> {
   /// (`CUIActorMenu::CheckDistance`, by the two objects' positions).
   pub const SEARCH_REACH: f32 = 3.0;
 
-  /// Returns what `search`'s holder is when an item may move in or out of it now: what `check_search` admits, which
+  /// Returns what `search`'s holder is when items may move in or out of it now: what `check_search` admits, which
   /// the scene's `inventory.search` guard lets, asked here alone as a guard is asked before its action.
   ///
   /// # Errors

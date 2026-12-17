@@ -29,6 +29,9 @@ use crate::console::commands::inventory::game_inventory_quick_slot_command::{
 use crate::console::commands::inventory::game_inventory_quick_use_command::{
   GameInventoryQuickUseArguments, GameInventoryQuickUseCommand,
 };
+use crate::console::commands::inventory::game_inventory_take_all_command::{
+  GameInventoryTakeAllArguments, GameInventoryTakeAllCommand,
+};
 use crate::console::commands::inventory::game_inventory_take_command::{
   GameInventoryTakeArguments, GameInventoryTakeCommand,
 };
@@ -193,6 +196,7 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
       owner,
     });
     read_back::<GameInventoryTakeCommand>(&GameInventoryTakeArguments { item: 12, owner });
+    read_back::<GameInventoryTakeAllCommand>(&GameInventoryTakeAllArguments { holder: 30, owner });
     read_back::<GameInventoryPutCommand>(&GameInventoryPutArguments {
       holder: 30,
       item: 12,

@@ -25,8 +25,8 @@ places and is saved with the world, and `InventoryConfig` and `ItemConfigs` are 
 ## Commands
 
 `InventoryMut::apply` handles an owner's `InventoryCommand`, the owner named beside it and the objects it moves by raw
-id: take, take from, put into, move, drop, drop what is in hand, activate, use, set a quick slot, and quick use. A give
-is the game's world command, made through `InventoryMut::give`.
+id: take, take from, take all from, put into, move, drop, drop what is in hand, activate, use, set a quick slot, and
+quick use. A give is the game's world command, made through `InventoryMut::give`.
 
 - A use is only checked here and answered as an `ItemUseAsk`; the game carries it out on its next tick.
 - An owner with eyes takes only within `PICKUP_REACH` (2 m).
@@ -43,7 +43,10 @@ Any object can hold items, so taking needs no named holder; the search rule deci
   take; an item put in goes to a body's ruck, or to no place in a box.
 - Quest items cannot be put in, and a box with `can_take` off accepts nothing.
 - `check_search` is the rule alone, for what a search window may offer. `check_search_move` adds the
-  `inventory.search` guard hook, asked before each move, where scripts can close a body.
+  `inventory.search` guard hook, asked once before a command moves anything, where scripts can close a body.
+- Take all (`take_all_from`) takes what the holder holds at that tick (`get_held_items`, the search window's list) in
+  the registry's order. An item the owner may not take stays and the next is tried; it is refused only where every item
+  was, with the first refusal.
 
 X-Ray's 3 s wait after a death is not kept.
 

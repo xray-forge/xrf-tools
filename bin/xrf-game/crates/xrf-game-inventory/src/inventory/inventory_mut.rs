@@ -103,6 +103,14 @@ impl<'a> InventoryMut<'a> {
 
         self.take(scene.registry, owner, item).map(|_| None)
       }
+      InventoryCommand::TakeAll { holder } => {
+        let search: HolderSearch = HolderSearch {
+          owner,
+          holder: find_id(holder)?,
+        };
+
+        self.take_all_from(scene, search).map(|()| None)
+      }
       InventoryCommand::Put { holder, item } => {
         let search: HolderSearch = HolderSearch {
           owner,
@@ -254,11 +262,9 @@ impl<'a> InventoryMut<'a> {
       return 0;
     };
     let read: Inventory<'_> = self.get();
-    let unplaced: Vec<ObjectId> = registry
-      .get_children(owner)
-      .iter()
-      .copied()
-      .filter(|child| !read.stores.places.contains(*child) && read.find_config(registry, *child).is_some())
+    let unplaced: Vec<ObjectId> = read
+      .get_held_items(registry, owner)
+      .filter(|item| !read.stores.places.contains(*item))
       .collect();
 
     for item in &unplaced {

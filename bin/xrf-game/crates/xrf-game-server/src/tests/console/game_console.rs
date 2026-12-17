@@ -8,9 +8,10 @@ use xrf_game_command::{CommandDeclaration, CommandNoArguments};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_contract::Difficulty;
 use xrf_game_loop::{GameLoop, LoopCommandLog, LoopSession};
-use xrf_game_objects::ObjectId;
-use xrf_game_state::fixtures::fixture_states::{NEXT_LEVEL, STALKERS, next_level, player_id};
+use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord};
+use xrf_game_state::fixtures::fixture_states::{NEXT_LEVEL, STALKERS, next_level, player_id, record, state};
 use xrf_game_state::{GameCommand, GamePauseReason, GameRules, GameState, GameTimeCommand, GameWorldCommand};
+use xrf_spawn::ClsId;
 
 use crate::console::commands::play::game_stop_command::GameStopCommand;
 use crate::console::game_server_effect::GameServerEffect;
@@ -303,6 +304,60 @@ fn sends_the_inventory_verbs_for_the_player_unless_an_owner_is_named() {
   assert_eq!(
     played.run("inventory quick_use 5"),
     ConsoleAnswer::fail("slot is 5, past its bounds 1 to 4")
+  );
+}
+
+#[test]
+fn takes_all_a_box_holds_for_the_player_unless_an_owner_is_named() {
+  let mut game: GameState = state();
+  let standing: ObjectPlace = game
+    .world
+    .objects
+    .get_place(player_id())
+    .expect("the player stands somewhere");
+  let holder: ObjectId = game
+    .world
+    .objects
+    .create(
+      record(
+        String::from("box"),
+        ClsId::SInvBox,
+        standing.position,
+        ObjectRecord::NO_SPAWN_ID,
+      ),
+      standing.level,
+    )
+    .expect("an id");
+
+  game.world.objects.set_box(holder, ObjectBox::default());
+  game
+    .world
+    .objects
+    .set_creature(player_id(), ObjectCreature { health: 1.0 });
+
+  let mut played: ServerConsole = ServerConsole::over(game);
+  let (player, holder) = (player_id().get_raw(), holder.get_raw());
+
+  played.server.wait_frame();
+
+  for line in [
+    format!("inventory take_all {holder}"),
+    format!("inventory take_all {holder} {player}"),
+  ] {
+    assert_eq!(
+      wait_line(&mut played.ask(&line)),
+      ConsoleAnswer::succeed(vec![format!("Object {player} takes all it may from object {holder}")]),
+      "{line}"
+    );
+  }
+
+  assert_eq!(
+    wait_line(&mut played.ask(&format!("inventory take_all {player}"))),
+    ConsoleAnswer::fail("Not taken: it is neither an inventory box nor a dead body")
+  );
+  assert_eq!(
+    played.run("inventory take_all"),
+    ConsoleAnswer::fail("inventory take_all needs its holder: inventory take_all <holder> [owner]")
   );
 }
 

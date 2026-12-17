@@ -215,20 +215,26 @@ fn turns_the_windows_clicks_into_searches_of_its_holder() {
     ..GameInventoryModel::default()
   };
   let window: UiSearch = GameSearchWindow::create(&searched, &carried);
-  let read = |action: UiSearchAction| GameSearchWindow::read(action, &searched);
-  let take = |item: u64| InventoryCommand::Take { item };
+  let read = |action: UiSearchAction| GameSearchWindow::read(action, searched.holder);
 
   assert_eq!(window.title, "box");
   assert_eq!(window.weight, "0.5 of 50.0 kg");
   assert_eq!(window.carried.iter().map(|item| item.id).collect::<Vec<_>>(), [13]);
   assert_eq!(window.searched.iter().map(|item| item.id).collect::<Vec<_>>(), [12, 14]);
-  assert_eq!(read(UiSearchAction::Take { item: 14 }), [take(14)]);
-  assert_eq!(read(UiSearchAction::TakeAll), [take(12), take(14)]);
+  assert_eq!(
+    read(UiSearchAction::Take { item: 14 }),
+    Some(InventoryCommand::Take { item: 14 })
+  );
+  assert_eq!(
+    read(UiSearchAction::TakeAll),
+    Some(InventoryCommand::TakeAll { holder: 3 }),
+    "one command, whatever the window shows"
+  );
   assert_eq!(
     read(UiSearchAction::Put { item: 13 }),
-    [InventoryCommand::Put { holder: 3, item: 13 }]
+    Some(InventoryCommand::Put { holder: 3, item: 13 })
   );
-  assert!(read(UiSearchAction::Close).is_empty());
+  assert_eq!(read(UiSearchAction::Close), None);
 }
 
 fn searchable(holder: ObjectId, position: Vec3) -> GameSearchModel {

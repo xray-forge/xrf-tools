@@ -1,4 +1,4 @@
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::inventory::inventory::Inventory;
 use crate::inventory::inventory_mut::InventoryMut;
@@ -25,26 +25,43 @@ impl InventoryMut<'_> {
     search: HolderSearch,
     item: ObjectId,
   ) -> Result<Option<ItemPlace>, InventoryRefusal> {
-    let HolderSearch { owner, holder } = search;
-
     Inventory::check_search_move(scene.get(), search)?;
 
-    if scene.registry.get_parent(item) != Some(holder) {
+    if scene.registry.get_parent(item) != Some(search.holder) {
       return Err(InventoryRefusal::NotHeld);
     }
 
-    let kind: InventoryOwner = self.get().check_take(scene.registry, owner, item)?;
-    let left: Option<ItemPlace> = self.stores.places.remove(item).map(|entry| entry.place);
+    self.take_out(scene.registry, search, item)
+  }
 
-    self.leave_hand(holder, left);
-    scene.registry.transfer(item, Some(owner), self.tick);
+  /// `search`'s owner takes every item the holder it searches holds, in the registry's order, each as
+  /// [`Self::take_from`] takes one: the search is checked and its guard asked once for them all, and an item the owner
+  /// may not take stays while the next is tried. An empty holder leaves everything as it was.
+  ///
+  /// # Errors
+  ///
+  /// Refuses what `Inventory::check_search_move` refuses, and, where no item could be taken, what refused the first.
+  pub fn take_all_from(&mut self, scene: InventorySceneMut<'_>, search: HolderSearch) -> Result<(), InventoryRefusal> {
+    Inventory::check_search_move(scene.get(), search)?;
 
-    Ok(
-      scene
-        .registry
-        .is_online(item)
-        .then(|| self.place(scene.registry, (owner, kind), item)),
-    )
+    // Listed before any moves, as each one taken leaves the holder's list.
+    let items: Vec<ObjectId> = self.get().get_held_items(scene.registry, search.holder).collect();
+    let mut is_any_taken: bool = false;
+    let mut first_refusal: Option<InventoryRefusal> = None;
+
+    for item in items {
+      match self.take_out(scene.registry, search, item) {
+        Ok(_) => is_any_taken = true,
+        Err(refusal) => {
+          first_refusal.get_or_insert(refusal);
+        }
+      }
+    }
+
+    match first_refusal {
+      Some(refusal) if !is_any_taken => Err(refusal),
+      _ => Ok(()),
+    }
   }
 
   /// `search`'s owner puts `item` it holds into the holder it searches, as the actor menu moves one into a box or a
@@ -87,5 +104,27 @@ impl InventoryMut<'_> {
     }
 
     Ok(())
+  }
+
+  /// Moves `item` out of the holder `search` was let into to its owner, where the owner may take it: what each taking
+  /// search does once checked. Answers where it stands, as [`Self::take_from`] does.
+  fn take_out(
+    &mut self,
+    registry: &mut ObjectRegistry,
+    search: HolderSearch,
+    item: ObjectId,
+  ) -> Result<Option<ItemPlace>, InventoryRefusal> {
+    let HolderSearch { owner, holder } = search;
+    let kind: InventoryOwner = self.get().check_take(registry, owner, item)?;
+    let left: Option<ItemPlace> = self.stores.places.remove(item).map(|entry| entry.place);
+
+    self.leave_hand(holder, left);
+    registry.transfer(item, Some(owner), self.tick);
+
+    Ok(
+      registry
+        .is_online(item)
+        .then(|| self.place(registry, (owner, kind), item)),
+    )
   }
 }

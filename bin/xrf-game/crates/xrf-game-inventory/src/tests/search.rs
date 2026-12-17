@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry, TeleportCause};
 use xrf_math::glam::Vec3;
@@ -9,13 +10,17 @@ use crate::inventory::inventory::Inventory;
 use crate::inventory::inventory_command::InventoryCommand;
 use crate::inventory::inventory_config::InventoryConfig;
 use crate::inventory::inventory_refusal::InventoryRefusal;
+use crate::inventory::inventory_stores::InventoryStores;
 use crate::item::item_place::ItemPlace;
 use crate::scene::inventory_scene::InventoryScene;
 use crate::scene::inventory_scene_mut::InventorySceneMut;
 use crate::search::holder_search::HolderSearch;
 use crate::search::searched_holder::SearchedHolder;
 use crate::tests::fixture_world::FixtureWorld;
-use crate::tests::fixtures::{self, BREAD, RIFLE, STATUE, TestInventory, actor, create, inventory, item, stalker};
+use crate::tests::fixtures::{
+  self, AMMO, ARTEFACT, BREAD, OUTFIT, RIFLE, SECOND_RIFLE, STATUE, TestInventory, actor, create, inventory, item,
+  stalker,
+};
 
 /// A world where nobody has an eye, so every holder is in reach.
 const BLIND: FixtureWorld = FixtureWorld {
@@ -62,6 +67,27 @@ fn put_into(search: HolderSearch, item: ObjectId) -> InventoryCommand {
     holder: search.holder.get_raw(),
     item: item.get_raw(),
   }
+}
+
+/// `search`'s owner takes all its holder holds.
+fn take_all_from(search: HolderSearch) -> InventoryCommand {
+  InventoryCommand::TakeAll {
+    holder: search.holder.get_raw(),
+  }
+}
+
+/// Puts a new item of each of `sections` under `holder`, in their order, placed nowhere.
+fn fill(registry: &mut ObjectRegistry, holder: ObjectId, sections: &[&str]) -> Vec<ObjectId> {
+  sections
+    .iter()
+    .map(|section| {
+      let held: ObjectId = item(registry, section);
+
+      assert!(registry.transfer(held, Some(holder), 0), "{section} is held");
+
+      held
+    })
+    .collect()
 }
 
 /// Checks `search` in `registry` under `hooks`, nobody with an eye.
@@ -387,5 +413,248 @@ fn the_search_guard_refuses_a_search_leaving_every_item_where_it_was() {
       .list()
       .iter()
       .any(|listing| listing.name == "inventory.search")
+  );
+}
+
+#[test]
+fn take_all_leaves_every_item_slot_and_hand_as_taking_each_in_turn_does() {
+  // Two rifles for one slot, an artefact on each side of the outfit whose belt takes it, and a statue no one takes.
+  let sections: [&str; 7] = [RIFLE, ARTEFACT, SECOND_RIFLE, STATUE, OUTFIT, ARTEFACT, BREAD];
+  let emptied = |is_all: bool| {
+    let mut registry: ObjectRegistry = ObjectRegistry::default();
+    let mut inventory: TestInventory = inventory();
+    let search: HolderSearch = HolderSearch {
+      owner: owner(&mut registry),
+      holder: body(&mut registry, 0.0),
+    };
+    let held: Vec<ObjectId> = fill(&mut registry, search.holder, &sections);
+
+    inventory.edit().place_held(&registry, search.holder);
+    inventory
+      .edit()
+      .activate(&registry, search.holder, InventoryConfig::RIFLE_SLOT)
+      .expect("the body's rifle in its hand");
+
+    let mut apply = |command: InventoryCommand| {
+      inventory
+        .edit()
+        .apply(search.owner, command, fixtures::scene(&mut registry, &BLIND))
+    };
+
+    if is_all {
+      assert_eq!(apply(take_all_from(search)), Ok(None));
+    } else {
+      for item in &held {
+        let is_statue: bool = *item == held[3];
+
+        assert_eq!(apply(take_from(*item)).is_err(), is_statue, "{item}");
+      }
+    }
+
+    assert_eq!(registry.get_children(search.holder), [held[3]], "the statue stays");
+    assert_eq!(
+      registry.get_children(search.owner),
+      [held[0], held[1], held[2], held[4], held[5], held[6]]
+    );
+    assert_eq!(inventory.get().get_active_item(&registry, search.owner), Some(held[0]));
+    assert_eq!(inventory.get().get_active_slot(search.holder), 0);
+    assert_eq!(inventory.get().get_place(held[1]), Some(ItemPlace::Ruck));
+    assert_eq!(inventory.get().get_place(held[5]), Some(ItemPlace::Belt));
+
+    inventory.stores
+  };
+
+  assert_eq!(emptied(true), emptied(false));
+}
+
+#[test]
+fn take_all_takes_what_the_holder_holds_by_then_but_no_object_of_no_item_section() {
+  let mut registry: ObjectRegistry = ObjectRegistry::default();
+  let mut inventory: TestInventory = inventory();
+  let search: HolderSearch = HolderSearch {
+    owner: owner(&mut registry),
+    holder: inventory_box(&mut registry, ObjectBox::default()),
+  };
+  let inner: ObjectId = inventory_box(&mut registry, ObjectBox::default());
+
+  registry.transfer(inner, Some(search.holder), 0);
+
+  let mut items: Vec<ObjectId> = fill(&mut registry, search.holder, &[RIFLE]);
+  let shown: Vec<ObjectId> = inventory.get().get_held_items(&registry, search.holder).collect();
+
+  assert_eq!(shown, items);
+
+  items.extend(fill(&mut registry, search.holder, &[BREAD]));
+
+  assert_eq!(
+    inventory.edit().apply(
+      search.owner,
+      take_all_from(search),
+      fixtures::scene(&mut registry, &BLIND)
+    ),
+    Ok(None)
+  );
+  assert_eq!(registry.get_children(search.owner), items);
+  assert_eq!(registry.get_children(search.holder), [inner]);
+}
+
+#[test]
+fn take_all_skips_what_is_too_heavy_for_a_lighter_one_after_it() {
+  let mut registry: ObjectRegistry = ObjectRegistry::default();
+  let mut inventory: TestInventory = inventory();
+  let search: HolderSearch = HolderSearch {
+    owner: body(&mut registry, 1.0),
+    holder: inventory_box(&mut registry, ObjectBox::default()),
+  };
+
+  // 33 of the 35 kg a stalker carries.
+  fill(&mut registry, search.owner, &[RIFLE; 11]);
+
+  let held: Vec<ObjectId> = fill(&mut registry, search.holder, &[RIFLE, AMMO, SECOND_RIFLE, BREAD]);
+
+  assert_eq!(
+    inventory.edit().apply(
+      search.owner,
+      take_all_from(search),
+      fixtures::scene(&mut registry, &BLIND)
+    ),
+    Ok(None)
+  );
+  assert_eq!(registry.get_children(search.holder), [held[0], held[2]]);
+  assert_eq!(registry.get_children(search.owner)[11..], [held[1], held[3]]);
+}
+
+#[test]
+fn take_all_of_an_empty_holder_changes_nothing_and_of_one_whose_every_item_is_refused_answers_the_first() {
+  let mut registry: ObjectRegistry = ObjectRegistry::default();
+  let mut inventory: TestInventory = inventory();
+  let search: HolderSearch = HolderSearch {
+    owner: body(&mut registry, 1.0),
+    holder: inventory_box(&mut registry, ObjectBox::default()),
+  };
+
+  fill(&mut registry, search.owner, &[RIFLE; 11]);
+
+  let before: InventoryStores = inventory.stores.clone();
+  let mut take_all = |registry: &mut ObjectRegistry| {
+    inventory
+      .edit()
+      .apply(search.owner, take_all_from(search), fixtures::scene(registry, &BLIND))
+  };
+
+  assert_eq!(take_all(&mut registry), Ok(None));
+
+  let held: Vec<ObjectId> = fill(&mut registry, search.holder, &[RIFLE, STATUE]);
+
+  assert_eq!(take_all(&mut registry), Err(InventoryRefusal::TooHeavy));
+  assert_eq!(registry.get_children(search.holder), held);
+
+  registry.transfer(held[0], None, 0);
+
+  assert_eq!(take_all(&mut registry), Err(InventoryRefusal::CannotTake));
+  assert_eq!(registry.get_children(search.owner).len(), 11);
+  assert_eq!(inventory.stores, before);
+}
+
+#[test]
+fn take_all_asks_the_search_guard_once_for_every_item_and_leaves_them_where_it_refuses() {
+  for is_let in [true, false] {
+    let mut registry: ObjectRegistry = ObjectRegistry::default();
+    let mut inventory: TestInventory = inventory();
+    let search: HolderSearch = HolderSearch {
+      owner: owner(&mut registry),
+      holder: inventory_box(&mut registry, ObjectBox::default()),
+    };
+    let held: Vec<ObjectId> = fill(&mut registry, search.holder, &[RIFLE, BREAD, AMMO]);
+    let asked: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let counted: Arc<AtomicUsize> = Arc::clone(&asked);
+    let mut hooks: InventoryHooks = InventoryHooks::default();
+
+    hooks
+      .before_search
+      .replace(Arc::new(move |_: &ObjectRegistry, _: ObjectId, _: ObjectId| {
+        counted.fetch_add(1, Ordering::Relaxed);
+
+        is_let
+      }));
+
+    let taken = inventory.edit().apply(
+      search.owner,
+      take_all_from(search),
+      InventorySceneMut {
+        registry: &mut registry,
+        world: &BLIND,
+        hooks: &hooks,
+      },
+    );
+    let (answer, keeper) = if is_let {
+      (Ok(None), search.owner)
+    } else {
+      (Err(InventoryRefusal::SearchRefused), search.holder)
+    };
+
+    assert_eq!(taken, answer);
+    assert_eq!(registry.get_children(keeper), held);
+    assert_eq!(asked.load(Ordering::Relaxed), 1);
+  }
+}
+
+#[test]
+fn take_all_is_refused_for_a_holder_out_of_reach_closed_or_gone() {
+  let mut registry: ObjectRegistry = ObjectRegistry::default();
+  let mut inventory: TestInventory = inventory();
+  let living: ObjectId = owner(&mut registry);
+  let holder: ObjectId = inventory_box(&mut registry, ObjectBox::default());
+  let held: Vec<ObjectId> = fill(&mut registry, holder, &[BREAD]);
+  let world: FixtureWorld = FixtureWorld {
+    eye: Some((living, Vec3::ZERO, Vec3::Z)),
+    ground: None,
+  };
+  let mut take_all = |registry: &mut ObjectRegistry, holder: u64| {
+    inventory.edit().apply(
+      living,
+      InventoryCommand::TakeAll { holder },
+      fixtures::scene(registry, &world),
+    )
+  };
+
+  registry.teleport_to(
+    holder,
+    ObjectPlace {
+      position: Vec3::Z * (Inventory::SEARCH_REACH + 0.5),
+      direction: Vec3::ZERO,
+      level: Some(0),
+      game_vertex: Some(0),
+      level_vertex: Some(0),
+    },
+    TeleportCause::Pose,
+  );
+
+  assert_eq!(
+    take_all(&mut registry, holder.get_raw()),
+    Err(InventoryRefusal::OutOfReach)
+  );
+
+  registry.set_box(
+    holder,
+    ObjectBox {
+      is_closed: true,
+      ..ObjectBox::default()
+    },
+  );
+
+  assert_eq!(take_all(&mut registry, holder.get_raw()), Err(InventoryRefusal::Closed));
+  assert_eq!(registry.get_children(holder), held);
+
+  registry.release(holder);
+
+  assert_eq!(
+    take_all(&mut registry, holder.get_raw()),
+    Err(InventoryRefusal::NotSearchable)
+  );
+  assert_eq!(
+    take_all(&mut registry, u64::MAX),
+    Err(InventoryRefusal::NoItem),
+    "no object has that id"
   );
 }

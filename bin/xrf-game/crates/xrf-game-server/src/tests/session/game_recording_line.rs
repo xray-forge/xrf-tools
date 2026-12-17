@@ -39,6 +39,7 @@ fn control(control: GameControl) -> GameRecordedCommand {
 fn forms() -> Vec<GameRecordedCommand> {
   let inventory: Vec<InventoryCommand> = vec![
     InventoryCommand::Take { item: 7 },
+    InventoryCommand::TakeAll { holder: 8 },
     InventoryCommand::Put { holder: 8, item: 7 },
     InventoryCommand::Move {
       item: 7,
@@ -162,6 +163,13 @@ fn every_command_form_round_trips_through_a_line() {
     }))))
     .expect("a line"),
     r#"{"kind":"command","tick":5,"command":{"control":{"creature":982,"control":{"inventory":{"take":{"item":7}}}}}}"#
+  );
+  assert_eq!(
+    serde_json::to_string(&line(control(GameControl::Inventory(InventoryCommand::TakeAll {
+      holder: 8
+    }))))
+    .expect("a line"),
+    r#"{"kind":"command","tick":5,"command":{"control":{"creature":982,"control":{"inventory":{"take_all":{"holder":8}}}}}}"#
   );
   assert_eq!(
     serde_json::to_string(&line(control(GameControl::Inventory(InventoryCommand::Drop {
