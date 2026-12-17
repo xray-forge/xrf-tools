@@ -529,7 +529,8 @@ impl RenderThread {
   }
 
   /// Readies the frame of a viewport's capture: its view drawn through the shot it stands at, with the
-  /// capture's look and lighting, over the viewport's world frame; none while its last shots come back.
+  /// capture's look and lighting, over the viewport's world frame; none while it waits for its scene or its last shots
+  /// come back.
   fn ready_capture_view(
     work: &mut ViewWork<'_>,
     viewport: &mut RenderViewport,
@@ -548,6 +549,13 @@ impl RenderThread {
     let scene_id: RenderSceneId = scene_id?;
     // One asked of the scene coming next waits for it.
     let capture: &mut CaptureJob = capture.filter(|capture| capture.get_scene() == scene_id)?;
+
+    // An object is framed by all it draws, so none of it may still be loading: the first one a viewport shows is shown
+    // as it loads.
+    if capture.is_framing() && !scene.is_ready(&work.gpu.textures) {
+      return None;
+    }
+
     let shot: CaptureShot = capture.get_drawn_shot()?;
     let view: CameraView = shot.get_view();
     let look: RenderViewOptions = if capture.is_metering() {

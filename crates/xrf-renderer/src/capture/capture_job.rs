@@ -99,6 +99,11 @@ impl CaptureJob {
     matches!(self.stage, CaptureStage::Metering { .. })
   }
 
+  /// Whether it has yet to draw the view its shot is framed by.
+  pub(crate) fn is_framing(&self) -> bool {
+    self.stage == CaptureStage::Framing
+  }
+
   /// Whether this frame's shot is the one copied out: the last of its settling frames, or a framing view's first, which
   /// shows where the object stands before anything settles.
   pub(crate) fn is_kept_frame(&self) -> bool {

@@ -61,20 +61,21 @@ impl RenderThread {
     }
   }
 
-  /// Starts a viewport's capture as `plan` plans it, or tells `events` why not: no long job starts in it, it shows no
-  /// level, or the plan fails.
+  /// Starts a viewport's capture as `plan` plans it, or tells `events` why not: no long job starts in it, it neither
+  /// shows a level nor asks for one, or the plan fails.
   pub(super) fn begin_capture(
     &mut self,
     id: RenderViewportId,
     events: Sender<CaptureEvent>,
     plan: impl FnOnce(&RenderViewport) -> XrfResult<CapturePlan>,
   ) {
-    // A model swapped is shown once it can be drawn whole: the capture is of the one asked for, not the one before.
+    // One asked for is shown by a later frame, a model swapped once it can be drawn whole: the capture is of that one,
+    // not the one before, and waits for it.
     let asked: Option<RenderSceneId> = self.get_asked_scene(id);
     let planned: XrfResult<(CapturePlan, RenderSceneId)> = self.find_idle_viewport(id).and_then(|viewport| {
-      let shown: RenderSceneId = Self::require_level(viewport, "capture")?;
+      let scene: RenderSceneId = asked.map_or_else(|| Self::require_level(viewport, "capture"), Ok)?;
 
-      Ok((plan(viewport)?, asked.unwrap_or(shown)))
+      Ok((plan(viewport)?, scene))
     });
 
     match (planned, self.viewports.get_mut(&id)) {

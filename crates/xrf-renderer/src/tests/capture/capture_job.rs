@@ -192,7 +192,7 @@ fn stops_where_the_framing_view_shows_nothing() {
   assert!(matches!(events.try_iter().last(), Some(CaptureEvent::Stopped { .. })));
 }
 
-// A model is asked for before it is shown, the one before drawn until then: its capture outlives that swap alone.
+// A model is asked for before it is shown, the one before, if any, drawn until then: its capture outlives that alone.
 #[test]
 fn waits_for_its_scene_and_ends_with_it() {
   let Some(context) = create_test_context("to show a scene") else {
