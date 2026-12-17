@@ -44,9 +44,6 @@ impl GameFileSystem {
   /// Config directory.
   const CONFIGS_DIRECTORY: &'static str = "configs";
 
-  /// Directory the levels are kept under, each in its own by name.
-  const LEVELS_DIRECTORY: &'static str = "levels";
-
   /// Mounts the tree at `root`, detecting its kind and engine, and logs the engine found.
   ///
   /// # Errors
@@ -173,11 +170,9 @@ impl GameFileSystem {
   ///
   /// Returns an error when the form is missing or does not parse.
   pub(crate) fn read_collision(&self, name: &str) -> XrfResult<LevelCformGeometry> {
-    LevelCformFile::read_geometry_from_bytes(self.search()?.read(&format!(
-      "{}\\{name}\\{}",
-      Self::LEVELS_DIRECTORY,
-      LevelCformFile::FILE_NAME
-    ))?)
+    LevelCformFile::read_geometry_from_bytes(
+      Self::create_level_source(name).read_file(&self.search()?, LevelCformFile::FILE_NAME)?,
+    )
   }
 
   /// Reads the AI map of level `name` (`levels\<name>\level.ai`) as its bytes, from the first search path holding it;
@@ -190,10 +185,10 @@ impl GameFileSystem {
     Self::create_level_source(name).read_optional_file(&self.search()?, LevelAiFile::FILE_NAME)
   }
 
-  /// Returns where level `name` of the tree is read from, `levels\<name>`, whose files the level's reads name.
+  /// Returns where level `name` of the tree is read from, `levels\<name>`, which every read of its files goes through.
   pub(crate) fn create_level_source(name: &str) -> LevelSource {
     LevelSource::Asset {
-      logical_path: format!("{}\\{name}", Self::LEVELS_DIRECTORY),
+      logical_path: format!("{}\\{name}", LevelSource::LEVELS_DIRECTORY),
     }
   }
 

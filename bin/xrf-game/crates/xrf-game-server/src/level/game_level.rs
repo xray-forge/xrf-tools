@@ -61,9 +61,7 @@ impl GameLevel {
 
     let search: XraySearch = tree.search()?;
     let revision: XrayRevision = search.get_vfs().get_revision();
-    let source: LevelSource = LevelSource::Asset {
-      logical_path: format!("{}\\{name}", LevelSource::LEVELS_DIRECTORY),
-    };
+    let source: LevelSource = GameFileSystem::create_level_source(name);
     let engine = tree.get_engine().clone();
     let derived: SessionDerived<SelectedLevel> = pool.install(|| {
       OpenedLevel::read(
