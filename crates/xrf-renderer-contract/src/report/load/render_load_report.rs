@@ -16,9 +16,13 @@ pub struct RenderLoadReport {
   pub sectors_total: u32,
   /// Bytes of the sectors resident, packed.
   pub bytes: u64,
+  /// Models of the level's objects read or given up on.
+  pub models: u32,
+  /// Models the level's objects stand as, none before its spawn is read.
+  pub models_total: u32,
   /// Textures uploaded or given up on.
   pub textures: u32,
-  /// Textures the level samples: its scene's, its lights' projectors and its particles'.
+  /// Textures the level samples: its scene's, its lights' projectors and its particles'. It grows as they are read.
   pub textures_total: u32,
   /// Whether everything is resident, so the level draws as it will: every sector, the spawn, grass, lights and
   /// particles read, and every texture settled.

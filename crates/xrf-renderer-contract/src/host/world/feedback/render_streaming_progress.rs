@@ -11,6 +11,10 @@ pub struct RenderStreamingProgress {
   /// Sectors posted to the scene, out of the level's total; the scene may not have taken them all in yet.
   pub sectors: u32,
   pub sectors_total: u32,
+  /// Models of the level's objects posted to the scene or failed, out of those asked for so far: every one the spawn
+  /// names once it is read.
+  pub models: u32,
+  pub models_total: u32,
   /// Finished parts: all sectors posted or failed, the spawn streamed, and each part read, whatever the result.
   pub done: LevelParts,
   /// Bytes of posted sector packs.

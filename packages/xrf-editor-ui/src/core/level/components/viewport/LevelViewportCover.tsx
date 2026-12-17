@@ -12,8 +12,8 @@ import { NativeViewportService } from "@/core/render/services/native-viewport";
 interface ILevelViewportCoverProps extends BaseComponentProps {
   /** What is drawn, as the cover names it while it waits: a level, a scene. */
   subject?: string;
-  /** What the load does once the sectors and textures are in, where it is not a level's spawned objects and the rest. */
-  rest?: string;
+  /** What reading the models of its objects is, where they are not a level's spawned ones. */
+  objects?: string;
   /** Whether what is drawn is itself being opened, before any of it is read. */
   isLoading: boolean;
 }
@@ -28,7 +28,7 @@ export function LevelViewportCover({
   id,
   className,
   subject = "level",
-  rest,
+  objects,
   isLoading,
 }: ILevelViewportCoverProps): ReactElement {
   const nativeViewportService: NativeViewportService = useInjection(NativeViewportService);
@@ -43,7 +43,7 @@ export function LevelViewportCover({
   if (isLoading) {
     label = `Opening ${subject}…`;
   } else if (load && !load.isReady) {
-    label = `${describeLevelLoad(load, rest)}…`;
+    label = `${describeLevelLoad(load, objects)}…`;
   }
 
   return (

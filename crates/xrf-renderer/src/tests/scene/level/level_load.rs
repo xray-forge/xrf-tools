@@ -3,7 +3,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_renderer_contract::{
-  LevelPart, LevelParts, RenderAssetSource, RenderStreamingProgress, RenderTextureGroup, RenderTextureState,
+  LevelPart, LevelParts, RenderAssetSource, RenderLoadReport, RenderSceneId, RenderStreamingProgress,
+  RenderTextureGroup, RenderTextureState,
 };
 
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
@@ -107,4 +108,28 @@ fn has_stood_ready_whatever_is_asked_for_later() {
     "the texture asked for later still loads"
   );
   assert!(load.has_stood_ready());
+}
+
+#[test]
+fn reports_the_models_the_world_has_read() {
+  let Some(context) = create_test_context("to settle textures on") else {
+    return;
+  };
+  let textures: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
+  let mut load: LevelLoad = LevelLoad::new(Instant::now());
+
+  load.advance(
+    RenderStreamingProgress {
+      models: 120,
+      models_total: 949,
+      ..RenderStreamingProgress::default()
+    },
+    (0, 0),
+    &[],
+    &textures,
+  );
+
+  let report: RenderLoadReport = load.describe(RenderSceneId(1), &[], &textures);
+
+  assert_eq!((report.models, report.models_total), (120, 949));
 }

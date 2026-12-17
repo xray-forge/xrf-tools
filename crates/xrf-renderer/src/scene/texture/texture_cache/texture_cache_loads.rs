@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 use xrf_renderer_contract::{RenderAssetSource, RenderTextureState, get_texture_name};
 
@@ -102,22 +103,21 @@ impl TextureCache {
   }
 
   /// Loads a slot's texture in place of the one it shows and of any load of it still on its way.
-  fn load_again(&mut self, slot: u32) {
-    let held: &mut TextureSlot = &mut self.slots[slot as usize];
-
-    held.generation = held.generation.wrapping_add(1);
+  fn load_again(&self, slot: u32) {
+    self.slots[slot as usize].drop_loads();
     self.load(slot);
   }
 
-  /// Reads a slot's texture on a loader thread where that finds it `wanted`.
+  /// Reads a slot's texture on a loader thread where that finds it `wanted`, and the slot not freed or asked again since:
+  /// what a closed scene still had queued is let go.
   fn spawn_load(&self, slot: u32, wanted: impl FnOnce(&TextureReader) -> bool + Send + 'static) {
+    let held: &TextureSlot = &self.slots[slot as usize];
     let TextureSlot {
       source,
       reference,
       role,
-      generation,
       ..
-    } = &self.slots[slot as usize];
+    } = held;
     let Some(source) = source else {
       return;
     };
@@ -127,10 +127,11 @@ impl TextureCache {
       role: *role,
       lod: self.lod,
     };
-    let (sender, generation) = (self.sender.clone(), *generation);
+    let (sender, generation) = (self.sender.clone(), held.get_generation());
+    let current: Arc<AtomicU32> = Arc::clone(&held.generation);
 
     self.workers.spawn(move || {
-      if !wanted(&reader) {
+      if current.load(Ordering::Acquire) != generation || !wanted(&reader) {
         return;
       }
 

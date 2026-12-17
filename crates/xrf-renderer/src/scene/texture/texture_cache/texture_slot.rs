@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 use xrf_renderer_contract::{RenderAssetSource, RenderTextureState};
 
@@ -18,15 +19,16 @@ pub(super) struct TextureSlot {
   /// Where its texture is read from, in whose scope its reference resolves; `None` for the missing texture's slot and
   /// for a freed one.
   pub(super) source: Option<Arc<dyn RenderAssetSource>>,
-  /// Bumped each time it is freed or loaded again, so a load asked for its last texture is not uploaded into its next.
-  pub(super) generation: u32,
+  /// Bumped each time it is freed or loaded again, so a load asked for its last texture is neither started nor uploaded
+  /// into its next; shared with its loads on the loader threads.
+  pub(super) generation: Arc<AtomicU32>,
   /// The stamp of the file it was last read from, none where it has none.
   pub(super) stamp: Option<u64>,
 }
 
 impl TextureSlot {
   /// A slot given to no texture, showing the `missing` one.
-  pub(super) fn new_free(missing: wgpu::TextureView, generation: u32) -> Self {
+  pub(super) fn new_free(missing: wgpu::TextureView, generation: Arc<AtomicU32>) -> Self {
     Self {
       view: missing,
       state: RenderTextureState::Missing,
@@ -45,7 +47,7 @@ impl TextureSlot {
     role: TextureRole,
     source: &Arc<dyn RenderAssetSource>,
     neutral: wgpu::TextureView,
-    generation: u32,
+    generation: Arc<AtomicU32>,
   ) -> Self {
     Self {
       view: neutral,
@@ -57,6 +59,16 @@ impl TextureSlot {
       generation,
       stamp: None,
     }
+  }
+
+  /// The generation its loads are asked under now.
+  pub(super) fn get_generation(&self) -> u32 {
+    self.generation.load(Ordering::Acquire)
+  }
+
+  /// Lets go of every load asked of it so far.
+  pub(super) fn drop_loads(&self) {
+    self.generation.fetch_add(1, Ordering::AcqRel);
   }
 
   /// Whether it is given to a texture whose loads were asked for, so one is asked for again where its file changes.

@@ -3497,9 +3497,13 @@ export type RenderLoadReport = {
   sectorsTotal: number;
   /** Bytes of the sectors resident, packed. */
   bytes: number;
+  /** Models of the level's objects read or given up on. */
+  models: number;
+  /** Models the level's objects stand as, none before its spawn is read. */
+  modelsTotal: number;
   /** Textures uploaded or given up on. */
   textures: number;
-  /** Textures the level samples: its scene's, its lights' projectors and its particles'. */
+  /** Textures the level samples: its scene's, its lights' projectors and its particles'. It grows as they are read. */
   texturesTotal: number;
   /**
    * Whether everything is resident, so the level draws as it will: every sector, the spawn, grass, lights and

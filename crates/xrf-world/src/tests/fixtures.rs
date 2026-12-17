@@ -36,6 +36,8 @@ pub(crate) struct TestLevelReads {
   pub spawn: AtomicU32,
   pub particles: AtomicU32,
   pub details: AtomicU32,
+  /// Batches of models, which its spawn's visuals are read in.
+  pub models: AtomicU32,
 }
 
 impl TestLevelReads {
@@ -66,6 +68,10 @@ pub(crate) struct TestLevelSource {
   pub spawn: Option<RenderLevelSpawn>,
   /// Visuals it reads as empty models, every other one failing; none by default.
   pub visuals: Vec<String>,
+  /// How long reading a batch of models takes, likewise.
+  pub models_delay: Duration,
+  /// Whether a batch of models fails as a whole rather than visual by visual.
+  pub is_models_failing: bool,
 }
 
 impl Default for TestLevelSource {
@@ -84,6 +90,8 @@ impl Default for TestLevelSource {
       hemi: None,
       spawn: None,
       visuals: Vec::new(),
+      models_delay: Duration::ZERO,
+      is_models_failing: false,
     }
   }
 }
@@ -197,8 +205,15 @@ impl WorldLevelSource for TestLevelSource {
     Ok(None)
   }
 
-  /// Returns each held visual as an empty model, every other one failed, for any pose, unlit.
+  /// Returns each held visual as an empty model, every other one failed, for any pose, unlit, after `models_delay`.
   fn read_spawn_models(&self, names: &[String], _: Option<&str>) -> XrfResult<RenderSpawnModels> {
+    self.reads.models.fetch_add(1, Ordering::SeqCst);
+    std::thread::sleep(self.models_delay);
+
+    if self.is_models_failing {
+      return Err(Self::none());
+    }
+
     let (held, missing): (Vec<&String>, Vec<&String>) = names.iter().partition(|name| self.visuals.contains(name));
 
     Ok(RenderSpawnModels {

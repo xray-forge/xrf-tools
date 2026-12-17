@@ -37,6 +37,8 @@ export function mockRenderLoadReport(overrides: Partial<RenderLoadReport> = {}):
     bytes: 0,
     durations: { grass: null, lights: null, particles: null, ready: null, sectors: null, spawn: null },
     isReady: false,
+    models: 0,
+    modelsTotal: 0,
     scene: 0,
     sectors: 0,
     sectorsTotal: 0,

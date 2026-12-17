@@ -45,19 +45,34 @@ describe("LevelEditorWorkspace", () => {
     const { getByTestId } = renderLayout({}, (container: Container) =>
       noteLevelLoad(
         container.get(NativeViewportService),
-        mockRenderLoadReport({ isReady: false, textures: 3, texturesTotal: 40 })
+        mockRenderLoadReport({
+          durations: { grass: 1, lights: 1, particles: 1, ready: null, sectors: 1, spawn: 1 },
+          isReady: false,
+          textures: 3,
+          texturesTotal: 40,
+        })
       )
     );
 
     expect(getByTestId("level-viewport-cover")).toHaveTextContent("Uploading textures, 3 of 40…");
   });
 
-  it("says it compiles the scene's objects once its textures are in", () => {
+  it("counts the scene's objects as it compiles them", () => {
     const { getByTestId } = renderLayout({}, (container: Container) =>
-      noteLevelLoad(container.get(NativeViewportService), mockRenderLoadReport({ isReady: false }))
+      noteLevelLoad(
+        container.get(NativeViewportService),
+        mockRenderLoadReport({
+          durations: { grass: null, lights: null, particles: null, ready: null, sectors: 1, spawn: null },
+          isReady: false,
+          models: 120,
+          modelsTotal: 949,
+          textures: 3,
+          texturesTotal: 40,
+        })
+      )
     );
 
-    expect(getByTestId("level-viewport-cover")).toHaveTextContent("Compiling the scene's objects…");
+    expect(getByTestId("level-viewport-cover")).toHaveTextContent("Compiling the scene's objects, 120 of 949…");
   });
 
   it("heads the workspace with the scene being opened, and says it is opening", () => {

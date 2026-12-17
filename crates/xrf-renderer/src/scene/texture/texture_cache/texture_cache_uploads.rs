@@ -59,7 +59,7 @@ impl TextureCache {
       let Some(held) = self
         .slots
         .get_mut(slot as usize)
-        .filter(|held| held.generation == generation)
+        .filter(|held| held.get_generation() == generation)
       else {
         continue;
       };
@@ -79,7 +79,7 @@ impl TextureCache {
 
     self
       .uploads
-      .retain(|upload| self.slots[upload.slot as usize].generation == upload.generation);
+      .retain(|upload| self.slots[upload.slot as usize].get_generation() == upload.generation);
   }
 
   /// Uploads up to `UPLOAD_BYTES`, and the first whatever its size, so one larger is not held forever.

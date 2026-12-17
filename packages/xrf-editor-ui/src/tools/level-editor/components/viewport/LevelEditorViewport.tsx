@@ -60,7 +60,7 @@ export function LevelEditorViewport({
       {isOpen && !isLoading && blank ? <LevelEditorViewportState blank={blank} /> : null}
 
       {isOpen || isLoading ? (
-        <LevelViewportCover subject={"scene"} rest={"Compiling the scene's objects"} isLoading={isLoading} />
+        <LevelViewportCover subject={"scene"} objects={"Compiling the scene's objects"} isLoading={isLoading} />
       ) : (
         <LevelEditorViewportState error={error} onRetry={onRetry} />
       )}

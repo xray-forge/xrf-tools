@@ -31,6 +31,8 @@ pub(crate) struct ModelReader {
   /// Batches sent and taken.
   sent: Arc<AtomicU32>,
   taken: u32,
+  /// Visuals the taken batches were asked for.
+  answered: u32,
   /// Taken models not yet handed out, in read order.
   landed: VecDeque<ModelLoad>,
   is_cancelled: Arc<AtomicBool>,
@@ -57,6 +59,7 @@ impl ModelReader {
       in_flight: LoaderInFlightLimit::new(workers),
       sent: Arc::new(AtomicU32::new(0)),
       taken: 0,
+      answered: 0,
       landed: VecDeque::new(),
       is_cancelled: Arc::new(AtomicBool::new(false)),
       failures: Arc::new(Mutex::new(Vec::new())),
@@ -82,6 +85,16 @@ impl ModelReader {
     self.failures.lock().unwrap_or_else(PoisonError::into_inner).clone()
   }
 
+  /// Number of requested visuals.
+  pub(crate) fn get_total(&self) -> u32 {
+    self.count
+  }
+
+  /// Number of requested visuals read or failed whose model, if any, was handed out; it never falls.
+  pub(crate) fn count_read(&self) -> u32 {
+    self.answered - self.landed.len() as u32
+  }
+
   /// Returns whether every requested visual was read or failed and every model handed out.
   pub(crate) fn is_done(&self) -> bool {
     self.asked.is_empty()
@@ -95,6 +108,7 @@ impl ModelReader {
   pub(crate) fn take(&mut self, limit: usize, lighting: &mut Vec<RenderSpawnLighting>) -> Vec<ModelLoad> {
     for batch in self.receiver.try_iter() {
       self.taken += 1;
+      self.answered += batch.asked;
       self.landed.extend(batch.models);
       lighting.extend(batch.lighting);
     }
@@ -142,7 +156,7 @@ impl ModelReader {
             source.read_spawn_models(&names, pose.as_deref())
           };
 
-          match read {
+          let answer: ModelBatch = match read {
             Ok(mut models) => {
               failures
                 .lock()
@@ -163,15 +177,15 @@ impl ModelReader {
                 })
                 .collect();
 
-              // Counted before it is sent, so the reader never sees it taken before it was sent.
-              sent.fetch_add(1, Ordering::AcqRel);
-
-              let _ = sender.send(ModelBatch {
+              ModelBatch {
+                asked: names.len() as u32,
                 models: loads,
                 lighting: models.lighting,
-              });
+              }
             }
             Err(error) => {
+              let asked: u32 = names.len() as u32;
+
               log::warn!("Spawned models cannot be drawn: {error}");
               failures
                 .lock()
@@ -180,8 +194,18 @@ impl ModelReader {
                   name,
                   reason: error.to_string(),
                 }));
+
+              ModelBatch {
+                asked,
+                ..ModelBatch::default()
+              }
             }
-          }
+          };
+
+          // Counted before it is sent, so the reader never sees it taken before it was sent.
+          sent.fetch_add(1, Ordering::AcqRel);
+
+          let _ = sender.send(answer);
         }
 
         finished.fetch_add(1, Ordering::AcqRel);

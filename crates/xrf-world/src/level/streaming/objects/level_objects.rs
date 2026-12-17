@@ -183,6 +183,11 @@ impl LevelObjects {
         .all(|object| object.lighting != ObjectLighting::Estimating)
   }
 
+  /// Returns how many models were posted or failed, and how many were asked for so far.
+  pub(crate) fn count_models(&self) -> (u32, u32) {
+    (self.reader.count_read(), self.reader.get_total())
+  }
+
   /// Returns the number of lighting estimates requested of the provider's objects so far.
   #[cfg(test)]
   pub(crate) fn count_estimate_requests(&self) -> usize {

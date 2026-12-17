@@ -83,7 +83,15 @@ function renderLayout(
 
 /** How far the renderer has read a level of 24 sectors and 40 textures: sectors first, then the textures. */
 function toLoad(sectors: number, textures: number = 0): RenderLoadReport {
-  return mockRenderLoadReport({ sectors, sectorsTotal: 24, textures, texturesTotal: 40 });
+  const read: Nullable<number> = sectors < 24 ? null : 1;
+
+  return mockRenderLoadReport({
+    durations: { grass: read, lights: read, particles: read, ready: null, sectors: read, spawn: read },
+    sectors,
+    sectorsTotal: 24,
+    textures,
+    texturesTotal: 40,
+  });
 }
 
 /** Opens the overlays, the readouts among them, and answers the popover. */

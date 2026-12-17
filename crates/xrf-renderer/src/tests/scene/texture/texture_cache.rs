@@ -1,14 +1,14 @@
 use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Barrier, Mutex};
 use std::time::{Duration, Instant};
 
 use ddsfile::{Caps2, D3DFormat, Dds, NewD3dParams};
 use xrf_collections::HashSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::testing::TEST_WORKER_NAME;
-use xrf_renderer_contract::{RenderAssetSource, RenderTextureGroup, RenderTextureState};
+use xrf_renderer_contract::{RenderAssetSource, RenderTextureGroup, RenderTextureState, RenderWorkers};
 
 use crate::context::gpu_context::GpuContext;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
@@ -549,4 +549,42 @@ fn loads_a_texture_a_reopened_source_finds_where_none_was() {
     &mut BTreeSet::new(),
   );
   assert_eq!(wait_reads(&mut cache, &context, &|| with.get_reads(), 1, WAIT), 1);
+}
+
+// A scene asks for all its textures at once, so one closed early leaves most of them queued.
+#[test]
+fn reads_nothing_queued_for_a_slot_freed_before_its_load_started() {
+  let Some(context) = create_test_context("to upload to") else {
+    return;
+  };
+  let workers: RenderWorkers = create_workers();
+  let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &workers);
+  let source: Arc<CountingSource> = CountingSource::new(1);
+  let asset_source: Arc<dyn RenderAssetSource> = Arc::<CountingSource>::clone(&source);
+  let gate: Arc<Barrier> = Arc::new(Barrier::new(workers.get_width() + 1));
+
+  for _ in 0..workers.get_width() {
+    let gate: Arc<Barrier> = Arc::clone(&gate);
+
+    workers.spawn(move || {
+      gate.wait();
+    });
+  }
+
+  for index in 0..8 {
+    cache.request(
+      &format!("closed_{index}"),
+      TextureRole::Base,
+      &asset_source,
+      &mut BTreeSet::new(),
+    );
+  }
+
+  cache.retain(&HashSet::default());
+
+  // Takes one of the freed slots, and is read after everything queued before it.
+  cache.request("open", TextureRole::Base, &asset_source, &mut BTreeSet::new());
+  gate.wait();
+
+  assert_eq!(wait_reads(&mut cache, &context, &|| source.get_reads(), 1, WAIT), 1);
 }

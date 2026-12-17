@@ -109,7 +109,7 @@ impl TextureCache {
       .collect();
     let checker: wgpu::TextureView = Self::create_checker(device, queue);
     let (sender, receiver) = LoaderReceiver::channel();
-    let slots: Vec<TextureSlot> = vec![TextureSlot::new_free(missing, 0)];
+    let slots: Vec<TextureSlot> = vec![TextureSlot::new_free(missing, Arc::default())];
     let bind_group: wgpu::BindGroup = Self::create_bind_group(device, &layout, &sampler, &slots);
 
     Self {
@@ -199,14 +199,18 @@ impl TextureCache {
       Some(slot) => {
         let freed: &mut TextureSlot = &mut self.slots[slot as usize];
 
-        *freed = TextureSlot::new_loading(reference, role, source, neutral, freed.generation);
+        *freed = TextureSlot::new_loading(reference, role, source, neutral, Arc::clone(&freed.generation));
 
         slot
       }
       None if (self.slots.len() as u32) < self.capacity => {
-        self
-          .slots
-          .push(TextureSlot::new_loading(reference, role, source, neutral, 0));
+        self.slots.push(TextureSlot::new_loading(
+          reference,
+          role,
+          source,
+          neutral,
+          Arc::default(),
+        ));
 
         self.slots.len() as u32 - 1
       }
@@ -281,7 +285,7 @@ impl TextureCache {
   }
 
   /// Frees every slot but the missing texture's and those some scene still samples, so the next textures asked for
-  /// take their places; a load still on its way to a freed slot is dropped when it lands.
+  /// take their places; a load still on its way to a freed slot is not started, or dropped when it lands.
   pub(crate) fn retain(&mut self, sampled: &HashSet<u32>) {
     let missing: wgpu::TextureView = self.slots[Self::MISSING_SLOT as usize].view.clone();
 
@@ -301,7 +305,8 @@ impl TextureCache {
       }
 
       self.sequences.remove(&index);
-      *slot = TextureSlot::new_free(missing.clone(), slot.generation.wrapping_add(1));
+      slot.drop_loads();
+      *slot = TextureSlot::new_free(missing.clone(), Arc::clone(&slot.generation));
       self.free.push(index);
       self.is_dirty = true;
     }

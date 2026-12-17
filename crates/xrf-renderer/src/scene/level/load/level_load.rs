@@ -76,8 +76,8 @@ impl LevelLoad {
     }
   }
 
-  /// How far the level has loaded: its sectors taken in or failed, its spawn, its grass, lights and particles read, and
-  /// every texture it samples (`slots`) settled; and how long each took.
+  /// How far the level has loaded: its sectors taken in or failed, its objects' models read, its grass, lights and
+  /// particles read, and every texture it samples (`slots`) settled; and how long each took.
   pub(crate) fn describe(&self, scene: RenderSceneId, slots: &[u32], textures: &TextureCache) -> RenderLoadReport {
     let settled: u32 = textures.count_settled(slots.iter().copied());
     let total: u32 = slots.len() as u32;
@@ -88,6 +88,8 @@ impl LevelLoad {
       sectors,
       sectors_total: self.progress.sectors_total,
       bytes,
+      models: self.progress.models,
+      models_total: self.progress.models_total,
       textures: settled,
       textures_total: total,
       is_ready: settled == total && self.are_parts_done(),

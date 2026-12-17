@@ -259,11 +259,14 @@ impl LevelStreaming {
   pub(crate) fn get_progress(&self) -> RenderStreamingProgress {
     let sectors: u32 = self.posted.len() as u32;
     let sectors_total: u32 = self.sectors.get_total();
+    let (models, models_total): (u32, u32) = self.objects.count_models();
 
     RenderStreamingProgress {
       started: Some(self.started),
       sectors,
       sectors_total,
+      models,
+      models_total,
       done: LevelParts::NONE
         .with_if(
           LevelPart::Sectors,
