@@ -118,24 +118,12 @@ impl RenderThread {
       RenderCommand::CaptureMap { id, capture, events } => {
         let most: u32 = self.get_most_texture();
 
-        self.begin_capture(id, events, |_| CapturePlan::new_map(capture, most));
+        self.begin_capture(id, events, CapturePlan::new_map(capture, most));
       }
       RenderCommand::CaptureObject { id, capture, events } => {
         let most: u32 = self.get_most_texture();
 
-        self.begin_capture(id, events, |_| CapturePlan::new_object(capture, most));
-      }
-      RenderCommand::CaptureCube { id, capture, events } => {
-        let most: u32 = self.get_most_texture();
-
-        self.begin_capture(id, events, |viewport| {
-          CapturePlan::new_cube(
-            capture,
-            &viewport.get_world().camera,
-            Self::get_far_limit(viewport),
-            most,
-          )
-        });
+        self.begin_capture(id, events, CapturePlan::new_object(capture, most));
       }
       RenderCommand::CaptureSequence { id, sequence, events } => self.begin_sequence(id, sequence, events),
       RenderCommand::Record { id, size, events } => self.begin_record(id, size, events),

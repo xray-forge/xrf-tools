@@ -4,10 +4,10 @@ import { JobOutcome } from "#/types/xrf-job";
 import { RenderViewportEvent } from "#/types/xrf-renderer-contract";
 import { WorldViewportEvent } from "#/types/xrf-world";
 
-/** How a level map's or cubemap's capture ended: written whole, or stopped when asked, writing nothing. */
+/** How a level map's capture ended: written whole, or stopped when asked, writing nothing. */
 export type CaptureOutcome = {
   outcome: JobOutcome;
-  /** The picture's pixels across and down, as written: a map's, or a cubemap's cross. */
+  /** The map's pixels across and down, as written. */
   width: number;
   height: number;
 };

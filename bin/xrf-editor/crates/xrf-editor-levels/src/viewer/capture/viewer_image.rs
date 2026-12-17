@@ -7,7 +7,7 @@ use image::{ExtendedColorType, ImageEncoder, ImageFormat, ImageReader, Rgba, Rgb
 use xrf_dds::DdsEncoding;
 use xrf_editor_core::TauriResult;
 
-/// The picture vocabulary both exports share: reading a capture back, sizing and flattening it, and encoding it.
+/// The picture vocabulary of a level map's export: reading a capture back, sizing and flattening it, and encoding it.
 pub(crate) struct ViewerImage;
 
 impl ViewerImage {

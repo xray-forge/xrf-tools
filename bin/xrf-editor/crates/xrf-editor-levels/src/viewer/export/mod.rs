@@ -1,4 +1,3 @@
-//! Captures the viewer re-exports: cubemaps and level maps.
+//! Captures the viewer re-exports: level maps.
 
-pub(crate) mod cube;
 pub(crate) mod map;

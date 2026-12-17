@@ -1,6 +1,6 @@
 use serde::Deserialize;
 
-use crate::viewer::ViewerDdsExport;
+use crate::viewer::export::map::MapDdsExport;
 
 /// A level map export format: a PNG, an uncompressed TGA as `CDemoRecord` writes, a DDS as the game loads maps, or SVG
 /// for the annotations alone.
@@ -11,5 +11,5 @@ pub(crate) enum MapExportFormat {
   Png,
   Tga,
   Svg,
-  Dds(ViewerDdsExport),
+  Dds(MapDdsExport),
 }

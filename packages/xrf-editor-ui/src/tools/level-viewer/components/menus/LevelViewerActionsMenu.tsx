@@ -7,7 +7,6 @@ import { GO_TO_LEVEL_COORDINATES_KEYBIND_COMMAND } from "@/core/level/commands";
 import { useShellMenus } from "@/core/shell/contributions";
 import { EMenuEntryKind, IMenuContribution } from "@/core/shell/menu/lib";
 import {
-  CAPTURE_LEVEL_CUBEMAP_KEYBIND_COMMAND,
   CAPTURE_LEVEL_MAP_KEYBIND_COMMAND,
   COPY_LEVEL_COORDINATES_KEYBIND_COMMAND,
   RECORD_LEVEL_KEYBIND_COMMAND,
@@ -45,10 +44,7 @@ export function LevelViewerActionsMenu(): ReactElement {
                     }
                   : { kind: EMenuEntryKind.COMMAND, command: RECORD_LEVEL_KEYBIND_COMMAND },
               ],
-              [
-                { kind: EMenuEntryKind.COMMAND, command: CAPTURE_LEVEL_MAP_KEYBIND_COMMAND },
-                { kind: EMenuEntryKind.COMMAND, command: CAPTURE_LEVEL_CUBEMAP_KEYBIND_COMMAND },
-              ],
+              [{ kind: EMenuEntryKind.COMMAND, command: CAPTURE_LEVEL_MAP_KEYBIND_COMMAND }],
             ],
           },
         ],

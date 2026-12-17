@@ -4,29 +4,24 @@ import { Button } from "@xrf/ui/button";
 import { DialogHeader } from "@xrf/ui/dialog/header";
 import { Dialog, DialogActions, DialogContent } from "@xrf/ui/dialog/modal";
 import { BaseComponentProps } from "@xrf/ui/element-types";
-import { ChoiceFormRow } from "@xrf/ui/form/choice-row";
 import { MapOutlinedIcon as MapIcon } from "@xrf/ui/icons/map-outlined";
-import { PanoramaPhotosphereOutlinedIcon as PanoramaPhotosphereIcon } from "@xrf/ui/icons/panorama-photosphere-outlined";
 import { Typography } from "@xrf/ui/typography";
 import { ReactElement, useCallback, useId, useState } from "react";
 
 import { JobProgressView } from "@/core/jobs/components/JobProgressView";
 import { IJobState } from "@/core/jobs/lib";
-import { ELevelCaptureMode, LEVEL_CAPTURE_NAMES } from "@/tools/level-viewer/lib/capture/level-capture";
-import { TLevelCapture } from "@/tools/level-viewer/lib/capture/level-captured";
+import { ILevelCapture } from "@/tools/level-viewer/lib/capture/level-captured";
 import { ILevelMapParameters } from "@/tools/level-viewer/lib/map/level-map-capture";
 import { LevelViewerCaptureService } from "@/tools/level-viewer/services/level-viewer-capture";
 import { LevelViewerCaptureResultService } from "@/tools/level-viewer/services/level-viewer-capture-result";
 
-import { LevelViewerCubeParameters } from "./LevelViewerCubeParameters";
-import { LevelViewerCubeResult } from "./LevelViewerCubeResult";
 import { LevelViewerMapParameters } from "./LevelViewerMapParameters";
 import { LevelViewerMapResult } from "./LevelViewerMapResult";
 
 /**
- * The level viewer's capture of a level map or a cubemap: what it captures and with what, then its progress while it
- * captures, then the picture with what can be done with it, its deletion confirmed in place. It stays open, and cannot
- * be closed, while a capture runs. Drawn only while open, so nothing of one opening is left for the next.
+ * The level viewer's capture of a level map: what it captures and with what, then its progress while it captures, then
+ * the map with what can be done with it, its deletion confirmed in place. It stays open, and cannot be closed, while a
+ * capture runs. Drawn only while open, so nothing of one opening is left for the next.
  */
 export function LevelViewerCaptureDialog({
   "data-testid": dataTestId = "level-viewer-capture-dialog",
@@ -37,18 +32,13 @@ export function LevelViewerCaptureDialog({
   const resultService: LevelViewerCaptureResultService = useInjection(LevelViewerCaptureResultService);
   const titleId: string = useId();
   const [isDeleteArmed, setDeleteArmed] = useState<boolean>(false);
-  const mode: ELevelCaptureMode = captureService.mode;
   const mapParameters: Nullable<ILevelMapParameters> = captureService.mapParameters;
-  const captured: Nullable<TLevelCapture> = resultService.captured;
+  const captured: Nullable<ILevelCapture> = resultService.captured;
   const job: Nullable<IJobState> = captureService.operation.job;
   const isCapturing: boolean = captureService.isCapturing;
   const isExporting: boolean = resultService.isExporting;
-  const isMap: boolean = (captured?.mode ?? mode) === ELevelCaptureMode.MAP;
-  const name: string = LEVEL_CAPTURE_NAMES[captured?.mode ?? mode];
 
   const onClose = useCallback(() => captureService.close(), [captureService]);
-
-  const onMode = useCallback((value: ELevelCaptureMode) => captureService.setMode(value), [captureService]);
 
   const onCapture = useCallback(() => void captureService.capture(), [captureService]);
 
@@ -85,9 +75,9 @@ export function LevelViewerCaptureDialog({
       onClose={onClose}
     >
       <DialogHeader
-        title={captured ? (isMap ? "Level map" : "Cubemap") : "Capture"}
+        title={"Level map"}
         titleId={titleId}
-        icon={isMap ? <MapIcon fontSize={"small"} /> : <PanoramaPhotosphereIcon fontSize={"small"} />}
+        icon={<MapIcon fontSize={"small"} />}
         closeLabel={"Close the capture"}
         onClose={isCapturing || isExporting ? undefined : onClose}
       />
@@ -96,35 +86,15 @@ export function LevelViewerCaptureDialog({
         {isCapturing ? (
           <div className={"flex flex-col gap-2"}>
             <Typography variant={"body2"}>
-              {`Drawing the ${name} ${isMap ? "tile by tile" : "face by face"} in place of the viewport; the view ` +
-                "comes back as it was once it ends."}
+              Drawing the level map tile by tile in place of the viewport; the view comes back as it was once it ends.
             </Typography>
             {job ? <JobProgressView job={job} onCancel={onStop} /> : null}
           </div>
         ) : captured ? (
-          isMap ? (
-            <LevelViewerMapResult map={captured.image} />
-          ) : (
-            <LevelViewerCubeResult cross={captured.image} />
-          )
-        ) : (
-          <>
-            <ChoiceFormRow
-              label={"Capture"}
-              options={[
-                { value: ELevelCaptureMode.MAP, label: "Map" },
-                { value: ELevelCaptureMode.CUBEMAP, label: "Cubemap" },
-              ]}
-              value={mode}
-              onChange={onMode}
-            />
-            {mode === ELevelCaptureMode.CUBEMAP ? (
-              <LevelViewerCubeParameters parameters={captureService.cubeParameters} />
-            ) : mapParameters ? (
-              <LevelViewerMapParameters parameters={mapParameters} />
-            ) : null}
-          </>
-        )}
+          <LevelViewerMapResult map={captured.image} />
+        ) : mapParameters ? (
+          <LevelViewerMapParameters parameters={mapParameters} />
+        ) : null}
       </DialogContent>
 
       <DialogActions className={"px-dialog"}>
@@ -135,7 +105,7 @@ export function LevelViewerCaptureDialog({
         ) : captured && isDeleteArmed ? (
           <>
             <Typography className={"mr-auto text-error"} variant={"body2"}>
-              {`Delete the ${name}?`}
+              Delete the level map?
             </Typography>
             <Button onClick={onDisarmDelete}>Keep</Button>
             <Button color={"error"} variant={"contained"} onClick={onDelete}>

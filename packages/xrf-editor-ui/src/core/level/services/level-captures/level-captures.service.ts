@@ -3,7 +3,7 @@ import { inject, Injectable } from "@wirestate/core";
 import { levelsCommands } from "@xrf/ipc/commands/levels";
 import { RecordingProgress } from "@xrf/ipc/types/xrf-editor-levels";
 import { CaptureOutcome } from "@xrf/ipc/types/xrf-editor-render";
-import { RenderCubeCapture, RenderMapCapture, RenderViewportId } from "@xrf/ipc/types/xrf-renderer-contract";
+import { RenderMapCapture, RenderViewportId } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 
 import { ILevelRenderJob } from "@/core/level/lib/render/level-render-job";
@@ -12,8 +12,7 @@ import { NativeViewport } from "@/core/render/lib/native/viewport/native-viewpor
 import { INativeViewportBehavior } from "@/core/render/services/native-viewport";
 
 /**
- * What the level's viewport writes to files: its next frame, a map of the level, a cubemap about the camera, a
- * recording of it with its sound.
+ * What the level's viewport writes to files: its next frame, a map of the level, a recording of it with its sound.
  */
 @Injectable()
 export class LevelCapturesService implements INativeViewportBehavior {
@@ -84,28 +83,6 @@ export class LevelCapturesService implements INativeViewportBehavior {
       ? viewport.ask<Nullable<string>>(
           "startRecording",
           (id: RenderViewportId) => levelsCommands.startRecording(id, name, progress),
-          null
-        )
-      : null;
-  }
-
-  /**
-   * @param capture - The cubemap asked for, around the camera.
-   * @param path - The PNG file to write its cross to.
-   * @param job - The job it runs as, by its id, and where its progress is told.
-   * @returns How it ended, or null with no viewport attached; rejects for a capture that failed.
-   */
-  public async captureCube(
-    capture: RenderCubeCapture,
-    path: string,
-    job: ILevelRenderJob
-  ): Promise<Nullable<CaptureOutcome>> {
-    const viewport: Nullable<NativeViewport> = this.viewport;
-
-    return viewport
-      ? viewport.ask<Nullable<CaptureOutcome>>(
-          "captureCube",
-          (id: RenderViewportId) => levelsCommands.captureCube({ viewport: id, capture, path }, job.id, job.progress),
           null
         )
       : null;

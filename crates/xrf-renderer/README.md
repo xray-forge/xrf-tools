@@ -54,7 +54,7 @@ Commands:
 
 - `Attach` gives a viewport its id, window host and event sink. `Layout`, `Options`, `Overlays` and `Selection` steer
   it.
-- `Pick`, `Describe*`, `Capture`, `Screenshot`, `CaptureMap`, `CaptureCube` and `CaptureObject` answer on a channel.
+- `Pick`, `Describe*`, `Capture`, `Screenshot`, `CaptureMap` and `CaptureObject` answer on a channel.
   `Pick`, `Capture` and `Screenshot` answer after the viewport's next frame, and never for a viewport that is not drawn,
   so wait with a timeout.
 - `wait_handled(wait)` waits until every earlier command is handled; `stop(wait)` detaches every viewport and waits

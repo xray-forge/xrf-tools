@@ -9,7 +9,7 @@ import { ReactElement } from "react";
 const JOBS: Readonly<Record<ERenderViewportJob, { label: string; className: string }>> = {
   [ERenderViewportJob.RECORDING]: { label: "Recording", className: "text-error" },
   [ERenderViewportJob.SEQUENCE]: { label: "Drawing a sequence", className: "text-warning" },
-  [ERenderViewportJob.CAPTURE]: { label: "Capturing a level map, a cubemap or an object", className: "text-info" },
+  [ERenderViewportJob.CAPTURE]: { label: "Capturing a level map or an object", className: "text-info" },
 };
 
 export interface IRenderViewportJobMarkProps extends BaseComponentProps {

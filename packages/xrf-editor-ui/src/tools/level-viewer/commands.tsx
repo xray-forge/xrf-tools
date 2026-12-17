@@ -1,7 +1,6 @@
 import { ContentCopyIcon } from "@xrf/ui/icons/content-copy";
 import { FiberManualRecordIcon as RecordIcon } from "@xrf/ui/icons/fiber-manual-record";
 import { MapOutlinedIcon as MapIcon } from "@xrf/ui/icons/map-outlined";
-import { PanoramaPhotosphereOutlinedIcon as PanoramaPhotosphereIcon } from "@xrf/ui/icons/panorama-photosphere-outlined";
 import { PhotoCameraOutlinedIcon as PhotoCameraIcon } from "@xrf/ui/icons/photo-camera-outlined";
 
 import { defineKeybindCommand, EKeybindCommandCategory, IKeybindCommand } from "@/core/commands";
@@ -19,7 +18,7 @@ export const TAKE_LEVEL_SCREENSHOT_KEYBIND_COMMAND: IKeybindCommand = defineKeyb
   label: "Take screenshot",
 });
 
-/** Opens the capture on a level map, as `demo_record`'s F11 takes one. */
+/** Opens the capture of a level map, as `demo_record`'s F11 takes one. */
 export const CAPTURE_LEVEL_MAP_KEYBIND_COMMAND: IKeybindCommand = defineKeybindCommand({
   category: EKeybindCommandCategory.VIEW,
   chords: ["F11"],
@@ -27,18 +26,6 @@ export const CAPTURE_LEVEL_MAP_KEYBIND_COMMAND: IKeybindCommand = defineKeybindC
   icon: <MapIcon />,
   id: "level-viewer/capture-map",
   label: "Capture map…",
-});
-
-/**
- * Opens the capture on a cubemap, as `demo_record`'s Backspace takes one; unbound, since Backspace is too easy to press
- * in a field.
- */
-export const CAPTURE_LEVEL_CUBEMAP_KEYBIND_COMMAND: IKeybindCommand = defineKeybindCommand({
-  category: EKeybindCommandCategory.VIEW,
-  description: "Opens the cubemap capture: the six faces around the camera, saved to the screenshots folder.",
-  icon: <PanoramaPhotosphereIcon />,
-  id: "level-viewer/capture-cubemap",
-  label: "Capture cubemap…",
 });
 
 /**
@@ -77,5 +64,4 @@ export const LEVEL_VIEWER_KEYBIND_COMMANDS: ReadonlyArray<IKeybindCommand> = [
   TAKE_LEVEL_SCREENSHOT_KEYBIND_COMMAND,
   RECORD_LEVEL_KEYBIND_COMMAND,
   CAPTURE_LEVEL_MAP_KEYBIND_COMMAND,
-  CAPTURE_LEVEL_CUBEMAP_KEYBIND_COMMAND,
 ];

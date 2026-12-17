@@ -35,9 +35,6 @@ pub use crate::capture::object::render_object_light::RenderObjectLight;
 pub use crate::capture::object::render_object_look::RenderObjectLook;
 pub use crate::capture::render_capture::RenderCapture;
 pub use crate::capture::render_capture_copy::RenderCaptureCopy;
-pub use crate::capture::render_cube_capture::{
-  RENDER_CUBE_MOST_PIXELS, RENDER_CUBE_MOST_SUPERSAMPLING, RenderCubeCapture,
-};
 pub use crate::capture::render_map_capture::{
   RENDER_MAP_MOST_PIXELS, RENDER_MAP_MOST_SUPERSAMPLING, RENDER_MAP_TILE, RENDER_MAP_TILE_MARGIN, RenderMapCapture,
 };

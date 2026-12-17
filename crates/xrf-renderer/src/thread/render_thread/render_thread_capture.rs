@@ -102,7 +102,7 @@ impl RenderThread {
         continue;
       };
 
-      // A capture's shot is copied out as a screenshot is, a map's tile with its depth's coverage.
+      // A capture's shot is copied out as a screenshot is, with its depth's coverage.
       match FrameCapture::new_screenshot(
         device,
         DisplayTarget::CAPTURE.format,
@@ -111,10 +111,7 @@ impl RenderThread {
       ) {
         Ok(capture) => shots.push(ShotCopy {
           viewport: id.get_viewport(),
-          capture: match shot.is_covered() {
-            true => capture.with_coverage(device),
-            false => capture,
-          },
+          capture: capture.with_coverage(device),
         }),
         Err(error) => viewport.stop_capture(&error.to_string()),
       }

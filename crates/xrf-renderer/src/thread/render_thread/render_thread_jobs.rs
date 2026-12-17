@@ -61,13 +61,13 @@ impl RenderThread {
     }
   }
 
-  /// Starts a viewport's capture as `plan` plans it, or tells `events` why not: no long job starts in it, it neither
-  /// shows a level nor asks for one, or the plan fails.
+  /// Starts a viewport's capture as `plan` has it, or tells `events` why not: no long job starts in it, it neither
+  /// shows a level nor asks for one, or the plan failed.
   pub(super) fn begin_capture(
     &mut self,
     id: RenderViewportId,
     events: Sender<CaptureEvent>,
-    plan: impl FnOnce(&RenderViewport) -> XrfResult<CapturePlan>,
+    plan: XrfResult<CapturePlan>,
   ) {
     // One asked for is shown by a later frame, a model swapped once it can be drawn whole: the capture is of that one,
     // not the one before, and waits for it.
@@ -75,7 +75,7 @@ impl RenderThread {
     let planned: XrfResult<(CapturePlan, RenderSceneId)> = self.find_idle_viewport(id).and_then(|viewport| {
       let scene: RenderSceneId = asked.map_or_else(|| Self::require_level(viewport, "capture"), Ok)?;
 
-      Ok((plan(viewport)?, scene))
+      Ok((plan?, scene))
     });
 
     match (planned, self.viewports.get_mut(&id)) {
@@ -96,7 +96,7 @@ impl RenderThread {
       })
   }
 
-  /// The viewport `id`, for a long job (recording, sequence, map, cubemap or object capture) to start in.
+  /// The viewport `id`, for a long job (recording, sequence, map or object capture) to start in.
   ///
   /// One long job runs at a time over all viewports: a sequence paces every scene's clock, and an object's capture
   /// holds the texture sequences every scene shares. Screenshots run beside any.
@@ -116,7 +116,7 @@ impl RenderThread {
         None => continue,
         Some(RenderViewportJob::Recording) => format!("Viewport {id} is being recorded"),
         Some(RenderViewportJob::Sequence) => format!("Viewport {id} draws a sequence"),
-        Some(RenderViewportJob::Capture) => format!("Viewport {id} captures a level map, a cubemap or an object"),
+        Some(RenderViewportJob::Capture) => format!("Viewport {id} captures a level map or an object"),
       };
 
       return Err(XrfError::invalid(running));

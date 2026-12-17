@@ -19,8 +19,6 @@ mod tests;
 
 pub use crate::capture::capture_event::CaptureEvent;
 pub use crate::capture::capture_shot::CaptureShot;
-pub use crate::capture::cube::cube_assembly::CubeAssembly;
-pub use crate::capture::cube::cube_face::CubeFace;
 pub use crate::capture::map::map_assembly::MapAssembly;
 pub use crate::capture::map::map_tile::MapTile;
 pub use crate::capture::object::object_picture::ObjectPicture;

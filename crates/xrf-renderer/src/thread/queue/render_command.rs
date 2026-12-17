@@ -5,11 +5,10 @@ use std::time::Duration;
 
 use xrf_error::XrfResult;
 use xrf_renderer_contract::{
-  RenderCaptureCopy, RenderCubeCapture, RenderEventSink, RenderFrameReport, RenderLoadReport, RenderMapCapture,
-  RenderMemoryDetail, RenderMemoryReport, RenderObjectCapture, RenderOverlay, RenderPick, RenderRetainId,
-  RenderSceneId, RenderScreenshot, RenderSelection, RenderSequenceCapture, RenderSettings, RenderTextureReport,
-  RenderUiOverlay, RenderUiOverlayTextures, RenderViewOptions, RenderViewportId, RenderViewportLayout,
-  RenderWindowHost,
+  RenderCaptureCopy, RenderEventSink, RenderFrameReport, RenderLoadReport, RenderMapCapture, RenderMemoryDetail,
+  RenderMemoryReport, RenderObjectCapture, RenderOverlay, RenderPick, RenderRetainId, RenderSceneId, RenderScreenshot,
+  RenderSelection, RenderSequenceCapture, RenderSettings, RenderTextureReport, RenderUiOverlay,
+  RenderUiOverlayTextures, RenderViewOptions, RenderViewportId, RenderViewportLayout, RenderWindowHost,
 };
 
 use crate::capture::capture_event::CaptureEvent;
@@ -143,12 +142,6 @@ pub enum RenderCommand {
   CaptureMap {
     id: RenderViewportId,
     capture: RenderMapCapture,
-    events: Sender<CaptureEvent>,
-  },
-  /// Captures a cubemap around a viewport's camera as `CaptureMap` captures a map, telling `events` of each face.
-  CaptureCube {
-    id: RenderViewportId,
-    capture: RenderCubeCapture,
     events: Sender<CaptureEvent>,
   },
   /// Takes a picture of the object a viewport's scene holds as `CaptureMap` captures a map, in the picture's own look

@@ -15,8 +15,8 @@ and weather live in `xrf-level-source`, and its objects, sound, drawn parts and 
 - `level`: the open levels (`SelectedLevels`), the open request (`LevelOpenRequest`), and how a query of an open level
   is answered on the pool (`LevelAnswer`).
 - `render`: the shown levels (`ShownLevels`) and how a shown level follows a commit (`LevelSceneSubscriber`).
-- `viewer`: the level viewer's files in the application's data: views, screenshots, level map and cubemap captures and
-  their exports, with the map's annotations of logic volumes, patrols and graph points.
+- `viewer`: the level viewer's files in the application's data: views, screenshots, level map captures and their
+  exports, with the map's annotations of logic volumes, patrols and graph points.
 - `scene`: a Level Editor scene as a document, each piece a part with its own query:
   - `document`, `description`: the source (`SceneSource`, a `.level` whose directory roots the search), how an open
     reads the `.level` and each tool's part files (`OpenedScene`), the open scenes (`SelectedScenes`), the game data
@@ -69,8 +69,8 @@ set up first, since a shown level is drawn in its `WorldState`.
 - A shown scene stays drawn from the snapshot shown until the page shows the session again; it does not follow a
   commit.
 
-The `levels` domain serves the bulk route `read_screenshot` and runs the jobs `levels.build`, `levels.decompile`,
-`levels.capture-map` and `levels.capture-cube`.
+The `levels` domain serves the bulk route `read_screenshot` and runs the jobs `levels.build`, `levels.decompile` and
+`levels.capture-map`.
 
 ## Checks
 

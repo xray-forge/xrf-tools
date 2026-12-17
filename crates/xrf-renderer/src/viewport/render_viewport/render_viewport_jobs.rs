@@ -55,7 +55,7 @@ impl RenderViewport {
     }
   }
 
-  /// The level map, cubemap or object it captures, while one runs.
+  /// The level map or object it captures, while one runs.
   pub(crate) fn get_capture(&self) -> Option<&CaptureJob> {
     self.capture.as_ref().filter(|capture| !capture.is_ended())
   }
@@ -85,7 +85,7 @@ impl RenderViewport {
       .get_held_time()
   }
 
-  /// Whether it captures a level map, a cubemap or an object.
+  /// Whether it captures a level map or an object.
   pub(crate) fn is_capturing(&self) -> bool {
     self.get_capture().is_some()
   }

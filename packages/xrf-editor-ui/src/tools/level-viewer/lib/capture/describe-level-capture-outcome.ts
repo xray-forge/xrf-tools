@@ -3,45 +3,32 @@ import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
 
 import { describeJobFailure, IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { ENotificationSeverity } from "@/core/notifications/lib";
-import { ELevelCaptureMode, LEVEL_CAPTURE_NAMES } from "@/tools/level-viewer/lib/capture/level-capture";
-import { toLevelCubeFaceSize } from "@/tools/level-viewer/lib/cube/level-cube-capture";
 
 /**
- * What the notification centre says when a capture ends.
+ * What the notification centre says when a level map's capture ends.
  *
- * @param mode - What was captured.
  * @param path - The PNG it was written to.
  * @param outcome - How the run ended.
  * @returns The notice.
  */
-export function describeLevelCaptureOutcome(
-  mode: ELevelCaptureMode,
-  path: string,
-  outcome: IJobOutcome<CaptureOutcome>
-): IJobNotice {
+export function describeLevelCaptureOutcome(path: string, outcome: IJobOutcome<CaptureOutcome>): IJobNotice {
   const { result, error } = outcome;
-  const name: string = LEVEL_CAPTURE_NAMES[mode];
 
   if (error) {
-    return describeJobFailure(`Could not capture the ${name}`, path, error);
+    return describeJobFailure("Could not capture the level map", path, error);
   }
 
   if (result?.outcome === EJobOutcome.CANCELLED) {
     return {
-      details: `Nothing was written: the ${name} is written only once every ${
-        mode === ELevelCaptureMode.MAP ? "tile" : "face"
-      } is back.`,
+      details: "Nothing was written: the level map is written only once every tile is back.",
       severity: ENotificationSeverity.INFO,
-      title: `Capturing the ${name} was stopped`,
+      title: "Capturing the level map was stopped",
     };
   }
 
   return {
     details: path,
     severity: ENotificationSeverity.SUCCESS,
-    title:
-      mode === ELevelCaptureMode.MAP
-        ? `Captured a ${result?.width ?? 0} × ${result?.height ?? 0} level map`
-        : `Captured a cubemap of ${toLevelCubeFaceSize(result?.width ?? 0)} pixel faces`,
+    title: `Captured a ${result?.width ?? 0} × ${result?.height ?? 0} level map`,
   };
 }

@@ -49,11 +49,8 @@ afterEach(() => {
 });
 
 describe("LevelViewerActionsMenu", () => {
-  it("offers the captures under Actions › Capture, what the frame shows apart from the dialogs", () => {
-    expect(renderCaptureRows()).toEqual([
-      ["Take screenshot", "Record"],
-      ["Capture map…", "Capture cubemap…"],
-    ]);
+  it("offers the captures under Actions › Capture, what the frame shows apart from the dialog", () => {
+    expect(renderCaptureRows()).toEqual([["Take screenshot", "Record"], ["Capture map…"]]);
   });
 
   it("offers to go to coordinates and copy them after the captures, as their own section", () => {
@@ -70,9 +67,6 @@ describe("LevelViewerActionsMenu", () => {
   it("offers to stop the recording while one runs", () => {
     jest.spyOn(LevelViewerRecordingService.prototype, "isRecording", "get").mockReturnValue(true);
 
-    expect(renderCaptureRows()).toEqual([
-      ["Take screenshot", "Stop recording"],
-      ["Capture map…", "Capture cubemap…"],
-    ]);
+    expect(renderCaptureRows()).toEqual([["Take screenshot", "Stop recording"], ["Capture map…"]]);
   });
 });

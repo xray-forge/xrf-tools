@@ -4,7 +4,7 @@ import { ELevelsCommand } from "@xrf/ipc/commands/levels";
 import { ELevelsBulkRoute } from "@xrf/ipc/commands/levels-bulk";
 import { mockIpcBulkRoutes, mockIpcCommands } from "@xrf/ipc/testing";
 import { LevelMapDescription, SelectedLevelDescription } from "@xrf/ipc/types/xrf-level-source";
-import { RenderCubeCapture, RenderMapCapture } from "@xrf/ipc/types/xrf-renderer-contract";
+import { RenderMapCapture } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 
 import { ILevelViewContainerDescriptor, mockLevelViewContainer } from "@/core/level/fixtures/level-container";
@@ -14,7 +14,6 @@ import { LEVEL_WEATHER_NOON } from "@/core/level/lib/weather/level-weather-contr
 import { EMIT_NOTIFICATION_EVENT, ENotificationSeverity, INotificationPayload } from "@/core/notifications/lib";
 import { clearLocalStorage } from "@/core/storage";
 import { mockFlow } from "@/fixtures/utils/flow";
-import { ELevelCaptureMode } from "@/tools/level-viewer/lib/capture/level-capture";
 import { ELevelMapArea, ELevelMapLook } from "@/tools/level-viewer/lib/map/level-map-capture";
 import { LevelViewerCaptureService } from "@/tools/level-viewer/services/level-viewer-capture";
 import { LevelViewerCaptureResultService } from "@/tools/level-viewer/services/level-viewer-capture-result";
@@ -158,7 +157,7 @@ describe("LevelViewerCaptureService", () => {
     expect(release).toHaveBeenCalledTimes(1);
     expect(service.isCapturing).toBe(false);
     expect(result.captured).toMatchObject({
-      mode: ELevelCaptureMode.MAP,
+      area: { minX: -600, minZ: -615, maxX: 600, maxZ: 585 },
       image: { path: PATH, width: 2048, height: 2048 },
     });
   });
@@ -182,7 +181,7 @@ describe("LevelViewerCaptureService", () => {
     expect(timeDuring).toEqual([LEVEL_WEATHER_NOON]);
     expect(weather.clock.time).toBe(3600);
     expect(raised.map((it: INotificationPayload) => it.severity)).toEqual([ENotificationSeverity.SUCCESS]);
-    expect(result.captured?.mode).toBe(ELevelCaptureMode.MAP);
+    expect(result.captured?.image.path).toBe(PATH);
   });
 
   it("says why a capture failed, shows nothing, and puts the view back", async () => {
@@ -223,54 +222,13 @@ describe("LevelViewerCaptureService", () => {
     expect(service.mapParameters).not.toBeNull();
   });
 
-  it("captures a cubemap around the camera under the view's own weather, its clock held", async () => {
-    const { result, service, captures, weather } = mockCapture();
-    const cutTo = mockFlow(weather, "cutTo");
-    const release = mockFlow(weather, "release");
-    const pausedDuring: Array<boolean> = [];
-    const captured: Array<RenderCubeCapture> = [];
-
-    jest.spyOn(captures, "captureCube").mockImplementation(async (capture: RenderCubeCapture) => {
-      pausedDuring.push(weather.clock.control.isPaused);
-      captured.push(capture);
-
-      return { outcome: "completed", width: 2048, height: 1536 };
-    });
-
-    service.openCubemap();
-    service.setCubeParameters({ size: 1024 });
-    await service.capture();
-
-    expect(cutTo).not.toHaveBeenCalled();
-    expect(pausedDuring).toEqual([true]);
-    expect(captured).toEqual([{ size: 1024, supersampling: 2, settleFrames: 16 }]);
-    expect(release).toHaveBeenCalledTimes(1);
-    expect(result.captured?.mode).toBe(ELevelCaptureMode.CUBEMAP);
-  });
-
-  it("opens on a cubemap where the level covers no box to map", () => {
+  it("does not open where the level's sectors cover no box to map", () => {
     const { service } = mockCapture({ ...ZATON, bounds: null });
 
-    expect(service.canOpenMap).toBe(false);
+    service.open();
 
-    service.openCubemap();
-
-    expect(service.isOpen).toBe(true);
-    expect(service.mode).toBe(ELevelCaptureMode.CUBEMAP);
+    expect(service.canOpen).toBe(false);
+    expect(service.isOpen).toBe(false);
     expect(service.mapParameters).toBeNull();
-  });
-
-  it("draws the largest faces once over unless asked, and refuses a face no GPU draws", () => {
-    const { service } = mockCapture();
-
-    service.openCubemap();
-    service.setCubeParameters({ size: 2048 });
-
-    expect(service.cubeParameters.supersampling).toBe(1);
-    expect(service.canCapture).toBe(true);
-
-    service.setCubeParameters({ supersampling: 8 });
-
-    expect(service.canCapture).toBe(false);
   });
 });

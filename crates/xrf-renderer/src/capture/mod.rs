@@ -3,7 +3,6 @@ pub(crate) mod capture_job;
 pub(crate) mod capture_plan;
 pub(crate) mod capture_reducer;
 pub(crate) mod capture_shot;
-pub(crate) mod cube;
 pub(crate) mod map;
 pub(crate) mod object;
 pub(crate) mod record;

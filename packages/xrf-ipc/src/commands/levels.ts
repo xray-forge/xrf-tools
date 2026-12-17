@@ -6,8 +6,6 @@ import { invoke as __TAURI_INVOKE } from "#/invoke";
 import { IIpcCommandSignature } from "#/signature";
 import { SessionRestore } from "#/types/xrf-editor-core";
 import {
-  CubeCaptureRequest,
-  CubeExportRequest,
   LevelBuildResult,
   LevelDecompileResult,
   LevelOpenRequest,
@@ -56,7 +54,6 @@ import { WorldMusicCommand, WorldSoundReport } from "#/types/xrf-world";
 /** The wire name of every command of the `levels` plugin. */
 export enum ELevelsCommand {
   BUILD_LEVEL = "plugin:levels|build_level",
-  CAPTURE_CUBE = "plugin:levels|capture_cube",
   CAPTURE_MAP = "plugin:levels|capture_map",
   CLOSE_LEVEL = "plugin:levels|close_level",
   CLOSE_SCENE = "plugin:levels|close_scene",
@@ -79,7 +76,6 @@ export enum ELevelsCommand {
   DESCRIBE_SURFACES = "plugin:levels|describe_surfaces",
   DESCRIBE_TEXTURES = "plugin:levels|describe_textures",
   DESCRIBE_WEATHER = "plugin:levels|describe_weather",
-  EXPORT_CUBE = "plugin:levels|export_cube",
   EXPORT_MAP = "plugin:levels|export_map",
   FIND_SCREENSHOT_PATH = "plugin:levels|find_screenshot_path",
   GET_VIEW_DIRECTORY = "plugin:levels|get_view_directory",
@@ -117,9 +113,6 @@ export const levelsCommands = {
     jobId: string,
     progress: Channel<JobProgress>
   ) => __TAURI_INVOKE<LevelBuildResult>(ELevelsCommand.BUILD_LEVEL, { request, compile, jobId, progress }),
-  /** Capture a cubemap around a viewport's camera face by face and write it to a PNG file as a horizontal cross. */
-  captureCube: (request: CubeCaptureRequest, jobId: string, progress: Channel<JobProgress>) =>
-    __TAURI_INVOKE<CaptureOutcome>(ELevelsCommand.CAPTURE_CUBE, { request, jobId, progress }),
   /** Capture a level map in a viewport tile by tile and write it to a PNG file with its coverage in alpha. */
   captureMap: (request: MapCaptureRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<CaptureOutcome>(ELevelsCommand.CAPTURE_MAP, { request, jobId, progress }),
@@ -237,8 +230,6 @@ export const levelsCommands = {
    */
   describeWeather: (sessionId: SessionId) =>
     __TAURI_INVOKE<SessionSnapshot<LevelWeatherDescription>>(ELevelsCommand.DESCRIBE_WEATHER, { sessionId }),
-  /** Write a cubemap of the screenshots directory again as a cube DDS, six TGAs or six PNGs; answers the files written. */
-  exportCube: (request: CubeExportRequest) => __TAURI_INVOKE<Array<string>>(ELevelsCommand.EXPORT_CUBE, { request }),
   /**
    * Write a level map of the screenshots directory again as a PNG, a TGA or a DDS, or its annotations alone as an SVG;
    * answers its size.
@@ -351,10 +342,6 @@ export interface ILevelsCommandSignatures {
     typeof levelsCommands.buildLevel,
     ["request", "compile", "jobId", "progress"]
   >;
-  [ELevelsCommand.CAPTURE_CUBE]: IIpcCommandSignature<
-    typeof levelsCommands.captureCube,
-    ["request", "jobId", "progress"]
-  >;
   [ELevelsCommand.CAPTURE_MAP]: IIpcCommandSignature<
     typeof levelsCommands.captureMap,
     ["request", "jobId", "progress"]
@@ -398,7 +385,6 @@ export interface ILevelsCommandSignatures {
   [ELevelsCommand.DESCRIBE_SURFACES]: IIpcCommandSignature<typeof levelsCommands.describeSurfaces, ["sessionId"]>;
   [ELevelsCommand.DESCRIBE_TEXTURES]: IIpcCommandSignature<typeof levelsCommands.describeTextures, ["sessionId"]>;
   [ELevelsCommand.DESCRIBE_WEATHER]: IIpcCommandSignature<typeof levelsCommands.describeWeather, ["sessionId"]>;
-  [ELevelsCommand.EXPORT_CUBE]: IIpcCommandSignature<typeof levelsCommands.exportCube, ["request"]>;
   [ELevelsCommand.EXPORT_MAP]: IIpcCommandSignature<typeof levelsCommands.exportMap, ["request"]>;
   [ELevelsCommand.FIND_SCREENSHOT_PATH]: IIpcCommandSignature<typeof levelsCommands.findScreenshotPath, ["name"]>;
   [ELevelsCommand.GET_VIEW_DIRECTORY]: IIpcCommandSignature<typeof levelsCommands.getViewDirectory, []>;

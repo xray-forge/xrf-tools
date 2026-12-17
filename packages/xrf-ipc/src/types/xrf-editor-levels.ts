@@ -8,7 +8,6 @@ import { LevelBuildReport, LevelDecompileReport } from "#/types/xrf-level-rawdat
 import { LevelMapArea, LevelSource } from "#/types/xrf-level-source";
 import { Vector2d, Vector3d } from "#/types/xrf-math";
 import {
-  RenderCubeCapture,
   RenderHelperIcon,
   RenderMapCapture,
   RenderScreenshot,
@@ -21,9 +20,6 @@ import { VisualBounds } from "#/types/xrf-visual";
 
 /** Building a Level Editor scene into a level directory. */
 export const LEVELS_JOB_BUILD = "levels.build" as const;
-
-/** Capturing a cubemap around a viewport's camera, face by face. */
-export const LEVELS_JOB_CAPTURE_CUBE = "levels.capture-cube" as const;
 
 /** Capturing a level map in a viewport, tile by tile. */
 export const LEVELS_JOB_CAPTURE_MAP = "levels.capture-map" as const;
@@ -112,42 +108,6 @@ export const SCENE_SPAWN_MODELS_PART = "sceneSpawnModels" as const;
 /** The change event name for stale spawn visuals. */
 export const SCENE_SPAWN_VISUALS_PART = "sceneSpawnVisuals" as const;
 
-/** A cubemap capture asked of a viewport, written as a cross PNG to `path`. */
-export type CubeCaptureRequest = {
-  viewport: RenderViewportId;
-  capture: RenderCubeCapture;
-  path: string;
-};
-
-/** Every `kind` the `CubeExportFormat` union is told apart by, so a switch or a comparison names one. */
-export enum ECubeExportFormat {
-  PNG = "png",
-  TGA = "tga",
-  DDS = "dds",
-}
-
-/**
- * A cubemap export format: one cube DDS, six TGAs named `1` to `6` as `CDemoRecord` writes them, or six PNGs named by
- * face.
- */
-export type CubeExportFormat =
-  | { kind: "png" }
-  | { kind: "tga" }
-  | ({
-      kind: "dds";
-    } & ViewerDdsExport);
-
-/** A request to re-export a cubemap capture in another format or size. */
-export type CubeExportRequest = {
-  /** The capture's cross PNG in the screenshots directory. */
-  path: string;
-  /** The DDS file, or the directory the six faces go into. */
-  target: string;
-  format: CubeExportFormat;
-  /** Face side in pixels, at most the capture's. */
-  size: number;
-};
-
 /**
  * How a scene's build, and the compile after it, ended: the build's report once it finished, and the compile's once
  * one was asked for and finished.
@@ -193,6 +153,14 @@ export type MapCaptureRequest = {
   path: string;
 };
 
+/** A DDS a level map is exported as, as the game loads maps: its format, how hard it is encoded, and its mipmaps. */
+export type MapDdsExport = {
+  format: TextureEncodingFormat;
+  quality: TextureEncodingQuality;
+  /** Whether it carries its whole mip chain, reduced with the X-Ray converter's Kaiser kernel. */
+  isMipmapped: boolean;
+};
+
 /** How a map export includes the annotations SVG written beside its capture. */
 export enum EMapExportAnnotations {
   /** Drawn over the map. */
@@ -222,7 +190,7 @@ export type MapExportFormat =
   | { kind: "svg" }
   | ({
       kind: "dds";
-    } & ViewerDdsExport);
+    } & MapDdsExport);
 
 /** An exported level map's size in pixels; the capture's size for an annotations-only SVG. */
 export type MapExportOutcome = {
@@ -989,12 +957,4 @@ export type SequenceVideoOutcome = {
   width: number;
   height: number;
   encoder: string;
-};
-
-/** A DDS an export writes, as the game loads a map or a cubemap: its format, how hard it is encoded, and its mipmaps. */
-export type ViewerDdsExport = {
-  format: TextureEncodingFormat;
-  quality: TextureEncodingQuality;
-  /** Whether it carries its whole mip chain, reduced with the X-Ray converter's Kaiser kernel. */
-  isMipmapped: boolean;
 };

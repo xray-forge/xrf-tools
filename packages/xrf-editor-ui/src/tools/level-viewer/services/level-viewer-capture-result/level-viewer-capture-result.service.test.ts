@@ -14,8 +14,7 @@ import { EMIT_NOTIFICATION_EVENT, ENotificationSeverity, INotificationPayload } 
 import { EToolId } from "@/core/routing/tool";
 import { mockSessionSnapshot } from "@/fixtures/mocks/session.mocks";
 import { mockToolScope } from "@/fixtures/utils/container";
-import { ELevelCaptureMode } from "@/tools/level-viewer/lib/capture/level-capture";
-import { TLevelCapture } from "@/tools/level-viewer/lib/capture/level-captured";
+import { ILevelCapture } from "@/tools/level-viewer/lib/capture/level-captured";
 import {
   DEFAULT_LEVEL_MAP_ANNOTATIONS,
   toLevelMapAnnotationsWith,
@@ -26,11 +25,10 @@ import { LevelViewerCaptureResultService } from "@/tools/level-viewer/services/l
 const PATH: string = "appdata/level-viewer/screenshots/map_zaton-20261021-101500.png";
 
 /** A map captured over Zaton's own map area. */
-function mockMapCapture(url: string = "blob:map"): TLevelCapture {
+function mockMapCapture(url: string = "blob:map"): ILevelCapture {
   return {
     area: { minX: -600, minZ: -615, maxX: 600, maxZ: 585 },
     image: { height: 2048, name: "map_zaton-20261021-101500.png", path: PATH, size: 4096, url, width: 2048 },
-    mode: ELevelCaptureMode.MAP,
   };
 }
 

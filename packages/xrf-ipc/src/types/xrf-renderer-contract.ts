@@ -3,12 +3,6 @@
 import { RenderGpu } from "#/types/xrf-renderer-core";
 import { SettingNode } from "#/types/xrf-setting-schema";
 
-/** Pixels a cubemap's face spans on a side at most. */
-export const RENDER_CUBE_MOST_PIXELS: number = 2048;
-
-/** Times over a cubemap's face is drawn at most. */
-export const RENDER_CUBE_MOST_SUPERSAMPLING: number = 4;
-
 /** The look an object is captured in until another is chosen. */
 export const RENDER_DEFAULT_OBJECT_LOOK: RenderObjectLook = {
   ambientColor: [1.0, 1.0, 1.0],
@@ -2487,19 +2481,6 @@ export type RenderContactShadowSettings = {
   lights: number;
 };
 
-/**
- * A cubemap asked of a viewport: the six faces around where its camera stands, world-aligned in the engine's order
- * `+x -x +y -y +z -z`, each `size` pixels square at exactly 90 degrees.
- */
-export type RenderCubeCapture = {
-  /** A face's pixels on a side. */
-  size: number;
-  /** Times over on each side a face is drawn before it is reduced to its pixels. */
-  supersampling: number;
-  /** Frames each face is drawn from where it stands before the one kept, for what builds over frames to settle. */
-  settleFrames: number;
-};
-
 /** Whether the sky's gradients are smoothed where its colours fall into visible bands. */
 export enum ERenderDebandingMode {
   /** The engine's own: the sky as drawn. */
@@ -4735,10 +4716,7 @@ export type RenderViewportEvent =
 /** One viewport of the renderer, numbered by the renderer as it is attached. */
 export type RenderViewportId = number;
 
-/**
- * A viewport's long job, one at a time across all viewports: a recording, a sequence, or a map, cubemap or object
- * capture.
- */
+/** A viewport's long job, one at a time across all viewports: a recording, a sequence, or a map or object capture. */
 export enum ERenderViewportJob {
   RECORDING = "recording",
   SEQUENCE = "sequence",

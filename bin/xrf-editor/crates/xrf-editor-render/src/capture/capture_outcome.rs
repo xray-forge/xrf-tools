@@ -1,13 +1,13 @@
 use serde::Serialize;
 use xrf_job::JobOutcome;
 
-/// How a level map's or cubemap's capture ended: written whole, or stopped when asked, writing nothing.
+/// How a level map's capture ended: written whole, or stopped when asked, writing nothing.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CaptureOutcome {
   pub outcome: JobOutcome,
-  /// The picture's pixels across and down, as written: a map's, or a cubemap's cross.
+  /// The map's pixels across and down, as written.
   pub width: u32,
   pub height: u32,
 }

@@ -7,10 +7,10 @@ use xrf_editor_core::TauriResult;
 use xrf_testing::GeneratedResources;
 use xrf_texture::{TextureEncodingFormat, TextureEncodingQuality};
 
+use crate::viewer::ViewerImage;
 use crate::viewer::export::map::{
-  MapExportAnnotations, MapExportFormat, MapExportOutcome, MapExportRequest, MapExporter,
+  MapDdsExport, MapExportAnnotations, MapExportFormat, MapExportOutcome, MapExportRequest, MapExporter,
 };
-use crate::viewer::{ViewerDdsExport, ViewerImage};
 
 /// A 30 by 20 map, its left half covered in red and its right clear, and beside it annotations drawing a white square
 /// over its right half, in a directory of its own.
@@ -81,7 +81,7 @@ fn lays_a_map_over_its_backdrop_opaque() {
 fn writes_a_dds_of_whole_blocks_still_covering_the_map() -> TauriResult<()> {
   let (directory, path) = write_map("dds")?;
   let target: PathBuf = directory.join("map_zaton.dds");
-  let format: MapExportFormat = MapExportFormat::Dds(ViewerDdsExport {
+  let format: MapExportFormat = MapExportFormat::Dds(MapDdsExport {
     format: TextureEncodingFormat::Bc3,
     quality: TextureEncodingQuality::Fast,
     is_mipmapped: true,

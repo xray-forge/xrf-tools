@@ -16,8 +16,7 @@ these units.
   `xrf-renderer-host`'s `WindowHostBuilder`.
 - `texture/`: drawn textures kept current with their files (`TextureReloads`) by watching the shown roots. Texture
   reference resolution is `xrf-renderer-host`'s `TextureResolver`.
-- `capture/`: frames read back and written to PNG files, and how a many-shot capture names itself and ends; used by the
-  level plugin's map and cubemap captures.
+- `capture/`: frames read back and written to PNG files, and how the level plugin's map capture ends.
 - `commands/`: one adapter per command, grouped by what it addresses:
   - `viewport/`: attach, detach, layout and capture.
   - `view/`: view options, overlays and selection.

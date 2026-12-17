@@ -80,8 +80,8 @@ impl RenderCameraSettings {
     self.is_motion_blurred || self.is_defocused
   }
 
-  /// The same with every effect off, for pictures stitched from several views (cubemap faces, map tiles), whose seams
-  /// per-view effects would break.
+  /// The same with every effect off, for a picture stitched from several views, a map's tiles, whose seams per-view
+  /// effects would break.
   pub fn without_effects(&self) -> Self {
     Self {
       is_motion_blurred: false,

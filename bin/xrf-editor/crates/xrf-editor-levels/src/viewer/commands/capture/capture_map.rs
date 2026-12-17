@@ -9,10 +9,9 @@ use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::jobs::JobRegistry;
 use xrf_editor_render::{CaptureOutcome, Renderer};
 use xrf_job::JobProgress;
-use xrf_renderer::MapAssembly;
 
-use crate::viewer::export::map::MapCaptureRequest;
-use crate::viewer::{LevelViewerReport, ViewerCaptureJob};
+use crate::viewer::LevelViewerReport;
+use crate::viewer::export::map::{MapCaptureJob, MapCaptureRequest};
 
 /// Capture a level map in a viewport tile by tile and write it to a PNG file with its coverage in alpha.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
@@ -26,20 +25,13 @@ pub(crate) async fn levels_capture_map(
   job_id: Uuid,
   progress: Channel<JobProgress>,
 ) -> TauriResult<CaptureOutcome> {
-  let MapCaptureRequest {
-    viewport,
-    capture,
-    path,
-  } = request;
+  LevelViewerReport::capturing_map(&request.capture, request.viewport, &request.path);
 
-  LevelViewerReport::capturing_map(&capture, viewport, &path);
-
-  ViewerCaptureJob {
-    viewport,
-    path,
+  MapCaptureJob {
+    request,
     job_id,
     progress,
   }
-  .run::<MapAssembly>(capture, &renderer, &directories, &registry, &execution)
+  .run(&renderer, &directories, &registry, &execution)
   .await
 }

@@ -91,8 +91,8 @@ export function LevelViewerWorkspace({
   // The go-to field stands in the camera readout's corner, as the readout made editable.
   const isGoingTo: boolean = viewportService.isGoingTo;
 
-  // Covered while a map or cubemap is captured, so it is laid out nowhere: drawn under its cover, it would take more
-  // of each frame than the capture does.
+  // Covered while a map is captured, so it is laid out nowhere: drawn under its cover, it would take more of each frame
+  // than the capture does.
   const viewport: Optional<string> = captureService.isCapturing ? "hidden" : undefined;
 
   const isOpen: boolean = Boolean(name);

@@ -4,12 +4,11 @@ import { DelayedProgress } from "@xrf/ui/layout/delayed-progress";
 import { cn } from "@xrf/ui/theme";
 import { ReactElement } from "react";
 
-import { LEVEL_CAPTURE_NAMES } from "@/tools/level-viewer/lib/capture/level-capture";
 import { LevelViewerCaptureService } from "@/tools/level-viewer/services/level-viewer-capture";
 
 /**
- * What stands in the viewport while a level map or cubemap is captured: the view is held meanwhile, a map's in the look
- * it is captured in, so it is covered, opaque and taking the pointer, until it is put back.
+ * What stands in the viewport while a level map is captured: the view is held meanwhile in the look it is captured in,
+ * so it is covered, opaque and taking the pointer, until it is put back.
  */
 export function LevelViewerCaptureCover({
   "data-testid": dataTestId = "level-viewer-capture-cover",
@@ -28,7 +27,7 @@ export function LevelViewerCaptureCover({
       id={id}
       className={cn("absolute inset-0 z-20 flex items-center justify-center bg-viewport-backdrop", className)}
     >
-      <DelayedProgress isOnViewport={true} label={`Capturing the ${LEVEL_CAPTURE_NAMES[captureService.mode]}…`} />
+      <DelayedProgress isOnViewport={true} label={"Capturing the level map…"} />
     </div>
   );
 }

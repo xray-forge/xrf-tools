@@ -330,7 +330,7 @@ impl RenderThread {
     self.is_capturing() || self.viewports.values().any(|viewport| self.is_drawn(viewport))
   }
 
-  /// Whether any viewport captures a level map, a cubemap or an object.
+  /// Whether any viewport captures a level map or an object.
   pub(crate) fn is_capturing(&self) -> bool {
     self.viewports.values().any(RenderViewport::is_capturing)
   }

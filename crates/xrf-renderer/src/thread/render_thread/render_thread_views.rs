@@ -432,7 +432,7 @@ impl RenderThread {
   }
 
   /// How far a viewport's camera sees at most: where a lit and fogged level's fog is total, else without end.
-  pub(super) fn get_far_limit(viewport: &RenderViewport) -> f32 {
+  fn get_far_limit(viewport: &RenderViewport) -> f32 {
     let options: &RenderViewOptions = viewport.get_options();
 
     viewport

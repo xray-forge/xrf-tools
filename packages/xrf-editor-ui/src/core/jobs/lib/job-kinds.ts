@@ -8,12 +8,7 @@ import {
 import { CONFIGS_JOB_CHECK_FORMAT, CONFIGS_JOB_FORMAT, CONFIGS_JOB_VERIFY } from "@xrf/ipc/types/xrf-editor-configs";
 import { JobKind } from "@xrf/ipc/types/xrf-editor-core";
 import { GAMEDATA_JOB_COMPILE, GAMEDATA_JOB_DECOMPILE, GAMEDATA_JOB_VERIFY } from "@xrf/ipc/types/xrf-editor-gamedata";
-import {
-  LEVELS_JOB_BUILD,
-  LEVELS_JOB_CAPTURE_CUBE,
-  LEVELS_JOB_CAPTURE_MAP,
-  LEVELS_JOB_DECOMPILE,
-} from "@xrf/ipc/types/xrf-editor-levels";
+import { LEVELS_JOB_BUILD, LEVELS_JOB_CAPTURE_MAP, LEVELS_JOB_DECOMPILE } from "@xrf/ipc/types/xrf-editor-levels";
 import { SPAWN_JOB_BUILD, SPAWN_JOB_PACK, SPAWN_JOB_UNPACK } from "@xrf/ipc/types/xrf-editor-spawn";
 import { SPRITE_EQUIPMENT_JOB_PACK } from "@xrf/ipc/types/xrf-editor-sprite-equipment";
 import {
@@ -153,11 +148,6 @@ export const JOB_KINDS: Readonly<Record<JobKind, IJobKindDescriptor>> = {
     kind: GAMEDATA_JOB_VERIFY,
     source: EToolId.GAMEDATA_VERIFIER,
     label: "Gamedata verification",
-  },
-  [LEVELS_JOB_CAPTURE_CUBE]: {
-    kind: LEVELS_JOB_CAPTURE_CUBE,
-    source: EToolId.LEVEL_VIEWER,
-    label: "Cubemap capture",
   },
   [LEVELS_JOB_CAPTURE_MAP]: {
     kind: LEVELS_JOB_CAPTURE_MAP,

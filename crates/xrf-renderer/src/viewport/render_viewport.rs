@@ -55,7 +55,7 @@ pub(crate) struct RenderViewport {
   /// Screenshots asked for, drawn from the next frames, one a frame in the order asked; in flight with the captures.
   screenshots: Vec<PendingScreenshot>,
   captures_in_flight: Vec<CaptureInFlight>,
-  /// The level map, cubemap or object it captures, drawn beside its own frames until it ends.
+  /// The level map or object it captures, drawn beside its own frames until it ends.
   capture: Option<CaptureJob>,
   /// The sequence its own view draws, pacing the frames' clock until it ends.
   sequence: Option<SequenceJob>,

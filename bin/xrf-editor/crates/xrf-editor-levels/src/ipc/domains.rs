@@ -6,7 +6,6 @@ macro_rules! for_each_levels_domain {
     $consumer! {
       levels => "levels" {
         build_level => crate::commands::rawdata::build_level::levels_build_level,
-        capture_cube => crate::viewer::commands::capture::capture_cube::levels_capture_cube,
         capture_map => crate::viewer::commands::capture::capture_map::levels_capture_map,
         close_level => crate::commands::level::close_level::levels_close_level,
         close_scene => crate::commands::scene::close_scene::levels_close_scene,
@@ -29,7 +28,6 @@ macro_rules! for_each_levels_domain {
         describe_surfaces => crate::commands::appearance::describe_surfaces::levels_describe_surfaces,
         describe_textures => crate::commands::appearance::describe_textures::levels_describe_textures,
         describe_weather => crate::commands::appearance::describe_weather::levels_describe_weather,
-        export_cube => crate::viewer::commands::export::export_cube::levels_export_cube,
         export_map => crate::viewer::commands::export::export_map::levels_export_map,
         find_screenshot_path => crate::viewer::commands::screenshot::find_screenshot_path::levels_find_screenshot_path,
         get_view_directory => crate::viewer::commands::view::get_view_directory::levels_get_view_directory,
@@ -57,8 +55,6 @@ macro_rules! for_each_levels_domain {
       @jobs {
         /// Building a Level Editor scene into a level directory.
         LEVELS_JOB_BUILD => "build",
-        /// Capturing a cubemap around a viewport's camera, face by face.
-        LEVELS_JOB_CAPTURE_CUBE => "capture-cube",
         /// Capturing a level map in a viewport, tile by tile.
         LEVELS_JOB_CAPTURE_MAP => "capture-map",
         /// Decompiling a compiled level into a Level Editor scene.

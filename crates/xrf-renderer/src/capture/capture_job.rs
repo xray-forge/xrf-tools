@@ -24,8 +24,8 @@ enum CaptureStage {
   Reading,
 }
 
-/// A level map, a cubemap or an object's picture captured in a viewport beside its own frames, through a view of the
-/// scene of its own.
+/// A level map or an object's picture captured in a viewport beside its own frames, through a view of the scene of its
+/// own.
 pub(crate) struct CaptureJob {
   plan: CapturePlan,
   /// The scene it was asked of, which its viewport may have yet to show.
@@ -77,7 +77,7 @@ impl CaptureJob {
   /// back.
   pub(crate) fn get_drawn_shot(&self) -> Option<CaptureShot> {
     match self.stage {
-      CaptureStage::Metering { frames } => self.plan.get_meter(frames),
+      CaptureStage::Metering { .. } => self.plan.meter,
       CaptureStage::Framing => self.plan.framing.map(CaptureShot::Object),
       CaptureStage::Shot { index, .. } => self.plan.shots.get(index).copied(),
       CaptureStage::Framed | CaptureStage::Reading => None,
