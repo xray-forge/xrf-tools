@@ -5,17 +5,26 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
-use std::sync::{Arc, Condvar, Mutex, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, PoisonError, Weak};
 use std::time::{Duration, Instant};
 
-use xrf_renderer_contract::{RenderEventSink, RenderRetainId, RenderViewportEvent, RenderViewportId, RenderWindowHost};
+use xrf_collections::HashMap;
+use xrf_error::XrfError;
+use xrf_renderer_contract::{
+  RenderEventSink, RenderRetainId, RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderSettings,
+  RenderViewFrame, RenderViewInput, RenderViewportEvent, RenderViewportId, RenderWindowHost, RenderWorld,
+};
 
+use crate::frame::timing::pacing::undrawn_pacer::UndrawnPacer;
+use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_libraries::NoLibraries;
 use crate::tests::support::test_workers::create_workers;
 use crate::tests::support::test_world::UndrawnWorld;
 use crate::thread::queue::render_command::RenderCommand;
+use crate::thread::queue::render_hosts::RenderHosts;
 use crate::thread::queue::render_queue::RenderQueue;
 use crate::thread::queue::render_wait::RenderWait;
+use crate::thread::render_thread::RenderThread;
 
 /// Longer than any of these waits should take, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(10);
@@ -81,6 +90,33 @@ impl Drop for DroppedSink {
   fn drop(&mut self) {
     self.0.store(true, Ordering::Release);
   }
+}
+
+/// A world whose every frame takes as long as the interval undrawn frames are due at, telling each it begins.
+struct SlowWorld(Sender<()>);
+
+impl RenderWorld for SlowWorld {
+  fn get_asked_scene(&self, _: RenderViewportId) -> Option<RenderSceneId> {
+    None
+  }
+
+  fn advance_view(&mut self, _: RenderViewportId, _: RenderViewInput<'_>) -> RenderViewFrame {
+    let _ = self.0.send(());
+
+    std::thread::sleep(UndrawnPacer::UNLIMITED);
+
+    RenderViewFrame::default()
+  }
+
+  fn advance_scenes(
+    &mut self,
+    _: Instant,
+    _: HashMap<RenderSceneId, RenderSceneFeedback>,
+  ) -> HashMap<RenderSceneId, RenderSceneFrame> {
+    HashMap::new()
+  }
+
+  fn restart_scenes(&mut self) {}
 }
 
 fn create_queue() -> RenderQueue {
@@ -164,15 +200,15 @@ fn starts_a_thread_for_a_retain_as_for_an_attach() {
   assert_eq!(queue.wait_handled(WAIT), RenderWait::NotRunning);
 }
 
+// The gate holds the thread, its viewport attached, until the queue is gone, so it goes on to no frame of its own.
 #[test]
 fn stops_letting_every_viewport_go_once_its_last_queue_goes() {
   let queue: RenderQueue = create_queue();
   let gate: Arc<Gate> = Arc::default();
   let dropped: Arc<AtomicBool> = attach(&queue, RenderViewportId(1), &gate);
 
-  gate.open();
-  assert_eq!(queue.wait_handled(WAIT), RenderWait::Answered);
   drop(queue);
+  gate.open();
 
   let started: Instant = Instant::now();
 
@@ -181,4 +217,59 @@ fn stops_letting_every_viewport_go_once_its_last_queue_goes() {
   }
 
   assert!(dropped.load(Ordering::Acquire), "the thread let its viewport go");
+}
+
+#[test]
+fn hears_commands_while_its_undrawn_frames_outlast_their_interval() {
+  let (sender, receiver): (Sender<RenderCommand>, Receiver<RenderCommand>) = channel();
+  let (began, frames): (Sender<()>, Receiver<()>) = channel();
+  let (reply, answer): (Sender<()>, Receiver<()>) = channel();
+  let gate: Arc<Gate> = Arc::default();
+
+  gate.open();
+
+  let thread = std::thread::spawn(move || {
+    let mut thread: RenderThread = RenderThread::new(
+      receiver,
+      Weak::new(),
+      RenderSettings::default(),
+      ShaderLibrary::default(),
+      create_workers(),
+      RenderHosts {
+        libraries: Arc::new(NoLibraries),
+        world: Arc::new(Mutex::new(SlowWorld(began))),
+        store: None,
+        device: Arc::default(),
+      },
+    );
+
+    // Failed until its next try is a minute away, so no GPU starts beside other tests' devices.
+    for _ in 0..6 {
+      thread.fail_start(&XrfError::internal("no adapter"));
+    }
+
+    thread.run();
+  });
+  let dropped: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
+
+  sender
+    .send(RenderCommand::Attach {
+      id: RenderViewportId(1),
+      host: Arc::new(HiddenWindow(gate)),
+      sink: Box::new(DroppedSink(Arc::clone(&dropped))),
+    })
+    .expect("the thread listening");
+
+  assert!(frames.recv_timeout(WAIT).is_ok(), "an undrawn frame began");
+
+  sender
+    .send(RenderCommand::Handled { reply })
+    .expect("the thread listening");
+
+  assert!(answer.recv_timeout(WAIT).is_ok(), "a command is heard between frames");
+
+  drop(sender);
+
+  assert!(thread.join().is_ok());
+  assert!(dropped.load(Ordering::Acquire), "its last sender gone, it stops");
 }

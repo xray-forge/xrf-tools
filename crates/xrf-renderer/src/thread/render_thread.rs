@@ -203,14 +203,8 @@ impl RenderThread {
       if is_drawing {
         // A limited rate waits until the next frame starts, a lead ahead of its due, hearing commands meanwhile.
         loop {
-          match self.receiver.try_recv() {
-            Ok(command) => {
-              self.handle(command);
-
-              continue;
-            }
-            Err(TryRecvError::Empty) => {}
-            Err(TryRecvError::Disconnected) => break 'running,
+          if !self.handle_waiting() {
+            break 'running;
           }
 
           let left: Duration = self
@@ -241,6 +235,9 @@ impl RenderThread {
           if self.stopping.is_none() {
             continue;
           }
+        } else if !self.handle_waiting() {
+          // Heard before a due frame too, or frames longer than their interval would never let a command in.
+          break 'running;
         }
       } else {
         match self.receiver.recv_timeout(UndrawnPacer::LOOK) {
@@ -298,6 +295,17 @@ impl RenderThread {
 
     if let Some(reply) = reply {
       let _ = reply.send(());
+    }
+  }
+
+  /// Handles every command sent by now, answering whether a queue is left to send more.
+  fn handle_waiting(&mut self) -> bool {
+    loop {
+      match self.receiver.try_recv() {
+        Ok(command) => self.handle(command),
+        Err(TryRecvError::Empty) => return true,
+        Err(TryRecvError::Disconnected) => return false,
+      }
     }
   }
 
