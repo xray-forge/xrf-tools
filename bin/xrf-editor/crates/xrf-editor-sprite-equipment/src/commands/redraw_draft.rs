@@ -13,7 +13,7 @@ use crate::request::SpriteEquipmentRedrawRequest;
 use crate::sprite::{EquipmentSpriteDocuments, EquipmentSpriteOpen};
 
 /// Draw items of a draft again as their configs now say or as they are not yet saved, and every other drawn with them,
-/// held as a draft of its own; nothing is written.
+/// with every item laid and picked as the request says, held as a draft of its own; nothing is written.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "redraw_draft")]
 pub(crate) async fn sprite_equipment_redraw_draft(
@@ -38,11 +38,10 @@ pub(crate) async fn sprite_equipment_redraw_draft(
       let mut icons: IconRenderer = renderer.attach_icons(&world, tree.files.get_search())?;
       let renders: ItemRenders<'_> =
         ItemRenders::of_configs(&tree, IconQuality::of_density(draft.metadata.density)).with_unsaved(&request.unsaved);
-      let redrawn: EquipmentSheetDraft = draft.redraw(&renders, &request.sections, &mut icons)?;
+      let redrawn: EquipmentSheetDraft = draft.redraw(&renders, &request.sections, request.edits, &mut icons)?;
       let metadata: EquipmentSheetDraftMetadata = redrawn.metadata.clone();
 
       opening.commit(redrawn)?;
-      log::info!("Drew {} item(s) of an equipment sheet again", request.sections.len());
 
       Ok(metadata)
     })

@@ -1,15 +1,24 @@
-use xrf_item::Item;
+use xrf_item::{Item, ItemPlaceChange};
 use xrf_ltx::Ltx;
+use xrf_math::Rect;
 
 use crate::composition::tests::fixtures::{read_items, read_ltx};
-use crate::composition::{EquipmentSheetSlot, SlotChoice};
+use crate::composition::{EquipmentSheetSlot, EquipmentSlotEdits, SlotChoice};
 
 /// What the one slot of `sections` chooses: the item shown and those unlike it, where only items with no
 /// `inv_icon_render` may be drawn.
 fn choose(sections: &[(&str, &str, u32, &str)]) -> Result<(String, Vec<String>), &'static str> {
+  choose_edited(sections, &EquipmentSlotEdits::default())
+}
+
+/// As [`choose`], with `edits` laying the items and picking among them.
+fn choose_edited(
+  sections: &[(&str, &str, u32, &str)],
+  edits: &EquipmentSlotEdits,
+) -> Result<(String, Vec<String>), &'static str> {
   let ltx: Ltx = read_ltx(sections);
   let items: Vec<Item> = read_items(&ltx);
-  let slots: Vec<EquipmentSheetSlot<'_>> = EquipmentSheetSlot::list(&ltx, &items);
+  let slots: Vec<EquipmentSheetSlot<'_>> = EquipmentSheetSlot::list(&ltx, &items, edits);
   let [slot] = slots.as_slice() else {
     panic!("one slot, not {}", slots.len());
   };
@@ -21,7 +30,7 @@ fn choose(sections: &[(&str, &str, u32, &str)]) -> Result<(String, Vec<String>),
   });
 
   match choice {
-    SlotChoice::Item { item, unlike } => Ok((
+    SlotChoice::Item { item, unlike, .. } => Ok((
       item.section.clone(),
       unlike.iter().map(|item| item.section.clone()).collect(),
     )),
@@ -75,4 +84,51 @@ fn takes_a_file_of_its_own_whatever_may_be_drawn() {
     choose(&[("medkit", "II_MEDKI", 0, "inv_icon = ui\\medkit\ninv_icon_render = none")]),
     Ok((String::from("medkit"), Vec::new()))
   );
+}
+
+#[test]
+fn shows_the_item_picked_whatever_the_others_look_like() {
+  let picked = |section: &str| EquipmentSlotEdits {
+    places: Vec::new(),
+    picks: vec![String::from(section)],
+  };
+  let disputed: [(&str, &str, u32, &str); 2] = [("barrel", "II_EXPLO", 0, ""), ("bolt", "II_BOLT", 0, "")];
+
+  assert_eq!(
+    choose_edited(&disputed, &picked("bolt")),
+    Ok((String::from("bolt"), vec![String::from("barrel")]))
+  );
+  assert_eq!(choose_edited(&disputed, &picked("vodka")), Err("disputed"));
+}
+
+#[test]
+fn lays_an_item_where_it_is_placed_and_its_pick_goes_with_it() {
+  let ltx: Ltx = read_ltx(&[
+    ("barrel", "II_EXPLO", 0, ""),
+    ("bolt", "II_BOLT", 0, ""),
+    ("bread", "II_FOOD", 0, ""),
+  ]);
+  let items: Vec<Item> = read_items(&ltx);
+  let edits: EquipmentSlotEdits = EquipmentSlotEdits {
+    places: vec![ItemPlaceChange {
+      section: String::from("bolt"),
+      read: Rect::new(0, 0, 1, 1),
+      place: Rect::new(2, 0, 1, 1),
+    }],
+    picks: vec![String::from("bolt")],
+  };
+  let slots: Vec<EquipmentSheetSlot<'_>> = EquipmentSheetSlot::list(&ltx, &items, &edits);
+  let [left, own] = slots.as_slice() else {
+    panic!("two slots, not {}", slots.len());
+  };
+
+  assert_eq!(
+    left.list_sections(),
+    vec![String::from("barrel"), String::from("bread")]
+  );
+  assert!(left.picked.is_none());
+  assert_eq!((own.cells, own.read), (Rect::new(2, 0, 1, 1), Rect::new(0, 0, 1, 1)));
+  assert_eq!(own.list_sections(), vec![String::from("bolt")]);
+  // Alone in its slot, there is nothing to pick it among.
+  assert!(own.picked.is_none());
 }

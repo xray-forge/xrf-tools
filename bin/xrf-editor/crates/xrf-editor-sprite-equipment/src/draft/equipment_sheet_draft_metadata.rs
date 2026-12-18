@@ -1,6 +1,7 @@
 use serde::Serialize;
 use uuid::Uuid;
 use xrf_editor_core::session::SessionId;
+use xrf_sprite::EquipmentSlotEdits;
 
 use crate::draft::EquipmentDraftEntry;
 
@@ -22,4 +23,6 @@ pub struct EquipmentSheetDraftMetadata {
   pub ground_id: Uuid,
   /// Every slot, from the lowest to the topmost where they lie over each other.
   pub entries: Vec<EquipmentDraftEntry>,
+  /// Where its items lie and which each shared slot shows, as it was drawn.
+  pub edits: EquipmentSlotEdits,
 }

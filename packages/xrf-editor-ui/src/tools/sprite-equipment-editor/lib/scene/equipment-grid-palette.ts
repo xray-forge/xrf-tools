@@ -126,6 +126,7 @@ export function toDraftFill(palette: IEquipmentGridPalette, status: EEquipmentDr
     case EEquipmentDraftStatus.UNPICTURED:
       return palette.kept;
 
+    case EEquipmentDraftStatus.PICKED:
     case EEquipmentDraftStatus.MODEL:
     case EEquipmentDraftStatus.PICTURE:
       return null;

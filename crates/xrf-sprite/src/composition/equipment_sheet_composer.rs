@@ -43,26 +43,7 @@ impl EquipmentSheetComposer {
     find_model: &dyn Fn(&Item) -> Option<XrayLogicalPath>,
     draw: &mut dyn FnMut(&Item) -> XrfResult<RgbaImage>,
   ) -> XrfResult<EquipmentSheet> {
-    let ground: Arc<RgbaImage> = Arc::new(self.create_ground(slots)?);
-
-    Ok(EquipmentSheet {
-      density: self.density,
-      ground,
-      entries: self.compose_entries(slots, find_model, draw)?,
-    })
-  }
-
-  /// Composes the entries of `slots` alone, for a sheet of this density that takes them in place of those it has.
-  ///
-  /// # Errors
-  ///
-  /// As [`Self::compose`].
-  pub fn compose_entries(
-    &mut self,
-    slots: &[EquipmentSheetSlot<'_>],
-    find_model: &dyn Fn(&Item) -> Option<XrayLogicalPath>,
-    draw: &mut dyn FnMut(&Item) -> XrfResult<RgbaImage>,
-  ) -> XrfResult<Vec<EquipmentSheetEntry>> {
+    let ground: Arc<RgbaImage> = Arc::new(self.compose_ground(slots)?);
     let mut entries: Vec<EquipmentSheetEntry> = Vec::with_capacity(slots.len());
     let working: JobScope = self.job.enter(SPRITE_PHASE_COMPOSE_EQUIPMENT, Some(slots.len() as u64));
 
@@ -72,17 +53,30 @@ impl EquipmentSheetComposer {
       working.advance();
     }
 
-    Ok(entries)
+    Ok(EquipmentSheet {
+      density: self.density,
+      ground,
+      entries,
+    })
   }
 
-  fn compose_entry(
+  /// The entry of `slot` alone, for a sheet of this density that takes it in place of one it has.
+  ///
+  /// # Errors
+  ///
+  /// As [`Self::compose`], but for the job.
+  pub fn compose_entry(
     &mut self,
     slot: &EquipmentSheetSlot<'_>,
     find_model: &dyn Fn(&Item) -> Option<XrayLogicalPath>,
     draw: &mut dyn FnMut(&Item) -> XrfResult<RgbaImage>,
   ) -> XrfResult<EquipmentSheetEntry> {
     let reason: SlotKeptReason = match slot.choose(find_model) {
-      SlotChoice::Item { item, unlike } => {
+      SlotChoice::Item {
+        item,
+        unlike,
+        is_picked,
+      } => {
         let source: ShownPictureSource = ShownPictureSource::from(&item.icon.source);
         let picture: XrfResult<RgbaImage> = match source {
           ShownPictureSource::File | ShownPictureSource::Rendered => self.pictures.read(&item.icon.source),
@@ -94,7 +88,8 @@ impl EquipmentSheetComposer {
             let content: SheetSlotContent = SheetSlotContent::Shown {
               section: item.section.clone(),
               source,
-              unlike: Self::list_sections(&unlike),
+              unlike: unlike.iter().map(|item| item.section.clone()).collect(),
+              is_picked,
             };
 
             return self.create_entry(slot, content, picture);
@@ -109,7 +104,8 @@ impl EquipmentSheetComposer {
       SlotChoice::Disputed => SlotKeptReason::Disputed,
       SlotChoice::Unpictured => SlotKeptReason::Unpictured,
     };
-    let held: RgbaImage = self.pictures.read_slot(&slot.cells)?;
+    // Where its configs lay it, as that is where the sheet held shows it.
+    let held: RgbaImage = self.pictures.read_slot(&slot.read)?;
     let is_blank: bool = held.pixels().all(|pixel| pixel[3] == 0);
 
     self.create_entry(slot, SheetSlotContent::Kept { reason, is_blank }, held)
@@ -128,22 +124,23 @@ impl EquipmentSheetComposer {
       image: Arc::new(Self::fit(image, rect.width, rect.height)?),
       picture: EquipmentSheetPicture {
         cells: slot.cells,
-        sections: Self::list_sections(&slot.items),
+        sections: slot.list_sections(),
         content,
       },
     })
   }
 
-  fn list_sections(items: &[&Item]) -> Vec<String> {
-    items.iter().map(|item| item.section.clone()).collect()
-  }
-
-  /// The sheet the tree holds with every one of `slots` emptied, on a canvas holding them all; nothing on it where the
-  /// tree has none.
-  fn create_ground(&mut self, slots: &[EquipmentSheetSlot<'_>]) -> XrfResult<RgbaImage> {
+  /// What lies under every one of `slots`: the sheet the tree holds with each emptied where its configs lay it and
+  /// where it lies, on a canvas holding it and every slot as the configs lay them; nothing on it where the tree has
+  /// none.
+  ///
+  /// # Errors
+  ///
+  /// As [`Self::compose`].
+  pub fn compose_ground(&mut self, slots: &[EquipmentSheetSlot<'_>]) -> XrfResult<RgbaImage> {
     let density: u32 = self.density;
     let layout: ItemIconSheet = self.pictures.get_layout();
-    let mut rects: Vec<Rect<u32>> = slots.iter().map(|slot| slot.cells.scaled(density)).collect();
+    let mut rects: Vec<Rect<u32>> = slots.iter().map(|slot| slot.read.scaled(density)).collect();
 
     if !self.pictures.has_sheet()? {
       return SpriteSheet::create(rects);
@@ -157,8 +154,8 @@ impl EquipmentSheetComposer {
     rects.push(Rect::new(0, 0, width, height));
 
     // Before it is scaled, or the edges of a slot would leave some of their colour around it.
-    for slot in slots {
-      if let Some(rect) = layout.get_pixels(&slot.cells).intersect(&bounds) {
+    for cells in slots.iter().flat_map(|slot| [slot.read, slot.cells]) {
+      if let Some(rect) = layout.get_pixels(&cells).intersect(&bounds) {
         held
           .copy_from(&RgbaImage::new(rect.width, rect.height), rect.x, rect.y)
           .map_invalid_err()?;

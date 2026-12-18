@@ -139,6 +139,7 @@ function mockRedraws(commands: IpcCommandMocks = {}): Array<SpriteEquipmentRedra
       asked.push(request);
 
       return mockEquipmentSheetDraft(SHEET_ID, {
+        edits: request.edits,
         entries: [mockEquipmentDraftEntry("wpn_ak74", {}, `drawn-again-${asked.length}`)],
       });
     },
@@ -261,6 +262,29 @@ describe("EquipmentDraftService", () => {
     await waitFor(() => expect(asked).toHaveLength(2));
 
     expect(asked[1].draftId).toBe(asked[0].sessionId);
+  });
+
+  it("draws the new sheet again with the slots laid and picked as the document says, and is written only then", async () => {
+    const { document, service } = mockServices();
+
+    await service.make();
+
+    const asked: Array<SpriteEquipmentRedrawRequest> = mockRedraws();
+
+    document.document.step("Show wpn_ak74 in its slot", () => document.picks.change({ wpn_ak74: true }));
+
+    expect(service.isReady).toBe(false);
+    await waitFor(() => expect(asked).toHaveLength(1));
+    await waitFor(() => expect(service.isReady).toBe(true));
+
+    expect(asked[0].sections).toEqual([]);
+    expect(asked[0].edits).toEqual({ picks: ["wpn_ak74"], places: [] });
+    expect(service.draft?.edits.picks).toEqual(["wpn_ak74"]);
+
+    document.document.history.undo();
+    await waitFor(() => expect(asked).toHaveLength(2));
+
+    expect(asked[1].edits.picks).toEqual([]);
   });
 
   it("marks the items of a redraw that fails and goes on, drawing each again as it next changes", async () => {

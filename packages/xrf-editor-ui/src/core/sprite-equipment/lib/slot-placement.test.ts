@@ -6,7 +6,7 @@ import { Rect } from "@xrf/ipc/types/xrf-math";
 import { EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
 import { Maybe, Nullable } from "@xrf/types";
 
-import { findSlotRefusal } from "./slot-placement";
+import { findFreeSlotPlace, findSlotRefusal } from "./slot-placement";
 
 interface ISlotPlacementCase {
   name: string;
@@ -45,9 +45,31 @@ describe("findSlotRefusal", () => {
         return { cells: place ?? cells, claim: "declared", customIcon: null, origin: null, section } as EquipmentSprite;
       });
 
-      expect(findSlotRefusal(sprites, slot, to, PLACEMENTS.columns, PLACEMENTS.rows)).toBe(
+      const read: ReadonlyMap<string, Rect<number>> = new Map(
+        PLACEMENTS.sprites.map(({ section, cells }) => [section, cells] as const)
+      );
+
+      expect(findSlotRefusal(sprites, read, slot, to, PLACEMENTS.columns, PLACEMENTS.rows)).toBe(
         refusal?.offSheet ? "It would lie off the sheet" : refusal?.over ? `It would lie over ${refusal.over}` : null
       );
     }
   );
+});
+
+describe("findFreeSlotPlace", () => {
+  const sprites: Array<EquipmentSprite> = PLACEMENTS.sprites.map(
+    ({ section, cells }) => ({ cells, claim: "declared", customIcon: null, origin: null, section }) as EquipmentSprite
+  );
+  const shared: Rect<number> = { height: 1, width: 2, x: 0, y: 0 };
+
+  it("finds the nearest cells an item leaving a shared slot can lie in alone", () => {
+    expect(findFreeSlotPlace(sprites, ["ak"], shared, PLACEMENTS.columns, PLACEMENTS.rows)).toEqual({
+      ...shared,
+      y: 1,
+    });
+  });
+
+  it("finds none where every cells it fits lie over another slot", () => {
+    expect(findFreeSlotPlace(sprites, ["ak"], shared, 2, 1)).toBeNull();
+  });
 });

@@ -1,4 +1,5 @@
 import { Rect } from "@xrf/ipc/types/xrf-math";
+import { EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
 import { Maybe, Nullable } from "@xrf/types";
 
 /** An image standing in place of whatever a sheet shows under it. */
@@ -21,7 +22,7 @@ export interface IEquipmentSheetPicture {
   layers: ReadonlyArray<IEquipmentSheetLayer>;
 }
 
-/** A slot laid elsewhere, with every item of it. */
+/** Items of a slot laid in other cells together: every item of it, or some leaving the rest where it lies. */
 export interface IEquipmentSlotMove {
   from: Rect<number>;
   to: Rect<number>;
@@ -78,24 +79,46 @@ export function toSeenLayers(
 }
 
 /**
- * A sheet's picture with slots laid elsewhere, as a save writes it: each slot's cells are emptied where it was and where
- * it goes, the slots left in place that lay over where one was are drawn again, and each moved one is drawn where it
- * goes. A slot shown by a layer of its own takes that layer along; one shown by the image is cut from it. Its twin is
- * the backend's `EquipmentSheetMoves::list_patches`, which paints the file by the same rule.
+ * A sheet's picture with its items laid elsewhere, as a save writes it. Items of a slot that go to the same cells go
+ * together and carry its picture there: each slot every item left is emptied, those left in place that lay over it are
+ * drawn again, and the cells each goes to are emptied and given its picture. A slot some items stay in keeps its own,
+ * so those leaving take a copy. A slot shown by a layer of its own lends that layer; one shown by the image is cut from
+ * it. Its twin is the backend's `EquipmentSheetMoves::list_patches`, which paints the file by the same rule.
  *
- * @param picture - The sheet's picture with every slot where its configs lay it.
- * @param moves - The slots laid elsewhere.
- * @param kept - The cells of every slot left in place.
- * @returns The picture with them moved.
+ * @param picture - A sheet's picture.
+ * @param laid - Every item of the sheet, where the picture shows it.
+ * @param placed - The same items in the same order, where they are to lie.
+ * @returns The picture with them where they are to lie.
  */
-export function toMovedPicture(
+export function toPlacedPicture(
   picture: IEquipmentSheetPicture,
-  moves: ReadonlyArray<IEquipmentSlotMove>,
-  kept: ReadonlyArray<Rect<number>>
+  laid: ReadonlyArray<EquipmentSprite>,
+  placed: ReadonlyArray<EquipmentSprite>
 ): IEquipmentSheetPicture {
+  const moves: Array<IEquipmentSlotMove> = [];
+  const kept: Array<Rect<number>> = [];
+
+  laid.forEach(({ cells: from }: EquipmentSprite, index: number) => {
+    const to: Rect<number> = placed[index].cells;
+
+    if (isSameRect(from, to)) {
+      kept.push(from);
+    } else if (!moves.some((move: IEquipmentSlotMove) => isSameRect(move.from, from) && isSameRect(move.to, to))) {
+      moves.push({ from, to });
+    }
+  });
+
   if (moves.length === 0) {
     return picture;
   }
+
+  const vacated: Array<Rect<number>> = moves
+    .map(({ from }: IEquipmentSlotMove) => from)
+    .filter(
+      (from: Rect<number>, index: number, all: ReadonlyArray<Rect<number>>) =>
+        !kept.some((cells: Rect<number>) => isSameRect(cells, from)) &&
+        all.findIndex((other: Rect<number>) => isSameRect(other, from)) === index
+    );
 
   function toLayer(from: Rect<number>, to: Rect<number>): IEquipmentSheetLayer {
     const own: Maybe<IEquipmentSheetLayer> = picture.layers.find((layer: IEquipmentSheetLayer) =>
@@ -106,17 +129,13 @@ export function toMovedPicture(
   }
 
   function isVacated(cells: Rect<number>): boolean {
-    return moves.some(({ from }: IEquipmentSlotMove) => isRectOverlapping(from, cells));
-  }
-
-  function isMoved(layer: IEquipmentSheetLayer): boolean {
-    return moves.some(({ from }: IEquipmentSlotMove) => isSameRect(layer.cells, from));
+    return vacated.some((from: Rect<number>) => isSameRect(cells, from));
   }
 
   const restored: Array<IEquipmentSheetLayer> = kept
     .filter(
       (cells: Rect<number>, index: number) =>
-        isVacated(cells) &&
+        vacated.some((from: Rect<number>) => isRectOverlapping(from, cells)) &&
         kept.findIndex((other: Rect<number>) => isSameRect(other, cells)) === index &&
         !picture.layers.some((layer: IEquipmentSheetLayer) => isSameRect(layer.cells, cells))
     )
@@ -124,9 +143,9 @@ export function toMovedPicture(
 
   return {
     ...picture,
-    holes: [...picture.holes, ...moves.flatMap(({ from, to }: IEquipmentSlotMove) => [from, to])],
+    holes: [...picture.holes, ...vacated, ...moves.map(({ to }: IEquipmentSlotMove) => to)],
     layers: [
-      ...picture.layers.filter((layer: IEquipmentSheetLayer) => !isMoved(layer)),
+      ...picture.layers.filter((layer: IEquipmentSheetLayer) => !isVacated(layer.cells)),
       ...restored,
       ...moves.map(({ from, to }: IEquipmentSlotMove) => toLayer(from, to)),
     ],

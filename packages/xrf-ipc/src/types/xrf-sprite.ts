@@ -1,5 +1,6 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
+import { ItemPlaceChange } from "#/types/xrf-item";
 import { JobOutcome } from "#/types/xrf-job";
 import { Rect } from "#/types/xrf-math";
 
@@ -21,6 +22,18 @@ export enum EEquipmentSlotClaim {
 
 /** Every `EEquipmentSlotClaim` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type EquipmentSlotClaim = `${EEquipmentSlotClaim}`;
+
+/**
+ * What a person changed of a sheet's slots and has not saved: where items lie, and which item a shared slot shows.
+ * A pick names the item shown, so it follows the item wherever it is laid; no config holds one, so a sheet made again
+ * without it chooses again.
+ */
+export type EquipmentSlotEdits = {
+  /** Items laid elsewhere than their configs lay them. */
+  places: Array<ItemPlaceChange>;
+  /** Items a person picked to be shown in the slot they lie in, one a slot at most. */
+  picks: Array<string>;
+};
 
 /** A section that occupies part of an equipment sheet. */
 export type EquipmentSprite = {
@@ -62,6 +75,8 @@ export type SheetSlotContent =
       source: ShownPictureSource;
       /** The others in the slot whose own pictures are of something else. */
       unlike: Array<string>;
+      /** Whether a person picked it among those sharing the slot. */
+      isPicked: boolean;
     }
   /** Nothing, so it keeps what it showed, if anything. */
   | { kind: "kept"; reason: SlotKeptReason; isBlank: boolean };

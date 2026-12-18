@@ -35,23 +35,6 @@ impl EquipmentSheet {
     kept.into_iter().chain(shown)
   }
 
-  /// Puts `entry` in place of the one in its cells.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the sheet has none there.
-  pub fn replace(&mut self, entry: EquipmentSheetEntry) -> XrfResult {
-    let held: &mut EquipmentSheetEntry = self
-      .entries
-      .iter_mut()
-      .find(|held| held.picture.cells == entry.picture.cells)
-      .ok_or_else(|| XrfError::invalid(format!("The sheet has no slot of {:?}", entry.picture.cells)))?;
-
-    *held = entry;
-
-    Ok(())
-  }
-
   /// The sheet as one image: its entries laid on its ground.
   ///
   /// # Errors

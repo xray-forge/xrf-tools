@@ -23,6 +23,7 @@ import { EquipmentIconService } from "@/tools/sprite-equipment-editor/services/e
 import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
 
 import { EquipmentIconPictures } from "./EquipmentIconPictures";
+import { EquipmentIconSlot } from "./EquipmentIconSlot";
 
 /**
  * Changes how the picked item's icon is drawn from its model and shows it at once; the tool's Save writes it into the
@@ -114,6 +115,8 @@ export function EquipmentIconPanel({
               ))}
             </EditorPopoverSelectRow>
           ) : null}
+
+          <EquipmentIconSlot className={"mt-2"} />
 
           <EquipmentIconPictures className={"mt-2"} />
 

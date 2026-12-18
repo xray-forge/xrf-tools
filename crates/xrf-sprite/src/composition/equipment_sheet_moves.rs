@@ -7,10 +7,10 @@ use xrf_extension::XrayExtension;
 use xrf_item::ItemPlaceChange;
 use xrf_math::Rect;
 
-use crate::composition::{EquipmentSheet, EquipmentSheetEntry};
+use crate::composition::EquipmentSheet;
 use crate::equipment::EquipmentSprite;
 
-/// One slot carried to other cells, and the item that names it.
+/// Items of one slot carried to the same other cells, and the first of them, which names them.
 #[derive(Clone, Debug)]
 struct EquipmentSlotMove<'a> {
   section: &'a str,
@@ -18,12 +18,16 @@ struct EquipmentSlotMove<'a> {
   to: Rect<u32>,
 }
 
-/// Slots of a sheet carried to other cells at once, as items laid elsewhere say: every item of a slot goes with it, and
-/// no slot lands off the sheet or over another. A slot carries its picture, so nothing is drawn again; what it leaves
-/// is empty sheet, but where a slot left in place still covers it.
+/// Slots of a sheet carried to other cells at once, as items laid elsewhere say: a slot's items go together, or some
+/// leave it alone or to places of their own while the rest stay; items laid where they are read stay. Nothing lands off
+/// the sheet or over another slot, the one left included, but items of one slot may go to the same cells. What goes carries the slot's picture, so nothing is drawn again: a slot every item left is
+/// empty sheet, but where a slot left in place still covers it, and one some stay in keeps its picture as those leaving
+/// take a copy.
 pub struct EquipmentSheetMoves<'a> {
-  /// Every slot left where it lies, by the first item of it.
+  /// Every slot some item stays in, by the first item of it.
   kept: Vec<&'a EquipmentSprite>,
+  /// The cells of every slot each item of it left.
+  vacated: Vec<Rect<u32>>,
   moves: Vec<EquipmentSlotMove<'a>>,
 }
 
@@ -32,8 +36,8 @@ impl<'a> EquipmentSheetMoves<'a> {
   ///
   /// # Errors
   ///
-  /// Returns an error naming the item when it lies on no slot or not where it was read, when items of one slot go two
-  /// ways or one of them stays, and when a slot would lie off the sheet or over another.
+  /// Returns an error naming the item when it lies on no slot or not where it was read, and when items would lie off
+  /// the sheet or over another slot.
   pub fn new(
     sprites: &'a [EquipmentSprite],
     changes: &'a [ItemPlaceChange],
@@ -52,38 +56,36 @@ impl<'a> EquipmentSheetMoves<'a> {
         )));
       }
 
-      match moves.iter().find(|it| it.from == *read) {
-        Some(other) if other.to != *place => {
-          return Err(XrfError::invalid(format!(
-            "'{section}' and '{}' share a slot, which moves as one",
-            other.section
-          )));
-        }
-        Some(_) => {}
-        None => moves.push(EquipmentSlotMove {
+      if read != place && !moves.iter().any(|it| it.from == *read && it.to == *place) {
+        moves.push(EquipmentSlotMove {
           section,
           from: *read,
           to: *place,
-        }),
+        });
       }
     }
 
     let mut kept: Vec<&'a EquipmentSprite> = Vec::new();
 
     for sprite in sprites {
-      if let Some(slot) = moves.iter().find(|it| it.from == sprite.cells) {
-        if !changes.iter().any(|it| it.section == sprite.section) {
-          return Err(XrfError::invalid(format!(
-            "'{}' shares the slot of '{}', which moves as one",
-            sprite.section, slot.section
-          )));
-        }
-      } else if !kept.iter().any(|it| it.cells == sprite.cells) {
+      let is_moved: bool = changes
+        .iter()
+        .any(|it| it.section == sprite.section && it.read != it.place);
+
+      if !is_moved && !kept.iter().any(|it| it.cells == sprite.cells) {
         kept.push(sprite);
       }
     }
 
-    let moved: Self = Self { kept, moves };
+    let mut vacated: Vec<Rect<u32>> = Vec::new();
+
+    for slot in &moves {
+      if !kept.iter().any(|it| it.cells == slot.from) && !vacated.contains(&slot.from) {
+        vacated.push(slot.from);
+      }
+    }
+
+    let moved: Self = Self { kept, vacated, moves };
 
     moved.require_laid(columns, rows)?;
 
@@ -95,36 +97,15 @@ impl<'a> EquipmentSheetMoves<'a> {
     self.moves.is_empty()
   }
 
-  /// `sheet` with the entries of the slots moved in their new cells.
-  pub fn apply(&self, sheet: &EquipmentSheet) -> EquipmentSheet {
-    EquipmentSheet {
-      entries: sheet
-        .entries
-        .iter()
-        .map(
-          |entry| match self.moves.iter().find(|it| it.from == entry.picture.cells) {
-            Some(slot) => {
-              let mut moved: EquipmentSheetEntry = entry.clone();
-
-              moved.picture.cells = slot.to;
-              moved
-            }
-            None => entry.clone(),
-          },
-        )
-        .collect(),
-      ..sheet.clone()
-    }
-  }
-
-  /// How a picture of the sheet whose cells span `density` pixels is painted anew: every slot moved cleared where it
-  /// was, every slot left in place over what that cleared shown again, then every slot moved shown where it goes.
+  /// How a picture of the sheet whose cells span `density` pixels is painted anew: every slot left by all its items
+  /// cleared, every slot left in place over what that cleared shown again, then every slot's items moved shown where
+  /// they go.
   pub fn list_patches(&self, density: u32) -> Vec<DdsBasePatch> {
     let cleared: Vec<DdsBasePatch> = self
-      .moves
+      .vacated
       .iter()
-      .map(|slot| DdsBasePatch::Cleared {
-        rect: slot.from.scaled(density),
+      .map(|cells| DdsBasePatch::Cleared {
+        rect: cells.scaled(density),
       })
       .collect();
     let shown = |from: Rect<u32>, to: Rect<u32>| {
@@ -141,9 +122,9 @@ impl<'a> EquipmentSheetMoves<'a> {
       .iter()
       .filter(|sprite| {
         self
-          .moves
+          .vacated
           .iter()
-          .any(|slot| slot.from.intersect(&sprite.cells).is_some())
+          .any(|cells| cells.intersect(&sprite.cells).is_some())
       })
       .map(|sprite| shown(sprite.cells, sprite.cells));
 
@@ -176,9 +157,9 @@ impl<'a> EquipmentSheetMoves<'a> {
     Ok(DdsPng::encode(&image)?.bytes)
   }
 
-  /// Requires every slot moved to lie on the sheet and over no other, as every other lies once all have moved.
+  /// Requires every item moved to lie on the sheet and over no other slot, as every other lies once all have moved.
   fn require_laid(&self, columns: u32, rows: u32) -> XrfResult {
-    for slot in &self.moves {
+    for (index, slot) in self.moves.iter().enumerate() {
       if !slot.to.is_within(columns, rows) {
         return Err(XrfError::invalid(format!("'{}' would lie off the sheet", slot.section)));
       }
@@ -191,8 +172,9 @@ impl<'a> EquipmentSheetMoves<'a> {
       let moved: Option<&str> = self
         .moves
         .iter()
-        .find(|other| other.from != slot.from && other.to.intersect(&slot.to).is_some())
-        .map(|other| other.section);
+        .enumerate()
+        .find(|(other, it)| *other != index && it.to.intersect(&slot.to).is_some())
+        .map(|(_, it)| it.section);
 
       if let Some(section) = kept.or(moved) {
         return Err(XrfError::invalid(format!(

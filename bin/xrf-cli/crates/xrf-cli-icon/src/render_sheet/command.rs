@@ -10,8 +10,8 @@ use xrf_icon_renderer::{IconQuality, ItemRenders, ItemTree, OffscreenRenderer};
 use xrf_item::{Item, ItemIconSheet, VANILLA_ICON_CELL_SIZE};
 use xrf_output::OutputOptions;
 use xrf_sprite::{
-  EquipmentSheet, EquipmentSheetComposer, EquipmentSheetEntry, EquipmentSheetSlot, ItemIconPictures, SheetSlotContent,
-  ShownPictureSource, SlotKeptReason,
+  EquipmentSheet, EquipmentSheetComposer, EquipmentSheetEntry, EquipmentSheetSlot, EquipmentSlotEdits,
+  ItemIconPictures, SheetSlotContent, ShownPictureSource, SlotKeptReason,
 };
 
 use crate::arguments::{IconPictureArguments, ItemRenderArguments, ItemSelection, ItemTreeArguments};
@@ -160,7 +160,8 @@ impl GenericCommand for RenderSheetCommand {
     };
     let quality: IconQuality = IconPictureArguments::get_quality(matches, layout.cell_size);
     let density: u32 = quality.density;
-    let slots: Vec<EquipmentSheetSlot<'_>> = EquipmentSheetSlot::list(&tree.configs.ltx, &tree.list.items);
+    let slots: Vec<EquipmentSheetSlot<'_>> =
+      EquipmentSheetSlot::list(&tree.configs.ltx, &tree.list.items, &EquipmentSlotEdits::default());
     let selection: ItemSelection = ItemSelection::of(matches);
     let selected: Vec<&Item> =
       selection.select(&tree.list.items, |item| ItemRenderArguments::has_model(matches, item))?;

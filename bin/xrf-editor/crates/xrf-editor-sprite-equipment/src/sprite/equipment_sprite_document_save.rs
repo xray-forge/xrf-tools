@@ -23,11 +23,11 @@ enum EquipmentSheetPictures<'a> {
 }
 
 impl EquipmentSheetPictures<'_> {
-  /// The sheet with the slots `places` move, as the file `path` names it, a `.dds` or a `.png`; `sprites` are every item
-  /// of the open sheet as its configs lay them.
+  /// The sheet with its items where `places` lay them, as the file `path` names it, a `.dds` or a `.png`; `sprites` are
+  /// every item of the open sheet as its configs lay them.
   fn encode(&self, sprites: &[EquipmentSprite], places: &[ItemPlaceChange], path: &Path) -> XrfResult<Vec<u8>> {
     match self {
-      Self::Made(draft) => draft.encode_moved(sprites, places, path),
+      Self::Made(draft) => draft.encode(sprites, places, path),
       Self::Texture { texture, cell_size } => {
         let metadata: DdsMetadata = texture.metadata();
 

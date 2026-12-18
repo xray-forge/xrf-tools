@@ -22,7 +22,10 @@ import { mockItemCommands, mockShownEquipmentSprite } from "@/tools/sprite-equip
 import { EquipmentDocumentService } from "@/tools/sprite-equipment-editor/services/equipment-document";
 import { EquipmentDraftService } from "@/tools/sprite-equipment-editor/services/equipment-draft";
 import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/equipment-grid";
+import { EquipmentIconService } from "@/tools/sprite-equipment-editor/services/equipment-icon";
 import { EquipmentSaveService } from "@/tools/sprite-equipment-editor/services/equipment-save";
+import { EquipmentSheetViewService } from "@/tools/sprite-equipment-editor/services/equipment-sheet-view";
+import { EquipmentSlotService } from "@/tools/sprite-equipment-editor/services/equipment-slot";
 import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
 
 export const RIFLE: EquipmentSprite = mockEquipmentSprite("wpn_ak74", { cells: mockRect({ width: 5, height: 2 }) });
@@ -41,6 +44,7 @@ export interface IMockEquipmentServices {
   editor: SpriteEquipmentEditorService;
   grid: EquipmentGridService;
   save: EquipmentSaveService;
+  slot: EquipmentSlotService;
 }
 
 /**
@@ -64,6 +68,9 @@ export function mockEquipmentServices(open: EquipmentSpriteOpen = mockEquipmentS
     EquipmentDocumentService,
     EquipmentDraftService,
     EquipmentSaveService,
+    EquipmentSheetViewService,
+    EquipmentIconService,
+    EquipmentSlotService,
   ]);
   const editor: SpriteEquipmentEditorService = container.get(SpriteEquipmentEditorService);
 
@@ -82,6 +89,7 @@ export function mockEquipmentServices(open: EquipmentSpriteOpen = mockEquipmentS
     editor,
     grid,
     save: container.get(EquipmentSaveService),
+    slot: container.get(EquipmentSlotService),
   };
 }
 
@@ -118,16 +126,18 @@ export function countReads(): number {
 }
 
 /**
- * Drags the slot under one cell by it onto another, both as `[row, column]`, the sheet's cells fifty pixels.
+ * Drags the slot under one cell by it onto another, both as `[row, column]`, the sheet's cells fifty pixels; with Alt
+ * held, the item picked alone.
  *
  * @returns Why it was refused as it was let go, or null.
  */
 export function dragSlot(
   grid: EquipmentGridService,
   [row, column]: [number, number],
-  [toRow, toColumn]: [number, number]
+  [toRow, toColumn]: [number, number],
+  isAltHeld: boolean = false
 ): Nullable<string> {
-  const drag = grid.press({ x: column * 50 + 10, y: row * 50 + 10 });
+  const drag = grid.press({ x: column * 50 + 10, y: row * 50 + 10 }, { altKey: isAltHeld });
 
   drag?.move({ x: toColumn * 50 + 10, y: toRow * 50 + 10 });
 

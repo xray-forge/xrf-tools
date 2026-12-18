@@ -86,8 +86,11 @@ interface IImageViewportProps {
   onContentPointerMove?: (point: Nullable<IPanZoomPoint>) => void;
   /** A press and release that did not pan, in content pixels. */
   onContentClick?: (point: IPanZoomPoint) => void;
-  /** Asked as the main button goes down over the content, in content pixels: a drag claims the press, none pans. */
-  onContentPress?: (point: IPanZoomPoint) => Nullable<IImageViewportDrag>;
+  /**
+   * Asked as the main button goes down over the content, in content pixels, with the event telling the keys held: a
+   * drag claims the press, none pans.
+   */
+  onContentPress?: (point: IPanZoomPoint, event: MouseEvent<HTMLDivElement>) => Nullable<IImageViewportDrag>;
   /** Parts of the picture shown empty, as the backdrop shows where it is transparent, in content pixels. */
   holes?: ReadonlyArray<IPanZoomRect>;
   /** The pointer over the content; the viewport's own without it. */
@@ -291,7 +294,7 @@ export function ImageViewport({
     (event: MouseEvent<HTMLDivElement>): void => {
       const origin: IPanZoomPoint = { x: event.clientX, y: event.clientY };
       const drag: Nullable<IImageViewportDrag> =
-        event.button === 0 ? (onContentPress?.(toEventContentPoint(event)) ?? null) : null;
+        event.button === 0 ? (onContentPress?.(toEventContentPoint(event), event) ?? null) : null;
 
       if (drag) {
         event.preventDefault();

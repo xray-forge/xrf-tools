@@ -12,7 +12,7 @@ import { IconRenderConfig, ItemIconSettings, ItemRenderChange } from "@xrf/ipc/t
 import { ItemPlaceChange } from "@xrf/ipc/types/xrf-item";
 import { Rect } from "@xrf/ipc/types/xrf-math";
 import { SessionSnapshot } from "@xrf/ipc/types/xrf-session";
-import { EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
+import { EquipmentSlotEdits, EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
 import { Logger } from "@xrf/logging";
 import { Maybe, Nullable } from "@xrf/types";
 
@@ -35,6 +35,9 @@ export interface IEquipmentSource {
 /** Where items lie, by section; none for an item no longer on the sheet. */
 export type TEquipmentPlaces = Record<string, Nullable<Rect<number>>>;
 
+/** Whether a person picked an item to be shown in the slot it shares, by section. */
+export type TEquipmentPicks = Record<string, boolean>;
+
 /** A new sheet made from the items, whose pictures a save writes in place of the file's. */
 export interface IEquipmentMadeSheet {
   /** Pixels a cell of it has. */
@@ -46,7 +49,7 @@ export interface IEquipmentSheetPictures {
   made: Nullable<IEquipmentMadeSheet>;
 }
 
-/** A slot laid elsewhere, and the items lying in it. */
+/** Items of a slot laid in other cells together, and which they are. */
 export interface IEquipmentSlotPlace extends IEquipmentSlotMove {
   sections: ReadonlyArray<string>;
 }
@@ -64,8 +67,8 @@ interface IEquipmentItemsDemand {
 }
 
 /**
- * What the files say of the open sheet and the edits over it: how each item is drawn, where each slot lies, and whether
- * the sheet's pictures come from a new sheet made. An item is read as a person first looks at it, and every item read is
+ * What the files say of the open sheet and the edits over it: how each item is drawn, where each item lies, which item
+ * a shared slot of a new sheet shows, and whether the sheet's pictures come from a new sheet made. An item is read as a person first looks at it, and every item read is
  * read again with the sheet; only items read are drawn otherwise. An item that follows how another is drawn is drawn as
  * that one is changed, as the configs will say once it is saved. It knows nothing of how it is saved or shown.
  */
@@ -84,9 +87,17 @@ export class EquipmentDocumentService {
     read: (source: IEquipmentSource, section: string) => this.require(source, section).configured,
   });
 
-  /** Where each item of the sheet lies by its own section's word; a slot's items move together. */
+  /** Where each item of the sheet lies by its own section's word; a slot's items move together, or some leave it. */
   public readonly places: IEditedPart<TEquipmentPlaces> = this.document.part<TEquipmentPlaces>({
     read: (source: IEquipmentSource, section: string) => source.places.get(section) ?? null,
+  });
+
+  /**
+   * Which item each shared slot of a new sheet shows, by the item's word, so a pick goes wherever the item is laid; one
+   * a slot at most. No config holds one: a save writes it only in the new sheet's pixels, and none is picked as read.
+   */
+  public readonly picks: IEditedPart<TEquipmentPicks> = this.document.part<TEquipmentPicks>({
+    read: () => false,
   });
 
   /** Where the sheet's pictures come from; the file's own as read. */
@@ -134,20 +145,15 @@ export class EquipmentDocumentService {
     });
   }
 
-  /** The slots laid elsewhere than their configs lay them, each with its items. */
+  /** Items laid elsewhere than their configs lay them, those of a slot going to the same cells together. */
   @Computed()
   public get moves(): ReadonlyArray<IEquipmentSlotPlace> {
-    const source: Nullable<IEquipmentSource> = this.document.source;
     const moves: Array<IEquipmentSlotPlace> = [];
 
-    for (const [section, to] of Object.entries(this.places.changes)) {
-      const from: Maybe<Rect<number>> = source?.places.get(section);
-
-      if (!from || !to) {
-        continue;
-      }
-
-      const slot: Maybe<IEquipmentSlotPlace> = moves.find((move: IEquipmentSlotPlace) => isSameRect(move.from, from));
+    for (const { place: to, read: from, section } of this.edits.places) {
+      const slot: Maybe<IEquipmentSlotPlace> = moves.find(
+        (move: IEquipmentSlotPlace) => isSameRect(move.from, from) && isSameRect(move.to, to)
+      );
 
       if (slot) {
         (slot.sections as Array<string>).push(section);
@@ -157,6 +163,17 @@ export class EquipmentDocumentService {
     }
 
     return moves;
+  }
+
+  /** Where items are laid and which each shared slot shows, as a new sheet is drawn by them. */
+  @Computed()
+  public get edits(): EquipmentSlotEdits {
+    const source: Nullable<IEquipmentSource> = this.document.source;
+
+    return {
+      picks: Object.keys(this.picks.changes),
+      places: source ? this.toPlaceChanges(source) : [],
+    };
   }
 
   /** How every item read is drawn here, by section. */
@@ -309,15 +326,30 @@ export class EquipmentDocumentService {
    * @returns Every item laid elsewhere, with its cells as read.
    */
   public listPlaceChanges(source: IEquipmentSource): Array<ItemPlaceChange> {
-    return Object.entries(this.places.changes).map(([section, place]: [string, Maybe<Nullable<Rect<number>>>]) => {
-      const read: Maybe<Rect<number>> = source.places.get(section);
+    const changes: Array<ItemPlaceChange> = this.toPlaceChanges(source);
+    const lost: Maybe<string> = Object.keys(this.places.changes).find(
+      (section: string) => !changes.some((change: ItemPlaceChange) => change.section === section)
+    );
 
-      if (!read || !place) {
-        throw new XrfApplicationError(`'${section}' no longer lies on the sheet, so it cannot be laid elsewhere.`);
+    if (lost !== undefined) {
+      throw new XrfApplicationError(`'${lost}' no longer lies on the sheet, so it cannot be laid elsewhere.`);
+    }
+
+    return changes;
+  }
+
+  /**
+   * @param source - What the files say.
+   * @returns Every item laid elsewhere that still lies on the sheet, with its cells as read.
+   */
+  private toPlaceChanges(source: IEquipmentSource): Array<ItemPlaceChange> {
+    return Object.entries(this.places.changes).flatMap(
+      ([section, place]: [string, Maybe<Nullable<Rect<number>>>]): Array<ItemPlaceChange> => {
+        const read: Maybe<Rect<number>> = source.places.get(section);
+
+        return read && place ? [{ place, read, section }] : [];
       }
-
-      return { place, read, section };
-    });
+    );
   }
 
   /**

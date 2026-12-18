@@ -7,6 +7,8 @@ pub enum SlotChoice<'a> {
     item: &'a Item,
     /// The others in the slot whose own pictures are of something else.
     unlike: Vec<&'a Item>,
+    /// Whether a person picked it, rather than most of the slot's items sharing its picture.
+    is_picked: bool,
   },
   /// None, as its items' pictures are of different things and no one of them is of most.
   Disputed,

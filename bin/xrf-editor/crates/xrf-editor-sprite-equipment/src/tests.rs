@@ -13,8 +13,8 @@ use xrf_item::{INVENTORY_ICON_SHEET_REFERENCE, ItemIconSheet, ItemPlaceChange};
 use xrf_job::ExecutionRequest;
 use xrf_math::Rect;
 use xrf_sprite::{
-  EquipmentSheet, EquipmentSheetEntry, EquipmentSheetMoves, EquipmentSheetPicture, EquipmentSlotClaim, EquipmentSprite,
-  SheetSlotContent, SlotKeptReason,
+  EquipmentSheet, EquipmentSheetEntry, EquipmentSheetMoves, EquipmentSheetPicture, EquipmentSlotClaim,
+  EquipmentSlotEdits, EquipmentSprite, SheetSlotContent, SlotKeptReason,
 };
 use xrf_testing::GeneratedTree;
 use xrf_vfs::{XrayInputRecord, XrayLogicalPath, XrayMountMode, XrayRoot, XrayRoots, XraySearch, XrayTransaction};
@@ -114,9 +114,10 @@ fn a_failed_reload_leaves_the_previous_sheet_and_binds_no_handle() {
   assert_eq!(scopes.list(&tool), vec![first], "the given-up reload is unbound");
 }
 
-/// A draft of one cell in `colour`.
-fn draft(colour: Rgba<u8>) -> EquipmentSheetDraft {
+/// A draft of one cell in `colour` on a sheet of two, laid as `edits` say: in the first cell, else where they lay it.
+fn draft(colour: Rgba<u8>, edits: EquipmentSlotEdits) -> EquipmentSheetDraft {
   let cell_size: u32 = ItemIconSheet::default().cell_size;
+  let cells: Rect<u32> = edits.place_of("wpn_pm", Rect::new(0, 0, 1, 1));
 
   EquipmentSheetDraft::new(
     SessionId::generate(),
@@ -126,7 +127,7 @@ fn draft(colour: Rgba<u8>) -> EquipmentSheetDraft {
       ground: Arc::new(RgbaImage::new(cell_size * 2, cell_size)),
       entries: vec![EquipmentSheetEntry {
         picture: EquipmentSheetPicture {
-          cells: Rect::new(0, 0, 1, 1),
+          cells,
           sections: Vec::new(),
           content: SheetSlotContent::Kept {
             reason: SlotKeptReason::Disputed,
@@ -136,13 +137,14 @@ fn draft(colour: Rgba<u8>) -> EquipmentSheetDraft {
         image: Arc::new(RgbaImage::from_pixel(cell_size, cell_size, colour)),
       }],
     },
+    edits,
   )
   .unwrap()
 }
 
 #[test]
 fn a_draft_serves_its_ground_and_each_entry_by_an_id_of_its_own() {
-  let draft: EquipmentSheetDraft = draft(Rgba([255, 0, 0, 255]));
+  let draft: EquipmentSheetDraft = draft(Rgba([255, 0, 0, 255]), EquipmentSlotEdits::default());
   let read = |id: Uuid| {
     image::load_from_memory(&draft.read_image(id).unwrap())
       .unwrap()
@@ -174,8 +176,7 @@ fn only_the_inventory_sheet_of_a_tree_can_be_made_from_items() {
 }
 
 #[test]
-fn a_draft_is_encoded_as_the_file_it_is_named_with_its_slots_where_they_are_moved() {
-  let draft: EquipmentSheetDraft = draft(Rgba([255, 0, 0, 255]));
+fn a_draft_is_encoded_as_the_file_it_is_named_only_with_its_items_laid_as_it_was_drawn() {
   let sprites: [EquipmentSprite; 1] = [EquipmentSprite {
     section: String::from("wpn_pm"),
     claim: EquipmentSlotClaim::Declared,
@@ -183,29 +184,40 @@ fn a_draft_is_encoded_as_the_file_it_is_named_with_its_slots_where_they_are_move
     origin: None,
     cells: Rect::new(0, 0, 1, 1),
   }];
-  let moved: [ItemPlaceChange; 1] = [ItemPlaceChange {
+  let moved: Vec<ItemPlaceChange> = vec![ItemPlaceChange {
     section: String::from("wpn_pm"),
     read: Rect::new(0, 0, 1, 1),
     place: Rect::new(1, 0, 1, 1),
   }];
-  let texture = |places: &[ItemPlaceChange]| {
-    DdsFile::read_from_vec(draft.encode_moved(&sprites, places, Path::new("sheet.dds")).unwrap())
+  let red: Rgba<u8> = Rgba([255, 0, 0, 255]);
+  let laid: EquipmentSheetDraft = draft(red, EquipmentSlotEdits::default());
+  let placed: EquipmentSheetDraft = draft(
+    red,
+    EquipmentSlotEdits {
+      places: moved.clone(),
+      picks: Vec::new(),
+    },
+  );
+  let texture = |draft: &EquipmentSheetDraft, places: &[ItemPlaceChange]| {
+    DdsFile::read_from_vec(draft.encode(&sprites, places, Path::new("sheet.dds")).unwrap())
       .unwrap()
       .decode_rgba(0)
       .unwrap()
   };
   let cell_size: u32 = ItemIconSheet::default().cell_size;
 
-  assert_eq!(texture(&[]).get_pixel(0, 0), &Rgba([255, 0, 0, 255]));
-  assert_eq!(texture(&moved).get_pixel(0, 0), &Rgba([0; 4]));
-  assert_eq!(texture(&moved).get_pixel(cell_size, 0), &Rgba([255, 0, 0, 255]));
+  assert_eq!(texture(&laid, &[]).get_pixel(0, 0), &red);
+  assert_eq!(texture(&placed, &moved).get_pixel(0, 0), &Rgba([0; 4]));
+  assert_eq!(texture(&placed, &moved).get_pixel(cell_size, 0), &red);
   assert_eq!(
-    image::load_from_memory(&draft.encode_moved(&sprites, &moved, Path::new("sheet.png")).unwrap())
+    image::load_from_memory(&placed.encode(&sprites, &moved, Path::new("sheet.png")).unwrap())
       .unwrap()
       .to_rgba8(),
-    texture(&moved)
+    texture(&placed, &moved)
   );
-  assert!(draft.encode_moved(&sprites, &[], Path::new("sheet.tga")).is_err());
+  assert!(placed.encode(&sprites, &[], Path::new("sheet.dds")).is_err());
+  assert!(laid.encode(&sprites, &moved, Path::new("sheet.dds")).is_err());
+  assert!(laid.encode(&sprites, &[], Path::new("sheet.tga")).is_err());
 }
 
 /// Two items side by side on a sheet three cells wide, red and blue, in a tree of their own.

@@ -45,10 +45,15 @@ fn refuse(changes: &[ItemPlaceChange]) -> String {
 }
 
 #[test]
-fn moves_every_item_of_a_slot_as_one() {
-  assert!(refuse(&[change("ak", 0, 2)]).contains("'ak_up' shares the slot of 'ak'"));
-  assert!(refuse(&[change("ak", 0, 2), change("ak_up", 0, 1)]).contains("share a slot"));
+fn lets_items_of_a_slot_leave_it_together_or_apart() {
   assert_eq!(refuse(&[change("ak", 0, 2), change("ak_up", 0, 2)]), "accepted");
+  assert_eq!(refuse(&[change("pm", 1, 2), change("ak", 0, 1)]), "accepted");
+  assert_eq!(
+    refuse(&[change("pm", 1, 2), change("ak", 0, 1), change("ak_up", 0, 0)]),
+    "accepted"
+  );
+  // Laid where it is read, it stays with the rest.
+  assert_eq!(refuse(&[change("ak", 0, 0)]), "accepted");
 }
 
 #[test]
@@ -61,25 +66,45 @@ fn refuses_a_slot_off_the_sheet_or_over_another() {
     refuse(&[change("pm", 1, 0), change("ak", 0, 2), change("ak_up", 0, 2)]),
     "accepted"
   );
+  // Over another leaving it for elsewhere.
+  assert!(refuse(&[change("pm", 1, 2), change("ak", 0, 2)]).contains("'pm' would lie over 'ak'"));
+}
+
+/// A row of four cells painted as `changes` move them, the rifles' cell red and the pistol's blue.
+fn paint(changes: &[ItemPlaceChange]) -> XrfResult<Vec<Rgba<u8>>> {
+  let sprites: Vec<EquipmentSprite> = list_sprites();
+  let moves: EquipmentSheetMoves<'_> = EquipmentSheetMoves::new(&sprites, changes, 4, 1)?;
+  let colours: Vec<Rgba<u8>> = row([RED, BLUE, EMPTY, EMPTY]);
+  let sheet: RgbaImage = RgbaImage::from_fn(4 * DENSITY, DENSITY, |x, _| colours[x as usize]);
+  let texture: DdsFile = ImageFileWriter::encode_dds(&sheet, EquipmentSheet::FORMAT, ImageFileWriter::UI_MIPMAPS)?;
+  let moved: RgbaImage =
+    DdsFile::read_from_bytes(&moves.encode_texture(&texture, DENSITY, Path::new("sheet.dds"))?)?.decode_rgba(0)?;
+
+  Ok((0..moved.width()).map(|x| *moved.get_pixel(x, 0)).collect())
+}
+
+/// A row of four cells, `colours` across.
+fn row(colours: [Rgba<u8>; 4]) -> Vec<Rgba<u8>> {
+  colours.iter().flat_map(|colour| [*colour; DENSITY as usize]).collect()
 }
 
 #[test]
 fn paints_a_slot_where_it_goes_and_leaves_empty_sheet_where_it_was() -> XrfResult {
-  let sprites: Vec<EquipmentSprite> = list_sprites();
-  let changes: [ItemPlaceChange; 2] = [change("ak", 0, 2), change("ak_up", 0, 2)];
-  let moves: EquipmentSheetMoves<'_> = EquipmentSheetMoves::new(&sprites, &changes, 3, 1)?;
-  let colour = |column: u32, red: Rgba<u8>, blue: Rgba<u8>, rest: Rgba<u8>| match column / DENSITY {
-    0 => red,
-    1 => blue,
-    _ => rest,
-  };
-  let sheet: RgbaImage = RgbaImage::from_fn(3 * DENSITY, DENSITY, |x, _| colour(x, RED, BLUE, EMPTY));
-  let texture: DdsFile = ImageFileWriter::encode_dds(&sheet, EquipmentSheet::FORMAT, ImageFileWriter::UI_MIPMAPS)?;
-  let moved: DdsFile = DdsFile::read_from_bytes(&moves.encode_texture(&texture, DENSITY, Path::new("sheet.dds"))?)?;
-
   assert_eq!(
-    moved.decode_rgba(0)?,
-    RgbaImage::from_fn(3 * DENSITY, DENSITY, |x, _| colour(x, EMPTY, BLUE, RED))
+    paint(&[change("ak", 0, 2), change("ak_up", 0, 2)])?,
+    row([EMPTY, BLUE, RED, EMPTY])
+  );
+
+  Ok(())
+}
+
+#[test]
+fn gives_an_item_leaving_a_slot_a_copy_of_its_picture_and_leaves_the_rest_as_it_was() -> XrfResult {
+  assert_eq!(paint(&[change("ak", 0, 2)])?, row([RED, BLUE, RED, EMPTY]));
+  // The last to leave takes a copy too, and the slot is empty sheet.
+  assert_eq!(
+    paint(&[change("ak", 0, 2), change("ak_up", 0, 3)])?,
+    row([EMPTY, BLUE, RED, RED])
   );
 
   Ok(())

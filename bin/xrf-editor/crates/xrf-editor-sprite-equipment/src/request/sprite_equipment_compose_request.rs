@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use xrf_collections::HashMap;
 use xrf_editor_core::session::SessionId;
 use xrf_icon_renderer::IconRenderConfig;
+use xrf_sprite::EquipmentSlotEdits;
 
 /// Which open sheet to make anew, and how.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -18,4 +19,6 @@ pub(crate) struct SpriteEquipmentComposeRequest {
   pub density: NonZeroU32,
   /// How items not yet saved are drawn, by section, in place of their configs.
   pub unsaved: HashMap<String, IconRenderConfig>,
+  /// Where items not yet saved lie, and which each shared slot shows.
+  pub edits: EquipmentSlotEdits,
 }

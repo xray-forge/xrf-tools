@@ -1,10 +1,11 @@
 use std::iter;
+use std::sync::Arc;
 
 use uuid::Uuid;
 use xrf_collections::OrderedMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Rect;
-use xrf_sprite::{EquipmentSheet, EquipmentSheetEntry};
+use xrf_sprite::EquipmentSheet;
 
 use crate::draft::EquipmentDraftImage;
 
@@ -21,29 +22,49 @@ impl EquipmentDraftImages {
   ///
   /// Returns an error when an image of the sheet cannot be encoded.
   pub(crate) fn encode(sheet: &EquipmentSheet) -> XrfResult<Self> {
-    let mut images: Self = Self {
-      ground: EquipmentDraftImage::encode(&sheet.ground)?,
-      slots: OrderedMap::default(),
-    };
+    let mut slots: OrderedMap<Rect<u32>, EquipmentDraftImage> = OrderedMap::default();
 
     for entry in &sheet.entries {
-      images.insert(entry)?;
+      slots.insert(entry.picture.cells, EquipmentDraftImage::encode(&entry.image)?);
     }
 
-    Ok(images)
+    Ok(Self {
+      ground: EquipmentDraftImage::encode(&sheet.ground)?,
+      slots,
+    })
   }
 
-  /// Takes the image of `entry` in place of the one its slot had.
+  /// The images of `sheet`, made of `before`, whose images these are: each image the two share is taken from these as
+  /// it is, wherever its slot now lies, and only the rest are encoded.
   ///
   /// # Errors
   ///
-  /// Returns an error when it cannot be encoded.
-  pub(crate) fn insert(&mut self, entry: &EquipmentSheetEntry) -> XrfResult {
-    self
-      .slots
-      .insert(entry.picture.cells, EquipmentDraftImage::encode(&entry.image)?);
+  /// Returns an error when an image of the sheet cannot be encoded.
+  pub(crate) fn encode_after(&self, before: &EquipmentSheet, sheet: &EquipmentSheet) -> XrfResult<Self> {
+    let mut slots: OrderedMap<Rect<u32>, EquipmentDraftImage> = OrderedMap::default();
 
-    Ok(())
+    for entry in &sheet.entries {
+      let shared: Option<&EquipmentDraftImage> = before
+        .entries
+        .iter()
+        .find(|it| Arc::ptr_eq(&it.image, &entry.image))
+        .map(|it| self.of_slot(&it.picture.cells));
+      let image: EquipmentDraftImage = match shared {
+        Some(image) => image.clone(),
+        None => EquipmentDraftImage::encode(&entry.image)?,
+      };
+
+      slots.insert(entry.picture.cells, image);
+    }
+
+    Ok(Self {
+      ground: if Arc::ptr_eq(&before.ground, &sheet.ground) {
+        self.ground.clone()
+      } else {
+        EquipmentDraftImage::encode(&sheet.ground)?
+      },
+      slots,
+    })
   }
 
   /// The image of the slot in `cells`, one of the sheet these were made of.

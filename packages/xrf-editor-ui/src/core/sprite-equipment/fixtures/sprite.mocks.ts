@@ -134,7 +134,7 @@ export function mockEquipmentSheetPicture(
 ): EquipmentSheetPicture {
   return {
     cells: mockRect(),
-    content: { kind: "shown", section, source: "model", unlike: [] },
+    content: { isPicked: false, kind: "shown", section, source: "model", unlike: [] },
     sections: [section],
     ...overrides,
   };
@@ -170,6 +170,7 @@ export function mockEquipmentSheetDraft(
   return {
     cellSize: VANILLA_ICON_CELL_SIZE,
     density: VANILLA_ICON_CELL_SIZE,
+    edits: { picks: [], places: [] },
     height: 500,
     entries: [],
     groundId: "ground",

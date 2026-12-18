@@ -4,7 +4,7 @@ use std::sync::Arc;
 use image::{Rgba, RgbaImage};
 use xrf_dds::ImageFormat;
 use xrf_error::{XrfError, XrfResult};
-use xrf_item::{Item, ItemIconSheet};
+use xrf_item::{Item, ItemIconSheet, ItemPlaceChange};
 use xrf_job::JobHandle;
 use xrf_ltx::Ltx;
 use xrf_math::Rect;
@@ -15,7 +15,7 @@ use xrf_vfs::{XrayMountMode, XrayRoots, XraySearch, XrayVfsHost};
 use crate::composition::tests::fixtures::{read_items, read_ltx};
 use crate::composition::{
   EquipmentSheet, EquipmentSheetComposer, EquipmentSheetEntry, EquipmentSheetPicture, EquipmentSheetSlot,
-  ItemIconPictures, SheetSlotContent, ShownPictureSource, SlotKeptReason,
+  EquipmentSlotEdits, ItemIconPictures, SheetSlotContent, ShownPictureSource, SlotKeptReason,
 };
 
 const FILE: Rgba<u8> = Rgba([255, 0, 0, 255]);
@@ -63,6 +63,17 @@ fn open_tree(name: &str) -> XraySearch {
 
 /// The sheet of [`ITEMS`] at `density` as `job`, `hollow` failing as `failure` says.
 fn compose(name: &str, density: u32, job: JobHandle, failure: fn(&str) -> XrfError) -> XrfResult<EquipmentSheet> {
+  compose_edited(name, density, job, failure, &EquipmentSlotEdits::default())
+}
+
+/// As [`compose`], with `edits` laying the items.
+fn compose_edited(
+  name: &str,
+  density: u32,
+  job: JobHandle,
+  failure: fn(&str) -> XrfError,
+  edits: &EquipmentSlotEdits,
+) -> XrfResult<EquipmentSheet> {
   let ltx: Ltx = read_ltx(ITEMS);
   let items: Vec<Item> = read_items(&ltx);
 
@@ -72,7 +83,7 @@ fn compose(name: &str, density: u32, job: JobHandle, failure: fn(&str) -> XrfErr
     job,
   }
   .compose(
-    &EquipmentSheetSlot::list(&ltx, &items),
+    &EquipmentSheetSlot::list(&ltx, &items, edits),
     &|item| {
       (item.section == "drawn" || item.section == "hollow")
         .then(|| item.visual.clone())
@@ -115,6 +126,7 @@ fn gives_each_slot_its_item_s_picture_and_keeps_the_rest_of_the_sheet() {
       section: String::from(section),
       source,
       unlike: Vec::new(),
+      is_picked: false,
     };
     let kept = |reason: SlotKeptReason, is_blank: bool| SheetSlotContent::Kept { reason, is_blank };
 
@@ -143,45 +155,68 @@ fn gives_each_slot_its_item_s_picture_and_keeps_the_rest_of_the_sheet() {
 }
 
 #[test]
-fn composes_the_slots_given_again_and_leaves_every_other() {
-  let sheet: EquipmentSheet =
-    compose("again", CELL, JobHandle::default(), |text| XrfError::invalid(text)).expect("a sheet");
+fn lays_a_slot_where_it_is_placed_with_what_its_old_cells_showed_kept() {
+  let place = |section: &str, from: u32, to: u32| ItemPlaceChange {
+    section: String::from(section),
+    read: Rect::new(from, 0, 1, 1),
+    place: Rect::new(to, 0, 1, 1),
+  };
+  let edits: EquipmentSlotEdits = EquipmentSlotEdits {
+    places: vec![place("drawn", 2, 5), place("kept", 4, 6)],
+    picks: Vec::new(),
+  };
+  let image: RgbaImage = compose_edited(
+    "placed",
+    CELL,
+    JobHandle::default(),
+    |text| XrfError::invalid(text),
+    &edits,
+  )
+  .and_then(|sheet| sheet.flatten())
+  .expect("an image");
+
+  assert_eq!(
+    (0..8)
+      .map(|column| *image.get_pixel(column * CELL + CELL / 2, CELL / 2))
+      .collect::<Vec<_>>(),
+    [
+      FILE,
+      BAKED,
+      Rgba([0; 4]),
+      PAINTED,
+      Rgba([0; 4]),
+      DRAWN,
+      PAINTED,
+      Rgba([0; 4])
+    ]
+  );
+}
+
+#[test]
+fn composes_a_slot_alone_and_lays_it_elsewhere_as_it_is() {
   let ltx: Ltx = read_ltx(ITEMS);
   let items: Vec<Item> = read_items(&ltx);
-  let slots: Vec<EquipmentSheetSlot<'_>> = EquipmentSheetSlot::list(&ltx, &items)
-    .into_iter()
-    .filter(|slot| slot.items.iter().any(|item| item.section == "drawn"))
-    .collect();
-  let mut again: EquipmentSheet = sheet.clone();
-  let entries: Vec<EquipmentSheetEntry> = EquipmentSheetComposer {
+  let slots: Vec<EquipmentSheetSlot<'_>> = EquipmentSheetSlot::list(&ltx, &items, &EquipmentSlotEdits::default());
+  let slot: &EquipmentSheetSlot<'_> = slots
+    .iter()
+    .find(|slot| slot.items.iter().any(|item| item.section == "drawn"))
+    .expect("its slot");
+  let entry: EquipmentSheetEntry = EquipmentSheetComposer {
     pictures: ItemIconPictures::new(open_tree("again"), ItemIconSheet { cell_size: CELL }),
     density: CELL,
     job: JobHandle::default(),
   }
-  .compose_entries(&slots, &|item| item.visual.clone(), &mut |_| {
+  .compose_entry(slot, &|item| item.visual.clone(), &mut |_| {
     Ok(RgbaImage::from_pixel(CELL, CELL, BAKED))
   })
   .expect("its entry");
+  let laid: EquipmentSheetEntry = entry.laid_in(Rect::new(6, 0, 1, 1));
 
-  for entry in entries.clone() {
-    again.replace(entry).expect("a slot of it");
-  }
-
-  let cell: Rect<u32> = slots[0].cells.scaled(CELL);
-  let before: RgbaImage = sheet.flatten().expect("an image");
-
-  for (x, y, pixel) in again.flatten().expect("an image").enumerate_pixels() {
-    let is_inside: bool = (cell.x..cell.x + cell.width).contains(&x) && (cell.y..cell.y + cell.height).contains(&y);
-
-    assert_eq!(
-      *pixel,
-      if is_inside { BAKED } else { *before.get_pixel(x, y) },
-      "{x}:{y}"
-    );
-  }
-
-  again.entries.clear();
-  assert!(again.replace(entries[0].clone()).is_err());
+  assert!(entry.image.pixels().all(|pixel| *pixel == BAKED));
+  assert!(entry.is_composed_as(slot));
+  assert!(!entry.is_composed_as(&slots[0]));
+  assert_eq!(laid.picture.cells, Rect::new(6, 0, 1, 1));
+  assert!(Arc::ptr_eq(&laid.image, &entry.image));
 }
 
 #[test]
@@ -204,6 +239,7 @@ fn lays_a_kept_picture_under_a_new_one_it_shares_cells_with() {
           section: String::from("drawn"),
           source: ShownPictureSource::Model,
           unlike: Vec::new(),
+          is_picked: false,
         },
         0,
       ),

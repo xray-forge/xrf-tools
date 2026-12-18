@@ -1,5 +1,7 @@
 import { useInjection } from "@wirestate/react";
+import { EMPTY_ARRAY } from "@xrf/collections";
 import { Rect } from "@xrf/ipc/types/xrf-math";
+import { EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
 import { IPanZoomPoint, IPanZoomRect, PAN_ZOOM_FIT } from "@xrf/math";
 import { Maybe, Nullable } from "@xrf/types";
 import { BaseComponentProps } from "@xrf/ui/element-types";
@@ -13,6 +15,7 @@ import {
   describeEquipmentSheet,
   IEquipmentLayout,
   IEquipmentSheetPicture,
+  isSameRect,
   toCellAt,
   toSheetRect,
 } from "@/core/sprite-equipment/lib";
@@ -28,10 +31,12 @@ import { EquipmentGridCanvas } from "./EquipmentGridCanvas";
 import { EquipmentGridMoveOver } from "./EquipmentGridMoveOver";
 import { EquipmentLayersCanvas } from "./EquipmentLayersCanvas";
 import { IEquipmentGridHover, useEquipmentGridHover } from "./use-equipment-grid-hover";
+import { useIsAltHeld } from "./use-is-alt-held";
 
 /**
  * The open sheet, with the lattice drawn over it. A slot is dragged elsewhere by its picture: it is drawn where it would
- * go, outlined in the error's colour where it cannot, and where it was is shown empty.
+ * go, outlined in the error's colour where it cannot, and where it was is shown empty. With Alt held, the item picked
+ * leaves a shared slot alone with a copy of its picture, which the pointer tells as a copy over such a slot.
  */
 export function EquipmentSpriteViewer({
   "data-testid": dataTestId = "equipment-sprite-viewer",
@@ -58,10 +63,21 @@ export function EquipmentSpriteViewer({
   const layout: Nullable<IEquipmentLayout> = gridService.layout;
   const hover: IEquipmentGridHover = useEquipmentGridHover(layout);
   const drag: Nullable<IEquipmentSlotDrag> = gridService.drag;
-  const isOverSlot: boolean = Boolean(
-    gridService.canMove && layout && hover.hoveredCell && layout.at(hover.hoveredCell).length > 0
+  const isAltHeld: boolean = useIsAltHeld();
+  const hovered: ReadonlyArray<EquipmentSprite> =
+    gridService.canMove && layout && hover.hoveredCell ? layout.at(hover.hoveredCell) : EMPTY_ARRAY;
+  const isOverSharedSlot: boolean = hovered.some((it: EquipmentSprite) =>
+    hovered.some((other: EquipmentSprite) => other !== it && isSameRect(other.cells, it.cells))
   );
-  const cursor: Maybe<string> = drag ? (drag.refusal ? "not-allowed" : "grabbing") : isOverSlot ? "grab" : undefined;
+  const cursor: Maybe<string> = drag
+    ? drag.refusal
+      ? "not-allowed"
+      : "grabbing"
+    : isAltHeld && isOverSharedSlot
+      ? "copy"
+      : hovered.length > 0
+        ? "grab"
+        : undefined;
 
   const holes: Maybe<ReadonlyArray<IPanZoomRect>> = useMemo(
     () => picture?.holes.map((cells: Rect<number>) => toSheetRect(cellSize, cells)),

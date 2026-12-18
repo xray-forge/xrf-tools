@@ -18,6 +18,8 @@ export enum EEquipmentDraftStatus {
   DISPUTED = "disputed",
   /** It shows one of its items, and others in it look unlike that one. */
   MIXED = "mixed",
+  /** It shows the one of its items a person picked. */
+  PICKED = "picked",
   /** None of its items has a picture besides the sheet's. */
   UNPICTURED = "unpictured",
   /** It shows an item's model. */
@@ -39,6 +41,7 @@ const EQUIPMENT_DRAFT_STATUSES: ReadonlyArray<IEquipmentDraftStatusEntry> = [
   { isNoteworthy: true, label: "Failed", status: EEquipmentDraftStatus.FAILED },
   { isNoteworthy: true, label: "Kept: items look different", status: EEquipmentDraftStatus.DISPUTED },
   { isNoteworthy: true, label: "Shared by different items", status: EEquipmentDraftStatus.MIXED },
+  { isNoteworthy: false, label: "Picked", status: EEquipmentDraftStatus.PICKED },
   { isNoteworthy: false, label: "Kept: no model", status: EEquipmentDraftStatus.UNPICTURED },
   { isNoteworthy: false, label: "Drawn from models", status: EEquipmentDraftStatus.MODEL },
   { isNoteworthy: false, label: "Own pictures", status: EEquipmentDraftStatus.PICTURE },
@@ -55,6 +58,10 @@ export interface IEquipmentDraftSlot {
 
 function toStatus({ content }: EquipmentSheetPicture): EEquipmentDraftStatus {
   if (content.kind === ESheetSlotContent.SHOWN) {
+    if (content.isPicked) {
+      return EEquipmentDraftStatus.PICKED;
+    }
+
     if (content.unlike.length) {
       return EEquipmentDraftStatus.MIXED;
     }
@@ -160,7 +167,9 @@ export function describeEquipmentDraftSlot(slot: IEquipmentDraftSlot): string {
       [EShownPictureSource.RENDERED]: `Shows the saved render of ${content.section}.`,
     }[content.source];
 
-    return content.unlike.length ? `${shown} Items of another look use it too: ${content.unlike.join(", ")}.` : shown;
+    const picked: string = content.isPicked ? `${shown} Picked among the items sharing it.` : shown;
+
+    return content.unlike.length ? `${picked} Items of another look use it too: ${content.unlike.join(", ")}.` : picked;
   }
 
   const kept: string = content.isBlank ? "so it stays empty." : "so it keeps the old picture.";

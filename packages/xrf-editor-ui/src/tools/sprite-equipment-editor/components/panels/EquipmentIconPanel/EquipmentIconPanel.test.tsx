@@ -25,6 +25,7 @@ import { EquipmentDraftService } from "@/tools/sprite-equipment-editor/services/
 import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/equipment-grid";
 import { EquipmentIconService } from "@/tools/sprite-equipment-editor/services/equipment-icon";
 import { EquipmentSheetViewService } from "@/tools/sprite-equipment-editor/services/equipment-sheet-view";
+import { EquipmentSlotService } from "@/tools/sprite-equipment-editor/services/equipment-slot";
 import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
 
 import { EquipmentIconPanel } from "./EquipmentIconPanel";
@@ -64,6 +65,7 @@ function renderPanel(sheet: EquipmentSpriteMetadata): ReturnType<typeof renderWi
       EquipmentDraftService,
       EquipmentSheetViewService,
       EquipmentIconService,
+      EquipmentSlotService,
     ],
   });
 
@@ -118,6 +120,25 @@ describe("EquipmentIconPanel", () => {
 
     await userEvent.click(getByRole("button", { name: "Undo changes" }));
     expect(queryByText("Changed and not saved yet")).toBeNull();
+  });
+
+  it("gives an item sharing a slot one of its own in the nearest free cells, as a step", async () => {
+    mockAnswers();
+
+    const OLD_BREAD: EquipmentSprite = mockEquipmentSprite("bread_old");
+    const { getByRole, queryByRole, queryByText } = renderPanel(
+      mockEquipmentSpriteMetadata({ sprites: [BREAD, OLD_BREAD] })
+    );
+
+    act(() => rendered?.grid.revealSprite(OLD_BREAD));
+
+    // Which item a shared slot shows is picked once there is a new sheet to show it.
+    expect(queryByText("Shown")).toBeNull();
+
+    await userEvent.click(getByRole("button", { name: "Give its own slot" }));
+
+    expect(rendered?.grid.selectedCell).toEqual([0, 1]);
+    expect(queryByRole("button", { name: "Give its own slot" })).toBeNull();
   });
 
   it("says why nothing is changed of configs patched by DLTX files", async () => {

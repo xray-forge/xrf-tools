@@ -1,15 +1,17 @@
 use std::path::Path;
+use std::sync::Arc;
 
 use bytes::Bytes;
+use image::RgbaImage;
 use uuid::Uuid;
 use xrf_editor_core::session::SessionId;
-use xrf_error::XrfResult;
+use xrf_error::{XrfError, XrfResult};
 use xrf_icon_renderer::{IconRenderer, ItemRenders, ItemTree};
 use xrf_item::{Item, ItemIconRender, ItemIconSheet, ItemPlaceChange};
 use xrf_job::JobHandle;
 use xrf_sprite::{
   EquipmentSheet, EquipmentSheetComposer, EquipmentSheetEntry, EquipmentSheetMoves, EquipmentSheetSlot,
-  EquipmentSprite, ItemIconPictures,
+  EquipmentSlotEdits, EquipmentSprite, ItemIconPictures,
 };
 
 use crate::draft::{EquipmentDraftEntry, EquipmentDraftImages, EquipmentSheetDraftMetadata};
@@ -23,40 +25,55 @@ pub struct EquipmentSheetDraft {
 
 impl EquipmentSheetDraft {
   /// Makes the sheet of the tree of `renders` for the open sheet `sheet_id`, as fine as they are drawn, as the game would
-  /// show its items: a picture of their own, else their model drawn as `renders` say.
+  /// show its items: a picture of their own, else their model drawn as `renders` say; each slot where `edits` lay it,
+  /// showing the item picked where one is.
   ///
   /// Waits for `icons` to draw each model, so it runs off the application's pool.
   ///
   /// # Errors
   ///
-  /// Returns an error when the sheet would be too large or the renderer cannot draw; a cancelled one where `job` is
-  /// stopped.
+  /// Returns an error when the sheet would be too large, `edits` lay an item off it or over another slot, or the
+  /// renderer cannot draw; a cancelled one where `job` is stopped.
   pub fn compose(
     sheet_id: SessionId,
     renders: &ItemRenders<'_>,
+    edits: EquipmentSlotEdits,
     icons: &mut IconRenderer,
     job: JobHandle,
   ) -> XrfResult<Self> {
     let tree: &ItemTree = renders.get_tree();
     let sheet: EquipmentSheet = Self::create_composer(tree, renders.get_quality().density, job).compose(
-      &EquipmentSheetSlot::list(&tree.configs.ltx, &tree.list.items),
+      &EquipmentSheetSlot::list(&tree.configs.ltx, &tree.list.items, &edits),
       &|item| renders.find_model(item),
       &mut |item| renders.draw(item, icons),
     )?;
+    let draft: Self = Self::new(sheet_id, tree.list.cell_size, sheet, edits)?;
 
-    Self::new(sheet_id, tree.list.cell_size, sheet)
+    Self::require_laid(tree, &draft.metadata.edits.places, &draft.metadata)?;
+
+    Ok(draft)
   }
 
-  /// This sheet with the slots of the items `sections` made again as `renders` say they are drawn, the tree of those as
-  /// its files now stand, and of every other item that follows how one of them is drawn or shares the section drawing
-  /// it.
+  /// This sheet with its slots laid and picked as `edits` say, from the tree of `renders` as its files now stand: a
+  /// slot keeping its items, its pick and how they are drawn is moved, and every other composed again. The items of
+  /// `sections` are drawn again as `renders` say, with every other item that follows how one of them is drawn or shares
+  /// the section drawing it.
   ///
   /// # Errors
   ///
-  /// As [`Self::compose`], and an error when the tree has no such item or places one where this sheet has no slot.
-  pub fn redraw(&self, renders: &ItemRenders<'_>, sections: &[String], icons: &mut IconRenderer) -> XrfResult<Self> {
+  /// As [`Self::compose`], and an error when the tree has no item of `sections`.
+  pub fn redraw(
+    &self,
+    renders: &ItemRenders<'_>,
+    sections: &[String],
+    edits: EquipmentSlotEdits,
+    icons: &mut IconRenderer,
+  ) -> XrfResult<Self> {
     let EquipmentSheetDraftMetadata { sheet_id, density, .. } = self.metadata;
     let tree: &ItemTree = renders.get_tree();
+
+    Self::require_laid(tree, &edits.places, &self.metadata)?;
+
     let mut named: Vec<&ItemIconRender> = Vec::new();
 
     for section in sections {
@@ -73,36 +90,79 @@ impl EquipmentSheetDraft {
           .iter_drawn_as(item)
           .any(|drawn| sections.iter().any(|it| it == drawn))
     };
-    let slots: Vec<EquipmentSheetSlot<'_>> = EquipmentSheetSlot::list(&tree.configs.ltx, &tree.list.items)
-      .into_iter()
-      .filter(|slot| slot.items.iter().any(|item| is_drawn_alike(item)))
-      .collect();
-    let entries: Vec<EquipmentSheetEntry> = Self::create_composer(tree, density, JobHandle::default())
-      .compose_entries(&slots, &|item| renders.find_model(item), &mut |item| {
-        renders.draw(item, icons)
-      })?;
-    let (mut sheet, mut images) = (self.sheet.clone(), self.images.clone());
+    let mut composer: EquipmentSheetComposer = Self::create_composer(tree, density, JobHandle::default());
+    let slots: Vec<EquipmentSheetSlot<'_>> = EquipmentSheetSlot::list(&tree.configs.ltx, &tree.list.items, &edits);
+    let is_laid_alike: bool = slots.len() == self.sheet.entries.len()
+      && slots
+        .iter()
+        .all(|slot| self.sheet.entries.iter().any(|entry| entry.picture.cells == slot.cells));
+    let ground: Arc<RgbaImage> = if is_laid_alike {
+      Arc::clone(&self.sheet.ground)
+    } else {
+      Arc::new(composer.compose_ground(&slots)?)
+    };
+    let mut entries: Vec<EquipmentSheetEntry> = Vec::with_capacity(slots.len());
+    let mut relaid: usize = 0;
 
-    for entry in entries {
-      images.insert(&entry)?;
-      sheet.replace(entry)?;
+    for slot in &slots {
+      let held: Option<&EquipmentSheetEntry> = self.sheet.entries.iter().find(|entry| entry.is_composed_as(slot));
+
+      entries.push(match held {
+        Some(entry) if !slot.items.iter().any(|item| is_drawn_alike(item)) => {
+          relaid += 1;
+          entry.laid_in(slot.cells)
+        }
+        _ => composer.compose_entry(slot, &|item| renders.find_model(item), &mut |item| {
+          renders.draw(item, icons)
+        })?,
+      });
     }
 
-    Ok(Self::assemble(sheet_id, tree.list.cell_size, sheet, images))
+    log::info!(
+      "Drew {} of {} slot(s) of an equipment sheet again, the rest laid as drawn, {}",
+      slots.len() - relaid,
+      slots.len(),
+      if is_laid_alike {
+        "on the same ground"
+      } else {
+        "on a ground drawn again"
+      }
+    );
+
+    let sheet: EquipmentSheet = EquipmentSheet {
+      density,
+      ground,
+      entries,
+    };
+    let images: EquipmentDraftImages = self.images.encode_after(&self.sheet, &sheet)?;
+
+    Ok(Self::assemble(sheet_id, tree.list.cell_size, sheet, images, edits))
   }
 
-  /// The draft of `sheet`, made for the open sheet `sheet_id`, where the configuration reads `cell_size` pixels a cell.
+  /// The draft of `sheet`, made for the open sheet `sheet_id` with its items as `edits` lay them, where the
+  /// configuration reads `cell_size` pixels a cell.
   ///
   /// # Errors
   ///
   /// Returns an error when one of its images cannot be encoded.
-  pub(crate) fn new(sheet_id: SessionId, cell_size: u32, sheet: EquipmentSheet) -> XrfResult<Self> {
+  pub(crate) fn new(
+    sheet_id: SessionId,
+    cell_size: u32,
+    sheet: EquipmentSheet,
+    edits: EquipmentSlotEdits,
+  ) -> XrfResult<Self> {
     let images: EquipmentDraftImages = EquipmentDraftImages::encode(&sheet)?;
 
-    Ok(Self::assemble(sheet_id, cell_size, sheet, images))
+    Ok(Self::assemble(sheet_id, cell_size, sheet, images, edits))
   }
 
-  fn assemble(sheet_id: SessionId, cell_size: u32, sheet: EquipmentSheet, images: EquipmentDraftImages) -> Self {
+  fn assemble(
+    sheet_id: SessionId,
+    cell_size: u32,
+    sheet: EquipmentSheet,
+    images: EquipmentDraftImages,
+    edits: EquipmentSlotEdits,
+  ) -> Self {
     Self {
       metadata: EquipmentSheetDraftMetadata {
         sheet_id,
@@ -118,6 +178,7 @@ impl EquipmentSheetDraft {
             picture: entry.picture.clone(),
           })
           .collect(),
+        edits,
       },
       sheet,
       images,
@@ -133,25 +194,46 @@ impl EquipmentSheetDraft {
     Ok(self.images.require(image_id)?.preview.clone())
   }
 
-  /// The sheet with the slots `places` move as the file `path` names it, a `.dds` or a `.png`; `sprites` are every item
-  /// of the open sheet as its configs lay them.
+  /// The sheet as the file `path` names it, a `.dds` or a `.png`, where `places` lay its items as it was drawn;
+  /// `sprites` are every item of the open sheet as its configs lay them.
   ///
   /// # Errors
   ///
-  /// As [`EquipmentSheetMoves::new`] and [`EquipmentSheet::encode`].
-  pub fn encode_moved(
-    &self,
-    sprites: &[EquipmentSprite],
-    places: &[ItemPlaceChange],
-    path: &Path,
-  ) -> XrfResult<Vec<u8>> {
+  /// As [`EquipmentSheetMoves::new`] and [`EquipmentSheet::encode`], and an error where it was drawn with its items
+  /// laid otherwise, as the configs would say one thing and the sheet another.
+  pub fn encode(&self, sprites: &[EquipmentSprite], places: &[ItemPlaceChange], path: &Path) -> XrfResult<Vec<u8>> {
     let EquipmentSheetDraftMetadata {
       density, width, height, ..
     } = self.metadata;
 
-    EquipmentSheetMoves::new(sprites, places, width / density, height / density)?
-      .apply(&self.sheet)
-      .encode(path)
+    EquipmentSheetMoves::new(sprites, places, width / density, height / density)?;
+
+    if !self.metadata.edits.is_laid_as(places) {
+      return Err(XrfError::invalid(
+        "The new sheet was drawn with its items laid otherwise than the save lays them. Save once it is drawn again",
+      ));
+    }
+
+    self.sheet.encode(path)
+  }
+
+  /// Requires `places` to lay the items of `tree` on the sheet `metadata` describes and over no other slot, as a save
+  /// would.
+  ///
+  /// # Errors
+  ///
+  /// As [`EquipmentSheetMoves::new`].
+  fn require_laid(tree: &ItemTree, places: &[ItemPlaceChange], metadata: &EquipmentSheetDraftMetadata) -> XrfResult {
+    let sprites: Vec<EquipmentSprite> = EquipmentSprite::new_list_from_ltx(&tree.configs.ltx);
+
+    EquipmentSheetMoves::new(
+      &sprites,
+      places,
+      metadata.width / metadata.density,
+      metadata.height / metadata.density,
+    )?;
+
+    Ok(())
   }
 
   fn create_composer(tree: &ItemTree, density: u32, job: JobHandle) -> EquipmentSheetComposer {

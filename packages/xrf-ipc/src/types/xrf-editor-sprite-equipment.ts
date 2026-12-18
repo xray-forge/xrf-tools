@@ -5,7 +5,7 @@ import { IconRenderConfig, ItemIconSettings, ItemRenderChange } from "#/types/xr
 import { ItemPlaceChange } from "#/types/xrf-item";
 import { JobOutcome } from "#/types/xrf-job";
 import { SessionId } from "#/types/xrf-session";
-import { EquipmentSheetPicture, EquipmentSprite } from "#/types/xrf-sprite";
+import { EquipmentSheetPicture, EquipmentSlotEdits, EquipmentSprite } from "#/types/xrf-sprite";
 import { XrayAsset, XrayLogicalPath, XrayRoots } from "#/types/xrf-vfs";
 
 /** Making an equipment sprite sheet from its items, their models drawn. */
@@ -57,6 +57,8 @@ export type EquipmentSheetDraftMetadata = {
   groundId: string;
   /** Every slot, from the lowest to the topmost where they lie over each other. */
   entries: Array<EquipmentDraftEntry>;
+  /** Where its items lie and which each shared slot shows, as it was drawn. */
+  edits: EquipmentSlotEdits;
 };
 
 /** How making a sheet ended. */
@@ -133,6 +135,8 @@ export type SpriteEquipmentComposeRequest = {
   density: number;
   /** How items not yet saved are drawn, by section, in place of their configs. */
   unsaved: { [key in string]: IconRenderConfig };
+  /** Where items not yet saved lie, and which each shared slot shows. */
+  edits: EquipmentSlotEdits;
 };
 
 /** The complete identity and inputs of one sprite opening. */
@@ -152,7 +156,7 @@ export type SpriteEquipmentPackRequest = {
   isDltx: boolean;
 };
 
-/** Which items of which draft to draw again, and how. */
+/** Which items of which draft to draw again, how, and where every item lies. */
 export type SpriteEquipmentRedrawRequest = {
   /** The handle the draft with the item drawn again is held under. */
   sessionId: SessionId;
@@ -162,6 +166,11 @@ export type SpriteEquipmentRedrawRequest = {
   sections: Array<string>;
   /** How items not yet saved are drawn, by section, in place of their configs. */
   unsaved: { [key in string]: IconRenderConfig };
+  /**
+   * Where items not yet saved lie, and which each shared slot shows: a slot whose items or pick these change is
+   * composed again, one only laid elsewhere is moved.
+   */
+  edits: EquipmentSlotEdits;
 };
 
 /** A sheet written to a file of its own as an open one would be saved, leaving that one and the configs as they are. */

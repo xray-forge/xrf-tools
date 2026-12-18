@@ -1,5 +1,5 @@
 {
-  "columns": 4,
+  "columns": 5,
   "rows": 2,
   "sprites": [
     { "section": "ak", "cells": { "x": 0, "y": 0, "width": 2, "height": 1 } },
@@ -26,7 +26,7 @@
       "name": "past the right edge",
       "placed": {},
       "slot": ["ak", "ak_up"],
-      "to": { "x": 3, "y": 0, "width": 2, "height": 1 },
+      "to": { "x": 4, "y": 0, "width": 2, "height": 1 },
       "refusal": { "offSheet": true }
     },
     {
@@ -77,6 +77,65 @@
       "slot": ["pm"],
       "to": { "x": 2, "y": 0, "width": 1, "height": 1 },
       "refusal": null
+    },
+    {
+      "name": "one item of a shared slot leaving it alone",
+      "placed": {},
+      "slot": ["ak"],
+      "to": { "x": 0, "y": 1, "width": 2, "height": 1 },
+      "refusal": null
+    },
+    {
+      "name": "one item of a shared slot partly over the one it leaves",
+      "placed": {},
+      "slot": ["ak"],
+      "to": { "x": 1, "y": 0, "width": 2, "height": 1 },
+      "refusal": { "over": "ak_up" }
+    },
+    {
+      "name": "one item of a shared slot onto another slot",
+      "placed": {},
+      "slot": ["ak_up"],
+      "to": { "x": 2, "y": 1, "width": 2, "height": 1 },
+      "refusal": { "over": "bread" }
+    },
+    {
+      "name": "the last item of a shared slot leaving, the two to two places",
+      "placed": { "ak": { "x": 0, "y": 1, "width": 2, "height": 1 } },
+      "slot": ["ak_up"],
+      "to": { "x": 3, "y": 0, "width": 2, "height": 1 },
+      "refusal": null
+    },
+    {
+      "name": "into the place a shared slot left once each item went its own way",
+      "placed": {
+        "ak": { "x": 0, "y": 1, "width": 2, "height": 1 },
+        "ak_up": { "x": 3, "y": 0, "width": 2, "height": 1 }
+      },
+      "slot": ["bread"],
+      "to": { "x": 1, "y": 0, "width": 1, "height": 1 },
+      "refusal": null
+    },
+    {
+      "name": "where others of its slot went",
+      "placed": { "ak": { "x": 0, "y": 1, "width": 2, "height": 1 } },
+      "slot": ["ak_up"],
+      "to": { "x": 0, "y": 1, "width": 2, "height": 1 },
+      "refusal": null
+    },
+    {
+      "name": "back into the slot it left",
+      "placed": { "ak": { "x": 0, "y": 1, "width": 2, "height": 1 } },
+      "slot": ["ak"],
+      "to": { "x": 0, "y": 0, "width": 2, "height": 1 },
+      "refusal": null
+    },
+    {
+      "name": "partly over where others of its slot went",
+      "placed": { "ak": { "x": 0, "y": 1, "width": 2, "height": 1 } },
+      "slot": ["ak_up"],
+      "to": { "x": 1, "y": 1, "width": 2, "height": 1 },
+      "refusal": { "over": "ak" }
     }
   ]
 }

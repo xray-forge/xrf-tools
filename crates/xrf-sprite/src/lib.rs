@@ -10,7 +10,8 @@ pub mod job_phases;
 
 pub use crate::composition::{
   EquipmentSheet, EquipmentSheetComposer, EquipmentSheetEntry, EquipmentSheetMoves, EquipmentSheetPicture,
-  EquipmentSheetSlot, ItemIconPictures, SheetSlotContent, ShownPictureSource, SlotChoice, SlotKeptReason,
+  EquipmentSheetSlot, EquipmentSlotEdits, ItemIconPictures, SheetSlotContent, ShownPictureSource, SlotChoice,
+  SlotKeptReason,
 };
 pub use crate::description::{
   DescriptionSpriteOptions, DescriptionSpritePacker, DescriptionSpriteResult, DescriptionSpriteUnpacker,

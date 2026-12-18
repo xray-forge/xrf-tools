@@ -10,9 +10,11 @@ import {
   SPRITE_EQUIPMENT_JOB_COMPOSE,
 } from "@xrf/ipc/types/xrf-editor-sprite-equipment";
 import { ICON_DENSITIES, IconRenderConfig } from "@xrf/ipc/types/xrf-icon-renderer";
+import { ItemPlaceChange } from "@xrf/ipc/types/xrf-item";
 import { SessionId, SessionSnapshot } from "@xrf/ipc/types/xrf-session";
+import { EquipmentSlotEdits, EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
 import { Logger } from "@xrf/logging";
-import { Nullable } from "@xrf/types";
+import { Maybe, Nullable } from "@xrf/types";
 
 import { AssetService } from "@/core/assets/services";
 import { restIconEdit } from "@/core/icons/lib/icon-settings";
@@ -41,6 +43,14 @@ interface IHeldEquipmentDraft {
   unsaved: Readonly<Partial<TEquipmentRenders>>;
   /** Why items could not be drawn again, by section; each is tried again as it next changes. */
   failures: ReadonlyMap<string, string>;
+  /** Where items lie and which each shared slot shows as it was last drawn, or tried to be: tried again as they change. */
+  edits: EquipmentSlotEdits;
+}
+
+/** What the new sheet held shows otherwise than the document says: the items, and where every item lies. */
+interface IEquipmentDraftOutdated {
+  sections: ReadonlyArray<string>;
+  edits: EquipmentSlotEdits;
 }
 
 /** How items are to be drawn, as the document said when a drawing was asked for. */
@@ -53,8 +63,8 @@ interface IEquipmentDraftLooks {
  * The sheet made anew from the items of the open one. Making it is a step of the document, whose Save then writes its
  * pictures; undoing that step shows the file's own again. The last one made is kept while it is not shown, so a redo
  * shows it again as it was; one the document asks for and that is not kept is made again, as no step. A run that is
- * stopped or fails leaves things as they were. Items are drawn as the document says, saved or not, and drawn again as
- * that changes while the new sheet is shown.
+ * stopped or fails leaves things as they were. Items are drawn, laid and picked as the document says, saved or not, and
+ * the slots that changes drawn again while the new sheet is shown.
  */
 @Injectable()
 export class EquipmentDraftService {
@@ -136,7 +146,20 @@ export class EquipmentDraftService {
   /** Whether the new sheet shown is drawn as the document says, so it can be written. */
   @Computed()
   public get isReady(): boolean {
-    return this.draft !== null && !this.isBusy && this.outdated.length === 0;
+    return this.draft !== null && !this.isBusy && !this.isOutdated;
+  }
+
+  /** Every item of the open sheet, where the new sheet shown lays it. */
+  @Computed()
+  public get laid(): ReadonlyArray<EquipmentSprite> {
+    const sprites: ReadonlyArray<EquipmentSprite> = this.editorService.sprite.value?.sprites ?? [];
+    const places: ReadonlyArray<ItemPlaceChange> = this.draft?.edits.places ?? [];
+
+    return sprites.map((sprite: EquipmentSprite) => {
+      const place: Maybe<ItemPlaceChange> = places.find((it: ItemPlaceChange) => it.section === sprite.section);
+
+      return place ? { ...sprite, cells: place.place } : sprite;
+    });
   }
 
   /** Whether items wait to be drawn again: the next sheet is being made, or the document written. */
@@ -172,6 +195,15 @@ export class EquipmentDraftService {
       .map(([section]: [string, IconRenderConfig]) => section);
   }
 
+  /** Whether the new sheet held shows items otherwise than the document says, or lays them otherwise. */
+  @Computed()
+  private get isOutdated(): boolean {
+    return (
+      this.outdated.length > 0 ||
+      (this.held !== null && !comparer.structural(this.held.edits, this.documentService.edits))
+    );
+  }
+
   /** Whether the new sheet held was made for another sheet than the open one, or for it as it was read before. */
   @Computed()
   private get isLeftBehind(): boolean {
@@ -185,9 +217,10 @@ export class EquipmentDraftService {
     this.followed = [
       reaction(() => this.draftId, this.decode, { fireImmediately: true }),
       reaction(
-        () => (this.isRedrawHeld ? [] : this.outdated),
-        (outdated: Array<string>) => {
-          if (outdated.length > 0) {
+        () =>
+          this.isRedrawHeld || !this.isOutdated ? null : { edits: this.documentService.edits, sections: this.outdated },
+        (outdated: Nullable<IEquipmentDraftOutdated>) => {
+          if (outdated) {
             void this.redrawOutdated();
           }
         },
@@ -266,7 +299,13 @@ export class EquipmentDraftService {
       return false;
     }
 
-    this.held = { ...drawn, failures: new Map(), metadata: drafting.draft, sessionId: drafting.sessionId };
+    this.held = {
+      ...drawn,
+      edits: drafting.draft.edits,
+      failures: new Map(),
+      metadata: drafting.draft,
+      sessionId: drafting.sessionId,
+    };
 
     return true;
   }
@@ -318,7 +357,13 @@ export class EquipmentDraftService {
       invoke: (id: string, progress) =>
         this.session.open((sessionId: SessionId) =>
           spriteEquipmentCommands.composeSprite(
-            { density, sessionId, sheetId: sheet.sessionId, unsaved: drawn.unsaved as TEquipmentRenders },
+            {
+              density,
+              edits: this.documentService.edits,
+              sessionId,
+              sheetId: sheet.sessionId,
+              unsaved: drawn.unsaved as TEquipmentRenders,
+            },
             id,
             progress
           )
@@ -331,17 +376,19 @@ export class EquipmentDraftService {
 
   /**
    * Draws the items the new sheet shows otherwise than the document says again, once its edits rest, in one call with
-   * those drawn alike; what changes meanwhile is drawn next, and only the latest of a slider's values ever is. A call
-   * that fails marks its items and goes on: each is tried again as it next changes.
+   * those drawn alike, and lays every item as the document does; what changes meanwhile is drawn next, and only the
+   * latest of a slider's values ever is. A call that fails marks its items and goes on: each is tried again as it next
+   * changes, and so are where items lie.
    */
   @LeadingFlow()
   private *redrawOutdated(): TFlow {
-    while (this.draftId && !this.isRedrawHeld && this.outdated.length > 0) {
+    while (this.draftId && !this.isRedrawHeld && this.isOutdated) {
       const drawn: IEquipmentDraftLooks = this.takeLooks();
 
       yield* call(restIconEdit());
 
       const { draftId, held, outdated: sections } = this;
+      const { edits } = this.documentService;
 
       if (!draftId || !held || this.isRedrawHeld || !comparer.structural(drawn, this.takeLooks())) {
         continue;
@@ -357,21 +404,20 @@ export class EquipmentDraftService {
 
       const completion: TCommandCompletion<IHeldEquipmentDraft> = yield* this.redrawing.run({
         command: () =>
-          this.session.open(async (sessionId: SessionId) => ({
-            failures,
-            looks,
-            metadata: await spriteEquipmentCommands.redrawDraft({
+          this.session.open(async (sessionId: SessionId) => {
+            const metadata: EquipmentSheetDraftMetadata = await spriteEquipmentCommands.redrawDraft({
               draftId,
+              edits,
               sections,
               sessionId,
               unsaved: drawn.unsaved as TEquipmentRenders,
-            }),
-            sessionId,
-            unsaved: drawn.unsaved,
-          })),
+            });
+
+            return { edits, failures, looks, metadata, sessionId, unsaved: drawn.unsaved };
+          }),
         failure: "Could not draw the items on the new sheet again",
         name: "Redraw equipment sheet items",
-        subject: sections.join(", "),
+        subject: sections.length > 0 ? sections.join(", ") : "Slots of the new sheet",
       });
 
       const { error } = completion;
@@ -381,6 +427,7 @@ export class EquipmentDraftService {
           ? completion.result
           : {
               ...held,
+              edits,
               failures: new Map([...failures, ...sections.map((it: string) => [it, error.message] as const)]),
               looks,
             };

@@ -17,8 +17,15 @@ function mockSlot(content: SheetSlotContent, sections: Array<string> = ["wpn_ak7
   return toEquipmentDraftSlots([mockEquipmentDraftEntry(sections[0], { content, sections })])[0];
 }
 
-const DRAWN: SheetSlotContent = { kind: "shown", section: "wpn_pm", source: "model", unlike: [] };
-const MIXED: SheetSlotContent = { kind: "shown", section: "wpn_pm", source: "file", unlike: ["wpn_ak74"] };
+const DRAWN: SheetSlotContent = { isPicked: false, kind: "shown", section: "wpn_pm", source: "model", unlike: [] };
+const MIXED: SheetSlotContent = {
+  isPicked: false,
+  kind: "shown",
+  section: "wpn_pm",
+  source: "file",
+  unlike: ["wpn_ak74"],
+};
+const PICKED: SheetSlotContent = { ...MIXED, isPicked: true };
 const FAILED: SheetSlotContent = {
   isBlank: false,
   kind: "kept",
@@ -36,10 +43,11 @@ describe("toEquipmentDraftSlots", () => {
     ]);
   });
 
-  it("tells a slot shared by unlike items from one that shows all it holds", () => {
-    expect([DRAWN, MIXED, FAILED, DISPUTED, UNPICTURED].map((content) => mockSlot(content).status)).toEqual([
+  it("tells a slot shared by unlike items from one that shows all it holds, or the item picked", () => {
+    expect([DRAWN, MIXED, PICKED, FAILED, DISPUTED, UNPICTURED].map((content) => mockSlot(content).status)).toEqual([
       EEquipmentDraftStatus.MODEL,
       EEquipmentDraftStatus.MIXED,
+      EEquipmentDraftStatus.PICKED,
       EEquipmentDraftStatus.FAILED,
       EEquipmentDraftStatus.DISPUTED,
       EEquipmentDraftStatus.UNPICTURED,
@@ -92,5 +100,11 @@ describe("describeEquipmentDraftSlot", () => {
 
   it("names the items a shared picture does not look like", () => {
     expect(describeEquipmentDraftSlot(mockSlot(MIXED))).toContain("Items of another look use it too: wpn_ak74.");
+  });
+
+  it("says a person picked the item shown", () => {
+    expect(describeEquipmentDraftSlot(mockSlot(PICKED))).toBe(
+      "Shows the icon file wpn_pm names. Picked among the items sharing it. Items of another look use it too: wpn_ak74."
+    );
   });
 });

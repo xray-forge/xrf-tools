@@ -13,6 +13,7 @@ use xrf_editor_render::{Renderer, WorldState};
 use xrf_error::XrfError;
 use xrf_icon_renderer::{IconQuality, IconRenderConfig, IconRenderer, ItemRenders, ItemTree};
 use xrf_job::{JobOutcome, JobProgress};
+use xrf_sprite::EquipmentSlotEdits;
 
 use crate::draft::{EquipmentSheetDraft, EquipmentSheetDraftMetadata, EquipmentSheetDrafting, EquipmentSheetDrafts};
 use crate::ipc::sprite_equipment::SPRITE_EQUIPMENT_JOB_COMPOSE;
@@ -46,6 +47,7 @@ pub(crate) async fn sprite_equipment_compose_sprite(
     ..
   } = request;
   let unsaved: HashMap<String, IconRenderConfig> = request.unsaved.clone();
+  let edits: EquipmentSlotEdits = request.edits.clone();
 
   // Both refusals come before the job registers, so a refused sheet never shows as a failed job.
   let open: EquipmentSpriteOpen = documents.require(sheet_id)?.metadata.open.clone();
@@ -72,7 +74,7 @@ pub(crate) async fn sprite_equipment_compose_sprite(
         let mut icons: IconRenderer = renderer.attach_icons(&world, tree.files.get_search())?;
         let renders: ItemRenders<'_> =
           ItemRenders::of_configs(&tree, IconQuality::of_density(density.get())).with_unsaved(&unsaved);
-        let composed = EquipmentSheetDraft::compose(sheet_id, &renders, &mut icons, job);
+        let composed = EquipmentSheetDraft::compose(sheet_id, &renders, edits, &mut icons, job);
         let draft: EquipmentSheetDraft = match composed {
           Ok(draft) => draft,
           Err(XrfError::Cancelled { .. }) => {
