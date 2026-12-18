@@ -13,6 +13,7 @@ use crate::control::game_control_layer::GameControlLayer;
 use crate::control::game_wait_log::GameWaitLog;
 use crate::control::read::game_reads::GameReads;
 use crate::game_tools_state::GameToolsState;
+use crate::overlay::game_console_overlay::GameConsoleOverlay;
 use crate::overlay::game_tools_overlay::GameToolsOverlay;
 use crate::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
 use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
@@ -20,7 +21,8 @@ use crate::screenshot::game_screenshots::GameScreenshots;
 
 /// The developer tools the game is assembled with, in one place: their state (open panels, process memory), which
 /// each part it creates shares, and the parts the root assembles: the console with the tools' commands, the screenshot
-/// writer and the control endpoint's layer in every run, and the overlay's developer half in a development run only.
+/// writer, the control endpoint's layer and the overlay's console in every run, and the overlay's developer half in a
+/// development run only.
 #[derive(Default)]
 pub struct GameTools {
   pub(crate) state: Rc<RefCell<GameToolsState>>,
@@ -70,14 +72,14 @@ impl GameTools {
     GameReads::default().list_signatures()
   }
 
-  /// Creates the overlay's developer half for a development run (`is_development`), its drawer showing `log`, lent to
-  /// the game's overlay through its hooks; a release run's is `()`, the overlay with no tools: no drawer or tools keys,
-  /// readouts, menu bar, panels or drawing into the view, the player's half alone.
+  /// Creates the overlay's tools half, its drawer showing `log`, lent to the game's overlay through its hooks: the
+  /// developer tools' whole for a development run (`is_development`); a release run's is the console's half alone, the
+  /// drawer and its keys with no readouts, menu bar, panels or drawing into the view, its development lines refused.
   pub fn create_overlay(&self, log: Arc<LogTail>, is_development: bool) -> Box<dyn GameOverlayTools> {
     if is_development {
       Box::new(GameToolsOverlay::new(log, Rc::clone(&self.state)))
     } else {
-      Box::new(())
+      Box::new(GameConsoleOverlay::new(log, Rc::clone(&self.state)))
     }
   }
 }

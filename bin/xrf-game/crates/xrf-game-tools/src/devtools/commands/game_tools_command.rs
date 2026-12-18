@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
+use xrf_game_presentation::{GameConsoleSource, GameLayerContext};
 
 use crate::console::game_tools_family::GameToolsFamily;
 use crate::console::game_tools_line::GameToolsLine;
@@ -25,6 +26,17 @@ impl GameToolsCommand {
   /// Refuses what its declaration refuses, which no switch is.
   pub(crate) fn create_switch_line(is_tools: bool) -> Result<String, CommandRefusal> {
     Self::create_line(&GameToolsArguments { switch: Some(is_tools) })
+  }
+
+  /// Runs the line turning tools mode on where `is_tools`, else off, in `context` as a key's, so a run that refuses
+  /// the development line toasts why.
+  pub(crate) fn run_switch_line(context: &mut GameLayerContext<'_>, is_tools: bool) {
+    match Self::create_switch_line(is_tools) {
+      Ok(line) => {
+        context.run_console(&line, GameConsoleSource::Key);
+      }
+      Err(refusal) => log::error!("The tools key's line is refused: {refusal}"),
+    }
   }
 
   /// Sets tools mode to `switch`, or switches it with none, answering the line that sets the state it stands at.

@@ -46,9 +46,9 @@ use crate::view::game_view_target::GameViewTarget;
 /// window input notice, the paused banner, the loading view, the main menu, the player's HUD and screens
 /// (`GamePlayerScreens`), the player's keys beside the bindings (quick save and load, the screenshot, Pause), and what
 /// the developer tools it is assembled with lend through their hooks (`GameOverlayTools`), naming none of them: a
-/// development run's, a release run's `()`. It takes keyboard and mouse while anything holds them: the player's screen
-/// (`GamePlayerScreens::is_open`), the main menu (`GameLayerContext::is_menu_open`) or a hold of the tools', each read
-/// from its owner when asked. It builds about 30 times a second, sooner after input.
+/// development run's whole, a release run's console alone. It takes keyboard and mouse while anything holds them: the
+/// player's screen (`GamePlayerScreens::is_open`), the main menu (`GameLayerContext::is_menu_open`) or a hold of the
+/// tools', each read from its owner when asked. It builds about 30 times a second, sooner after input.
 pub struct GameOverlay {
   host: OverlayHost,
   /// The tools lent each phase; `()` for none.

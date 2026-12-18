@@ -13,9 +13,10 @@ the one place the root assembles the tools from, every part it creates sharing t
 `create_console` wraps presentation's commands into the tools' family (`GameToolsFamily`, whose line lends the panels
 beside presentation's) with the tools' own beside them, in every run, so a release run lists every command;
 `start_screenshots` gives the screenshot taker and `create_control` the endpoint's layer; `create_overlay` gives the
-developer half in a development run and `()` in a release run. The root keeps the run's assembly: it builds the console,
-starts the endpoint and pushes `GameControlLayer` as the topmost layer, and fills `GameScreenshotDirectories` from its
-directories.
+developer half in a development run and the console's half alone (`GameConsoleOverlay`: the drawer and its keys, no
+tools mode) in a release run, whose console refuses the development lines. The root keeps the run's assembly: it builds
+the console, starts the endpoint and pushes `GameControlLayer` as the topmost layer, and fills
+`GameScreenshotDirectories` from its directories.
 
 ## Parts
 
@@ -28,7 +29,7 @@ Each part keeps the module path it had below the root's `tools/` (`crate::devtoo
 | `control/`      | The control endpoint's layer: the bridge's reads, input, waits, captures and console lines in play.     |
 | `devtools/`     | The panels and the menu bar over `xrf-game-devtools`, their sources, asks and commands.                 |
 | `draw/`         | Drawing A-Life and the level into the view, the renderer's debug views and their commands.              |
-| `overlay/`      | The overlay's developer half: the drawer, the tools' keys, readouts, panels and menu bar.               |
+| `overlay/`      | The overlay's console half (drawer, tools' keys) and developer half over it (readouts, panels, menu).   |
 | `read/`         | Reads only the tools answer: the status, the presentation's status, the frame, drawing and the weather. |
 | `screenshot/`   | The screenshot taker and writer: jobs off the main thread, file names, PNG with metadata, directories.  |
 | `timing/`       | The loop's tick times, the main thread's times as text and the `timings` commands.                      |

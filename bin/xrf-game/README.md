@@ -120,7 +120,7 @@ missing.
 | F5, F9                    | Quick save; load the last save.                                                                          |
 | F12                       | Take a screenshot: the world alone, or the window with the tools in tools mode.                          |
 | Pause/Break               | Pause or resume.                                                                                         |
-| Grave (`` ` ``)           | Open the console drawer. Development runs only.                                                          |
+| Grave (`` ` ``)           | Open the console drawer.                                                                                 |
 | F10                       | Toggle tools mode. Development runs only.                                                                |
 | Escape                    | Close the topmost thing: drawer, tools mode, inventory or search, menu, free camera; else open the menu. |
 
@@ -154,7 +154,8 @@ Console `weapon` prints the drawn weapon's state between two ticks, its recoil t
 
 ## Console
 
-Grave opens the console drawer. A line is a command with arguments, or a dotted setting path: alone it shows the value,
+Grave opens the console drawer, in a release run too, where it refuses the development commands and F10 answers that
+tools mode is one of them. A line is a command with arguments, or a dotted setting path: alone it shows the value,
 with a value it sets it. The bridge's `game_console` tool runs the same lines. See
 [xrf-game-console](crates/xrf-game-console/README.md) for the registry.
 
