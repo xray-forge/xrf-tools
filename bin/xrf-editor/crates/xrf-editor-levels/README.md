@@ -14,7 +14,8 @@ and weather live in `xrf-level-source`, and its objects, sound, drawn parts and 
 
 - `level`: the open levels (`SelectedLevels`), the open request (`LevelOpenRequest`), and how a query of an open level
   is answered on the pool (`LevelAnswer`).
-- `render`: the shown levels (`ShownLevels`) and how a shown level follows a commit (`LevelSceneSubscriber`).
+- `render`: the shown levels (`ShownLevels`) and how a shown level follows a commit (`LevelSceneSubscriber`), over the
+  map of shown sources levels and scenes share (`ShownSources`), each source following its session (`ShownSource`).
 - `viewer`: the level viewer's files in the application's data: views, screenshots, level map captures and their
   exports, with the map's annotations of logic volumes, patrols and graph points.
 - `scene`: a Level Editor scene as a document, each piece a part with its own query:
@@ -38,7 +39,8 @@ and weather live in `xrf-level-source`, and its objects, sound, drawn parts and 
       pick): the tool's place in `SceneToolKind::ALL` above `SCENE_RENDER_INDEX_BITS` of the object's index.
     - `SceneRenderSpace`: engine space mirrored through `z`.
     - `SceneObjectSphere`: one object's framing for a camera.
-    - `ShownScenes`: the shown scenes.
+    - `ShownScenes`: the shown scenes; `SceneRenderSubscriber` moves each through a commit, reloading the renderer
+      parts its stale session parts fed (`SceneRenderParts`).
 - `rawdata`: building a scene into a level, optionally compiling it (`LevelBuildRun`), and decompiling a level into a
   scene, run as jobs, and how each ended.
 - `commands/`:
@@ -66,8 +68,9 @@ set up first, since a shown level is drawn in its `WorldState`.
 - An open scene records its `.level`, its part directory's listing and every part file it read; a commit to any of
   them, or a part file added or removed, reads it again on the pool. Its objects and drawing parts record where they
   looked for library objects and what they read, so an `.object` added, removed or changed moves those parts alone.
-- A shown scene stays drawn from the snapshot shown until the page shows the session again; it does not follow a
-  commit.
+- A shown scene follows its session through every commit under the same renderer scene: a kept scene reloads what
+  its stale parts fed, a scene read again reloads everything it draws, and one being read again, left stale or failed
+  stays as drawn. The page shows a session once.
 
 The `levels` domain serves the bulk route `read_screenshot` and runs the jobs `levels.build`, `levels.decompile` and
 `levels.capture-map`.

@@ -20,6 +20,7 @@ use xrf_vfs::XraySearch;
 use xrf_visual::{LightsDescription, SectorPackage, VisualPoser};
 use xrf_world::{WorldLevelSource, WorldLevelWeather};
 
+use crate::render::ShownSource;
 use crate::report::SceneReport;
 use crate::scene::{
   SceneDrawnObject, SceneDrawnObjects, SceneDrawnObjectsPart, SceneHelpersPart, SceneObjectCompiler, SceneObjectModels,
@@ -36,8 +37,8 @@ pub struct SceneRenderSource {
   scene: Arc<SessionSnapshot<SelectedScene>>,
   assets: AssetMountState,
   /// Texture references resolved on demand in the scene's game data and the shared scope; a scene with no game data
-  /// resolves none and draws the renderer's placeholder.
-  textures: TextureResolver,
+  /// resolves none and draws the renderer's placeholder. Shared by the session's later sources.
+  textures: Arc<TextureResolver>,
   /// Which kind each surface is, by the game data's compiler shaders, read with the first model.
   kinds: OnceLock<SceneSurfaceKinds>,
 }
@@ -54,7 +55,7 @@ impl SceneRenderSource {
     Self {
       scene,
       assets,
-      textures,
+      textures: Arc::new(textures),
       kinds: OnceLock::new(),
     }
   }
@@ -67,6 +68,12 @@ impl SceneRenderSource {
   /// The snapshot it draws.
   pub fn get_scene(&self) -> &Arc<SessionSnapshot<SelectedScene>> {
     &self.scene
+  }
+
+  /// Whether it shares `other`'s texture resolver, as a following source does.
+  #[cfg(test)]
+  pub fn shares_textures_with(&self, other: &Self) -> bool {
+    Arc::ptr_eq(&self.textures, &other.textures)
   }
 
   /// The scene objects drawn: the session's one read of them, which the page's frame also comes from.
@@ -132,6 +139,24 @@ impl SceneRenderSource {
       .into_iter()
       .filter(|kind| names.contains(&kind.format_model_name(&object.reference)))
       .collect()
+  }
+}
+
+impl ShownSource for SceneRenderSource {
+  type Value = SelectedScene;
+
+  fn get_snapshot(&self) -> &Arc<SessionSnapshot<SelectedScene>> {
+    &self.scene
+  }
+
+  /// Keeps the textures this one resolved; the surface kinds are read again with the first model.
+  fn follow(&self, next: Arc<SessionSnapshot<SelectedScene>>) -> Self {
+    Self {
+      scene: next,
+      assets: AssetMountState::clone(&self.assets),
+      textures: Arc::clone(&self.textures),
+      kinds: OnceLock::new(),
+    }
   }
 }
 

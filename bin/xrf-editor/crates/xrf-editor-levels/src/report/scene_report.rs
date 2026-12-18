@@ -1,11 +1,12 @@
+use std::fmt::Display;
 use std::time::Instant;
 
 use xrf_editor_core::session::SessionSnapshot;
-use xrf_renderer_contract::RenderViewportId;
+use xrf_renderer_contract::{LevelParts, RenderSceneId, RenderViewportId};
 
 use crate::scene::{SceneSource, SelectedScene};
 
-/// Log messages for opening and showing scenes; level messages are `LevelReport`'s.
+/// Log messages for opening and showing scenes and following their commits; level messages are `LevelReport`'s.
 pub(crate) struct SceneReport;
 
 impl SceneReport {
@@ -44,6 +45,35 @@ impl SceneReport {
       "Showing scene {} in native viewport {viewport}, its textures from {}",
       scene.source.path,
       scene.game.roots.describe()
+    );
+  }
+
+  /// Logs that a shown scene keeps its picture while its session reads it again.
+  pub(crate) fn follow_deriving(scene: &SelectedScene) {
+    log::info!(
+      "Scene {} stays as drawn while its session reads it again",
+      scene.source.path
+    );
+  }
+
+  /// Logs that a shown scene keeps its picture since the session kept the snapshot at `revision`.
+  pub(crate) fn follow_kept(scene: &SelectedScene, revision: impl Display) {
+    log::info!(
+      "Scene {} stays as drawn: its session kept revision {revision}",
+      scene.source.path
+    );
+  }
+
+  /// Logs that a shown scene followed its session to `revision`, reloading `reload`.
+  pub(crate) fn followed(
+    scene: &SelectedScene,
+    revision: impl Display,
+    shown: Option<RenderSceneId>,
+    reload: LevelParts,
+  ) {
+    log::info!(
+      "Scene {} follows revision {revision} in scene {shown:?}: reloading {reload:?}",
+      scene.source.path
     );
   }
 

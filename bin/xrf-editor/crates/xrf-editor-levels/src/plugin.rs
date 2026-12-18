@@ -11,7 +11,7 @@ use xrf_level_source::OpenedLevel;
 
 use crate::level::SelectedLevels;
 use crate::render::{LevelSceneSubscriber, ShownLevels};
-use crate::scene::{OpenedScene, SelectedScenes, ShownScenes};
+use crate::scene::{OpenedScene, SceneRenderSubscriber, SelectedScenes, ShownScenes};
 use crate::viewer::recording::LevelRecordings;
 
 /// The `levels` plugin: compiled levels and Level Editor scenes opened as documents and shown in viewports, with the
@@ -47,20 +47,24 @@ impl LevelsPlugin {
           );
         // A shown level is heard through the audio plugin's server, set up before the domains.
         let shown: ShownLevels = ShownLevels::new(application.state::<AudioServer>().inner().clone());
+        let shown_scenes: ShownScenes = ShownScenes::default();
 
-        // A shown level's scene follows its session.
+        // A shown level's or scene's picture follows its session.
         assets.add_subscriber(LevelSceneSubscriber {
           levels: levels.clone(),
           shown: shown.clone(),
+          world: world.clone(),
+        });
+        assets.add_subscriber(SceneRenderSubscriber {
+          scenes: scenes.clone(),
+          shown: shown_scenes.clone(),
           world,
         });
-        // todo: follow a shown scene's session through commits as `LevelSceneSubscriber` follows a level's, reloading the
-        // models whose library objects a commit changed.
 
         application.manage(levels);
         application.manage(scenes);
         application.manage(shown);
-        application.manage(ShownScenes::default());
+        application.manage(shown_scenes);
         application.manage(LevelRecordings::default());
 
         Ok(())

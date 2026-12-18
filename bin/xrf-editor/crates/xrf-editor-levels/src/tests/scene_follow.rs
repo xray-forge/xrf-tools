@@ -1,7 +1,7 @@
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use xrf_editable_level::{EditableLightObject, EditableSceneObject};
-use xrf_editor_core::assets::{AssetChangeEvent, AssetChangeSubscriber, AssetMountState};
+use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::{SessionChange, SessionPart, SessionRootChange, SessionSnapshot};
 use xrf_vfs::{XraySearch, XrayTransaction};
 
@@ -9,26 +9,9 @@ use crate::scene::{
   SceneObjectProperties, SceneObjectsDescription, SceneObjectsPart, SceneSource, SelectedScene, SelectedScenes,
 };
 use crate::tests::fixtures::{
-  SCENE_NAME, new_scenes, open_scene, scene_custom_object, scene_part, write_scene, write_scene_library_object,
-  write_scene_part,
+  ChangeLog, SCENE_NAME, new_scenes, open_scene, scene_custom_object, scene_part, write_scene,
+  write_scene_library_object, write_scene_part,
 };
-
-#[derive(Clone, Default)]
-struct ChangeLog {
-  taken: Arc<Mutex<Vec<SessionChange>>>,
-}
-
-impl ChangeLog {
-  fn drain(&self) -> Vec<SessionChange> {
-    std::mem::take(&mut *self.taken.lock().unwrap())
-  }
-}
-
-impl AssetChangeSubscriber for ChangeLog {
-  fn take_change(&self, _: &AssetMountState, event: &AssetChangeEvent) {
-    self.taken.lock().unwrap().extend(event.sessions.iter().cloned());
-  }
-}
 
 fn scene_object(reference: &str) -> EditableSceneObject {
   EditableSceneObject {

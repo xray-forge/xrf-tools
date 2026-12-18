@@ -2,12 +2,12 @@
 //! scene streams afresh; one to a file only a part read, a render read's or the start's, names that part stale.
 
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_collections::HashMap;
 use xrf_dltx::DltxDialect;
-use xrf_editor_core::assets::{AssetChangeEvent, AssetChangeSubscriber, AssetMountState};
+use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::{
   SessionChange, SessionDerived, SessionId, SessionPart, SessionRootChange, SessionScopes, SessionSnapshot,
 };
@@ -25,11 +25,11 @@ use xrf_level_source::{
 use xrf_renderer_contract::{LevelPart, RenderSceneFrame, RenderSceneId, RenderViewportId, RenderWorkers, RenderWorld};
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayMountMode, XrayRevision, XrayRoots, XraySearch, XrayTransaction};
-use xrf_world::{WorldEventSink, WorldLevelSource, WorldViewportEvent};
+use xrf_world::WorldLevelSource;
 
 use crate::level::SelectedLevels;
 use crate::render::{LevelSceneSubscriber, ShownLevels};
-use crate::tests::fixtures::silent_server;
+use crate::tests::fixtures::{ChangeLog, Silence, silent_server};
 
 /// Longer than a synthetic level takes to read on the test pool.
 const WAIT: Duration = Duration::from_secs(10);
@@ -191,35 +191,6 @@ fn settle(world: &WorldState, snapshot: &SessionSnapshot<SelectedLevel>) {
   };
 
   assert!(wait_until(is_settled), "the shown level's reads settled");
-}
-
-/// Every session change a subscriber took, in order.
-#[derive(Clone, Default)]
-struct ChangeLog {
-  taken: Arc<Mutex<Vec<SessionChange>>>,
-}
-
-impl ChangeLog {
-  fn list(&self) -> Vec<SessionChange> {
-    self.taken.lock().unwrap().clone()
-  }
-
-  fn drain(&self) -> Vec<SessionChange> {
-    std::mem::take(&mut *self.taken.lock().unwrap())
-  }
-}
-
-impl AssetChangeSubscriber for ChangeLog {
-  fn take_change(&self, _: &AssetMountState, event: &AssetChangeEvent) {
-    self.taken.lock().unwrap().extend(event.sessions.iter().cloned());
-  }
-}
-
-/// A viewport's world events sent nowhere.
-struct Silence;
-
-impl WorldEventSink for Silence {
-  fn send(&self, _: WorldViewportEvent) {}
 }
 
 #[test]

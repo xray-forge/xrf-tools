@@ -154,9 +154,9 @@ describe("LevelEditorRenderService", () => {
     expect(residencyService.resident.value).toBeNull();
   });
 
-  // The backend draws a snapshot as it was shown and follows no commit itself.
-  it("shows the scene again, concealed until ready, when its snapshot is read again", async () => {
-    const { container, residencyService } = await mockAttachedSceneRender();
+  // The backend moves the shown scene through every commit in place, under the same renderer scene.
+  it("shows a session once, its later snapshots drawn in the scene shown, which stays revealed", async () => {
+    const { container, residencyService, sceneService } = await mockAttachedSceneRender();
 
     emit({ kind: ERenderViewportEvent.LOAD, report: mockRenderLoadReport({ isReady: true, scene: 1 }) });
     await flush();
@@ -170,28 +170,18 @@ describe("LevelEditorRenderService", () => {
       ...MOCK_CLEAN_SCENE_RESIDENT,
     });
     container.get(EventBus).emit<SessionChange>(SESSION_CHANGE_EVENT, {
-      isViewRenewed: false,
+      isViewRenewed: true,
       revision: 1,
       root: { kind: ESessionRootChange.DERIVED },
       sessionId: SESSION,
       staleParts: [],
     });
-    await waitFor(() => expect(listMockInvokeCalls(ELevelsCommand.SHOW_SCENE)).toHaveLength(1));
-
-    expect(listMockInvokeCalls(ELevelsCommand.SHOW_SCENE)).toEqual([{ sessionId: SESSION, viewport: VIEWPORT }]);
-    expect(residencyService.isRevealed).toBe(false);
-    expect(countCalls(ERenderCommand.COMMAND_CAMERA)).toBe(0);
-
-    // A load report of the previously shown renderer scene.
-    emit({ kind: ERenderViewportEvent.LOAD, report: mockRenderLoadReport({ isReady: true, scene: 1 }) });
+    await waitFor(() => expect(sceneService.scene.snapshot?.revision).toBe(1));
     await flush();
 
-    expect(residencyService.isRevealed).toBe(false);
-
-    emit({ kind: ERenderViewportEvent.LOAD, report: mockRenderLoadReport({ isReady: true, scene: 2 }) });
-    await flush();
-
+    expect(countCalls(ELevelsCommand.SHOW_SCENE)).toBe(0);
     expect(residencyService.isRevealed).toBe(true);
+    expect(countCalls(ERenderCommand.COMMAND_CAMERA)).toBe(0);
   });
 
   it("clears the viewport once the scene closes", async () => {

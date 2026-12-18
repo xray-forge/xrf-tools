@@ -1,24 +1,25 @@
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
+use std::sync::Arc;
 
 use xrf_audio::AudioServer;
-use xrf_collections::HashMap;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};
 use xrf_level_presentation::{LevelAudio, LevelRenderSource};
 use xrf_level_source::SelectedLevel;
 
-/// The source each level session is drawn from, while anything draws it: every viewport showing a snapshot shares
-/// one, and a commit moving the session moves its scene onto the next. A clone holds the same sources.
+use crate::render::ShownSources;
+
+/// The source each level session is drawn from, while anything draws it (`ShownSources`), and the audio every shown
+/// level plays through. A clone holds the same sources.
 #[derive(Clone)]
 pub struct ShownLevels {
-  sources: Arc<Mutex<HashMap<SessionId, Weak<LevelRenderSource>>>>,
+  sources: ShownSources<LevelRenderSource>,
   audio: LevelAudio,
 }
 
 impl ShownLevels {
   pub fn new(audio: AudioServer) -> Self {
     Self {
-      sources: Arc::default(),
+      sources: ShownSources::default(),
       audio: LevelAudio::new(audio),
     }
   }
@@ -37,61 +38,23 @@ impl ShownLevels {
   }
 
   /// The source drawing `level`: the one drawing it already, else one following the session's source onto it, keeping
-  /// the textures that one resolved, else a new one. A new source may resolve the level's surfaces, so it is built
-  /// outside the lock, which a commit's follow waits on; where another show placed one for the same snapshot meanwhile,
-  /// that one is answered, so viewports still share one source.
+  /// the textures that one resolved, else a new one, which may resolve the level's surfaces
+  /// (`ShownSources::get_source`).
   pub fn get_source(
     &self,
     level: Arc<SessionSnapshot<SelectedLevel>>,
     assets: &AssetMountState,
   ) -> Arc<LevelRenderSource> {
-    let shown: Option<Arc<LevelRenderSource>> = self.find_source(level.session_id);
-
-    if let Some(shown) = &shown
-      && Self::is_drawing(shown, &level)
-    {
-      return Arc::clone(shown);
-    }
-
-    let built: Arc<LevelRenderSource> = Arc::new(match shown {
-      Some(shown) => shown.follow(level),
-      None => self.build_source(level, assets),
-    });
-    let mut sources: MutexGuard<'_, HashMap<SessionId, Weak<LevelRenderSource>>> = self.lock();
-
-    if let Some(placed) = sources
-      .get(&built.get_level().session_id)
-      .and_then(Weak::upgrade)
-      .filter(|placed| Self::is_drawing(placed, built.get_level()))
-    {
-      return placed;
-    }
-
-    sources.retain(|_, source| source.strong_count() > 0);
-    sources.insert(built.get_level().session_id, Arc::downgrade(&built));
-
-    built
+    self.sources.get_source(level, |level| self.build_source(level, assets))
   }
 
   /// The source a session is drawn from now, none where nothing draws it.
   pub fn find_source(&self, session_id: SessionId) -> Option<Arc<LevelRenderSource>> {
-    self.lock().get(&session_id).and_then(Weak::upgrade)
+    self.sources.find_source(session_id)
   }
 
   /// Takes `source` as the one its session is drawn from from now on.
   pub fn set_source(&self, source: &Arc<LevelRenderSource>) {
-    self
-      .lock()
-      .insert(source.get_level().session_id, Arc::downgrade(source));
-  }
-
-  /// Whether `source` draws `level`, or a snapshot of its session published after it.
-  fn is_drawing(source: &LevelRenderSource, level: &SessionSnapshot<SelectedLevel>) -> bool {
-    source.get_level().revision >= level.revision
-  }
-
-  // Entries change whole, so one a panic left behind is still whole.
-  fn lock(&self) -> MutexGuard<'_, HashMap<SessionId, Weak<LevelRenderSource>>> {
-    self.sources.lock().unwrap_or_else(PoisonError::into_inner)
+    self.sources.set_source(source);
   }
 }

@@ -1,8 +1,8 @@
-//! Shared test builders: Level Editor scenes on disk and a silent audio server. Level builders are
-//! `xrf_level_source::fixtures`.
+//! Shared test builders: Level Editor scenes on disk, a silent audio server, a log of session changes and a viewport
+//! that hears nothing. Level builders are `xrf_level_source::fixtures`.
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use xrf_audio::{AudioEngineParts, AudioEngineSettings, AudioEvent, AudioServer};
 use xrf_editable_level::{
@@ -11,8 +11,8 @@ use xrf_editable_level::{
 };
 use xrf_editable_object::{EditableObjectFile, EditableSurface, EditableSurfaceFaces};
 use xrf_editor_core::TauriResult;
-use xrf_editor_core::assets::AssetMountState;
-use xrf_editor_core::session::{SessionDerived, SessionId, SessionScopes, SessionSnapshot};
+use xrf_editor_core::assets::{AssetChangeEvent, AssetChangeSubscriber, AssetMountState};
+use xrf_editor_core::session::{SessionChange, SessionDerived, SessionId, SessionScopes, SessionSnapshot};
 use xrf_engine_target::XrayEngineChoice;
 use xrf_level::LevelVertex;
 use xrf_math::{Vector2d, Vector3d};
@@ -20,6 +20,7 @@ use xrf_object_rawdata::{LevelVisualGeometry, ObjectDecompiler, SurfaceDress};
 use xrf_shaders::{ShaderCompilerFile, ShaderCompilerShader};
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayRevision, XrayRoots, XraySearch};
+use xrf_world::{WorldEventSink, WorldViewportEvent};
 
 use crate::scene::{OpenedScene, SceneGameData, SceneSource, SelectedScene, SelectedScenes};
 
@@ -261,4 +262,33 @@ pub(super) fn open_scene(
     .unwrap()
     .commit_fixture(opened, revision)
     .unwrap()
+}
+
+/// Every session change a subscriber took, in order.
+#[derive(Clone, Default)]
+pub(super) struct ChangeLog {
+  taken: Arc<Mutex<Vec<SessionChange>>>,
+}
+
+impl ChangeLog {
+  pub(super) fn list(&self) -> Vec<SessionChange> {
+    self.taken.lock().unwrap().clone()
+  }
+
+  pub(super) fn drain(&self) -> Vec<SessionChange> {
+    std::mem::take(&mut *self.taken.lock().unwrap())
+  }
+}
+
+impl AssetChangeSubscriber for ChangeLog {
+  fn take_change(&self, _: &AssetMountState, event: &AssetChangeEvent) {
+    self.taken.lock().unwrap().extend(event.sessions.iter().cloned());
+  }
+}
+
+/// A viewport's world events sent nowhere.
+pub(super) struct Silence;
+
+impl WorldEventSink for Silence {
+  fn send(&self, _: WorldViewportEvent) {}
 }

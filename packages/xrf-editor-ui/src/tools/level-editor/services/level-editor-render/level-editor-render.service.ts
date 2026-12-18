@@ -74,30 +74,29 @@ export class LevelEditorRenderService implements INativeViewportBehavior {
         (toggles: WorldToggles) => viewport.setWorldToggles(toggles),
         { equals: comparer.structural, fireImmediately: true }
       ),
-      reaction(
-        (): Nullable<ILevelScene> => {
-          const selected: Nullable<SessionSnapshot<SelectedSceneDescription>> = this.sceneService.scene.snapshot;
-
-          return selected ? { revision: selected.revision, sessionId: selected.sessionId } : null;
-        },
-        this.showScene,
-        { equals: comparer.structural, fireImmediately: true }
-      ),
+      reaction((): Nullable<SessionId> => this.sceneService.scene.snapshot?.sessionId ?? null, this.showScene, {
+        fireImmediately: true,
+      }),
     ];
   }
 
   /**
-   * Shows the open scene's snapshot, or nothing once it closes.
+   * Shows the open scene's session, or nothing once it closes.
    *
-   * A re-read in the same session replaces the shown snapshot, concealed until ready, since the backend draws a snapshot
-   * as shown and follows no commit itself.
+   * A session is shown once: the backend moves its scene through every commit in place, under the same renderer scene,
+   * so a later snapshot of it shows without asking again.
+   *
+   * @param sessionId - The open scene's session, or null for none open.
    */
   @BoundAction()
-  private showScene(scene: Nullable<ILevelScene>): void {
-    const sessionId: Nullable<SessionId> = scene?.sessionId ?? null;
+  private showScene(sessionId: Nullable<SessionId>): void {
+    const selected: Nullable<SessionSnapshot<SelectedSceneDescription>> = this.sceneService.scene.snapshot;
+    const scene: Nullable<ILevelScene> = selected
+      ? { revision: selected.revision, sessionId: selected.sessionId }
+      : null;
 
     if (!this.residencyService.open(sessionId, scene)) {
-      this.residencyService.move(scene);
+      return;
     }
 
     this.residencyService.show((viewport: NativeViewport) =>

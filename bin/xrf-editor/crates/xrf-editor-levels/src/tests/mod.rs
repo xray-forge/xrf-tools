@@ -14,6 +14,7 @@ mod scene_helpers_placement;
 mod scene_objects;
 mod scene_open;
 mod scene_render;
+mod scene_render_follow;
 mod scene_render_placement;
 mod scene_spawn_models;
 mod scene_surface_kinds;

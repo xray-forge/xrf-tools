@@ -40,7 +40,7 @@ pub(crate) use objects::{
 pub use render::ShownScenes;
 pub(crate) use render::{
   SceneObjectCompiler, SceneObjectModels, SceneObjectParts, SceneObjectSphere, SceneOccluderLook, SceneRenderId,
-  SceneRenderSource, SceneRenderSpace, SceneSurfaceKind, SceneSurfaceKinds,
+  SceneRenderParts, SceneRenderSource, SceneRenderSpace, SceneRenderSubscriber, SceneSurfaceKind, SceneSurfaceKinds,
 };
 pub(crate) use spawn::{
   SceneSpawnModel, SceneSpawnModelDescription, SceneSpawnModels, SceneSpawnModelsPart, SceneSpawnVisualsPart,
