@@ -104,7 +104,7 @@ export class TextureEncodingService {
 
   /**
    * Chooses the format the texture is to be encoded in from the pixels weighed, or, naming the one chosen, those pixels
-   * as they were stored: one step each.
+   * as they were stored: one step each. An encode the document did not keep cannot be chosen.
    *
    * @param format - The candidate to choose, or the chosen one to let go.
    */
@@ -118,6 +118,10 @@ export class TextureEncodingService {
     }
 
     const isChosen: boolean = this.chosen === format;
+
+    if (!isChosen && !report.isKept) {
+      return;
+    }
 
     this.documentService.document.step(isChosen ? "Keep the texture as read" : `Encode as ${report.label}`, () =>
       this.documentService.texture.change({ content: { format: isChosen ? null : format, read: comparison.read } })

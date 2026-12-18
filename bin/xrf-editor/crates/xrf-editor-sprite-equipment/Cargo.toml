@@ -24,6 +24,7 @@ xrf-editor-render = { workspace = true }
 xrf-dds = { workspace = true }
 xrf-dltx = { workspace = true }
 xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
 xrf-icon-renderer = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
 xrf-item = { workspace = true }
@@ -39,7 +40,6 @@ xrf-vfs = { workspace = true }
 tauri = { workspace = true, features = ["test"] }
 xrf-editor-core = { workspace = true, features = ["fixtures"] }
 serde_json = { workspace = true }
-xrf-fs = { workspace = true }
 xrf-testing = { workspace = true }
 
 [features]

@@ -1,14 +1,15 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use xrf_dds::{DdsFile, DdsMetadata};
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::{AssetMountState, AssetWrites};
 use xrf_error::XrfResult;
+use xrf_fs::HostFileIdentity;
 use xrf_icon_renderer::{ItemRenderEdit, ItemTree};
 use xrf_item::{ItemIconSheet, ItemPlaceChange, ItemPlaceEdit};
 use xrf_ltx_project::LtxTreeEditor;
 use xrf_sprite::{EquipmentSheetMoves, EquipmentSprite};
-use xrf_vfs::{XrayAsset, XrayInputRecord, XrayLogicalPath, XraySearch, XraySearchedSource, XrayTransaction};
+use xrf_vfs::{XrayAsset, XrayInputRecord, XrayLogicalPath, XrayMount, XraySearch, XraySourceKind, XrayTransaction};
 
 use crate::draft::EquipmentSheetDraft;
 use crate::items::{EquipmentItemsRead, EquipmentItemsSaved};
@@ -166,31 +167,45 @@ impl EquipmentSpriteDocument {
     }
   }
 
-  /// Whether the sheet is read from `file`: the file it was opened from, or a copy of its logical path in a loose source
-  /// of its roots, there yet or not, which the game would read once those ahead of it go.
+  /// Whether the sheet is read from `file`: the file it was opened from, or where a loose source of its roots holds its
+  /// logical path, there yet or not, which the game would read once those ahead of it go. Compared as
+  /// [`HostFileIdentity::is_same_file`] compares, so another spelling of the same file is caught.
   fn is_read_as_sheet(&self, assets: &AssetMountState, file: &Path) -> TauriResult<bool> {
     let open: &EquipmentSpriteOpen = &self.metadata.open;
     let reference: &str = match &open.sheet {
-      EquipmentSheetSource::File { path } => return Ok(Path::new(path) == file),
+      EquipmentSheetSource::File { path } => return Ok(HostFileIdentity::is_same_file(Path::new(path), file)?),
       EquipmentSheetSource::Asset { reference } => reference,
     };
     let search: XraySearch = assets.search_fresh(&open.roots)?;
     let sheet: XrayLogicalPath = Self::locate_sheet(&search, reference)?.get_logical_path().clone();
 
-    Ok(search.list_sources().iter().any(|source: &XraySearchedSource<'_>| {
-      let Ok(relative) = file.strip_prefix(source.mount.get_source().get_root_path()) else {
-        return false;
-      };
-      let relative: String = relative.to_string_lossy().into_owned();
-      let base: &str = source.mount.get_base();
-      let named: XrfResult<XrayLogicalPath> = if base.is_empty() {
-        XrayLogicalPath::new(&relative)
+    for source in search.list_sources() {
+      let mount: &XrayMount = source.mount;
+      let base: &str = mount.get_base();
+
+      if mount.get_kind() != XraySourceKind::Directory {
+        continue;
+      }
+
+      let relative: Option<&str> = if base.is_empty() {
+        Some(sheet.as_str())
       } else {
-        XrayLogicalPath::new(base).and_then(|base: XrayLogicalPath| base.join(&relative))
+        sheet.strip_prefix(base)?
       };
 
-      named.is_ok_and(|named: XrayLogicalPath| named == sheet)
-    }))
+      if let Some(relative) = relative {
+        let held: PathBuf = mount
+          .get_source()
+          .get_root_path()
+          .join(XrayLogicalPath::new(relative)?.to_host_relative_path());
+
+        if HostFileIdentity::is_same_file(&held, file)? {
+          return Ok(true);
+        }
+      }
+    }
+
+    Ok(false)
   }
 
   /// Where the roots `search` reads find the sheet.

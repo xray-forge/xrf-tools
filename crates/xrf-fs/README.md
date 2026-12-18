@@ -63,6 +63,9 @@ through these types:
 - `HostLinkPolicy::Follow` (the default) writes through links, junctions and mod-manager overlays. `Refuse` refuses any
   link below the root, and on Windows any reparse point, for an untrusted destination. The root itself is never
   inspected.
+- `HostFileIdentity::is_same_file(left, right)` says whether two host paths reach one file: by device and inode (on
+  Windows the resolved final path) where both exist, by components compared without case where either does not, as the
+  disks the game reads ignore case. A write refusing to land over a file uses it rather than comparing paths.
 
 ```rust
 use std::path::Path;

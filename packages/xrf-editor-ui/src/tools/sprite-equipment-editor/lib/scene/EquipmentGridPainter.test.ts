@@ -17,6 +17,7 @@ const PALETTE: IEquipmentGridPalette = {
   failed: "failed",
   kept: "kept",
   probable: "probable",
+  sharedEdge: "shared-edge",
   outside: "outside",
   outsideEdge: "outside-edge",
   selected: "selected",
@@ -86,6 +87,29 @@ describe("paintEquipmentGrid", () => {
     expect(context.fillRect).toHaveBeenCalledWith(100, 50, 150, 100);
     expect(context.fillRect).toHaveBeenCalledWith(300, 0, 50, 50);
     expect(fills).toEqual(["probable", "declared"]);
+  });
+
+  it("shades a slot many sections share once, as declared where one declares it, and outlines it", () => {
+    // Stacked, a slot a dozen items share would turn solid and hide the icon under it.
+    const fills: Array<string> = [];
+    const context: CanvasRenderingContext2D = mockContext(fills);
+    const shared = mockRect({ x: 2, y: 1, width: 2, height: 1 });
+
+    paintEquipmentGrid(
+      context,
+      mockFrame({
+        layout: toEquipmentLayout(1000, 500, 50, [
+          mockEquipmentSprite("ammo_9x18_fmj", { cells: shared }),
+          mockEquipmentSprite("ammo_9x18_pmm", { cells: shared, claim: EEquipmentSlotClaim.DECLARED }),
+          mockEquipmentSprite("ammo_9x18_ap", { cells: shared }),
+          mockEquipmentSprite("wpn_pm", { cells: mockRect({ x: 6, y: 0 }) }),
+        ]),
+      })
+    );
+
+    expect(fills).toEqual(["declared", "probable"]);
+    expect(context.strokeRect).toHaveBeenCalledTimes(1);
+    expect(context.strokeRect).toHaveBeenCalledWith(100.5, 50.5, 99, 49);
   });
 
   it("shades the slots of a new sheet that are worth a look, in place of the claims", () => {

@@ -15,7 +15,8 @@ interface ITextureFormatRowProps extends BaseComponentProps {
 }
 
 /**
- * One candidate format: what it would cost, what it would lose, and which renderers load it.
+ * One candidate format: what it would cost, what it would lose, and which renderers load it. One the document did not
+ * keep, past the bytes it holds, is shown and cannot be chosen.
  */
 export function TextureFormatRow({
   "data-testid": dataTestId = "texture-format-row",
@@ -31,6 +32,7 @@ export function TextureFormatRow({
       id={id}
       className={cn("flex-col items-stretch gap-2 rounded-surface py-2", className)}
       selected={isChosen}
+      disabled={!candidate.isKept}
       onClick={onChoose}
     >
       <div className={"flex w-full items-center justify-between gap-2"}>
@@ -53,6 +55,12 @@ export function TextureFormatRow({
         />
         <EditorPanelProperty label={"Encoding time"} value={`${candidate.encodeDuration} ms`} />
       </div>
+
+      {candidate.isKept ? null : (
+        <Typography variant={"caption"} color={"text.secondary"}>
+          Too large to keep beside the texture as read, so it cannot be chosen.
+        </Typography>
+      )}
     </ListItemButton>
   );
 }

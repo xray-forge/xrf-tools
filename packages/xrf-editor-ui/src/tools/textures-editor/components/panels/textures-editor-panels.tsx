@@ -12,6 +12,7 @@ import { TextureMaterialPanel } from "@/core/textures/components/panels/TextureM
 import { TextureBumpPanel } from "@/tools/textures-editor/components/panels/TextureBumpPanel";
 import { TextureDescriptorPanel } from "@/tools/textures-editor/components/panels/TextureDescriptorPanel";
 import { TextureFormatsPanel } from "@/tools/textures-editor/components/panels/TextureFormatsPanel";
+import { ETexturePanelId } from "@/tools/textures-editor/lib/panels/texture-panel-id";
 
 /**
  * The panels the workbench offers, all of them about the one texture that is open.
@@ -21,42 +22,42 @@ import { TextureFormatsPanel } from "@/tools/textures-editor/components/panels/T
 export const TEXTURES_EDITOR_PANELS: Array<IShellPanel> = [
   {
     icon: <EditNoteIcon />,
-    id: "descriptor",
+    id: ETexturePanelId.DESCRIPTOR,
     isOpenByDefault: true,
     label: "Descriptor",
     render: () => <TextureDescriptorPanel />,
   },
   {
     icon: <CompareIcon />,
-    id: "formats",
+    id: ETexturePanelId.FORMATS,
     isOpenByDefault: false,
     label: "Formats",
     render: () => <TextureFormatsPanel />,
   },
   {
     icon: <GradientIcon />,
-    id: "bump",
+    id: ETexturePanelId.BUMP,
     isOpenByDefault: false,
     label: "Bump",
     render: () => <TextureBumpPanel />,
   },
   {
     icon: <InfoIcon />,
-    id: "material",
+    id: ETexturePanelId.MATERIAL,
     isOpenByDefault: false,
     label: "Material",
     render: () => <TextureMaterialPanel />,
   },
   {
     icon: <LayersIcon />,
-    id: "files",
+    id: ETexturePanelId.FILES,
     isOpenByDefault: false,
     label: "Files",
     render: () => <TextureFilesPanel />,
   },
   {
     icon: <TuneIcon />,
-    id: "channels",
+    id: ETexturePanelId.CHANNELS,
     isOpenByDefault: false,
     label: "Channels",
     render: () => <TextureChannelsPanel />,

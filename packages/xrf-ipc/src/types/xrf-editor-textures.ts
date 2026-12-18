@@ -278,6 +278,11 @@ export type TextureEncodingReport = {
   /** What the renderers together make of the format, as a sentence a badge can show. */
   supportSummary: string;
   compatibility: Array<TextureRendererSupport>;
+  /**
+   * Whether the document keeps the encode, so it can be chosen; one past the bytes a document holds is weighed and not
+   * kept.
+   */
+  isKept: boolean;
 };
 
 /** One texture name and the files the roots hold for it. */

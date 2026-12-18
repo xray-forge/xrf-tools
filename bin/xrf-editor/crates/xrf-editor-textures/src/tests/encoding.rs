@@ -110,13 +110,18 @@ fn content(read: Option<FileStamp>, format: Option<TextureEncodingFormat>) -> Te
   TextureContent { read, format }
 }
 
-// The cut-out BC1 is encoded as a finished comparison's is.
-fn comparison_of(image: &RgbaImage, candidates: &[DdsEncodeCandidate]) -> TextureComparison {
+// The cut-out BC1 is encoded as a finished comparison's is, unless `is_cut_out` says the weighing stopped first.
+fn comparison_of(
+  image: &RgbaImage,
+  candidates: &[DdsEncodeCandidate],
+  is_cut_out: bool,
+  spare: u64,
+) -> TextureComparison {
   let chain: DdsMipChain = DdsMipChain::build(image.clone(), DdsMipmaps::Disabled).expect("chain");
 
-  TextureComparison {
-    read: None,
-    current: TextureEncodingCurrent {
+  TextureComparison::new(
+    None,
+    TextureEncodingCurrent {
       label: String::from("RGBA8"),
       file_bytes: 0,
       gpu_bytes: 0,
@@ -124,24 +129,25 @@ fn comparison_of(image: &RgbaImage, candidates: &[DdsEncodeCandidate]) -> Textur
       height: image.height(),
       mipmap_levels: 1,
     },
-    outcome: JobOutcome::Completed,
-    attempts: candidates
+    JobOutcome::Completed,
+    candidates
       .iter()
       .map(|candidate| DdsEncodeAttempt::measure(&chain, *candidate, Quality::Fast).expect("encode"))
       .collect(),
-    cut_out_bc1: Some(
+    is_cut_out.then(|| {
       DdsEncoding::new(ImageFormat::BC1RgbaUnorm, Quality::Fast)
         .with_cut_out()
         .encode(&chain)
-        .expect("encode"),
-    ),
-  }
+        .expect("encode")
+    }),
+    spare,
+  )
 }
 
 #[test]
 fn a_bc1_save_cuts_out_the_alpha_its_descriptor_says_means_something() {
   let fence: RgbaImage = RgbaImage::from_fn(16, 16, |x, _| Rgba([90, 90, 90, if x < 8 { 0 } else { u8::MAX }]));
-  let mut held: TextureComparison = comparison_of(&fence, &[DdsEncodeCandidate::Bc1]);
+  let held: TextureComparison = comparison_of(&fence, &[DdsEncodeCandidate::Bc1], true, u64::MAX);
   let alpha = |file: &DdsFile, x: u32| file.decode_rgba(0).expect("decodes").get_pixel(x, 0).0[3];
 
   // `tfADXT1`.
@@ -159,10 +165,10 @@ fn a_bc1_save_cuts_out_the_alpha_its_descriptor_says_means_something() {
   assert_eq!(alpha(opaque, 2), u8::MAX);
 
   // A comparison stopped before its cut-out fails rather than write opaque texels.
-  held.cut_out_bc1 = None;
+  let stopped: TextureComparison = comparison_of(&fence, &[DdsEncodeCandidate::Bc1], false, u64::MAX);
 
   assert!(
-    held
+    stopped
       .require_for_save(TextureEncodingFormat::Bc1, true)
       .is_err_and(|error| error.contains("cut-out BC1"))
   );
@@ -170,15 +176,59 @@ fn a_bc1_save_cuts_out_the_alpha_its_descriptor_says_means_something() {
 
 #[test]
 fn a_comparison_answers_for_the_candidates_it_weighed_and_no_others() {
-  let held: TextureComparison = comparison_of(&source_image(16), &[DdsEncodeCandidate::Bc3, DdsEncodeCandidate::Rgba8]);
+  let held: TextureComparison = comparison_of(
+    &source_image(16),
+    &[DdsEncodeCandidate::Bc3, DdsEncodeCandidate::Rgba8],
+    true,
+    u64::MAX,
+  );
 
   assert!(held.get(TextureEncodingFormat::Bc3).is_some());
   assert!(
     held
       .require(TextureEncodingFormat::Bc7)
-      .is_err_and(|error| error.contains("do not carry that one")),
+      .is_err_and(|error| error.contains("do not keep that one")),
     "expect a format never encoded to be named as absent rather than answered with another"
   );
+}
+
+#[test]
+fn a_comparison_keeps_its_encodes_within_the_bytes_spared_the_largest_let_go_first() {
+  let image: RgbaImage = source_image(16);
+  let candidates: [DdsEncodeCandidate; 3] = [
+    DdsEncodeCandidate::Bc1,
+    DdsEncodeCandidate::Bc3,
+    DdsEncodeCandidate::Rgba8,
+  ];
+  let whole: TextureComparison = comparison_of(&image, &candidates, true, u64::MAX);
+  let rgba: u64 = whole.get(TextureEncodingFormat::Rgba8).expect("kept").get_data().len() as u64;
+  // Room for all but the uncompressed encode, the largest.
+  let spared: TextureComparison = comparison_of(&image, &candidates, true, whole.held_bytes() - rgba);
+  let is_kept = |comparison: &TextureComparison, format: TextureEncodingFormat| {
+    comparison
+      .reports
+      .iter()
+      .find(|report| report.format == format)
+      .expect("reported")
+      .is_kept
+  };
+
+  assert!(whole.reports.iter().all(|report| report.is_kept));
+  assert_eq!(
+    spared.reports.len(),
+    candidates.len(),
+    "expect every candidate reported"
+  );
+  assert!(!is_kept(&spared, TextureEncodingFormat::Rgba8));
+  assert!(spared.get(TextureEncodingFormat::Rgba8).is_none());
+  assert!(is_kept(&spared, TextureEncodingFormat::Bc3) && is_kept(&spared, TextureEncodingFormat::Bc1));
+  assert!(spared.require_for_save(TextureEncodingFormat::Bc1, true).is_ok());
+
+  // Nothing spared keeps nothing, the cut-out BC1 going with the BC1.
+  let none: TextureComparison = comparison_of(&image, &candidates, true, 0);
+
+  assert_eq!(none.held_bytes(), 0);
+  assert!(none.require_for_save(TextureEncodingFormat::Bc1, true).is_err());
 }
 
 #[test]

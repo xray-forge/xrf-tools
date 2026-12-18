@@ -347,7 +347,13 @@ fn a_save_as_is_refused_over_any_file_the_roots_read_as_the_sheet_and_writes_els
     )
   };
 
-  for path in [sheet, ahead.join("textures/ui/ui_icon_equipment.dds")] {
+  // Another spelling of either reaches the same file on a disk that ignores case, there yet or not.
+  for path in [
+    sheet,
+    root.join("Textures/UI/UI_Icon_Equipment.DDS"),
+    ahead.join("textures/ui/ui_icon_equipment.dds"),
+    ahead.join("TEXTURES/ui/Ui_Icon_Equipment.dds"),
+  ] {
     let refusal: String = save_as(path.clone()).unwrap_err();
 
     assert!(refusal.ends_with("Use Save to write over the open sheet"), "{refusal}");

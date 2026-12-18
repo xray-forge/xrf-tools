@@ -17,8 +17,8 @@ pub use std::fs::{
 pub use crate::access::{open_file, read_file};
 pub use crate::binary::read_exact_at;
 pub use crate::host_path::{
-  HostDestination, HostFileName, HostLinkPolicy, HostRelativePath, format_path, format_path_or, format_portable_path,
-  resolve_absolute_path,
+  HostDestination, HostFileIdentity, HostFileName, HostLinkPolicy, HostRelativePath, format_path, format_path_or,
+  format_portable_path, resolve_absolute_path,
 };
 pub use crate::source::{DirectorySource, FileSource};
 #[cfg(feature = "staging-faults")]

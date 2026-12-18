@@ -28,10 +28,13 @@ pub(crate) struct TextureEncodingReport {
   /// What the renderers together make of the format, as a sentence a badge can show.
   pub support_summary: String,
   pub compatibility: Vec<TextureRendererSupport>,
+  /// Whether the document keeps the encode, so it can be chosen; one past the bytes a document holds is weighed and not
+  /// kept.
+  pub is_kept: bool,
 }
 
 impl TextureEncodingReport {
-  /// What one encode attempt says, without its bytes.
+  /// What one encode attempt says, without its bytes, as kept.
   pub(crate) fn of(attempt: &DdsEncodeAttempt) -> Self {
     Self {
       format: TextureEncodingFormat::of(attempt.candidate),
@@ -49,6 +52,7 @@ impl TextureEncodingReport {
           support: attempt.candidate.support(renderer).into(),
         })
         .collect(),
+      is_kept: true,
     }
   }
 }

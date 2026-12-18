@@ -12,7 +12,7 @@ import {
 } from "@/core/sprite-equipment/lib";
 import { IEquipmentDraftSlot } from "@/tools/sprite-equipment-editor/lib/draft";
 
-import { IEquipmentGridPalette, toClaimFill, toDraftFill } from "./equipment-grid-palette";
+import { IEquipmentGridPalette, toClaimShades, toDraftFill } from "./equipment-grid-palette";
 import { fillRect, strokeRect, toHairline } from "./EquipmentGridPainter.utils";
 
 /** Below this many viewport pixels a cell is narrower than the lines around it, so the lattice stops being drawn. */
@@ -77,7 +77,7 @@ function paintOutsideSheet(context: CanvasRenderingContext2D, frame: IEquipmentG
  * A declared slot is shaded more strongly than a probable one, so an inference never reads as something authored.
  *
  * Per rectangle rather than per cell: walking the lattice is thirteen thousand lookups a frame on an Anomaly sheet to
- * shade two thousand rectangles. Overlapping claims stack their alpha, which is how a shared slot shows.
+ * shade two thousand rectangles. A slot several sections share is shaded once and outlined (`toClaimShades`).
  *
  * @param context - Context to draw into.
  * @param frame - What to draw.
@@ -98,8 +98,14 @@ function paintOccupancy(context: CanvasRenderingContext2D, frame: IEquipmentGrid
       }
     }
   } else {
-    for (const sprite of layout.sprites) {
-      fillRect(context, toCellsViewportRect(frame, sprite.cells), toClaimFill(palette, sprite));
+    for (const shade of toClaimShades(palette, layout.sprites)) {
+      const rect: IPanZoomRect = toCellsViewportRect(frame, shade.cells);
+
+      fillRect(context, rect, shade.fill);
+
+      if (shade.isShared) {
+        strokeRect(context, rect, palette.sharedEdge, 1);
+      }
     }
   }
 

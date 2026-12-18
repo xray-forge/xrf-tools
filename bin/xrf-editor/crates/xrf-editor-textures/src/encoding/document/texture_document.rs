@@ -14,8 +14,7 @@ use xrf_vfs::{XrayAsset, XrayAssetType, XrayRoots, XraySearch};
 use crate::describe::{TextureFiles, TextureSource};
 use crate::edit::{TextureContentSave, TextureEditTargets, TextureWrite};
 use crate::encoding::{
-  TextureComparison, TextureContent, TextureEncodingComparison, TextureEncodingReport, TexturesCompareRequest,
-  TexturesOpenDocumentRequest,
+  TextureComparison, TextureContent, TextureEncodingComparison, TexturesCompareRequest, TexturesOpenDocumentRequest,
 };
 
 /// One texture the editor has open, held until the editor lets it go: the stored bytes of each reading of its file that
@@ -47,9 +46,11 @@ struct TextureReading {
 }
 
 impl TextureDocument {
-  /// The most bytes of readings a document keeps. A 4096 texel square texture with its mip chain is 10.7 MiB in BC1,
-  /// 21.3 MiB in BC2, BC3 or BC7 and 85.3 MiB uncompressed, so any of them is kept with room for the readings an outside
-  /// change adds; an uncompressed 8192 texel one, 341 MiB, is weighed and not kept, and says so.
+  /// The most bytes a document holds: the readings it keeps, then the encodes of its last weighing in what they leave.
+  /// A 4096 texel square texture with its mip chain is 10.7 MiB in BC1, 21.3 MiB in BC2, BC3 or BC7 and 85.3 MiB
+  /// uncompressed, so any reading of it is kept with every encode, 171 MiB with the cut-out BC1. At 8192 texels the
+  /// encodes are 683 MiB, and the largest are weighed and not kept; an uncompressed reading, 341 MiB, is not kept
+  /// either. Each says so.
   pub const KEPT_BYTES_CAP: u64 = 256 * BYTES_PER_MEGABYTE;
 
   /// The document of the texture `request` names, its files located as `describe` locates them. Nothing is read until
@@ -88,7 +89,7 @@ impl TextureDocument {
   }
 
   /// Weighs every candidate against the reading `request.read` names, as kept or as the file holds it now, keeping
-  /// that reading's bytes while the cap allows and the encodes until the next weighing.
+  /// that reading's bytes while the cap allows, and the encodes the readings leave room for until the next weighing.
   ///
   /// # Errors
   ///
@@ -105,8 +106,9 @@ impl TextureDocument {
       None => self.read_file(assets, request.read)?,
     };
     let is_kept: bool = self.keep(&reading);
+    let spare: u64 = Self::KEPT_BYTES_CAP.saturating_sub(self.kept_bytes());
     let comparison: TextureComparison =
-      TextureComparison::measure(job, reading.stamp, &reading.bytes, mipmaps, request.quality)?;
+      TextureComparison::measure(job, reading.stamp, &reading.bytes, mipmaps, request.quality, spare)?;
     let answer: TextureEncodingComparison = TextureEncodingComparison {
       document_id: request.document_id,
       reference: self.label.clone(),
@@ -114,8 +116,17 @@ impl TextureDocument {
       is_kept,
       outcome: comparison.outcome,
       current: comparison.current.clone(),
-      candidates: comparison.attempts.iter().map(TextureEncodingReport::of).collect(),
+      candidates: comparison.reports.clone(),
     };
+
+    if comparison.reports.iter().any(|report| !report.is_kept) {
+      log::warn!(
+        "Not keeping every encode of '{}': {} are kept beside its readings, within the {} a document holds",
+        self.label,
+        format_bytes(comparison.held_bytes()),
+        format_bytes(Self::KEPT_BYTES_CAP)
+      );
+    }
 
     self.lock().comparison = Some(Arc::new(comparison));
 
@@ -243,7 +254,7 @@ impl TextureDocument {
       return true;
     }
 
-    let kept: u64 = held.readings.iter().map(|kept| kept.bytes.len() as u64).sum();
+    let kept: u64 = Self::sum_readings(&held);
 
     if kept + reading.bytes.len() as u64 > Self::KEPT_BYTES_CAP {
       log::warn!(
@@ -259,6 +270,15 @@ impl TextureDocument {
     held.readings.push(reading.clone());
 
     true
+  }
+
+  /// The bytes the readings kept hold.
+  fn kept_bytes(&self) -> u64 {
+    Self::sum_readings(&self.lock())
+  }
+
+  fn sum_readings(held: &TextureDocumentHeld) -> u64 {
+    held.readings.iter().map(|kept| kept.bytes.len() as u64).sum()
   }
 
   /// The texture as its file holds it now, which must be the reading `read`.

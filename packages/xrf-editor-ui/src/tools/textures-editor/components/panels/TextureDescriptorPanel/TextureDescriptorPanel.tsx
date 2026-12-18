@@ -54,7 +54,9 @@ export function TextureDescriptorPanel({
   const saveService: TextureSaveService = useInjection(TextureSaveService);
   const saveAsService: TextureSaveAsService = useInjection(TextureSaveAsService);
 
-  const reveal: (key: keyof TextureDescriptorForm) => IRevealedFieldProps = useRevealedFields(documentService.fields);
+  const reveal: (key: keyof TextureDescriptorForm) => IRevealedFieldProps = useRevealedFields(
+    descriptorService.revealed
+  );
 
   const [isSaveAsOpen, setIsSaveAsOpen] = useState<boolean>(false);
 

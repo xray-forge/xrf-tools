@@ -242,6 +242,7 @@ export function mockTextureEncodingComparison(
       encodeDuration: 30,
       fileBytes: 1024,
       gpuBytes: 512,
+      isKept: true,
       psnr: 42,
       supportSummary: "all renderers, GL unverified",
     })),

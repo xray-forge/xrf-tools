@@ -5,9 +5,18 @@ import { isComputedProp } from "@wirestate/mobx";
 import { ETexturesCommand } from "@xrf/ipc/commands/textures";
 import { ETexturesBulkRoute } from "@xrf/ipc/commands/textures-bulk";
 import { listMockBulkCalls, listMockInvokeCalls, mockIpcBulkRoutes, resetMockInvoke } from "@xrf/ipc/testing";
-import { TextureDescription, TexturesCompareRequest } from "@xrf/ipc/types/xrf-editor-textures";
+import {
+  TextureDescription,
+  TextureEncodingComparison,
+  TextureEncodingReport,
+  TexturesCompareRequest,
+} from "@xrf/ipc/types/xrf-editor-textures";
 
-import { MOCK_TEXTURE_DOCUMENT_ID, mockTextureDescription } from "@/core/textures/fixtures/texture.mocks";
+import {
+  MOCK_TEXTURE_DOCUMENT_ID,
+  mockTextureDescription,
+  mockTextureEncodingComparison,
+} from "@/core/textures/fixtures/texture.mocks";
 import { TextureSelectionService } from "@/core/textures/services/texture-selection";
 import { deferred, IDeferred } from "@/fixtures/utils/promise";
 import {
@@ -111,6 +120,34 @@ describe("TextureEncodingService", () => {
 
     expect(service.chosen).toBeNull();
     expect(document.document.unsavedCount).toBe(0);
+  });
+
+  it("does not choose an encode the document did not keep", async () => {
+    const comparison: TextureEncodingComparison = mockTextureEncodingComparison({ read: MOCK_TEXTURE_STAMP });
+    const { container } = await mockTexturesEditor(undefined, {
+      [ETexturesCommand.COMPARE_ENCODINGS]: (): TextureEncodingComparison => ({
+        ...comparison,
+        candidates: comparison.candidates.map((candidate: TextureEncodingReport) => ({
+          ...candidate,
+          isKept: candidate.format !== "bc3",
+        })),
+      }),
+    });
+    const document: TextureDocumentService = container.get(TextureDocumentService);
+    const service: TextureEncodingService = container.get(TextureEncodingService);
+
+    container.provision();
+
+    await waitFor(() => expect(document.held.isReady).toBe(true));
+    await service.run("kaiser");
+    service.choose("bc3");
+
+    expect(service.chosen).toBeNull();
+    expect(document.document.history.undoLabel).toBeNull();
+
+    service.choose("bc1");
+
+    expect(service.chosen).toBe("bc1");
   });
 
   it("lets go of the chosen format as a step of its own", async () => {

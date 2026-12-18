@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use xrf_error::XrfError;
 use xrf_testing::{GeneratedResources, HostFilesystem};
 
-use crate::host_path::{HostDestination, HostLinkPolicy, HostRelativePath};
+use crate::host_path::{HostDestination, HostFileIdentity, HostLinkPolicy, HostRelativePath};
 
 fn create_directory(name: &str) -> PathBuf {
   GeneratedResources::create_dir(&format!("host-path/{name}")).expect("temporary directory")
@@ -292,4 +292,35 @@ fn resolve_applies_the_policy_to_links_that_exist() {
     refusing.resolve_file(&relative("keep.txt")),
     Err(XrfError::Invalid { .. })
   ));
+}
+
+#[test]
+fn a_file_is_itself_however_a_path_reaches_it() {
+  let directory: PathBuf = create_directory("identity-same");
+  let file: PathBuf = directory.join("Sheet.dds");
+
+  fs::create_dir_all(directory.join("nested")).expect("nested directory");
+  fs::write(&file, b"sheet").expect("file");
+
+  assert!(
+    HostFileIdentity::is_same_file(&file, &directory.join("nested").join("..").join("Sheet.dds")).expect("compared")
+  );
+  // Found by identity where the disk ignores case, and by spelling where it does not.
+  assert!(HostFileIdentity::is_same_file(&file, &directory.join("sheet.DDS")).expect("compared"));
+}
+
+#[test]
+fn two_files_are_two_and_a_missing_one_is_its_spelling() {
+  let directory: PathBuf = create_directory("identity-apart");
+
+  fs::write(directory.join("a.dds"), b"a").expect("file");
+  fs::write(directory.join("b.dds"), b"b").expect("file");
+
+  assert!(!HostFileIdentity::is_same_file(&directory.join("a.dds"), &directory.join("b.dds")).expect("compared"));
+  assert!(HostFileIdentity::is_same_file(&directory.join("New.dds"), &directory.join("new.dds")).expect("compared"));
+  assert!(!HostFileIdentity::is_same_file(&directory.join("new.dds"), &directory.join("a.dds")).expect("compared"));
+  assert_eq!(
+    HostFileIdentity::of(&directory.join("new.dds")).expect("inspected"),
+    None
+  );
 }

@@ -1,5 +1,6 @@
+import { Rect } from "@xrf/ipc/types/xrf-math";
 import { EEquipmentSlotClaim, EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
-import { assertExhaustive, Nullable } from "@xrf/types";
+import { assertExhaustive, Nullable, Optional } from "@xrf/types";
 import { alpha, Theme } from "@xrf/ui/theme/styles";
 
 import { EEquipmentDraftStatus } from "@/tools/sprite-equipment-editor/lib/draft";
@@ -17,6 +18,8 @@ export interface IEquipmentGridPalette {
   declared: string;
   /** A slot inferred from grid fields alone, drawn weaker because nothing authored says an icon is there. */
   probable: string;
+  /** Outline of a slot more than one section claims. */
+  sharedEdge: string;
   /** A slot of a new sheet whose picture could not be had. */
   failed: string;
   /** A slot of a new sheet whose items look unlike each other. */
@@ -35,6 +38,14 @@ export interface IEquipmentGridPalette {
   selectedEdge: string;
   /** Outline of a slot dragged where it cannot lie. */
   refusedEdge: string;
+}
+
+/** How one claimed slot is shaded. */
+export interface IEquipmentClaimShade {
+  cells: Rect<number>;
+  fill: string;
+  /** Whether more than one section claims it. */
+  isShared: boolean;
 }
 
 /**
@@ -59,18 +70,40 @@ export function toEquipmentGridPalette(theme: Theme): IEquipmentGridPalette {
     refusedEdge: alpha(theme.palette.error.main, 0.95),
     selected: alpha(theme.palette.primary.main, 0.55),
     selectedEdge: alpha(theme.palette.primary.light, 0.95),
+    sharedEdge: alpha(theme.palette.primary.light, 0.7),
   };
 }
 
 /**
- * How strongly one sprite's slot is shaded.
+ * How each slot the configuration claims is shaded: once, however many sections share it, so the icons stay readable
+ * under a slot a dozen items share; declared where any of them declares it, and outlined where more than one does.
+ * Slots that overlap without being the same still stack, which is how a clash shows.
  *
  * @param palette - Colours in force.
- * @param sprite - Section occupying the slot.
- * @returns The fill that says whether an icon there was authored or inferred.
+ * @param sprites - Sections occupying slots.
+ * @returns One shade a slot.
  */
-export function toClaimFill(palette: IEquipmentGridPalette, sprite: EquipmentSprite): string {
-  return sprite.claim === EEquipmentSlotClaim.DECLARED ? palette.declared : palette.probable;
+export function toClaimShades(
+  palette: IEquipmentGridPalette,
+  sprites: ReadonlyArray<EquipmentSprite>
+): Array<IEquipmentClaimShade> {
+  const shades: Map<string, IEquipmentClaimShade> = new Map();
+
+  for (const sprite of sprites) {
+    const { x, y, width, height } = sprite.cells;
+    const key: string = `${x}:${y}:${width}:${height}`;
+    const shade: Optional<IEquipmentClaimShade> = shades.get(key);
+    const isDeclared: boolean = sprite.claim === EEquipmentSlotClaim.DECLARED;
+
+    if (!shade) {
+      shades.set(key, { cells: sprite.cells, fill: isDeclared ? palette.declared : palette.probable, isShared: false });
+    } else {
+      shade.isShared = true;
+      shade.fill = isDeclared ? palette.declared : shade.fill;
+    }
+  }
+
+  return [...shades.values()];
 }
 
 /**
