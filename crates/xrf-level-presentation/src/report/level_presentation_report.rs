@@ -23,23 +23,6 @@ impl LevelPresentationReport {
   /// Logs a packed sector, louder when it is too large.
   pub(crate) fn packed_sector(package: &SectorPackage, started: Instant) {
     let description: &SectorDescription = &package.description;
-    let instances: u32 = description
-      .instances
-      .iter()
-      .map(|group: &SectorInstanceGroup| group.instance_count)
-      .sum();
-
-    log::debug!(
-      "Packed sector {} in {}: {} vertices, {} indices, {} draws, {} instanced meshes standing {} times, {}",
-      description.sector,
-      xrf_units::format_duration(started.elapsed()),
-      description.geometry.vertex_count,
-      description.geometry.index_count,
-      description.sections.len(),
-      description.instances.len(),
-      instances,
-      xrf_units::format_bytes(package.buffer.len() as u64)
-    );
 
     if !description.skipped.is_empty() {
       log::warn!(
