@@ -10819,6 +10819,7 @@ dependencies = [
  "xrf-bench",
  "xrf-error",
  "xrf-gamemtl",
+ "xrf-job",
  "xrf-level",
  "xrf-math",
 ]

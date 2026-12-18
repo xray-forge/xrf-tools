@@ -18,12 +18,14 @@ oxijolt = { version = "=1.6.0", default-features = false, features = ["debug-ren
 log = { workspace = true }
 xrf-error = { workspace = true }
 xrf-gamemtl = { workspace = true }
+xrf-job = { workspace = true }
 xrf-level = { workspace = true }
 xrf-math = { workspace = true }
 
 [dev-dependencies]
 # Building a 2-million-face level's physics, casting bullets and moving characters across it.
 xrf-bench = { workspace = true }
+xrf-job = { workspace = true, features = ["testing"] }
 
 [[bench]]
 name = "physics"

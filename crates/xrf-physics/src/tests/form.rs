@@ -120,11 +120,18 @@ impl Form {
   pub(crate) fn build(&self) -> PhysicsWorld {
     let geometry: LevelCformGeometry =
       LevelCformGeometry::new(self.vertices.clone(), self.faces.clone()).expect("a valid form");
+
+    PhysicsWorld::with_level(&PhysicsLevel::of_cform(&geometry, &Self::create_materials()).expect("the level"))
+      .expect("a world")
+  }
+
+  /// The test library: every material named on the form but [`Self::SOLID`], flagged as its name says.
+  pub(crate) fn create_materials() -> GameMtlFile {
     let material = |id: u16, flags: u32| GameMtlMaterial {
       flags,
       ..GameMtlMaterial::new(u32::from(id), format!("material_{id}"))
     };
-    let materials: GameMtlFile = GameMtlFile::new(
+    GameMtlFile::new(
       vec![
         material(Self::BUSH, GameMtlMaterial::FLAG_PASSABLE),
         material(
@@ -141,8 +148,6 @@ impl Form {
         ),
       ],
       Vec::new(),
-    );
-
-    PhysicsWorld::with_level(&PhysicsLevel::of_cform(&geometry, &materials).expect("the level")).expect("a world")
+    )
   }
 }

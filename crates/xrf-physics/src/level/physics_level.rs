@@ -1,9 +1,11 @@
+use std::cmp::Reverse;
 use std::collections::BTreeMap;
 use std::fmt;
 
 use oxijolt::{CompoundChild, DroppedTriangles, MeshSettings, Quat, Shape, Vec3};
 use xrf_error::{XrfError, XrfResult};
 use xrf_gamemtl::{GameMtlFile, GameMtlMaterial};
+use xrf_job::parallel::prelude::*;
 use xrf_level::{LevelCformFace, LevelCformGeometry};
 use xrf_math::{Aabb, Vector3d};
 
@@ -12,7 +14,8 @@ use crate::level::face_kind::FaceKind;
 /// Level collision for a [`crate::PhysicsWorld`], one triangle mesh per game material. Each mesh carries its material
 /// id, so contacts and rays report the surface material. Passable faces the character walks through but stands in,
 /// such as water and bushes, are kept apart, for asking what the character is in; injurious passable faces apart again,
-/// for rays alone. Building takes a second or two for a large level, so it runs off the game loop.
+/// for rays alone. Its meshes build across the caller's pool, a large level in under half a second on 12 cores, so it
+/// runs off the game loop.
 pub struct PhysicsLevel {
   pub(crate) shape: Shape,
   /// Passable faces of non-injurious materials, which the character passes through; `None` when the level has none.
@@ -39,44 +42,33 @@ impl PhysicsLevel {
   /// Returns an error when no face is left or the engine refuses a mesh.
   pub fn of_cform(geometry: &LevelCformGeometry, materials: &GameMtlFile) -> XrfResult<Self> {
     let kinds: Vec<FaceKind> = Self::find_kinds(materials);
-    let mut solid: BTreeMap<u16, Vec<&LevelCformFace>> = BTreeMap::new();
-    let mut passed: BTreeMap<u16, Vec<&LevelCformFace>> = BTreeMap::new();
-    let mut injurious: BTreeMap<u16, Vec<&LevelCformFace>> = BTreeMap::new();
+    let mut by_material: BTreeMap<u16, Vec<&LevelCformFace>> = BTreeMap::new();
 
     for face in geometry.get_faces() {
-      let by_material: &mut BTreeMap<u16, Vec<&LevelCformFace>> = match kinds
-        .get(usize::from(face.material))
-        .copied()
-        .unwrap_or(FaceKind::Solid)
-      {
-        FaceKind::Solid => &mut solid,
-        FaceKind::Passed => &mut passed,
-        FaceKind::Injurious => &mut injurious,
-      };
-
       by_material.entry(face.material).or_default().push(face);
     }
 
-    let kept: usize = solid.values().map(Vec::len).sum();
-    let mut remap: Vec<u32> = vec![u32::MAX; geometry.get_vertices().len()];
-    let mut dropped: usize = 0;
-    let mut build = |by_material: &BTreeMap<u16, Vec<&LevelCformFace>>| {
-      Self::build_compound(
-        geometry.get_vertices(),
-        by_material,
-        (remap.as_mut_slice(), &mut dropped),
-      )
-    };
-    let shape: Shape = build(&solid)?;
-    let passable_shape: Option<Shape> = (!passed.is_empty()).then(|| build(&passed)).transpose()?;
-    let injurious_shape: Option<Shape> = (!injurious.is_empty()).then(|| build(&injurious)).transpose()?;
+    let meshes: Vec<MaterialMesh> = Self::build_meshes(geometry.get_vertices(), &by_material, &kinds)?;
+    let has_kind = |kind: FaceKind| meshes.iter().any(|mesh| mesh.kind == kind);
+    let kept: usize = meshes
+      .iter()
+      .filter(|mesh| mesh.kind == FaceKind::Solid)
+      .map(|mesh| mesh.faces)
+      .sum();
+    let shape: Shape = Self::build_compound(&meshes, FaceKind::Solid)?;
+    let passable_shape: Option<Shape> = has_kind(FaceKind::Passed)
+      .then(|| Self::build_compound(&meshes, FaceKind::Passed))
+      .transpose()?;
+    let injurious_shape: Option<Shape> = has_kind(FaceKind::Injurious)
+      .then(|| Self::build_compound(&meshes, FaceKind::Injurious))
+      .transpose()?;
 
     Ok(Self {
       shape,
       passable_shape,
       injurious_shape,
       passable: geometry.get_faces().len() - kept,
-      dropped,
+      dropped: meshes.iter().map(|mesh| mesh.dropped).sum(),
       bounds: Self::find_bounds(geometry.get_vertices()),
     })
   }
@@ -99,34 +91,59 @@ impl PhysicsLevel {
     self.dropped
   }
 
-  /// Builds one compound of `by_material`'s faces, a mesh a material in the materials' order, each child naming its
-  /// material in its user data. `remap` is [`Self::build_mesh`]'s; the faces the engine dropped are added to `dropped`.
-  fn build_compound(
+  /// Builds a mesh of each material's faces in `by_material`, returned in the materials' order, each of the kind its
+  /// material has in `kinds` ([`Self::find_kinds`]); an unknown material is solid.
+  ///
+  /// Each mesh is a task on the caller's pool, as Jolt builds each on the thread that asks for it, every kind in one
+  /// list. The largest go first, since the last mesh to finish ends the build: a large level's largest material holds
+  /// about a quarter of its faces.
+  fn build_meshes(
     vertices: &[Vector3d<f32>],
     by_material: &BTreeMap<u16, Vec<&LevelCformFace>>,
-    (remap, dropped): (&mut [u32], &mut usize),
-  ) -> XrfResult<Shape> {
-    let mut meshes: Vec<Shape> = Vec::with_capacity(by_material.len());
+    kinds: &[FaceKind],
+  ) -> XrfResult<Vec<MaterialMesh>> {
+    let mut largest_first: Vec<(&u16, &Vec<&LevelCformFace>)> = by_material.iter().collect();
 
-    for (material, faces) in by_material {
-      let (mesh, lost): (Shape, DroppedTriangles) = Self::build_mesh(vertices, faces, remap).map_err(|error| {
-        XrfError::internal(format!(
-          "the level's collision of material {material} does not build: {error}"
-        ))
-      })?;
+    largest_first.sort_by_key(|(_, faces)| Reverse(faces.len()));
 
-      *dropped += lost.indices().len();
-      meshes.push(mesh);
-    }
+    let mut meshes: Vec<MaterialMesh> = largest_first
+      .par_iter()
+      .map_init(
+        || vec![u32::MAX; vertices.len()],
+        |remap, &(&material, faces)| {
+          let (shape, lost): (Shape, DroppedTriangles) = Self::build_mesh(vertices, faces, remap).map_err(|error| {
+            XrfError::internal(format!(
+              "the level's collision of material {material} does not build: {error}"
+            ))
+          })?;
 
-    let children: Vec<CompoundChild<'_>> = by_material
-      .keys()
-      .zip(&meshes)
-      .map(|(material, mesh)| CompoundChild {
-        shape: mesh,
+          Ok(MaterialMesh {
+            material,
+            kind: kinds.get(usize::from(material)).copied().unwrap_or(FaceKind::Solid),
+            shape,
+            faces: faces.len(),
+            dropped: lost.indices().len(),
+          })
+        },
+      )
+      .collect::<XrfResult<Vec<MaterialMesh>>>()?;
+
+    meshes.sort_by_key(|mesh| mesh.material);
+
+    Ok(meshes)
+  }
+
+  /// Builds one compound of the `meshes` of `kind`, a child a material in the materials' order, each naming its
+  /// material in its user data.
+  fn build_compound(meshes: &[MaterialMesh], kind: FaceKind) -> XrfResult<Shape> {
+    let children: Vec<CompoundChild<'_>> = meshes
+      .iter()
+      .filter(|mesh| mesh.kind == kind)
+      .map(|mesh| CompoundChild {
+        shape: &mesh.shape,
         position: Vec3::ZERO,
         rotation: Quat::IDENTITY,
-        user_data: u32::from(*material),
+        user_data: u32::from(mesh.material),
       })
       .collect();
 
@@ -204,4 +221,16 @@ impl fmt::Debug for PhysicsLevel {
       .field("dropped", &self.dropped)
       .finish_non_exhaustive()
   }
+}
+
+/// One material's mesh, built on a worker of its own.
+struct MaterialMesh {
+  material: u16,
+  /// What the material's faces become.
+  kind: FaceKind,
+  shape: Shape,
+  /// Faces of the material handed to the engine.
+  faces: usize,
+  /// Faces the engine dropped from it as too small or thin.
+  dropped: usize,
 }

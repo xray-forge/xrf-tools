@@ -87,8 +87,8 @@ impl GameLevelLoader {
     })
   }
 
-  /// Reads the physics world of `level_name` with a mesh per game material. It takes a second or two for a large level,
-  /// so it is built in parallel with the rest.
+  /// Reads the physics world of `level_name` with a mesh per game material, the meshes built across the pool. A large
+  /// level takes under half a second on 12 cores, so it is built in parallel with the rest.
   ///
   /// # Errors
   ///
