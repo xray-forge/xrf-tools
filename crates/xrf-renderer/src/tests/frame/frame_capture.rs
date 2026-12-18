@@ -4,6 +4,7 @@ use xrf_renderer_contract::{RenderCapture, RenderCaptureCopy, RenderRect};
 
 use crate::context::gpu_context::GpuContext;
 use crate::frame::readback::frame_capture::FrameCapture;
+use crate::frame::readback::pool::readback_pool::ReadbackPool;
 use crate::tests::support::test_context::create_test_context;
 
 /// Its width, whose rows a copy pads.
@@ -38,9 +39,10 @@ fn capture_red(context: &GpuContext) -> FrameCapture {
     width: WIDTH,
     height: HEIGHT,
   };
-  let capture: FrameCapture = FrameCapture::new(&context.device, picture.format(), rect, 7)
+  let pool: ReadbackPool = ReadbackPool::new(context.device.clone());
+  let capture: FrameCapture = FrameCapture::new(&pool, picture.format(), rect, 7)
     .expect("a capture reads the format")
-    .with_coverage(&context.device);
+    .with_coverage(&pool);
   let mut encoder: wgpu::CommandEncoder = context.device.create_command_encoder(&Default::default());
 
   encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -64,7 +66,11 @@ fn capture_red(context: &GpuContext) -> FrameCapture {
     ..Default::default()
   });
   capture.encode(&mut encoder, &picture);
-  capture.encode_coverage(&mut encoder, &depth);
+  capture.get_coverage_copy().expect("it reads its coverage").encode(
+    &mut encoder,
+    &depth,
+    wgpu::TextureAspect::DepthOnly,
+  );
   context.queue.submit([encoder.finish()]);
   capture.request();
 
@@ -121,4 +127,49 @@ fn a_copy_dropped_unread_leaves_the_device_drawing() {
       .expect("the GPU to finish");
     drop(capture.take().expect("it is back"));
   }
+}
+
+#[test]
+fn reads_a_frame_drawn_apart_as_its_present_wrote_it() {
+  let Some(context) = create_test_context("to read a capture back") else {
+    return;
+  };
+  let picture: wgpu::Texture = create_target(&context, wgpu::TextureFormat::Rgba8Unorm);
+  let pool: ReadbackPool = ReadbackPool::new(context.device.clone());
+  let capture: FrameCapture =
+    FrameCapture::new_screenshot(&pool, picture.format(), (WIDTH, HEIGHT), 3).expect("a screenshot reads the format");
+  let mut encoder: wgpu::CommandEncoder = context.device.create_command_encoder(&Default::default());
+
+  // Clear, which no present writes, so the read shows it converted nothing.
+  encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+      view: &picture.create_view(&Default::default()),
+      depth_slice: None,
+      resolve_target: None,
+      ops: wgpu::Operations {
+        load: wgpu::LoadOp::Clear(wgpu::Color {
+          r: 0.0,
+          g: 1.0,
+          b: 0.0,
+          a: 0.0,
+        }),
+        store: wgpu::StoreOp::Store,
+      },
+    })],
+    ..Default::default()
+  });
+  capture
+    .get_picture_copy()
+    .encode(&mut encoder, &picture, wgpu::TextureAspect::All);
+  context.queue.submit([encoder.finish()]);
+  capture.request();
+  context
+    .device
+    .poll(wgpu::PollType::wait_indefinitely())
+    .expect("the GPU to finish");
+
+  let read: RenderCapture = capture.take().expect("it is back").read().expect("the copy reads");
+
+  assert_eq!(read.frame, 3);
+  assert_eq!(read.pixels, [0, 255, 0, 0].repeat((WIDTH * HEIGHT) as usize));
 }

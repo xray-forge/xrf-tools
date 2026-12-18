@@ -6,6 +6,7 @@ use crate::capture::record::record_frame::RecordFrame;
 use crate::capture::record::record_job::RecordJob;
 use crate::capture::record::record_shot::RecordShot;
 use crate::context::gpu_context::GpuContext;
+use crate::frame::readback::pool::readback_pool::ReadbackPool;
 use crate::tests::support::test_context::create_test_context;
 
 // Odd width, so the copy's rows are padded.
@@ -56,13 +57,15 @@ fn present(context: &GpuContext) -> Presented {
 
 // Draws a frame as the render thread does, its copy left on its way back.
 fn submit(job: &mut RecordJob, context: &GpuContext, presented: &Presented, now: Instant) -> bool {
-  let shot: Option<RecordShot> = job.take_shot(&context.device, now);
+  let shot: Option<RecordShot> = job.take_shot(&ReadbackPool::new(context.device.clone()), now);
   let is_shot: bool = shot.is_some();
 
   if let Some(shot) = shot {
     let mut encoder: wgpu::CommandEncoder = context.device.create_command_encoder(&Default::default());
 
-    shot.encode(&mut encoder, &presented.texture);
+    shot
+      .get_copy()
+      .encode(&mut encoder, &presented.texture, wgpu::TextureAspect::All);
     context.queue.submit([encoder.finish()]);
     job.advance(shot);
     job.present(now + Duration::from_millis(1));

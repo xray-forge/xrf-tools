@@ -8,6 +8,7 @@ use crate::capture::sequence::sequence_frame::SequenceFrame;
 use crate::capture::sequence::sequence_job::SequenceJob;
 use crate::capture::sequence::sequence_shot::SequenceShot;
 use crate::context::gpu_context::GpuContext;
+use crate::frame::readback::pool::readback_pool::ReadbackPool;
 use crate::tests::support::test_context::create_test_context;
 use crate::viewport::render_viewport::RenderViewport;
 
@@ -167,12 +168,21 @@ fn draw_frame(viewport: &mut RenderViewport, context: &GpuContext, target: &wgpu
   let sequence: &mut SequenceJob = viewport.get_sequence_mut().expect("the sequence draws on");
   let frame: SequenceFrame = sequence.get_kept_frame().expect("every frame is read back");
   let size: (u32, u32) = (target.width(), target.height());
-  let shot: SequenceShot =
-    SequenceShot::new(&context.device, target.format(), size, 0, size, frame).expect("a capture reads the format");
+  let shot: SequenceShot = SequenceShot::new(
+    &ReadbackPool::new(context.device.clone()),
+    target.format(),
+    size,
+    0,
+    size,
+    frame,
+  )
+  .expect("a capture reads the format");
   let mut encoder: wgpu::CommandEncoder = context.device.create_command_encoder(&Default::default());
 
   shot.get_picture().encode(&mut encoder, target);
-  shot.encode_gbuffer_flags(&mut encoder, target);
+  shot
+    .get_flags_copy()
+    .encode(&mut encoder, target, wgpu::TextureAspect::All);
   context.queue.submit([encoder.finish()]);
   sequence.advance(Some(shot));
 }

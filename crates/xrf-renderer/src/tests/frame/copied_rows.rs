@@ -37,6 +37,16 @@ fn reads_the_texels_past_their_rows_padding_and_a_picture_opaque_and_red_first()
 }
 
 #[test]
+fn reads_rows_that_carry_no_padding_as_one_copy() {
+  // 64 texels make a row of 256 bytes, what copies align to.
+  let rows: CopiedRows = CopiedRows::new((64, 2));
+  let copied: Vec<u8> = (0..rows.get_stride() * 2).map(|byte| byte as u8).collect();
+
+  assert_eq!(rows.get_stride(), 64 * 4);
+  assert_eq!(rows.read(&copied), copied);
+}
+
+#[test]
 fn covers_a_picture_where_anything_stands_before_the_far_plane() {
   let rows: CopiedRows = CopiedRows::new((2, 2));
   let depth: Vec<u8> = copy(rows, &[0.0_f32, 1.0, 1e-6, 0.0].map(f32::to_le_bytes));

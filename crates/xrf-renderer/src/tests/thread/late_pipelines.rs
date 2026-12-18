@@ -13,8 +13,8 @@ use xrf_renderer_contract::{
   RenderCaptureCopy, RenderFrameRate, RenderFrameReport, RenderHelperIcon, RenderHelperObject, RenderHelperOptions,
   RenderHelperShape, RenderLevelHelpers, RenderLevelHit, RenderLevelPart, RenderLevelSource, RenderPageBackdrop,
   RenderPagePlane, RenderPick, RenderRect, RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderSceneUpdate,
-  RenderSettings, RenderStreamingProgress, RenderViewFrame, RenderViewInput, RenderViewOptions, RenderViewportId,
-  RenderViewportLayout, RenderWorld,
+  RenderScreenshot, RenderSettings, RenderStreamingProgress, RenderViewFrame, RenderViewInput, RenderViewOptions,
+  RenderViewportId, RenderViewportLayout, RenderWorld,
 };
 use xrf_renderer_core::ProxyAllocator;
 
@@ -219,6 +219,23 @@ fn capture(queue: &RenderQueue, wait: Duration) -> RenderCapture {
     .expect("a frame captured")
 }
 
+/// Reads the viewport's next frame back drawn apart, its helpers over it.
+fn screenshot(queue: &RenderQueue, wait: Duration) -> RenderCapture {
+  let (reply, answer): (Sender<XrfResult<RenderCaptureCopy>>, Receiver<_>) = channel();
+
+  queue.send(RenderCommand::Screenshot {
+    id: VIEWPORT,
+    screenshot: RenderScreenshot { is_helped: true },
+    reply,
+  });
+
+  answer
+    .recv_timeout(wait)
+    .expect("an answer")
+    .and_then(RenderCaptureCopy::read)
+    .expect("a frame captured")
+}
+
 /// What is under the viewport's centre.
 fn pick(queue: &RenderQueue) -> Option<RenderLevelHit> {
   let (reply, answer): (Sender<XrfResult<RenderPick>>, Receiver<_>) = channel();
@@ -306,6 +323,14 @@ fn makes_no_pipeline_once_its_first_frame_is_drawn() {
   assert!(
     matches!(pick(&queue), Some(RenderLevelHit::Helper { object: HELPER, .. })),
     "the helper stands over the sector"
+  );
+
+  let shot: RenderCapture = screenshot(&queue, WAIT);
+
+  assert_eq!((shot.width, shot.height), SIZE);
+  assert!(
+    shot.pixels.as_chunks::<4>().0.iter().all(|texel| texel[3] == u8::MAX),
+    "a screenshot reads opaque as copied, its helpers composited over the frame"
   );
 
   is_cut.store(true, Ordering::Release);

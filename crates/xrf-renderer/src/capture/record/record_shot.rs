@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use crate::frame::readback::copied_rows::CopiedRows;
 use crate::frame::readback::gpu_readback::GpuReadback;
+use crate::frame::readback::readback_copy::ReadbackCopy;
 
 /// A recording frame drawn this frame: the viewport's finished frame at the recording's size, copied to a ring buffer.
 pub(crate) struct RecordShot {
@@ -24,8 +25,11 @@ impl RecordShot {
     self.rows.get_size()
   }
 
-  /// Encodes the copy out of `texture`, which must be at the recording's size; requested back after submission.
-  pub(crate) fn encode(&self, encoder: &mut wgpu::CommandEncoder, texture: &wgpu::Texture) {
-    self.rows.record(encoder, texture.as_image_copy(), &self.readback);
+  /// The copy of the finished frame presented at the recording's size into its ring buffer.
+  pub(crate) fn get_copy(&self) -> ReadbackCopy<'_> {
+    ReadbackCopy {
+      rows: self.rows,
+      readback: &self.readback,
+    }
   }
 }

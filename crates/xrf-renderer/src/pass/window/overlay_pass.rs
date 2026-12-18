@@ -26,6 +26,17 @@ pub(crate) struct OverlayPass {
 }
 
 impl OverlayPass {
+  /// The helpers' blend: their colour by their alpha, their alpha composited over the frame's ("over"), so a frame
+  /// drawn opaque stays opaque under them and a screenshot reads it as copied.
+  const HELPER_BLEND: wgpu::BlendState = wgpu::BlendState {
+    color: wgpu::BlendComponent {
+      src_factor: wgpu::BlendFactor::SrcAlpha,
+      dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
+      operation: wgpu::BlendOperation::Add,
+    },
+    alpha: wgpu::BlendComponent::OVER,
+  };
+
   pub(crate) fn new(queue: &wgpu::Queue, source: PipelineSource<'_>, view_layout: &wgpu::BindGroupLayout) -> Self {
     let device: &wgpu::Device = source.device;
 
@@ -186,7 +197,7 @@ impl OverlayPass {
           wgpu::VertexStepMode::Vertex,
           &HelperVertex::ATTRIBUTES,
         ),
-        blend: Some(wgpu::BlendState::ALPHA_BLENDING),
+        blend: Some(Self::HELPER_BLEND),
         is_iconed: false,
       })?,
       icons: create(OverlayPipelineKind {
@@ -198,7 +209,7 @@ impl OverlayPass {
           wgpu::VertexStepMode::Instance,
           &HelperIconInstance::ATTRIBUTES,
         ),
-        blend: Some(wgpu::BlendState::ALPHA_BLENDING),
+        blend: Some(Self::HELPER_BLEND),
         is_iconed: true,
       })?,
     })

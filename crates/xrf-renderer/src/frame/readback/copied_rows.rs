@@ -1,4 +1,5 @@
 use crate::frame::readback::gpu_readback::GpuReadback;
+use crate::frame::readback::pool::readback_pool::ReadbackPool;
 
 /// A texture of four bytes a texel as a copy lays it in a buffer: its rows top to bottom, each padded to what copies
 /// align to.
@@ -26,9 +27,9 @@ impl CopiedRows {
     (self.width * Self::TEXEL).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT)
   }
 
-  /// A buffer the copy fits whole.
-  pub(crate) fn create_readback(self, device: &wgpu::Device, label: &str) -> GpuReadback {
-    GpuReadback::new(device, label, u64::from(self.get_stride()) * u64::from(self.height))
+  /// A buffer the copy fits whole, leased from `pool`.
+  pub(crate) fn lease_readback(self, pool: &ReadbackPool) -> GpuReadback {
+    pool.lease(u64::from(self.get_stride()) * u64::from(self.height))
   }
 
   /// Copies the rows standing at `source` into `readback`, asked for once the copy is submitted.
@@ -57,8 +58,15 @@ impl CopiedRows {
     readback.mark_recorded();
   }
 
-  /// The copied texels as they are, without the padding.
+  /// The copied texels as they are, without the padding: one copy where the rows carry none, as a width of a multiple
+  /// of 64 texels does.
   pub(crate) fn read(self, copied: &[u8]) -> Vec<u8> {
+    if self.get_stride() == self.width * Self::TEXEL
+      && let Some(texels) = copied.get(..self.get_tight_size())
+    {
+      return texels.to_vec();
+    }
+
     let mut texels: Vec<u8> = Vec::with_capacity(self.get_tight_size());
 
     for row in self.list_rows(copied) {

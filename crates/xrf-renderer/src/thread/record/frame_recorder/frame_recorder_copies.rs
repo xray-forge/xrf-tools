@@ -1,165 +1,69 @@
-use xrf_renderer_contract::RenderViewportId;
 use xrf_renderer_core::{
   GraphColorAttachment, GraphTexture, GraphTextureAccess, GraphTextureDescriptor, UniformBinding,
 };
 
 use super::FrameRecorder;
-use crate::capture::record::record_shot::RecordShot;
-use crate::capture::sequence::sequence_shot::SequenceShot;
 use crate::feature::image::present::present_parameters::PresentParameters;
 use crate::feature::image::present::present_pass::PresentPass;
 use crate::feature::image::present::present_uniform::PresentUniform;
 use crate::frame::jitter_guard::JitterGuard;
-use crate::frame::readback::frame_capture::FrameCapture;
 use crate::pass::window::overlay_draw::OverlayDraw;
 use crate::pass::window::overlay_parameters::OverlayParameters;
 use crate::pass::window::overlay_pass::OverlayPass;
 use crate::scene::level::page::helpers::view::helper_draws::HelperDraws;
 use crate::thread::copies::frame_copies::FrameCopies;
+use crate::thread::copies::readback::finished_frame_options::FinishedFrameOptions;
+use crate::thread::copies::readback::frame_readback::FrameReadback;
 use crate::view::record::scene_output::SceneOutput;
 use crate::view::view_id::ViewId;
 
 impl<'a> FrameRecorder<'_, 'a> {
-  /// Declares what `copies` takes of the viewports' frames themselves: screenshots, captures' shots, sequences' frames
-  /// and recordings' frames, each presented into a texture of its own first. A viewport that drew no scene gives none.
+  /// Declares what `copies` takes back of the viewports' finished frames: screenshots, captures' shots, sequences'
+  /// frames and recordings' frames, each presented into a texture of its own first. A viewport that drew no scene gives
+  /// none.
   pub(crate) fn declare_copies(&mut self, copies: &'a FrameCopies) {
-    for copy in copies.captures.iter().filter(|copy| copy.capture.is_screenshot()) {
-      self.declare_screenshot(copy.viewport, &copy.capture);
-    }
-
-    for copy in &copies.shots {
-      self.declare_capture_shot(copy.viewport, &copy.capture);
-    }
-
-    for copy in &copies.sequences {
-      self.declare_sequence_shot(copy.viewport, &copy.shot);
-    }
-
-    for copy in &copies.records {
-      self.declare_record_shot(copy.viewport, &copy.shot);
+    for readback in copies.list_readbacks() {
+      self.declare_readback(readback);
     }
   }
 
-  /// Declares a viewport's screenshot: its frame at its whole size, as its window shows it but without its overlays or
-  /// its selection's outline, its helpers drawn over it where it asks.
-  fn declare_screenshot(&mut self, id: RenderViewportId, capture: &'a FrameCapture) {
-    let Some(FinishedFrame { texture, .. }) = self.declare_finished_frame(
-      ViewId::Own(id),
-      FinishedFrameOptions {
-        label: "screenshot",
-        size: capture.get_size(),
-        format: capture.get_format(),
-        is_helped: capture.is_helped(),
-      },
-    ) else {
+  /// Declares `readback`: its view's finished frame presented apart, then one pass copying it, and the view's target
+  /// beside it where it names one, into their buffers.
+  fn declare_readback(&mut self, readback: FrameReadback<'a>) {
+    let FrameReadback {
+      view,
+      finished,
+      copy_label,
+      picture,
+      plane,
+    } = readback;
+    let Some(FinishedFrame { texture, output }) = self.declare_finished_frame(view, finished) else {
       return;
     };
-
-    self
+    let mut builder = self
       .graph
-      .add_encoder_pass("screenshot copy")
-      .texture(texture, GraphTextureAccess::CopySource)
-      .keep()
-      .record(move |context| {
-        let texture: &wgpu::Texture = context.get_texture(texture).texture;
+      .add_encoder_pass(copy_label)
+      .texture(texture, GraphTextureAccess::CopySource);
 
-        capture.encode(context.get_encoder(), texture);
-      });
-  }
+    if let Some(plane) = plane {
+      builder = builder
+        .tag(plane.target.get_jitter_tag())
+        .texture(plane.target.get_texture(&output), GraphTextureAccess::CopySource);
+    }
 
-  /// Declares a capture's shot: the frame its capture drew at the shot's drawn size, copied out with its depth, which a
-  /// map tile's coverage is read from.
-  fn declare_capture_shot(&mut self, id: RenderViewportId, capture: &'a FrameCapture) {
-    let Some(FinishedFrame { texture, output }) = self.declare_finished_frame(
-      ViewId::Capture(id),
-      FinishedFrameOptions {
-        label: "capture shot",
-        size: capture.get_size(),
-        format: capture.get_format(),
-        is_helped: false,
-      },
-    ) else {
-      return;
-    };
-    let depth: GraphTexture = output.targets.depth;
+    builder.keep().record(move |context| {
+      let picture_texture: &wgpu::Texture = context.get_texture(texture).texture;
 
-    // The depth is taken as drawn for a tool.
-    self
-      .graph
-      .add_encoder_pass("capture shot copy")
-      .tag(JitterGuard::READS_DEPTH)
-      .texture(texture, GraphTextureAccess::CopySource)
-      .texture(depth, GraphTextureAccess::CopySource)
-      .keep()
-      .record(move |context| {
-        let picture: &wgpu::Texture = context.get_texture(texture).texture;
-        let depth: &wgpu::Texture = context.get_texture(depth).texture;
-        let encoder: &mut wgpu::CommandEncoder = context.get_encoder();
+      picture.encode(context.get_encoder(), picture_texture, wgpu::TextureAspect::All);
 
-        capture.encode(encoder, picture);
-        capture.encode_coverage(encoder, depth);
-      });
-  }
+      if let Some(plane) = plane {
+        let plane_texture: &wgpu::Texture = context.get_texture(plane.target.get_texture(&output)).texture;
 
-  /// Declares a sequence's frame: its viewport's frame at its whole size, as a screenshot is, copied out with the
-  /// G-buffer's material target, whose alpha holds the G-buffer flags.
-  fn declare_sequence_shot(&mut self, id: RenderViewportId, shot: &'a SequenceShot) {
-    let Some(FinishedFrame { texture, output }) = self.declare_finished_frame(
-      ViewId::Own(id),
-      FinishedFrameOptions {
-        label: "sequence frame",
-        size: shot.get_picture().get_size(),
-        format: shot.get_picture().get_format(),
-        is_helped: false,
-      },
-    ) else {
-      return;
-    };
-    let material: GraphTexture = output.targets.material;
-
-    // The G-buffer flags are taken as drawn for a tool.
-    self
-      .graph
-      .add_encoder_pass("sequence frame copy")
-      .tag(JitterGuard::READS_MATERIAL)
-      .texture(texture, GraphTextureAccess::CopySource)
-      .texture(material, GraphTextureAccess::CopySource)
-      .keep()
-      .record(move |context| {
-        let picture: &wgpu::Texture = context.get_texture(texture).texture;
-        let material: &wgpu::Texture = context.get_texture(material).texture;
-        let encoder: &mut wgpu::CommandEncoder = context.get_encoder();
-
-        shot.get_picture().encode(encoder, picture);
-        shot.encode_gbuffer_flags(encoder, material);
-      });
-  }
-
-  /// Declares a recording frame: the viewport's frame at the recording's size, as a screenshot is, copied into the
-  /// recording's buffer. Its two passes form the recording's span in the frame timings.
-  fn declare_record_shot(&mut self, id: RenderViewportId, shot: &'a RecordShot) {
-    let Some(FinishedFrame { texture, .. }) = self.declare_finished_frame(
-      ViewId::Own(id),
-      FinishedFrameOptions {
-        label: "record frame",
-        size: shot.get_size(),
-        format: RecordShot::FORMAT,
-        is_helped: false,
-      },
-    ) else {
-      return;
-    };
-
-    self
-      .graph
-      .add_encoder_pass("record frame copy")
-      .texture(texture, GraphTextureAccess::CopySource)
-      .keep()
-      .record(move |context| {
-        let texture: &wgpu::Texture = context.get_texture(texture).texture;
-
-        shot.encode(context.get_encoder(), texture);
-      });
+        plane
+          .copy
+          .encode(context.get_encoder(), plane_texture, plane.target.get_aspect());
+      }
+    });
   }
 
   /// Declares the frame the view `id` drew presented into a texture of its own as `options` ask, without overlays
@@ -228,15 +132,6 @@ impl<'a> FrameRecorder<'_, 'a> {
 
     Some(FinishedFrame { texture, output })
   }
-}
-
-/// How a finished frame is presented apart from its window: its pass, size and format, and whether its view's helpers
-/// are drawn over it.
-struct FinishedFrameOptions {
-  label: &'static str,
-  size: (u32, u32),
-  format: wgpu::TextureFormat,
-  is_helped: bool,
 }
 
 /// A finished frame presented apart: the texture it was presented into, to copy, and what its view's frame left.

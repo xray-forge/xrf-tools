@@ -6,6 +6,8 @@ use xrf_renderer_contract::{RenderCapture, RenderCaptureCopy, RenderRect, Render
 
 use crate::frame::readback::copied_rows::CopiedRows;
 use crate::frame::readback::gpu_readback::GpuReadback;
+use crate::frame::readback::pool::readback_pool::ReadbackPool;
+use crate::frame::readback::readback_copy::ReadbackCopy;
 
 /// Where a capture's reply goes.
 pub(crate) type CaptureReply = Sender<XrfResult<RenderCaptureCopy>>;
@@ -28,17 +30,12 @@ pub(crate) struct FrameCapture {
 }
 
 impl FrameCapture {
-  /// A capture of `rect` of a frame of `format`, the frame `frame`, waiting for its copy.
+  /// A capture of `rect` of a frame of `format`, the frame `frame`, waiting for its copy in a buffer of `pool`'s.
   ///
   /// # Errors
   ///
   /// Returns an error for a frame of a format a capture cannot read.
-  pub(crate) fn new(
-    device: &wgpu::Device,
-    format: wgpu::TextureFormat,
-    rect: RenderRect,
-    frame: u64,
-  ) -> XrfResult<Self> {
+  pub(crate) fn new(pool: &ReadbackPool, format: wgpu::TextureFormat, rect: RenderRect, frame: u64) -> XrfResult<Self> {
     if !matches!(
       format,
       wgpu::TextureFormat::Bgra8Unorm | wgpu::TextureFormat::Rgba8Unorm
@@ -47,7 +44,7 @@ impl FrameCapture {
     }
 
     Ok(Self {
-      readback: Arc::new(CopiedRows::new((rect.width, rect.height)).create_readback(device, "capture")),
+      readback: Arc::new(CopiedRows::new((rect.width, rect.height)).lease_readback(pool)),
       rect,
       format,
       frame,
@@ -63,7 +60,7 @@ impl FrameCapture {
   ///
   /// Returns an error for a frame of a format a capture cannot read.
   pub(crate) fn new_screenshot(
-    device: &wgpu::Device,
+    pool: &ReadbackPool,
     format: wgpu::TextureFormat,
     (width, height): (u32, u32),
     frame: u64,
@@ -77,14 +74,14 @@ impl FrameCapture {
 
     Ok(Self {
       is_screenshot: true,
-      ..Self::new(device, format, rect, frame)?
+      ..Self::new(pool, format, rect, frame)?
     })
   }
 
   /// The same, its depth's coverage waiting for its copy too, as a map's tile's is.
-  pub(crate) fn with_coverage(self, device: &wgpu::Device) -> Self {
+  pub(crate) fn with_coverage(self, pool: &ReadbackPool) -> Self {
     Self {
-      coverage: Some(Arc::new(self.get_rows().create_readback(device, "map tile coverage"))),
+      coverage: Some(Arc::new(self.get_rows().lease_readback(pool))),
       ..self
     }
   }
@@ -137,20 +134,20 @@ impl FrameCapture {
     );
   }
 
-  /// Copies a level map's tile's depth out of `depth`, the frame's depth target, beside its picture.
-  pub(crate) fn encode_coverage(&self, encoder: &mut wgpu::CommandEncoder, depth: &wgpu::Texture) {
-    if let Some(coverage) = &self.coverage {
-      self.get_rows().record(
-        encoder,
-        wgpu::TexelCopyTextureInfo {
-          texture: depth,
-          mip_level: 0,
-          origin: wgpu::Origin3d::ZERO,
-          aspect: wgpu::TextureAspect::DepthOnly,
-        },
-        coverage,
-      );
+  /// The copy of a finished frame presented apart at its size, a screenshot's or a shot's.
+  pub(crate) fn get_picture_copy(&self) -> ReadbackCopy<'_> {
+    ReadbackCopy {
+      rows: self.get_rows(),
+      readback: &self.readback,
     }
+  }
+
+  /// The copy of a level map's tile's depth, the frame's depth target, beside its picture; none for any other capture.
+  pub(crate) fn get_coverage_copy(&self) -> Option<ReadbackCopy<'_>> {
+    self.coverage.as_deref().map(|coverage| ReadbackCopy {
+      rows: self.get_rows(),
+      readback: coverage,
+    })
   }
 
   /// Whether its copies were recorded with the frame, which a frame that drew nothing of it did not.
@@ -178,11 +175,20 @@ impl FrameCapture {
     let coverage: Option<Arc<GpuReadback>> = self.coverage.clone();
     let rows: CopiedRows = self.get_rows();
     let format: wgpu::TextureFormat = self.format;
+    let is_opaque_rgba: bool = self.is_screenshot && format == wgpu::TextureFormat::Rgba8Unorm;
     let frame: u64 = self.frame;
 
     Some(RenderCaptureCopy::new(move || {
       let (width, height): (u32, u32) = rows.get_size();
-      let mut pixels: Vec<u8> = Self::read_back(&readback, |copied| rows.read_opaque(copied, format))?;
+      // A frame drawn apart in RGBA lands opaque, as its present and helpers write it, so it is read as copied; a
+      // window's image is read in its swapchain's format, its alpha whatever the window's composition left.
+      let mut pixels: Vec<u8> = Self::read_back(&readback, |copied| {
+        if is_opaque_rgba {
+          rows.read(copied)
+        } else {
+          rows.read_opaque(copied, format)
+        }
+      })?;
 
       if let Some(coverage) = coverage {
         Self::read_back(&coverage, |copied| rows.write_coverage(copied, &mut pixels))?;

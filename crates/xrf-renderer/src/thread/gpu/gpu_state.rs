@@ -15,6 +15,7 @@ use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawPara
 use crate::feature::tracing::tracing_passes::TracingPasses;
 use crate::feature::weather::sky::sky_bindings::SkyBindings;
 use crate::feature::weather::weather_passes::WeatherPasses;
+use crate::frame::readback::pool::readback_pool::ReadbackPool;
 use crate::pass::build::pass_build::PassBuild;
 use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::level_passes::LevelPasses;
@@ -56,6 +57,8 @@ pub(crate) struct GpuState {
   /// Page backdrop under every window's viewports.
   pub backdrop: BackdropPass,
   pub overlay: OverlayPass,
+  /// Buffers for the frame-sized copies read back: captures, screenshots, sequence and recording frames.
+  pub readbacks: ReadbackPool,
   /// Grid pass per target format.
   grids: HashMap<wgpu::TextureFormat, GridPass>,
   /// Grid pass build failures per format, retried only after a shader reload.
@@ -135,6 +138,7 @@ impl GpuState {
         backdrop: BackdropPass::new(source),
         overlay: OverlayPass::new(&queue, source, &view),
         weather_textures: WeatherTextureCache::new(&device, &queue, workers),
+        readbacks: ReadbackPool::new(device.clone()),
         grids: HashMap::new(),
         grid_failures: HashMap::new(),
         pipelines,

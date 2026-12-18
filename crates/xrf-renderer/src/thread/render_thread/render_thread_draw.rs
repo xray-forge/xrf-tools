@@ -15,6 +15,7 @@ use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::frame_upload::FrameUpload;
 #[cfg(debug_assertions)]
 use crate::frame::jitter_guard::JitterGuard;
+use crate::frame::readback::pool::readback_pool::ReadbackPool;
 use crate::frame::time_slicing::time_slice_owner::TimeSliceOwner;
 use crate::frame::timing::frame_phases::FramePhases;
 use crate::frame::timing::frame_statistics::FrameStatistics;
@@ -366,14 +367,16 @@ impl RenderThread {
 
     self.commit_time_sliced(&running.gpu, &frames, &recorders, &mut encoder);
 
-    let device: &wgpu::Device = &running.gpu.context.device;
+    let readbacks: &ReadbackPool = &running.gpu.readbacks;
     let mut copies: FrameCopies = FrameCopies {
-      captures: self.take_captures(device, &windows),
+      captures: self.take_captures(readbacks, &windows),
       retried: Vec::new(),
-      shots: self.take_capture_shots(device, &frames),
-      sequences: self.take_sequence_shots(device, &windows, &frames),
-      records: self.take_record_shots(device, &frames, started),
+      shots: self.take_capture_shots(readbacks, &frames),
+      sequences: self.take_sequence_shots(readbacks, &windows, &frames),
+      records: self.take_record_shots(readbacks, &frames, started),
     };
+
+    readbacks.end_frame();
     let composing: Instant = Instant::now();
 
     if !frames.is_empty() {

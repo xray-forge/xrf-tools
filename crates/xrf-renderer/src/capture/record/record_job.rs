@@ -9,6 +9,7 @@ use crate::capture::record::record_frame::RecordFrame;
 use crate::capture::record::record_shot::RecordShot;
 use crate::frame::readback::copied_rows::CopiedRows;
 use crate::frame::readback::gpu_readback::GpuReadback;
+use crate::frame::readback::pool::readback_pool::ReadbackPool;
 
 /// A ring buffer's state: free, copied into this frame, awaiting readback (with its present time once known), or held
 /// by the recorder.
@@ -55,8 +56,8 @@ impl RecordJob {
   }
 
   /// The shot to draw at `now` if a frame is due and a buffer free; a due frame without one is dropped and counted.
-  /// The buffers are made on the first call.
-  pub(crate) fn take_shot(&mut self, device: &wgpu::Device, now: Instant) -> Option<RecordShot> {
+  /// The buffers are leased from `pool` on the first call and go back to it with the job.
+  pub(crate) fn take_shot(&mut self, pool: &ReadbackPool, now: Instant) -> Option<RecordShot> {
     if self.is_ended {
       return None;
     }
@@ -73,7 +74,7 @@ impl RecordJob {
 
     if self.readbacks.is_empty() {
       self.readbacks = (0..Self::RING)
-        .map(|_| Arc::new(self.rows.create_readback(device, "record frame")))
+        .map(|_| Arc::new(self.rows.lease_readback(pool)))
         .collect();
     }
 

@@ -7,6 +7,8 @@ use crate::capture::sequence::sequence_gbuffer_flags::SequenceGBufferFlags;
 use crate::frame::readback::copied_rows::CopiedRows;
 use crate::frame::readback::frame_capture::FrameCapture;
 use crate::frame::readback::gpu_readback::GpuReadback;
+use crate::frame::readback::pool::readback_pool::ReadbackPool;
+use crate::frame::readback::readback_copy::ReadbackCopy;
 
 /// A sequence's frame on its way back: the finished frame as a screenshot draws it, and the G-buffer's material target
 /// beside it, whose alpha holds the flags.
@@ -26,7 +28,7 @@ impl SequenceShot {
   ///
   /// Returns an error for a frame of a format a capture cannot read.
   pub(crate) fn new(
-    device: &wgpu::Device,
+    pool: &ReadbackPool,
     format: wgpu::TextureFormat,
     size: (u32, u32),
     drawn: u64,
@@ -37,8 +39,8 @@ impl SequenceShot {
 
     Ok(Self {
       frame,
-      picture: FrameCapture::new_screenshot(device, format, size, drawn)?,
-      material: material_rows.create_readback(device, "sequence material"),
+      picture: FrameCapture::new_screenshot(pool, format, size, drawn)?,
+      material: material_rows.lease_readback(pool),
       material_rows,
     })
   }
@@ -48,11 +50,12 @@ impl SequenceShot {
     &self.picture
   }
 
-  /// Copies the flags out of `material`, the frame's material target, beside the picture.
-  pub(crate) fn encode_gbuffer_flags(&self, encoder: &mut wgpu::CommandEncoder, material: &wgpu::Texture) {
-    self
-      .material_rows
-      .record(encoder, material.as_image_copy(), &self.material);
+  /// The copy of the frame's material target beside the picture, whose alpha holds the flags.
+  pub(crate) fn get_flags_copy(&self) -> ReadbackCopy<'_> {
+    ReadbackCopy {
+      rows: self.material_rows,
+      readback: &self.material,
+    }
   }
 
   /// Whether both copies were recorded with the frame, which a frame that drew nothing of it did not.

@@ -9,6 +9,7 @@ use crate::capture::record::record_shot::RecordShot;
 use crate::capture::sequence::sequence_job::SequenceJob;
 use crate::capture::sequence::sequence_shot::SequenceShot;
 use crate::frame::readback::frame_capture::FrameCapture;
+use crate::frame::readback::pool::readback_pool::ReadbackPool;
 use crate::thread::copies::capture_copy::CaptureCopy;
 use crate::thread::copies::capture_retry::CaptureRetry;
 use crate::thread::copies::record_copy::RecordCopy;
@@ -26,7 +27,7 @@ impl RenderThread {
   /// The captures this frame copies out of their window's image once it is composed, before it is presented, and the
   /// screenshots it draws apart, each read once back. A viewport gives one of each a frame, the first asked, so those
   /// asked together land on consecutive frames.
-  pub(super) fn take_captures(&mut self, device: &wgpu::Device, windows: &[WindowFrame]) -> Vec<CaptureCopy> {
+  pub(super) fn take_captures(&mut self, readbacks: &ReadbackPool, windows: &[WindowFrame]) -> Vec<CaptureCopy> {
     let mut captures: Vec<CaptureCopy> = Vec::new();
 
     for window in windows {
@@ -43,7 +44,7 @@ impl RenderThread {
         if let Some(reply) = viewport.take_capture() {
           // Refused here for a swapchain the platform cannot copy from, rather than failing every window's frame.
           let capture: XrfResult<FrameCapture> = if window.is_copyable {
-            FrameCapture::new(device, window.target.format, *shown, viewport.get_frame())
+            FrameCapture::new(readbacks, window.target.format, *shown, viewport.get_frame())
           } else {
             Err(XrfError::unsupported(
               "Capturing a window whose swapchain the platform allows no copy out of",
@@ -64,7 +65,7 @@ impl RenderThread {
 
         if let Some(PendingScreenshot { screenshot, reply }) = viewport.take_screenshot() {
           match FrameCapture::new_screenshot(
-            device,
+            readbacks,
             DisplayTarget::CAPTURE.format,
             (rect.width, rect.height),
             viewport.get_frame(),
@@ -87,7 +88,7 @@ impl RenderThread {
 
   /// The captures' shots this frame copies out, each on the last of its settling frames, of those readied this frame
   /// (`frames`), drawn into the captures' own target; a shot that cannot be copied stops its capture.
-  pub(super) fn take_capture_shots(&mut self, device: &wgpu::Device, frames: &[ReadiedView]) -> Vec<ShotCopy> {
+  pub(super) fn take_capture_shots(&mut self, readbacks: &ReadbackPool, frames: &[ReadiedView]) -> Vec<ShotCopy> {
     let mut shots: Vec<ShotCopy> = Vec::new();
 
     for id in frames.iter().map(|frame| frame.id).filter(|id| id.is_capture()) {
@@ -104,14 +105,14 @@ impl RenderThread {
 
       // A capture's shot is copied out as a screenshot is, with its depth's coverage.
       match FrameCapture::new_screenshot(
-        device,
+        readbacks,
         DisplayTarget::CAPTURE.format,
         shot.get_drawn_size(),
         viewport.get_frame(),
       ) {
         Ok(capture) => shots.push(ShotCopy {
           viewport: id.get_viewport(),
-          capture: capture.with_coverage(device),
+          capture: capture.with_coverage(readbacks),
         }),
         Err(error) => viewport.stop_capture(&error.to_string()),
       }
@@ -124,7 +125,7 @@ impl RenderThread {
   /// in the captures' own target at the viewport's whole size; a frame that cannot be copied stops its sequence.
   pub(super) fn take_sequence_shots(
     &mut self,
-    device: &wgpu::Device,
+    readbacks: &ReadbackPool,
     windows: &[WindowFrame],
     frames: &[ReadiedView],
   ) -> Vec<SequenceCopy> {
@@ -150,7 +151,7 @@ impl RenderThread {
         };
 
         match SequenceShot::new(
-          device,
+          readbacks,
           DisplayTarget::CAPTURE.format,
           (rect.width, rect.height),
           viewport.get_frame(),
@@ -170,7 +171,7 @@ impl RenderThread {
   /// after its last at `now`.
   pub(super) fn take_record_shots(
     &mut self,
-    device: &wgpu::Device,
+    readbacks: &ReadbackPool,
     frames: &[ReadiedView],
     now: Instant,
   ) -> Vec<RecordCopy> {
@@ -185,7 +186,7 @@ impl RenderThread {
           .viewports
           .get_mut(&viewport)?
           .get_record_mut()?
-          .take_shot(device, now)?;
+          .take_shot(readbacks, now)?;
 
         Some(RecordCopy { viewport, shot })
       })

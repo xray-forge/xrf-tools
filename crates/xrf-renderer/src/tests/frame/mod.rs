@@ -8,6 +8,7 @@ mod gpu_memory;
 mod history;
 #[cfg(debug_assertions)]
 mod jitter_guard;
+mod readback_pool;
 mod screen_tiles;
 mod time_slice_budget;
 mod time_slice_queue;

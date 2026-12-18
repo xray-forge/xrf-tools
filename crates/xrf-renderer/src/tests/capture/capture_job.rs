@@ -13,6 +13,7 @@ use crate::capture::capture_shot::CaptureShot;
 use crate::capture::object::object_shot::ObjectShot;
 use crate::context::gpu_context::GpuContext;
 use crate::frame::readback::frame_capture::FrameCapture;
+use crate::frame::readback::pool::readback_pool::ReadbackPool;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::tests::support::test_context::create_test_context;
 use crate::view::scene_view::SceneView;
@@ -87,10 +88,11 @@ fn draw_frame(job: &mut CaptureJob, context: &GpuContext, is_covered: bool) {
     width: picture.width(),
     height: picture.height(),
   };
+  let pool: ReadbackPool = ReadbackPool::new(context.device.clone());
   let kept: Option<FrameCapture> = job.is_kept_frame().then(|| {
-    FrameCapture::new(&context.device, picture.format(), rect, 0)
+    FrameCapture::new(&pool, picture.format(), rect, 0)
       .expect("a capture reads the format")
-      .with_coverage(&context.device)
+      .with_coverage(&pool)
   });
   let mut encoder: wgpu::CommandEncoder = context.device.create_command_encoder(&Default::default());
 
@@ -117,7 +119,10 @@ fn draw_frame(job: &mut CaptureJob, context: &GpuContext, is_covered: bool) {
 
   if let Some(kept) = &kept {
     kept.encode(&mut encoder, &picture);
-    kept.encode_coverage(&mut encoder, &depth);
+    kept
+      .get_coverage_copy()
+      .expect("a map tile's shot reads its coverage")
+      .encode(&mut encoder, &depth, wgpu::TextureAspect::DepthOnly);
   }
 
   context.queue.submit([encoder.finish()]);
