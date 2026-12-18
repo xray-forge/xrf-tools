@@ -33,7 +33,13 @@ impl SpawnVisuals {
     key: SpawnVisualKey,
     read: impl FnOnce() -> XrfResult<Arc<SpawnVisual>> + Send,
   ) -> XrfResult<Arc<SpawnVisual>> {
-    let cell: Cell = Arc::clone(self.lock().entry(key).or_default());
+    // One lock a visual, each build small: a wide pool apiece would cost more than it builds.
+    let cell: Cell = Arc::clone(
+      self
+        .lock()
+        .entry(key)
+        .or_insert_with(|| Arc::new(PoolOnceLock::single_threaded())),
+    );
 
     cell.get_or_init(read).clone()
   }

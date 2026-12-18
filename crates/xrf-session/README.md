@@ -21,7 +21,7 @@ a host publishes after deriving the value again from a `SessionDerived`.
 ## Parts
 
 A part is a type implementing `SessionPart`: its `Value`, the `NAME` change events use, and `IS_POOLED`, which builds
-it on its own thread so pool workers can wait on it.
+it on a pool of its own, as wide as the caller's, so pool workers can wait on it.
 
 `SessionParts` builds each part on first request and keeps it with the snapshot:
 

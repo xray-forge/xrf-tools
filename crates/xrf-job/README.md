@@ -151,10 +151,16 @@ build theirs from an `ExecutionPlan`, and tests from `xrf_job::testing::create_t
 Rayon.
 
 A plain `OnceLock` deadlocks there: the worker building it takes other jobs while waiting in its own `join`, and one of
-those waits on the lock it is filling. `PoolOnceLock::get_or_init` builds on a one-thread pool of its own while the
-caller's worker sleeps, so the build stays within the plan but is not parallel.
+those waits on the lock it is filling. `PoolOnceLock::get_or_init` runs the build on a pool of its own while the
+caller's worker sleeps.
 
-Use a plain `OnceLock` for a value whose build never reaches Rayon, since each `PoolOnceLock` build starts a thread.
+That pool is as wide as the caller's, so a large build keeps its parallelism on the cores its waiting workers leave
+idle; while the caller's other workers stay busy, the process briefly runs more threads than its plan.
+`single_threaded` builds on one thread, for a value built often whose build is small. Off every pool, a build takes one
+thread.
+
+Use a plain `OnceLock` for a value whose build never reaches Rayon, since each `PoolOnceLock` build starts its pool's
+threads. Within a build, a plain `OnceLock` whose own build fans out over Rayon deadlocks on that pool as on any other.
 
 ### `ReadAhead`
 

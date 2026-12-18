@@ -102,3 +102,15 @@ fn builds_once_however_many_ask_at_once() {
   assert_eq!(builds.load(Ordering::Relaxed), 1);
   assert_eq!(lock.get(), Some(&4950));
 }
+
+#[test]
+fn builds_on_a_pool_as_wide_as_the_callers_or_on_one_thread() {
+  let pool: ThreadPool = create_test_pool(4);
+  let parallel: PoolOnceLock<usize> = PoolOnceLock::new();
+  let single: PoolOnceLock<usize> = PoolOnceLock::single_threaded();
+
+  pool.install(|| {
+    assert_eq!(*parallel.get_or_init(rayon::current_num_threads), 4);
+    assert_eq!(*single.get_or_init(rayon::current_num_threads), 1);
+  });
+}

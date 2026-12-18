@@ -7,7 +7,7 @@ pub trait SessionPart: 'static {
   /// Name change events use when the part goes stale.
   const NAME: &'static str;
 
-  /// Whether the part builds on its own thread as [`xrf_job::PoolOnceLock`] does, so pool workers can wait on a Rayon
+  /// Whether the part builds on a pool of its own as [`xrf_job::PoolOnceLock`] does, so pool workers can wait on a Rayon
   /// build without deadlock.
   const IS_POOLED: bool = true;
 

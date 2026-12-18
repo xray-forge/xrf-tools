@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 use xrf_game_overlay::OverlayLoading;
 use xrf_game_server::{GameLoadId, GameLoadProgress, GameLoadStageState};
 use xrf_logging::ProcessStart;
-use xrf_renderer_contract::RenderLoadReport;
+use xrf_renderer_contract::{RenderLoadDurations, RenderLoadReport};
 
 use crate::load::game_loading_cut::GameLoadingCut;
 use crate::load::game_loading_end::GameLoadingEnd;
@@ -29,6 +29,8 @@ pub(crate) struct GameLoading {
   /// The level's sectors and textures uploaded until all settle.
   streaming: GameLoadStageState,
   started: Instant,
+  /// When the level first stood with every part resident, after which the view still draws its caches whole.
+  resident_at: Option<Instant>,
   /// The cut it waits for the view to draw whole.
   cut: GameLoadingCut,
   /// Whether it waits for the level it loads to be entered (`enter_level`), not following the view, which still shows
@@ -54,6 +56,7 @@ impl GameLoading {
       renderer: None,
       streaming: GameLoadStageState::default(),
       started,
+      resident_at: None,
       cut: GameLoadingCut::Scene,
       is_awaiting_level: false,
     }
@@ -103,6 +106,10 @@ impl GameLoading {
 
     if let Some(load) = view.get_load() {
       self.advance_streaming(&load);
+
+      if load.is_ready {
+        self.resident_at.get_or_insert_with(Instant::now);
+      }
     }
 
     match self.cut.find_end(view.is_ready(), view.get_settle(), restored) {
@@ -119,10 +126,18 @@ impl GameLoading {
 
     if self.is_done() {
       log::info!(
-        "Game '{}' loaded in {:.1?}, {:.1?} after launch",
+        "Game '{}' loaded in {:.1?}, {:.1?} after launch, its view settled {} after the level stood all resident; the \
+         level's parts done after it began opening: {}",
         self.name,
         self.started.elapsed(),
-        ProcessStart::get_uptime()
+        ProcessStart::get_uptime(),
+        self.resident_at.map_or_else(
+          || String::from("never"),
+          |resident| format!("{:.1?}", resident.elapsed())
+        ),
+        view
+          .get_load()
+          .map_or_else(|| String::from("not reported"), |load| Self::describe_parts(&load))
       );
 
       return None;
@@ -211,5 +226,34 @@ impl GameLoading {
     }
 
     (load.sectors + load.textures) as f32 / total as f32
+  }
+
+  /// Describes when each of `load`'s parts finished and how much it streamed, so a load's log shows which part held it
+  /// longest.
+  fn describe_parts(load: &RenderLoadReport) -> String {
+    let durations: RenderLoadDurations = load.durations;
+    let parts: String = [
+      ("sectors", durations.sectors),
+      ("spawn", durations.spawn),
+      ("grass", durations.grass),
+      ("lights", durations.lights),
+      ("particles", durations.particles),
+      ("all resident", durations.ready),
+    ]
+    .iter()
+    .map(|(part, done)| match done {
+      Some(done) => format!("{part} {done:.1?}"),
+      None => format!("{part} not done"),
+    })
+    .collect::<Vec<String>>()
+    .join(", ");
+
+    format!(
+      "{parts}; {} sectors of {:.1} MB, {} models, {} textures",
+      load.sectors_total,
+      load.bytes as f64 / 1_048_576.0,
+      load.models_total,
+      load.textures_total
+    )
   }
 }
