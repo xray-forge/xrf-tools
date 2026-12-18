@@ -2,7 +2,10 @@ use serde::{Deserialize, Serialize};
 use xrf_item::ItemPlaceChange;
 use xrf_math::Rect;
 
-/// What a person changed of a sheet's slots and has not saved: where items lie, and which item a shared slot shows.
+use crate::composition::EquipmentSheetSize;
+
+/// What a person changed of a sheet's layout and has not saved: where items lie, which item a shared slot shows, and how
+/// many cells the sheet has.
 /// A pick names the item shown, so it follows the item wherever it is laid; no config holds one, so a sheet made again
 /// without it chooses again.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -13,6 +16,8 @@ pub struct EquipmentSlotEdits {
   pub places: Vec<ItemPlaceChange>,
   /// Items a person picked to be shown in the slot they lie in, one a slot at most.
   pub picks: Vec<String>,
+  /// The sheet's cells where its grid is grown or shrunk; none keeps the sheet's own.
+  pub size: Option<EquipmentSheetSize>,
 }
 
 impl EquipmentSlotEdits {
@@ -30,8 +35,10 @@ impl EquipmentSlotEdits {
     self.picks.iter().any(|picked| picked == section)
   }
 
-  /// Whether both lay every item alike, whatever order they name them in.
-  pub fn is_laid_as(&self, places: &[ItemPlaceChange]) -> bool {
-    self.places.len() == places.len() && places.iter().all(|change| self.places.contains(change))
+  /// Whether both lay every item alike, whatever order they name them in, on a sheet of the same size; picks aside.
+  pub fn is_laid_as(&self, other: &Self) -> bool {
+    self.size == other.size
+      && self.places.len() == other.places.len()
+      && other.places.iter().all(|change| self.places.contains(change))
   }
 }

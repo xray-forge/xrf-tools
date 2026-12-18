@@ -6,9 +6,9 @@ use xrf_editor_core::assets::{AssetMountState, AssetWrites};
 use xrf_error::XrfResult;
 use xrf_fs::HostFileIdentity;
 use xrf_icon_renderer::{ItemRenderEdit, ItemTree};
-use xrf_item::{ItemIconSheet, ItemPlaceChange, ItemPlaceEdit};
+use xrf_item::{ItemIconSheet, ItemPlaceEdit};
 use xrf_ltx_project::LtxTreeEditor;
-use xrf_sprite::{EquipmentSheetMoves, EquipmentSprite};
+use xrf_sprite::{EquipmentSheetMoves, EquipmentSheetSize, EquipmentSlotEdits, EquipmentSprite};
 use xrf_vfs::{XrayAsset, XrayInputRecord, XrayLogicalPath, XrayMount, XraySearch, XraySourceKind, XrayTransaction};
 
 use crate::draft::EquipmentSheetDraft;
@@ -23,16 +23,18 @@ enum EquipmentSheetPictures<'a> {
 }
 
 impl EquipmentSheetPictures<'_> {
-  /// The sheet with its items where `places` lay them, as the file `path` names it, a `.dds` or a `.png`; `sprites` are
-  /// every item of the open sheet as its configs lay them.
-  fn encode(&self, sprites: &[EquipmentSprite], places: &[ItemPlaceChange], path: &Path) -> XrfResult<Vec<u8>> {
+  /// The sheet with its items and its cells as `edits` lay them, as the file `path` names it, a `.dds` or a `.png`;
+  /// `sprites` are every item of the open sheet as its configs lay them.
+  fn encode(&self, sprites: &[EquipmentSprite], edits: &EquipmentSlotEdits, path: &Path) -> XrfResult<Vec<u8>> {
     match self {
-      Self::Made(draft) => draft.encode(sprites, places, path),
+      Self::Made(draft) => draft.encode(sprites, edits, path),
       Self::Texture { texture, cell_size } => {
         let metadata: DdsMetadata = texture.metadata();
+        let size: EquipmentSheetSize = edits
+          .size
+          .unwrap_or_else(|| EquipmentSheetSize::of_pixels(metadata.width, metadata.height, *cell_size));
 
-        EquipmentSheetMoves::new(sprites, places, metadata.width / cell_size, metadata.height / cell_size)?
-          .encode_texture(texture, *cell_size, path)
+        EquipmentSheetMoves::new(sprites, &edits.places, size)?.encode_texture(texture, *cell_size, path)
       }
     }
   }
@@ -41,7 +43,7 @@ impl EquipmentSheetPictures<'_> {
 /// Writing an open sheet as it is edited: over itself and the configs of its items, or to a file of its own.
 impl EquipmentSpriteDocument {
   /// Writes how items are drawn and where they lie into the configs of the trees as their files stand on disk, and the
-  /// sheet where its pictures come from `draft` or slots move, all or none; then answers the files written and the
+  /// sheet where its pictures come from `draft`, slots move or its grid changes, all or none; then answers the files written and the
   /// items asked for as the files say once they are. Moved slots carry their pictures: a texture keeps every block no
   /// move touches. Refused where a file to write is archived, or moves under the save: the sheet since it was opened,
   /// a config since this read it. An item that cannot be read after fails alone, as what was written stays written.
@@ -64,7 +66,8 @@ impl EquipmentSpriteDocument {
       ));
     }
 
-    let is_sheet_written: bool = draft.is_some() || !request.places.is_empty();
+    let edits: &EquipmentSlotEdits = &request.edits;
+    let is_sheet_written: bool = draft.is_some() || !edits.places.is_empty() || edits.size.is_some();
     let record: XrayInputRecord = XrayInputRecord::new();
 
     if is_sheet_written {
@@ -78,7 +81,7 @@ impl EquipmentSpriteDocument {
     let mut editor: LtxTreeEditor<'_> = LtxTreeEditor::new(&tree.configs, search);
 
     ItemRenderEdit::new(&tree).apply(&mut editor, &request.renders)?;
-    ItemPlaceEdit::new(&tree.configs).apply(&mut editor, &request.places)?;
+    ItemPlaceEdit::new(&tree.configs).apply(&mut editor, &edits.places)?;
 
     let mut files: Vec<XrayLogicalPath> = editor.list_files().cloned().collect();
     let mut transaction: XrayTransaction = editor.into_transaction()?;
@@ -94,7 +97,7 @@ impl EquipmentSpriteDocument {
           cell_size: ItemIconSheet::read(&tree.configs.ltx)?.cell_size,
         },
       };
-      let bytes: Vec<u8> = pictures.encode(&sprites, &request.places, Path::new(path.as_str()))?;
+      let bytes: Vec<u8> = pictures.encode(&sprites, edits, Path::new(path.as_str()))?;
 
       transaction = transaction.with_write(path.as_str(), bytes)?;
       files.push(path.clone());
@@ -143,7 +146,7 @@ impl EquipmentSpriteDocument {
         cell_size: self.metadata.cell_size,
       },
     };
-    let bytes: Vec<u8> = pictures.encode(sprites, &request.places, &request.path)?;
+    let bytes: Vec<u8> = pictures.encode(sprites, &request.edits, &request.path)?;
     let mut writes: AssetWrites = AssetWrites::default();
 
     writes.stage_bytes(&request.path, &bytes)?;

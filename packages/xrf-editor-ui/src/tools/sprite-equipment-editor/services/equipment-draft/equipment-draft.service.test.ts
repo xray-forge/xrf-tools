@@ -278,7 +278,7 @@ describe("EquipmentDraftService", () => {
     await waitFor(() => expect(service.isReady).toBe(true));
 
     expect(asked[0].sections).toEqual([]);
-    expect(asked[0].edits).toEqual({ picks: ["wpn_ak74"], places: [] });
+    expect(asked[0].edits).toEqual({ picks: ["wpn_ak74"], places: [], size: null });
     expect(service.draft?.edits.picks).toEqual(["wpn_ak74"]);
 
     document.document.history.undo();

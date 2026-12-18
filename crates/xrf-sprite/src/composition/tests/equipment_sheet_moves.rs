@@ -10,7 +10,7 @@ use xrf_math::Rect;
 use xrf_texture::ImageFileWriter;
 
 use super::fixtures::read_ltx;
-use crate::composition::{EquipmentSheet, EquipmentSheetMoves};
+use crate::composition::{EquipmentSheet, EquipmentSheetMoves, EquipmentSheetSize};
 use crate::equipment::EquipmentSprite;
 
 /// Pixels a cell spans on the sheets painted here: one block.
@@ -38,7 +38,7 @@ fn change(section: &str, from: u32, to: u32) -> ItemPlaceChange {
 }
 
 fn refuse(changes: &[ItemPlaceChange]) -> String {
-  match EquipmentSheetMoves::new(&list_sprites(), changes, 3, 1) {
+  match EquipmentSheetMoves::new(&list_sprites(), changes, EquipmentSheetSize { columns: 3, rows: 1 }) {
     Ok(_) => String::from("accepted"),
     Err(error) => error.to_string(),
   }
@@ -54,6 +54,20 @@ fn lets_items_of_a_slot_leave_it_together_or_apart() {
   );
   // Laid where it is read, it stays with the rest.
   assert_eq!(refuse(&[change("ak", 0, 0)]), "accepted");
+}
+
+#[test]
+fn refuses_a_sheet_shrunk_off_a_slot_that_stays() {
+  let shrunk =
+    |columns: u32| EquipmentSheetMoves::new(&list_sprites(), &[], EquipmentSheetSize { columns, rows: 1 }).map(|_| ());
+
+  assert!(shrunk(2).is_ok());
+  assert!(
+    shrunk(1)
+      .unwrap_err()
+      .to_string()
+      .contains("'pm' would lie off the sheet")
+  );
 }
 
 #[test]
@@ -73,7 +87,8 @@ fn refuses_a_slot_off_the_sheet_or_over_another() {
 /// A row of four cells painted as `changes` move them, the rifles' cell red and the pistol's blue.
 fn paint(changes: &[ItemPlaceChange]) -> XrfResult<Vec<Rgba<u8>>> {
   let sprites: Vec<EquipmentSprite> = list_sprites();
-  let moves: EquipmentSheetMoves<'_> = EquipmentSheetMoves::new(&sprites, changes, 4, 1)?;
+  let moves: EquipmentSheetMoves<'_> =
+    EquipmentSheetMoves::new(&sprites, changes, EquipmentSheetSize { columns: 4, rows: 1 })?;
   let colours: Vec<Rgba<u8>> = row([RED, BLUE, EMPTY, EMPTY]);
   let sheet: RgbaImage = RgbaImage::from_fn(4 * DENSITY, DENSITY, |x, _| colours[x as usize]);
   let texture: DdsFile = ImageFileWriter::encode_dds(&sheet, EquipmentSheet::FORMAT, ImageFileWriter::UI_MIPMAPS)?;

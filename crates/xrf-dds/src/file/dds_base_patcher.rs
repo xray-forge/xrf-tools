@@ -1,6 +1,6 @@
 //! Paints patches over the base level of a texture of one level, touching only the blocks they change.
 
-use ddsfile::Dds;
+use ddsfile::{Dds, Header};
 use image::{RgbaImage, imageops};
 use image_dds::{ImageFormat, Quality, Surface};
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
@@ -14,24 +14,27 @@ use crate::file::dds_file::DdsFile;
 /// Where one block of a patched level comes from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum DdsBlockSource {
-  /// Its own bytes, which no patch touches.
-  Kept,
-  /// The bytes of the block at this column and row of blocks, carried whole by a move along block boundaries.
+  /// The bytes of the level's block at this column and row of blocks: its own where no patch touches it and the level
+  /// shows the same pixels of it, or one a move carries whole along block boundaries.
   Copied { column: u32, row: u32 },
   /// Encoded again from the painted pixels: a patch cuts through it, clears it, or carries it off the block grid.
   Encoded,
 }
 
-/// What [`DdsFile::patch_base`] does. A block-compressed level keeps the bytes of every block no patch changes and of
-/// every block a move carries whole between block boundaries, so a sheet whose slots move by whole blocks is written
-/// back without one block encoded anew; only the blocks a patch cuts through or clears are. Any other layout is
-/// encoded again whole, as its pixels are what it stores. The header stays as it was either way.
+/// What [`DdsFile::patch_base_sized`] does. A block-compressed level keeps the bytes of every block no patch changes
+/// and of every block a move carries whole between block boundaries, so a sheet whose slots move by whole blocks is
+/// written back without one block encoded anew; only the blocks a patch cuts through or clears are, and those a new
+/// size cuts short or adds. Any other layout is encoded again whole, as its pixels are what it stores. The header
+/// changes only in the level's size.
 pub(crate) struct DdsBasePatcher<'a> {
   dds: &'a Dds,
   patches: &'a [DdsBasePatch],
-  /// The level with every patch painted.
+  /// The level at its new size with every patch painted.
   painted: RgbaImage,
   encoding: DdsEncoding,
+  /// The level's size as it was.
+  read_width: u32,
+  read_height: u32,
   width: u32,
   height: u32,
 }
@@ -40,14 +43,21 @@ impl<'a> DdsBasePatcher<'a> {
   /// How blocks encoded anew are encoded, as every sheet writer here encodes them.
   const QUALITY: Quality = Quality::Slow;
 
-  /// The patches of a flat texture of one level whose level decodes to `base`.
+  /// The patches of a flat texture of one level whose level decodes to `base`, onto a level `width` by `height` pixels
+  /// from its top left.
   ///
   /// # Errors
   ///
   /// Returns an error for a cube, an array, a volume or a texture with mip levels, whose other levels and layers a
   /// patch of the base would leave telling another story; for a layout this crate cannot name; and where `base` is not
   /// the level's size or a patch lies off it.
-  pub(crate) fn new(dds: &'a Dds, base: &RgbaImage, patches: &'a [DdsBasePatch]) -> XrfResult<Self> {
+  pub(crate) fn new(
+    dds: &'a Dds,
+    base: &RgbaImage,
+    patches: &'a [DdsBasePatch],
+    width: u32,
+    height: u32,
+  ) -> XrfResult<Self> {
     let surface: Surface<&[u8]> = Surface::from_dds(dds).map_invalid_err()?;
 
     if surface.layers != 1 || surface.depth != 1 || surface.mipmaps != 1 {
@@ -72,15 +82,17 @@ impl<'a> DdsBasePatcher<'a> {
     Ok(Self {
       dds,
       patches,
-      painted: DdsBasePatch::paint(base, patches)?,
+      painted: DdsBasePatch::paint_sized(base, width, height, patches)?,
       // BC1's alpha below half cut out, so a cleared pixel reads transparent as it did.
       encoding: if surface.image_format == ImageFormat::BC1RgbaUnorm {
         encoding.with_cut_out()
       } else {
         encoding
       },
-      width: surface.width,
-      height: surface.height,
+      read_width: surface.width,
+      read_height: surface.height,
+      width,
+      height,
     })
   }
 
@@ -94,45 +106,45 @@ impl<'a> DdsBasePatcher<'a> {
       Some(block_bytes) => self.patch_blocks(block_bytes)?,
       None => self.encoding.encode_level(&self.painted)?,
     };
+    let mut header: Header = self.dds.header.clone();
+    let bytes: u32 = u32::try_from(data.len()).map_invalid_err()?;
 
-    if data.len() != self.dds.data.len() {
-      return Err(XrfError::invalid(format!(
-        "The patched level takes {} bytes where the texture held {}",
-        data.len(),
-        self.dds.data.len()
-      )));
-    }
+    header.width = self.width;
+    header.height = self.height;
+    header.linear_size = header.linear_size.map(|_| bytes);
+    header.pitch = header.pitch.map(|_| bytes / self.height.max(1));
 
     DdsFile::from_encoded(Dds {
-      header: self.dds.header.clone(),
+      header,
       header10: self.dds.header10.clone(),
       data,
     })
   }
 
-  /// The payload with the blocks every patch changes written anew, on every worker a row of blocks at a time.
+  /// The level's payload with the blocks every patch changes written anew, on every worker a row of blocks at a time.
   fn patch_blocks(&self, block_bytes: usize) -> XrfResult<Vec<u8>> {
+    let side: u32 = DdsBlockLayout::SIDE;
+    let read_row_bytes: usize = DdsBlockLayout::block_row_bytes(self.read_width, block_bytes);
     let row_bytes: usize = DdsBlockLayout::block_row_bytes(self.width, block_bytes);
-    let level_bytes: usize = self.height.div_ceil(DdsBlockLayout::SIDE) as usize * row_bytes;
-    let mut data: Vec<u8> = self.dds.data.clone();
     let original: &[u8] = self
       .dds
       .data
-      .get(..level_bytes)
+      .get(..self.read_height.div_ceil(side) as usize * read_row_bytes)
       .ok_or_else(|| XrfError::invalid("The texture's payload is shorter than its level"))?;
+    let mut data: Vec<u8> = vec![0; self.height.div_ceil(side) as usize * row_bytes];
 
     data
-      .get_mut(..level_bytes)
-      .ok_or_else(|| XrfError::invalid("The texture's payload is shorter than its level"))?
       .par_chunks_mut(row_bytes)
       .enumerate()
-      .try_for_each(|(row, blocks)| self.patch_row(original, blocks, u32::try_from(row).map_invalid_err()?))?;
+      .try_for_each(|(row, blocks)| {
+        self.patch_row(original, read_row_bytes, blocks, u32::try_from(row).map_invalid_err()?)
+      })?;
 
     Ok(data)
   }
 
-  /// Writes one row of blocks into `blocks`, which hold its bytes as they were in `original`.
-  fn patch_row(&self, original: &[u8], blocks: &mut [u8], row: u32) -> XrfResult {
+  /// Writes one row of blocks into `blocks`, copying from `original`, whose rows of blocks take `read_row_bytes`.
+  fn patch_row(&self, original: &[u8], read_row_bytes: usize, blocks: &mut [u8], row: u32) -> XrfResult {
     let side: u32 = DdsBlockLayout::SIDE;
     let row_bytes: usize = blocks.len();
     let columns: u32 = self.width.div_ceil(side);
@@ -145,7 +157,7 @@ impl<'a> DdsBasePatcher<'a> {
         row: from_row,
       } = *source
       {
-        let start: usize = from_row as usize * row_bytes + from as usize * block_bytes;
+        let start: usize = from_row as usize * read_row_bytes + from as usize * block_bytes;
 
         blocks[column * block_bytes..][..block_bytes].copy_from_slice(&original[start..][..block_bytes]);
       }
@@ -188,7 +200,15 @@ impl<'a> DdsBasePatcher<'a> {
       .rev()
       .find(|patch| patch.get_target().intersect(&block).is_some())
     else {
-      return DdsBlockSource::Kept;
+      // Kept where the level read held the same pixels of it: a new size neither cuts it short nor uncovers it.
+      let read: Option<Rect<u32>> = (x < self.read_width && y < self.read_height)
+        .then(|| Rect::new(x, y, side.min(self.read_width - x), side.min(self.read_height - y)));
+
+      return if read == Some(block) {
+        DdsBlockSource::Copied { column, row }
+      } else {
+        DdsBlockSource::Encoded
+      };
     };
 
     match *patch {
@@ -284,6 +304,32 @@ mod tests {
     assert_eq!(patched.decode_rgba(0)?, DdsBasePatch::paint(&tiles(), &patches)?);
     assert_eq!(block(&patched, 3, 1), block(&file, 3, 1));
     assert_eq!(block(&patched, 0, 0), block(&file, 0, 0));
+
+    Ok(())
+  }
+
+  #[test]
+  fn keeps_every_block_a_new_size_neither_cuts_nor_uncovers_byte_for_byte() -> XrfResult {
+    let file: DdsFile = encode(&tiles(), DdsMipmaps::Disabled)?;
+    let grown: DdsFile = file.patch_base_sized(24, 8, &[])?;
+    let shrunk: DdsFile = file.patch_base_sized(8, 4, &[])?;
+    let grown_block = |column: usize, row: usize| &grown.get_data()[(row * 6 + column) * BLOCK..][..BLOCK];
+
+    assert_eq!((grown.metadata().width, grown.metadata().height), (24, 8));
+    assert_eq!(grown_block(3, 1), block(&file, 3, 1));
+    assert_eq!(grown.decode_rgba(0)?.get_pixel(20, 6), &Rgba([0; 4]));
+    assert_eq!(shrunk.get_data(), [block(&file, 0, 0), block(&file, 1, 0)].concat());
+    assert!(
+      file
+        .patch_base_sized(
+          8,
+          4,
+          &[DdsBasePatch::Cleared {
+            rect: Rect::new(8, 0, 4, 4)
+          }]
+        )
+        .is_err()
+    );
 
     Ok(())
   }

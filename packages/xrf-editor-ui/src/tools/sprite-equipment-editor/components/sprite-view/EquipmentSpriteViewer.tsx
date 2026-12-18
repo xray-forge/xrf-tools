@@ -2,7 +2,7 @@ import { useInjection } from "@wirestate/react";
 import { EMPTY_ARRAY } from "@xrf/collections";
 import { Rect } from "@xrf/ipc/types/xrf-math";
 import { EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
-import { IPanZoomPoint, IPanZoomRect, PAN_ZOOM_FIT } from "@xrf/math";
+import { IPanZoomPoint, IPanZoomRect, IPanZoomSize, PAN_ZOOM_FIT } from "@xrf/math";
 import { Maybe, Nullable } from "@xrf/types";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { CircularProgress } from "@xrf/ui/feedback";
@@ -34,9 +34,10 @@ import { IEquipmentGridHover, useEquipmentGridHover } from "./use-equipment-grid
 import { useIsAltHeld } from "./use-is-alt-held";
 
 /**
- * The open sheet, with the lattice drawn over it. A slot is dragged elsewhere by its picture: it is drawn where it would
- * go, outlined in the error's colour where it cannot, and where it was is shown empty. With Alt held, the item picked
- * leaves a shared slot alone with a copy of its picture, which the pointer tells as a copy over such a slot.
+ * The open sheet, with the lattice drawn over it, as large as its grid is sized: cells it gains are shown empty, and
+ * those it loses cut off. A slot is dragged elsewhere by its picture: it is drawn where it would go, outlined in the
+ * error's colour where it cannot, and where it was is shown empty. With Alt held, the item picked leaves a shared slot
+ * alone with a copy of its picture, which the pointer tells as a copy over such a slot.
  */
 export function EquipmentSpriteViewer({
   "data-testid": dataTestId = "equipment-sprite-viewer",
@@ -61,6 +62,11 @@ export function EquipmentSpriteViewer({
   const openingId: Nullable<string> = sprite?.sessionId ?? null;
 
   const layout: Nullable<IEquipmentLayout> = gridService.layout;
+  const sheet: Nullable<IPanZoomSize> = gridService.sheetPixels;
+  const scale: number = picture ? cellSize / picture.cellSize : 1;
+  // Laid out in the open sheet's pixels, so a slot stays in its place whichever sheet is shown.
+  const shownWidth: number = picture ? picture.image.width * scale : 0;
+  const shownHeight: number = picture ? picture.image.height * scale : 0;
   const hover: IEquipmentGridHover = useEquipmentGridHover(layout);
   const drag: Nullable<IEquipmentSlotDrag> = gridService.drag;
   const isAltHeld: boolean = useIsAltHeld();
@@ -79,10 +85,19 @@ export function EquipmentSpriteViewer({
         ? "grab"
         : undefined;
 
-  const holes: Maybe<ReadonlyArray<IPanZoomRect>> = useMemo(
-    () => picture?.holes.map((cells: Rect<number>) => toSheetRect(cellSize, cells)),
-    [cellSize, picture]
-  );
+  const holes: Maybe<ReadonlyArray<IPanZoomRect>> = useMemo(() => {
+    if (!picture || !sheet) {
+      return undefined;
+    }
+
+    // What the grid gains past the picture shown, as the sheet will hold nothing there.
+    const gained: Array<IPanZoomRect> = [
+      { height: sheet.height, width: sheet.width - shownWidth, x: shownWidth, y: 0 },
+      { height: sheet.height - shownHeight, width: Math.min(shownWidth, sheet.width), x: 0, y: shownHeight },
+    ].filter((rect: IPanZoomRect) => rect.width > 0 && rect.height > 0);
+
+    return [...picture.holes.map((cells: Rect<number>) => toSheetRect(cellSize, cells)), ...gained];
+  }, [cellSize, picture, sheet, shownHeight, shownWidth]);
 
   const onClick = useCallback(
     (point: IPanZoomPoint): void => gridService.selectCell(layout ? toCellAt(layout.grid, point.x, point.y) : null),
@@ -125,7 +140,7 @@ export function EquipmentSpriteViewer({
 
   useEffect(() => controller.set(PAN_ZOOM_FIT), [controller, openingId]);
 
-  if (!sprite || !picture || !layout) {
+  if (!sprite || !picture || !layout || !sheet) {
     return (
       <div data-testid={dataTestId} id={id} className={cn("flex h-full w-full items-center justify-center", className)}>
         {isLoading ? (
@@ -139,17 +154,16 @@ export function EquipmentSpriteViewer({
     );
   }
 
-  const scale: number = cellSize / picture.cellSize;
-
   return (
     <div data-testid={dataTestId} id={id} className={cn("relative flex h-full min-h-0 w-full min-w-0", className)}>
       <ImageViewport
         src={picture.image.src}
         alt={describeEquipmentSheet(sprite.metadata.open.sheet)}
         controller={controller}
-        // Laid out in the open sheet's pixels, so a slot stays in its place whichever sheet is shown.
-        width={picture.image.width * scale}
-        height={picture.image.height * scale}
+        width={sheet.width}
+        height={sheet.height}
+        imageWidth={shownWidth}
+        imageHeight={shownHeight}
         holes={holes}
         cursor={cursor}
         renderOverlay={renderOverlay}

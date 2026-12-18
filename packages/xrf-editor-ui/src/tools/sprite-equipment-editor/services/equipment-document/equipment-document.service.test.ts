@@ -129,7 +129,7 @@ describe("EquipmentDocumentService", () => {
     expect(document.moves).toEqual([
       { from: BREAD.cells, sections: ["bread", "bread_old"], to: mockRect({ x: 9, y: 1 }) },
     ]);
-    expect(document.listPlaceChanges(document.document.source as IEquipmentSource)).toEqual([
+    expect(document.listSavedEdits(document.document.source as IEquipmentSource).places).toEqual([
       { place: mockRect({ x: 9, y: 1 }), read: BREAD.cells, section: "bread" },
       { place: mockRect({ x: 9, y: 1 }), read: BREAD.cells, section: "bread_old" },
     ]);
@@ -168,5 +168,32 @@ describe("EquipmentDocumentService", () => {
     expect(dragSlot(grid, [0, 7], [0, 20])).toBe("It would lie off the sheet");
     expect(document.document.history.undoLabel).toBeNull();
     expect(document.moves).toEqual([]);
+  });
+
+  it("grows and shrinks the sheet's grid from its top left as steps, never off a cell an item lies in", () => {
+    const { document, editor, grid } = mockEquipmentServices();
+    const side: number = 20 * editor.cellSize;
+
+    expect(grid.ownSize).toEqual({ columns: 20, rows: 20 });
+    expect(dragSlot(grid, [0, 7], [0, 21])).toBe("It would lie off the sheet");
+
+    grid.resize({ columns: 22, rows: 20 });
+
+    expect(document.edits.size).toEqual({ columns: 22, rows: 20 });
+    expect(grid.sheetPixels).toEqual({ height: side, width: 22 * editor.cellSize });
+    expect(dragSlot(grid, [0, 7], [0, 21])).toBeNull();
+    expect(grid.findResizeRefusal({ columns: 21, rows: 20 })).toBe("bread_old lies in the cells it would lose");
+
+    grid.resize({ columns: 21, rows: 20 });
+    expect(document.edits.size).toEqual({ columns: 22, rows: 20 });
+
+    document.document.history.undo();
+    document.document.history.undo();
+    expect(document.edits.size).toBeNull();
+
+    grid.resize({ columns: 19, rows: 20 });
+    grid.resize({ columns: 20, rows: 20 });
+    expect(document.edits.size).toBeNull();
+    expect(document.document.history.undoLabel).toBe("Resize the sheet to 20 x 20 cells");
   });
 });

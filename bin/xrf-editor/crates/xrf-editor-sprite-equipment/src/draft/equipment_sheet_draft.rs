@@ -7,7 +7,7 @@ use uuid::Uuid;
 use xrf_editor_core::session::SessionId;
 use xrf_error::{XrfError, XrfResult};
 use xrf_icon_renderer::{IconRenderer, ItemRenders, ItemTree};
-use xrf_item::{Item, ItemIconRender, ItemIconSheet, ItemPlaceChange};
+use xrf_item::{Item, ItemIconRender, ItemIconSheet};
 use xrf_job::JobHandle;
 use xrf_sprite::{
   EquipmentSheet, EquipmentSheetComposer, EquipmentSheetEntry, EquipmentSheetMoves, EquipmentSheetSlot,
@@ -47,9 +47,13 @@ impl EquipmentSheetDraft {
       &|item| renders.find_model(item),
       &mut |item| renders.draw(item, icons),
     )?;
+    let sheet: EquipmentSheet = match edits.size {
+      Some(size) => sheet.resized(size)?,
+      None => sheet,
+    };
     let draft: Self = Self::new(sheet_id, tree.list.cell_size, sheet, edits)?;
 
-    Self::require_laid(tree, &draft.metadata.edits.places, &draft.metadata)?;
+    Self::require_laid(tree, &draft.metadata)?;
 
     Ok(draft)
   }
@@ -71,9 +75,6 @@ impl EquipmentSheetDraft {
   ) -> XrfResult<Self> {
     let EquipmentSheetDraftMetadata { sheet_id, density, .. } = self.metadata;
     let tree: &ItemTree = renders.get_tree();
-
-    Self::require_laid(tree, &edits.places, &self.metadata)?;
-
     let mut named: Vec<&ItemIconRender> = Vec::new();
 
     for section in sections {
@@ -92,7 +93,8 @@ impl EquipmentSheetDraft {
     };
     let mut composer: EquipmentSheetComposer = Self::create_composer(tree, density, JobHandle::default());
     let slots: Vec<EquipmentSheetSlot<'_>> = EquipmentSheetSlot::list(&tree.configs.ltx, &tree.list.items, &edits);
-    let is_laid_alike: bool = slots.len() == self.sheet.entries.len()
+    let is_laid_alike: bool = self.metadata.edits.size == edits.size
+      && slots.len() == self.sheet.entries.len()
       && slots
         .iter()
         .all(|slot| self.sheet.entries.iter().any(|entry| entry.picture.cells == slot.cells));
@@ -134,9 +136,16 @@ impl EquipmentSheetDraft {
       ground,
       entries,
     };
+    let sheet: EquipmentSheet = match (edits.size, is_laid_alike) {
+      (Some(size), false) => sheet.resized(size)?,
+      _ => sheet,
+    };
     let images: EquipmentDraftImages = self.images.encode_after(&self.sheet, &sheet)?;
+    let draft: Self = Self::assemble(sheet_id, tree.list.cell_size, sheet, images, edits);
 
-    Ok(Self::assemble(sheet_id, tree.list.cell_size, sheet, images, edits))
+    Self::require_laid(tree, &draft.metadata)?;
+
+    Ok(draft)
   }
 
   /// The draft of `sheet`, made for the open sheet `sheet_id` with its items as `edits` lay them, where the
@@ -194,21 +203,17 @@ impl EquipmentSheetDraft {
     Ok(self.images.require(image_id)?.preview.clone())
   }
 
-  /// The sheet as the file `path` names it, a `.dds` or a `.png`, where `places` lay its items as it was drawn;
-  /// `sprites` are every item of the open sheet as its configs lay them.
+  /// The sheet as the file `path` names it, a `.dds` or a `.png`, where `edits` lay its items and its cells as it was
+  /// drawn; `sprites` are every item of the open sheet as its configs lay them.
   ///
   /// # Errors
   ///
   /// As [`EquipmentSheetMoves::new`] and [`EquipmentSheet::encode`], and an error where it was drawn with its items
   /// laid otherwise, as the configs would say one thing and the sheet another.
-  pub fn encode(&self, sprites: &[EquipmentSprite], places: &[ItemPlaceChange], path: &Path) -> XrfResult<Vec<u8>> {
-    let EquipmentSheetDraftMetadata {
-      density, width, height, ..
-    } = self.metadata;
+  pub fn encode(&self, sprites: &[EquipmentSprite], edits: &EquipmentSlotEdits, path: &Path) -> XrfResult<Vec<u8>> {
+    EquipmentSheetMoves::new(sprites, &edits.places, self.metadata.get_size())?;
 
-    EquipmentSheetMoves::new(sprites, places, width / density, height / density)?;
-
-    if !self.metadata.edits.is_laid_as(places) {
+    if !self.metadata.edits.is_laid_as(edits) {
       return Err(XrfError::invalid(
         "The new sheet was drawn with its items laid otherwise than the save lays them. Save once it is drawn again",
       ));
@@ -217,21 +222,16 @@ impl EquipmentSheetDraft {
     self.sheet.encode(path)
   }
 
-  /// Requires `places` to lay the items of `tree` on the sheet `metadata` describes and over no other slot, as a save
-  /// would.
+  /// Requires the edits of `metadata` to lay the items of `tree` on the sheet it describes and over no other slot, as a
+  /// save would.
   ///
   /// # Errors
   ///
   /// As [`EquipmentSheetMoves::new`].
-  fn require_laid(tree: &ItemTree, places: &[ItemPlaceChange], metadata: &EquipmentSheetDraftMetadata) -> XrfResult {
+  fn require_laid(tree: &ItemTree, metadata: &EquipmentSheetDraftMetadata) -> XrfResult {
     let sprites: Vec<EquipmentSprite> = EquipmentSprite::new_list_from_ltx(&tree.configs.ltx);
 
-    EquipmentSheetMoves::new(
-      &sprites,
-      places,
-      metadata.width / metadata.density,
-      metadata.height / metadata.density,
-    )?;
+    EquipmentSheetMoves::new(&sprites, &metadata.edits.places, metadata.get_size())?;
 
     Ok(())
   }

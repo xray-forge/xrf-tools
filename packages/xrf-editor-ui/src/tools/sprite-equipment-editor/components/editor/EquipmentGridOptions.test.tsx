@@ -9,6 +9,8 @@ import { AssetService } from "@/core/assets/services";
 import { SpriteEquipmentPackerService } from "@/core/sprite-equipment/services/sprite-equipment-packer.service";
 import { clearLocalStorage } from "@/core/storage";
 import { renderWithProviders } from "@/fixtures/utils/render";
+import { EquipmentDocumentService } from "@/tools/sprite-equipment-editor/services/equipment-document";
+import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/equipment-grid";
 import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
 
 import { EquipmentGridOptions } from "./EquipmentGridOptions";
@@ -42,6 +44,8 @@ describe("EquipmentGridOptions", () => {
       bindings: [
         AssetService,
         SpriteEquipmentPackerService,
+        EquipmentDocumentService,
+        EquipmentGridService,
         { token: SpriteEquipmentEditorService, type: "Instance", value: TestSpriteEquipmentEditorService },
       ],
     });

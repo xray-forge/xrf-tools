@@ -92,7 +92,8 @@ export function SpriteEquipmentEditorWorkspace({
   useShellStatus(
     spriteImage
       ? [
-          `${spriteImage.image.width} x ${spriteImage.image.height}`,
+          // As the grid is sized here, which a save writes.
+          `${gridService.sheetPixels?.width ?? spriteImage.image.width} x ${gridService.sheetPixels?.height ?? spriteImage.image.height}`,
           `${spriteImage.metadata.sprites.length} sprites`,
           // Only when there are any: a sheet whose configuration fits inside it should not carry a zero.
           ...(outsideCount ? [`${outsideCount} outside`] : []),

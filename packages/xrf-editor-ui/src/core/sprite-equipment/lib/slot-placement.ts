@@ -1,5 +1,5 @@
 import { Rect } from "@xrf/ipc/types/xrf-math";
-import { EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
+import { EquipmentSheetSize, EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
 import { Maybe, Nullable } from "@xrf/types";
 
 import { isRectOverlapping, isSameRect } from "./sheet-picture";
@@ -78,6 +78,32 @@ export function findFreeSlotPlace(
   }
 
   return nearest;
+}
+
+/**
+ * Why a sheet cannot be sized so, for the grid's controls: it would have no cells, or an item lying on it would lie in
+ * cells it loses. It grows and shrinks from its top left. An item already off it never stops it growing, as that is how
+ * it comes back on; the save refuses one still off it (`EquipmentSheetMoves`).
+ *
+ * @param sprites - Every item of the sheet, lying where it is placed now.
+ * @param from - Whole cells it has.
+ * @param to - Whole cells it would have.
+ * @returns The reason, or null where it can.
+ */
+export function findSheetSizeRefusal(
+  sprites: ReadonlyArray<EquipmentSprite>,
+  from: EquipmentSheetSize,
+  to: EquipmentSheetSize
+): Nullable<string> {
+  if (to.columns < 1 || to.rows < 1) {
+    return "A sheet has a cell at least";
+  }
+
+  const cut: Maybe<EquipmentSprite> = sprites.find(
+    (it: EquipmentSprite) => !isOffSheet(it.cells, from.columns, from.rows) && isOffSheet(it.cells, to.columns, to.rows)
+  );
+
+  return cut ? `${cut.section} lies in the cells it would lose` : null;
 }
 
 function isOffSheet(cells: Rect<number>, columns: number, rows: number): boolean {

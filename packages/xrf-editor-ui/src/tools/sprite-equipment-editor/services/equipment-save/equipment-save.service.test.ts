@@ -146,7 +146,7 @@ describe("EquipmentSaveService", () => {
     await waitFor(() => expect(service.confirmation).not.toBeNull());
     service.answer(true);
     expect(await confirmed).toBe(true);
-    expect(listRequests<SpriteEquipmentSaveRequest>(ESpriteEquipmentCommand.SAVE_ITEMS)[0].places).toEqual([
+    expect(listRequests<SpriteEquipmentSaveRequest>(ESpriteEquipmentCommand.SAVE_ITEMS)[0].edits.places).toEqual([
       { place: mockRect({ x: 9, y: 1 }), read: BREAD.cells, section: "bread" },
       { place: mockRect({ x: 9, y: 1 }), read: BREAD.cells, section: "bread_old" },
     ]);
@@ -165,8 +165,12 @@ describe("EquipmentSaveService", () => {
     expect(listRequests<SpriteEquipmentSaveAsRequest>(ESpriteEquipmentCommand.SAVE_SHEET_AS)).toEqual([
       {
         draftId: null,
+        edits: {
+          picks: [],
+          places: [{ place: mockRect({ x: 9 }), read: OLD_BREAD.cells, section: "bread_old" }],
+          size: null,
+        },
         path: "C:\\out\\sheet.png",
-        places: [{ place: mockRect({ x: 9 }), read: OLD_BREAD.cells, section: "bread_old" }],
         sheetId: "sheet",
       },
     ]);

@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use serde::Deserialize;
 use xrf_editor_core::session::SessionId;
-use xrf_item::ItemPlaceChange;
+use xrf_sprite::EquipmentSlotEdits;
 
 /// A sheet written to a file of its own as an open one would be saved, leaving that one and the configs as they are.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -13,8 +13,8 @@ pub(crate) struct SpriteEquipmentSaveAsRequest {
   pub sheet_id: SessionId,
   /// The new sheet whose pictures it shows, or none for the open sheet's own.
   pub draft_id: Option<SessionId>,
-  /// Where items lie on it.
-  pub places: Vec<ItemPlaceChange>,
+  /// Where items lie on it, and its cells where its grid changes.
+  pub edits: EquipmentSlotEdits,
   /// The file written, a `.dds` or a `.png`, in place of one that is there.
   pub path: PathBuf,
 }

@@ -1,13 +1,13 @@
 use std::path::Path;
 
 use image::RgbaImage;
-use xrf_dds::{DdsBasePatch, DdsFile, DdsPng};
+use xrf_dds::{DdsBasePatch, DdsFile, DdsMetadata, DdsPng};
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_item::ItemPlaceChange;
 use xrf_math::Rect;
 
-use crate::composition::EquipmentSheet;
+use crate::composition::{EquipmentSheet, EquipmentSheetSize};
 use crate::equipment::EquipmentSprite;
 
 /// Items of one slot carried to the same other cells, and the first of them, which names them.
@@ -22,17 +22,20 @@ struct EquipmentSlotMove<'a> {
 /// leave it alone or to places of their own while the rest stay; items laid where they are read stay. Nothing lands off
 /// the sheet or over another slot, the one left included, but items of one slot may go to the same cells. What goes
 /// carries the slot's picture, so nothing is drawn again: a slot every item left is empty sheet, but where a slot left
-/// in place still covers it, and one some stay in keeps its picture as those leaving take a copy.
+/// in place still covers it, and one some stay in keeps its picture as those leaving take a copy. The sheet may grow or
+/// shrink from its top left as it does; no slot that stays may lie off it.
 pub struct EquipmentSheetMoves<'a> {
   /// Every slot some item stays in, by the first item of it.
   kept: Vec<&'a EquipmentSprite>,
   /// The cells of every slot each item of it left.
   vacated: Vec<Rect<u32>>,
   moves: Vec<EquipmentSlotMove<'a>>,
+  /// The sheet's cells once the slots have moved.
+  size: EquipmentSheetSize,
 }
 
 impl<'a> EquipmentSheetMoves<'a> {
-  /// The moves `changes` make of the slots of `sprites` on a sheet `columns` by `rows` cells large.
+  /// The moves `changes` make of the slots of `sprites` on a sheet of `size` once they are made.
   ///
   /// # Errors
   ///
@@ -41,8 +44,7 @@ impl<'a> EquipmentSheetMoves<'a> {
   pub fn new(
     sprites: &'a [EquipmentSprite],
     changes: &'a [ItemPlaceChange],
-    columns: u32,
-    rows: u32,
+    size: EquipmentSheetSize,
   ) -> XrfResult<Self> {
     let mut moves: Vec<EquipmentSlotMove<'a>> = Vec::new();
 
@@ -85,9 +87,14 @@ impl<'a> EquipmentSheetMoves<'a> {
       }
     }
 
-    let moved: Self = Self { kept, vacated, moves };
+    let moved: Self = Self {
+      kept,
+      vacated,
+      moves,
+      size,
+    };
 
-    moved.require_laid(columns, rows)?;
+    moved.require_laid()?;
 
     Ok(moved)
   }
@@ -136,8 +143,8 @@ impl<'a> EquipmentSheetMoves<'a> {
       .collect()
   }
 
-  /// `texture`, a sheet whose cells span `density` pixels, with its slots moved as the file `path` names it: a `.dds`
-  /// keeping every block no move touches, a `.png` as the picture it decodes to.
+  /// `texture`, a sheet whose cells span `density` pixels, with its slots moved and its size made as the file `path`
+  /// names it: a `.dds` keeping every block no move or new size touches, a `.png` as the picture it decodes to.
   ///
   /// # Errors
   ///
@@ -147,18 +154,30 @@ impl<'a> EquipmentSheetMoves<'a> {
     EquipmentSheet::require_format(path)?;
 
     let patches: Vec<DdsBasePatch> = self.list_patches(density);
+    let metadata: DdsMetadata = texture.metadata();
+    let width: u32 = self.size.get_width(density, metadata.width);
+    let height: u32 = self.size.get_height(density, metadata.height);
 
     if XrayExtension::Dds.matches_path(path) {
-      return texture.patch_base(&patches)?.write_to_bytes();
+      return texture.patch_base_sized(width, height, &patches)?.write_to_bytes();
     }
 
-    let image: RgbaImage = DdsBasePatch::paint(&texture.decode_rgba(0)?, &patches)?;
+    let image: RgbaImage = DdsBasePatch::paint_sized(&texture.decode_rgba(0)?, width, height, &patches)?;
 
     Ok(DdsPng::encode(&image)?.bytes)
   }
 
-  /// Requires every item moved to lie on the sheet and over no other slot, as every other lies once all have moved.
-  fn require_laid(&self, columns: u32, rows: u32) -> XrfResult {
+  /// Requires every item to lie on the sheet once all have moved, and every one moved over no other slot.
+  fn require_laid(&self) -> XrfResult {
+    let EquipmentSheetSize { columns, rows } = self.size;
+
+    if let Some(sprite) = self.kept.iter().find(|sprite| !sprite.cells.is_within(columns, rows)) {
+      return Err(XrfError::invalid(format!(
+        "'{}' would lie off the sheet",
+        sprite.section
+      )));
+    }
+
     for (index, slot) in self.moves.iter().enumerate() {
       if !slot.to.is_within(columns, rows) {
         return Err(XrfError::invalid(format!("'{}' would lie off the sheet", slot.section)));

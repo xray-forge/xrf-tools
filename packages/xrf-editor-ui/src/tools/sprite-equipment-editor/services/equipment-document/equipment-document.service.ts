@@ -12,7 +12,7 @@ import { IconRenderConfig, ItemIconSettings, ItemRenderChange } from "@xrf/ipc/t
 import { ItemPlaceChange } from "@xrf/ipc/types/xrf-item";
 import { Rect } from "@xrf/ipc/types/xrf-math";
 import { SessionSnapshot } from "@xrf/ipc/types/xrf-session";
-import { EquipmentSlotEdits, EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
+import { EquipmentSheetSize, EquipmentSlotEdits, EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
 import { Logger } from "@xrf/logging";
 import { Maybe, Nullable } from "@xrf/types";
 
@@ -49,6 +49,12 @@ export interface IEquipmentSheetPictures {
   made: Nullable<IEquipmentMadeSheet>;
 }
 
+/** The sheet's grid as a person sizes it. */
+export interface IEquipmentSheetGrid {
+  /** Its whole cells, or null for the sheet's own. */
+  size: Nullable<EquipmentSheetSize>;
+}
+
 /** Items of a slot laid in other cells together, and which they are. */
 export interface IEquipmentSlotPlace extends IEquipmentSlotMove {
   sections: ReadonlyArray<string>;
@@ -68,8 +74,9 @@ interface IEquipmentItemsDemand {
 
 /**
  * What the files say of the open sheet and the edits over it: how each item is drawn, where each item lies, which item
- * a shared slot of a new sheet shows, and whether the sheet's pictures come from a new sheet made. An item is read as a person first looks at it, and every item read is
- * read again with the sheet; only items read are drawn otherwise. An item that follows how another is drawn is drawn as
+ * a shared slot of a new sheet shows, how many cells the sheet has, and whether its pictures come from a new sheet
+ * made. An item is read as a person first looks at it, and every item read is read again with the sheet; only items
+ * read are drawn otherwise. An item that follows how another is drawn is drawn as
  * that one is changed, as the configs will say once it is saved. It knows nothing of how it is saved or shown.
  */
 @Injectable()
@@ -105,6 +112,11 @@ export class EquipmentDocumentService {
     read: () => null,
   });
 
+  /** How many cells the sheet has; its own as read. */
+  public readonly grid: IEditedPart<IEquipmentSheetGrid> = this.document.part<IEquipmentSheetGrid>({
+    read: () => null,
+  });
+
   /** The last read of items. */
   public readonly reading: CommandOperation<EquipmentItemsRead> = new CommandOperation(this.log);
 
@@ -130,6 +142,12 @@ export class EquipmentDocumentService {
   @Computed()
   public get made(): Nullable<IEquipmentMadeSheet> {
     return this.document.source ? this.pictures.get("made") : null;
+  }
+
+  /** The sheet's whole cells as sized here, or null for its own. */
+  @Computed()
+  public get size(): Nullable<EquipmentSheetSize> {
+    return this.document.source ? this.grid.get("size") : null;
   }
 
   /** Every item of the sheet, lying where it is placed here. */
@@ -165,7 +183,7 @@ export class EquipmentDocumentService {
     return moves;
   }
 
-  /** Where items are laid and which each shared slot shows, as a new sheet is drawn by them. */
+  /** Where items are laid, which each shared slot shows and the sheet's cells, as a new sheet is drawn by them. */
   @Computed()
   public get edits(): EquipmentSlotEdits {
     const source: Nullable<IEquipmentSource> = this.document.source;
@@ -173,6 +191,7 @@ export class EquipmentDocumentService {
     return {
       picks: Object.keys(this.picks.changes),
       places: source ? this.toPlaceChanges(source) : [],
+      size: this.size,
     };
   }
 
@@ -323,9 +342,17 @@ export class EquipmentDocumentService {
 
   /**
    * @param source - What the files said as the save began.
+   * @returns The edits a save writes: every item laid elsewhere, with its cells as read, and the sheet's cells.
+   */
+  public listSavedEdits(source: IEquipmentSource): EquipmentSlotEdits {
+    return { ...this.edits, places: this.listPlaceChanges(source) };
+  }
+
+  /**
+   * @param source - What the files said as the save began.
    * @returns Every item laid elsewhere, with its cells as read.
    */
-  public listPlaceChanges(source: IEquipmentSource): Array<ItemPlaceChange> {
+  private listPlaceChanges(source: IEquipmentSource): Array<ItemPlaceChange> {
     const changes: Array<ItemPlaceChange> = this.toPlaceChanges(source);
     const lost: Maybe<string> = Object.keys(this.places.changes).find(
       (section: string) => !changes.some((change: ItemPlaceChange) => change.section === section)

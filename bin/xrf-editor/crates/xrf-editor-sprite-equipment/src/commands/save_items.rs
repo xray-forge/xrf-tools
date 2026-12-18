@@ -35,7 +35,7 @@ pub(crate) async fn sprite_equipment_save_items(
       log::info!(
         "Saved {} look(s) and {} place(s) of items into {} file(s)",
         request.renders.len(),
-        request.places.len(),
+        request.edits.places.len(),
         saved.files.len()
       );
 

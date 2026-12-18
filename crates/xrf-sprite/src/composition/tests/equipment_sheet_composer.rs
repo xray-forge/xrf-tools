@@ -163,7 +163,7 @@ fn lays_a_slot_where_it_is_placed_with_what_its_old_cells_showed_kept() {
   };
   let edits: EquipmentSlotEdits = EquipmentSlotEdits {
     places: vec![place("drawn", 2, 5), place("kept", 4, 6)],
-    picks: Vec::new(),
+    ..EquipmentSlotEdits::default()
   };
   let image: RgbaImage = compose_edited(
     "placed",

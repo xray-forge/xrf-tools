@@ -71,8 +71,15 @@ const NO_HOLES: ReadonlyArray<IPanZoomRect> = [];
 interface IImageViewportProps {
   src: string;
   alt: string;
+  /** The content's size, which the camera fits and every point is counted in. */
   width: number;
   height: number;
+  /**
+   * The size the picture is laid at from the content's corner; the content's own without it. Content it leaves
+   * uncovered shows the backdrop, and picture past the content is cut off.
+   */
+  imageWidth?: number;
+  imageHeight?: number;
   /**
    * The camera to look through, for two viewports that must show the same part of two pictures. A viewport given none
    * keeps one of its own.
@@ -105,6 +112,8 @@ export function ImageViewport({
   alt,
   width,
   height,
+  imageWidth = width,
+  imageHeight = height,
   controller: sharedController,
   hasControls = true,
   renderOverlay,
@@ -146,8 +155,12 @@ export function ImageViewport({
     const checkerboard = toCheckerboardSizing(transform.scale);
     const placed: string = `translate(${transform.offsetX}px, ${transform.offsetY}px) scale(${transform.scale})`;
 
-    element.style.width = `${width}px`;
-    element.style.height = `${height}px`;
+    element.style.width = `${imageWidth}px`;
+    element.style.height = `${imageHeight}px`;
+    element.style.clipPath =
+      imageWidth > width || imageHeight > height
+        ? `inset(0 ${Math.max(0, imageWidth - width)}px ${Math.max(0, imageHeight - height)}px 0)`
+        : "";
     element.style.transform = placed;
     element.style.backgroundSize = checkerboard.backgroundSize;
     element.style.backgroundPosition = checkerboard.backgroundPosition;
@@ -169,10 +182,10 @@ export function ImageViewport({
 
     // Nearest neighbour only above one to one, where the texels themselves are what is being looked at. Counted in the
     // picture's own texels, which are finer than the content where that is laid out smaller than it.
-    const texelScale: number = element.naturalWidth > 0 ? width / element.naturalWidth : 1;
+    const texelScale: number = element.naturalWidth > 0 ? imageWidth / element.naturalWidth : 1;
 
     element.style.imageRendering = transform.scale * texelScale > 1 ? "pixelated" : "auto";
-  }, [controller, height, holes, measured, width]);
+  }, [controller, height, holes, imageHeight, imageWidth, measured, width]);
 
   const subscribe = useCallback((listener: () => void): (() => void) => controller.subscribe(listener), [controller]);
 

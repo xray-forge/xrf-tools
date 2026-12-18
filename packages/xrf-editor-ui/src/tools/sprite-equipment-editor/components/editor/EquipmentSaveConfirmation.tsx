@@ -40,8 +40,24 @@ export function EquipmentSaveConfirmation({
 }
 
 function EquipmentSaveConfirmationText({ question }: { question: IEquipmentSaveConfirmation }): ReactElement {
-  const { cellSize, file, made, moved } = question;
+  const { cellSize, file, made, moved, size } = question;
   const slots: string = `${formatCount(moved)} ${moved === 1 ? "slot moves" : "slots move"}`;
+  const pictures: string = made
+    ? `Its pictures come from the new sheet${moved ? `, and ${slots} with them` : ""}.`
+    : `Its pictures stay${moved ? `; ${slots} with them` : ""}.`;
+  const sentences: ReadonlyArray<Nullable<string>> = [
+    pictures,
+    made && made.density !== cellSize
+      ? `The new sheet has ${made.density} pixels a cell where the configs say ${cellSize}.`
+      : null,
+    size ? `It becomes ${size.columns} x ${size.rows} cells, and what the cells it loses show is not kept.` : null,
+    made || moved ? "The configs of the items are written too." : null,
+    made
+      ? "The pictures the file holds now are not kept: an undo after saving puts the slots and configs back, not them."
+      : moved
+        ? "An undo after saving moves the slots and their pictures back; what the file shows under their new places is not kept."
+        : null,
+  ];
 
   return (
     <>
@@ -49,16 +65,7 @@ function EquipmentSaveConfirmationText({ question }: { question: IEquipmentSaveC
       <Typography className={"monospace py-1"} component={"div"} variant={"caption"}>
         {file}
       </Typography>
-      {made
-        ? `Its pictures come from the new sheet${moved ? `, and ${slots} with them` : ""}.`
-        : `Its pictures stay; ${slots} with them.`}
-      {made && made.density !== cellSize
-        ? ` The new sheet has ${made.density} pixels a cell where the configs say ${cellSize}.`
-        : null}{" "}
-      The configs of the items are written too.{" "}
-      {made
-        ? "The pictures the file holds now are not kept: an undo after saving puts the slots and configs back, not them."
-        : "An undo after saving moves the slots and their pictures back; what the file shows under their new places is not kept."}
+      {sentences.filter(Boolean).join(" ")}
     </>
   );
 }

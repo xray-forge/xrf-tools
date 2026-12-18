@@ -1,7 +1,7 @@
 use serde::Deserialize;
 use xrf_editor_core::session::SessionId;
 use xrf_icon_renderer::ItemRenderChange;
-use xrf_item::ItemPlaceChange;
+use xrf_sprite::EquipmentSlotEdits;
 
 /// What the one Save of an open sheet writes, all or none: the sheet, and the configs of its items.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -14,8 +14,8 @@ pub(crate) struct SpriteEquipmentSaveRequest {
   pub draft_id: Option<SessionId>,
   /// How items are drawn from now on.
   pub renders: Vec<ItemRenderChange>,
-  /// Where items lie from now on; every item of a slot moves with it.
-  pub places: Vec<ItemPlaceChange>,
+  /// Where items lie from now on, every item of a slot moving with it, and the sheet's cells where its grid changes.
+  pub edits: EquipmentSlotEdits,
   /// The items to answer as the files say once they are written.
   pub sections: Vec<String>,
 }

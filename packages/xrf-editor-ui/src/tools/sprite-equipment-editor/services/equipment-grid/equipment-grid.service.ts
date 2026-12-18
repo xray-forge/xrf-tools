@@ -2,13 +2,14 @@ import { CommandBus, inject, Injectable, OnDeactivation, OnProvision } from "@wi
 import { BoundAction, Computed, Observable, RefObservable } from "@wirestate/mobx";
 import { EMPTY_ARRAY } from "@xrf/collections";
 import { Rect } from "@xrf/ipc/types/xrf-math";
-import { EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
-import { IPanZoomPoint } from "@xrf/math";
+import { EquipmentSheetSize, EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
+import { IPanZoomPoint, IPanZoomSize } from "@xrf/math";
 import { Maybe, Nullable } from "@xrf/types";
 import { IImageViewportDrag } from "@xrf/ui/media/image-viewport";
 
 import { IPanelSetActiveCommand, PANEL_SET_ACTIVE_COMMAND } from "@/core/shell/panels/panel-messages";
 import {
+  findSheetSizeRefusal,
   findSlotRefusal,
   IEquipmentLayout,
   isCellWithin,
@@ -49,9 +50,10 @@ interface IEquipmentPressKeys {
 const NO_PRESS_KEYS: IEquipmentPressKeys = { altKey: false };
 
 /**
- * The lattice over the open sheet as its slots lie in the document, which cell of it is being explained, and the items
- * being dragged elsewhere: a slot, or one item leaving the slot it shares, alone in a drag or in the nearest free cells.
- * A drop is one step of the document; a drag let go where the items cannot lie, or cancelled, changes nothing.
+ * The lattice over the open sheet as its slots lie in the document and as many cells as it has there, which cell of it
+ * is being explained, and the items being dragged elsewhere: a slot, or one item leaving the slot it shares, alone in a
+ * drag or in the nearest free cells. A drop is one step of the document, as is a grid grown or shrunk from its top
+ * left; a drag let go where the items cannot lie, or cancelled, changes nothing.
  */
 @Injectable()
 export class EquipmentGridService {
@@ -92,12 +94,12 @@ export class EquipmentGridService {
 
   @Computed()
   public get layout(): Nullable<IEquipmentLayout> {
-    const sprite: Nullable<IOpenEquipmentSprite> = this.editorService.spriteImage.value;
+    const { sheetPixels } = this;
 
-    return sprite
+    return sheetPixels
       ? toEquipmentLayout(
-          sprite.image.width,
-          sprite.image.height,
+          sheetPixels.width,
+          sheetPixels.height,
           this.editorService.gridSize,
           this.documentService.sprites
         )
@@ -110,15 +112,43 @@ export class EquipmentGridService {
     return this.documentService.canEdit && this.editorService.gridSize === this.editorService.cellSize;
   }
 
-  /** The sheet's whole cells, which every item has to lie within. */
+  /** The whole cells of the sheet file. */
   @Computed()
-  public get sheetCells(): Nullable<Rect<number>> {
+  public get ownSize(): Nullable<EquipmentSheetSize> {
     const sprite: Nullable<IOpenEquipmentSprite> = this.editorService.spriteImage.value;
     const size: number = this.editorService.cellSize;
 
     return sprite
-      ? { height: Math.floor(sprite.image.height / size), width: Math.floor(sprite.image.width / size), x: 0, y: 0 }
+      ? { columns: Math.floor(sprite.image.width / size), rows: Math.floor(sprite.image.height / size) }
       : null;
+  }
+
+  /** The sheet's whole cells, which every item has to lie within: as sized here, else the file's own. */
+  @Computed()
+  public get sheetCells(): Nullable<Rect<number>> {
+    const size: Nullable<EquipmentSheetSize> = this.documentService.size ?? this.ownSize;
+
+    return size ? { height: size.rows, width: size.columns, x: 0, y: 0 } : null;
+  }
+
+  /**
+   * The sheet's size in the open sheet's pixels: a side keeps the file's own where it has as many whole cells there, so
+   * the part of a cell it ends in stays until its grid changes, as the save keeps it.
+   */
+  @Computed()
+  public get sheetPixels(): Nullable<IPanZoomSize> {
+    const sprite: Nullable<IOpenEquipmentSprite> = this.editorService.spriteImage.value;
+    const { ownSize, sheetCells } = this;
+    const size: number = this.editorService.cellSize;
+
+    if (!sprite || !ownSize || !sheetCells) {
+      return null;
+    }
+
+    return {
+      height: sheetCells.height === ownSize.rows ? sprite.image.height : sheetCells.height * size,
+      width: sheetCells.width === ownSize.columns ? sprite.image.width : sheetCells.width * size,
+    };
   }
 
   @Computed()
@@ -307,6 +337,38 @@ export class EquipmentGridService {
 
     this.documentService.document.step(label, () => this.documentService.places.change(places));
     this.revealCell([to.y, to.x]);
+  }
+
+  /**
+   * Grows or shrinks the sheet's grid from its top left as one step, where every item still lies on it; back to the
+   * file's own cells, the edit goes.
+   *
+   * @param size - The whole cells it has from now on.
+   */
+  @BoundAction()
+  public resize(size: EquipmentSheetSize): void {
+    const { ownSize } = this;
+    const { grid } = this.documentService;
+
+    if (!ownSize || !this.canMove || this.findResizeRefusal(size) !== null) {
+      return;
+    }
+
+    this.documentService.document.step(`Resize the sheet to ${size.columns} x ${size.rows} cells`, () =>
+      size.columns === ownSize.columns && size.rows === ownSize.rows ? grid.revert(["size"]) : grid.change({ size })
+    );
+  }
+
+  /**
+   * @param size - Whole cells the sheet would have.
+   * @returns Why it cannot have them, or null where it can.
+   */
+  public findResizeRefusal(size: EquipmentSheetSize): Nullable<string> {
+    const { sheetCells } = this;
+
+    return sheetCells
+      ? findSheetSizeRefusal(this.documentService.sprites, { columns: sheetCells.width, rows: sheetCells.height }, size)
+      : "No sheet is open";
   }
 
   @BoundAction()

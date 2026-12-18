@@ -12,6 +12,12 @@ export type EquipmentSheetPicture = {
   content: SheetSlotContent;
 };
 
+/** A sheet's size in whole cells, as a person grows or shrinks its grid. */
+export type EquipmentSheetSize = {
+  columns: number;
+  rows: number;
+};
+
 /** How strongly a section claims the slot it names. */
 export enum EEquipmentSlotClaim {
   /** The section resolves `$inventory_icon = true`, so the packing tools act on it. */
@@ -24,7 +30,8 @@ export enum EEquipmentSlotClaim {
 export type EquipmentSlotClaim = `${EEquipmentSlotClaim}`;
 
 /**
- * What a person changed of a sheet's slots and has not saved: where items lie, and which item a shared slot shows.
+ * What a person changed of a sheet's layout and has not saved: where items lie, which item a shared slot shows, and how
+ * many cells the sheet has.
  * A pick names the item shown, so it follows the item wherever it is laid; no config holds one, so a sheet made again
  * without it chooses again.
  */
@@ -33,6 +40,8 @@ export type EquipmentSlotEdits = {
   places: Array<ItemPlaceChange>;
   /** Items a person picked to be shown in the slot they lie in, one a slot at most. */
   picks: Array<string>;
+  /** The sheet's cells where its grid is grown or shrunk; none keeps the sheet's own. */
+  size: EquipmentSheetSize | null;
 };
 
 /** A section that occupies part of an equipment sheet. */

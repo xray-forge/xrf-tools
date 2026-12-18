@@ -233,7 +233,20 @@ impl DdsFile {
   /// Returns an error for a cube, an array, a volume or a texture with mip levels, which a patch of the base alone would
   /// leave telling two stories; where a patch lies off the level; and where [`Self::decode_rgba`] or the encoder fails.
   pub fn patch_base(&self, patches: &[DdsBasePatch]) -> XrfResult<Self> {
-    DdsBasePatcher::new(&self.dds, &self.decode_rgba(0)?, patches)?.patch()
+    let metadata: DdsMetadata = self.metadata();
+
+    self.patch_base_sized(metadata.width, metadata.height, patches)
+  }
+
+  /// As [`Self::patch_base`], onto a base level cut or extended to `width` by `height` pixels from its top left, what
+  /// it gains transparent: the blocks it neither cuts short nor uncovers keep their bytes too. Each patch reads the
+  /// level as it was and paints the new one.
+  ///
+  /// # Errors
+  ///
+  /// As [`Self::patch_base`], and where a patch paints off the new level.
+  pub fn patch_base_sized(&self, width: u32, height: u32, patches: &[DdsBasePatch]) -> XrfResult<Self> {
+    DdsBasePatcher::new(&self.dds, &self.decode_rgba(0)?, patches, width, height)?.patch()
   }
 
   /// Write the file to `path`, making the directories above it, staged as every format's file is written.

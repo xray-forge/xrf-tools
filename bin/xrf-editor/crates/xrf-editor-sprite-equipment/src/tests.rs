@@ -13,8 +13,8 @@ use xrf_item::{INVENTORY_ICON_SHEET_REFERENCE, ItemIconSheet, ItemPlaceChange};
 use xrf_job::ExecutionRequest;
 use xrf_math::Rect;
 use xrf_sprite::{
-  EquipmentSheet, EquipmentSheetEntry, EquipmentSheetMoves, EquipmentSheetPicture, EquipmentSlotClaim,
-  EquipmentSlotEdits, EquipmentSprite, SheetSlotContent, SlotKeptReason,
+  EquipmentSheet, EquipmentSheetEntry, EquipmentSheetMoves, EquipmentSheetPicture, EquipmentSheetSize,
+  EquipmentSlotClaim, EquipmentSlotEdits, EquipmentSprite, SheetSlotContent, SlotKeptReason,
 };
 use xrf_testing::GeneratedTree;
 use xrf_vfs::{XrayInputRecord, XrayLogicalPath, XrayMountMode, XrayRoot, XrayRoots, XraySearch, XrayTransaction};
@@ -195,14 +195,22 @@ fn a_draft_is_encoded_as_the_file_it_is_named_only_with_its_items_laid_as_it_was
     red,
     EquipmentSlotEdits {
       places: moved.clone(),
-      picks: Vec::new(),
+      ..EquipmentSlotEdits::default()
     },
   );
+  let laid_as = |places: &[ItemPlaceChange]| EquipmentSlotEdits {
+    places: places.to_vec(),
+    ..EquipmentSlotEdits::default()
+  };
   let texture = |draft: &EquipmentSheetDraft, places: &[ItemPlaceChange]| {
-    DdsFile::read_from_vec(draft.encode(&sprites, places, Path::new("sheet.dds")).unwrap())
-      .unwrap()
-      .decode_rgba(0)
-      .unwrap()
+    DdsFile::read_from_vec(
+      draft
+        .encode(&sprites, &laid_as(places), Path::new("sheet.dds"))
+        .unwrap(),
+    )
+    .unwrap()
+    .decode_rgba(0)
+    .unwrap()
   };
   let cell_size: u32 = ItemIconSheet::default().cell_size;
 
@@ -210,14 +218,18 @@ fn a_draft_is_encoded_as_the_file_it_is_named_only_with_its_items_laid_as_it_was
   assert_eq!(texture(&placed, &moved).get_pixel(0, 0), &Rgba([0; 4]));
   assert_eq!(texture(&placed, &moved).get_pixel(cell_size, 0), &red);
   assert_eq!(
-    image::load_from_memory(&placed.encode(&sprites, &moved, Path::new("sheet.png")).unwrap())
-      .unwrap()
-      .to_rgba8(),
+    image::load_from_memory(
+      &placed
+        .encode(&sprites, &laid_as(&moved), Path::new("sheet.png"))
+        .unwrap()
+    )
+    .unwrap()
+    .to_rgba8(),
     texture(&placed, &moved)
   );
-  assert!(placed.encode(&sprites, &[], Path::new("sheet.dds")).is_err());
-  assert!(laid.encode(&sprites, &moved, Path::new("sheet.dds")).is_err());
-  assert!(laid.encode(&sprites, &[], Path::new("sheet.tga")).is_err());
+  assert!(placed.encode(&sprites, &laid_as(&[]), Path::new("sheet.dds")).is_err());
+  assert!(laid.encode(&sprites, &laid_as(&moved), Path::new("sheet.dds")).is_err());
+  assert!(laid.encode(&sprites, &laid_as(&[]), Path::new("sheet.tga")).is_err());
 }
 
 /// Two items side by side on a sheet three cells wide, red and blue, in a tree of their own.
@@ -258,23 +270,73 @@ fn sheet_tree(case: &str) -> (PathBuf, EquipmentSpriteOpen) {
   (root, open)
 }
 
-/// Bread carried from the first cell to the third.
-fn save_moving_bread(document: &EquipmentSpriteDocument, assets: &AssetMountState) -> TauriResult<EquipmentItemsSaved> {
+/// Saves the sheet laid out as `edits` say.
+fn save_edited(
+  document: &EquipmentSpriteDocument,
+  assets: &AssetMountState,
+  edits: EquipmentSlotEdits,
+) -> TauriResult<EquipmentItemsSaved> {
   document.save(
     assets,
     &SpriteEquipmentSaveRequest {
       sheet_id: SessionId::generate(),
       draft_id: None,
       renders: Vec::new(),
+      edits,
+      sections: Vec::new(),
+    },
+    None,
+  )
+}
+
+/// Bread carried from the first cell to the third.
+fn save_moving_bread(document: &EquipmentSpriteDocument, assets: &AssetMountState) -> TauriResult<EquipmentItemsSaved> {
+  save_edited(
+    document,
+    assets,
+    EquipmentSlotEdits {
       places: vec![ItemPlaceChange {
         section: String::from("bread"),
         read: Rect::new(0, 0, 1, 1),
         place: Rect::new(2, 0, 1, 1),
       }],
-      sections: Vec::new(),
+      ..EquipmentSlotEdits::default()
     },
-    None,
   )
+}
+
+#[test]
+fn a_save_grows_the_sheet_empty_and_shrinks_it_only_off_empty_cells() {
+  let (root, open) = sheet_tree("resized");
+  let path: PathBuf = root.join("textures/ui/ui_icon_equipment.dds");
+  let cell_size: u32 = ItemIconSheet::default().cell_size;
+  let resize = |columns: u32, rows: u32| {
+    let assets: AssetMountState = AssetMountState::new();
+    let document: EquipmentSpriteDocument = EquipmentSpriteDocument::read(&assets, open.clone()).unwrap();
+    let edits: EquipmentSlotEdits = EquipmentSlotEdits {
+      size: Some(EquipmentSheetSize { columns, rows }),
+      ..EquipmentSlotEdits::default()
+    };
+
+    save_edited(&document, &assets, edits).map(|_| DdsFile::read_from_path(&path).unwrap().decode_rgba(0).unwrap())
+  };
+
+  let read: RgbaImage = DdsFile::read_from_path(&path).unwrap().decode_rgba(0).unwrap();
+  let centre = |image: &RgbaImage, column: u32, row: u32| {
+    *image.get_pixel(column * cell_size + cell_size / 2, row * cell_size + cell_size / 2)
+  };
+  let grown: RgbaImage = resize(4, 2).unwrap();
+
+  assert_eq!(grown.dimensions(), (4 * cell_size, 2 * cell_size));
+  assert_eq!(centre(&grown, 0, 0), centre(&read, 0, 0));
+  assert_eq!(centre(&grown, 1, 0), centre(&read, 1, 0));
+  assert_eq!(centre(&grown, 3, 1), Rgba([0; 4]));
+
+  let shrunk: RgbaImage = resize(2, 1).unwrap();
+
+  assert_eq!(shrunk.dimensions(), (2 * cell_size, cell_size));
+  assert_eq!(centre(&shrunk, 1, 0), centre(&read, 1, 0));
+  assert!(resize(1, 1).unwrap_err().contains("'vodka' would lie off the sheet"));
 }
 
 #[test]
@@ -352,7 +414,7 @@ fn a_save_as_is_refused_over_any_file_the_roots_read_as_the_sheet_and_writes_els
       &SpriteEquipmentSaveAsRequest {
         sheet_id: SessionId::generate(),
         draft_id: None,
-        places: Vec::new(),
+        edits: EquipmentSlotEdits::default(),
         path,
       },
       None,
@@ -446,9 +508,16 @@ fn slot_moves_are_refused_as_the_page_tells_while_dragging() {
         place,
       })
       .collect();
-    let outcome: Result<(), String> = EquipmentSheetMoves::new(&sprites, &changes, placements.columns, placements.rows)
-      .map(|_| ())
-      .map_err(|error| error.to_string());
+    let outcome: Result<(), String> = EquipmentSheetMoves::new(
+      &sprites,
+      &changes,
+      EquipmentSheetSize {
+        columns: placements.columns,
+        rows: placements.rows,
+      },
+    )
+    .map(|_| ())
+    .map_err(|error| error.to_string());
 
     match &case.refusal {
       None => assert_eq!(outcome, Ok(()), "{}", case.name),

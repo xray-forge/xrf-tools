@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use image::{GenericImage, RgbaImage};
+use image::{GenericImage, GenericImageView, RgbaImage};
 use xrf_dds::{DdsPng, ImageFormat};
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
 use xrf_extension::XrayExtension;
@@ -9,7 +9,7 @@ use xrf_fs::format_path;
 use xrf_math::Rect;
 use xrf_texture::ImageFileWriter;
 
-use crate::composition::EquipmentSheetEntry;
+use crate::composition::{EquipmentSheetEntry, EquipmentSheetSize};
 
 /// An inventory sheet composed from a tree's items, each slot an entry of its own, so one changes without the rest.
 /// Its images are shared between clones.
@@ -26,6 +26,38 @@ pub struct EquipmentSheet {
 impl EquipmentSheet {
   /// What an inventory sheet is written as, which every X-Ray renderer reads.
   pub const FORMAT: ImageFormat = ImageFormat::BC3RgbaUnorm;
+
+  /// The sheet with its ground cut or extended from its top left to `size`, what it gains empty: a side whose whole
+  /// cells stay keeps its pixels ([`EquipmentSheetSize::get_width`]).
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the ground cannot be copied onto the new canvas.
+  pub fn resized(self, size: EquipmentSheetSize) -> XrfResult<Self> {
+    let width: u32 = size.get_width(self.density, self.ground.width());
+    let height: u32 = size.get_height(self.density, self.ground.height());
+
+    if self.ground.dimensions() == (width, height) {
+      return Ok(self);
+    }
+
+    let mut ground: RgbaImage = RgbaImage::new(width, height);
+
+    ground
+      .copy_from(
+        &*self
+          .ground
+          .view(0, 0, self.ground.width().min(width), self.ground.height().min(height)),
+        0,
+        0,
+      )
+      .map_invalid_err()?;
+
+    Ok(Self {
+      ground: Arc::new(ground),
+      ..self
+    })
+  }
 
   /// Its entries from the lowest to the topmost: slots may lie over each other, and what one of them kept never covers
   /// a new picture.

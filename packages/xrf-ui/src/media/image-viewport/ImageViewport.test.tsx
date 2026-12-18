@@ -425,6 +425,27 @@ describe("ImageViewport annotation", () => {
     expect(hole).toHaveStyle({ height: "50px", left: "200px", top: "50px", width: "100px" });
   });
 
+  it("lays the picture at its own size within the content, cut where it reaches past it", () => {
+    function view(imageWidth: number, imageHeight: number): HTMLElement {
+      const render: RenderResult = renderWithTheme(
+        <ImageViewport
+          src={"texture.png"}
+          alt={"texture"}
+          width={WIDTH}
+          height={HEIGHT}
+          imageWidth={imageWidth}
+          imageHeight={imageHeight}
+        />
+      );
+
+      return render.getAllByAltText("texture").at(-1) as HTMLElement;
+    }
+
+    expect(view(WIDTH / 2, HEIGHT)).toHaveStyle({ height: `${HEIGHT}px`, width: `${WIDTH / 2}px` });
+    expect(view(WIDTH / 2, HEIGHT).style.clipPath).toBe("");
+    expect(view(WIDTH + 40, HEIGHT + 10).style.clipPath).toBe("inset(0 40px 10px 0)");
+  });
+
   it("zooms through a camera button without reporting an image click", async () => {
     const clicked: Array<IPanZoomPoint> = [];
     const render: RenderResult = renderWithTheme(

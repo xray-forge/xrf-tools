@@ -89,8 +89,8 @@ fn takes_a_file_of_its_own_whatever_may_be_drawn() {
 #[test]
 fn shows_the_item_picked_whatever_the_others_look_like() {
   let picked = |section: &str| EquipmentSlotEdits {
-    places: Vec::new(),
     picks: vec![String::from(section)],
+    ..EquipmentSlotEdits::default()
   };
   let disputed: [(&str, &str, u32, &str); 2] = [("barrel", "II_EXPLO", 0, ""), ("bolt", "II_BOLT", 0, "")];
 
@@ -101,8 +101,8 @@ fn shows_the_item_picked_whatever_the_others_look_like() {
   assert_eq!(choose_edited(&disputed, &picked("vodka")), Err("disputed"));
 
   let both: EquipmentSlotEdits = EquipmentSlotEdits {
-    places: Vec::new(),
     picks: vec![String::from("bolt"), String::from("barrel")],
+    ..EquipmentSlotEdits::default()
   };
 
   assert_eq!(
@@ -126,6 +126,7 @@ fn lays_an_item_where_it_is_placed_and_its_pick_goes_with_it() {
       place: Rect::new(2, 0, 1, 1),
     }],
     picks: vec![String::from("bolt")],
+    size: None,
   };
   let slots: Vec<EquipmentSheetSlot<'_>> = EquipmentSheetSlot::list(&ltx, &items, &edits);
   let [left, own] = slots.as_slice() else {

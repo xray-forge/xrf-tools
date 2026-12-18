@@ -3,10 +3,10 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "@jest/globals";
 import { Rect } from "@xrf/ipc/types/xrf-math";
-import { EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
+import { EquipmentSheetSize, EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
 import { Maybe, Nullable } from "@xrf/types";
 
-import { findFreeSlotPlace, findSlotRefusal } from "./slot-placement";
+import { findFreeSlotPlace, findSheetSizeRefusal, findSlotRefusal } from "./slot-placement";
 
 interface ISlotPlacementCase {
   name: string;
@@ -71,5 +71,27 @@ describe("findFreeSlotPlace", () => {
 
   it("finds none where every cells it fits lie over another slot", () => {
     expect(findFreeSlotPlace(sprites, ["ak"], shared, 2, 1)).toBeNull();
+  });
+});
+
+describe("findSheetSizeRefusal", () => {
+  function sprite(section: string, x: number): EquipmentSprite {
+    return { cells: { height: 1, width: 1, x, y: 0 }, section } as EquipmentSprite;
+  }
+
+  function size(columns: number): EquipmentSheetSize {
+    return { columns, rows: 1 };
+  }
+
+  const sprites: Array<EquipmentSprite> = [sprite("bread", 1), sprite("lost", 5)];
+
+  it("refuses losing the cells an item on the sheet lies in, or every cell", () => {
+    expect(findSheetSizeRefusal(sprites, size(3), size(2))).toBeNull();
+    expect(findSheetSizeRefusal(sprites, size(3), size(1))).toBe("bread lies in the cells it would lose");
+    expect(findSheetSizeRefusal(sprites, size(3), size(0))).toBe("A sheet has a cell at least");
+  });
+
+  it("lets a sheet grow towards an item lying off it", () => {
+    expect(findSheetSizeRefusal(sprites, size(3), size(4))).toBeNull();
   });
 });

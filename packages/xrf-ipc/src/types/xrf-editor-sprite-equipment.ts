@@ -2,7 +2,6 @@
 
 import { AssetSource } from "#/types/xrf-editor-core";
 import { IconRenderConfig, ItemIconSettings, ItemRenderChange } from "#/types/xrf-icon-renderer";
-import { ItemPlaceChange } from "#/types/xrf-item";
 import { JobOutcome } from "#/types/xrf-job";
 import { SessionId } from "#/types/xrf-session";
 import { EquipmentSheetPicture, EquipmentSlotEdits, EquipmentSprite } from "#/types/xrf-sprite";
@@ -57,7 +56,7 @@ export type EquipmentSheetDraftMetadata = {
   groundId: string;
   /** Every slot, from the lowest to the topmost where they lie over each other. */
   entries: Array<EquipmentDraftEntry>;
-  /** Where its items lie and which each shared slot shows, as it was drawn. */
+  /** Where its items lie, which each shared slot shows and its cells, as it was drawn. */
   edits: EquipmentSlotEdits;
 };
 
@@ -179,8 +178,8 @@ export type SpriteEquipmentSaveAsRequest = {
   sheetId: SessionId;
   /** The new sheet whose pictures it shows, or none for the open sheet's own. */
   draftId: SessionId | null;
-  /** Where items lie on it. */
-  places: Array<ItemPlaceChange>;
+  /** Where items lie on it, and its cells where its grid changes. */
+  edits: EquipmentSlotEdits;
   /** The file written, a `.dds` or a `.png`, in place of one that is there. */
   path: string;
 };
@@ -193,8 +192,8 @@ export type SpriteEquipmentSaveRequest = {
   draftId: SessionId | null;
   /** How items are drawn from now on. */
   renders: Array<ItemRenderChange>;
-  /** Where items lie from now on; every item of a slot moves with it. */
-  places: Array<ItemPlaceChange>;
+  /** Where items lie from now on, every item of a slot moving with it, and the sheet's cells where its grid changes. */
+  edits: EquipmentSlotEdits;
   /** The items to answer as the files say once they are written. */
   sections: Array<string>;
 };

@@ -170,7 +170,7 @@ export function mockEquipmentSheetDraft(
   return {
     cellSize: VANILLA_ICON_CELL_SIZE,
     density: VANILLA_ICON_CELL_SIZE,
-    edits: { picks: [], places: [] },
+    edits: { picks: [], places: [], size: null },
     height: 500,
     entries: [],
     groundId: "ground",

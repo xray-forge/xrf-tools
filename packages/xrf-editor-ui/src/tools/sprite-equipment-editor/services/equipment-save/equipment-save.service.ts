@@ -7,6 +7,7 @@ import { EquipmentItemsSaved, EquipmentSpriteMetadata } from "@xrf/ipc/types/xrf
 import { EXrayExtension } from "@xrf/ipc/types/xrf-extension";
 import { ItemRenderChange } from "@xrf/ipc/types/xrf-icon-renderer";
 import { SessionId, SessionSnapshot } from "@xrf/ipc/types/xrf-session";
+import { EquipmentSheetSize } from "@xrf/ipc/types/xrf-sprite";
 import { Logger } from "@xrf/logging";
 import { Nullable } from "@xrf/types";
 
@@ -39,6 +40,8 @@ export interface IEquipmentSaveConfirmation {
   cellSize: number;
   /** Slots laid elsewhere. */
   moved: number;
+  /** The sheet's whole cells from now on, or null where they stay. */
+  size: Nullable<EquipmentSheetSize>;
 }
 
 /** A confirmation asked, and how its answer is told to the save waiting for it. */
@@ -143,8 +146,8 @@ export class EquipmentSaveService {
       command: () =>
         spriteEquipmentCommands.saveSheetAs({
           draftId,
+          edits: this.documentService.listSavedEdits(source),
           path,
-          places: this.documentService.listPlaceChanges(source),
           sheetId: sheet.sessionId,
         }),
       failure: "Could not save the sheet",
@@ -174,8 +177,8 @@ export class EquipmentSaveService {
       return null;
     }
 
-    const { made, moves } = this.documentService;
-    const isSheetWritten: boolean = made !== null || moves.length > 0;
+    const { made, moves, size } = this.documentService;
+    const isSheetWritten: boolean = made !== null || moves.length > 0 || size !== null;
     const draftId: Nullable<SessionId> = this.takeDraftId();
     const renders: Array<ItemRenderChange> = this.documentService.listRenderChanges(source);
     const confirmation: IEquipmentSaveConfirmation = {
@@ -183,6 +186,7 @@ export class EquipmentSaveService {
       file: sheet.value.location.writeTarget ?? describeEquipmentSheet(sheet.value.open.sheet),
       made,
       moved: moves.length,
+      size,
     };
 
     if (isSheetWritten && !(yield* this.confirm(confirmation))) {
@@ -193,7 +197,7 @@ export class EquipmentSaveService {
       command: async () =>
         spriteEquipmentCommands.saveItems({
           draftId,
-          places: this.documentService.listPlaceChanges(source),
+          edits: this.documentService.listSavedEdits(source),
           renders,
           sections: [...source.items.keys()],
           sheetId: sheet.sessionId,
