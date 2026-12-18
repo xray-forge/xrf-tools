@@ -1,5 +1,6 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
+import { JobSpan } from "#/types/xrf-job";
 import { LevelAiGraphStats } from "#/types/xrf-level";
 import { RenderGpu } from "#/types/xrf-renderer-core";
 import { Report } from "#/types/xrf-report";
@@ -58,13 +59,6 @@ export type GeometryLevelStats = {
   /** Multi-use placements. */
   trees: number;
   sectors: number;
-};
-
-/** One phase of a compile's step, and how long it ran. */
-export type LevelCompilePhase = {
-  name: string;
-  /** How long it ran. */
-  duration: number;
 };
 
 /** What a level's compile ran (`LevelCompiler::compile`), as the front-ends report it. */
@@ -135,8 +129,11 @@ export type LevelCompileStepReport = {
   /** How long it ran. */
   duration: number;
   run: LevelCompileStepRun;
-  /** Its phases in order, where it times them: the geometry's and the light's. */
-  phases: Array<LevelCompilePhase>;
+  /**
+   * The spans of its work, in the order they started, where it times them: the geometry's, the light's and the AI
+   * map's. Spans run side by side, so they may add up to more than the step.
+   */
+  phases: Array<JobSpan>;
 };
 
 /** Every `kind` the `LevelCompileStepRun` union is told apart by, so a switch or a comparison names one. */

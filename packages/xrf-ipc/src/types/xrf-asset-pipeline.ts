@@ -1,6 +1,7 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
-import { LevelCompilePhase, LevelCompileStep, RayTraceDevice } from "#/types/xrf-level-compiler";
+import { JobSpan } from "#/types/xrf-job";
+import { LevelCompileStep, RayTraceDevice } from "#/types/xrf-level-compiler";
 
 /** One file a run, or the rule with a form for it, did not take, with why. */
 export type AssetRefusal = {
@@ -167,8 +168,8 @@ export type LevelPartTiming = {
 };
 
 /**
- * How long one step of a level's part ran, where its rays were traced, and its phases: its report without what the
- * step made.
+ * How long one step of a level's part ran, where its rays were traced, and the spans of its work: its report without
+ * what the step made.
  */
 export type LevelStepTiming = {
   step: LevelCompileStep;
@@ -176,5 +177,6 @@ export type LevelStepTiming = {
   duration: number;
   /** What traced its rays, none where it traced none. */
   tracedOn: RayTraceDevice | null;
-  phases: Array<LevelCompilePhase>;
+  /** The spans of its work, in the order they started. */
+  phases: Array<JobSpan>;
 };

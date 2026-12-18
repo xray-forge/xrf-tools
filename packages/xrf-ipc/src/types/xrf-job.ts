@@ -49,6 +49,19 @@ export type JobProgress = {
   detail: string | null;
 };
 
+/**
+ * A named stretch of a job's work and when it ran, by the job's own clock: a span, as a trace records one.
+ *
+ * Spans run beside each other where the work does, so a job's spans may add up to more than the job.
+ */
+export type JobSpan = {
+  name: string;
+  /** When it started, from the job's start. */
+  start: number;
+  /** How long it ran. */
+  duration: number;
+};
+
 /** One scope of an active job's progress, as reported. */
 export type ProgressScope = {
   /** Stable machine identity, declared as a constant beside the operation that enters it, and what a reader shows. */
