@@ -19,6 +19,8 @@ import { EXrayMountMode, XrayAsset, XrayRoots } from "@xrf/ipc/types/xrf-vfs";
 export const MOCK_TEXTURE: string = "ston\\ston_beton05";
 export const MOCK_BUMP: string = "ston\\ston_beton05_bump";
 export const MOCK_COMPANION: string = "ston\\ston_beton05_bump#";
+/** The backend document a texture's comparisons and saves name. */
+export const MOCK_TEXTURE_DOCUMENT_ID: string = "f57e0fd0-9098-4bb1-8e7f-d29733d9f68e";
 
 /** A loose file of the browsed tree. */
 export function mockTextureAsset(logicalPath: string, root: string = "C:\\gamedata"): XrayAsset {
@@ -219,17 +221,17 @@ export function mockTextureVocabulary(overrides: Partial<TextureVocabulary> = {}
   };
 }
 
-/** A completed comparison addressed by the same source and roots as a described texture. */
+/** A completed comparison of a described texture's reading, held by its document. */
 export function mockTextureEncodingComparison(
   overrides: Partial<TextureEncodingComparison> = {}
 ): TextureEncodingComparison {
   const description: TextureDescription = mockTextureDescription();
 
   return {
-    sessionId: "f57e0fd0-9098-4bb1-8e7f-d29733d9f68e",
-    source: description.source,
-    roots: description.roots,
+    documentId: MOCK_TEXTURE_DOCUMENT_ID,
     reference: description.reference,
+    read: description.targets?.texture.expected ?? null,
+    isKept: true,
     outcome: "completed",
     current: { fileBytes: 2048, gpuBytes: 1024, height: 16, label: "DXT5", mipmapLevels: 1, width: 16 },
     candidates: (["bc1", "bc3"] as const).map((format) => ({

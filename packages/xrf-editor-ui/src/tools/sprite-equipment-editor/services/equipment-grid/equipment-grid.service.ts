@@ -272,9 +272,7 @@ export class EquipmentGridService {
 
     const places: TEquipmentPlaces = Object.fromEntries(drag.sections.map((section: string) => [section, drag.to]));
 
-    // A step of its own, as each drop is, rather than joined to the last drop of the same slot.
-    this.documentService.document.history.seal();
-    this.documentService.document.edit(`Move ${drag.sections.join(", ")}`, () =>
+    this.documentService.document.step(`Move ${drag.sections.join(", ")}`, () =>
       this.documentService.places.change(places)
     );
     this.revealCell([drag.to.y, drag.to.x]);

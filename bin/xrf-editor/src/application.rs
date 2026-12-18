@@ -160,7 +160,7 @@ mod tests {
   use xrf_editor_spawn::SpawnFiles;
   use xrf_editor_sprite_equipment::EquipmentSpriteDocuments;
   use xrf_editor_system::MachineProbeState;
-  use xrf_editor_textures::{TextureBrowses, TextureComparisons};
+  use xrf_editor_textures::{TextureBrowses, TextureDocuments};
   use xrf_editor_translations::TranslationProjects;
   use xrf_editor_visuals::{VisualBrowses, VisualModels, VisualPoses};
   use xrf_job::ExecutionRequest;
@@ -213,7 +213,7 @@ mod tests {
     assert!(application.try_state::<VisualPoses>().is_some());
     assert!(application.try_state::<VisualBrowses>().is_some());
     assert!(application.try_state::<TextureBrowses>().is_some());
-    assert!(application.try_state::<TextureComparisons>().is_some());
+    assert!(application.try_state::<TextureDocuments>().is_some());
     assert!(application.try_state::<ConfigsProjects>().is_some());
     assert!(application.try_state::<TranslationProjects>().is_some());
     assert!(application.try_state::<ArchiveSubjects>().is_some());

@@ -7,12 +7,13 @@ macro_rules! for_each_textures_domain {
       textures => "textures" {
         build_from_source => crate::edit::commands::build_from_source::textures_build_from_source,
         close_browse => crate::browse::commands::close_browse::textures_close_browse,
-        close_comparison => crate::encoding::commands::close_comparison::textures_close_comparison,
+        close_document => crate::encoding::commands::close_document::textures_close_document,
         compare_encodings => crate::encoding::commands::compare_encodings::textures_compare_encodings,
         describe => crate::describe::commands::describe::textures_describe,
         describe_catalog => crate::browse::commands::describe_catalog::textures_describe_catalog,
         get_vocabulary => crate::describe::commands::get_vocabulary::textures_get_vocabulary,
         make_bump => crate::edit::commands::make_bump::textures_make_bump,
+        open_document => crate::encoding::commands::open_document::textures_open_document,
         open_browse => crate::browse::commands::open_browse::textures_open_browse,
         plan_save_as => crate::edit::commands::plan_save_as::textures_plan_save_as,
         restore_browse => crate::browse::commands::restore_browse::textures_restore_browse,
@@ -20,10 +21,10 @@ macro_rules! for_each_textures_domain {
         save_as => crate::edit::commands::save_as::textures_save_as,
         show_texture => crate::surface::commands::show_texture::textures_show_texture,
       }
-      // Pictures the page shows that only textures makes: a save candidate as png, and texels; a texture as png is
+      // Pictures the page shows that only textures makes: what a document's texture would hold as png, and texels; a texture as png is
       // `assets/read_texture`, and stored bytes are `assets/read_asset`.
       @bulk {
-        read_candidate(sessionId: "SessionId", format: "TextureEncodingFormat") => crate::encoding::routes::read_candidate::textures_read_candidate,
+        read_content(documentId: "SessionId", content: "TextureContent") => crate::encoding::routes::read_content::textures_read_content,
         read_texels(roots: "XrayRoots", source: "AssetSource") => crate::describe::routes::read_texels::textures_read_texels,
       }
       @jobs {

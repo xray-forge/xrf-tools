@@ -75,7 +75,7 @@ fn every_bulk_route_is_served_at_its_plugin_and_name() {
     "levels/read_screenshot",
     "sprite-equipment/read_draft_image",
     "sprite-equipment/read_preview",
-    "textures/read_candidate",
+    "textures/read_content",
     "textures/read_texels",
     "visuals/capture_icon",
   ];

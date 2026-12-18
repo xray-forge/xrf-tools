@@ -1,16 +1,16 @@
-//! The candidate formats a texture could be written in, weighed against it, and the encodes a comparison keeps until
-//! one is saved over the texture they were made of.
+//! The candidate formats a texture could be written in, weighed against it, and the document that keeps the encodes and
+//! the pixels they were made of until the editor lets the texture go.
 
 pub(crate) mod commands;
-mod comparison;
+mod document;
 mod report;
 mod request;
 pub(crate) mod routes;
 
-pub(crate) use comparison::TextureComparison;
-pub use comparison::TextureComparisons;
+pub use document::TextureDocuments;
+pub(crate) use document::{TextureComparison, TextureContent, TextureDocument};
 pub(crate) use report::{
-  TextureEncodingComparison, TextureEncodingCurrent, TextureEncodingReport, TextureFormatSupport,
-  TextureRendererSupport,
+  TextureDocumentOpened, TextureEncodingComparison, TextureEncodingCurrent, TextureEncodingReport,
+  TextureFormatSupport, TextureRendererSupport,
 };
-pub(crate) use request::TexturesCompareRequest;
+pub(crate) use request::{TexturesCompareRequest, TexturesOpenDocumentRequest};

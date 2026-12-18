@@ -131,6 +131,20 @@ export class EditedDocument<S extends object> {
   }
 
   /**
+   * Makes one step of its own, joined with no edit before or after it: a discrete act such as a drop or a choice, which
+   * two of in a row are two steps even to the same keys.
+   *
+   * @param label - What the step does.
+   * @param change - Changes the parts, as `edit`'s does.
+   */
+  @BoundAction()
+  public step(label: string, change: () => void): void {
+    this.steps.seal();
+    this.edit(label, change);
+    this.steps.seal();
+  }
+
+  /**
    * Opens a step made over time, such as a drag.
    *
    * @param label - What the step does.
@@ -150,9 +164,7 @@ export class EditedDocument<S extends object> {
   /** Changes everything back to what the files say, as a step of its own. */
   @BoundAction()
   public discard(): void {
-    this.steps.settle();
-    this.edit("Discard changes", () => this.parts.forEach((part: EditedPart<S, any>) => part.revert()));
-    this.steps.seal();
+    this.step("Discard changes", () => this.parts.forEach((part: EditedPart<S, any>) => part.revert()));
   }
 
   /**

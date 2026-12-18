@@ -10,6 +10,7 @@ import {
   TextureBuildOutcome,
   TextureCatalog,
   TextureDescription,
+  TextureDocumentOpened,
   TextureEncodingComparison,
   TextureMakeBumpOutcome,
   TextureMaterialSummary,
@@ -19,6 +20,7 @@ import {
   TexturesBuildRequest,
   TexturesCompareRequest,
   TexturesMakeBumpRequest,
+  TexturesOpenDocumentRequest,
   TextureSource,
   TexturesPlanSaveAsRequest,
   TexturesSaveAsRequest,
@@ -35,12 +37,13 @@ import { XrayRoots } from "#/types/xrf-vfs";
 export enum ETexturesCommand {
   BUILD_FROM_SOURCE = "plugin:textures|build_from_source",
   CLOSE_BROWSE = "plugin:textures|close_browse",
-  CLOSE_COMPARISON = "plugin:textures|close_comparison",
+  CLOSE_DOCUMENT = "plugin:textures|close_document",
   COMPARE_ENCODINGS = "plugin:textures|compare_encodings",
   DESCRIBE = "plugin:textures|describe",
   DESCRIBE_CATALOG = "plugin:textures|describe_catalog",
   GET_VOCABULARY = "plugin:textures|get_vocabulary",
   MAKE_BUMP = "plugin:textures|make_bump",
+  OPEN_DOCUMENT = "plugin:textures|open_document",
   OPEN_BROWSE = "plugin:textures|open_browse",
   PLAN_SAVE_AS = "plugin:textures|plan_save_as",
   RESTORE_BROWSE = "plugin:textures|restore_browse",
@@ -56,10 +59,10 @@ export const texturesCommands = {
     __TAURI_INVOKE<TextureBuildOutcome>(ETexturesCommand.BUILD_FROM_SOURCE, { request, jobId, progress }),
   /** Close the listings `session_ids` name, committed or opening. */
   closeBrowse: (sessionIds: Array<SessionId>) => __TAURI_INVOKE<void>(ETexturesCommand.CLOSE_BROWSE, { sessionIds }),
-  /** Close the comparisons `session_ids` name, held or still weighing, letting their encodes go. */
-  closeComparison: (sessionIds: Array<SessionId>) =>
-    __TAURI_INVOKE<void>(ETexturesCommand.CLOSE_COMPARISON, { sessionIds }),
-  /** Weigh every candidate format against one texture, and keep the encodes with the texture they were made of. */
+  /** Close the documents `session_ids` name, letting the pixels and encodes they keep go. */
+  closeDocument: (sessionIds: Array<SessionId>) =>
+    __TAURI_INVOKE<void>(ETexturesCommand.CLOSE_DOCUMENT, { sessionIds }),
+  /** Weigh every candidate format against one reading of a document's texture, and keep the encodes with it. */
   compareEncodings: (request: TexturesCompareRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<TextureEncodingComparison>(ETexturesCommand.COMPARE_ENCODINGS, { request, jobId, progress }),
   /** Describe one texture: its file, its descriptor as the engine reads it, and the pair the engine binds. */
@@ -73,6 +76,9 @@ export const texturesCommands = {
   /** Generate the `_bump` and `_bump#` pair a bumped surface binds, from a height map. */
   makeBump: (request: TexturesMakeBumpRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<TextureMakeBumpOutcome>(ETexturesCommand.MAKE_BUMP, { request, jobId, progress }),
+  /** Open a document of one texture, which keeps what is weighed of it until the editor lets it go. */
+  openDocument: (request: TexturesOpenDocumentRequest) =>
+    __TAURI_INVOKE<TextureDocumentOpened>(ETexturesCommand.OPEN_DOCUMENT, { request }),
   /** Open a root set and list every texture it holds, read fresh as an open a person makes is. */
   openBrowse: (sessionId: SessionId, roots: XrayRoots, mode: ETextureCatalogMode) =>
     __TAURI_INVOKE<SessionSnapshot<TextureCatalog>>(ETexturesCommand.OPEN_BROWSE, { sessionId, roots, mode }),
@@ -83,14 +89,14 @@ export const texturesCommands = {
   restoreBrowse: (tool: string) =>
     __TAURI_INVOKE<SessionRestore<TextureCatalog>>(ETexturesCommand.RESTORE_BROWSE, { tool }),
   /**
-   * Write one node's descriptor, and the base texture with it when a held candidate is chosen: written over the texture
-   * that candidate's comparison was made of, whose descriptor the request has to name.
+   * Write one node's descriptor, and the base texture with it where what it holds changed: made of what the texture's
+   * document keeps and written over that texture, whose descriptor the request has to name. One commit, all or none.
    */
   save: (request: TexturesSaveRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<TextureSaveOutcome>(ETexturesCommand.SAVE, { request, jobId, progress }),
   /**
-   * Save a texture, as edited, under a new name: its texture, descriptor and bump pair, with a chosen re-encode as the
-   * copy's pixels. The original is not changed.
+   * Save a texture, as edited, under a new name: its texture, descriptor and bump pair, the texture holding what was
+   * changed of it. The original is not changed.
    */
   saveAs: (request: TexturesSaveAsRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<TextureSaveAsOutcome>(ETexturesCommand.SAVE_AS, { request, jobId, progress }),
@@ -109,7 +115,7 @@ export interface ITexturesCommandSignatures {
     ["request", "jobId", "progress"]
   >;
   [ETexturesCommand.CLOSE_BROWSE]: IIpcCommandSignature<typeof texturesCommands.closeBrowse, ["sessionIds"]>;
-  [ETexturesCommand.CLOSE_COMPARISON]: IIpcCommandSignature<typeof texturesCommands.closeComparison, ["sessionIds"]>;
+  [ETexturesCommand.CLOSE_DOCUMENT]: IIpcCommandSignature<typeof texturesCommands.closeDocument, ["sessionIds"]>;
   [ETexturesCommand.COMPARE_ENCODINGS]: IIpcCommandSignature<
     typeof texturesCommands.compareEncodings,
     ["request", "jobId", "progress"]
@@ -121,6 +127,7 @@ export interface ITexturesCommandSignatures {
     typeof texturesCommands.makeBump,
     ["request", "jobId", "progress"]
   >;
+  [ETexturesCommand.OPEN_DOCUMENT]: IIpcCommandSignature<typeof texturesCommands.openDocument, ["request"]>;
   [ETexturesCommand.OPEN_BROWSE]: IIpcCommandSignature<
     typeof texturesCommands.openBrowse,
     ["sessionId", "roots", "mode"]

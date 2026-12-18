@@ -296,6 +296,16 @@ describe("EditedDocument steps", () => {
     expect(countSteps(mocked)).toBe(1);
   });
 
+  it("makes a step of its own joined with no edit before or after it, even to the same keys", () => {
+    const mocked: IMockEditedDocument = mockEditedDocument();
+
+    set(mocked, { x: 1 });
+    mocked.document.step("Choose", () => mocked.part.change({ x: 2 }));
+    set(mocked, { x: 3 });
+
+    expect(countSteps(mocked)).toBe(3);
+  });
+
   it("discards as a step of its own, which can be undone", () => {
     const mocked: IMockEditedDocument = mockEditedDocument();
 
@@ -543,6 +553,38 @@ describe("EditedDocument read again", () => {
 
     mocked.document.rebase({ x: 4, y: 1 });
 
+    expect(mocked.document.unsavedCount).toBe(0);
+  });
+
+  it("lets go of an edit no longer made of what the files hold, unless a save is writing it", async () => {
+    // As a texture encoded from pixels its file no longer holds: kept, a save would write them over the change.
+    const answer: IDeferred<Nullable<IMockSource>> = deferred();
+    const mocked: IMockEditedDocument = mockEditedDocument(
+      {
+        *write(): TFlow<Nullable<IMockSource>> {
+          return yield* call(answer.promise);
+        },
+      },
+      { isCurrent: (_value: unknown, source: IMockSource) => source.y === 0 }
+    );
+
+    set(mocked, { x: 1 });
+    mocked.document.rebase({ x: 0, y: 1 });
+
+    expect(mocked.part.changes).toEqual({});
+
+    mocked.document.rebase({ x: 0, y: 0 });
+    set(mocked, { x: 1 });
+
+    const saving: Promise<boolean> = mocked.tool.save();
+
+    mocked.document.rebase({ x: 0, y: 1 });
+
+    expect(mocked.part.changes).toEqual({ x: 1 });
+
+    answer.resolve({ x: 1, y: 0 });
+
+    expect(await saving).toBe(true);
     expect(mocked.document.unsavedCount).toBe(0);
   });
 

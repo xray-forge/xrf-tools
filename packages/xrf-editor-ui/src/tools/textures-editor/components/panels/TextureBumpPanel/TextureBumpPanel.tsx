@@ -18,7 +18,8 @@ import { TextureSelectionService } from "@/core/textures/services/texture-select
 import { IPathField, PathPanelRow, usePathField } from "@/core/ui/form";
 import { DEFAULT_GLOSS_POWER, toBumpGloss } from "@/tools/textures-editor/lib/texture-bump-gloss";
 import { TextureBumpService } from "@/tools/textures-editor/services/texture-bump";
-import { TextureEditorService } from "@/tools/textures-editor/services/texture-editor";
+import { TextureDescriptorService } from "@/tools/textures-editor/services/texture-descriptor";
+import { TextureDocumentService } from "@/tools/textures-editor/services/texture-document";
 
 import { TextureGlossField } from "./TextureGlossField";
 
@@ -43,7 +44,8 @@ export function TextureBumpPanel({
   className,
 }: BaseComponentProps): ReactElement {
   const selectionService: TextureSelectionService = useInjection(TextureSelectionService);
-  const editorService: TextureEditorService = useInjection(TextureEditorService);
+  const descriptorService: TextureDescriptorService = useInjection(TextureDescriptorService);
+  const documentService: TextureDocumentService = useInjection(TextureDocumentService);
   const bumpService: TextureBumpService = useInjection(TextureBumpService);
 
   const [glossConstant, setGlossConstant] = useState<number>(DEFAULT_GLOSS_POWER);
@@ -52,7 +54,7 @@ export function TextureBumpPanel({
 
   const description: Nullable<TextureDescription> = selectionService.selected.value;
   const isRunning: boolean = bumpService.generate.isRunning;
-  const formats: ReadonlyArray<TextureBumpFormatEntry> = editorService.vocabulary.value?.bumpFormats ?? [];
+  const formats: ReadonlyArray<TextureBumpFormatEntry> = descriptorService.vocabulary.value?.bumpFormats ?? [];
   const chosenFormat: Optional<TextureBumpFormatEntry> = formats.find((entry) => entry.format === format);
 
   const height: IPathField = usePathField({
@@ -94,11 +96,11 @@ export function TextureBumpPanel({
       height: height.value ?? "",
       normalMap: normalMap.value,
       // The descriptor's own, so generating twice at different depths is a deliberate act rather than a surprise.
-      virtualHeight: editorService.draft?.virtualHeight ?? null,
+      virtualHeight: documentService.form?.virtualHeight ?? null,
     });
   }, [
     bumpService,
-    editorService.draft?.virtualHeight,
+    documentService.form?.virtualHeight,
     format,
     gloss,
     glossConstant,
@@ -157,7 +159,7 @@ export function TextureBumpPanel({
         {isGlossFromHeight || gloss.value ? null : (
           <TextureGlossField
             value={glossConstant}
-            minimum={editorService.vocabulary.value?.minimumGlossPower ?? null}
+            minimum={descriptorService.vocabulary.value?.minimumGlossPower ?? null}
             isDisabled={isRunning}
             onChange={setGlossConstant}
           />

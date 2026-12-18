@@ -129,6 +129,30 @@ export enum ETextureCatalogMode {
 /** Every `ETextureCatalogMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type TextureCatalogMode = `${ETextureCatalogMode}`;
 
+/**
+ * What a texture file holds, as the editor names it: the pixels one reading of the file found, as they were stored or
+ * encoded again in a format. It says what the file is, never what to do to it, so the page compares it with what the
+ * file says and an undo puts it back.
+ */
+export type TextureContent = {
+  /** The stamp the file carried when the pixels were read, or `None` for a texture with no file of its own. */
+  read: FileStamp | null;
+  /** The format they are encoded to again, or `None` for the pixels as they were stored. */
+  format: TextureEncodingFormat | null;
+};
+
+/**
+ * The texture half of a save: what the texture is to hold, made of what its document keeps, written over the texture
+ * the document is of.
+ */
+export type TextureContentSave = {
+  /** The document keeping the pixels and encodes the content is made of. */
+  documentId: SessionId;
+  content: TextureContent;
+  /** The stamp the editor read on the texture, or `None` where it saw none. */
+  expected: FileStamp | null;
+};
+
 /** Everything the inspection panels say about one texture, resolved in one call. */
 export type TextureDescription = {
   source: TextureSource;
@@ -196,6 +220,11 @@ export type TextureDescriptorSave = {
   form: TextureDescriptorForm;
 };
 
+/** A texture document opened, named as the page names it from then on. */
+export type TextureDocumentOpened = {
+  sessionId: SessionId;
+};
+
 /** Where an edit of one texture would write, and what was there when the editor read it. */
 export type TextureEditTargets = {
   /** The `.thm` to write, whether or not one is there yet. */
@@ -204,22 +233,24 @@ export type TextureEditTargets = {
   texture: TextureSaveTarget;
 };
 
-/** Every candidate weighed against one texture, with the texture itself for a baseline. */
+/** Every candidate weighed against one reading of a document's texture, with the pixels read for a baseline. */
 export type TextureEncodingComparison = {
-  /** The comparison holding the encodes, which a save names to claim one. */
-  sessionId: SessionId;
-  source: TextureSource;
-  roots: XrayRoots;
-  /** Whether every candidate was weighed or the run stopped because it was asked to. */
-  outcome: JobOutcome;
+  /** The document holding the encodes, which a save names to claim one. */
+  documentId: SessionId;
   /** What to call the texture the encodes were made from. */
   reference: string;
+  /** The stamp of the reading weighed, or `None` for a texture with no file of its own. */
+  read: FileStamp | null;
+  /** Whether the document keeps that reading's pixels, so a save that replaced them can write them back. */
+  isKept: boolean;
+  /** Whether every candidate was weighed or the run stopped because it was asked to. */
+  outcome: JobOutcome;
   current: TextureEncodingCurrent;
   /** The candidates weighed, in the order `DdsEncodeCandidate::ALL` lists them, cheapest first. */
   candidates: Array<TextureEncodingReport>;
 };
 
-/** The texture as it stands, for the row a comparison is read against. */
+/** The pixels a comparison weighed, as stored, for the row its candidates are read against. */
 export type TextureEncodingCurrent = {
   /** Format name from the file's own header, which is not always one of the five candidates. */
   label: string;
@@ -247,18 +278,6 @@ export type TextureEncodingReport = {
   /** What the renderers together make of the format, as a sentence a badge can show. */
   supportSummary: string;
   compatibility: Array<TextureRendererSupport>;
-};
-
-/**
- * The texture half of a save: one candidate a held comparison encoded, written over the texture that comparison was
- * made of, which it names itself.
- */
-export type TextureEncodingSave = {
-  /** The comparison holding the candidate. */
-  sessionId: SessionId;
-  format: TextureEncodingFormat;
-  /** The stamp the editor read on the texture, or `None` where it saw none. */
-  expected: FileStamp | null;
 };
 
 /** One texture name and the files the roots hold for it. */
@@ -555,10 +574,13 @@ export type TexturesBuildRequest = {
 
 /** What a format comparison was asked to weigh. */
 export type TexturesCompareRequest = {
-  sessionId: SessionId;
-  /** The texture to re-encode, named the way `describe` names one. */
-  source: TextureSource;
-  roots: XrayRoots;
+  /** The document of the texture, which keeps what is weighed. */
+  documentId: SessionId;
+  /**
+   * The reading whose pixels are weighed, by the stamp it was read under: as the document keeps it, or as the file
+   * holds it, which must still be that reading.
+   */
+  read: FileStamp | null;
   /** Kernel the chain is reduced with, by its SDK name, or `None` to weigh the base level alone. */
   mipFilter: string | null;
   quality: TextureEncodingQuality;
@@ -588,6 +610,13 @@ export type TexturesMakeBumpRequest = {
   quality: TextureEncodingQuality;
 };
 
+/** The texture a document is opened for, named as `describe` names one. */
+export type TexturesOpenDocumentRequest = {
+  sessionId: SessionId;
+  source: TextureSource;
+  roots: XrayRoots;
+};
+
 /** Asks what a Save as would write, without writing. */
 export type TexturesPlanSaveAsRequest = {
   target: TextureSaveAsTarget;
@@ -603,20 +632,20 @@ export type TexturesSaveAsRequest = {
   form: TextureDescriptorForm;
   /** The original's files as the editor read them; the copy is refused when either has changed since. */
   sources: TextureEditTargets;
-  /** A chosen re-encode to write as the copy's pixels, or `None` to copy the original's. */
-  texture: TextureEncodingSave | null;
+  /** What the copy's texture holds where the original's content was changed, or `None` to copy the original's. */
+  texture: TextureContentSave | null;
   bump: TextureSaveAsBump;
   /** Whether to replace files that already have the copy's names. */
   isForced: boolean;
 };
 
 /**
- * What one node's save was asked to write: its descriptor every time, and a re-encoded texture with it when one was
- * chosen, so a written texture is never left beside a descriptor naming its old format.
+ * What one node's save was asked to write: its descriptor every time, and the texture with it where what it holds
+ * changed, so a written texture is never left beside a descriptor naming its old format.
  */
 export type TexturesSaveRequest = {
   descriptor: TextureDescriptorSave;
-  texture: TextureEncodingSave | null;
+  texture: TextureContentSave | null;
 };
 
 /** A texture laid on a body, and how it is laid there. */

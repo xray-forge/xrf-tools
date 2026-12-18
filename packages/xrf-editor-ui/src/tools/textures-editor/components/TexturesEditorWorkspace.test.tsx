@@ -1,37 +1,28 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { act, RenderResult, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { Binding, Container } from "@wirestate/core";
+import { Container } from "@wirestate/core";
 import { flowResult } from "@wirestate/mobx";
-import { EAssetsBulkRoute } from "@xrf/ipc/commands/assets-bulk";
 import { ETexturesCommand } from "@xrf/ipc/commands/textures";
-import { IpcCommandMocks, mockIpcBulkRoutes, mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
+import { IpcCommandMocks, resetMockInvoke } from "@xrf/ipc/testing";
 import {
   TextureDescription,
-  TextureDescriptorForm,
   TextureEncodingComparison,
   TextureMakeBumpOutcome,
-  TextureSaveOutcome,
-  TexturesSaveRequest,
 } from "@xrf/ipc/types/xrf-editor-textures";
 import { EGenerateBumpFormat } from "@xrf/ipc/types/xrf-texture";
 import { Nullable } from "@xrf/types";
 
+import { ActiveDocumentService, IToolDocument } from "@/core/editing";
 import { ToolLifecycleService } from "@/core/shell/services/tool-lifecycle";
-import {
-  MOCK_TEXTURE,
-  mockTextureDescription,
-  mockTextureEncodingComparison,
-  mockTextureVocabulary,
-} from "@/core/textures/fixtures/texture.mocks";
+import { MOCK_TEXTURE, mockTextureEncodingComparison } from "@/core/textures/fixtures/texture.mocks";
 import { TextureSelectionService } from "@/core/textures/services/texture-selection";
-import { mockContainer } from "@/fixtures/utils/container";
 import { deferred } from "@/fixtures/utils/promise";
 import { renderWithProviders } from "@/fixtures/utils/render";
+import { mockTexturesEditor, mockWritableTexture } from "@/tools/textures-editor/fixtures/editor.mocks";
 import { ITextureBumpSources, TextureBumpService } from "@/tools/textures-editor/services/texture-bump";
-import { TextureEditorService } from "@/tools/textures-editor/services/texture-editor";
+import { TextureDocumentService } from "@/tools/textures-editor/services/texture-document";
 import { TextureEncodingService } from "@/tools/textures-editor/services/texture-encoding";
-import { TEXTURES_EDITOR_TOOL } from "@/tools/textures-editor/tool";
 
 import { TexturesEditorWorkspace } from "./TexturesEditorWorkspace";
 
@@ -43,52 +34,16 @@ const SOURCES: ITextureBumpSources = {
   virtualHeight: 0.05,
 };
 
-function describedTexture(overrides: Partial<TextureDescription> = {}): TextureDescription {
-  return mockTextureDescription(MOCK_TEXTURE, {
-    targets: {
-      descriptor: { expected: null, path: `C:\\gamedata\\textures\\${MOCK_TEXTURE}.thm` },
-      texture: { expected: { modifiedMs: 1, size: 3 }, path: `C:\\gamedata\\textures\\${MOCK_TEXTURE}.dds` },
-    },
-    ...overrides,
-  });
-}
-
 async function renderWorkspace(
-  description: TextureDescription = describedTexture(),
+  description: TextureDescription = mockWritableTexture(),
   responses: IpcCommandMocks = {}
 ): Promise<{
   render: RenderResult;
   container: Container;
-  editorService: TextureEditorService;
+  documentService: TextureDocumentService;
   selectionService: TextureSelectionService;
 }> {
-  // A save is answered by re-describing what it wrote, which is how the editor learns it is clean again. A fixture
-  // that kept answering with the pre-save descriptor would leave every save looking refused.
-  let written: Nullable<TextureDescriptorForm> = null;
-
-  mockIpcCommands({
-    [ETexturesCommand.DESCRIBE]: (): TextureDescription =>
-      written ? { ...description, form: written, hasDescriptor: true } : description,
-    [ETexturesCommand.GET_VOCABULARY]: mockTextureVocabulary(),
-    [ETexturesCommand.SAVE]: (args?: Record<string, unknown>): TextureSaveOutcome => {
-      written = (args?.request as TexturesSaveRequest).descriptor.form;
-
-      return { outcome: "completed", written: [] };
-    },
-    ...responses,
-  });
-
-  mockIpcBulkRoutes({
-    [EAssetsBulkRoute.READ_TEXTURE]: new ArrayBuffer(0),
-  });
-
-  // Built from the tool's own bindings, so a workspace that grows a dependency cannot pass here while
-  // throwing on mount in the running app.
-  const runtime = await TEXTURES_EDITOR_TOOL.load?.();
-  const container: Container = mockContainer([...((runtime?.container?.bindings ?? []) as Array<Binding>)]);
-  const selectionService: TextureSelectionService = container.get(TextureSelectionService);
-
-  await selectionService.openFile(`C:\\gamedata\\textures\\${MOCK_TEXTURE}.dds`);
+  const { container } = await mockTexturesEditor(description, responses);
 
   // On the editor's own route: the toolbar names its back control after the tool it resolves from the path,
   // so off-route there is no way back to click.
@@ -101,18 +56,51 @@ async function renderWorkspace(
     await Promise.resolve();
   });
 
-  return { container, editorService: container.get(TextureEditorService), render, selectionService };
+  return {
+    container,
+    documentService: container.get(TextureDocumentService),
+    render,
+    selectionService: container.get(TextureSelectionService),
+  };
+}
+
+function edit(service: TextureDocumentService): void {
+  act(() =>
+    service.document.edit("Change Bump texture", () => service.fields.change({ bumpName: "ston\\other_bump" }))
+  );
 }
 
 describe("TexturesEditorWorkspace", () => {
   beforeEach(() => resetMockInvoke());
 
-  it("binds the draft itself, so it does not depend on which panel is on screen", async () => {
-    // The draft used to be made by the descriptor panel's effect, which meant somebody who opened the editor on any
-    // other panel had none - and a save, and the prompt protecting it, had nothing to act on.
-    const { editorService } = await renderWorkspace();
+  it("has the texture's document open whichever panel is on screen", async () => {
+    // A save, and the prompt protecting it, act on the document, which no panel makes.
+    const { documentService } = await renderWorkspace();
 
-    expect(editorService.draft).not.toBeNull();
+    expect(documentService.form).not.toBeNull();
+  });
+
+  it("hands the shell its document, which undoes, redoes and saves what an undo left", async () => {
+    const { container, documentService } = await renderWorkspace();
+    const active: Nullable<IToolDocument> = container.get(ActiveDocumentService).document;
+    const lifecycle: ToolLifecycleService = container.get(ToolLifecycleService);
+
+    edit(documentService);
+
+    expect(lifecycle.dirtyCount).toBe(1);
+
+    act(() => active?.history?.undo());
+
+    expect(lifecycle.dirtyCount).toBe(0);
+
+    act(() => active?.history?.redo());
+
+    await act(async () => {
+      expect(await active?.save()).toBe(true);
+    });
+
+    expect(lifecycle.dirtyCount).toBe(0);
+    expect(documentService.form?.bumpName).toBe("ston\\other_bump");
   });
 
   it("closes the texture without a word when nothing is pending", async () => {
@@ -124,9 +112,9 @@ describe("TexturesEditorWorkspace", () => {
   });
 
   it("asks before closing a texture with edits in hand", async () => {
-    const { editorService, render, selectionService } = await renderWorkspace();
+    const { documentService, render, selectionService } = await renderWorkspace();
 
-    act(() => editorService.edit({ bumpName: "ston\\other_bump" }));
+    edit(documentService);
 
     await userEvent.click(render.getByRole("button", { name: "Back to Textures editor" }));
 
@@ -138,10 +126,10 @@ describe("TexturesEditorWorkspace", () => {
     expect(selectionService.selected.value).toBeNull();
   });
 
-  it("offers to write the draft on the way out", async () => {
-    const { editorService, render, selectionService } = await renderWorkspace();
+  it("offers to save on the way out", async () => {
+    const { documentService, render, selectionService } = await renderWorkspace();
 
-    act(() => editorService.edit({ bumpName: "ston\\other_bump" }));
+    edit(documentService);
 
     await userEvent.click(render.getByRole("button", { name: "Back to Textures editor" }));
     await userEvent.click(render.getByText("Save and leave"));
@@ -151,9 +139,9 @@ describe("TexturesEditorWorkspace", () => {
 
   it("offers only discarding for a texture served out of an archive", async () => {
     // There is no file to replace, so a save button would be a promise the editor cannot keep.
-    const { editorService, render } = await renderWorkspace(describedTexture({ targets: null }));
+    const { documentService, render } = await renderWorkspace(mockWritableTexture({ targets: null }));
 
-    act(() => editorService.edit({ bumpName: "ston\\other_bump" }));
+    edit(documentService);
 
     await userEvent.click(render.getByRole("button", { name: "Back to Textures editor" }));
 
@@ -169,7 +157,7 @@ describe("TexturesEditorWorkspace", () => {
       container,
       render: { getByRole },
       selectionService,
-    } = await renderWorkspace(describedTexture(), { [ETexturesCommand.MAKE_BUMP]: () => answer.promise });
+    } = await renderWorkspace(mockWritableTexture(), { [ETexturesCommand.MAKE_BUMP]: () => answer.promise });
     const lifecycle: ToolLifecycleService = container.get(ToolLifecycleService);
 
     let generation: Promise<void> = Promise.resolve();
@@ -205,7 +193,7 @@ describe("TexturesEditorWorkspace", () => {
       container,
       render: { getByRole },
       selectionService,
-    } = await renderWorkspace(describedTexture(), { [ETexturesCommand.COMPARE_ENCODINGS]: () => answer.promise });
+    } = await renderWorkspace(mockWritableTexture(), { [ETexturesCommand.COMPARE_ENCODINGS]: () => answer.promise });
     const lifecycle: ToolLifecycleService = container.get(ToolLifecycleService);
 
     let comparison: Promise<void> = Promise.resolve();

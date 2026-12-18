@@ -14,6 +14,12 @@ export interface IEditedPartOptions<S extends object, V extends object> {
   read: <K extends TEditKey<V>>(source: S, key: K) => V[K];
   /** Whether two values write the same; compared by structure without it. */
   isSame?: <K extends TEditKey<V>>(left: V[K], right: V[K]) => boolean;
+  /**
+   * Whether an edited value is still made of what the files hold. One made of what they held before, such as pixels a
+   * file was read with before it changed on disk, is let go when the files are read again rather than written over
+   * them. Every value is without it.
+   */
+  isCurrent?: <K extends TEditKey<V>>(value: V[K], source: S) => boolean;
 }
 
 /** Told once which keys of a part an undo or a redo changed, with every value in place, to select and show them. */
@@ -131,10 +137,16 @@ export class EditedPart<S extends object, V extends object> implements IEditedPa
     return !this.isSame(this.options.read(previous, key as TEditKey<V>), this.read(key as TEditKey<V>));
   }
 
-  /** Compares every edit with the source again, once that is another. */
+  /** Compares every edit with the source again, once that is another, and lets go of those no longer made of it. */
   public refresh(): void {
+    const source: Nullable<S> = this.document.source;
+
     for (const [key, value] of [...this.edits]) {
-      this.put(key, value);
+      if (source && !this.sent?.has(key) && this.options.isCurrent?.(value, source) === false) {
+        this.edits.delete(key);
+      } else {
+        this.put(key, value);
+      }
     }
   }
 

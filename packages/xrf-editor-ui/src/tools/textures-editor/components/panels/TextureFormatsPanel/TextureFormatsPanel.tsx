@@ -18,6 +18,7 @@ import { ReactElement, useCallback } from "react";
 
 import { EditorPanel } from "@/core/shell/chrome/EditorPanel";
 import { TextureSelectionService } from "@/core/textures/services/texture-selection";
+import { TextureDocumentService } from "@/tools/textures-editor/services/texture-document";
 import { TextureEncodingService } from "@/tools/textures-editor/services/texture-encoding";
 
 import { TextureFormatRow } from "./TextureFormatRow";
@@ -31,6 +32,7 @@ export function TextureFormatsPanel({
   className,
 }: BaseComponentProps): ReactElement {
   const selectionService: TextureSelectionService = useInjection(TextureSelectionService);
+  const documentService: TextureDocumentService = useInjection(TextureDocumentService);
   const encodingService: TextureEncodingService = useInjection(TextureEncodingService);
 
   const description: Nullable<TextureDescription> = selectionService.selected.value;
@@ -48,7 +50,7 @@ export function TextureFormatsPanel({
 
   return (
     <EditorPanel data-testid={dataTestId} id={id} className={className} title={"Formats"}>
-      <EditorPanelSection title={"Current"}>
+      <EditorPanelSection title={"As read"} caption={"The pixels every format is weighed from"}>
         <EditorPanelProperty
           label={"Format"}
           value={comparison?.current.label ?? description.base?.shape?.format ?? "-"}
@@ -71,7 +73,7 @@ export function TextureFormatsPanel({
             data-testid={"texture-formats-compare"}
             size={"small"}
             variant={"contained"}
-            disabled={encodingService.compare.isRunning}
+            disabled={encodingService.compare.isRunning || !documentService.held.isReady}
             onClick={onCompare}
           >
             {comparison ? "Weigh again" : "Weigh formats"}
@@ -111,13 +113,22 @@ export function TextureFormatsPanel({
             Stopped before every format was weighed. The ones listed are real measurements and can still be saved.
           </EditorPopoverNote>
         ) : null}
+
+        {comparison && !comparison.isKept ? (
+          <EditorPopoverNote className={"mt-2"}>
+            These pixels are too large for the editor to keep, so a save that re-encodes them cannot be undone and saved
+            back to them.
+          </EditorPopoverNote>
+        ) : null}
       </EditorPanelSection>
 
-      {encodingService.chosenReport ? (
+      {documentService.texture.isEdited("content") ? (
         <EditorPanelSection title={"Pending"}>
           <EditorPopoverNote>
-            {`Saving writes this texture as ${encodingService.chosenReport.label}. The descriptor's own format is ` +
-              "updated with it, except for BC7, which ETFormat cannot name."}
+            {encodingService.chosenReport
+              ? `Saving writes this texture as ${encodingService.chosenReport.label}. The descriptor's own format is ` +
+                "updated with it, except for BC7, which ETFormat cannot name."
+              : "Saving writes this texture back as it was read, and the descriptor's format with it."}
           </EditorPopoverNote>
         </EditorPanelSection>
       ) : null}

@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 
 use tauri::State;
@@ -13,11 +13,11 @@ use xrf_editor_render::TextureReloads;
 use xrf_job::JobProgress;
 
 use crate::edit::{TextureSaveAsOutcome, TextureSaveAsWriter, TextureWrite, TexturesSaveAsRequest};
-use crate::encoding::{TextureComparison, TextureComparisons};
+use crate::encoding::{TextureDocument, TextureDocuments};
 use crate::ipc::textures::TEXTURES_JOB_SAVE_AS;
 
-/// Save a texture, as edited, under a new name: its texture, descriptor and bump pair, with a chosen re-encode as the
-/// copy's pixels. The original is not changed.
+/// Save a texture, as edited, under a new name: its texture, descriptor and bump pair, the texture holding what was
+/// changed of it. The original is not changed.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "save_as")]
 #[expect(
@@ -28,7 +28,7 @@ pub(crate) async fn textures_save_as(
   request: TexturesSaveAsRequest,
   job_id: Uuid,
   progress: Channel<JobProgress>,
-  comparisons: State<'_, TextureComparisons>,
+  documents: State<'_, TextureDocuments>,
   assets: State<'_, AssetMountState>,
   registry: State<'_, Arc<JobRegistry>>,
   execution: State<'_, ExecutionState>,
@@ -40,21 +40,17 @@ pub(crate) async fn textures_save_as(
     request.target.destination
   );
 
-  let held: Option<Arc<SessionSnapshot<TextureComparison>>> = request
+  let document: Option<Arc<SessionSnapshot<TextureDocument>>> = request
     .texture
     .as_ref()
-    .map(|save| comparisons.require(save.session_id))
+    .map(|save| documents.require(save.document_id))
     .transpose()?;
-  // Checked before the job starts, so a re-encode of another texture is refused without a failed job.
-  let texture_path: Option<PathBuf> = match &held {
-    Some(held) => Some(
-      held
-        .require_paired(Path::new(&request.sources.descriptor.path))?
-        .texture
-        .clone(),
-    ),
-    None => None,
-  };
+
+  // Checked before the job starts, so pixels of another texture are refused without a failed job.
+  if let Some(document) = &document {
+    document.require_paired(Path::new(&request.sources.descriptor.path))?;
+  }
+
   // Where the copy's files land is decided by the commit, so the job claims the original's files.
   let start: JobStart = JobStart::new(job_id, TEXTURES_JOB_SAVE_AS)
     .with_request(&request)
@@ -70,15 +66,8 @@ pub(crate) async fn textures_save_as(
       &execution,
       start,
       move |job| {
-        let texture: Option<TextureWrite> = match (&request.texture, held, texture_path) {
-          (Some(save), Some(held), Some(path)) => Some(TextureWrite {
-            bytes: held
-              .require_for_save(save.format, request.form.has_alpha())?
-              .write_to_bytes()?,
-            path,
-            expected: save.expected,
-            format: save.format,
-          }),
+        let texture: Option<TextureWrite> = match (&request.texture, document) {
+          (Some(save), Some(document)) => Some(document.require_write(save, request.form.has_alpha())?),
           _ => None,
         };
 

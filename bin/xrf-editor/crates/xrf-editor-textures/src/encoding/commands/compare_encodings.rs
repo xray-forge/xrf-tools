@@ -8,31 +8,31 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::jobs::{JobRegistry, JobStart};
-use xrf_editor_core::session::{SessionId, SessionOpening};
+use xrf_editor_core::session::SessionSnapshot;
 use xrf_job::JobProgress;
 
-use crate::encoding::{TextureComparison, TextureComparisons, TextureEncodingComparison, TexturesCompareRequest};
+use crate::encoding::{TextureDocument, TextureDocuments, TextureEncodingComparison, TexturesCompareRequest};
 use crate::ipc::textures::TEXTURES_JOB_COMPARE_ENCODINGS;
 use crate::lease::TEXTURE_ENCODE_GROUP;
 
-/// Weigh every candidate format against one texture, and keep the encodes with the texture they were made of.
+/// Weigh every candidate format against one reading of a document's texture, and keep the encodes with it.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "compare_encodings")]
 pub(crate) async fn textures_compare_encodings(
   request: TexturesCompareRequest,
   job_id: Uuid,
   progress: Channel<JobProgress>,
-  comparisons: State<'_, TextureComparisons>,
+  documents: State<'_, TextureDocuments>,
   assets: State<'_, AssetMountState>,
   registry: State<'_, Arc<JobRegistry>>,
   execution: State<'_, ExecutionState>,
 ) -> TauriResult<TextureEncodingComparison> {
-  log::info!("Comparing encodings of texture: {}", request.source.label());
-
   // Both refusals come before the job registers, so a refused comparison never shows as a failed job.
   let mipmaps: DdsMipmaps = request.to_mipmaps()?;
-  let session_id: SessionId = request.session_id;
-  let opening: SessionOpening<TextureComparison> = comparisons.begin_open(session_id)?;
+  let document: Arc<SessionSnapshot<TextureDocument>> = documents.require(request.document_id)?;
+
+  log::info!("Comparing encodings of texture: {}", document.label);
+
   let start: JobStart = JobStart::new(job_id, TEXTURES_JOB_COMPARE_ENCODINGS)
     .with_request(&request)
     .with_exclusion_group(TEXTURE_ENCODE_GROUP)
@@ -44,12 +44,8 @@ pub(crate) async fn textures_compare_encodings(
       &execution,
       start,
       move |job| -> TauriResult<TextureEncodingComparison> {
-        let (bytes, files) = request.read_dds(&assets)?;
-        let (comparison, current, outcome) = TextureComparison::measure(&job, &request, &bytes, files, mipmaps)?;
-        let answer: TextureEncodingComparison = comparison.to_comparison(session_id, current, outcome);
-
-        // Completed candidates from a cancelled run remain usable while this comparison is held.
-        opening.commit(comparison)?;
+        // Completed candidates from a cancelled run remain usable while the document is held.
+        let answer: TextureEncodingComparison = document.weigh(&job, &request, mipmaps, &assets)?;
 
         log::info!(
           "Compared {} encodings of '{}'",

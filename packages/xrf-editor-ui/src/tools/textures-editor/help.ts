@@ -12,7 +12,9 @@ export const TEXTURES_EDITOR_HELP: IToolHelp = {
       "everything only the converter reads, which is most of a descriptor.",
     "In `Formats`, use `Weigh formats` to compare candidates, then choose an encoding to preview it beside the original.",
     "Use `Bump` to generate a bump pair from a height map and optional normal and gloss inputs.",
-    "`Save` writes the descriptor and any chosen encoding. `Discard` resets the draft and clears the encoding choice.",
+    "Undo and Redo step through every field change and encoding choice, past a save too; the changed field is " +
+      "marked in `Descriptor`. `Save` writes what is unsaved. `Discard` puts every field and the texture back to " +
+      "what the files say, as one step Undo takes back.",
     "`Save as…` saves your changes to a copy under a new texture name and opens the copy. The original is not changed.",
   ],
   nuances: [
@@ -27,12 +29,15 @@ export const TEXTURES_EDITOR_HELP: IToolHelp = {
       "as they were.",
     "Width and height are read from the `dds` header and shown read-only. The descriptor carries its own copy, which " +
       "a converter refreshed and a hand-edited file may have wrong; the save copies the header's in.",
-    "The save refuses a file that changed on disk since it was read, naming it and asking for a reload. Each file is " +
-      "written beside its target and renamed over it, so a failure leaves the previous file rather than a partial one.",
+    "The save refuses a file that changed on disk since it was read, naming it and asking for a reload. The descriptor " +
+      "and the texture are written as one commit, so either both change or neither does.",
+    "Undo past a save that re-encoded the texture, then Save, writes back the pixels the texture had before, byte " +
+      "for byte, rather than encoding them again: the editor keeps them while the texture is open, up to 256 MiB.",
     "Saving is a job: it survives a reload of the window, and the notification centre records what was written.",
-    "Comparing formats and choosing a preview do not replace the texture. A chosen encoding is held until Save.",
-    "Bump generation writes the `_bump` and `_bump#` files beside the texture, then updates the descriptor draft. " +
-      "Save the draft to persist that reference; Discard does not undo the generated files.",
+    "Comparing formats and choosing one do not replace the texture. A chosen encoding is held until Save.",
+    "A texture changed on disk by another program drops the encoding chosen of its old pixels.",
+    "Bump generation writes the `_bump` and `_bump#` files beside the texture, then points the descriptor at them " +
+      "as one step. Save to persist that reference; neither Undo nor Discard removes the generated files.",
     "Save as writes the texture, its descriptor, and by default its `_bump` map files, and points the copy at its own " +
       "bump map, so the copy stands alone. Either every file is written or none is.",
     "To have the copy use the original's bump map instead, open `Advanced` in the Save as dialog and choose " +
@@ -44,7 +49,8 @@ export const TEXTURES_EDITOR_HELP: IToolHelp = {
     // todo: Add source-image import, batch conversion, cubemap authoring and texture synchronization to this editor.
     "Source-image import for the base texture, batch conversion, cubemap authoring and texture synchronization are " +
       "planned extensions of this editor.",
-    "No undo beyond `Discard`, which returns the whole form to what the file says. Field-level undo is not built.",
+    "A texture over 256 MiB is not kept, so a save that re-encoded it cannot be undone back to its old pixels; " +
+      "`Formats` says so.",
     "The `bump` and `detail` names are not checked against the roots yet, so a name that resolves to nothing is " +
       "written as typed.",
   ],

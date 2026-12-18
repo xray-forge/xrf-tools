@@ -14,7 +14,7 @@ pub(crate) use outcome::{
   TextureBuildOmissionReport, TextureBuildOutcome, TextureMakeBumpOutcome, TextureSaveAsOutcome, TextureSaveOutcome,
 };
 pub(crate) use request::{
-  TextureDescriptorSave, TextureEncodingSave, TextureSaveAsTarget, TexturesBuildRequest, TexturesMakeBumpRequest,
+  TextureContentSave, TextureDescriptorSave, TextureSaveAsTarget, TexturesBuildRequest, TexturesMakeBumpRequest,
   TexturesPlanSaveAsRequest, TexturesSaveAsRequest, TexturesSaveRequest,
 };
 pub(crate) use save::{TextureSaver, TextureStagedWriter, TextureWrite};

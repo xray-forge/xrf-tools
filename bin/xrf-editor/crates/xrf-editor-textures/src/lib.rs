@@ -12,4 +12,4 @@ mod surface;
 mod tests;
 
 pub use browse::TextureBrowses;
-pub use encoding::TextureComparisons;
+pub use encoding::TextureDocuments;

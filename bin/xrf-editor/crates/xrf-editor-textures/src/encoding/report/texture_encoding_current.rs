@@ -1,11 +1,11 @@
 use serde::Serialize;
 use xrf_dds::DdsMetadata;
 
-/// The texture as it stands, for the row a comparison is read against.
+/// The pixels a comparison weighed, as stored, for the row its candidates are read against.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct TextureEncodingCurrent {
+pub(crate) struct TextureEncodingCurrent {
   /// Format name from the file's own header, which is not always one of the five candidates.
   pub label: String,
   pub file_bytes: u64,
@@ -17,7 +17,7 @@ pub struct TextureEncodingCurrent {
 
 impl TextureEncodingCurrent {
   /// The texture a header describes.
-  pub fn of(metadata: &DdsMetadata) -> Self {
+  pub(crate) fn of(metadata: &DdsMetadata) -> Self {
     Self {
       label: metadata.get_format_label(),
       file_bytes: metadata.file_size,

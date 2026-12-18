@@ -16,7 +16,7 @@ use crate::edit::{
 pub(crate) struct TextureSaveAsWriter;
 
 impl TextureSaveAsWriter {
-  /// Writes the copy `request` asks for, using `texture` as its pixels when a re-encoded format was chosen.
+  /// Writes the copy `request` asks for, with `texture` as its pixels where the original's content was changed.
   ///
   /// All files go in one transaction through the texture's roots, so either the whole copy is written or nothing is.
   /// The commit never writes into an archive and refuses to replace a file that appeared on disk after the roots
@@ -52,9 +52,7 @@ impl TextureSaveAsWriter {
       rename.apply_to(&mut form);
     }
 
-    let synced_format: Option<ThmFormat> = texture
-      .as_ref()
-      .and_then(|texture| texture.format.to_thm_format(form.has_alpha()));
+    let synced_format: Option<ThmFormat> = texture.as_ref().and_then(|texture| texture.descriptor_format);
     let mut transaction: XrayTransaction = XrayTransaction::new(&search);
 
     for file in &plan.files {

@@ -1,81 +1,72 @@
-import { inject, Injectable, OnDeactivation } from "@wirestate/core";
-import { BoundAction, Computed, Observable } from "@wirestate/mobx";
+import { inject, Injectable, OnDeactivation, OnProvision } from "@wirestate/core";
+import { comparer, Computed, Observable, reaction } from "@wirestate/mobx";
 import { AsyncState } from "@xrf/async";
 import { transformError } from "@xrf/errors";
-import { call, cancelFlow, LatestFlow, LeadingFlow, TFlow } from "@xrf/flow";
+import { call, LatestFlow, LeadingFlow, TFlow } from "@xrf/flow";
 import { formatDuration } from "@xrf/format";
-import { fetchBulk, toEnumMember } from "@xrf/ipc";
+import { fetchBulk } from "@xrf/ipc";
 import { texturesCommands } from "@xrf/ipc/commands/textures";
 import { texturesBulkRoutes } from "@xrf/ipc/commands/textures-bulk";
-import { Session, SessionScopeService } from "@xrf/ipc/session";
 import {
-  TextureDescription,
+  TextureContent,
   TextureEncodingComparison,
   TextureEncodingReport,
   TEXTURES_JOB_COMPARE_ENCODINGS,
 } from "@xrf/ipc/types/xrf-editor-textures";
 import { SessionId } from "@xrf/ipc/types/xrf-session";
-import { ETextureEncodingFormat, TextureEncodingFormat } from "@xrf/ipc/types/xrf-texture";
+import { TextureEncodingFormat } from "@xrf/ipc/types/xrf-texture";
 import { Logger, Timer } from "@xrf/logging";
 import { Nullable } from "@xrf/types";
 
 import { IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { JobOperation } from "@/core/jobs/lib/job-operation";
-import { getTextureIdentity } from "@/core/textures/lib/texture-identity";
-import { TextureSelectionService } from "@/core/textures/services/texture-selection";
 import { describeTextureCompareOutcome } from "@/tools/textures-editor/lib/describe-texture-compare-outcome";
+import { TextureDocumentService } from "@/tools/textures-editor/services/texture-document";
+
+/** What the texture would hold, ready to be looked at beside it. */
+interface ITextureContentPicture {
+  documentId: SessionId;
+  content: TextureContent;
+}
 
 /**
- * What every format would cost this texture, and which one the editor is holding for a save.
+ * What every format would cost the open texture, and which one its file is to hold. A choice is a step of the
+ * document that says what the file would hold, the pixels read encoded in a format, so undoing it, past a save too,
+ * shows and saves what the file held before.
  */
 @Injectable()
 export class TextureEncodingService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  private readonly session: Session = new Session(texturesCommands.closeComparison, inject(SessionScopeService));
-
-  /** The comparison, whose opening is held as the session's once a run this window did not await is shown. */
   public readonly compare: JobOperation<TextureEncodingComparison> = new JobOperation(this.log, {
     kinds: [TEXTURES_JOB_COMPARE_ENCODINGS],
-    adopted: (comparison: Nullable<TextureEncodingComparison>) => this.session.adopt(comparison),
   });
 
-  /**
-   * The candidate chosen to replace the base texture, or null when the file on disk still stands.
-   */
-  @Observable()
-  private choice: Nullable<{ sessionId: SessionId; format: TextureEncodingFormat }> = null;
-
-  @Computed()
-  public get chosen(): Nullable<TextureEncodingFormat> {
-    return this.choice?.sessionId === this.comparison?.sessionId ? (this.choice?.format ?? null) : null;
-  }
-
-  /**
-   * The chosen candidate as a picture, for showing it beside the texture it would replace.
-   */
+  /** What the texture is to hold as a picture, while that is other than what its file holds. */
   @Observable()
   public preview: AsyncState<ArrayBuffer> = AsyncState.idle();
 
+  private followed: Nullable<() => void> = null;
+
   /**
-   * @returns The comparison to show, or null when none belongs to the texture on screen.
+   * @returns The comparison of the open texture, or null when none was weighed in its document.
    */
   @Computed()
   public get comparison(): Nullable<TextureEncodingComparison> {
-    const selected: Nullable<TextureDescription> = this.selectionService.selected.value;
     const comparison: Nullable<TextureEncodingComparison> = this.compare.result;
 
-    return selected && comparison && getTextureIdentity(selected) === getTextureIdentity(comparison)
-      ? comparison
-      : null;
+    return comparison && comparison.documentId === this.documentService.held.value ? comparison : null;
   }
 
   /**
-   * @returns Whether a candidate is being held for the save.
+   * @returns The format the pixels weighed are to be encoded in, or null for those pixels as they were stored.
    */
   @Computed()
-  public get isDirty(): boolean {
-    return this.chosen !== null;
+  public get chosen(): Nullable<TextureEncodingFormat> {
+    const content: Nullable<TextureContent> = this.documentService.content;
+    const comparison: Nullable<TextureEncodingComparison> = this.comparison;
+
+    return content && comparison && comparer.structural(content.read, comparison.read) ? content.format : null;
   }
 
   /**
@@ -88,51 +79,89 @@ export class TextureEncodingService {
     return this.comparison?.candidates.find((candidate) => candidate.format === chosen) ?? null;
   }
 
-  public constructor(private readonly selectionService: TextureSelectionService = inject(TextureSelectionService)) {}
+  /**
+   * @returns What the texture is to hold where that is other than what its file holds, with the document holding it.
+   */
+  @Computed()
+  private get pending(): Nullable<ITextureContentPicture> {
+    const documentId: Nullable<SessionId> = this.documentService.held.value;
+    const content: Nullable<TextureContent> = this.documentService.content;
+
+    return documentId && content && this.documentService.texture.isEdited("content") ? { content, documentId } : null;
+  }
+
+  public constructor(private readonly documentService: TextureDocumentService = inject(TextureDocumentService)) {}
+
+  @OnProvision()
+  public onProvision(): void {
+    this.followed = reaction(() => this.pending, this.draw, { equals: comparer.structural, fireImmediately: true });
+  }
 
   @OnDeactivation()
   public onDeactivation(): void {
-    this.clear();
+    this.followed?.();
   }
 
   /**
-   * Forget the comparison and the choice, for a texture that is no longer the one on screen.
-   */
-  @BoundAction()
-  public clear(): void {
-    this.session.release();
-
-    this.choice = null;
-    this.preview = this.preview.asIdle();
-
-    cancelFlow(this, "preview");
-
-    this.compare.reset();
-  }
-
-  /**
-   * Choose a candidate to write, or clear the choice by naming the one already chosen, and read its picture.
+   * Chooses the format the texture is to be encoded in from the pixels weighed, or, naming the one chosen, those pixels
+   * as they were stored: one step each.
    *
-   * @param format - The candidate to hold, or the held one to release.
+   * @param format - The candidate to choose, or the chosen one to let go.
    */
-  @LatestFlow("preview")
-  public *choose(format: TextureEncodingFormat): TFlow {
+  public choose(format: TextureEncodingFormat): void {
     const comparison: Nullable<TextureEncodingComparison> = this.comparison;
+    const report: Nullable<TextureEncodingReport> =
+      comparison?.candidates.find((candidate: TextureEncodingReport) => candidate.format === format) ?? null;
 
-    if (
-      !comparison ||
-      this.compare.isRunning ||
-      !comparison.candidates.some((candidate) => candidate.format === format)
-    ) {
+    if (!comparison || !report || this.compare.isRunning) {
       return;
     }
 
-    // Before the first yield, so a caller that reads the choice straight after asking for it sees the answer.
-    const chosen: Nullable<TextureEncodingFormat> = this.chosen === format ? null : format;
+    const isChosen: boolean = this.chosen === format;
 
-    this.choice = chosen === null ? null : { sessionId: comparison.sessionId, format: chosen };
+    this.documentService.document.step(isChosen ? "Keep the texture as read" : `Encode as ${report.label}`, () =>
+      this.documentService.texture.change({ content: { format: isChosen ? null : format, read: comparison.read } })
+    );
+  }
 
-    if (chosen === null) {
+  /**
+   * Weighs every candidate format against the pixels of the reading the texture is made of: as its file holds them,
+   * or as its document kept them where a save replaced them since.
+   *
+   * @param mipFilter - Kernel the chain is reduced with, by its SDK name, or null to weigh the base level alone.
+   */
+  @LeadingFlow("compare")
+  public *run(mipFilter: Nullable<string>): TFlow {
+    const documentId: Nullable<SessionId> = this.documentService.held.value;
+    const source = this.documentService.document.source;
+
+    if (!documentId || !source) {
+      return;
+    }
+
+    this.log.info("Comparing texture encodings:", source.description.reference);
+
+    yield* this.compare.run({
+      kind: TEXTURES_JOB_COMPARE_ENCODINGS,
+      invoke: (id: string, progress) =>
+        texturesCommands.compareEncodings(
+          { documentId, mipFilter, quality: "slow", read: source.texture.read },
+          id,
+          progress
+        ),
+      describe: (outcome: IJobOutcome<TextureEncodingComparison>): IJobNotice =>
+        describeTextureCompareOutcome(source.description.reference, outcome),
+    });
+  }
+
+  /**
+   * Reads what the texture is to hold as a picture; the latest wins.
+   *
+   * @param picture - What it is to hold, or null where that is what its file holds.
+   */
+  @LatestFlow("preview")
+  private *draw(picture: Nullable<ITextureContentPicture>): TFlow {
+    if (!picture) {
       this.preview = this.preview.asIdle();
 
       return;
@@ -144,70 +173,24 @@ export class TextureEncodingService {
 
     try {
       const bytes: ArrayBuffer = yield* call(
-        fetchBulk(texturesBulkRoutes.readCandidate(comparison.sessionId, toEnumMember(ETextureEncodingFormat, chosen)))
+        fetchBulk(texturesBulkRoutes.readContent(picture.documentId, picture.content))
       );
 
-      if (this.comparison?.sessionId === comparison.sessionId) {
-        this.preview = this.preview.asReady(bytes);
+      this.preview = this.preview.asReady(bytes);
 
-        this.log.info(
-          "Encoding preview decoded:",
-          comparison.reference,
-          chosen,
-          bytes.byteLength,
-          "bytes, in",
-          formatDuration(timer.elapsed())
-        );
-      }
+      this.log.info(
+        "Texture content decoded:",
+        picture.content.format ?? "as read",
+        bytes.byteLength,
+        "bytes, in",
+        formatDuration(timer.elapsed())
+      );
     } catch (error: unknown) {
       const transformed: Error = transformError(error);
 
-      this.log.error(
-        "Failed to decode the chosen candidate:",
-        comparison.reference,
-        chosen,
-        "after",
-        formatDuration(timer.elapsed()),
-        transformed
-      );
+      this.log.error("Failed to decode texture content:", picture.content, transformed);
 
-      if (this.comparison?.sessionId === comparison.sessionId) {
-        this.preview = this.preview.asFailed(transformed, null);
-      }
+      this.preview = this.preview.asFailed(transformed, null);
     }
-  }
-
-  /**
-   * Weigh every candidate format against the texture on screen.
-   *
-   * @param mipFilter - Kernel the chain is reduced with, by its SDK name, or null to weigh the base level alone.
-   */
-  @LeadingFlow("compare")
-  public *run(mipFilter: Nullable<string>): TFlow {
-    const description: Nullable<TextureDescription> = this.selectionService.selected.value;
-
-    if (!description) {
-      return;
-    }
-
-    this.choice = null;
-    cancelFlow(this, "preview");
-    this.preview = this.preview.asIdle();
-
-    this.log.info("Comparing texture encodings:", description.reference);
-
-    yield* this.compare.run({
-      kind: TEXTURES_JOB_COMPARE_ENCODINGS,
-      invoke: (id: string, progress) =>
-        this.session.open((sessionId) =>
-          texturesCommands.compareEncodings(
-            { sessionId, mipFilter, quality: "slow", roots: description.roots, source: description.source },
-            id,
-            progress
-          )
-        ),
-      describe: (outcome: IJobOutcome<TextureEncodingComparison>): IJobNotice =>
-        describeTextureCompareOutcome(description.reference, outcome),
-    });
   }
 }

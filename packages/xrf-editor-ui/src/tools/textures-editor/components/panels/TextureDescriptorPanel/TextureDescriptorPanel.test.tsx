@@ -1,57 +1,38 @@
-import { describe, expect, it } from "@jest/globals";
+import { describe, expect, it, jest } from "@jest/globals";
 import { act, fireEvent, RenderResult, waitFor } from "@testing-library/react";
-import { Container } from "@wirestate/core";
-import { ETexturesCommand } from "@xrf/ipc/commands/textures";
-import { mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
-import { TextureDescription, TextureVocabulary } from "@xrf/ipc/types/xrf-editor-textures";
+import { Binding, Container } from "@wirestate/core";
+import { resetMockInvoke } from "@xrf/ipc/testing";
+import { TextureDescription } from "@xrf/ipc/types/xrf-editor-textures";
 
-import { JobsService } from "@/core/jobs/services/jobs.service";
-import { MOCK_TEXTURE, mockTextureDescription, mockTextureVocabulary } from "@/core/textures/fixtures/texture.mocks";
-import { TextureSelectionService } from "@/core/textures/services/texture-selection";
 import { mockContainer } from "@/fixtures/utils/container";
 import { renderWithProviders } from "@/fixtures/utils/render";
-import { TextureEditorService } from "@/tools/textures-editor/services/texture-editor";
-import { TextureEncodingService } from "@/tools/textures-editor/services/texture-encoding";
-import { TextureSaveAsService } from "@/tools/textures-editor/services/texture-save-as";
+import {
+  mockTextureEditorCommands,
+  mockTexturesEditor,
+  mockWritableTexture,
+} from "@/tools/textures-editor/fixtures/editor.mocks";
+import { TextureDocumentService } from "@/tools/textures-editor/services/texture-document";
+import { TEXTURES_EDITOR_TOOL } from "@/tools/textures-editor/tool";
 
 import { TextureDescriptorPanel } from "./TextureDescriptorPanel";
 
-const VOCABULARY: TextureVocabulary = mockTextureVocabulary();
-
 async function renderPanel(
   description: TextureDescription
-): Promise<{ render: RenderResult; service: TextureEditorService }> {
+): Promise<{ render: RenderResult; service: TextureDocumentService }> {
   resetMockInvoke();
 
-  mockIpcCommands({
-    [ETexturesCommand.DESCRIBE]: description,
-    [ETexturesCommand.GET_VOCABULARY]: VOCABULARY,
-  });
-
-  const container: Container = mockContainer([
-    JobsService,
-    TextureSelectionService,
-    TextureEncodingService,
-    TextureEditorService,
-    TextureSaveAsService,
-  ]);
-  const service: TextureEditorService = container.get(TextureEditorService);
-
-  const selectionService: TextureSelectionService = container.get(TextureSelectionService);
-
-  await selectionService.openFile("C:\\gamedata\\textures\\ston\\ston_beton05.dds");
-
-  // As the workspace does. The panel renders the draft rather than making it, so a test of the panel alone has to
-  // stand in for the screen that owns it.
-  service.bind(selectionService.selected.value);
-
+  const { container } = await mockTexturesEditor(description);
   const render: RenderResult = renderWithProviders(<TextureDescriptorPanel />, { container });
 
   // The render provisions the container, and the vocabulary it asks for arrives a microtask later. Settling that
   // inside `act` is what keeps the panel's first real paint a React update the test owns.
   await settle();
 
-  return { render, service };
+  return { render, service: container.get(TextureDocumentService) };
+}
+
+function edit(service: TextureDocumentService, bumpName: string): void {
+  act(() => service.document.edit("Change Bump texture", () => service.fields.change({ bumpName })));
 }
 
 /** Let every already-resolved promise land, with React holding the batch. */
@@ -62,7 +43,7 @@ async function settle(): Promise<void> {
 }
 
 function describedTexture(overrides: Partial<TextureDescription> = {}): TextureDescription {
-  return mockTextureDescription(MOCK_TEXTURE, {
+  return mockWritableTexture({
     form: {
       borderColor: 0,
       bumpMode: 1,
@@ -84,10 +65,6 @@ function describedTexture(overrides: Partial<TextureDescription> = {}): TextureD
       width: 512,
     },
     hasDescriptor: true,
-    targets: {
-      descriptor: { expected: { modifiedMs: 1, size: 2 }, path: "C:\\gamedata\\textures\\ston\\ston_beton05.thm" },
-      texture: { expected: { modifiedMs: 1, size: 3 }, path: "C:\\gamedata\\textures\\ston\\ston_beton05.dds" },
-    },
     ...overrides,
   });
 }
@@ -116,7 +93,7 @@ describe("TextureDescriptorPanel", () => {
 
     expect((render.getByTestId("texture-descriptor-save") as HTMLButtonElement).disabled).toBe(true);
 
-    act(() => service.edit({ bumpName: "ston\\other_bump" }));
+    edit(service, "ston\\other_bump");
 
     await waitFor(() =>
       expect((render.getByTestId("texture-descriptor-save") as HTMLButtonElement).disabled).toBe(false)
@@ -124,7 +101,7 @@ describe("TextureDescriptorPanel", () => {
     expect((render.getByTestId("texture-descriptor-discard") as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it("writes a typed name into the draft", async () => {
+  it("makes a typed name a step named after its field", async () => {
     const { render, service } = await renderPanel(describedTexture());
 
     await waitFor(() => expect(render.getByTestId("texture-field-bump-name")).toBeTruthy());
@@ -133,8 +110,27 @@ describe("TextureDescriptorPanel", () => {
       target: { value: "ston\\other_bump" },
     });
 
-    await waitFor(() => expect(service.draft?.bumpName).toBe("ston\\other_bump"));
-    expect(service.isDirty).toBe(true);
+    await waitFor(() => expect(service.form?.bumpName).toBe("ston\\other_bump"));
+    expect(service.document.history.undoLabel).toBe("Change Bump texture");
+  });
+
+  it("marks and scrolls to the field an undo changed, without taking focus from where it is", async () => {
+    // Focus on the field would hand the next Cmd+Z to the text field's own undo rather than the editor's.
+    const { render, service } = await renderPanel(describedTexture());
+    const scroll = jest.mocked(HTMLElement.prototype.scrollIntoView);
+
+    scroll.mockClear();
+
+    await waitFor(() => expect(render.getByTestId("texture-field-detail-name")).toBeTruthy());
+
+    act(() => service.document.edit("Change Detail texture", () => service.fields.change({ detailName: "detail" })));
+    act(() => service.document.history.undo());
+
+    const row: Element | null = render.getByTestId("texture-field-detail-name").closest('[id$="-detailName"]');
+
+    expect(scroll.mock.contexts).toEqual([row]);
+    expect(row?.className).toContain("bg-action-selected");
+    expect(document.activeElement).toBe(document.body);
   });
 
   it("sets one flag bit without touching the rest of the word", async () => {
@@ -147,7 +143,7 @@ describe("TextureDescriptorPanel", () => {
     );
 
     // `flGenerateMipMaps` was set and stays set.
-    await waitFor(() => expect(service.draft?.flags).toBe(1 | (1 << 25)));
+    await waitFor(() => expect(service.form?.flags).toBe(1 | (1 << 25)));
   });
 
   it("applies the sdk's defaults for a chosen texture type", async () => {
@@ -161,10 +157,10 @@ describe("TextureDescriptorPanel", () => {
     });
 
     // The mock terrain change clears `flGenerateMipMaps`, sets `flImplicitLighted` and takes `tfDXT1`.
-    await waitFor(() => expect(service.draft?.textureType).toBe(4));
-    expect(service.draft?.flags).toBe(1 << 24);
-    expect(service.draft?.format).toBe(0);
-    expect(service.draft?.mipFilter).toBe(1);
+    await waitFor(() => expect(service.form?.textureType).toBe(4));
+    expect(service.form?.flags).toBe(1 << 24);
+    expect(service.form?.format).toBe(0);
+    expect(service.form?.mipFilter).toBe(1);
   });
 
   it("shows width and height read-only, because the dds header is the authority", async () => {
@@ -181,7 +177,7 @@ describe("TextureDescriptorPanel", () => {
 
     await waitFor(() => expect(render.getByTestId("texture-descriptor-save")).toBeTruthy());
 
-    act(() => service.edit({ bumpName: "ston\\other_bump" }));
+    edit(service, "ston\\other_bump");
 
     await waitFor(() =>
       expect((render.getByTestId("texture-descriptor-save") as HTMLButtonElement).disabled).toBe(true)
@@ -199,15 +195,10 @@ describe("TextureDescriptorPanel", () => {
 
   it("says what it would show when nothing is selected", async () => {
     resetMockInvoke();
-    mockIpcCommands({ [ETexturesCommand.GET_VOCABULARY]: VOCABULARY });
+    mockTextureEditorCommands(describedTexture());
 
-    const container: Container = mockContainer([
-      JobsService,
-      TextureSelectionService,
-      TextureEncodingService,
-      TextureEditorService,
-      TextureSaveAsService,
-    ]);
+    const runtime = await TEXTURES_EDITOR_TOOL.load?.();
+    const container: Container = mockContainer([...((runtime?.container?.bindings ?? []) as Array<Binding>)]);
     const render: RenderResult = renderWithProviders(<TextureDescriptorPanel />, { container });
 
     await settle();

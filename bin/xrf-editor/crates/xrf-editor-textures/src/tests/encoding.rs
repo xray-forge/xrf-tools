@@ -1,5 +1,5 @@
-//! Pins what the held comparison answers for: the candidates one run really encoded, the texture they were made of,
-//! and nothing else.
+//! Pins what a texture document answers for: the candidates one weighing really encoded, the pixels each reading
+//! found, which a save writes back after another replaced them, and nothing else.
 
 use std::path::{Path, PathBuf};
 
@@ -7,34 +7,124 @@ use xrf_dds::{
   DdsEncodeAttempt, DdsEncodeCandidate, DdsEncoding, DdsFile, DdsMipChain, DdsMipmaps, ImageFormat, Quality, Rgba,
   RgbaImage,
 };
-use xrf_editor_core::session::{SessionId, SessionScopes};
-use xrf_job::JobOutcome;
-use xrf_texture::TextureEncodingFormat;
+use xrf_editor_core::assets::{AssetMountState, FileStamp};
+use xrf_editor_core::session::SessionId;
+use xrf_job::{JobHandle, JobOutcome};
+use xrf_material::fixtures::ThmFixture;
+use xrf_texture::{TextureEncodingFormat, TextureEncodingQuality};
+use xrf_thm::ThmFormat;
 use xrf_vfs::XrayRoots;
 
-use crate::describe::{TextureFiles, TextureSource};
-use crate::encoding::{TextureComparison, TextureComparisons, TextureEncodingComparison, TextureEncodingCurrent};
-use crate::tests::fixtures::{BASE, source_image};
+use crate::edit::{TextureContentSave, TextureDescriptorForm, TextureDescriptorSave, TextureSaver, TextureWrite};
+use crate::encoding::{
+  TextureComparison, TextureContent, TextureDocument, TextureEncodingComparison, TextureEncodingCurrent,
+  TexturesCompareRequest, TexturesOpenDocumentRequest,
+};
+use crate::tests::fixtures::{editing_directory, encode_dds, file_source, read_descriptor, source_image, target};
 
-fn comparison(files: Option<TextureFiles>, candidates: &[DdsEncodeCandidate]) -> TextureComparison {
-  comparison_of(&source_image(16), files, candidates)
+/// A loose texture and its descriptor, opened as a document the way the editor opens one.
+struct OpenTexture {
+  texture: PathBuf,
+  descriptor: PathBuf,
+  document: TextureDocument,
+}
+
+impl OpenTexture {
+  fn new(case: &str) -> Self {
+    let root: PathBuf = editing_directory(case);
+    let texture: PathBuf = root.join("ston_beton05.dds");
+    let descriptor: PathBuf = root.join("ston_beton05.thm");
+
+    xrf_fs::write(&texture, encode_dds(16)).expect("texture is writable");
+    xrf_fs::write(&descriptor, ThmFixture::image().to_bytes()).expect("descriptor is writable");
+
+    let document: TextureDocument = TextureDocument::open(
+      &TexturesOpenDocumentRequest {
+        session_id: SessionId::generate(),
+        source: file_source(texture.clone()),
+        roots: XrayRoots::default(),
+      },
+      &AssetMountState::new(),
+    )
+    .expect("document opens");
+
+    Self {
+      texture,
+      descriptor,
+      document,
+    }
+  }
+
+  fn stamp(&self) -> Option<FileStamp> {
+    FileStamp::read(&self.texture).expect("stamp is readable")
+  }
+
+  fn weigh(&self, read: Option<FileStamp>) -> Result<TextureEncodingComparison, String> {
+    self.document.weigh(
+      &JobHandle::inert(),
+      &TexturesCompareRequest {
+        document_id: SessionId::generate(),
+        read,
+        mip_filter: None,
+        quality: TextureEncodingQuality::Fast,
+      },
+      DdsMipmaps::Disabled,
+      &AssetMountState::new(),
+    )
+  }
+
+  /// Saves the descriptor as it is on disk with the texture holding `content`, as the editor's save does.
+  fn save(&self, content: TextureContent, has_alpha: bool) {
+    let write: TextureWrite = self
+      .document
+      .require_write(
+        &TextureContentSave {
+          document_id: SessionId::generate(),
+          content,
+          expected: self.stamp(),
+        },
+        has_alpha,
+      )
+      .expect("the document holds the content");
+
+    TextureSaver::save(
+      &AssetMountState::new(),
+      &JobHandle::inert(),
+      &TextureDescriptorSave {
+        target: target(&self.descriptor),
+        form: TextureDescriptorForm::read(&read_descriptor(&self.descriptor)),
+      },
+      Some(write),
+    )
+    .expect("save succeeds");
+  }
+
+  fn descriptor_format(&self) -> Option<ThmFormat> {
+    read_descriptor(&self.descriptor)
+      .texture_param
+      .map(|param| param.format)
+  }
+}
+
+fn content(read: Option<FileStamp>, format: Option<TextureEncodingFormat>) -> TextureContent {
+  TextureContent { read, format }
 }
 
 // The cut-out BC1 is encoded as a finished comparison's is.
-fn comparison_of(
-  image: &RgbaImage,
-  files: Option<TextureFiles>,
-  candidates: &[DdsEncodeCandidate],
-) -> TextureComparison {
+fn comparison_of(image: &RgbaImage, candidates: &[DdsEncodeCandidate]) -> TextureComparison {
   let chain: DdsMipChain = DdsMipChain::build(image.clone(), DdsMipmaps::Disabled).expect("chain");
 
   TextureComparison {
-    roots: XrayRoots::default(),
-    source: TextureSource::Asset {
-      reference: String::from(BASE),
+    read: None,
+    current: TextureEncodingCurrent {
+      label: String::from("RGBA8"),
+      file_bytes: 0,
+      gpu_bytes: 0,
+      width: image.width(),
+      height: image.height(),
+      mipmap_levels: 1,
     },
-    label: String::from(BASE),
-    files,
+    outcome: JobOutcome::Completed,
     attempts: candidates
       .iter()
       .map(|candidate| DdsEncodeAttempt::measure(&chain, *candidate, Quality::Fast).expect("encode"))
@@ -51,7 +141,7 @@ fn comparison_of(
 #[test]
 fn a_bc1_save_cuts_out_the_alpha_its_descriptor_says_means_something() {
   let fence: RgbaImage = RgbaImage::from_fn(16, 16, |x, _| Rgba([90, 90, 90, if x < 8 { 0 } else { u8::MAX }]));
-  let mut held: TextureComparison = comparison_of(&fence, None, &[DdsEncodeCandidate::Bc1]);
+  let mut held: TextureComparison = comparison_of(&fence, &[DdsEncodeCandidate::Bc1]);
   let alpha = |file: &DdsFile, x: u32| file.decode_rgba(0).expect("decodes").get_pixel(x, 0).0[3];
 
   // `tfADXT1`.
@@ -79,119 +169,190 @@ fn a_bc1_save_cuts_out_the_alpha_its_descriptor_says_means_something() {
 }
 
 #[test]
-fn a_held_comparison_answers_for_the_candidates_it_weighed_and_no_others() {
-  let held: TextureComparison = comparison(None, &[DdsEncodeCandidate::Bc3, DdsEncodeCandidate::Rgba8]);
-  let session_id: SessionId = SessionId::generate();
+fn a_comparison_answers_for_the_candidates_it_weighed_and_no_others() {
+  let held: TextureComparison = comparison_of(&source_image(16), &[DdsEncodeCandidate::Bc3, DdsEncodeCandidate::Rgba8]);
 
   assert!(held.get(TextureEncodingFormat::Bc3).is_some());
   assert!(
-    held.get(TextureEncodingFormat::Bc7).is_none(),
-    "expect a save to be unable to reach a candidate this comparison never encoded"
-  );
-
-  let answer: TextureEncodingComparison = held.to_comparison(
-    session_id,
-    TextureEncodingCurrent {
-      label: String::from("DXT5"),
-      file_bytes: 0,
-      gpu_bytes: 0,
-      width: 16,
-      height: 16,
-      mipmap_levels: 1,
-    },
-    JobOutcome::Cancelled,
-  );
-
-  assert_eq!(answer.session_id, session_id);
-  assert_eq!(answer.reference, BASE);
-  assert_eq!(
-    answer.outcome,
-    JobOutcome::Cancelled,
-    "expect a stopped comparison to still report the candidates it reached"
-  );
-  assert_eq!(answer.candidates.len(), 2);
-
-  // Uncompressed is the one candidate that loses nothing, and it is the largest.
-  let uncompressed = answer
-    .candidates
-    .iter()
-    .find(|candidate| candidate.format == TextureEncodingFormat::Rgba8)
-    .expect("rgba8 is reported");
-  let compressed = answer
-    .candidates
-    .iter()
-    .find(|candidate| candidate.format == TextureEncodingFormat::Bc3)
-    .expect("bc3 is reported");
-
-  assert_eq!(uncompressed.psnr, None);
-  assert!(compressed.psnr.is_some_and(|psnr| psnr > 0.0));
-  assert!(uncompressed.gpu_bytes > compressed.gpu_bytes);
-}
-
-#[test]
-fn a_candidate_can_be_looked_at_only_while_its_own_comparison_is_held() {
-  // What the A/B preview reads. The bytes it draws are the encode the comparison measured, so a picture of a format
-  // can only exist while that measurement does - and the failure, when the comparison has moved on, has to say so
-  // rather than serve a picture of something else.
-  let comparisons: TextureComparisons = TextureComparisons::new("texture comparison", &SessionScopes::default());
-  let session_id: SessionId = SessionId::generate();
-  let opening = comparisons.begin_fixture_open(session_id).expect("comparison");
-
-  assert!(
-    comparisons.require(session_id).is_err(),
-    "expect nothing to read before anything has been weighed"
-  );
-
-  opening
-    .commit(comparison(None, &[DdsEncodeCandidate::Bc3]))
-    .expect("hold comparison");
-
-  let held = comparisons.require(session_id).expect("comparison");
-  let png: Vec<u8> = held
-    .require(TextureEncodingFormat::Bc3)
-    .expect("candidate")
-    .to_png()
-    .expect("the weighed candidate decodes")
-    .bytes;
-
-  assert!(!png.is_empty(), "expect the held encode to decode to a picture");
-  assert!(
     held
       .require(TextureEncodingFormat::Bc7)
-      .is_err_and(|error| error.contains("does not carry that format")),
-    "expect a format this comparison never encoded to be named as absent rather than answered with another"
-  );
-
-  comparisons.close(&[session_id]);
-
-  assert!(
-    comparisons.require(session_id).is_err(),
-    "a closed comparison is held no more"
+      .is_err_and(|error| error.contains("do not carry that one")),
+    "expect a format never encoded to be named as absent rather than answered with another"
   );
 }
 
 #[test]
-fn a_comparison_is_saved_only_beside_the_descriptor_of_the_texture_it_was_made_of() {
-  // The encodes are of one texture's pixels; written beside another's descriptor they would replace that texture.
-  let files: TextureFiles = TextureFiles::of(&PathBuf::from("D:/gamedata/textures/ston/ston_beton05.dds"));
-  let held: TextureComparison = comparison(Some(files.clone()), &[DdsEncodeCandidate::Bc3]);
+fn a_weighing_keeps_the_reading_it_weighed_and_reports_every_candidate() {
+  let open: OpenTexture = OpenTexture::new("document_weigh");
+  let read: Option<FileStamp> = open.stamp();
+  let answer: TextureEncodingComparison = open.weigh(read).expect("weighs");
 
-  assert_eq!(held.require_paired(&files.descriptor).expect("paired"), &files);
+  assert_eq!(answer.read, read);
   assert!(
-    held
+    answer.is_kept,
+    "expect a small texture's pixels to be kept for a save to write back"
+  );
+  assert_eq!(answer.outcome, JobOutcome::Completed);
+  assert_eq!(answer.candidates.len(), DdsEncodeCandidate::ALL.len());
+
+  // Uncompressed is the one candidate that loses nothing, and it is the largest.
+  let size = |format: TextureEncodingFormat| {
+    answer
+      .candidates
+      .iter()
+      .find(|candidate| candidate.format == format)
+      .expect("reported")
+  };
+
+  assert_eq!(size(TextureEncodingFormat::Rgba8).psnr, None);
+  assert!(size(TextureEncodingFormat::Bc3).psnr.is_some_and(|psnr| psnr > 0.0));
+  assert!(size(TextureEncodingFormat::Rgba8).gpu_bytes > size(TextureEncodingFormat::Bc3).gpu_bytes);
+}
+
+#[test]
+fn a_save_undone_past_writes_back_the_pixels_it_replaced() {
+  // What undo past a save that re-encoded asks for: the texture as read, written from the bytes kept, not encoded
+  // again from the encode that replaced them.
+  let open: OpenTexture = OpenTexture::new("document_undo");
+  let original: Vec<u8> = xrf_fs::read(&open.texture).expect("texture is readable");
+  let read: Option<FileStamp> = open.stamp();
+
+  open.weigh(read).expect("weighs");
+  open.save(content(read, Some(TextureEncodingFormat::Bc3)), false);
+
+  let encoded: Vec<u8> = xrf_fs::read(&open.texture).expect("readable");
+
+  assert_ne!(encoded, original);
+  assert_eq!(open.descriptor_format(), Some(ThmFormat::Dxt5));
+
+  open.save(content(read, None), false);
+
+  assert_eq!(
+    xrf_fs::read(&open.texture).expect("readable"),
+    original,
+    "expect the pixels as read, byte for byte"
+  );
+  assert_eq!(
+    open.descriptor_format(),
+    Some(ThmFormat::Rgba),
+    "expect the descriptor to name the format written back"
+  );
+
+  // Redone: the encode the weighing made, found again rather than made again.
+  open.save(content(read, Some(TextureEncodingFormat::Bc3)), false);
+
+  assert_eq!(xrf_fs::read(&open.texture).expect("readable"), encoded);
+}
+
+#[test]
+fn a_reweighing_after_a_save_weighs_the_pixels_as_read_not_the_encode() {
+  let open: OpenTexture = OpenTexture::new("document_reweigh");
+  let read: Option<FileStamp> = open.stamp();
+  let first: TextureEncodingComparison = open.weigh(read).expect("weighs");
+
+  open.save(content(read, Some(TextureEncodingFormat::Bc1)), false);
+
+  let again: TextureEncodingComparison = open.weigh(read).expect("weighs the kept reading");
+
+  assert_eq!(again.read, read);
+  assert_eq!(
+    again.current, first.current,
+    "expect the baseline to be the pixels as read"
+  );
+}
+
+#[test]
+fn a_bc1_write_names_the_format_its_own_alpha_flag_says() {
+  // `tfDXT1` and `tfADXT1` are both BC1; only the descriptor's alpha flag tells them apart.
+  let open: OpenTexture = OpenTexture::new("document_bc1");
+  let read: Option<FileStamp> = open.stamp();
+
+  open.weigh(read).expect("weighs");
+
+  for (has_alpha, expected) in [(false, ThmFormat::Dxt1), (true, ThmFormat::Dxt1Alpha)] {
+    let write: TextureWrite = open
+      .document
+      .require_write(
+        &TextureContentSave {
+          document_id: SessionId::generate(),
+          content: content(read, Some(TextureEncodingFormat::Bc1)),
+          expected: read,
+        },
+        has_alpha,
+      )
+      .expect("held");
+
+    assert_eq!(write.descriptor_format, Some(expected));
+  }
+}
+
+#[test]
+fn a_reading_the_file_no_longer_holds_is_refused_unless_kept() {
+  let open: OpenTexture = OpenTexture::new("document_moved");
+  let read: Option<FileStamp> = open.stamp();
+
+  // Another program writes the texture: the reading the page names is gone from disk and was never weighed.
+  xrf_fs::write(&open.texture, encode_dds(8)).expect("texture is writable");
+
+  assert!(
+    open
+      .weigh(read)
+      .is_err_and(|error| error.contains("changed on disk since it was read")),
+    "expect a reading the file no longer holds to be refused rather than weighed from other pixels"
+  );
+  assert!(
+    open
+      .document
+      .draw(&content(read, None))
+      .is_err_and(|error| error.contains("not kept")),
+    "expect pixels never kept to be named as absent"
+  );
+}
+
+#[test]
+fn a_content_is_drawn_from_what_the_document_holds_of_its_own_reading() {
+  let open: OpenTexture = OpenTexture::new("document_draw");
+  let read: Option<FileStamp> = open.stamp();
+
+  open.weigh(read).expect("weighs");
+
+  assert!(!open.document.draw(&content(read, None)).expect("as read").is_empty());
+  assert!(
+    !open
+      .document
+      .draw(&content(read, Some(TextureEncodingFormat::Bc3)))
+      .expect("weighed")
+      .is_empty()
+  );
+
+  let other: Option<FileStamp> = read.map(|stamp| FileStamp {
+    modified_ms: stamp.modified_ms + 1,
+    ..stamp
+  });
+
+  assert!(
+    open
+      .document
+      .draw(&content(other, Some(TextureEncodingFormat::Bc3)))
+      .is_err_and(|error| error.contains("another reading")),
+    "expect an encode of another reading to be refused rather than drawn from these"
+  );
+}
+
+#[test]
+fn a_document_writes_only_beside_the_descriptor_of_its_own_texture() {
+  // Its pixels are of one texture; written beside another's descriptor they would replace that texture.
+  let open: OpenTexture = OpenTexture::new("document_paired");
+
+  assert_eq!(
+    open.document.require_paired(&open.descriptor).expect("paired").texture,
+    open.texture
+  );
+  assert!(
+    open
+      .document
       .require_paired(Path::new("D:/gamedata/textures/ston/ston_beton06.thm"))
       .is_err_and(|error| error.contains("whose descriptor is")),
-    "expect another texture's descriptor to be refused rather than written beside these encodes"
-  );
-}
-
-#[test]
-fn a_comparison_of_an_archived_texture_has_nowhere_to_be_saved() {
-  let held: TextureComparison = comparison(None, &[DdsEncodeCandidate::Bc3]);
-
-  assert!(
-    held
-      .require_paired(Path::new("D:/gamedata/textures/ston/ston_beton05.thm"))
-      .is_err_and(|error| error.contains("served out of an archive"))
+    "expect another texture's descriptor to be refused rather than written beside these pixels"
   );
 }

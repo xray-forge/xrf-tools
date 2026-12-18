@@ -13,11 +13,11 @@ use xrf_editor_render::TextureReloads;
 use xrf_job::JobProgress;
 
 use crate::edit::{TextureSaveOutcome, TextureSaver, TextureWrite, TexturesSaveRequest};
-use crate::encoding::{TextureComparison, TextureComparisons};
+use crate::encoding::{TextureDocument, TextureDocuments};
 use crate::ipc::textures::TEXTURES_JOB_SAVE;
 
-/// Write one node's descriptor, and the base texture with it when a held candidate is chosen: written over the texture
-/// that candidate's comparison was made of, whose descriptor the request has to name.
+/// Write one node's descriptor, and the base texture with it where what it holds changed: made of what the texture's
+/// document keeps and written over that texture, whose descriptor the request has to name. One commit, all or none.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "save")]
 #[expect(
@@ -28,7 +28,7 @@ pub(crate) async fn textures_save(
   request: TexturesSaveRequest,
   job_id: Uuid,
   progress: Channel<JobProgress>,
-  comparisons: State<'_, TextureComparisons>,
+  documents: State<'_, TextureDocuments>,
   assets: State<'_, AssetMountState>,
   registry: State<'_, Arc<JobRegistry>>,
   execution: State<'_, ExecutionState>,
@@ -40,15 +40,15 @@ pub(crate) async fn textures_save(
     request.texture.is_some()
   );
 
-  let held: Option<Arc<SessionSnapshot<TextureComparison>>> = request
+  let document: Option<Arc<SessionSnapshot<TextureDocument>>> = request
     .texture
     .as_ref()
-    .map(|save| comparisons.require(save.session_id))
+    .map(|save| documents.require(save.document_id))
     .transpose()?;
   // Settled before the job starts, so a refused pairing never shows as a failed job.
-  let texture_path: Option<PathBuf> = match &held {
-    Some(held) => Some(
-      held
+  let texture_path: Option<PathBuf> = match &document {
+    Some(document) => Some(
+      document
         .require_paired(Path::new(&request.descriptor.target.path))?
         .texture
         .clone(),
@@ -70,15 +70,8 @@ pub(crate) async fn textures_save(
       &execution,
       start,
       move |job| {
-        let texture: Option<TextureWrite> = match (request.texture, held, texture_path) {
-          (Some(save), Some(held), Some(path)) => Some(TextureWrite {
-            bytes: held
-              .require_for_save(save.format, request.descriptor.form.has_alpha())?
-              .write_to_bytes()?,
-            path,
-            expected: save.expected,
-            format: save.format,
-          }),
+        let texture: Option<TextureWrite> = match (&request.texture, document) {
+          (Some(save), Some(document)) => Some(document.require_write(save, request.descriptor.form.has_alpha())?),
           _ => None,
         };
 

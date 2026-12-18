@@ -1,2 +1,3 @@
-pub(crate) mod close_comparison;
+pub(crate) mod close_document;
 pub(crate) mod compare_encodings;
+pub(crate) mod open_document;

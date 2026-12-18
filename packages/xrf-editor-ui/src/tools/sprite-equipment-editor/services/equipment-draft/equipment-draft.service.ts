@@ -239,8 +239,7 @@ export class EquipmentDraftService {
   /** Takes the file's own pictures again, as a step; the new sheet is kept for a redo. */
   @BoundAction()
   public discard(): void {
-    this.documentService.document.history.seal();
-    this.documentService.document.edit("Discard new sheet", () => this.documentService.pictures.revert(["made"]));
+    this.documentService.document.step("Discard new sheet", () => this.documentService.pictures.revert(["made"]));
   }
 
   /** Lets the new sheet held go. */
@@ -281,9 +280,7 @@ export class EquipmentDraftService {
       return;
     }
 
-    // A step of its own, as each sheet made is, rather than joined to the last one made.
-    this.documentService.document.history.seal();
-    this.documentService.document.edit("Make new sheet", () =>
+    this.documentService.document.step("Make new sheet", () =>
       this.documentService.pictures.change({ made: { density } })
     );
   }

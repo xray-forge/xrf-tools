@@ -10,7 +10,7 @@ use crate::encoding::TextureRendererSupport;
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct TextureEncodingReport {
+pub(crate) struct TextureEncodingReport {
   pub format: TextureEncodingFormat,
   /// The format's name with the DXT name the descriptor and the SDK use for it.
   pub label: String,
@@ -32,7 +32,7 @@ pub struct TextureEncodingReport {
 
 impl TextureEncodingReport {
   /// What one encode attempt says, without its bytes.
-  pub fn of(attempt: &DdsEncodeAttempt) -> Self {
+  pub(crate) fn of(attempt: &DdsEncodeAttempt) -> Self {
     Self {
       format: TextureEncodingFormat::of(attempt.candidate),
       label: attempt.candidate.label().to_owned(),

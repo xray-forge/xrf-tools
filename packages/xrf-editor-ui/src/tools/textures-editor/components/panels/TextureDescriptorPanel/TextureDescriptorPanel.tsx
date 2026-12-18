@@ -16,17 +16,22 @@ import {
 } from "@xrf/ui/editor/popover-row";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { Alert } from "@xrf/ui/feedback";
+import { cn } from "@xrf/ui/theme";
 import { ReactElement, useCallback, useState } from "react";
 
+import { EditedDocument } from "@/core/editing";
 import { EditorPanel } from "@/core/shell/chrome/EditorPanel";
 import { TextureSelectionService } from "@/core/textures/services/texture-selection";
 import { TextureSaveAsDialog } from "@/tools/textures-editor/components/TextureSaveAsDialog";
 import { hasTextureFlag, withTextureFlag } from "@/tools/textures-editor/lib/texture-descriptor-flags";
 import { withTextureType } from "@/tools/textures-editor/lib/texture-type-change";
-import { TextureEditorService } from "@/tools/textures-editor/services/texture-editor";
+import { TextureDescriptorService } from "@/tools/textures-editor/services/texture-descriptor";
+import { ITextureSource, TextureDocumentService } from "@/tools/textures-editor/services/texture-document";
+import { TextureSaveService } from "@/tools/textures-editor/services/texture-save";
 import { TextureSaveAsService } from "@/tools/textures-editor/services/texture-save-as";
 
 import { TextureSelectField } from "./TextureSelectField";
+import { IRevealedFieldProps, useRevealedFields } from "./use-revealed-fields";
 
 /**
  * Flags that belong with the fields a person changes to change how a surface looks.
@@ -44,29 +49,38 @@ export function TextureDescriptorPanel({
   className,
 }: BaseComponentProps): ReactElement {
   const selectionService: TextureSelectionService = useInjection(TextureSelectionService);
-  const editorService: TextureEditorService = useInjection(TextureEditorService);
-
+  const descriptorService: TextureDescriptorService = useInjection(TextureDescriptorService);
+  const documentService: TextureDocumentService = useInjection(TextureDocumentService);
+  const saveService: TextureSaveService = useInjection(TextureSaveService);
   const saveAsService: TextureSaveAsService = useInjection(TextureSaveAsService);
+
+  const reveal: (key: keyof TextureDescriptorForm) => IRevealedFieldProps = useRevealedFields(documentService.fields);
 
   const [isSaveAsOpen, setIsSaveAsOpen] = useState<boolean>(false);
 
   const description: Nullable<TextureDescription> = selectionService.selected.value;
-  const vocabulary: Nullable<TextureVocabulary> = editorService.vocabulary.value;
-  const draft: Nullable<TextureDescriptorForm> = editorService.draft;
+  const vocabulary: Nullable<TextureVocabulary> = descriptorService.vocabulary.value;
+  const form: Nullable<TextureDescriptorForm> = documentService.form;
+  const edited: EditedDocument<ITextureSource> = documentService.document;
 
-  const onEdit = useCallback((patch: Partial<TextureDescriptorForm>) => editorService.edit(patch), [editorService]);
+  const onEdit = useCallback(
+    (label: string, patch: Partial<TextureDescriptorForm>) => descriptorService.edit(label, patch),
+    [descriptorService]
+  );
 
   const onOpenSaveAs = useCallback(() => setIsSaveAsOpen(true), []);
 
   const onCloseSaveAs = useCallback(() => setIsSaveAsOpen(false), []);
 
   const onFlag = useCallback(
-    (bit: number, isSet: boolean) =>
-      editorService.edit({ flags: withTextureFlag(editorService.draft?.flags ?? 0, bit, isSet) }),
-    [editorService]
+    (label: string, bit: number, isSet: boolean) =>
+      descriptorService.edit(label, { flags: withTextureFlag(documentService.form?.flags ?? 0, bit, isSet) }),
+    [descriptorService, documentService]
   );
 
-  if (!description || !draft || !vocabulary) {
+  const onSave = useCallback(() => void saveService.save(), [saveService]);
+
+  if (!description || !form || !vocabulary) {
     return (
       <EditorPanel data-testid={dataTestId} id={id} className={className} title={"Descriptor"}>
         <EditorPanelEmpty
@@ -103,53 +117,60 @@ export function TextureDescriptorPanel({
       <EditorPanelSection title={"Primary"} caption={"What the engine reads at load time"}>
         <TextureSelectField
           data-testid={"texture-field-texture-type"}
+          {...reveal("textureType")}
           label={"Texture type"}
           entries={vocabulary.textureTypes}
-          value={draft.textureType}
+          value={form.textureType}
           description={
             "LoadTHM skips a cube or bump map's descriptor whole; choosing a type applies the SDK's defaults"
           }
-          onChange={(textureType: number) => onEdit(withTextureType(draft, textureType, vocabulary.typeChanges))}
+          onChange={(textureType: number) =>
+            onEdit("Texture type", withTextureType(form, textureType, vocabulary.typeChanges))
+          }
         />
 
         <TextureSelectField
           data-testid={"texture-field-bump-mode"}
+          {...reveal("bumpMode")}
           label={"Bump mode"}
           entries={vocabulary.bumpModes}
-          value={draft.bumpMode}
-          onChange={(bumpMode: number) => onEdit({ bumpMode })}
+          value={form.bumpMode}
+          onChange={(bumpMode: number) => onEdit("Bump mode", { bumpMode })}
         />
 
         <EditorPopoverTextRow
           data-testid={"texture-field-bump-name"}
+          {...reveal("bumpName")}
           label={"Bump texture"}
-          value={draft.bumpName}
+          value={form.bumpName}
           description={"Taken verbatim; there is no _bump naming convention behind it"}
-          onChange={(bumpName: string) => onEdit({ bumpName })}
+          onChange={(bumpName: string) => onEdit("Bump texture", { bumpName })}
         />
 
         <EditorPopoverTextRow
           data-testid={"texture-field-detail-name"}
+          {...reveal("detailName")}
           label={"Detail texture"}
-          value={draft.detailName}
-          onChange={(detailName: string) => onEdit({ detailName })}
+          value={form.detailName}
+          onChange={(detailName: string) => onEdit("Detail texture", { detailName })}
         />
 
         <EditorPopoverNumberRow
           data-testid={"texture-field-detail-scale"}
+          {...reveal("detailScale")}
           label={"Detail scale"}
-          value={draft.detailScale}
-          onChange={(detailScale: number) => onEdit({ detailScale })}
+          value={form.detailScale}
+          onChange={(detailScale: number) => onEdit("Detail scale", { detailScale })}
         />
 
-        <div className={"mt-1 flex flex-col"}>
+        <div id={reveal("flags").id} className={cn("mt-1 flex flex-col", reveal("flags").className)}>
           {primaryFlags.map((flag: TextureFlagEntry) => (
             <EditorPopoverSwitchRow
               key={flag.bit}
               data-testid={`texture-flag-${flag.label}`}
               label={flag.label}
-              isChecked={hasTextureFlag(draft.flags, flag.bit)}
-              onChange={(isSet: boolean) => onFlag(flag.bit, isSet)}
+              isChecked={hasTextureFlag(form.flags, flag.bit)}
+              onChange={(isSet: boolean) => onFlag(flag.label, flag.bit, isSet)}
             />
           ))}
         </div>
@@ -161,70 +182,77 @@ export function TextureDescriptorPanel({
       >
         <TextureSelectField
           data-testid={"texture-field-format"}
+          {...reveal("format")}
           label={"Format"}
           entries={vocabulary.formats}
-          value={draft.format}
-          onChange={(format: number) => onEdit({ format })}
+          value={form.format}
+          onChange={(format: number) => onEdit("Format", { format })}
         />
 
         <TextureSelectField
           data-testid={"texture-field-mip-filter"}
+          {...reveal("mipFilter")}
           label={"Mip filter"}
           entries={vocabulary.mipFilters}
-          value={draft.mipFilter}
-          onChange={(mipFilter: number) => onEdit({ mipFilter })}
+          value={form.mipFilter}
+          onChange={(mipFilter: number) => onEdit("Mip filter", { mipFilter })}
         />
 
         <TextureSelectField
           data-testid={"texture-field-material"}
+          {...reveal("material")}
           label={"Material"}
           entries={vocabulary.materials}
-          value={draft.material}
+          value={form.material}
           description={"Reaches the renderer through the descriptor manager, unlike the rest of this group"}
-          onChange={(material: number) => onEdit({ material })}
+          onChange={(material: number) => onEdit("Material", { material })}
         />
 
         <EditorPopoverNumberRow
           data-testid={"texture-field-material-weight"}
+          {...reveal("materialWeight")}
           label={"Material weight"}
-          value={draft.materialWeight}
-          onChange={(materialWeight: number) => onEdit({ materialWeight })}
+          value={form.materialWeight}
+          onChange={(materialWeight: number) => onEdit("Material weight", { materialWeight })}
         />
 
         <EditorPopoverNumberRow
           data-testid={"texture-field-virtual-height"}
+          {...reveal("virtualHeight")}
           label={"Virtual height"}
-          value={draft.virtualHeight}
+          value={form.virtualHeight}
           description={"Not read at runtime; the bump generator reads it"}
-          onChange={(virtualHeight: number) => onEdit({ virtualHeight })}
+          onChange={(virtualHeight: number) => onEdit("Virtual height", { virtualHeight })}
         />
 
         <EditorPopoverTextRow
           data-testid={"texture-field-ext-normal-map"}
+          {...reveal("extNormalMapName")}
           label={"Normal map"}
-          value={draft.extNormalMapName}
+          value={form.extNormalMapName}
           description={"The external normal map the SDK names, in place of one generated from the bump"}
-          onChange={(extNormalMapName: string) => onEdit({ extNormalMapName })}
+          onChange={(extNormalMapName: string) => onEdit("Normal map", { extNormalMapName })}
         />
 
         <EditorPopoverNumberRow
           data-testid={"texture-field-fade-delay"}
+          {...reveal("fadeDelay")}
           label={"Fade delay"}
-          value={draft.fadeDelay}
-          onChange={(fadeDelay: number) => onEdit({ fadeDelay })}
+          value={form.fadeDelay}
+          onChange={(fadeDelay: number) => onEdit("Fade delay", { fadeDelay })}
         />
 
         <EditorPopoverNumberRow
           data-testid={"texture-field-width"}
           label={"Width"}
-          value={draft.width}
+          value={form.width}
           description={"From the DDS header; the descriptor's own copy is refreshed on save"}
           isReadOnly
         />
 
-        <EditorPopoverNumberRow data-testid={"texture-field-height"} label={"Height"} value={draft.height} isReadOnly />
+        <EditorPopoverNumberRow data-testid={"texture-field-height"} label={"Height"} value={form.height} isReadOnly />
 
-        <div className={"mt-1 flex flex-col"}>
+        <div className={cn("mt-1 flex flex-col", reveal("flags").className)}>
           {vocabulary.flags
             .filter((flag: TextureFlagEntry) => !PRIMARY_FLAG_LABELS.includes(flag.label))
             .map((flag: TextureFlagEntry) => (
@@ -232,8 +260,8 @@ export function TextureDescriptorPanel({
                 key={flag.bit}
                 data-testid={`texture-flag-${flag.label}`}
                 label={flag.label}
-                isChecked={hasTextureFlag(draft.flags, flag.bit)}
-                onChange={(isSet: boolean) => onFlag(flag.bit, isSet)}
+                isChecked={hasTextureFlag(form.flags, flag.bit)}
+                onChange={(isSet: boolean) => onFlag(flag.label, flag.bit, isSet)}
               />
             ))}
         </div>
@@ -245,8 +273,8 @@ export function TextureDescriptorPanel({
             data-testid={"texture-descriptor-save"}
             size={"small"}
             variant={"contained"}
-            disabled={!editorService.canSave}
-            onClick={() => void editorService.commit()}
+            disabled={!saveService.published.canSave}
+            onClick={onSave}
           >
             Save
           </Button>
@@ -255,7 +283,7 @@ export function TextureDescriptorPanel({
             data-testid={"texture-descriptor-save-as"}
             size={"small"}
             variant={"outlined"}
-            disabled={!saveAsService.canSaveAs || editorService.save.isRunning}
+            disabled={!saveAsService.canSaveAs || edited.isSaving}
             onClick={onOpenSaveAs}
           >
             Save as…
@@ -265,16 +293,16 @@ export function TextureDescriptorPanel({
             data-testid={"texture-descriptor-discard"}
             size={"small"}
             variant={"outlined"}
-            disabled={!editorService.isDirty || editorService.save.isRunning}
-            onClick={editorService.discard}
+            disabled={edited.unsavedCount === 0 || edited.isSaving}
+            onClick={edited.discard}
           >
             Discard
           </Button>
         </div>
 
-        {editorService.save.error ? (
+        {saveService.saving.error ? (
           <Alert className={"mt-2"} severity={"error"}>
-            {editorService.save.error}
+            {saveService.saving.error}
           </Alert>
         ) : null}
       </EditorPanelSection>

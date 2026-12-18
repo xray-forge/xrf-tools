@@ -97,10 +97,9 @@ export async function readItems(document: EquipmentDocumentService, ...sections:
 export function turnItem(document: EquipmentDocumentService, section: string, yaw: number): void {
   const render: IconRenderConfig = document.getRender(section) as IconRenderConfig;
 
-  document.document.edit(`Change yaw of ${section}`, () =>
+  document.document.step(`Change yaw of ${section}`, () =>
     document.renders.change({ [section]: { ...render, view: { ...render.view, yaw } } })
   );
-  document.document.history.seal();
 }
 
 export function getYaw(document: EquipmentDocumentService, section: string): Nullable<number> {

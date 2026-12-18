@@ -19,7 +19,8 @@ import { TCommandCompletion } from "@/core/operations/lib/command-reporter";
 import { TextureSelectionService } from "@/core/textures/services/texture-selection";
 import { describeTextureBumpOutcome } from "@/tools/textures-editor/lib/describe-texture-bump-outcome";
 import { toBumpTarget } from "@/tools/textures-editor/lib/texture-bump-target";
-import { TextureEditorService } from "@/tools/textures-editor/services/texture-editor";
+import { TextureDescriptorService } from "@/tools/textures-editor/services/texture-descriptor";
+import { TextureDocumentService } from "@/tools/textures-editor/services/texture-document";
 
 /** What a generation was asked to build the pair from. */
 export interface ITextureBumpSources {
@@ -40,7 +41,7 @@ export interface ITextureBumpSources {
  *
  * Unlike a format choice, this is not pending: the pair is written the moment the run finishes, beside the texture it
  * belongs to. What it leaves pending is the descriptor - a pair on disk that no `.thm` points at binds nothing - so a
- * successful run writes the bump name and mode into the draft and leaves the node dirty for an ordinary save.
+ * successful run points the descriptor's fields at the pair, as one step, and leaves them for an ordinary save.
  */
 @Injectable()
 export class TextureBumpService {
@@ -68,7 +69,8 @@ export class TextureBumpService {
 
   public constructor(
     private readonly selectionService: TextureSelectionService = inject(TextureSelectionService),
-    private readonly editorService: TextureEditorService = inject(TextureEditorService)
+    private readonly documentService: TextureDocumentService = inject(TextureDocumentService),
+    private readonly descriptorService: TextureDescriptorService = inject(TextureDescriptorService)
   ) {}
 
   /**
@@ -112,7 +114,7 @@ export class TextureBumpService {
         describeTextureBumpOutcome(
           description.reference,
           outcome,
-          this.editorService.vocabulary.value?.minimumGlossPower ?? null
+          this.descriptorService.vocabulary.value?.minimumGlossPower ?? null
         ),
     });
 
@@ -121,11 +123,13 @@ export class TextureBumpService {
     }
 
     // The pair exists on disk and the descriptor does not name it yet, which is the one state this leaves behind.
-    this.editorService.edit({
-      bumpMode: this.editorService.bumpUseMode,
-      bumpName: description.generatedBump.bump,
-      virtualHeight: sources.virtualHeight,
-    });
+    this.documentService.document.step("Use the generated bump pair", () =>
+      this.documentService.fields.change({
+        bumpMode: this.descriptorService.bumpUseMode,
+        bumpName: description.generatedBump.bump,
+        virtualHeight: sources.virtualHeight,
+      })
+    );
 
     // Through `flowResult`, because the lane decorator hands back a cancellable rather than a generator:
     // `yield*` on it iterates nothing and the re-read silently never happens.

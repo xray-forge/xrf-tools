@@ -2,10 +2,8 @@ import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { exists } from "@tauri-apps/plugin-fs";
 import { act, RenderResult, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { Binding, Container } from "@wirestate/core";
-import { EAssetsBulkRoute } from "@xrf/ipc/commands/assets-bulk";
 import { ETexturesCommand } from "@xrf/ipc/commands/textures";
-import { mockInvoke, mockIpcBulkRoutes, mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
+import { mockInvoke, resetMockInvoke } from "@xrf/ipc/testing";
 import {
   ETextureReferenceField,
   ETextureSaveAsBump,
@@ -16,12 +14,9 @@ import {
 import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
 
 import { clearLocalStorage } from "@/core/storage";
-import { MOCK_TEXTURE, mockTextureDescription, mockTextureVocabulary } from "@/core/textures/fixtures/texture.mocks";
-import { TextureSelectionService } from "@/core/textures/services/texture-selection";
-import { mockContainer } from "@/fixtures/utils/container";
+import { MOCK_TEXTURE } from "@/core/textures/fixtures/texture.mocks";
 import { renderWithProviders } from "@/fixtures/utils/render";
-import { TextureEditorService } from "@/tools/textures-editor/services/texture-editor";
-import { TEXTURES_EDITOR_TOOL } from "@/tools/textures-editor/tool";
+import { mockTexturesEditor, mockWritableTexture } from "@/tools/textures-editor/fixtures/editor.mocks";
 
 import { TextureSaveAsDialog } from "./TextureSaveAsDialog";
 
@@ -54,33 +49,12 @@ function plans(): number {
 }
 
 async function renderDialog(): Promise<RenderResult> {
-  mockIpcCommands({
-    [ETexturesCommand.DESCRIBE]: mockTextureDescription(MOCK_TEXTURE, {
-      targets: {
-        descriptor: { expected: null, path: `C:\\gamedata\\textures\\${MOCK_TEXTURE}.thm` },
-        texture: { expected: { modifiedMs: 1, size: 3 }, path: `C:\\gamedata\\textures\\${MOCK_TEXTURE}.dds` },
-      },
-    }),
-    [ETexturesCommand.GET_VOCABULARY]: mockTextureVocabulary(),
+  const { container } = await mockTexturesEditor(mockWritableTexture(), {
     [ETexturesCommand.PLAN_SAVE_AS]: PLAN,
     [ETexturesCommand.SAVE_AS]: OUTCOME,
   });
 
-  mockIpcBulkRoutes({
-    [EAssetsBulkRoute.READ_TEXTURE]: new ArrayBuffer(0),
-  });
-
-  // From the tool's own bindings, as the dialog resolves its services through what the tool provides.
-  const runtime = await TEXTURES_EDITOR_TOOL.load?.();
-  const container: Container = mockContainer([...((runtime?.container?.bindings ?? []) as Array<Binding>)]);
-
-  const selectionService: TextureSelectionService = container.get(TextureSelectionService);
-
-  await selectionService.openFile(`C:\\gamedata\\textures\\${MOCK_TEXTURE}.dds`);
-
-  // As the workspace does: a copy is of the draft, which the dialog reads rather than makes.
-  container.get(TextureEditorService).bind(selectionService.selected.value);
-
+  // A copy is of the open texture's document, which the dialog reads rather than makes.
   const render: RenderResult = renderWithProviders(<TextureSaveAsDialog isOpen onClose={() => {}} />, {
     container,
     route: "/textures-editor",

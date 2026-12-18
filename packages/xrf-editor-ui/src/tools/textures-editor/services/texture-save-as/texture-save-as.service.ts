@@ -6,9 +6,9 @@ import { call, LatestFlow, LeadingFlow, TFlow } from "@xrf/flow";
 import { texturesCommands } from "@xrf/ipc/commands/textures";
 import {
   ETextureSource,
+  TextureContentSave,
   TextureDescription,
   TextureDescriptorForm,
-  TextureEncodingComparison,
   TEXTURES_JOB_SAVE_AS,
   TextureSaveAsBump,
   TextureSaveAsOutcome,
@@ -16,7 +16,6 @@ import {
   TextureSaveAsTarget,
 } from "@xrf/ipc/types/xrf-editor-textures";
 import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
-import { TextureEncodingFormat } from "@xrf/ipc/types/xrf-texture";
 import { Logger } from "@xrf/logging";
 import { Nullable } from "@xrf/types";
 
@@ -25,8 +24,7 @@ import { JobOperation } from "@/core/jobs/lib/job-operation";
 import { TCommandCompletion } from "@/core/operations/lib/command-reporter";
 import { TextureSelectionService } from "@/core/textures/services/texture-selection";
 import { describeTextureSaveAsOutcome } from "@/tools/textures-editor/lib/describe-texture-save-as-outcome";
-import { TextureEditorService } from "@/tools/textures-editor/services/texture-editor";
-import { TextureEncodingService } from "@/tools/textures-editor/services/texture-encoding";
+import { TextureDocumentService } from "@/tools/textures-editor/services/texture-document";
 
 /** The choices a Save as is made with. */
 export interface ITextureSaveAs {
@@ -62,15 +60,14 @@ export class TextureSaveAsService {
     return (
       // A file opened from outside every root has no texture name for a copy; it is described without a material.
       Boolean(this.selectionService.selected.value?.targets && this.selectionService.selected.value.material) &&
-      this.editorService.draft !== null &&
+      this.documentService.form !== null &&
       !this.saveAs.isRunning
     );
   }
 
   public constructor(
     private readonly selectionService: TextureSelectionService = inject(TextureSelectionService),
-    private readonly editorService: TextureEditorService = inject(TextureEditorService),
-    private readonly encodingService: TextureEncodingService = inject(TextureEncodingService)
+    private readonly documentService: TextureDocumentService = inject(TextureDocumentService)
   ) {}
 
   /**
@@ -84,9 +81,9 @@ export class TextureSaveAsService {
   public *review(request: ITextureSaveAs): TFlow {
     const { destination, bump } = request;
     const target: Nullable<TextureSaveAsTarget> = this.toTarget(destination);
-    const draft: Nullable<TextureDescriptorForm> = this.editorService.draft;
+    const form: Nullable<TextureDescriptorForm> = this.documentService.form;
 
-    if (!target || !draft) {
+    if (!target || !form) {
       this.plan = this.plan.asIdle();
 
       return;
@@ -101,7 +98,7 @@ export class TextureSaveAsService {
     this.plan = this.plan.asLoading();
 
     try {
-      const plan: TextureSaveAsPlan = yield* call(texturesCommands.planSaveAs({ target, form: draft, bump }));
+      const plan: TextureSaveAsPlan = yield* call(texturesCommands.planSaveAs({ target, form, bump }));
 
       this.plan = this.plan.asReady(plan);
     } catch (error: unknown) {
@@ -120,15 +117,19 @@ export class TextureSaveAsService {
   public *run(request: ITextureSaveAs, isForced: boolean): TFlow<Nullable<TCommandCompletion<TextureSaveAsOutcome>>> {
     const description: Nullable<TextureDescription> = this.selectionService.selected.value;
     const target: Nullable<TextureSaveAsTarget> = this.toTarget(request.destination);
-    const draft: Nullable<TextureDescriptorForm> = this.editorService.draft;
-    const chosen: Nullable<TextureEncodingFormat> = this.encodingService.chosen;
-    const comparison: Nullable<TextureEncodingComparison> = this.encodingService.comparison;
+    const form: Nullable<TextureDescriptorForm> = this.documentService.form;
+    const sources: Nullable<TextureDescription["targets"]> = description?.targets ?? null;
+    const texture: Nullable<TextureContentSave> = sources ? this.documentService.toContentSave(sources) : null;
 
-    if (!description?.targets || !target || !draft || (chosen !== null && comparison === null)) {
+    if (
+      !description ||
+      !sources ||
+      !target ||
+      !form ||
+      (this.documentService.texture.isEdited("content") && !texture)
+    ) {
       return null;
     }
-
-    const sources: NonNullable<TextureDescription["targets"]> = description.targets;
 
     this.log.info("Saving texture as:", target.reference, "->", target.destination);
 
@@ -138,12 +139,9 @@ export class TextureSaveAsService {
         texturesCommands.saveAs(
           {
             target,
-            form: draft,
+            form,
             sources,
-            texture:
-              chosen === null || comparison === null
-                ? null
-                : { sessionId: comparison.sessionId, format: chosen, expected: sources.texture.expected },
+            texture,
             bump: request.bump,
             isForced,
           },

@@ -5,7 +5,7 @@ use xrf_dds::DdsFormatSupport;
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub enum TextureFormatSupport {
+pub(crate) enum TextureFormatSupport {
   Supported,
   Unsupported,
   /// A path nobody has read, not a refusal.

@@ -11,8 +11,7 @@ use xrf_editor_core::session::{SessionDerived, SessionId, SessionScopes, Session
 use xrf_fs::File;
 use xrf_job::{JobHandle, JobOutcome};
 use xrf_material::fixtures::{FixtureTree, ThmFixture};
-use xrf_texture::TextureEncodingFormat;
-use xrf_thm::{ThmBumpMode, ThmFile, ThmFormat, ThmTextureFlag, ThmTextureFlags, ThmTextureType};
+use xrf_thm::{ThmBumpMode, ThmFile, ThmFormat, ThmTextureFlag, ThmTextureType};
 use xrf_vfs::{XrayAsset, XrayAssetContainer, XrayInputRecord, XrayLogicalPath, XrayRevision, XraySearch};
 
 use crate::edit::{
@@ -52,13 +51,13 @@ fn descriptor_save(path: &Path, form: TextureDescriptorForm) -> TextureDescripto
   }
 }
 
-/// The texture half of a save, a held `format` candidate written over the texture at `path`.
-fn texture_write(path: &Path, format: TextureEncodingFormat, bytes: Vec<u8>) -> TextureWrite {
+/// The texture half of a save, `bytes` written over the texture at `path` and named `descriptor_format`.
+fn texture_write(path: &Path, descriptor_format: Option<ThmFormat>, bytes: Vec<u8>) -> TextureWrite {
   TextureWrite {
     path: path.to_path_buf(),
     expected: target(path).expected,
-    format,
     bytes,
+    descriptor_format,
   }
 }
 
@@ -330,7 +329,7 @@ fn a_file_that_appeared_where_the_editor_saw_none_is_refused_too() {
 }
 
 #[test]
-fn saving_a_texture_writes_its_bytes_and_syncs_the_descriptor_format() {
+fn saving_a_texture_writes_its_bytes_and_names_its_format_in_the_descriptor() {
   let root: PathBuf = editing_directory("texture");
   let texture_path: PathBuf = root.join("ston_beton05.dds");
   let descriptor_path: PathBuf = root.join("ston_beton05.thm");
@@ -347,7 +346,7 @@ fn saving_a_texture_writes_its_bytes_and_syncs_the_descriptor_format() {
     ),
     Some(texture_write(
       &texture_path,
-      TextureEncodingFormat::Bc3,
+      Some(ThmFormat::Dxt5),
       encoded(ImageFormat::BC3RgbaUnorm),
     )),
   )
@@ -377,48 +376,7 @@ fn saving_a_texture_writes_its_bytes_and_syncs_the_descriptor_format() {
 }
 
 #[test]
-fn a_bc1_texture_names_the_format_its_own_alpha_flag_says() {
-  // `tfDXT1` and `tfADXT1` are both BC1; only the descriptor's alpha flag tells them apart.
-  for (has_alpha, expected) in [(false, ThmFormat::Dxt1), (true, ThmFormat::Dxt1Alpha)] {
-    let root: PathBuf = editing_directory(if has_alpha { "bc1_alpha" } else { "bc1_opaque" });
-    let texture_path: PathBuf = root.join("ston_beton05.dds");
-    let descriptor_path: PathBuf = root.join("ston_beton05.thm");
-
-    xrf_fs::write(&texture_path, b"placeholder").expect("texture is writable");
-
-    let mut form: TextureDescriptorForm = TextureDescriptorForm::read(&ThmFile::new_texture());
-
-    form.flags = ThmTextureFlags::none().with(ThmTextureFlag::HasAlpha, has_alpha).raw();
-
-    TextureSaver::save(
-      &AssetMountState::new(),
-      &JobHandle::inert(),
-      &TextureDescriptorSave {
-        target: TextureSaveTarget {
-          path: descriptor_path.display().to_string(),
-          expected: None,
-        },
-        form,
-      },
-      Some(texture_write(
-        &texture_path,
-        TextureEncodingFormat::Bc1,
-        encoded(ImageFormat::BC1RgbaUnorm),
-      )),
-    )
-    .expect("save succeeds");
-
-    assert_eq!(
-      read_descriptor(&descriptor_path)
-        .texture_param
-        .map(|param| param.format),
-      Some(expected)
-    );
-  }
-}
-
-#[test]
-fn a_bc7_texture_leaves_the_descriptors_format_alone() {
+fn a_texture_no_format_names_leaves_the_descriptors_format_alone() {
   // `ETFormat` has no member for BC7, so the descriptor keeps whatever it said and the panel states that an SDK
   // rebuild would return the texture to the named format.
   let root: PathBuf = editing_directory("bc7");
@@ -439,11 +397,7 @@ fn a_bc7_texture_leaves_the_descriptors_format_alone() {
       &descriptor_path,
       TextureDescriptorForm::read(&read_descriptor(&descriptor_path)),
     ),
-    Some(texture_write(
-      &texture_path,
-      TextureEncodingFormat::Bc7,
-      encoded(ImageFormat::BC7RgbaUnorm),
-    )),
+    Some(texture_write(&texture_path, None, encoded(ImageFormat::BC7RgbaUnorm))),
   )
   .expect("save succeeds");
 
@@ -475,7 +429,7 @@ fn a_save_asked_to_stop_before_it_writes_writes_nothing() {
     &AssetMountState::new(),
     &job,
     &descriptor_save(&descriptor_path, TextureDescriptorForm::read(&ThmFile::new_texture())),
-    Some(texture_write(&texture_path, TextureEncodingFormat::Bc3, vec![0; 128])),
+    Some(texture_write(&texture_path, Some(ThmFormat::Dxt5), vec![0; 128])),
   )
   .expect("a stopped save is a result, not a failure");
 

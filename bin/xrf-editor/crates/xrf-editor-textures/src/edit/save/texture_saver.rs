@@ -13,13 +13,13 @@ struct PreparedFile {
   bytes: Vec<u8>,
 }
 
-/// Publishing what the editor changed: the descriptor, and the base texture with it when one was chosen.
+/// Publishing what the editor changed: the descriptor, and the base texture with it where what it holds changed.
 pub(crate) struct TextureSaver;
 
 impl TextureSaver {
   /// Writes a node's descriptor and, when given, its texture, each staged beside its target and renamed over it,
-  /// through `assets` where a mount holds it. A written texture makes the descriptor name its format, where the
-  /// descriptor can name it at all.
+  /// through `assets`: one commit, all or none, where a writable mount holds them. A written texture makes the
+  /// descriptor name its format, where the descriptor can name it at all.
   ///
   /// # Errors
   ///
@@ -37,7 +37,7 @@ impl TextureSaver {
     if let Some(texture) = texture {
       FileStamp::check_unchanged(&texture.path, texture.expected)?;
 
-      synced_format = texture.format.to_thm_format(descriptor.form.has_alpha());
+      synced_format = texture.descriptor_format;
       prepared.push(PreparedFile {
         path: texture.path,
         bytes: texture.bytes,

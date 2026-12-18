@@ -1,263 +1,195 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
+import { waitFor } from "@testing-library/react";
 import { Container } from "@wirestate/core";
 import { isComputedProp } from "@wirestate/mobx";
-import { EAssetsBulkRoute } from "@xrf/ipc/commands/assets-bulk";
 import { ETexturesCommand } from "@xrf/ipc/commands/textures";
 import { ETexturesBulkRoute } from "@xrf/ipc/commands/textures-bulk";
-import { listMockBulkCalls, mockIpcBulkRoutes, mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
-import { TextureDescription } from "@xrf/ipc/types/xrf-editor-textures";
+import { listMockBulkCalls, listMockInvokeCalls, mockIpcBulkRoutes, resetMockInvoke } from "@xrf/ipc/testing";
+import { TextureDescription, TexturesCompareRequest } from "@xrf/ipc/types/xrf-editor-textures";
 
-import { JobsService } from "@/core/jobs/services/jobs.service";
-import {
-  MOCK_TEXTURE,
-  mockTextureDescription,
-  mockTextureEncodingComparison,
-} from "@/core/textures/fixtures/texture.mocks";
+import { MOCK_TEXTURE_DOCUMENT_ID, mockTextureDescription } from "@/core/textures/fixtures/texture.mocks";
 import { TextureSelectionService } from "@/core/textures/services/texture-selection";
-import { mockContainer } from "@/fixtures/utils/container";
-import { deferred } from "@/fixtures/utils/promise";
+import { deferred, IDeferred } from "@/fixtures/utils/promise";
+import {
+  IMockTextureFiles,
+  MOCK_TEXTURE_STAMP,
+  mockTextureEditorCommands,
+  mockTexturesEditor,
+} from "@/tools/textures-editor/fixtures/editor.mocks";
+import { TextureDocumentService } from "@/tools/textures-editor/services/texture-document";
 
 import { TextureEncodingService } from "./texture-encoding.service";
 
-async function mockService(): Promise<{ service: TextureEncodingService; selection: TextureSelectionService }> {
-  mockIpcCommands({
-    [ETexturesCommand.COMPARE_ENCODINGS]: mockTextureEncodingComparison(),
-    [ETexturesCommand.DESCRIBE]: mockTextureDescription(),
-  });
+async function mockEncoding(): Promise<{
+  container: Container;
+  document: TextureDocumentService;
+  files: IMockTextureFiles;
+  service: TextureEncodingService;
+}> {
+  const { container, files } = await mockTexturesEditor();
+  const document: TextureDocumentService = container.get(TextureDocumentService);
+  const service: TextureEncodingService = container.get(TextureEncodingService);
 
-  mockIpcBulkRoutes({
-    [ETexturesBulkRoute.READ_CANDIDATE]: new ArrayBuffer(8),
-    [EAssetsBulkRoute.READ_TEXTURE]: new ArrayBuffer(0),
-  });
+  container.provision();
 
-  const container: Container = mockContainer([JobsService, TextureSelectionService, TextureEncodingService]);
-  const selection: TextureSelectionService = container.get(TextureSelectionService);
+  await waitFor(() => expect(document.held.isReady).toBe(true));
 
-  await selection.openFile("C:\\gamedata\\textures\\ston\\ston_beton05.dds");
-
-  return { selection, service: container.get(TextureEncodingService) };
+  return { container, document, files, service };
 }
 
 describe("TextureEncodingService", () => {
   beforeEach(() => resetMockInvoke());
 
-  it("applies its mobx annotations", () => {
+  it("applies its mobx annotations", async () => {
     // A service whose annotations never got applied still passes every behavioural test here, because nothing in jest
     // reacts to its state - and then does nothing at all in the running app.
-    const container: Container = mockContainer([JobsService, TextureSelectionService, TextureEncodingService]);
-    const service: TextureEncodingService = container.get(TextureEncodingService);
+    const { service } = await mockEncoding();
 
     expect(isComputedProp(service, "chosen")).toBe(true);
+    expect(isComputedProp(service, "chosenReport")).toBe(true);
     expect(isComputedProp(service, "comparison")).toBe(true);
-    expect(isComputedProp(service, "isDirty")).toBe(true);
   });
 
   it("weighs nothing until it is asked", async () => {
     // Five encodes, of which BC7 alone is over a second on a large texture. A person who opened the file to change a
     // flag should not pay for that.
-    const { service } = await mockService();
+    const { service } = await mockEncoding();
 
     expect(service.comparison).toBeNull();
-    expect(service.isDirty).toBe(false);
+    expect(listMockInvokeCalls(ETexturesCommand.COMPARE_ENCODINGS)).toHaveLength(0);
   });
 
-  it("holds a comparison for the texture it was made for", async () => {
-    const { service } = await mockService();
+  it("weighs the reading the texture is made of, in its document", async () => {
+    const { service } = await mockEncoding();
 
     await service.run("kaiser");
 
+    const request: TexturesCompareRequest = (
+      listMockInvokeCalls(ETexturesCommand.COMPARE_ENCODINGS)[0] as { request: TexturesCompareRequest }
+    ).request;
+
+    expect(request).toMatchObject({ documentId: MOCK_TEXTURE_DOCUMENT_ID, read: MOCK_TEXTURE_STAMP });
     expect(service.comparison?.candidates).toHaveLength(2);
   });
 
-  it("shows no comparison against a texture it was not made for", async () => {
-    // The backend keeps one comparison at a time and the figures are about specific pixels, so a comparison made for
-    // another file is not an answer about this one.
-    const { selection, service } = await mockService();
+  it("shows no comparison of another texture's document", async () => {
+    // The figures are about specific pixels, so a comparison made for another file is not an answer about this one.
+    const { container, document, service } = await mockEncoding();
+    const other: TextureDescription = mockTextureDescription("ston\\ston_beton06");
 
     await service.run("kaiser");
 
-    mockIpcCommands({
-      [ETexturesCommand.DESCRIBE]: mockTextureDescription("ston\\ston_beton06"),
+    mockTextureEditorCommands(other, {
+      [ETexturesCommand.OPEN_DOCUMENT]: { sessionId: "5ffb9fb7-b48b-4b55-b713-d7941d623cbe" },
     });
 
-    mockIpcBulkRoutes({
-      [EAssetsBulkRoute.READ_TEXTURE]: new ArrayBuffer(0),
-    });
-
-    await selection.openFile("C:\\gamedata\\textures\\ston\\ston_beton06.dds");
+    await container.get(TextureSelectionService).open(other.source, other.roots);
+    await waitFor(() => expect(document.held.value).toBe("5ffb9fb7-b48b-4b55-b713-d7941d623cbe"));
 
     expect(service.comparison).toBeNull();
   });
 
-  it("chooses a candidate and releases it when it is chosen again", async () => {
-    const { service } = await mockService();
+  it("makes a choice a step that says what the file is to hold, undone back to the file as read", async () => {
+    const { document, service } = await mockEncoding();
 
     await service.run("kaiser");
     service.choose("bc3");
 
-    expect(service.isDirty).toBe(true);
+    expect(document.content).toEqual({ format: "bc3", read: MOCK_TEXTURE_STAMP });
     expect(service.chosenReport?.label).toBe("BC3 (DXT5)");
+    expect(document.document.history.undoLabel).toBe("Encode as BC3 (DXT5)");
 
-    service.choose("bc3");
-
-    expect(service.isDirty).toBe(false);
-    expect(service.chosenReport).toBeNull();
-  });
-
-  it("drops a chosen candidate when the formats are weighed again", async () => {
-    // The backend replaces its held session whole, so a name kept from the previous comparison would address bytes
-    // that are gone. Better to make the person pick again than to save something they did not look at.
-    const { service } = await mockService();
-
-    await service.run("kaiser");
     service.choose("bc1");
-    await service.run("kaiser");
 
-    expect(service.chosen).toBeNull();
-    expect(service.isDirty).toBe(false);
-  });
+    expect(document.document.history.undoLabel).toBe("Encode as BC1 (DXT1)");
 
-  it("forgets everything when cleared", async () => {
-    const { service } = await mockService();
-
-    await service.run("kaiser");
-    service.choose("bc1");
-    service.clear();
-
-    expect(service.chosen).toBeNull();
-    expect(service.comparison).toBeNull();
-  });
-
-  it("reads the chosen candidate as a picture, and lets it go again", async () => {
-    // Choosing is what says somebody wants to look at the format rather than only read its numbers, so the picture is
-    // fetched then rather than for every candidate a comparison weighed.
-    const { service } = await mockService();
-
-    await service.run(null);
-
-    expect(service.preview.value).toBeNull();
-
-    await service.choose("bc3");
+    document.document.history.undo();
 
     expect(service.chosen).toBe("bc3");
-    expect(service.preview.value).toEqual(new ArrayBuffer(8));
 
-    // Naming the held candidate again releases it, and the picture of it goes with the choice.
-    await service.choose("bc3");
+    document.document.history.undo();
 
     expect(service.chosen).toBeNull();
-    expect(service.preview.value).toBeNull();
+    expect(document.document.unsavedCount).toBe(0);
   });
 
-  it("answers the choice before it has the picture", async () => {
-    // The row paints from `chosen`, so a click that only showed as chosen once the bytes arrived would look dropped.
-    const { service } = await mockService();
+  it("lets go of the chosen format as a step of its own", async () => {
+    const { document, service } = await mockEncoding();
+
+    await service.run("kaiser");
+    service.choose("bc3");
+    service.choose("bc3");
+
+    expect(service.chosen).toBeNull();
+    expect(document.document.history.undoLabel).toBe("Keep the texture as read");
+    expect(document.document.unsavedCount).toBe(0);
+  });
+
+  it("keeps the choice when the same pixels are weighed again", async () => {
+    // The choice names a reading and a format, not the comparison that showed it, so weighing again changes nothing
+    // the person chose.
+    const { service } = await mockEncoding();
+
+    await service.run("kaiser");
+    service.choose("bc1");
+    await service.run("kaiser");
+
+    expect(service.chosen).toBe("bc1");
+  });
+
+  it("draws what the texture is to hold, and lets the picture go once that is the file again", async () => {
+    // Choosing is what says somebody wants to look at the format rather than only read its numbers, so the picture is
+    // fetched then rather than for every candidate a comparison weighed.
+    const { document, service } = await mockEncoding();
 
     await service.run(null);
 
-    const choosing = service.choose("bc1");
+    expect(service.preview.isIdle).toBe(true);
 
-    expect(service.chosen).toBe("bc1");
+    service.choose("bc3");
 
-    await choosing;
+    await waitFor(() => expect(service.preview.value).toEqual(new ArrayBuffer(8)));
+    expect(listMockBulkCalls(ETexturesBulkRoute.READ_CONTENT).at(-1)).toEqual({
+      content: { format: "bc3", read: MOCK_TEXTURE_STAMP },
+      documentId: MOCK_TEXTURE_DOCUMENT_ID,
+    });
+
+    document.document.history.undo();
+
+    await waitFor(() => expect(service.preview.isIdle).toBe(true));
   });
 
-  it("keeps no picture of a candidate that could not be decoded", async () => {
-    const { service } = await mockService();
+  it("keeps the choice when its picture cannot be decoded", async () => {
+    const { service } = await mockEncoding();
 
     await service.run(null);
 
     mockIpcBulkRoutes({
-      [ETexturesBulkRoute.READ_CANDIDATE]: () => {
-        throw new Error("The held comparison does not carry that format");
+      [ETexturesBulkRoute.READ_CONTENT]: () => {
+        throw new Error("The formats weighed do not carry that one");
       },
     });
 
-    await service.choose("bc3");
+    service.choose("bc3");
 
     // Still chosen: the encode is there to save even when this picture of it is not.
+    await waitFor(() => expect(service.preview.error?.message).toContain("do not carry that one"));
     expect(service.chosen).toBe("bc3");
-    expect(service.preview.value).toBeNull();
-    expect(service.preview.error?.message).toContain("does not carry that format");
-  });
-  it("addresses candidate previews by the returned comparison session", async () => {
-    const { service } = await mockService();
-
-    await service.run(null);
-    await service.choose("bc3");
-
-    expect(listMockBulkCalls(ETexturesBulkRoute.READ_CANDIDATE).at(-1)).toEqual({
-      sessionId: mockTextureEncodingComparison().sessionId,
-      format: "bc3",
-    });
   });
 
-  it.each(["roots", "source"] as const)("does not reuse a same-label comparison with different %s", async (field) => {
-    const { service, selection } = await mockService();
-
-    await service.run(null);
-    await service.choose("bc3");
-
-    const description: TextureDescription = mockTextureDescription(MOCK_TEXTURE, {
-      ...(field === "roots"
-        ? { roots: { asset: null, roots: [{ path: "D:/other" }] } }
-        : { source: { kind: "file", path: "D:/other/ston_beton05.dds" } }),
-    });
-
-    mockIpcCommands({
-      [ETexturesCommand.DESCRIBE]: description,
-    });
-    mockIpcBulkRoutes({
-      [EAssetsBulkRoute.READ_TEXTURE]: new ArrayBuffer(0),
-    });
-
-    await selection.open(description.source, description.roots);
-
-    expect(service.comparison).toBeNull();
-    expect(service.chosen).toBeNull();
-    expect(service.isDirty).toBe(false);
-  });
-
-  it("does not publish a pending preview after clearing its comparison", async () => {
-    const { service } = await mockService();
-    const pending = deferred<ArrayBuffer>();
+  it("does not publish the picture of a choice undone while it was read", async () => {
+    const { document, service } = await mockEncoding();
+    const pending: IDeferred<ArrayBuffer> = deferred();
 
     await service.run(null);
 
-    mockIpcBulkRoutes({ [ETexturesBulkRoute.READ_CANDIDATE]: () => pending.promise });
+    mockIpcBulkRoutes({ [ETexturesBulkRoute.READ_CONTENT]: () => pending.promise });
 
-    const choosing = service.choose("bc3");
-
-    service.clear();
+    service.choose("bc3");
+    document.document.history.undo();
     pending.resolve(new ArrayBuffer(8));
-    await choosing;
 
+    await waitFor(() => expect(service.preview.isIdle).toBe(true));
     expect(service.preview.value).toBeNull();
-    expect(service.chosen).toBeNull();
-  });
-
-  it("does not publish an old preview into a new comparison", async () => {
-    const { service } = await mockService();
-    const pending = deferred<ArrayBuffer>();
-
-    await service.run(null);
-
-    mockIpcCommands({
-      [ETexturesCommand.COMPARE_ENCODINGS]: mockTextureEncodingComparison({
-        sessionId: "5ffb9fb7-b48b-4b55-b713-d7941d623cbe",
-      }),
-    });
-    mockIpcBulkRoutes({
-      [ETexturesBulkRoute.READ_CANDIDATE]: () => pending.promise,
-    });
-
-    const choosing = service.choose("bc3");
-
-    await service.run(null);
-    pending.resolve(new ArrayBuffer(8));
-    await choosing;
-
-    expect(service.preview.value).toBeNull();
-    expect(service.chosen).toBeNull();
   });
 });
