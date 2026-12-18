@@ -36,9 +36,25 @@ on one that has not.
 
 ## How configs draw an item
 
-An item starts from its category's view (`IconView::of_category`) and the neutral look. An outfit or helmet is seen
-from its front, which faces up where its model lies on its back: `ModelRest` tells by the model's bounds. A section it
-names in `inv_icon_render` changes any part of that, and several items may name one:
+An item starts from its category's view and look in code (`IconRenderConfig::of_item`). An outfit or helmet is seen
+from its front, which faces up where its model lies on its back, and a long model in wide cells is laid along them:
+`ModelShape` tells both by the model's bounds. Ammo is lit more dimly, and an artefact's glow is kept stronger, its fill
+and rim in the colour of the light it gives off (`trail_light_color`).
+
+The configs may change that for a whole category: `[inv_icon_render_defaults]` names a section per category, keyed in
+snake case (`ItemCategory::get_key`, such as `outfits_light`), or `none` to keep its items' pictures. A key naming no
+category is refused when the configs are read (`ItemList::of_configs`).
+
+```ini
+[inv_icon_render_defaults]
+artefacts = icon_artefacts
+ammo = none
+
+[icon_artefacts]
+glow = 2
+```
+
+A section the item names in `inv_icon_render` then changes any part of that, and several items may name one:
 
 ```ini
 [wpn_ak74]
@@ -59,11 +75,12 @@ rim_intensity = 5
 | `key_*`, `fill_*`, `rim_*`                         | A light's `angle`, `elevation`, `intensity` and `color`                      |
 | The rest of `RenderObjectLook`, such as `contrast` | One value of the look, over the preset wherever the two stand in the section |
 
-`inv_icon_render = none` keeps an item from being drawn so, and `IconRenderConfig::read_item` then answers none. It
-refuses a section the configs lack, an unknown key, and a value of the wrong kind or past its bounds, naming the section
-and the item. A new setting of `IconView` or `RenderObjectLook` is a key of the section
-with no more code: both describe themselves (`xrf-setting-schema`). `write_section` writes the section back whole, only
-what its look's preset does not say already, and numbers as a person writes them (`63`, `1.9`).
+`inv_icon_render = none` keeps an item from being drawn so, as its category's `none` does unless the item names a
+section, and `IconRenderConfig::read_item` then answers none. It refuses a section the configs lack, an unknown key, and
+a value of the wrong kind or past its bounds, naming the section and the item. A new setting of `IconView` or
+`RenderObjectLook` is a key of the section with no more code: both describe themselves (`xrf-setting-schema`).
+`write_section` writes the section back whole, only what its look's preset does not say already, and numbers as a person
+writes them (`63`, `1.9`).
 
 `ItemRenderEdit::apply` saves such settings. It changes the section the item names where no other item is drawn by it,
 only the fields read otherwise and each in its own line (`IconRenderConfig::list_edits`), and otherwise adds

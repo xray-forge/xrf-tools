@@ -89,6 +89,41 @@ impl ItemCategory {
     }
   }
 
+  /// What configs call it, in snake case (`outfits_light`).
+  pub const fn get_key(self) -> &'static str {
+    match self {
+      Self::Artefacts => "artefacts",
+      Self::ArtefactContainers => "artefact_containers",
+      Self::Food => "food",
+      Self::Drink => "drink",
+      Self::Medicine => "medicine",
+      Self::Devices => "devices",
+      Self::Tools => "tools",
+      Self::Repair => "repair",
+      Self::Parts => "parts",
+      Self::Miscellaneous => "miscellaneous",
+      Self::Notes => "notes",
+      Self::Quest => "quest",
+      Self::Upgrades => "upgrades",
+      Self::Helmets => "helmets",
+      Self::Attachments => "attachments",
+      Self::OutfitsLight => "outfits_light",
+      Self::OutfitsMedium => "outfits_medium",
+      Self::OutfitsHeavy => "outfits_heavy",
+      Self::Ammo => "ammo",
+      Self::Melee => "melee",
+      Self::Pistols => "pistols",
+      Self::Shotguns => "shotguns",
+      Self::Smg => "smg",
+      Self::Rifles => "rifles",
+      Self::SniperRifles => "sniper_rifles",
+      Self::Explosives => "explosives",
+      Self::WeaponAddons => "weapon_addons",
+      Self::WeaponsMiscellaneous => "weapons_miscellaneous",
+      Self::Other => "other",
+    }
+  }
+
   /// Whether it is a weapon's or ammo's, whose sections have variants naming the one they vary (`parent_section`).
   pub fn is_weapon(self) -> bool {
     matches!(

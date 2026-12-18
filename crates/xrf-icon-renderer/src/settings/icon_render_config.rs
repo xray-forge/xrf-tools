@@ -57,12 +57,24 @@ impl IconRenderConfig {
     Self::start(item, item.visual.as_ref(), find_shape)
   }
 
-  /// How the configs `ltx` resolved to draw `item`: as the section it names says, else as [`Self::of_item`]; `None`
-  /// where they keep its icon from being drawn from a model. `find_shape` says the shape of the model drawn.
+  /// Where `item` starts from under the configs `ltx`, before its own section says anything: [`Self::of_item`], then
+  /// what the section its category names in [`ItemIconRender::DEFAULTS`] says.
   ///
   /// # Errors
   ///
-  /// Returns an error when the item names a section the configs lack, or one holding what no icon is drawn by.
+  /// Returns an error when its category names a section the configs lack, or one holding what no icon is drawn by.
+  pub fn of_configs(ltx: &Ltx, item: &Item, find_shape: &dyn Fn(&XrayLogicalPath) -> ModelShape) -> XrfResult<Self> {
+    Self::start_configured(ltx, item, item.visual.as_ref(), find_shape)
+  }
+
+  /// How the configs `ltx` resolved to draw `item`: as the section it names says, over [`Self::of_configs`]; `None`
+  /// where they keep its icon from being drawn from a model, itself or its category saying `none`. `find_shape` says
+  /// the shape of the model drawn.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the item or its category names a section the configs lack, or one holding what no icon is
+  /// drawn by.
   pub fn read_item(
     ltx: &Ltx,
     item: &Item,
@@ -70,7 +82,12 @@ impl IconRenderConfig {
   ) -> XrfResult<Option<Self>> {
     let name: &String = match &item.icon_render {
       ItemIconRender::Never => return Ok(None),
-      ItemIconRender::Category => return Ok(Some(Self::of_item(item, find_shape))),
+      ItemIconRender::Category => {
+        return match ItemIconRender::read_category(ltx, item.category) {
+          ItemIconRender::Never => Ok(None),
+          _ => Self::of_configs(ltx, item, find_shape).map(Some),
+        };
+      }
       ItemIconRender::Section { name } => name,
     };
     let section: &Section = ltx.section(name).ok_or_else(|| {
@@ -83,11 +100,9 @@ impl IconRenderConfig {
     let visual: Option<XrayLogicalPath> = section
       .get(Self::VISUAL)
       .and_then(|value| Self::parse_visual(value).ok().flatten());
-    let mut config: Self = Self::start(item, visual.as_ref().or(item.visual.as_ref()), find_shape);
+    let mut config: Self = Self::start_configured(ltx, item, visual.as_ref().or(item.visual.as_ref()), find_shape)?;
 
-    config
-      .apply(section.iter().filter(|(key, _)| !key.starts_with('$')))
-      .map_err(|refusal| XrfError::invalid(format!("[{name}], which draws '{}': {refusal}", item.section)))?;
+    config.apply_section(section, name, item)?;
 
     Ok(Some(config))
   }
@@ -193,6 +208,37 @@ impl IconRenderConfig {
   }
 
   /// Where `item` drawn from the model at `visual` starts from.
+  /// [`Self::start`] with the section `item`'s category names applied, where it names one.
+  fn start_configured(
+    ltx: &Ltx,
+    item: &Item,
+    visual: Option<&XrayLogicalPath>,
+    find_shape: &dyn Fn(&XrayLogicalPath) -> ModelShape,
+  ) -> XrfResult<Self> {
+    let mut config: Self = Self::start(item, visual, find_shape);
+
+    if let ItemIconRender::Section { name } = ItemIconRender::read_category(ltx, item.category) {
+      let section: &Section = ltx.section(&name).ok_or_else(|| {
+        XrfError::not_found(format!(
+          "[{}] draws {} by [{name}], which no config holds",
+          ItemIconRender::DEFAULTS,
+          item.category.get_key()
+        ))
+      })?;
+
+      config.apply_section(section, &name, item)?;
+    }
+
+    Ok(config)
+  }
+
+  /// Changes what `section`, named `name`, says in drawing `item`.
+  fn apply_section(&mut self, section: &Section, name: &str, item: &Item) -> XrfResult {
+    self
+      .apply(section.iter().filter(|(key, _)| !key.starts_with('$')))
+      .map_err(|refusal| XrfError::invalid(format!("[{name}], which draws '{}': {refusal}", item.section)))
+  }
+
   fn start(item: &Item, visual: Option<&XrayLogicalPath>, find_shape: &dyn Fn(&XrayLogicalPath) -> ModelShape) -> Self {
     let view: IconView = IconView::of_item(item.category, item.icon.cells, || {
       visual.map(find_shape).unwrap_or_default()

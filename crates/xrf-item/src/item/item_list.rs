@@ -7,7 +7,7 @@ use xrf_ltx::{Ltx, LtxDialect, LtxResolution, SYSTEM_LTX_LOGICAL_PATH};
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};
 use xrf_vfs::{XrayLogicalPath, XraySearch};
 
-use crate::icon::ItemIconSheet;
+use crate::icon::{ItemIconRender, ItemIconSheet};
 use crate::item::Item;
 
 /// The items of one tree, and the sheet those without a picture of their own lie on.
@@ -64,8 +64,11 @@ impl ItemList {
   ///
   /// # Errors
   ///
-  /// Returns an error when it declares a sheet no icon can be read from.
+  /// Returns an error when it declares a sheet no icon can be read from, or names in [`ItemIconRender::DEFAULTS`] what
+  /// is no category.
   pub fn of_configs(ltx: &Ltx, search: &XraySearch) -> XrfResult<Self> {
+    ItemIconRender::require_defaults(ltx)?;
+
     Ok(Self {
       items: Item::read_all(ltx, &|texture| {
         search.find(texture.as_str()).is_ok_and(|asset| asset.is_some())

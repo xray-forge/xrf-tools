@@ -5,7 +5,7 @@ use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader, ConfigSource};
 use xrf_game_inventory::ItemConfig;
 use xrf_game_server::GameConfigs;
 use xrf_icon_renderer::{IconRenderConfig, ModelShape};
-use xrf_item::{Item, ItemIconSheet};
+use xrf_item::{Item, ItemIconRender, ItemIconSheet};
 use xrf_ltx::Ltx;
 use xrf_spawn::{AlifeClass, ClsId};
 use xrf_translation::TranslationTable;
@@ -63,6 +63,10 @@ impl GameItemCatalog {
       &|path| search.find(path.as_str()).is_ok_and(|asset| asset.is_some()),
       &|path| ModelShape::find(path, search),
     );
+
+    if let Err(error) = ItemIconRender::require_defaults(system.get_ltx()) {
+      log::error!("Icon defaults for what is no category are left unused: {error}");
+    }
 
     catalog.sheet = ItemIconSheet::read(system.get_ltx()).unwrap_or_else(|error| {
       log::error!("The inventory sheet is read with the cells of an X-Ray one: {error}");
@@ -144,7 +148,7 @@ impl GameItemCatalog {
   }
 
   /// How the configs `ltx` draw `item`'s icon from a model, `None` where they keep it from that; a section it cannot be
-  /// drawn by is logged and leaves it drawn as its category is.
+  /// drawn by is logged and leaves it drawn as its category is, by the configs where they can.
   fn read_render(
     ltx: &Ltx,
     item: &Item,
@@ -153,7 +157,10 @@ impl GameItemCatalog {
     IconRenderConfig::read_item(ltx, item, find_shape).unwrap_or_else(|error| {
       log::error!("An item's icon is drawn as its category's are: {error}");
 
-      Some(IconRenderConfig::of_item(item, find_shape))
+      Some(
+        IconRenderConfig::of_configs(ltx, item, find_shape)
+          .unwrap_or_else(|_| IconRenderConfig::of_item(item, find_shape)),
+      )
     })
   }
 

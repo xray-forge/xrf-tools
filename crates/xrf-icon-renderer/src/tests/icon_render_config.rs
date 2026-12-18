@@ -219,3 +219,59 @@ fn an_artefact_is_lit_in_its_own_colour_with_its_glow_kept_stronger() {
   assert_eq!(dark.fill, neutral.fill);
   assert_eq!(dark.rim, neutral.rim);
 }
+
+#[test]
+fn a_category_section_in_the_configs_lies_between_the_code_and_an_items_own_section() {
+  let place: &str = "inv_grid_width = 1\ninv_grid_height = 1\ninv_grid_x = 0\ninv_grid_y = 0\n";
+  let ltx: Ltx = Ltx::read_from_str(&format!(
+    "[inv_icon_render_defaults]\nartefacts = icon_artefacts\nammo = none\n\n\
+     [icon_artefacts]\npitch = 45\nglow = 5\n\n\
+     [icon_flat]\npitch = 60\n\n\
+     [icon_own_box]\nyaw = 10\n\n\
+     [plain_test]\nclass = ARTEFACT\nkind = i_arty\nvisual = dynamics\\plain\n{place}\n\
+     [flat_test]\nclass = ARTEFACT\nkind = i_arty\nvisual = dynamics\\flat\ninv_icon_render = icon_flat\n{place}\n\
+     [box_test]\nclass = AMMO\nkind = w_ammo\nvisual = dynamics\\box\n{place}\n\
+     [own_box_test]\nclass = AMMO\nkind = w_ammo\nvisual = dynamics\\box\ninv_icon_render = icon_own_box\n{place}"
+  ))
+  .expect("the test config reads");
+  let item = |name: &str| Item::read(&ltx, name, &|_| false).expect("it is an item");
+  let read = |name: &str| IconRenderConfig::read_item(&ltx, &item(name), &|_| ModelShape::default()).expect("it reads");
+  let plain: IconRenderConfig = read("plain_test").expect("an artefact is drawn");
+  let flat: IconRenderConfig = read("flat_test").expect("an artefact is drawn");
+
+  assert_eq!((plain.view.pitch, plain.look.glow), (45.0, 5.0));
+  assert_eq!(
+    (flat.view.pitch, flat.look.glow),
+    (60.0, 5.0),
+    "its own section changes only what it says"
+  );
+  assert_eq!(
+    IconRenderConfig::of_configs(&ltx, &item("plain_test"), &|_| ModelShape::default()).expect("it reads"),
+    plain
+  );
+  assert_eq!(read("box_test"), None, "a category saying none keeps its pictures");
+  assert_eq!(
+    read("own_box_test").map(|config| config.view.yaw),
+    Some(10.0),
+    "an item's own section still draws it"
+  );
+}
+
+#[test]
+fn a_category_naming_a_section_the_configs_lack_is_refused() {
+  let ltx: Ltx = Ltx::read_from_str(
+    "[inv_icon_render_defaults]\nartefacts = icon_missing\n\n\
+     [af_test]\nclass = ARTEFACT\nkind = i_arty\nvisual = dynamics\\af\ninv_grid_width = 1\ninv_grid_height = 1\ninv_grid_x = 0\ninv_grid_y = 0\n",
+  )
+  .expect("the test config reads");
+  let item: Item = Item::read(&ltx, "af_test", &|_| false).expect("it is an item");
+
+  let refusal: String = IconRenderConfig::read_item(&ltx, &item, &|_| ModelShape::default())
+    .expect_err("a missing section is refused")
+    .to_string();
+
+  assert!(
+    refusal.contains("[inv_icon_render_defaults] draws artefacts by [icon_missing]"),
+    "{refusal}"
+  );
+}

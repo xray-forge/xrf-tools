@@ -47,3 +47,22 @@ fn lists_every_category_once_in_the_order_they_sort() {
   );
   assert_eq!(ITEM_CATEGORIES.len(), ItemCategory::Other as usize + 1);
 }
+
+#[test]
+fn names_each_category_apart_in_snake_case() {
+  let mut keys: Vec<&str> = ITEM_CATEGORIES.iter().map(|entry| entry.category.get_key()).collect();
+
+  assert_eq!(ItemCategory::OutfitsLight.get_key(), "outfits_light");
+  assert_eq!(ItemCategory::Smg.get_key(), "smg");
+  assert!(
+    keys
+      .iter()
+      .all(|key| key.chars().all(|it| it.is_ascii_lowercase() || it == '_'))
+  );
+
+  let count: usize = keys.len();
+
+  keys.sort_unstable();
+  keys.dedup();
+  assert_eq!(keys.len(), count, "no two categories share a name");
+}

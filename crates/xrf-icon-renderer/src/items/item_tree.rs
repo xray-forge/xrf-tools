@@ -38,7 +38,7 @@ impl ItemTree {
   pub fn read_icon(&self, name: &str) -> XrfResult<ItemIconSettings> {
     let item: &Item = self.list.require(name)?;
     let find_shape = |path: &XrayLogicalPath| self.find_shape(path);
-    let standard: IconRenderConfig = IconRenderConfig::of_item(item, &find_shape);
+    let standard: IconRenderConfig = IconRenderConfig::of_configs(&self.configs.ltx, item, &find_shape)?;
 
     Ok(ItemIconSettings {
       configured: IconRenderConfig::read_item(&self.configs.ltx, item, &find_shape)?
