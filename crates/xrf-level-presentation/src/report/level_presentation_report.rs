@@ -4,7 +4,7 @@ use std::time::Instant;
 use xrf_level_source::{LevelReport, LevelSource};
 use xrf_particles::ParticleLibrary;
 use xrf_renderer_contract::{LevelParts, RenderSceneId, RenderViewportId};
-use xrf_visual::{SectorDescription, SectorInstanceGroup, SectorPackage};
+use xrf_visual::{SectorDescription, SectorPackage};
 
 use crate::objects::LevelObjectsDescription;
 
@@ -21,7 +21,7 @@ impl LevelPresentationReport {
   }
 
   /// Logs a packed sector, louder when it is too large.
-  pub(crate) fn packed_sector(package: &SectorPackage, started: Instant) {
+  pub(crate) fn packed_sector(package: &SectorPackage) {
     let description: &SectorDescription = &package.description;
 
     if !description.skipped.is_empty() {

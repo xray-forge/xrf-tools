@@ -1,5 +1,4 @@
 use std::sync::Arc;
-use std::time::Instant;
 
 use xrf_anm::AnmFile;
 use xrf_audio::{AudioAssetSource, AudioSceneGeometry, AudioSceneProducer};
@@ -211,11 +210,10 @@ impl WorldLevelSource for LevelRenderSource {
       .root;
     let composition: LevelSectorComposition = LevelSectorComposition::of(&self.level.visuals, root);
     let geometry: Arc<LevelGeomSource<InMemoryChunkDataSource>> = LevelGeometryPart::get(&self.level, &self.search()?)?;
-    let started: Instant = Instant::now();
     let package: SectorPackage = SectorPacker::new(&self.level.visuals, self.level.level.shaders.as_ref(), &geometry)
       .pack(sector, &composition, Self::DRAWN_ATTRIBUTES);
 
-    LevelPresentationReport::packed_sector(&package, started);
+    LevelPresentationReport::packed_sector(&package);
 
     Ok(package)
   }
