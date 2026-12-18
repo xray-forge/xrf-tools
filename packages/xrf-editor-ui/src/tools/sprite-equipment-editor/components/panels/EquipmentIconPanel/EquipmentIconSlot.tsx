@@ -1,5 +1,4 @@
 import { useInjection } from "@wirestate/react";
-import { Rect } from "@xrf/ipc/types/xrf-math";
 import { EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
 import { Nullable } from "@xrf/types";
 import { Button } from "@xrf/ui/button";
@@ -10,7 +9,6 @@ import { cn } from "@xrf/ui/theme";
 import { ReactElement, useCallback } from "react";
 
 import { EquipmentDraftService } from "@/tools/sprite-equipment-editor/services/equipment-draft";
-import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/equipment-grid";
 import { EquipmentIconService } from "@/tools/sprite-equipment-editor/services/equipment-icon";
 import { EquipmentSlotService } from "@/tools/sprite-equipment-editor/services/equipment-slot";
 
@@ -27,16 +25,13 @@ export function EquipmentIconSlot({
   className,
 }: BaseComponentProps): Nullable<ReactElement> {
   const draftService: EquipmentDraftService = useInjection(EquipmentDraftService);
-  const gridService: EquipmentGridService = useInjection(EquipmentGridService);
   const iconService: EquipmentIconService = useInjection(EquipmentIconService);
   const slotService: EquipmentSlotService = useInjection(EquipmentSlotService);
 
-  const { items, picked } = slotService;
+  const { items, ownPlace, picked } = slotService;
   const section: Nullable<string> = iconService.sprite?.section ?? null;
-  const ownPlace: Nullable<Rect<number>> = section ? gridService.findOwnPlace(section) : null;
 
   const onPick = useCallback((value: string) => slotService.pick(value || null), [slotService]);
-  const onGiveOwnSlot = useCallback(() => section && gridService.giveOwnSlot(section), [gridService, section]);
 
   if (!section || items.length === 0) {
     return null;
@@ -68,7 +63,7 @@ export function EquipmentIconSlot({
         size={"small"}
         variant={"outlined"}
         disabled={!ownPlace}
-        onClick={onGiveOwnSlot}
+        onClick={slotService.giveOwnSlot}
       >
         Give its own slot
       </Button>

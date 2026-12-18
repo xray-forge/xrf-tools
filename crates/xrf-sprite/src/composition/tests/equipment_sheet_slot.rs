@@ -99,6 +99,16 @@ fn shows_the_item_picked_whatever_the_others_look_like() {
     Ok((String::from("bolt"), vec![String::from("barrel")]))
   );
   assert_eq!(choose_edited(&disputed, &picked("vodka")), Err("disputed"));
+
+  let both: EquipmentSlotEdits = EquipmentSlotEdits {
+    places: Vec::new(),
+    picks: vec![String::from("bolt"), String::from("barrel")],
+  };
+
+  assert_eq!(
+    choose_edited(&disputed, &both),
+    Ok((String::from("barrel"), vec![String::from("bolt")]))
+  );
 }
 
 #[test]

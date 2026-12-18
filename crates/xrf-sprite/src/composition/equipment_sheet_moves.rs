@@ -20,9 +20,9 @@ struct EquipmentSlotMove<'a> {
 
 /// Slots of a sheet carried to other cells at once, as items laid elsewhere say: a slot's items go together, or some
 /// leave it alone or to places of their own while the rest stay; items laid where they are read stay. Nothing lands off
-/// the sheet or over another slot, the one left included, but items of one slot may go to the same cells. What goes carries the slot's picture, so nothing is drawn again: a slot every item left is
-/// empty sheet, but where a slot left in place still covers it, and one some stay in keeps its picture as those leaving
-/// take a copy.
+/// the sheet or over another slot, the one left included, but items of one slot may go to the same cells. What goes
+/// carries the slot's picture, so nothing is drawn again: a slot every item left is empty sheet, but where a slot left
+/// in place still covers it, and one some stay in keeps its picture as those leaving take a copy.
 pub struct EquipmentSheetMoves<'a> {
   /// Every slot some item stays in, by the first item of it.
   kept: Vec<&'a EquipmentSprite>,

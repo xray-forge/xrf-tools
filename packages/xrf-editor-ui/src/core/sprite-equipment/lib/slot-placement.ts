@@ -67,11 +67,10 @@ export function findFreeSlotPlace(
       const distance: number = (x - from.x) ** 2 + (y - from.y) ** 2;
       const to: Rect<number> = { ...from, x, y };
 
-      const isFree: boolean =
-        !isOffSheet(to, columns, rows) &&
-        !sprites.some((it: EquipmentSprite) => !sections.includes(it.section) && isRectOverlapping(it.cells, to));
-
-      if (distance < nearestDistance && isFree) {
+      if (
+        distance < nearestDistance &&
+        !sprites.some((it: EquipmentSprite) => !sections.includes(it.section) && isRectOverlapping(it.cells, to))
+      ) {
         nearest = to;
         nearestDistance = distance;
       }

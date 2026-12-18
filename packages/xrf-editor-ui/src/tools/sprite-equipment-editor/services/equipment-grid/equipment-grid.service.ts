@@ -9,7 +9,6 @@ import { IImageViewportDrag } from "@xrf/ui/media/image-viewport";
 
 import { IPanelSetActiveCommand, PANEL_SET_ACTIVE_COMMAND } from "@/core/shell/panels/panel-messages";
 import {
-  findFreeSlotPlace,
   findSlotRefusal,
   IEquipmentLayout,
   isCellWithin,
@@ -113,7 +112,7 @@ export class EquipmentGridService {
 
   /** The sheet's whole cells, which every item has to lie within. */
   @Computed()
-  private get sheetCells(): Nullable<Rect<number>> {
+  public get sheetCells(): Nullable<Rect<number>> {
     const sprite: Nullable<IOpenEquipmentSprite> = this.editorService.spriteImage.value;
     const size: number = this.editorService.cellSize;
 
@@ -218,39 +217,6 @@ export class EquipmentGridService {
   }
 
   /**
-   * The cells nearest to where an item lies that it could have alone, out of the slot it shares.
-   *
-   * @param section - The item.
-   * @returns The cells, or null where it shares no slot or no cells are free for it.
-   */
-  public findOwnPlace(section: string): Nullable<Rect<number>> {
-    const { sheetCells } = this;
-    const { sprites } = this.documentService;
-    const sprite: Maybe<EquipmentSprite> = sprites.find((it: EquipmentSprite) => it.section === section);
-    const isShared: boolean = Boolean(
-      sprite && sprites.some((it: EquipmentSprite) => it !== sprite && isSameRect(it.cells, sprite.cells))
-    );
-
-    return sprite && sheetCells && isShared && this.canMove
-      ? findFreeSlotPlace(sprites, [section], sprite.cells, sheetCells.width, sheetCells.height)
-      : null;
-  }
-
-  /**
-   * Lays an item alone in the nearest cells free for it, out of the slot it shares, as one step.
-   *
-   * @param section - The item.
-   */
-  @BoundAction()
-  public giveOwnSlot(section: string): void {
-    const to: Nullable<Rect<number>> = this.findOwnPlace(section);
-
-    if (to) {
-      this.place([section], to, `Give ${section} its own slot`);
-    }
-  }
-
-  /**
    * Takes the slot under a press to drag it, the item picked by itself where slots lie over each other there, else
    * the topmost; with Alt held, only that item, leaving the rest of its slot where it lies.
    *
@@ -335,7 +301,8 @@ export class EquipmentGridService {
    * @param to - Where they lie from now on.
    * @param label - What the step is called.
    */
-  private place(sections: ReadonlyArray<string>, to: Rect<number>, label: string): void {
+  @BoundAction()
+  public place(sections: ReadonlyArray<string>, to: Rect<number>, label: string): void {
     const places: TEquipmentPlaces = Object.fromEntries(sections.map((section: string) => [section, to]));
 
     this.documentService.document.step(label, () => this.documentService.places.change(places));

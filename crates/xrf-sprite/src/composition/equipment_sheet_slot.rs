@@ -19,9 +19,10 @@ pub struct EquipmentSheetSlot<'a> {
 }
 
 impl<'a> EquipmentSheetSlot<'a> {
-  /// Every slot the `items` of a resolved `ltx` take where `edits` lay them, in the order it declares their first items.
-  /// An item with a picture elsewhere takes its slot too, as engines reading only the sheet look for it there. A pick
-  /// names the item, so it goes where the item does; one left alone in a slot has nothing to be picked among.
+  /// Every slot the `items` of a resolved `ltx` take where `edits` lay them, in the order it declares their first
+  /// items. An item with a picture elsewhere takes its slot too, as engines reading only the sheet look for it there. A
+  /// pick names the item, so it goes where the item does; one left alone in a slot has nothing to be picked among, and
+  /// of two picked into one slot the first declared is shown, as the editor shows it.
   pub fn list(ltx: &Ltx, items: &'a [Item], edits: &EquipmentSlotEdits) -> Vec<Self> {
     let mut slots: OrderedMap<Rect<u32>, Self> = OrderedMap::default();
 
@@ -39,7 +40,7 @@ impl<'a> EquipmentSheetSlot<'a> {
 
       slot.items.push(item);
 
-      if edits.is_picked(&item.section) {
+      if slot.picked.is_none() && edits.is_picked(&item.section) {
         slot.picked = Some(item);
       }
     }

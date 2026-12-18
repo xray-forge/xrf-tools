@@ -138,7 +138,7 @@ describe("EquipmentDocumentService", () => {
   });
 
   it("lets the item picked leave a shared slot alone with Alt held, or for the nearest free cells", async () => {
-    const { document, editor, grid } = mockEquipmentServices();
+    const { document, editor, grid, slot } = mockEquipmentServices();
     const shared: EquipmentSprite = { ...OLD_BREAD, cells: BREAD.cells };
 
     mockShownEquipmentSprite(editor, mockEquipmentSpriteMetadata({ sprites: [RIFLE, BREAD, shared] }), "sheet");
@@ -146,14 +146,15 @@ describe("EquipmentDocumentService", () => {
 
     grid.revealSprite(shared);
 
-    expect(grid.findOwnPlace("bread_old")).toEqual(mockRect({ x: 5 }));
+    expect(slot.ownPlace).toEqual(mockRect({ x: 5 }));
     expect(dragSlot(grid, [0, 6], [1, 9], true)).toBeNull();
     expect(document.moves).toEqual([{ from: BREAD.cells, sections: ["bread_old"], to: mockRect({ x: 9, y: 1 }) }]);
     expect(document.document.history.undoLabel).toBe("Move bread_old");
-    expect(grid.findOwnPlace("bread")).toBeNull();
+    expect(slot.ownPlace).toBeNull();
 
     document.document.history.undo();
-    grid.giveOwnSlot("bread");
+    grid.revealSprite(BREAD);
+    slot.giveOwnSlot();
 
     expect(document.places.get("bread")).toEqual(mockRect({ x: 5 }));
     expect(document.places.get("bread_old")).toEqual(BREAD.cells);
