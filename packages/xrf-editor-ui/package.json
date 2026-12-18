@@ -23,8 +23,8 @@
   },
   "dependencies": {
     "@tauri-apps/api": "catalog:",
-    "@tauri-apps/plugin-dialog": "^2.8.4",
-    "@tauri-apps/plugin-fs": "^2.7.1",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-fs": "^2.8.0",
     "@tauri-apps/plugin-shell": "^2.6.0",
     "@wirestate/core": "catalog:",
     "@wirestate/mobx": "catalog:",
@@ -53,7 +53,7 @@
     "preset": "./cli/test/jest.config.cjs"
   },
   "devDependencies": {
-    "@babel/core": "^8.1.4",
+    "@babel/core": "^8.1.5",
     "@jest/globals": "catalog:",
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",
