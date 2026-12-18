@@ -201,7 +201,7 @@ describe("KeybindsDispatcher", () => {
       const mocked: IMockEditedDocument = mockEditedDocument();
 
       act(() => {
-        harness.container.get(ActiveDocumentService).publish(mocked.document);
+        harness.container.get(ActiveDocumentService).publish(mocked.tool);
 
         for (const x of [1, 2, 3]) {
           mocked.document.history.seal();

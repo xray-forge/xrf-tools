@@ -7,10 +7,10 @@ import { noop } from "@/lib/callbacks/noop";
 
 import { EditHistory, IEditGesture } from "./edit-history";
 import { EditedPart, IEditedPart, IEditedPartOptions } from "./edited-part";
-import { IEditHistory, IToolDocument } from "./tool-document";
+import { IEditHistory } from "./tool-document";
 
-/** How a document is saved. Without `write` it never is. */
-export interface IEditedDocumentOptions<S extends object> {
+/** How a document's changes reach the files, which the layer that writes them gives as it saves. */
+export interface IDocumentWriter<S extends object> {
   /** Whether this source can be written at all; it can without it. */
   canWrite?: (source: S) => boolean;
   /**
@@ -19,16 +19,15 @@ export interface IEditedDocumentOptions<S extends object> {
    * @param source - What the files said as the save began.
    * @returns What they say now, or null where nothing was written.
    */
-  write?: (source: S) => TFlow<Nullable<S>>;
+  write: (source: S) => TFlow<Nullable<S>>;
 }
 
 /**
- * What one save publishes: what the files say, the edits over it, and the steps that made them. Parts are declared as
- * the document is made. The owner opens it on a subject, and closes it as the tool is left.
+ * What one save writes: what the files say, the edits over it, and the steps that made them. Parts are declared as the
+ * document is made. The owner opens it on a subject, and closes it as the tool is left. It knows nothing of how it is
+ * written: a writer is given to each save, and a `WrittenDocument` binds one for the shell.
  */
-export class EditedDocument<S extends object> implements IToolDocument {
-  public readonly unsavedUnit = "change" as const;
-
+export class EditedDocument<S extends object> {
   /** What the files say, or null while nothing is open. Replaced as a whole, never changed. */
   @RefObservable()
   public source: Nullable<S> = null;
@@ -41,10 +40,7 @@ export class EditedDocument<S extends object> implements IToolDocument {
 
   private readonly steps: EditHistory = new EditHistory();
 
-  public constructor(
-    private readonly log: Logger,
-    private readonly options: IEditedDocumentOptions<S> = {}
-  ) {
+  public constructor(private readonly log: Logger) {
     makeObservable(this);
   }
 
@@ -57,15 +53,12 @@ export class EditedDocument<S extends object> implements IToolDocument {
     return this.parts.reduce((count: number, part: EditedPart<S, any>) => count + part.editedCount, 0);
   }
 
-  @Computed()
-  public get canSave(): boolean {
-    return (
-      !this.isSaving &&
-      this.unsavedCount > 0 &&
-      this.source !== null &&
-      this.options.write !== undefined &&
-      (this.options.canWrite?.(this.source) ?? true)
-    );
+  /**
+   * @param writer - How the changes would be written.
+   * @returns Whether a save through it would write something now.
+   */
+  public canSaveWith(writer: IDocumentWriter<S>): boolean {
+    return !this.isSaving && this.unsavedCount > 0 && this.source !== null && (writer.canWrite?.(this.source) ?? true);
   }
 
   /**
@@ -162,20 +155,24 @@ export class EditedDocument<S extends object> implements IToolDocument {
     this.steps.seal();
   }
 
-  /** Writes what is unsaved, joining a save already writing. Steps stay, so an undo goes past it. */
+  /**
+   * Writes what is unsaved, joining a save already writing. Steps stay, so an undo goes past it.
+   *
+   * @param writer - How the changes are written.
+   * @returns Whether nothing is left unsaved.
+   */
   @BoundAction()
-  public async save(): Promise<boolean> {
-    return (await flowResult(this.writeChanges())) ?? false;
+  public async save(writer: IDocumentWriter<S>): Promise<boolean> {
+    return (await flowResult(this.writeChanges(writer))) ?? false;
   }
 
   @LeadingFlow()
-  private *writeChanges(): TFlow<boolean> {
+  private *writeChanges(writer: IDocumentWriter<S>): TFlow<boolean> {
     this.steps.settle();
 
     const { source } = this;
-    const { write } = this.options;
 
-    if (!this.canSave || !source || !write) {
+    if (!this.canSaveWith(writer) || !source) {
       return this.unsavedCount === 0;
     }
 
@@ -186,7 +183,7 @@ export class EditedDocument<S extends object> implements IToolDocument {
     this.parts.forEach((part: EditedPart<S, any>) => part.beginSave());
 
     try {
-      written = yield* write(source);
+      written = yield* writer.write(source);
     } finally {
       // Also reached where the write throws and where the document is opened or closed meanwhile.
       this.source = written ?? this.source;

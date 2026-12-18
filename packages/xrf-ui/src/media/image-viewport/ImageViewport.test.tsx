@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import { act, fireEvent, RenderResult } from "@testing-library/react";
 import { IPanZoomPoint, IPanZoomTransform } from "@xrf/math";
-import { Nullable } from "@xrf/types";
+import { Maybe, Nullable } from "@xrf/types";
 
 import { renderWithTheme } from "#/testing/render";
 
@@ -329,6 +329,100 @@ describe("ImageViewport annotation", () => {
     drag(viewport, 120, 90);
 
     expect(clicked).toHaveLength(0);
+  });
+
+  it("drags what a press is claimed for through the window in place of a pan, and ends it where it is let go", () => {
+    const told: Array<string> = [];
+    const render: RenderResult = renderWithTheme(
+      <ImageViewport
+        src={"texture.png"}
+        alt={"texture"}
+        width={WIDTH}
+        height={HEIGHT}
+        onContentPress={() => ({
+          cancel: () => told.push("cancel"),
+          end: (point: IPanZoomPoint) => told.push(`end ${Math.round(point.x)}`),
+          move: (point: IPanZoomPoint) => told.push(`move ${Math.round(point.x)}`),
+        })}
+      />
+    );
+    const viewport: HTMLElement = render.getByAltText("texture").parentElement as HTMLElement;
+    const before: IPanZoomTransform = readTransform(render);
+
+    fireEvent.mouseDown(viewport, { button: 0, clientX: 400, clientY: 300 });
+    fireEvent.mouseMove(window, { clientX: 500, clientY: 300 });
+    fireEvent.mouseUp(window, { clientX: 500, clientY: 300 });
+
+    expect(told).toEqual(["move 640", "end 640"]);
+    expect(readTransform(render)).toEqual(before);
+  });
+
+  it("cancels a claimed drag let go within the click slop, which is a click, and one Escape stops", () => {
+    const told: Array<string> = [];
+    const render: RenderResult = renderWithTheme(
+      <ImageViewport
+        src={"texture.png"}
+        alt={"texture"}
+        width={WIDTH}
+        height={HEIGHT}
+        onContentClick={() => told.push("click")}
+        onContentPress={() => ({ cancel: () => told.push("cancel"), end: () => undefined, move: () => undefined })}
+      />
+    );
+    const viewport: HTMLElement = render.getByAltText("texture").parentElement as HTMLElement;
+
+    fireEvent.mouseDown(viewport, { button: 0, clientX: 400, clientY: 300 });
+    fireEvent.mouseUp(window, { clientX: 401, clientY: 300 });
+    fireEvent.mouseDown(viewport, { button: 0, clientX: 400, clientY: 300 });
+    fireEvent.mouseMove(window, { clientX: 500, clientY: 300 });
+    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.mouseUp(window, { clientX: 500, clientY: 300 });
+
+    expect(told).toEqual(["cancel", "click", "cancel"]);
+  });
+
+  it("cancels a claimed drag the viewport goes away during, and leaves the window alone after", () => {
+    const told: Array<string> = [];
+    const render: RenderResult = renderWithTheme(
+      <ImageViewport
+        src={"texture.png"}
+        alt={"texture"}
+        width={WIDTH}
+        height={HEIGHT}
+        onContentPress={() => ({
+          cancel: () => told.push("cancel"),
+          end: () => told.push("end"),
+          move: () => told.push("move"),
+        })}
+      />
+    );
+
+    fireEvent.mouseDown(render.getByAltText("texture").parentElement as HTMLElement, {
+      button: 0,
+      clientX: 400,
+      clientY: 300,
+    });
+    render.unmount();
+    fireEvent.mouseMove(window, { clientX: 500, clientY: 300 });
+    fireEvent.mouseUp(window, { clientX: 500, clientY: 300 });
+
+    expect(told).toEqual(["cancel"]);
+  });
+
+  it("shows parts of the picture empty, as the backdrop shows", () => {
+    const render: RenderResult = renderWithTheme(
+      <ImageViewport
+        src={"texture.png"}
+        alt={"texture"}
+        width={WIDTH}
+        height={HEIGHT}
+        holes={[{ height: 50, width: 100, x: 200, y: 50 }]}
+      />
+    );
+    const hole: Maybe<Element> = render.getByAltText("texture").nextElementSibling?.firstElementChild ?? undefined;
+
+    expect(hole).toHaveClass("checkerboard");
+    expect(hole).toHaveStyle({ height: "50px", left: "200px", top: "50px", width: "100px" });
   });
 
   it("zooms through a camera button without reporting an image click", async () => {

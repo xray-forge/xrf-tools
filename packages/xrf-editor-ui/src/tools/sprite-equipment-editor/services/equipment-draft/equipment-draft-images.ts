@@ -30,9 +30,11 @@ export class EquipmentDraftImages {
 
     return {
       cellSize: draft.density,
+      holes: [],
       image,
       layers: draft.entries.map((entry: EquipmentDraftEntry, index: number) => ({
         cells: entry.picture.cells,
+        crop: null,
         image: entries[index],
       })),
     };

@@ -1,21 +1,23 @@
 import { useInjection } from "@wirestate/react";
-import { IPanZoomPoint, PAN_ZOOM_FIT } from "@xrf/math";
-import { Nullable } from "@xrf/types";
+import { Rect } from "@xrf/ipc/types/xrf-math";
+import { IPanZoomPoint, IPanZoomRect, PAN_ZOOM_FIT } from "@xrf/math";
+import { Maybe, Nullable } from "@xrf/types";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { CircularProgress } from "@xrf/ui/feedback";
 import { IImageViewportView, ImageViewport, PanZoomController } from "@xrf/ui/media/image-viewport";
 import { cn } from "@xrf/ui/theme";
 import { Typography } from "@xrf/ui/typography";
-import { ReactElement, useCallback, useEffect, useState } from "react";
+import { ReactElement, useCallback, useEffect, useMemo, useState } from "react";
 
 import {
   describeEquipmentSheet,
   IEquipmentLayout,
   IEquipmentSheetPicture,
   toCellAt,
+  toSheetRect,
 } from "@/core/sprite-equipment/lib";
 import { IEquipmentDraftSlot } from "@/tools/sprite-equipment-editor/lib/draft";
-import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/equipment-grid";
+import { EquipmentGridService, IEquipmentSlotDrag } from "@/tools/sprite-equipment-editor/services/equipment-grid";
 import { EquipmentSheetViewService } from "@/tools/sprite-equipment-editor/services/equipment-sheet-view";
 import {
   IOpenEquipmentSprite,
@@ -28,7 +30,8 @@ import { EquipmentLayersCanvas } from "./EquipmentLayersCanvas";
 import { IEquipmentGridHover, useEquipmentGridHover } from "./use-equipment-grid-hover";
 
 /**
- * The open sheet, with the lattice drawn over it.
+ * The open sheet, with the lattice drawn over it. A slot is dragged elsewhere by its picture: it is drawn where it would
+ * go, outlined in the error's colour where it cannot, and where it was is shown empty.
  */
 export function EquipmentSpriteViewer({
   "data-testid": dataTestId = "equipment-sprite-viewer",
@@ -54,6 +57,16 @@ export function EquipmentSpriteViewer({
 
   const layout: Nullable<IEquipmentLayout> = gridService.layout;
   const hover: IEquipmentGridHover = useEquipmentGridHover(layout);
+  const drag: Nullable<IEquipmentSlotDrag> = gridService.drag;
+  const isOverSlot: boolean = Boolean(
+    gridService.canMove && layout && hover.hoveredCell && layout.at(hover.hoveredCell).length > 0
+  );
+  const cursor: Maybe<string> = drag ? (drag.refusal ? "not-allowed" : "grabbing") : isOverSlot ? "grab" : undefined;
+
+  const holes: Maybe<ReadonlyArray<IPanZoomRect>> = useMemo(
+    () => picture?.holes.map((cells: Rect<number>) => toSheetRect(cellSize, cells)),
+    [cellSize, picture]
+  );
 
   const onClick = useCallback(
     (point: IPanZoomPoint): void => gridService.selectCell(layout ? toCellAt(layout.grid, point.x, point.y) : null),
@@ -75,11 +88,14 @@ export function EquipmentSpriteViewer({
             hoveredCell={hover.hoveredCell}
             selectedCell={gridService.selectedCell}
             selectedSlot={viewService.selectedSlot}
+            draggedCells={drag?.to ?? null}
+            isDragRefused={Boolean(drag?.refusal)}
           />
         </>
       ) : null,
     [
       cellSize,
+      drag,
       gridService.selectedCell,
       viewService.selectedSlot,
       hover.hoveredCell,
@@ -118,9 +134,12 @@ export function EquipmentSpriteViewer({
         // Laid out in the open sheet's pixels, so a slot stays in its place whichever sheet is shown.
         width={picture.image.width * scale}
         height={picture.image.height * scale}
+        holes={holes}
+        cursor={cursor}
         renderOverlay={renderOverlay}
         onContentPointerMove={hover.onPointerMove}
         onContentClick={onClick}
+        onContentPress={gridService.press}
       />
 
       {hover.hoveredCell ? <EquipmentGridMoveOver cell={hover.hoveredCell} /> : null}

@@ -12,7 +12,7 @@ use xrf_item::ItemIconSheet;
 use xrf_ltx::Ltx;
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};
 use xrf_sprite::EquipmentSprite;
-use xrf_vfs::{XrayAsset, XrayAssetType, XrayLogicalPath, XraySearch};
+use xrf_vfs::{XrayAsset, XrayAssetType, XrayInputRecord, XrayLogicalPath, XraySearch};
 
 use crate::sprite::{
   EquipmentSheetLocation, EquipmentSheetSource, EquipmentSpriteDocuments, EquipmentSpriteMetadata, EquipmentSpriteOpen,
@@ -30,6 +30,9 @@ pub struct EquipmentSpriteDocument {
   pub metadata: EquipmentSpriteMetadata,
   /// The sheet as a PNG, served to the page as it is held.
   pub preview: Bytes,
+  /// What finding and reading the sheet in its roots answered, which a write over it expects still to hold: empty for a
+  /// file opened by its path.
+  pub record: XrayInputRecord,
 }
 
 impl EquipmentSpriteDocument {
@@ -45,7 +48,11 @@ impl EquipmentSpriteDocument {
       .reads_roots()
       .then(|| assets.search_fresh(&open.roots))
       .transpose()?;
-    let (preview, location): (DdsPng, EquipmentSheetLocation) = Self::read_sheet(search.as_ref(), &open.sheet)?;
+    let record: XrayInputRecord = XrayInputRecord::new();
+    let (preview, location): (DdsPng, EquipmentSheetLocation) = Self::read_sheet(
+      search.clone().map(|search| search.with_recording(&record)).as_ref(),
+      &open.sheet,
+    )?;
     let (content, config_error): (EquipmentSheetContent, Option<String>) =
       match Self::read_content(search.as_ref(), &open) {
         Ok(content) => (content, None),
@@ -62,6 +69,7 @@ impl EquipmentSpriteDocument {
         cell_size: content.layout.cell_size,
       },
       preview: Bytes::from(preview.bytes),
+      record,
     })
   }
 
@@ -105,20 +113,24 @@ impl EquipmentSpriteDocument {
 
   /// Decodes the sheet a reference resolves to in the mounted roots.
   fn read_located_sheet(search: &XraySearch, reference: &str) -> TauriResult<(DdsPng, EquipmentSheetLocation)> {
-    let asset: XrayAsset = search
+    let asset: XrayAsset = Self::locate_sheet(search, reference)?;
+    let preview: DdsPng = Self::decode_preview(search.read_asset(&asset).and_then(DdsFile::read_from_vec))?;
+
+    Ok((preview, EquipmentSheetLocation::of_asset(asset)))
+  }
+
+  /// The sheet a reference resolves to in the roots `search` reads.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when it resolves to nothing there.
+  pub(crate) fn locate_sheet(search: &XraySearch, reference: &str) -> TauriResult<XrayAsset> {
+    search
       .resolve(XrayAssetType::Dds, reference)
       .map_err(|error| format!("Rejected equipment sheet '{reference}': {error}"))?
       .get_asset()
       .cloned()
-      .ok_or_else(|| format!("Equipment sheet '{reference}' resolves to nothing in the mounted roots"))?;
-
-    let preview: DdsPng = Self::decode_preview(
-      search
-        .read_asset(&asset)
-        .and_then(|bytes| DdsFile::read_from_bytes(&bytes)),
-    )?;
-
-    Ok((preview, EquipmentSheetLocation::of_asset(asset)))
+      .ok_or_else(|| format!("Equipment sheet '{reference}' resolves to nothing in the mounted roots"))
   }
 
   /// Decodes whatever the sheet turned out to be.

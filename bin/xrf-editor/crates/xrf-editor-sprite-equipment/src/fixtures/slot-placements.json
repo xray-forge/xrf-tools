@@ -1,0 +1,82 @@
+{
+  "columns": 4,
+  "rows": 2,
+  "sprites": [
+    { "section": "ak", "cells": { "x": 0, "y": 0, "width": 2, "height": 1 } },
+    { "section": "ak_up", "cells": { "x": 0, "y": 0, "width": 2, "height": 1 } },
+    { "section": "pm", "cells": { "x": 2, "y": 0, "width": 1, "height": 1 } },
+    { "section": "bread", "cells": { "x": 3, "y": 1, "width": 1, "height": 1 } }
+  ],
+  "cases": [
+    {
+      "name": "into free cells",
+      "placed": {},
+      "slot": ["pm"],
+      "to": { "x": 3, "y": 0, "width": 1, "height": 1 },
+      "refusal": null
+    },
+    {
+      "name": "a shared slot as one",
+      "placed": {},
+      "slot": ["ak", "ak_up"],
+      "to": { "x": 0, "y": 1, "width": 2, "height": 1 },
+      "refusal": null
+    },
+    {
+      "name": "past the right edge",
+      "placed": {},
+      "slot": ["ak", "ak_up"],
+      "to": { "x": 3, "y": 0, "width": 2, "height": 1 },
+      "refusal": { "offSheet": true }
+    },
+    {
+      "name": "past the bottom edge",
+      "placed": {},
+      "slot": ["bread"],
+      "to": { "x": 3, "y": 2, "width": 1, "height": 1 },
+      "refusal": { "offSheet": true }
+    },
+    {
+      "name": "over a slot left in place",
+      "placed": {},
+      "slot": ["pm"],
+      "to": { "x": 3, "y": 1, "width": 1, "height": 1 },
+      "refusal": { "over": "bread" }
+    },
+    {
+      "name": "partly over a wider slot",
+      "placed": {},
+      "slot": ["bread"],
+      "to": { "x": 1, "y": 0, "width": 1, "height": 1 },
+      "refusal": { "over": "ak" }
+    },
+    {
+      "name": "half over itself and half over another",
+      "placed": {},
+      "slot": ["ak", "ak_up"],
+      "to": { "x": 1, "y": 0, "width": 2, "height": 1 },
+      "refusal": { "over": "pm" }
+    },
+    {
+      "name": "into the place a slot moved before left",
+      "placed": { "pm": { "x": 3, "y": 0, "width": 1, "height": 1 } },
+      "slot": ["bread"],
+      "to": { "x": 2, "y": 0, "width": 1, "height": 1 },
+      "refusal": null
+    },
+    {
+      "name": "over a slot moved before",
+      "placed": { "pm": { "x": 3, "y": 0, "width": 1, "height": 1 } },
+      "slot": ["bread"],
+      "to": { "x": 3, "y": 0, "width": 1, "height": 1 },
+      "refusal": { "over": "pm" }
+    },
+    {
+      "name": "back where its configs lay it",
+      "placed": { "pm": { "x": 3, "y": 0, "width": 1, "height": 1 } },
+      "slot": ["pm"],
+      "to": { "x": 2, "y": 0, "width": 1, "height": 1 },
+      "refusal": null
+    }
+  ]
+}

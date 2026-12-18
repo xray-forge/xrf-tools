@@ -183,3 +183,12 @@ export type ItemList = {
   /** Pixels a cell spans on that sheet. */
   cellSize: number;
 };
+
+/** One item laid elsewhere on the inventory sheet: the cells its configs were read to give it, and those it is to have. */
+export type ItemPlaceChange = {
+  section: string;
+  /** Its cells as read, which the configs have to say still. */
+  read: Rect<number>;
+  /** Its cells from now on, as many as those read. */
+  place: Rect<number>;
+};

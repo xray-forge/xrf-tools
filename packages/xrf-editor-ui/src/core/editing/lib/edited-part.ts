@@ -14,9 +14,10 @@ export interface IEditedPartOptions<S extends object, V extends object> {
   read: <K extends TEditKey<V>>(source: S, key: K) => V[K];
   /** Whether two values write the same; compared by structure without it. */
   isSame?: <K extends TEditKey<V>>(left: V[K], right: V[K]) => boolean;
-  /** Told once which keys an undo or a redo changed, with every value in place, to select and show them. */
-  reveal?: (keys: ReadonlyArray<TEditKey<V>>) => void;
 }
+
+/** Told once which keys of a part an undo or a redo changed, with every value in place, to select and show them. */
+export type TEditRevealListener<V extends object> = (keys: ReadonlyArray<TEditKey<V>>) => void;
 
 /**
  * Values of one kind in a document, by key. A value says what the files would say, never what to do to them, so it can
@@ -35,6 +36,13 @@ export interface IEditedPart<V extends object> {
    * @param keys - Keys to change back; every edited one without them.
    */
   revert(keys?: ReadonlyArray<TEditKey<V>>): void;
+  /**
+   * Follows what undo and redo change, for a view to show it; the document knows no view.
+   *
+   * @param listener - Told the keys each undo or redo changed.
+   * @returns Stops following.
+   */
+  onReveal(listener: TEditRevealListener<V>): () => void;
 }
 
 /**
@@ -48,6 +56,8 @@ export class EditedPart<S extends object, V extends object> implements IEditedPa
 
   /** The values given to the save writing now, which the files will say though the source does not yet. */
   private sent: Nullable<ReadonlyMap<TEditKey<V>, V[TEditKey<V>]>> = null;
+
+  private readonly revealed: Set<TEditRevealListener<V>> = new Set();
 
   public constructor(
     private readonly document: { readonly source: Nullable<S> },
@@ -102,8 +112,14 @@ export class EditedPart<S extends object, V extends object> implements IEditedPa
     }
   }
 
+  public onReveal(listener: TEditRevealListener<V>): () => void {
+    this.revealed.add(listener);
+
+    return () => this.revealed.delete(listener);
+  }
+
   public reveal(keys: ReadonlyArray<TEditKey<V>>): void {
-    this.options.reveal?.(keys);
+    this.revealed.forEach((listener: TEditRevealListener<V>) => listener(keys));
   }
 
   /**

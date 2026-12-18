@@ -140,7 +140,7 @@ describe("EditorToolbar", () => {
   });
 
   it("draws undo and redo for an open document, naming the step and the chord", async () => {
-    const { document, part } = mockEditedDocument();
+    const { document, part, tool } = mockEditedDocument();
 
     function renderContent(opened: Nullable<IToolDocument>): ReactElement {
       return (
@@ -151,10 +151,9 @@ describe("EditorToolbar", () => {
       );
     }
 
-    const { getByRole, queryByRole, getByTestId, queryByTestId, rerender } = renderWithProviders(
-      renderContent(document),
-      { route: "/spawn-editor" }
-    );
+    const { getByRole, queryByRole, getByTestId, queryByTestId, rerender } = renderWithProviders(renderContent(tool), {
+      route: "/spawn-editor",
+    });
 
     expect(getByTestId("editor-toolbar-separator")).toBeInTheDocument();
     expect(getByRole("button", { name: "Undo" })).toBeDisabled();

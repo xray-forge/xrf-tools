@@ -18,7 +18,7 @@ describe("EquipmentSpriteIcon", () => {
 
     const { getByRole }: RenderResult = render(
       <EquipmentSpriteIcon
-        sheet={{ cellSize: 128, image, layers: [] }}
+        sheet={{ cellSize: 128, holes: [], image, layers: [] }}
         cells={mockRect({ width: 2, x: 3, y: 4 })}
         label={"wpn_pm"}
       />
@@ -35,12 +35,13 @@ describe("EquipmentSpriteIcon", () => {
       <EquipmentSpriteIcon
         sheet={{
           cellSize: 8,
+          holes: [],
           image: mockImage("blob:ground"),
           layers: [
-            { cells: whole, image: mockImage("blob:covered") },
-            { cells: whole, image: mockImage("blob:shown") },
-            { cells: mockRect({ x: 1 }), image: mockImage("blob:over") },
-            { cells: mockRect({ x: 2 }), image: mockImage("blob:beside") },
+            { cells: whole, crop: null, image: mockImage("blob:covered") },
+            { cells: whole, crop: null, image: mockImage("blob:shown") },
+            { cells: mockRect({ x: 1 }), crop: null, image: mockImage("blob:over") },
+            { cells: mockRect({ x: 2 }), crop: null, image: mockImage("blob:beside") },
           ],
         }}
         cells={whole}

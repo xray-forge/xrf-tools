@@ -5,6 +5,7 @@ import {
   EquipmentItemsRead,
   EquipmentItemsSaved,
   EquipmentSpriteMetadata,
+  SpriteEquipmentSaveRequest,
 } from "@xrf/ipc/types/xrf-editor-sprite-equipment";
 import { IconRenderConfig, ItemRenderChange } from "@xrf/ipc/types/xrf-icon-renderer";
 
@@ -73,15 +74,13 @@ export function mockItemCommands(
   return {
     [ESpriteEquipmentCommand.READ_ITEMS]: read,
     [ESpriteEquipmentCommand.SAVE_ITEMS]: ({
-      renders,
-      sections,
+      request,
     }: {
-      renders: Array<ItemRenderChange>;
-      sections: Array<string>;
+      request: SpriteEquipmentSaveRequest;
     }): EquipmentItemsSaved => {
-      renders.forEach(({ render, section }: ItemRenderChange) => saved.set(section, render));
+      request.renders.forEach(({ render, section }: ItemRenderChange) => saved.set(section, render));
 
-      return { files: ["configs\\weapons.ltx"], read: read({ sections }) };
+      return { files: ["configs\\weapons.ltx"], read: read({ sections: request.sections }) };
     },
   };
 }

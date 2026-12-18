@@ -148,14 +148,11 @@ describe("EditedDocument", () => {
 
     const seen: Array<unknown> = [];
     const document: EditedDocument<IMockSource> = new EditedDocument(new Logger("test"));
-    const numbers: IEditedPart<IMockSource> = document.part<IMockSource>({
-      read: (source, key) => source[key],
-      reveal: (keys) => seen.push([keys, numbers.get("x"), labels.get("title")]),
-    });
-    const labels: IEditedPart<ILabels> = document.part<ILabels>({
-      read: () => "",
-      reveal: (keys) => seen.push([keys, numbers.get("x"), labels.get("title")]),
-    });
+    const numbers: IEditedPart<IMockSource> = document.part<IMockSource>({ read: (source, key) => source[key] });
+    const labels: IEditedPart<ILabels> = document.part<ILabels>({ read: () => "" });
+
+    numbers.onReveal((keys) => seen.push([keys, numbers.get("x"), labels.get("title")]));
+    labels.onReveal((keys) => seen.push([keys, numbers.get("x"), labels.get("title")]));
 
     document.open({ x: 0, y: 0 });
     document.edit("Both", () => {
@@ -171,6 +168,19 @@ describe("EditedDocument", () => {
       [["x"], 1, "one"],
       [["title"], 1, "one"],
     ]);
+  });
+
+  it("tells a view that stopped following nothing more", () => {
+    const mocked: IMockEditedDocument = mockEditedDocument();
+    const seen: Array<ReadonlyArray<string>> = [];
+    const stop: () => void = mocked.part.onReveal((keys) => seen.push(keys));
+
+    set(mocked, { x: 1 });
+    mocked.document.history.undo();
+    stop();
+    mocked.document.history.redo();
+
+    expect(seen).toEqual([["x"]]);
   });
 
   it("wakes only what reads a changed key", () => {
@@ -343,7 +353,7 @@ describe("EditedDocument gestures", () => {
     ["an edit", (mocked) => set(mocked, { y: 1 }), 1],
     ["another gesture", ({ document }) => document.begin("Next"), 1],
     ["an undo", ({ document }) => document.history.undo(), 0],
-    ["a save", ({ document }) => document.save(), 1],
+    ["a save", ({ tool }) => tool.save(), 1],
   ])("is committed by %s, and does nothing after", (_, interrupt, expected) => {
     const mocked: IMockEditedDocument = mockEditedDocument();
     const { document, part } = mocked;
@@ -361,13 +371,13 @@ describe("EditedDocument gestures", () => {
 describe("EditedDocument saves", () => {
   it("undoes past a save to unsaved, and redoes to saved", async () => {
     const mocked: IMockEditedDocument = mockWrittenDocument();
-    const { document } = mocked;
+    const { document, tool } = mocked;
 
     set(mocked, { x: 1 });
 
-    expect(document.canSave).toBe(true);
-    expect(await document.save()).toBe(true);
-    expect(document.canSave).toBe(false);
+    expect(tool.canSave).toBe(true);
+    expect(await tool.save()).toBe(true);
+    expect(tool.canSave).toBe(false);
     expect(document.source).toEqual({ x: 1, y: 0 });
 
     document.history.undo();
@@ -384,7 +394,7 @@ describe("EditedDocument saves", () => {
 
     set(mocked, { x: 0.1234 });
 
-    const saving: Promise<boolean> = mocked.document.save();
+    const saving: Promise<boolean> = mocked.tool.save();
 
     mocked.answer.resolve({ x: 0.12, y: 0 });
 
@@ -397,7 +407,7 @@ describe("EditedDocument saves", () => {
 
     set(mocked, { x: 1 });
 
-    const saving: Promise<boolean> = mocked.document.save();
+    const saving: Promise<boolean> = mocked.tool.save();
 
     expect(mocked.document.isSaving).toBe(true);
 
@@ -414,7 +424,7 @@ describe("EditedDocument saves", () => {
 
     set(mocked, { x: 1 });
 
-    const saving: Promise<boolean> = mocked.document.save();
+    const saving: Promise<boolean> = mocked.tool.save();
 
     mocked.document.history.undo();
     mocked.answer.resolve({ x: 1, y: 0 });
@@ -431,7 +441,7 @@ describe("EditedDocument saves", () => {
 
     set(mocked, { x: 1, y: 1 });
 
-    const saving: Promise<boolean> = mocked.document.save();
+    const saving: Promise<boolean> = mocked.tool.save();
 
     mocked.document.history.undo();
     setApart(mocked, { x: 1 });
@@ -440,7 +450,7 @@ describe("EditedDocument saves", () => {
     await (isThrown ? expect(saving).rejects.toThrow("write failed") : expect(saving).resolves.toBe(false));
 
     expect(mocked.document.isSaving).toBe(false);
-    expect(mocked.document.canSave).toBe(true);
+    expect(mocked.tool.canSave).toBe(true);
     expect(mocked.part.changes).toEqual({ x: 1 });
     expect(countSteps(mocked)).toBe(1);
   });
@@ -454,7 +464,7 @@ describe("EditedDocument saves", () => {
 
     set(mocked, { x: 1 });
 
-    await expect(mocked.document.save()).rejects.toThrow("no such sheet");
+    await expect(mocked.tool.save()).rejects.toThrow("no such sheet");
 
     expect(mocked.document.isSaving).toBe(false);
     expect(mocked.document.unsavedCount).toBe(1);
@@ -469,7 +479,7 @@ describe("EditedDocument saves", () => {
 
     set(mocked, { x: 1 });
 
-    const saving: Promise<boolean> = mocked.document.save();
+    const saving: Promise<boolean> = mocked.tool.save();
 
     leave(mocked.document);
 
@@ -491,19 +501,19 @@ describe("EditedDocument saves", () => {
     });
     const mocked: IMockEditedDocument = mockEditedDocument({ canWrite: (source) => source.y === 0, write });
 
-    expect(await mocked.document.save()).toBe(true);
+    expect(await mocked.tool.save()).toBe(true);
     expect(write).not.toHaveBeenCalled();
 
     set(mocked, { x: 1 });
-    await Promise.all([mocked.document.save(), mocked.document.save()]);
+    await Promise.all([mocked.tool.save(), mocked.tool.save()]);
 
     expect(write).toHaveBeenCalledTimes(1);
 
     mocked.document.rebase({ x: 1, y: 1 });
     set(mocked, { x: 2 });
 
-    expect(mocked.document.canSave).toBe(false);
-    expect(await mocked.document.save()).toBe(false);
+    expect(mocked.tool.canSave).toBe(false);
+    expect(await mocked.tool.save()).toBe(false);
     expect(write).toHaveBeenCalledTimes(1);
   });
 });
@@ -541,7 +551,7 @@ describe("EditedDocument read again", () => {
 
     set(written, { x: 1 });
 
-    const saving: Promise<boolean> = written.document.save();
+    const saving: Promise<boolean> = written.tool.save();
 
     written.document.rebase({ x: 1, y: 0 });
     written.answer.resolve({ x: 1, y: 0 });
@@ -553,7 +563,7 @@ describe("EditedDocument read again", () => {
 
     set(refused, { x: 1 });
 
-    const refusing: Promise<boolean> = refused.document.save();
+    const refusing: Promise<boolean> = refused.tool.save();
 
     refused.document.rebase({ x: 9, y: 0 });
     refused.answer.resolve(null);

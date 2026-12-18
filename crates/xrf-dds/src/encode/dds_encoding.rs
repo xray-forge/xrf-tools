@@ -61,6 +61,15 @@ impl DdsEncoding {
     self.write(&DdsSurfaceLevels::of_cube(faces)?)
   }
 
+  /// One level encoded in this layout, as the payload of a texture of that level alone stores it.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the encoder refuses the pixels.
+  pub(crate) fn encode_level(&self, level: &RgbaImage) -> XrfResult<Vec<u8>> {
+    self.encode_levels(&[level])
+  }
+
   /// Writes a surface of one layer, or of six as a cube.
   fn write(&self, levels: &DdsSurfaceLevels<'_>) -> XrfResult<DdsFile> {
     let base: &RgbaImage = levels.base();

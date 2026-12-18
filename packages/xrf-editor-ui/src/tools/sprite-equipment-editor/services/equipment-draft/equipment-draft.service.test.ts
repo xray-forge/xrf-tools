@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
-import { save } from "@tauri-apps/plugin-dialog";
 import { waitFor } from "@testing-library/react";
 import { Container } from "@wirestate/core";
 import { flowResult, isComputedProp } from "@wirestate/mobx";
@@ -42,6 +41,7 @@ import { mockItemCommands, mockShownEquipmentSprite } from "@/tools/sprite-equip
 import { IEquipmentDraftSlot } from "@/tools/sprite-equipment-editor/lib/draft";
 import { EquipmentDocumentService } from "@/tools/sprite-equipment-editor/services/equipment-document";
 import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/equipment-grid";
+import { EquipmentSaveService } from "@/tools/sprite-equipment-editor/services/equipment-save";
 import { EquipmentSheetViewService } from "@/tools/sprite-equipment-editor/services/equipment-sheet-view";
 import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
 
@@ -55,6 +55,7 @@ const CONFIGS: Map<string, IconRenderConfig> = new Map();
 function mockServices(): {
   document: EquipmentDocumentService;
   editor: SpriteEquipmentEditorService;
+  save: EquipmentSaveService;
   service: EquipmentDraftService;
   view: EquipmentSheetViewService;
 } {
@@ -70,7 +71,6 @@ function mockServices(): {
       sessionId: request.sessionId,
     }),
     [ESpriteEquipmentCommand.RELOAD_SPRITE]: mockSessionResponse(mockEquipmentSpriteMetadata()),
-    [ESpriteEquipmentCommand.SAVE_DRAFT]: null,
   });
   mockIpcBulkRoutes({ [ESpriteEquipmentBulkRoute.READ_DRAFT_IMAGE]: new Uint8Array([0x89, 0x50]) });
   mockImageLoading();
@@ -83,6 +83,7 @@ function mockServices(): {
     EquipmentGridService,
     EquipmentDocumentService,
     EquipmentDraftService,
+    EquipmentSaveService,
     EquipmentSheetViewService,
   ]);
   const editor: SpriteEquipmentEditorService = container.get(SpriteEquipmentEditorService);
@@ -95,7 +96,13 @@ function mockServices(): {
   document.onProvision();
   service.onProvision();
 
-  return { document, editor, service, view: container.get(EquipmentSheetViewService) };
+  return {
+    document,
+    editor,
+    save: container.get(EquipmentSaveService),
+    service,
+    view: container.get(EquipmentSheetViewService),
+  };
 }
 
 /**
@@ -135,7 +142,7 @@ function mockRedraws(commands: IpcCommandMocks = {}): Array<SpriteEquipmentRedra
         entries: [mockEquipmentDraftEntry("wpn_ak74", {}, `drawn-again-${asked.length}`)],
       });
     },
-    [ESpriteEquipmentCommand.SAVE_DRAFT]: null,
+    [ESpriteEquipmentCommand.RELOAD_SPRITE]: mockSessionResponse(mockEquipmentSpriteMetadata()),
     ...commands,
   });
 
@@ -286,24 +293,30 @@ describe("EquipmentDraftService", () => {
     expect(asked[1].unsaved.wpn_ak74?.view.yaw).toBe(40);
   });
 
-  it("draws nothing again as what is drawn is saved, and draws what an undo past the save puts back", async () => {
-    const { document, service } = mockServices();
+  it("is written by the save as drawn, once its items are drawn again", async () => {
+    const { document, save, service } = mockServices();
 
     await service.make();
 
     const asked: Array<SpriteEquipmentRedrawRequest> = mockRedraws();
 
     await turn(document, "wpn_ak74", 30);
+    expect(save.published.canSave).toBe(false);
     await waitFor(() => expect(asked).toHaveLength(1));
-    await waitFor(() => expect(service.isBusy).toBe(false));
-    await document.document.save();
+    await waitFor(() => expect(save.published.canSave).toBe(true));
+
+    const saving: Promise<boolean> = save.save();
+
+    await waitFor(() => expect(save.confirmation).not.toBeNull());
+    save.answer(true);
+
+    expect(await saving).toBe(true);
+    expect(listCalls(ESpriteEquipmentCommand.SAVE_ITEMS)).toEqual([
+      [expect.anything(), { request: expect.objectContaining({ draftId: asked[0].sessionId }) }],
+    ]);
     expect(CONFIGS.get("wpn_ak74")?.view.yaw).toBe(30);
-
-    document.document.history.undo();
-    await waitFor(() => expect(asked).toHaveLength(2));
-
-    expect(asked[1]).toMatchObject({ sections: ["wpn_ak74"], unsaved: { wpn_ak74: expect.anything() } });
-    expect(asked[1].unsaved.wpn_ak74?.view.yaw).not.toBe(30);
+    expect(listCalls(ESpriteEquipmentCommand.RELOAD_SPRITE)).toHaveLength(1);
+    expect(document.made).toBeNull();
   });
 
   it.each([
@@ -394,7 +407,7 @@ describe("EquipmentDraftService", () => {
     expect(view.selectedSlot?.section).toBe("wpn_ak74");
   });
 
-  it("lets a new sheet go as the one it was made for is read again", async () => {
+  it("lets a new sheet go as the one it was made for is read again, and makes it anew for the document", async () => {
     const { editor, service } = mockServices();
 
     await service.make();
@@ -402,6 +415,7 @@ describe("EquipmentDraftService", () => {
 
     expect(service.draft).toBeNull();
     await waitFor(() => expect(listCalls(ESpriteEquipmentCommand.CLOSE_DRAFT)).toHaveLength(1));
+    await waitFor(() => expect(service.draft?.sheetId).toBe("reloaded-sheet"));
   });
 
   it.each([
@@ -435,49 +449,55 @@ describe("EquipmentDraftService", () => {
     expect(service.compose.error).toBeNull();
   });
 
-  it.each([
-    { label: "reads the open sheet again after saving over it", path: null, refreshes: 1 },
-    { label: "leaves the open sheet alone after saving beside it", path: "C:\\out\\sheet.png", refreshes: 0 },
-  ])("$label", async ({ path, refreshes }: { path: Nullable<string>; refreshes: number }) => {
-    const { editor, service } = mockServices();
-
-    jest.mocked(save).mockResolvedValue(path ?? (editor.sprite.value?.location.writeTarget as string));
+  it("is made as a step: an undo shows the open sheet's pictures, a redo the same new sheet, made once", async () => {
+    const { document, service, view } = mockServices();
 
     await service.make();
-    await service.save();
+    await waitFor(() => expect(view.isDraftShown).toBe(true));
 
-    expect(listCalls(ESpriteEquipmentCommand.SAVE_DRAFT)).toHaveLength(1);
-    expect(listCalls(ESpriteEquipmentCommand.RELOAD_SPRITE)).toHaveLength(refreshes);
+    const held: Nullable<EquipmentSheetDraftMetadata> = service.draft;
+
+    expect(document.document.history.undoLabel).toBe("Make new sheet");
+    expect(document.document.unsavedCount).toBe(1);
+
+    document.document.history.undo();
+    expect(service.draft).toBeNull();
+    expect(view.isDraftShown).toBe(false);
+    expect(document.document.unsavedCount).toBe(0);
+
+    document.document.history.redo();
+    expect(service.draft).toBe(held);
+    expect(listCalls(ESpriteEquipmentCommand.COMPOSE_SPRITE)).toHaveLength(1);
   });
 
-  it("writes the sheet shown as the dialog closes, an item of it drawn again meanwhile", async () => {
+  it("makes again, as no step, the new sheet an undo asks for that is no longer kept", async () => {
+    const { document, service } = mockServices();
+
+    await service.make();
+    service.setDensity(200);
+    await service.make();
+    document.document.history.undo();
+
+    await waitFor(() => expect(service.draft?.density).toBe(VANILLA_ICON_CELL_SIZE));
+    expect(listCalls(ESpriteEquipmentCommand.COMPOSE_SPRITE)).toHaveLength(3);
+    expect(document.document.history.undoLabel).toBe("Make new sheet");
+    expect(document.document.history.redoLabel).toBe("Make new sheet");
+  });
+
+  it("takes the open sheet's pictures again as a step, keeping the new sheet for an undo", async () => {
     const { document, service } = mockServices();
 
     await service.make();
 
-    const asked: Array<SpriteEquipmentRedrawRequest> = mockRedraws();
+    const held: Nullable<EquipmentSheetDraftMetadata> = service.draft;
 
-    jest.mocked(save).mockImplementation(async () => {
-      await turn(document, "wpn_ak74", 30);
-      await waitFor(() => expect(service.draft?.entries[0].imageId).toBe("drawn-again-1"));
+    document.document.history.seal();
+    service.discard();
+    expect(service.draft).toBeNull();
+    expect(document.document.history.undoLabel).toBe("Discard new sheet");
 
-      return "C:\\out\\sheet.png";
-    });
-    await service.save();
-
-    expect(listCalls(ESpriteEquipmentCommand.SAVE_DRAFT)).toEqual([
-      [expect.anything(), expect.objectContaining({ sessionId: asked[0].sessionId })],
-    ]);
-  });
-
-  it("writes nothing where the dialog is dismissed", async () => {
-    const { service } = mockServices();
-
-    jest.mocked(save).mockResolvedValue(null);
-
-    await service.make();
-    await service.save();
-
-    expect(listCalls(ESpriteEquipmentCommand.SAVE_DRAFT)).toHaveLength(0);
+    document.document.history.undo();
+    expect(service.draft).toBe(held);
+    expect(listCalls(ESpriteEquipmentCommand.CLOSE_DRAFT)).toHaveLength(0);
   });
 });

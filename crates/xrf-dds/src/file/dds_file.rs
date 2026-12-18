@@ -7,6 +7,8 @@ use xrf_error::{MapXrfErr, XrfError, XrfResult};
 use xrf_fs::{File, StagedFile, format_path};
 
 use crate::encode::dds_image_difference::DdsImageDifference;
+use crate::file::dds_base_patch::DdsBasePatch;
+use crate::file::dds_base_patcher::DdsBasePatcher;
 use crate::file::dds_block_decoder::DdsBlockDecoder;
 use crate::file::dds_metadata::DdsMetadata;
 use crate::file::dds_png::DdsPng;
@@ -220,6 +222,18 @@ impl DdsFile {
   /// Returns an error where [`Self::decode_rgba`] or [`DdsPng::encode`] does.
   pub fn to_png(&self) -> XrfResult<DdsPng> {
     DdsPng::encode(&self.decode_rgba(0)?)
+  }
+
+  /// This texture with `patches` painted over its base level, in order, each reading the level as it was. A
+  /// block-compressed level keeps the bytes of every block no patch changes and of every block a move carries whole
+  /// between block boundaries; only blocks a patch cuts through or clears are encoded again. The header stays.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for a cube, an array, a volume or a texture with mip levels, which a patch of the base alone would
+  /// leave telling two stories; where a patch lies off the level; and where [`Self::decode_rgba`] or the encoder fails.
+  pub fn patch_base(&self, patches: &[DdsBasePatch]) -> XrfResult<Self> {
+    DdsBasePatcher::new(&self.dds, &self.decode_rgba(0)?, patches)?.patch()
   }
 
   /// Write the file to `path`, making the directories above it, staged as every format's file is written.

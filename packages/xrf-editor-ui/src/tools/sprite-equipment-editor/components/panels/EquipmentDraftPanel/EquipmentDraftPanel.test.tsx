@@ -90,12 +90,12 @@ describe("EquipmentDraftPanel", () => {
 
     const { findByRole, findByText, getByRole, queryByRole } = renderPanel(mockEquipmentSpriteMetadata());
 
-    expect(queryByRole("button", { name: "Save new sheet" })).toBeNull();
+    expect(queryByRole("button", { name: "Discard new sheet" })).toBeNull();
 
     await userEvent.click(getByRole("button", { name: "100" }));
     await userEvent.click(getByRole("button", { name: "Make new sheet" }));
 
-    expect(await findByRole("button", { name: "Save new sheet" })).toBeEnabled();
+    expect(await findByRole("button", { name: "Discard new sheet" })).toBeEnabled();
     expect(await findByText(/icon_cell_size = 100 in \[inventory\]/)).toBeInTheDocument();
   });
 });

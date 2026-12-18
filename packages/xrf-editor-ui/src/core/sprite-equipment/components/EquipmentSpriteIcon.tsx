@@ -47,9 +47,26 @@ export function EquipmentSpriteIcon({
           />
         ) : null}
 
-        {seen?.layers.map((layer: IEquipmentSheetLayer) => (
-          <image key={layer.image.src} href={layer.image.src} {...layer.cells} />
-        ))}
+        {sheet && seen
+          ? seen.layers.map(({ cells: laid, crop, image }: IEquipmentSheetLayer) =>
+              crop ? (
+                // Cut from a whole sheet: the image sits where the cut lands on the cells, clipped to them.
+                <svg
+                  key={`${image.src}:${crop.x}:${crop.y}`}
+                  {...laid}
+                  viewBox={`${crop.x} ${crop.y} ${crop.width} ${crop.height}`}
+                >
+                  <image
+                    href={image.src}
+                    width={image.naturalWidth / sheet.cellSize}
+                    height={image.naturalHeight / sheet.cellSize}
+                  />
+                </svg>
+              ) : (
+                <image key={image.src} href={image.src} {...laid} />
+              )
+            )
+          : null}
       </svg>
     </svg>
   );

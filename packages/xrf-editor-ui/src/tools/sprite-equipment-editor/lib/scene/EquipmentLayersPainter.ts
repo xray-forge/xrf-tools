@@ -26,12 +26,26 @@ export function paintEquipmentLayers(context: CanvasRenderingContext2D, frame: I
   context.imageSmoothingEnabled = transform.scale * cellSize <= picture.cellSize;
   context.imageSmoothingQuality = "high";
 
-  for (const { cells, image } of picture.layers) {
+  for (const { cells, crop, image } of picture.layers) {
     const rect: IPanZoomRect = toViewportRect(transform, toSheetRect(cellSize, cells));
 
     if (rect.x < viewport.width && rect.y < viewport.height && rect.x + rect.width > 0 && rect.y + rect.height > 0) {
+      const source: IPanZoomRect = crop
+        ? toSheetRect(picture.cellSize, crop)
+        : { height: image.naturalHeight, width: image.naturalWidth, x: 0, y: 0 };
+
       context.clearRect(rect.x, rect.y, rect.width, rect.height);
-      context.drawImage(image, rect.x, rect.y, rect.width, rect.height);
+      context.drawImage(
+        image,
+        source.x,
+        source.y,
+        source.width,
+        source.height,
+        rect.x,
+        rect.y,
+        rect.width,
+        rect.height
+      );
     }
   }
 }

@@ -266,8 +266,8 @@ describe("ApplicationMenu", () => {
   });
 
   it("undoes the open document's named step from Edit, whatever had the focus", async () => {
-    const { document, part }: IMockEditedDocument = mockEditedDocument();
-    const result: RenderResult = renderMenu(<EditedTool document={document} />, PLANNED_ROUTE);
+    const { document, part, tool }: IMockEditedDocument = mockEditedDocument();
+    const result: RenderResult = renderMenu(<EditedTool document={tool} />, PLANNED_ROUTE);
 
     act(() => document.edit("Move wpn_ak74", () => part.change({ x: 1 })));
     await userEvent.type(result.getByLabelText("field"), "typed");
@@ -289,8 +289,8 @@ describe("ApplicationMenu", () => {
   });
 
   it("leaves a gesture going while the menubar is opened and put away", async () => {
-    const { document, part }: IMockEditedDocument = mockEditedDocument();
-    const result: RenderResult = renderMenu(<EditedTool document={document} />, PLANNED_ROUTE);
+    const { document, part, tool }: IMockEditedDocument = mockEditedDocument();
+    const result: RenderResult = renderMenu(<EditedTool document={tool} />, PLANNED_ROUTE);
     const gesture = document.begin("Drag");
 
     act(() => gesture.change(() => part.change({ x: 1 })));

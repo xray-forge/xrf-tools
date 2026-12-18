@@ -39,13 +39,19 @@ impl Default for ItemIconSheet {
 }
 
 impl ItemIconSheet {
+  /// The field giving the column of the first cell a section's icon lies on.
+  pub const COLUMN_FIELD: &'static str = "inv_grid_x";
+
+  /// The field giving its row.
+  pub const ROW_FIELD: &'static str = "inv_grid_y";
+
   /// The cells of a sheet a section's icon lies on (`inv_grid_*`), or `None` for a section placing none.
   pub fn read_cells(section: &Section) -> Option<Rect<u32>> {
     let cells: ItemCells = ItemCells::read(section)?;
 
     Some(Rect::new(
-      ItemCells::read_number(section, "inv_grid_x")?,
-      ItemCells::read_number(section, "inv_grid_y")?,
+      ItemCells::read_number(section, Self::COLUMN_FIELD)?,
+      ItemCells::read_number(section, Self::ROW_FIELD)?,
       cells.columns,
       cells.rows,
     ))

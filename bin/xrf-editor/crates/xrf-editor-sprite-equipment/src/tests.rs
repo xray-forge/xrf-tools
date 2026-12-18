@@ -1,21 +1,27 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use bytes::Bytes;
 use image::{Rgba, RgbaImage};
 use uuid::Uuid;
-use xrf_dds::DdsFile;
-use xrf_editor_core::assets::AssetMountState;
+use xrf_dds::{DdsEncoding, DdsFile, DdsMipChain, DdsMipmaps, Quality};
+use xrf_editor_core::TauriResult;
+use xrf_editor_core::assets::{AssetMountState, AssetSource};
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionId, SessionScope, SessionScopes};
-use xrf_item::{INVENTORY_ICON_SHEET_REFERENCE, ItemIconSheet};
+use xrf_item::{INVENTORY_ICON_SHEET_REFERENCE, ItemIconSheet, ItemPlaceChange};
 use xrf_job::ExecutionRequest;
 use xrf_math::Rect;
-use xrf_sprite::{EquipmentSheet, EquipmentSheetEntry, EquipmentSheetPicture, SheetSlotContent, SlotKeptReason};
-use xrf_testing::GeneratedResources;
-use xrf_vfs::XrayRoots;
+use xrf_sprite::{
+  EquipmentSheet, EquipmentSheetEntry, EquipmentSheetMoves, EquipmentSheetPicture, EquipmentSlotClaim, EquipmentSprite,
+  SheetSlotContent, SlotKeptReason,
+};
+use xrf_testing::GeneratedTree;
+use xrf_vfs::{XrayInputRecord, XrayLogicalPath, XrayMountMode, XrayRoot, XrayRoots, XraySearch, XrayTransaction};
 
 use crate::draft::EquipmentSheetDraft;
+use crate::items::EquipmentItemsSaved;
+use crate::request::{SpriteEquipmentSaveAsRequest, SpriteEquipmentSaveRequest};
 use crate::sprite::{
   EquipmentSheetLocation, EquipmentSheetSource, EquipmentSpriteDocument, EquipmentSpriteDocuments,
   EquipmentSpriteMetadata, EquipmentSpriteOpen,
@@ -42,6 +48,7 @@ fn document(bytes: &'static [u8]) -> EquipmentSpriteDocument {
       can_compose: false,
     },
     preview: Bytes::from_static(bytes),
+    record: XrayInputRecord::new(),
   }
 }
 
@@ -116,7 +123,7 @@ fn draft(colour: Rgba<u8>) -> EquipmentSheetDraft {
     cell_size,
     EquipmentSheet {
       density: cell_size,
-      ground: Arc::new(RgbaImage::new(cell_size, cell_size)),
+      ground: Arc::new(RgbaImage::new(cell_size * 2, cell_size)),
       entries: vec![EquipmentSheetEntry {
         picture: EquipmentSheetPicture {
           cells: Rect::new(0, 0, 1, 1),
@@ -167,26 +174,282 @@ fn only_the_inventory_sheet_of_a_tree_can_be_made_from_items() {
 }
 
 #[test]
-fn a_draft_is_written_as_the_file_it_is_named() {
-  let directory: PathBuf = GeneratedResources::create_dir("equipment-sheet-draft").unwrap();
-  let assets: AssetMountState = AssetMountState::new();
+fn a_draft_is_encoded_as_the_file_it_is_named_with_its_slots_where_they_are_moved() {
   let draft: EquipmentSheetDraft = draft(Rgba([255, 0, 0, 255]));
-  let (texture, picture) = (directory.join("sheet.dds"), directory.join("sheet.png"));
-
-  draft.save(&texture, &assets).unwrap();
-  draft.save(&picture, &assets).unwrap();
-
-  assert_eq!(
-    DdsFile::read_from_path(&texture)
+  let sprites: [EquipmentSprite; 1] = [EquipmentSprite {
+    section: String::from("wpn_pm"),
+    claim: EquipmentSlotClaim::Declared,
+    custom_icon: None,
+    origin: None,
+    cells: Rect::new(0, 0, 1, 1),
+  }];
+  let moved: [ItemPlaceChange; 1] = [ItemPlaceChange {
+    section: String::from("wpn_pm"),
+    read: Rect::new(0, 0, 1, 1),
+    place: Rect::new(1, 0, 1, 1),
+  }];
+  let texture = |places: &[ItemPlaceChange]| {
+    DdsFile::read_from_vec(draft.encode_moved(&sprites, places, Path::new("sheet.dds")).unwrap())
       .unwrap()
       .decode_rgba(0)
       .unwrap()
-      .get_pixel(0, 0),
-    &Rgba([255, 0, 0, 255])
-  );
+  };
+  let cell_size: u32 = ItemIconSheet::default().cell_size;
+
+  assert_eq!(texture(&[]).get_pixel(0, 0), &Rgba([255, 0, 0, 255]));
+  assert_eq!(texture(&moved).get_pixel(0, 0), &Rgba([0; 4]));
+  assert_eq!(texture(&moved).get_pixel(cell_size, 0), &Rgba([255, 0, 0, 255]));
   assert_eq!(
-    xrf_fs::read(&picture).unwrap(),
-    draft.read_image(draft.metadata.entries[0].image_id).unwrap()
+    image::load_from_memory(&draft.encode_moved(&sprites, &moved, Path::new("sheet.png")).unwrap())
+      .unwrap()
+      .to_rgba8(),
+    texture(&moved)
   );
-  assert!(draft.save(&directory.join("sheet.tga"), &assets).is_err());
+  assert!(draft.encode_moved(&sprites, &[], Path::new("sheet.tga")).is_err());
+}
+
+/// Two items side by side on a sheet three cells wide, red and blue, in a tree of their own.
+fn sheet_tree(case: &str) -> (PathBuf, EquipmentSpriteOpen) {
+  let cells =
+    |column: u32| format!("inv_grid_x = {column}\r\ninv_grid_y = 0\r\ninv_grid_width = 1\r\ninv_grid_height = 1\r\n");
+  let system: String = format!("[bread]\r\n{}[vodka]\r\n{}", cells(0), cells(1));
+  let root: PathBuf = GeneratedTree::fill(
+    &format!("sprite-equipment/save/{case}"),
+    &[("configs/system.ltx", &system)],
+  )
+  .unwrap();
+  let cell_size: u32 = ItemIconSheet::default().cell_size;
+  let sheet: RgbaImage = RgbaImage::from_fn(3 * cell_size, cell_size, |x, _| match x / cell_size {
+    0 => Rgba([255, 0, 0, 255]),
+    1 => Rgba([0, 0, 255, 255]),
+    _ => Rgba([0; 4]),
+  });
+  let texture: DdsFile = DdsEncoding::new(EquipmentSheet::FORMAT, Quality::Fast)
+    .encode(&DdsMipChain::build(sheet, DdsMipmaps::Disabled).unwrap())
+    .unwrap();
+
+  texture
+    .write_to_path(&root.join("textures/ui/ui_icon_equipment.dds"))
+    .unwrap();
+
+  let open: EquipmentSpriteOpen = EquipmentSpriteOpen {
+    roots: XrayRoots::new([XrayRoot::new(root.clone(), XrayMountMode::Directory)]),
+    sheet: EquipmentSheetSource::Asset {
+      reference: INVENTORY_ICON_SHEET_REFERENCE.into(),
+    },
+    config: Some(AssetSource::Asset {
+      logical_path: String::from("configs\\system.ltx"),
+    }),
+    is_dltx: false,
+  };
+
+  (root, open)
+}
+
+/// Bread carried from the first cell to the third.
+fn save_moving_bread(document: &EquipmentSpriteDocument, assets: &AssetMountState) -> TauriResult<EquipmentItemsSaved> {
+  document.save(
+    assets,
+    &SpriteEquipmentSaveRequest {
+      sheet_id: SessionId::generate(),
+      draft_id: None,
+      renders: Vec::new(),
+      places: vec![ItemPlaceChange {
+        section: String::from("bread"),
+        read: Rect::new(0, 0, 1, 1),
+        place: Rect::new(2, 0, 1, 1),
+      }],
+      sections: Vec::new(),
+    },
+    None,
+  )
+}
+
+#[test]
+fn a_save_writes_a_slot_moved_into_the_sheet_and_the_configs_at_once() {
+  let (root, open) = sheet_tree("moved");
+  let assets: AssetMountState = AssetMountState::new();
+  let saved: EquipmentItemsSaved =
+    save_moving_bread(&EquipmentSpriteDocument::read(&assets, open).unwrap(), &assets).unwrap();
+  let sheet: RgbaImage = DdsFile::read_from_path(root.join("textures/ui/ui_icon_equipment.dds"))
+    .unwrap()
+    .decode_rgba(0)
+    .unwrap();
+  let cell_size: u32 = ItemIconSheet::default().cell_size;
+
+  assert_eq!(
+    saved.files.iter().map(XrayLogicalPath::as_str).collect::<Vec<_>>(),
+    ["configs\\system.ltx", "textures\\ui\\ui_icon_equipment.dds"]
+  );
+  assert!(
+    xrf_fs::read_to_string(root.join("configs/system.ltx"))
+      .unwrap()
+      .starts_with("[bread]\r\ninv_grid_x = 2\r\n")
+  );
+  let middle: u32 = cell_size / 2;
+
+  assert_eq!(sheet.get_pixel(middle, middle), &Rgba([0; 4]));
+  assert_eq!(sheet.get_pixel(cell_size + middle, middle), &Rgba([0, 0, 255, 255]));
+  assert_eq!(sheet.get_pixel(2 * cell_size + middle, middle), &Rgba([255, 0, 0, 255]));
+}
+
+#[test]
+fn a_save_moving_slots_is_refused_once_the_sheet_changed_since_it_was_opened() {
+  let (root, open) = sheet_tree("refused");
+  let assets: AssetMountState = AssetMountState::new();
+  let document: EquipmentSpriteDocument = EquipmentSpriteDocument::read(&assets, open).unwrap();
+  let configs: String = xrf_fs::read_to_string(root.join("configs/system.ltx")).unwrap();
+  let changed: DdsFile = DdsEncoding::new(EquipmentSheet::FORMAT, Quality::Fast)
+    .encode(&DdsMipChain::build(RgbaImage::new(150, 50), DdsMipmaps::Disabled).unwrap())
+    .unwrap();
+  let search: XraySearch = assets.search(&document.metadata.open.roots).unwrap();
+
+  // Written by another save of the editor's since the sheet was opened.
+  assets
+    .commit(
+      &XrayTransaction::new(&search)
+        .with_write("textures\\ui\\ui_icon_equipment.dds", changed.write_to_bytes().unwrap())
+        .unwrap(),
+    )
+    .unwrap();
+
+  assert!(save_moving_bread(&document, &assets).is_err());
+  assert_eq!(
+    xrf_fs::read_to_string(root.join("configs/system.ltx")).unwrap(),
+    configs
+  );
+}
+
+#[test]
+fn a_save_as_is_refused_over_any_file_the_roots_read_as_the_sheet_and_writes_elsewhere() {
+  let (root, mut open) = sheet_tree("save-as");
+  let ahead: PathBuf = GeneratedTree::fill("sprite-equipment/save/save-as-ahead", &[("configs/game.ltx", "")]).unwrap();
+
+  open.roots = XrayRoots::new([
+    XrayRoot::new(ahead.clone(), XrayMountMode::Directory),
+    XrayRoot::new(root.clone(), XrayMountMode::Directory),
+  ]);
+
+  let assets: AssetMountState = AssetMountState::new();
+  let document: EquipmentSpriteDocument = EquipmentSpriteDocument::read(&assets, open).unwrap();
+  let sheet: PathBuf = root.join("textures/ui/ui_icon_equipment.dds");
+  let before: Vec<u8> = std::fs::read(&sheet).unwrap();
+  let save_as = |path: PathBuf| {
+    document.save_as(
+      &assets,
+      &SpriteEquipmentSaveAsRequest {
+        sheet_id: SessionId::generate(),
+        draft_id: None,
+        places: Vec::new(),
+        path,
+      },
+      None,
+    )
+  };
+
+  for path in [sheet, ahead.join("textures/ui/ui_icon_equipment.dds")] {
+    let refusal: String = save_as(path.clone()).unwrap_err();
+
+    assert!(refusal.ends_with("Use Save to write over the open sheet"), "{refusal}");
+    assert!(!path.exists() || std::fs::read(&path).unwrap() == before);
+  }
+
+  let elsewhere: PathBuf = root.join("textures/ui/copy.dds");
+
+  save_as(elsewhere.clone()).unwrap();
+
+  assert_eq!(std::fs::read(&elsewhere).unwrap(), before);
+}
+
+/// A slot dropped somewhere, after earlier drops, and why the save refuses it, as the page's check is held to it too.
+#[derive(serde::Deserialize)]
+struct SlotPlacementCase {
+  name: String,
+  placed: std::collections::BTreeMap<String, Rect<u32>>,
+  slot: Vec<String>,
+  to: Rect<u32>,
+  refusal: Option<SlotRefusal>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SlotRefusal {
+  #[serde(default)]
+  off_sheet: bool,
+  over: Option<String>,
+}
+
+#[derive(serde::Deserialize)]
+struct SlotPlacements {
+  columns: u32,
+  rows: u32,
+  sprites: Vec<SlotPlacementSprite>,
+  cases: Vec<SlotPlacementCase>,
+}
+
+#[derive(serde::Deserialize)]
+struct SlotPlacementSprite {
+  section: String,
+  cells: Rect<u32>,
+}
+
+#[test]
+fn slot_moves_are_refused_as_the_page_tells_while_dragging() {
+  let placements: SlotPlacements = serde_json::from_str(include_str!("fixtures/slot-placements.json")).unwrap();
+  let sprites: Vec<EquipmentSprite> = placements
+    .sprites
+    .iter()
+    .map(|it| EquipmentSprite {
+      section: it.section.clone(),
+      claim: EquipmentSlotClaim::Declared,
+      custom_icon: None,
+      origin: None,
+      cells: it.cells,
+    })
+    .collect();
+  let read = |section: &str| sprites.iter().find(|it| it.section == section).unwrap().cells;
+
+  for case in &placements.cases {
+    // The drop first, as the slot dragged is the one a refusal names.
+    let changes: Vec<ItemPlaceChange> = case
+      .slot
+      .iter()
+      .map(|section| (section, case.to))
+      .chain(
+        case
+          .placed
+          .iter()
+          .filter(|(section, _)| !case.slot.contains(section))
+          .map(|(section, place)| (section, *place)),
+      )
+      .map(|(section, place)| ItemPlaceChange {
+        section: section.clone(),
+        read: read(section),
+        place,
+      })
+      .collect();
+    let outcome: Result<(), String> = EquipmentSheetMoves::new(&sprites, &changes, placements.columns, placements.rows)
+      .map(|_| ())
+      .map_err(|error| error.to_string());
+
+    match &case.refusal {
+      None => assert_eq!(outcome, Ok(()), "{}", case.name),
+      Some(SlotRefusal { off_sheet: true, .. }) => {
+        assert!(
+          outcome.unwrap_err().contains("would lie off the sheet"),
+          "{}",
+          case.name
+        );
+      }
+      Some(SlotRefusal { over, .. }) => {
+        let over: &str = over.as_deref().unwrap();
+
+        assert!(
+          outcome.unwrap_err().contains(&format!("would lie over '{over}'")),
+          "{}",
+          case.name
+        );
+      }
+    }
+  }
 }

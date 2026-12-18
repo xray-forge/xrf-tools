@@ -3,14 +3,14 @@ import { THoldHandlers, useHold } from "@xrf/react/hold";
 import { EditorIconAction } from "@xrf/ui/editor/icon-action";
 import { CompareIcon } from "@xrf/ui/icons/compare";
 import { DeleteIcon } from "@xrf/ui/icons/delete";
-import { SaveAltIcon } from "@xrf/ui/icons/save-alt";
 import { ReactElement } from "react";
 
 import { EquipmentDraftService } from "@/tools/sprite-equipment-editor/services/equipment-draft";
 import { EquipmentSheetViewService } from "@/tools/sprite-equipment-editor/services/equipment-sheet-view";
 
 /**
- * What can be done with a sheet made anew: compare it with the open one, save it, let it go.
+ * What can be done with a sheet made anew: compare it with the open one, or take the open one's pictures again. The
+ * sheet's Save writes it.
  */
 export function EquipmentDraftActions(): ReactElement {
   const draftService: EquipmentDraftService = useInjection(EquipmentDraftService);
@@ -31,16 +31,8 @@ export function EquipmentDraftActions(): ReactElement {
       />
 
       <EditorIconAction
-        label={"Save new sheet"}
-        description={"Save the new sheet as a texture or a PNG"}
-        icon={<SaveAltIcon />}
-        isDisabled={isBusy}
-        onClick={() => void draftService.save()}
-      />
-
-      <EditorIconAction
         label={"Discard new sheet"}
-        description={"Let the new sheet go; the open one stays as it is"}
+        description={"Take the open sheet's own pictures again; undo brings the new sheet back"}
         icon={<DeleteIcon />}
         isDisabled={isBusy}
         onClick={draftService.discard}

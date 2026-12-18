@@ -47,7 +47,7 @@ export function VisualItemIcon({
         data-testid={dataTestId}
         id={id}
         className={className}
-        sheet={picture && { cellSize: list?.cellSize ?? VANILLA_ICON_CELL_SIZE, image: picture, layers: [] }}
+        sheet={picture && { cellSize: list?.cellSize ?? VANILLA_ICON_CELL_SIZE, holes: [], image: picture, layers: [] }}
         cells={source.cells}
         label={item.section}
       />

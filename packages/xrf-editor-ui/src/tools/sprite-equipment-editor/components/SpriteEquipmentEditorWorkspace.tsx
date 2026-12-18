@@ -7,20 +7,28 @@ import { BaseComponentProps } from "@xrf/ui/element-types";
 import { Alert } from "@xrf/ui/feedback";
 import { RefreshIcon } from "@xrf/ui/icons/refresh";
 import { SaveIcon } from "@xrf/ui/icons/save";
+import { SaveAltIcon } from "@xrf/ui/icons/save-alt";
 import { Typography } from "@xrf/ui/typography";
 import { format } from "date-fns";
 import { ReactElement, useCallback } from "react";
 
 import { toAssetLocation } from "@/core/assets/lib/asset-location";
+import { KeybindCommandsService } from "@/core/commands";
+import { WrittenDocument } from "@/core/editing";
 import { EditorToolbar } from "@/core/shell/chrome/EditorToolbar";
 import { useShellMenus, useShellPanels, useShellStatus } from "@/core/shell/contributions";
 import { useToolBusy, useToolDocument } from "@/core/shell/lifecycle";
 import { EMenuEntryKind, IMenuContribution } from "@/core/shell/menu/lib";
-import { RELOAD_EQUIPMENT_SPRITE_KEYBIND_COMMAND } from "@/tools/sprite-equipment-editor/commands";
+import {
+  RELOAD_EQUIPMENT_SPRITE_KEYBIND_COMMAND,
+  SAVE_EQUIPMENT_SPRITE_AS_KEYBIND_COMMAND,
+  SAVE_EQUIPMENT_SPRITE_KEYBIND_COMMAND,
+} from "@/tools/sprite-equipment-editor/commands";
 import { SPRITE_EQUIPMENT_EDITOR_PANELS } from "@/tools/sprite-equipment-editor/components/panels/sprite-equipment-editor-panels";
 import { SPRITE_EQUIPMENT_EDITOR_MENU } from "@/tools/sprite-equipment-editor/menus";
-import { EquipmentDocumentService } from "@/tools/sprite-equipment-editor/services/equipment-document";
+import { IEquipmentSource } from "@/tools/sprite-equipment-editor/services/equipment-document";
 import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/equipment-grid";
+import { EquipmentSaveService } from "@/tools/sprite-equipment-editor/services/equipment-save";
 import {
   IOpenEquipmentSprite,
   SpriteEquipmentEditorService,
@@ -29,6 +37,7 @@ import {
 import { EquipmentGridOptions } from "./editor/EquipmentGridOptions";
 import { EquipmentOccupancyToggle } from "./editor/EquipmentOccupancyToggle";
 import { EquipmentRepackAction } from "./editor/EquipmentRepackAction";
+import { EquipmentSaveConfirmation } from "./editor/EquipmentSaveConfirmation";
 import { EquipmentSpriteViewer } from "./sprite-view/EquipmentSpriteViewer";
 
 export function SpriteEquipmentEditorWorkspace({
@@ -38,7 +47,8 @@ export function SpriteEquipmentEditorWorkspace({
 }: BaseComponentProps): ReactElement {
   const spriteEquipmentService: SpriteEquipmentEditorService = useInjection(SpriteEquipmentEditorService);
   const gridService: EquipmentGridService = useInjection(EquipmentGridService);
-  const documentService: EquipmentDocumentService = useInjection(EquipmentDocumentService);
+  const saveService: EquipmentSaveService = useInjection(EquipmentSaveService);
+  const commandsService: KeybindCommandsService = useInjection(KeybindCommandsService);
   const spriteImage: Nullable<IOpenEquipmentSprite> = spriteEquipmentService.spriteImage.value;
   const location: Nullable<IEditorLocation> = spriteImage
     ? (toAssetLocation(spriteImage.metadata.location.asset) ??
@@ -49,11 +59,16 @@ export function SpriteEquipmentEditorWorkspace({
   const repackedAt: Nullable<number> = spriteEquipmentService.repackedAt;
   const error: Nullable<Error> = spriteEquipmentService.spriteImage.error;
   const outsideCount: number = gridService.layout?.outside.length ?? 0;
-  const { document } = documentService;
+  const document: WrittenDocument<IEquipmentSource> = saveService.published;
 
   const onReload = useCallback(() => void spriteEquipmentService.refresh(), [spriteEquipmentService]);
 
-  const onSave = useCallback(() => void document.save(), [document]);
+  const onSave = useCallback(() => commandsService.execute(SAVE_EQUIPMENT_SPRITE_KEYBIND_COMMAND), [commandsService]);
+
+  const onSaveAs = useCallback(
+    () => commandsService.execute(SAVE_EQUIPMENT_SPRITE_AS_KEYBIND_COMMAND),
+    [commandsService]
+  );
 
   // Closing does not navigate: the tool shows its own picker again once nothing is open.
   const onClose = useCallback(() => spriteEquipmentService.close(), [spriteEquipmentService]);
@@ -64,7 +79,11 @@ export function SpriteEquipmentEditorWorkspace({
     (): Array<IMenuContribution> => [
       {
         section: SPRITE_EQUIPMENT_EDITOR_MENU.sections.sprite,
-        entries: [{ kind: EMenuEntryKind.COMMAND, command: RELOAD_EQUIPMENT_SPRITE_KEYBIND_COMMAND }],
+        entries: [
+          { kind: EMenuEntryKind.COMMAND, command: SAVE_EQUIPMENT_SPRITE_KEYBIND_COMMAND },
+          { kind: EMenuEntryKind.COMMAND, command: SAVE_EQUIPMENT_SPRITE_AS_KEYBIND_COMMAND },
+          { kind: EMenuEntryKind.COMMAND, command: RELOAD_EQUIPMENT_SPRITE_KEYBIND_COMMAND },
+        ],
       },
     ],
     []
@@ -105,15 +124,23 @@ export function SpriteEquipmentEditorWorkspace({
               <EquipmentRepackAction />
 
               <EditorIconAction
-                label={"Save items"}
+                label={SAVE_EQUIPMENT_SPRITE_KEYBIND_COMMAND.label}
                 description={
                   document.unsavedCount
-                    ? `Write how ${document.unsavedCount} changed item(s) are drawn into their configs`
+                    ? `Write ${document.unsavedCount} change(s) into the configs, and the sheet where it changes`
                     : "Nothing to save"
                 }
                 icon={<SaveIcon />}
                 isDisabled={!document.canSave}
                 onClick={onSave}
+              />
+
+              <EditorIconAction
+                label={SAVE_EQUIPMENT_SPRITE_AS_KEYBIND_COMMAND.label}
+                description={SAVE_EQUIPMENT_SPRITE_AS_KEYBIND_COMMAND.description}
+                icon={<SaveAltIcon />}
+                isDisabled={!saveService.canSaveAs}
+                onClick={onSaveAs}
               />
 
               <EditorIconAction
@@ -141,6 +168,8 @@ export function SpriteEquipmentEditorWorkspace({
       <div className={"workspace flex max-h-full max-w-full grow items-center justify-center"}>
         <EquipmentSpriteViewer />
       </div>
+
+      <EquipmentSaveConfirmation />
     </EditorLayout>
   );
 }

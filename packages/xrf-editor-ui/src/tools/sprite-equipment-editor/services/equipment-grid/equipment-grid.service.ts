@@ -1,22 +1,48 @@
-import { CommandBus, inject, Injectable } from "@wirestate/core";
-import { BoundAction, Computed, Observable } from "@wirestate/mobx";
+import { CommandBus, inject, Injectable, OnDeactivation, OnProvision } from "@wirestate/core";
+import { BoundAction, Computed, Observable, RefObservable } from "@wirestate/mobx";
 import { EMPTY_ARRAY } from "@xrf/collections";
+import { Rect } from "@xrf/ipc/types/xrf-math";
 import { EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
+import { IPanZoomPoint } from "@xrf/math";
 import { Maybe, Nullable } from "@xrf/types";
+import { IImageViewportDrag } from "@xrf/ui/media/image-viewport";
 
 import { IPanelSetActiveCommand, PANEL_SET_ACTIVE_COMMAND } from "@/core/shell/panels/panel-messages";
 import {
+  findSlotRefusal,
   IEquipmentLayout,
   isCellWithin,
   isSameCell,
+  isSameRect,
   TEquipmentCell,
+  toCellAt,
   toEquipmentLayout,
 } from "@/core/sprite-equipment/lib";
 import { EEquipmentPanelId } from "@/tools/sprite-equipment-editor/lib/panels/equipment-panel-id";
-import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
+import {
+  EquipmentDocumentService,
+  TEquipmentPlaces,
+} from "@/tools/sprite-equipment-editor/services/equipment-document";
+import {
+  IOpenEquipmentSprite,
+  SpriteEquipmentEditorService,
+} from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
+
+/** A slot being dragged elsewhere with every item of it. */
+export interface IEquipmentSlotDrag {
+  sections: ReadonlyArray<string>;
+  /** Where it lies. */
+  from: Rect<number>;
+  /** Where it would go if let go now. */
+  to: Rect<number>;
+  /** Why it cannot go there, or null where it can. */
+  refusal: Nullable<string>;
+}
 
 /**
- * The lattice over the open sheet, and which cell of it is being explained.
+ * The lattice over the open sheet as its slots lie in the document, which cell of it is being explained, and the slot
+ * being dragged elsewhere. A drop is one step of the document; a drag let go where the slot cannot lie, or cancelled,
+ * changes nothing.
  */
 @Injectable()
 export class EquipmentGridService {
@@ -27,18 +53,52 @@ export class EquipmentGridService {
   @Observable()
   private pickedSection: Nullable<string> = null;
 
+  /** The slot being dragged, or null while none is. */
+  @RefObservable()
+  public drag: Nullable<IEquipmentSlotDrag> = null;
+
+  /** Where the pointer took the slot dragged, in cells from its corner. */
+  private grab: IPanZoomPoint = { x: 0, y: 0 };
+
+  private followed: Array<() => void> = [];
+
   public constructor(
     private readonly editorService: SpriteEquipmentEditorService = inject(SpriteEquipmentEditorService),
+    private readonly documentService: EquipmentDocumentService = inject(EquipmentDocumentService),
     private readonly commandBus: CommandBus = inject(CommandBus)
   ) {}
 
+  @OnProvision()
+  public onProvision(): void {
+    this.followed = [
+      this.documentService.renders.onReveal(this.revealFirst),
+      this.documentService.places.onReveal(this.revealFirst),
+    ];
+  }
+
+  @OnDeactivation()
+  public onDeactivation(): void {
+    this.followed.forEach((stop: () => void) => stop());
+  }
+
   @Computed()
   public get layout(): Nullable<IEquipmentLayout> {
-    const sprite = this.editorService.spriteImage.value;
+    const sprite: Nullable<IOpenEquipmentSprite> = this.editorService.spriteImage.value;
 
     return sprite
-      ? toEquipmentLayout(sprite.image.width, sprite.image.height, this.editorService.gridSize, sprite.metadata.sprites)
+      ? toEquipmentLayout(
+          sprite.image.width,
+          sprite.image.height,
+          this.editorService.gridSize,
+          this.documentService.sprites
+        )
       : null;
+  }
+
+  /** Whether slots can be dragged: their items' configs can be written, and the lattice is the sheet's own cells. */
+  @Computed()
+  public get canMove(): boolean {
+    return this.documentService.canEdit && this.editorService.gridSize === this.editorService.cellSize;
   }
 
   @Computed()
@@ -102,7 +162,7 @@ export class EquipmentGridService {
    */
   @BoundAction()
   public revealItem(section: string): void {
-    const sprite: Maybe<EquipmentSprite> = this.editorService.sprite.value?.sprites.find(
+    const sprite: Maybe<EquipmentSprite> = this.documentService.sprites.find(
       (it: EquipmentSprite) => it.section === section
     );
 
@@ -116,9 +176,132 @@ export class EquipmentGridService {
     }
   }
 
+  /**
+   * Shows the first item an undo or a redo changed.
+   *
+   * @param sections - The items it changed.
+   */
+  @BoundAction()
+  private revealFirst(sections: ReadonlyArray<string>): void {
+    const section: Maybe<string> = sections[0];
+
+    if (section !== undefined) {
+      this.revealItem(section);
+    }
+  }
+
   @BoundAction()
   public clearSelection(): void {
     this.picked = null;
     this.pickedSection = null;
+  }
+
+  /**
+   * Takes the slot under a press to drag it, the item picked by itself where slots lie over each other there, else
+   * the topmost.
+   *
+   * @param point - Where the press is, in the open sheet's pixels.
+   * @returns The drag, or null where nothing there can be dragged.
+   */
+  @BoundAction()
+  public press(point: IPanZoomPoint): Nullable<IImageViewportDrag> {
+    const { layout } = this;
+    const cell: Nullable<TEquipmentCell> = layout && this.canMove ? toCellAt(layout.grid, point.x, point.y) : null;
+    const under: ReadonlyArray<EquipmentSprite> = layout && cell ? layout.at(cell) : EMPTY_ARRAY;
+    const taken: Maybe<EquipmentSprite> =
+      under.find((it: EquipmentSprite) => it.section === this.pickedSection) ?? under[under.length - 1];
+
+    if (!layout || !cell || !taken) {
+      return null;
+    }
+
+    const from: Rect<number> = taken.cells;
+
+    this.grab = { x: cell[1] - from.x, y: cell[0] - from.y };
+    this.drag = {
+      from,
+      refusal: null,
+      sections: layout.sprites
+        .filter((sprite: EquipmentSprite) => isSameRect(sprite.cells, from))
+        .map((sprite: EquipmentSprite) => sprite.section),
+      to: from,
+    };
+
+    return { cancel: this.cancelDrag, end: this.drop, move: this.dragTo };
+  }
+
+  /**
+   * @param point - Where the pointer is, in the open sheet's pixels.
+   */
+  @BoundAction()
+  private dragTo(point: IPanZoomPoint): void {
+    const { drag } = this;
+    const size: number = this.editorService.cellSize;
+
+    if (!drag) {
+      return;
+    }
+
+    const to: Rect<number> = {
+      ...drag.from,
+      x: Math.floor(point.x / size) - this.grab.x,
+      y: Math.floor(point.y / size) - this.grab.y,
+    };
+
+    if (!isSameRect(to, drag.to)) {
+      this.drag = { ...drag, refusal: this.findRefusal(drag.sections, to), to };
+    }
+  }
+
+  /**
+   * Lays the slot dragged where it was let go, as one step, where it can lie there.
+   *
+   * @param point - Where it was let go, in the open sheet's pixels.
+   */
+  @BoundAction()
+  private drop(point: IPanZoomPoint): void {
+    this.dragTo(point);
+
+    const { drag } = this;
+
+    this.drag = null;
+
+    if (!drag || drag.refusal || isSameRect(drag.to, drag.from)) {
+      return;
+    }
+
+    const places: TEquipmentPlaces = Object.fromEntries(drag.sections.map((section: string) => [section, drag.to]));
+
+    // A step of its own, as each drop is, rather than joined to the last drop of the same slot.
+    this.documentService.document.history.seal();
+    this.documentService.document.edit(`Move ${drag.sections.join(", ")}`, () =>
+      this.documentService.places.change(places)
+    );
+    this.revealCell([drag.to.y, drag.to.x]);
+  }
+
+  @BoundAction()
+  private cancelDrag(): void {
+    this.drag = null;
+  }
+
+  /**
+   * @param sections - The items of a slot.
+   * @param to - Where it would lie.
+   * @returns Why it cannot lie there, or null where it can.
+   */
+  private findRefusal(sections: ReadonlyArray<string>, to: Rect<number>): Nullable<string> {
+    const sprite: Nullable<IOpenEquipmentSprite> = this.editorService.spriteImage.value;
+    const size: number = this.editorService.cellSize;
+
+    return sprite
+      ? findSlotRefusal(
+          this.documentService.sprites,
+          sections,
+          to,
+          Math.floor(sprite.image.width / size),
+          Math.floor(sprite.image.height / size)
+        )
+      : "It would lie off the sheet";
   }
 }

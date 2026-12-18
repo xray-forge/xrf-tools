@@ -2,14 +2,15 @@ use std::path::Path;
 
 use bytes::Bytes;
 use uuid::Uuid;
-use xrf_editor_core::TauriResult;
-use xrf_editor_core::assets::{AssetMountState, AssetWrites};
 use xrf_editor_core::session::SessionId;
 use xrf_error::XrfResult;
 use xrf_icon_renderer::{IconRenderer, ItemRenders, ItemTree};
-use xrf_item::{Item, ItemIconRender, ItemIconSheet};
+use xrf_item::{Item, ItemIconRender, ItemIconSheet, ItemPlaceChange};
 use xrf_job::JobHandle;
-use xrf_sprite::{EquipmentSheet, EquipmentSheetComposer, EquipmentSheetEntry, EquipmentSheetSlot, ItemIconPictures};
+use xrf_sprite::{
+  EquipmentSheet, EquipmentSheetComposer, EquipmentSheetEntry, EquipmentSheetMoves, EquipmentSheetSlot,
+  EquipmentSprite, ItemIconPictures,
+};
 
 use crate::draft::{EquipmentDraftEntry, EquipmentDraftImages, EquipmentSheetDraftMetadata};
 
@@ -132,18 +133,25 @@ impl EquipmentSheetDraft {
     Ok(self.images.require(image_id)?.preview.clone())
   }
 
-  /// Writes the sheet to `path`, a `.dds` or a `.png`, through `assets`, so a tree it lands in reads it at once.
+  /// The sheet with the slots `places` move as the file `path` names it, a `.dds` or a `.png`; `sprites` are every item
+  /// of the open sheet as its configs lay them.
   ///
   /// # Errors
   ///
-  /// Returns an error when `path` names another kind of file, or the sheet cannot be encoded or written.
-  pub fn save(&self, path: &Path, assets: &AssetMountState) -> TauriResult {
-    let mut writes: AssetWrites = AssetWrites::default();
+  /// As [`EquipmentSheetMoves::new`] and [`EquipmentSheet::encode`].
+  pub fn encode_moved(
+    &self,
+    sprites: &[EquipmentSprite],
+    places: &[ItemPlaceChange],
+    path: &Path,
+  ) -> XrfResult<Vec<u8>> {
+    let EquipmentSheetDraftMetadata {
+      density, width, height, ..
+    } = self.metadata;
 
-    writes.stage_bytes(path, &self.sheet.encode(path)?)?;
-    writes.publish(assets, None)?;
-
-    Ok(())
+    EquipmentSheetMoves::new(sprites, places, width / density, height / density)?
+      .apply(&self.sheet)
+      .encode(path)
   }
 
   fn create_composer(tree: &ItemTree, density: u32, job: JobHandle) -> EquipmentSheetComposer {

@@ -21,6 +21,7 @@ const PALETTE: IEquipmentGridPalette = {
   outsideEdge: "outside-edge",
   selected: "selected",
   selectedEdge: "selected-edge",
+  refusedEdge: "refused-edge",
 };
 
 /**
@@ -51,7 +52,9 @@ function mockContext(fills: Array<string> = []): CanvasRenderingContext2D {
  */
 function mockFrame(overrides: Partial<IEquipmentGridFrame> = {}): IEquipmentGridFrame {
   return {
+    draggedCells: null,
     hoveredCell: null,
+    isDragRefused: false,
     isGridVisible: true,
     isOccupancyVisible: true,
     layout: toEquipmentLayout(1000, 500, 50, []),
@@ -195,5 +198,23 @@ describe("paintEquipmentGrid", () => {
     );
 
     expect(context.fillRect).toHaveBeenCalledWith(1000, 0, 100, 500);
+  });
+
+  it("outlines where a dragged slot would go, in the error's colour where it cannot", () => {
+    function outline(isDragRefused: boolean): unknown {
+      const context: CanvasRenderingContext2D = mockContext();
+      const styles: Array<string> = [];
+
+      jest.mocked(context.strokeRect).mockImplementation(() => styles.push(String(context.strokeStyle)));
+      paintEquipmentGrid(
+        context,
+        mockFrame({ draggedCells: mockRect({ width: 2, x: 3, y: 1 }), isDragRefused, isGridVisible: false })
+      );
+
+      return [jest.mocked(context.strokeRect).mock.calls.at(-1), styles.at(-1)];
+    }
+
+    expect(outline(false)).toEqual([[150.5, 50.5, 99, 49], "selected-edge"]);
+    expect(outline(true)).toEqual([[150.5, 50.5, 99, 49], "refused-edge"]);
   });
 });

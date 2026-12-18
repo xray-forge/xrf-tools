@@ -8661,6 +8661,7 @@ dependencies = [
  "xrf-error",
  "xrf-fs",
  "xrf-job",
+ "xrf-math",
  "xrf-testing",
 ]
 
@@ -9127,6 +9128,7 @@ dependencies = [
  "image",
  "log",
  "serde",
+ "serde_json",
  "specta",
  "tauri",
  "tauri-specta",
@@ -10370,10 +10372,12 @@ dependencies = [
  "serde",
  "specta",
  "xrf-error",
+ "xrf-fs",
  "xrf-ipc",
  "xrf-ltx",
  "xrf-ltx-project",
  "xrf-math",
+ "xrf-testing",
  "xrf-vfs",
  "xrf-weapon",
 ]

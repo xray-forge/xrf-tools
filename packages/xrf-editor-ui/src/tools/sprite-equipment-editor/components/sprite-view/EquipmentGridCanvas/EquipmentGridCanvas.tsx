@@ -1,3 +1,4 @@
+import { Rect } from "@xrf/ipc/types/xrf-math";
 import { toPanZoomTransform } from "@xrf/math";
 import { Nullable } from "@xrf/types";
 import { BaseComponentProps } from "@xrf/ui/element-types";
@@ -24,6 +25,8 @@ interface IEquipmentGridCanvasProps extends BaseComponentProps {
   hoveredCell: Nullable<TEquipmentCell>;
   selectedCell: Nullable<TEquipmentCell>;
   selectedSlot: Nullable<IEquipmentDraftSlot>;
+  draggedCells: Nullable<Rect<number>>;
+  isDragRefused: boolean;
 }
 
 /**
@@ -41,6 +44,8 @@ export function EquipmentGridCanvas({
   hoveredCell,
   selectedCell,
   selectedSlot,
+  draggedCells,
+  isDragRefused,
 }: IEquipmentGridCanvasProps): ReactElement {
   const theme: Theme = useTheme();
   const palette: IEquipmentGridPalette = useMemo(() => toEquipmentGridPalette(theme), [theme]);
@@ -48,7 +53,9 @@ export function EquipmentGridCanvas({
   const onPaint = useCallback(
     (context: CanvasRenderingContext2D): void => {
       paintEquipmentGrid(context, {
+        draggedCells,
         hoveredCell,
+        isDragRefused,
         isGridVisible,
         isOccupancyVisible,
         layout,
@@ -60,7 +67,19 @@ export function EquipmentGridCanvas({
         viewport: view.viewport,
       });
     },
-    [hoveredCell, isGridVisible, isOccupancyVisible, layout, palette, selectedCell, selectedSlot, slots, view]
+    [
+      draggedCells,
+      hoveredCell,
+      isDragRefused,
+      isGridVisible,
+      isOccupancyVisible,
+      layout,
+      palette,
+      selectedCell,
+      selectedSlot,
+      slots,
+      view,
+    ]
   );
 
   return <EquipmentViewCanvas data-testid={dataTestId} id={id} className={className} view={view} onPaint={onPaint} />;

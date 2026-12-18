@@ -119,8 +119,8 @@ describe("ToolLeaveDialog", () => {
   });
 
   it("counts changes for a document that holds them by value", async () => {
-    const { document, part } = mockEditedDocument();
-    const { getByText } = renderWithProviders(<DocumentLeaver document={document} />);
+    const { document, part, tool } = mockEditedDocument();
+    const { getByText } = renderWithProviders(<DocumentLeaver document={tool} />);
 
     document.edit("Set", () => part.change({ x: 1, y: 1 }));
     await userEvent.click(getByText("Leave"));

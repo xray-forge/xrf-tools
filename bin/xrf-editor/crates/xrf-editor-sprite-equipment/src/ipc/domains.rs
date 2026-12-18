@@ -14,8 +14,8 @@ macro_rules! for_each_sprite_equipment_domain {
         redraw_draft => crate::commands::redraw_draft::sprite_equipment_redraw_draft,
         reload_sprite => crate::commands::reload_sprite::sprite_equipment_reload_sprite,
         restore_sprite => crate::commands::restore_sprite::sprite_equipment_restore_sprite,
-        save_draft => crate::commands::save_draft::sprite_equipment_save_draft,
         save_items => crate::commands::save_items::sprite_equipment_save_items,
+        save_sheet_as => crate::commands::save_sheet_as::sprite_equipment_save_sheet_as,
       }
       @bulk {
         read_draft_image(sessionId: "SessionId", imageId: "string") => crate::routes::read_draft_image::sprite_equipment_read_draft_image,

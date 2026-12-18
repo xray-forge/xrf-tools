@@ -1,23 +1,34 @@
 import { inject, Injectable } from "@wirestate/core";
 import { BoundAction, comparer, Computed, Observable, RefObservable } from "@wirestate/mobx";
+import { EquipmentDraftEntry } from "@xrf/ipc/types/xrf-editor-sprite-equipment";
 import { Rect } from "@xrf/ipc/types/xrf-math";
+import { EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
 import { Maybe, Nullable } from "@xrf/types";
 
-import { IEquipmentSheetPicture, isCellInRect, TEquipmentCell } from "@/core/sprite-equipment/lib";
+import {
+  IEquipmentSheetPicture,
+  IEquipmentSlotMove,
+  isCellInRect,
+  isSameRect,
+  TEquipmentCell,
+  toMovedPicture,
+} from "@/core/sprite-equipment/lib";
 import {
   findEquipmentDraftSlot,
   IEquipmentDraftSlot,
   toEquipmentDraftSlots,
 } from "@/tools/sprite-equipment-editor/lib/draft";
+import { EquipmentDocumentService } from "@/tools/sprite-equipment-editor/services/equipment-document";
 import { EquipmentDraftService } from "@/tools/sprite-equipment-editor/services/equipment-draft";
-import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/equipment-grid";
+import { EquipmentGridService, IEquipmentSlotDrag } from "@/tools/sprite-equipment-editor/services/equipment-grid";
 import {
   IOpenEquipmentSprite,
   SpriteEquipmentEditorService,
 } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
 
 /**
- * Which of the open sheet and the one made anew is on screen, and which slot of them is being looked at.
+ * Which of the open sheet and the one made anew is on screen, with each slot where the document lays it and the one
+ * dragged where it would go, and which slot of them is being looked at.
  */
 @Injectable()
 export class EquipmentSheetViewService {
@@ -34,6 +45,7 @@ export class EquipmentSheetViewService {
   private picked: Nullable<Rect<number>> = null;
 
   public constructor(
+    private readonly documentService: EquipmentDocumentService = inject(EquipmentDocumentService),
     private readonly draftService: EquipmentDraftService = inject(EquipmentDraftService),
     private readonly editorService: SpriteEquipmentEditorService = inject(SpriteEquipmentEditorService),
     private readonly gridService: EquipmentGridService = inject(EquipmentGridService)
@@ -44,13 +56,36 @@ export class EquipmentSheetViewService {
   public get current(): Nullable<IEquipmentSheetPicture> {
     const sprite: Nullable<IOpenEquipmentSprite> = this.editorService.spriteImage.value;
 
-    return sprite && { cellSize: this.editorService.cellSize, image: sprite.image, layers: [] };
+    return (
+      sprite && this.toMoved({ cellSize: this.editorService.cellSize, holes: [], image: sprite.image, layers: [] })
+    );
   }
 
   /** The new sheet's picture. */
   @Computed()
   public get next(): Nullable<IEquipmentSheetPicture> {
-    return this.draftService.draft && this.draftService.picture.value;
+    const picture: Nullable<IEquipmentSheetPicture> = this.draftService.draft && this.draftService.picture.value;
+
+    return picture && this.toMoved(picture);
+  }
+
+  /** The slots laid elsewhere than their configs lay them, and the one dragged where it would go. */
+  @Computed()
+  private get moves(): ReadonlyArray<IEquipmentSlotMove> {
+    const drag: Nullable<IEquipmentSlotDrag> = this.gridService.drag;
+    const moves: ReadonlyArray<IEquipmentSlotMove> = this.documentService.moves;
+
+    if (!drag || isSameRect(drag.from, drag.to)) {
+      return moves;
+    }
+
+    // Measured from where the configs lay it, which a slot moved before the drag is not.
+    const moved: Maybe<IEquipmentSlotMove> = moves.find((move: IEquipmentSlotMove) => isSameRect(move.to, drag.from));
+
+    return [
+      ...moves.filter((move: IEquipmentSlotMove) => move !== moved),
+      { from: moved?.from ?? drag.from, to: drag.to },
+    ];
   }
 
   /** Whether it is the new sheet that is on screen. */
@@ -65,10 +100,21 @@ export class EquipmentSheetViewService {
     return this.isDraftShown ? this.next : this.current;
   }
 
-  /** The slots of the new sheet. */
+  /** The slots of the new sheet, where the document lays them. */
   @Computed()
   public get slots(): Array<IEquipmentDraftSlot> {
-    return toEquipmentDraftSlots(this.draftService.draft?.entries ?? []);
+    const { moves } = this.documentService;
+    const entries: ReadonlyArray<EquipmentDraftEntry> = this.draftService.draft?.entries ?? [];
+
+    return toEquipmentDraftSlots(
+      entries.map((entry: EquipmentDraftEntry) => {
+        const move: Maybe<IEquipmentSlotMove> = moves.find((it: IEquipmentSlotMove) =>
+          isSameRect(it.from, entry.picture.cells)
+        );
+
+        return move ? { ...entry, picture: { ...entry.picture, cells: move.to } } : entry;
+      })
+    );
   }
 
   /** The slot of the new sheet under the cell being explained. */
@@ -87,6 +133,20 @@ export class EquipmentSheetViewService {
     );
 
     return picked ?? findEquipmentDraftSlot(slots, cell);
+  }
+
+  /**
+   * @param picture - A sheet's picture with every slot where its configs lay it.
+   * @returns It with the slots moved.
+   */
+  private toMoved(picture: IEquipmentSheetPicture): IEquipmentSheetPicture {
+    const { moves } = this;
+    const sprites: ReadonlyArray<EquipmentSprite> = this.editorService.sprite.value?.sprites ?? [];
+    const kept: Array<Rect<number>> = sprites
+      .map((sprite: EquipmentSprite) => sprite.cells)
+      .filter((cells: Rect<number>) => !moves.some((move: IEquipmentSlotMove) => isSameRect(move.from, cells)));
+
+    return toMovedPicture(picture, moves, kept);
   }
 
   /**

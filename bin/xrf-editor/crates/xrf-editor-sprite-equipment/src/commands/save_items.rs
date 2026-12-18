@@ -1,35 +1,41 @@
+use std::sync::Arc;
+
 use tauri::State;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::execution::ExecutionState;
-use xrf_editor_core::session::SessionId;
-use xrf_icon_renderer::ItemRenderChange;
+use xrf_editor_core::session::SessionSnapshot;
 
+use crate::draft::{EquipmentSheetDraft, EquipmentSheetDrafts};
 use crate::items::EquipmentItemsSaved;
-use crate::sprite::{EquipmentSpriteDocuments, EquipmentSpriteOpen};
+use crate::request::SpriteEquipmentSaveRequest;
+use crate::sprite::{EquipmentSpriteDocument, EquipmentSpriteDocuments};
 
-/// Write how items of an open sheet are drawn into the configs of its trees, all or none, and answer the files written
-/// and the items `sections` as the files say once they are.
+/// Write an open sheet as it is edited, all or none: how its items are drawn and where they lie into the configs of
+/// its trees, and the sheet itself where its pictures or slots change. Answers the files written and the items asked
+/// for as the files say once they are.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "save_items")]
 pub(crate) async fn sprite_equipment_save_items(
-  sheet_id: SessionId,
-  renders: Vec<ItemRenderChange>,
-  sections: Vec<String>,
+  request: SpriteEquipmentSaveRequest,
   assets: State<'_, AssetMountState>,
   documents: State<'_, EquipmentSpriteDocuments>,
+  drafts: State<'_, EquipmentSheetDrafts>,
   execution: State<'_, ExecutionState>,
 ) -> TauriResult<EquipmentItemsSaved> {
-  let open: EquipmentSpriteOpen = documents.require(sheet_id)?.metadata.open.clone();
+  let document: Arc<SessionSnapshot<EquipmentSpriteDocument>> = documents.require(request.sheet_id)?;
+  let draft: Option<Arc<SessionSnapshot<EquipmentSheetDraft>>> =
+    request.draft_id.map(|id| drafts.require(id)).transpose()?;
   let assets: AssetMountState = AssetMountState::clone(&assets);
 
   execution
-    .run_blocking("Saving how items' icons are drawn", move || {
-      let saved: EquipmentItemsSaved = open.save_renders(&assets, &renders, &sections)?;
+    .run_blocking("Saving an equipment sheet and its items", move || {
+      let saved: EquipmentItemsSaved = document.save(&assets, &request, draft.as_deref().map(|it| &**it))?;
 
       log::info!(
-        "Saved how {} item(s) are drawn into {} file(s)",
-        renders.len(),
+        "Saved {} look(s) and {} place(s) of items into {} file(s)",
+        request.renders.len(),
+        request.places.len(),
         saved.files.len()
       );
 

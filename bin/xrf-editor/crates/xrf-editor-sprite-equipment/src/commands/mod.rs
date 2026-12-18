@@ -7,5 +7,5 @@ pub(crate) mod read_items;
 pub(crate) mod redraw_draft;
 pub(crate) mod reload_sprite;
 pub(crate) mod restore_sprite;
-pub(crate) mod save_draft;
 pub(crate) mod save_items;
+pub(crate) mod save_sheet_as;

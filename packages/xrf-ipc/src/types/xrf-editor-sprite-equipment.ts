@@ -1,7 +1,8 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
 import { AssetSource } from "#/types/xrf-editor-core";
-import { IconRenderConfig, ItemIconSettings } from "#/types/xrf-icon-renderer";
+import { IconRenderConfig, ItemIconSettings, ItemRenderChange } from "#/types/xrf-icon-renderer";
+import { ItemPlaceChange } from "#/types/xrf-item";
 import { JobOutcome } from "#/types/xrf-job";
 import { SessionId } from "#/types/xrf-session";
 import { EquipmentSheetPicture, EquipmentSprite } from "#/types/xrf-sprite";
@@ -161,4 +162,30 @@ export type SpriteEquipmentRedrawRequest = {
   sections: Array<string>;
   /** How items not yet saved are drawn, by section, in place of their configs. */
   unsaved: { [key in string]: IconRenderConfig };
+};
+
+/** A sheet written to a file of its own as an open one would be saved, leaving that one and the configs as they are. */
+export type SpriteEquipmentSaveAsRequest = {
+  /** The open sheet whose slots it lays out. */
+  sheetId: SessionId;
+  /** The new sheet whose pictures it shows, or none for the open sheet's own. */
+  draftId: SessionId | null;
+  /** Where items lie on it. */
+  places: Array<ItemPlaceChange>;
+  /** The file written, a `.dds` or a `.png`, in place of one that is there. */
+  path: string;
+};
+
+/** What the one Save of an open sheet writes, all or none: the sheet, and the configs of its items. */
+export type SpriteEquipmentSaveRequest = {
+  /** The open sheet, written over where its pictures or slots change. */
+  sheetId: SessionId;
+  /** The new sheet whose pictures it takes, or none to keep its own. */
+  draftId: SessionId | null;
+  /** How items are drawn from now on. */
+  renders: Array<ItemRenderChange>;
+  /** Where items lie from now on; every item of a slot moves with it. */
+  places: Array<ItemPlaceChange>;
+  /** The items to answer as the files say once they are written. */
+  sections: Array<string>;
 };

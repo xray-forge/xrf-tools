@@ -33,6 +33,8 @@ export interface IEquipmentGridPalette {
   selected: string;
   /** Outline of that cell. */
   selectedEdge: string;
+  /** Outline of a slot dragged where it cannot lie. */
+  refusedEdge: string;
 }
 
 /**
@@ -54,6 +56,7 @@ export function toEquipmentGridPalette(theme: Theme): IEquipmentGridPalette {
     probable: alpha(theme.palette.primary.main, 0.15),
     outside: alpha(theme.palette.error.main, 0.2),
     outsideEdge: alpha(theme.palette.error.light, 0.9),
+    refusedEdge: alpha(theme.palette.error.main, 0.95),
     selected: alpha(theme.palette.primary.main, 0.55),
     selectedEdge: alpha(theme.palette.primary.light, 0.95),
   };

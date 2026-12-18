@@ -15,8 +15,9 @@ import {
   SpriteEquipmentOpenRequest,
   SpriteEquipmentPackRequest,
   SpriteEquipmentRedrawRequest,
+  SpriteEquipmentSaveAsRequest,
+  SpriteEquipmentSaveRequest,
 } from "#/types/xrf-editor-sprite-equipment";
-import { ItemRenderChange } from "#/types/xrf-icon-renderer";
 import { JobProgress } from "#/types/xrf-job";
 import { SessionId, SessionSnapshot } from "#/types/xrf-session";
 import { EquipmentSpritePackResult } from "#/types/xrf-sprite";
@@ -32,8 +33,8 @@ export enum ESpriteEquipmentCommand {
   REDRAW_DRAFT = "plugin:sprite-equipment|redraw_draft",
   RELOAD_SPRITE = "plugin:sprite-equipment|reload_sprite",
   RESTORE_SPRITE = "plugin:sprite-equipment|restore_sprite",
-  SAVE_DRAFT = "plugin:sprite-equipment|save_draft",
   SAVE_ITEMS = "plugin:sprite-equipment|save_items",
+  SAVE_SHEET_AS = "plugin:sprite-equipment|save_sheet_as",
 }
 
 /** Commands */
@@ -77,15 +78,19 @@ export const spriteEquipmentCommands = {
   /** The sheet `tool` holds in the asking window, the newest it opened, for a page attaching to it after a reload. */
   restoreSprite: (tool: string) =>
     __TAURI_INVOKE<SessionRestore<EquipmentSpriteMetadata>>(ESpriteEquipmentCommand.RESTORE_SPRITE, { tool }),
-  /** Write the draft `session_id` holds to a file, a texture or a PNG as it is named, in place of one that is there. */
-  saveDraft: (sessionId: SessionId, path: string) =>
-    __TAURI_INVOKE<null>(ESpriteEquipmentCommand.SAVE_DRAFT, { sessionId, path }),
   /**
-   * Write how items of an open sheet are drawn into the configs of its trees, all or none, and answer the files written
-   * and the items `sections` as the files say once they are.
+   * Write an open sheet as it is edited, all or none: how its items are drawn and where they lie into the configs of
+   * its trees, and the sheet itself where its pictures or slots change. Answers the files written and the items asked
+   * for as the files say once they are.
    */
-  saveItems: (sheetId: SessionId, renders: Array<ItemRenderChange>, sections: Array<string>) =>
-    __TAURI_INVOKE<EquipmentItemsSaved>(ESpriteEquipmentCommand.SAVE_ITEMS, { sheetId, renders, sections }),
+  saveItems: (request: SpriteEquipmentSaveRequest) =>
+    __TAURI_INVOKE<EquipmentItemsSaved>(ESpriteEquipmentCommand.SAVE_ITEMS, { request }),
+  /**
+   * Write an open sheet as it is edited to a file of its own, a texture or a PNG as it is named, in place of one that is
+   * there; the open sheet and the configs stay as they are.
+   */
+  saveSheetAs: (request: SpriteEquipmentSaveAsRequest) =>
+    __TAURI_INVOKE<null>(ESpriteEquipmentCommand.SAVE_SHEET_AS, { request }),
 };
 
 /** What each command of the `sprite-equipment` plugin takes and resolves to, keyed by its wire name. */
@@ -120,12 +125,9 @@ export interface ISpriteEquipmentCommandSignatures {
     typeof spriteEquipmentCommands.restoreSprite,
     ["tool"]
   >;
-  [ESpriteEquipmentCommand.SAVE_DRAFT]: IIpcCommandSignature<
-    typeof spriteEquipmentCommands.saveDraft,
-    ["sessionId", "path"]
-  >;
-  [ESpriteEquipmentCommand.SAVE_ITEMS]: IIpcCommandSignature<
-    typeof spriteEquipmentCommands.saveItems,
-    ["sheetId", "renders", "sections"]
+  [ESpriteEquipmentCommand.SAVE_ITEMS]: IIpcCommandSignature<typeof spriteEquipmentCommands.saveItems, ["request"]>;
+  [ESpriteEquipmentCommand.SAVE_SHEET_AS]: IIpcCommandSignature<
+    typeof spriteEquipmentCommands.saveSheetAs,
+    ["request"]
   >;
 }

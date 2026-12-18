@@ -207,7 +207,7 @@ describe("ToolLifecycleService", () => {
   it("blocks leaving while the document saves by itself, and leaves by its save", async () => {
     const { service, container } = mockInjectedService(ToolLifecycleService);
     const leave = jest.fn();
-    const { document, part } = mockEditedDocument({
+    const { document, part, tool } = mockEditedDocument({
       *write(source) {
         yield Promise.resolve();
 
@@ -215,10 +215,10 @@ describe("ToolLifecycleService", () => {
       },
     });
 
-    container.get(ActiveDocumentService).publish(document);
+    container.get(ActiveDocumentService).publish(tool);
     document.edit("Set", () => part.change({ x: 1 }));
 
-    const saving = document.save();
+    const saving = tool.save();
 
     service.requestLeave(leave);
 

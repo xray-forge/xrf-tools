@@ -3,6 +3,7 @@
 mod equipment_sheet_location;
 mod equipment_sheet_source;
 mod equipment_sprite_document;
+mod equipment_sprite_document_save;
 mod equipment_sprite_documents;
 mod equipment_sprite_metadata;
 mod equipment_sprite_open;

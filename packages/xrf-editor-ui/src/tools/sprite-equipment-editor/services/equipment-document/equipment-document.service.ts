@@ -2,31 +2,53 @@ import { inject, Injectable, OnDeactivation, OnProvision } from "@wirestate/core
 import { BoundAction, comparer, Computed, Observable, reaction } from "@wirestate/mobx";
 import { XrfApplicationError } from "@xrf/errors";
 import { LatestFlow, TFlow } from "@xrf/flow";
-import { formatCount } from "@xrf/format";
 import { spriteEquipmentCommands } from "@xrf/ipc/commands/sprite-equipment";
 import {
   EquipmentItemFailure,
   EquipmentItemsRead,
-  EquipmentItemsSaved,
   EquipmentSpriteMetadata,
 } from "@xrf/ipc/types/xrf-editor-sprite-equipment";
 import { IconRenderConfig, ItemIconSettings, ItemRenderChange } from "@xrf/ipc/types/xrf-icon-renderer";
+import { ItemPlaceChange } from "@xrf/ipc/types/xrf-item";
+import { Rect } from "@xrf/ipc/types/xrf-math";
 import { SessionSnapshot } from "@xrf/ipc/types/xrf-session";
+import { EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
 import { Logger } from "@xrf/logging";
 import { Maybe, Nullable } from "@xrf/types";
 
 import { EditedDocument, IEditedPart } from "@/core/editing";
 import { CommandOperation } from "@/core/operations/lib/command-operation";
 import { TCommandCompletion } from "@/core/operations/lib/command-reporter";
-import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/equipment-grid";
+import { IEquipmentSlotMove, isSameRect } from "@/core/sprite-equipment/lib";
 import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
 
 /** What the files say of the open sheet's items: the sheet as it was read, and each item read since, by section. */
 export interface IEquipmentSource {
   sheet: SessionSnapshot<EquipmentSpriteMetadata>;
+  /** Where each item of the sheet lies as its configs lay it, by section. */
+  places: ReadonlyMap<string, Rect<number>>;
   items: ReadonlyMap<string, ItemIconSettings>;
   /** Why the configs of an item asked for could not be read the last time it was, by section. */
   failures: ReadonlyMap<string, string>;
+}
+
+/** Where items lie, by section; none for an item no longer on the sheet. */
+export type TEquipmentPlaces = Record<string, Nullable<Rect<number>>>;
+
+/** A new sheet made from the items, whose pictures a save writes in place of the file's. */
+export interface IEquipmentMadeSheet {
+  /** Pixels a cell of it has. */
+  density: number;
+}
+
+/** Where the sheet's pictures come from: the new sheet made, or the file's own while it is none. */
+export interface IEquipmentSheetPictures {
+  made: Nullable<IEquipmentMadeSheet>;
+}
+
+/** A slot laid elsewhere, and the items lying in it. */
+export interface IEquipmentSlotPlace extends IEquipmentSlotMove {
+  sections: ReadonlyArray<string>;
 }
 
 /** What a read of items says over what the files said. */
@@ -42,9 +64,10 @@ interface IEquipmentItemsDemand {
 }
 
 /**
- * What the tool's one Save writes, over the items of the open sheet: how each is drawn. An item is read as a person
- * first looks at it, and every item read is read again with the sheet; only items read are edited. An item that
- * follows how another is drawn is drawn as that one is changed, as the configs will say once it is saved.
+ * What the files say of the open sheet and the edits over it: how each item is drawn, where each slot lies, and whether
+ * the sheet's pictures come from a new sheet made. An item is read as a person first looks at it, and every item read is
+ * read again with the sheet; only items read are drawn otherwise. An item that follows how another is drawn is drawn as
+ * that one is changed, as the configs will say once it is saved. It knows nothing of how it is saved or shown.
  */
 @Injectable()
 export class EquipmentDocumentService {
@@ -54,27 +77,25 @@ export class EquipmentDocumentService {
    * Saved while the sheet is open, as read or read again: the save refuses an item whose configs moved since they were
    * read, so it never waits for the sheet's items to be read again.
    */
-  public readonly document: EditedDocument<IEquipmentSource> = new EditedDocument(this.log, {
-    canWrite: (source: IEquipmentSource) =>
-      this.editorService.sprite.snapshot !== null && !source.sheet.value.open.isDltx,
-    write: (source: IEquipmentSource) => this.write(source),
-  });
+  public readonly document: EditedDocument<IEquipmentSource> = new EditedDocument(this.log);
 
   /** How each item read is drawn by its own section's word: as its configs say, or as changed and not saved. */
   public readonly renders: IEditedPart<TEquipmentRenders> = this.document.part<TEquipmentRenders>({
     read: (source: IEquipmentSource, section: string) => this.require(source, section).configured,
-    reveal: ([section]: ReadonlyArray<string>) => {
-      if (section !== undefined) {
-        this.gridService.revealItem(section);
-      }
-    },
+  });
+
+  /** Where each item of the sheet lies by its own section's word; a slot's items move together. */
+  public readonly places: IEditedPart<TEquipmentPlaces> = this.document.part<TEquipmentPlaces>({
+    read: (source: IEquipmentSource, section: string) => source.places.get(section) ?? null,
+  });
+
+  /** Where the sheet's pictures come from; the file's own as read. */
+  public readonly pictures: IEditedPart<IEquipmentSheetPictures> = this.document.part<IEquipmentSheetPictures>({
+    read: () => null,
   });
 
   /** The last read of items. */
   public readonly reading: CommandOperation<EquipmentItemsRead> = new CommandOperation(this.log);
-
-  /** The last save. */
-  public readonly saving: CommandOperation<EquipmentItemsSaved> = new CommandOperation(this.log);
 
   /** The item a person looks at, read as long as they do. */
   @Observable()
@@ -83,8 +104,7 @@ export class EquipmentDocumentService {
   private followed: Array<() => void> = [];
 
   public constructor(
-    private readonly editorService: SpriteEquipmentEditorService = inject(SpriteEquipmentEditorService),
-    private readonly gridService: EquipmentGridService = inject(EquipmentGridService)
+    private readonly editorService: SpriteEquipmentEditorService = inject(SpriteEquipmentEditorService)
   ) {}
 
   /** Whether how items are drawn can be changed: they are read from configs a save can write into. */
@@ -93,6 +113,50 @@ export class EquipmentDocumentService {
     const sheet: Nullable<EquipmentSpriteMetadata> = this.editorService.sprite.value;
 
     return Boolean(sheet?.canCompose && !sheet.open.isDltx);
+  }
+
+  /** The new sheet made whose pictures a save writes, or null for the file's own. */
+  @Computed()
+  public get made(): Nullable<IEquipmentMadeSheet> {
+    return this.document.source ? this.pictures.get("made") : null;
+  }
+
+  /** Every item of the sheet, lying where it is placed here. */
+  @Computed()
+  public get sprites(): ReadonlyArray<EquipmentSprite> {
+    const sprites: ReadonlyArray<EquipmentSprite> = this.document.source?.sheet.value.sprites ?? [];
+    const { changes } = this.places;
+
+    return sprites.map((sprite: EquipmentSprite) => {
+      const place: Maybe<Nullable<Rect<number>>> = changes[sprite.section];
+
+      return place ? { ...sprite, cells: place } : sprite;
+    });
+  }
+
+  /** The slots laid elsewhere than their configs lay them, each with its items. */
+  @Computed()
+  public get moves(): ReadonlyArray<IEquipmentSlotPlace> {
+    const source: Nullable<IEquipmentSource> = this.document.source;
+    const moves: Array<IEquipmentSlotPlace> = [];
+
+    for (const [section, to] of Object.entries(this.places.changes)) {
+      const from: Maybe<Rect<number>> = source?.places.get(section);
+
+      if (!from || !to) {
+        continue;
+      }
+
+      const slot: Maybe<IEquipmentSlotPlace> = moves.find((move: IEquipmentSlotPlace) => isSameRect(move.from, from));
+
+      if (slot) {
+        (slot.sections as Array<string>).push(section);
+      } else {
+        moves.push({ from, sections: [section], to });
+      }
+    }
+
+    return moves;
   }
 
   /** How every item read is drawn here, by section. */
@@ -191,7 +255,7 @@ export class EquipmentDocumentService {
     if (!sheet) {
       this.document.close();
     } else if (!source || !comparer.structural(source.sheet.value.open, sheet.value.open)) {
-      this.document.open({ failures: new Map(), items: new Map(), sheet });
+      this.document.open(this.toSource(sheet, { failures: new Map(), items: new Map() }));
     }
   }
 
@@ -224,45 +288,63 @@ export class EquipmentDocumentService {
     const source: Nullable<IEquipmentSource> = this.document.source;
 
     if (source) {
-      this.document.rebase({ ...this.merge(source, read), sheet });
+      this.document.rebase(this.toRead(sheet, source, read));
     }
   }
 
   /**
-   * Writes how every changed item is drawn, all or none, and takes every item read as the files say once written, as
-   * those following one of them changed too.
+   * @param source - What the files said as the save began.
+   * @returns How every item changed is drawn, with how it was read.
    */
-  private *write(source: IEquipmentSource): TFlow<Nullable<IEquipmentSource>> {
-    const sheet: Nullable<SessionSnapshot<EquipmentSpriteMetadata>> = this.editorService.sprite.snapshot;
+  public listRenderChanges(source: IEquipmentSource): Array<ItemRenderChange> {
+    return Object.entries(this.renders.changes).map(([section, render]: [string, Maybe<IconRenderConfig>]) => ({
+      read: this.require(source, section).configured,
+      render: render as IconRenderConfig,
+      section,
+    }));
+  }
 
-    if (!sheet) {
-      return null;
-    }
+  /**
+   * @param source - What the files said as the save began.
+   * @returns Every item laid elsewhere, with its cells as read.
+   */
+  public listPlaceChanges(source: IEquipmentSource): Array<ItemPlaceChange> {
+    return Object.entries(this.places.changes).map(([section, place]: [string, Maybe<Nullable<Rect<number>>>]) => {
+      const read: Maybe<Rect<number>> = source.places.get(section);
 
-    const renders: Array<ItemRenderChange> = Object.entries(this.renders.changes).map(
-      ([section, render]: [string, Maybe<IconRenderConfig>]) => ({
-        read: this.require(source, section).configured,
-        render: render as IconRenderConfig,
-        section,
-      })
-    );
-    const completion: TCommandCompletion<EquipmentItemsSaved> = yield* this.saving.run({
-      command: () => spriteEquipmentCommands.saveItems(sheet.sessionId, renders, [...source.items.keys()]),
-      failure: "Could not save how the items are drawn",
-      name: "Save items",
-      subject: renders.map((change: ItemRenderChange) => change.section).join(", "),
-      success: ({ files }: EquipmentItemsSaved) => ({
-        details: files.join("\n"),
-        title: `Saved how ${formatCount(renders.length)} ${renders.length === 1 ? "item is" : "items are"} drawn`,
-      }),
+      if (!read || !place) {
+        throw new XrfApplicationError(`'${section}' no longer lies on the sheet, so it cannot be laid elsewhere.`);
+      }
+
+      return { place, read, section };
     });
+  }
 
-    if (completion.error !== null) {
-      return null;
-    }
+  /**
+   * @param sheet - The sheet as read since.
+   * @param source - What the files said.
+   * @param read - Items read since.
+   * @returns What the files say now of the sheet and of every item read, those read since in place of the same before.
+   */
+  public toRead(
+    sheet: SessionSnapshot<EquipmentSpriteMetadata>,
+    source: IEquipmentSource,
+    read: EquipmentItemsRead
+  ): IEquipmentSource {
+    return this.toSource(sheet, this.merge(source, read));
+  }
 
-    // The sheet as it stands once the files moved, so its items are not read again for the commit.
-    return { ...this.merge(source, completion.result.read), sheet: this.editorService.sprite.snapshot ?? sheet };
+  /**
+   * @param sheet - The sheet as read.
+   * @param taken - Its items read.
+   * @returns What the files say of both.
+   */
+  private toSource(sheet: SessionSnapshot<EquipmentSpriteMetadata>, taken: TEquipmentItemsTaken): IEquipmentSource {
+    return {
+      ...taken,
+      places: new Map(sheet.value.sprites.map((sprite: EquipmentSprite) => [sprite.section, sprite.cells] as const)),
+      sheet,
+    };
   }
 
   /**

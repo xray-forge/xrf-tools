@@ -1,0 +1,203 @@
+use std::path::Path;
+
+use xrf_dds::{DdsFile, DdsMetadata};
+use xrf_editor_core::TauriResult;
+use xrf_editor_core::assets::{AssetMountState, AssetWrites};
+use xrf_error::XrfResult;
+use xrf_icon_renderer::{ItemRenderEdit, ItemTree};
+use xrf_item::{ItemIconSheet, ItemPlaceChange, ItemPlaceEdit};
+use xrf_ltx_project::LtxTreeEditor;
+use xrf_sprite::{EquipmentSheetMoves, EquipmentSprite};
+use xrf_vfs::{XrayAsset, XrayInputRecord, XrayLogicalPath, XraySearch, XraySearchedSource, XrayTransaction};
+
+use crate::draft::EquipmentSheetDraft;
+use crate::items::{EquipmentItemsRead, EquipmentItemsSaved};
+use crate::request::{SpriteEquipmentSaveAsRequest, SpriteEquipmentSaveRequest};
+use crate::sprite::{EquipmentSheetSource, EquipmentSpriteDocument, EquipmentSpriteOpen};
+
+/// Where a written sheet's pictures come from: a new sheet made from the items, or the open sheet's texture.
+enum EquipmentSheetPictures<'a> {
+  Made(&'a EquipmentSheetDraft),
+  Texture { texture: Box<DdsFile>, cell_size: u32 },
+}
+
+impl EquipmentSheetPictures<'_> {
+  /// The sheet with the slots `places` move, as the file `path` names it, a `.dds` or a `.png`; `sprites` are every item
+  /// of the open sheet as its configs lay them.
+  fn encode(&self, sprites: &[EquipmentSprite], places: &[ItemPlaceChange], path: &Path) -> XrfResult<Vec<u8>> {
+    match self {
+      Self::Made(draft) => draft.encode_moved(sprites, places, path),
+      Self::Texture { texture, cell_size } => {
+        let metadata: DdsMetadata = texture.metadata();
+
+        EquipmentSheetMoves::new(sprites, places, metadata.width / cell_size, metadata.height / cell_size)?
+          .encode_texture(texture, *cell_size, path)
+      }
+    }
+  }
+}
+
+/// Writing an open sheet as it is edited: over itself and the configs of its items, or to a file of its own.
+impl EquipmentSpriteDocument {
+  /// Writes how items are drawn and where they lie into the configs of the trees as their files stand on disk, and the
+  /// sheet where its pictures come from `draft` or slots move, all or none; then answers the files written and the
+  /// items asked for as the files say once they are. Moved slots carry their pictures: a texture keeps every block no
+  /// move touches. Refused where a file to write is archived, or moves under the save: the sheet since it was opened,
+  /// a config since this read it. An item that cannot be read after fails alone, as what was written stays written.
+  ///
+  /// # Errors
+  ///
+  /// As [`ItemRenderEdit::apply`], [`ItemPlaceEdit::apply`] and [`EquipmentSheetMoves::new`], and an error under DLTX:
+  /// which patch file should win is not the editor's to guess.
+  pub(crate) fn save(
+    &self,
+    assets: &AssetMountState,
+    request: &SpriteEquipmentSaveRequest,
+    draft: Option<&EquipmentSheetDraft>,
+  ) -> TauriResult<EquipmentItemsSaved> {
+    let open: &EquipmentSpriteOpen = &self.metadata.open;
+
+    if open.is_dltx {
+      return Err(String::from(
+        "The configs are patched by DLTX files, where saving an item is not supported",
+      ));
+    }
+
+    let is_sheet_written: bool = draft.is_some() || !request.places.is_empty();
+    let record: XrayInputRecord = XrayInputRecord::new();
+
+    if is_sheet_written {
+      record.extend_from(&self.record);
+    }
+
+    assets.search_fresh(&open.roots)?;
+
+    let tree: ItemTree = open.read_items_recording(assets, &record)?;
+    let search: &XraySearch = tree.files.get_search();
+    let mut editor: LtxTreeEditor<'_> = LtxTreeEditor::new(&tree.configs, search);
+
+    ItemRenderEdit::new(&tree).apply(&mut editor, &request.renders)?;
+    ItemPlaceEdit::new(&tree.configs).apply(&mut editor, &request.places)?;
+
+    let mut files: Vec<XrayLogicalPath> = editor.list_files().cloned().collect();
+    let mut transaction: XrayTransaction = editor.into_transaction()?;
+
+    if is_sheet_written {
+      let asset: XrayAsset = self.locate_texture(search)?;
+      let path: &XrayLogicalPath = asset.get_logical_path();
+      let sprites: Vec<EquipmentSprite> = EquipmentSprite::new_list_from_ltx(&tree.configs.ltx);
+      let pictures: EquipmentSheetPictures<'_> = match draft {
+        Some(draft) => EquipmentSheetPictures::Made(draft),
+        None => EquipmentSheetPictures::Texture {
+          texture: Box::new(DdsFile::read_from_vec(search.read_asset(&asset)?)?),
+          cell_size: ItemIconSheet::read(&tree.configs.ltx)?.cell_size,
+        },
+      };
+      let bytes: Vec<u8> = pictures.encode(&sprites, &request.places, Path::new(path.as_str()))?;
+
+      transaction = transaction.with_write(path.as_str(), bytes)?;
+      files.push(path.clone());
+    }
+
+    assets.commit(&transaction)?;
+
+    Ok(EquipmentItemsSaved {
+      files,
+      read: EquipmentItemsRead::read_or_fail(&open.read_items(assets), &request.sections),
+    })
+  }
+
+  /// Writes the sheet as it is edited to a file of its own: its pictures from `draft` or its own, its slots where the
+  /// request lays them. The open sheet and the configs stay as they are. Refused where the open sheet moved since it was
+  /// opened, as its slots would carry pictures no one saw, and where the file is the sheet itself, or one the roots
+  /// would read as it: the sheet would change under configs that lay it out otherwise, which is what Save writes
+  /// together.
+  ///
+  /// # Errors
+  ///
+  /// As [`EquipmentSheetMoves::new`] and [`EquipmentSheetMoves::encode_texture`], and an error when the file is read as
+  /// the sheet or cannot be written.
+  pub(crate) fn save_as(
+    &self,
+    assets: &AssetMountState,
+    request: &SpriteEquipmentSaveAsRequest,
+    draft: Option<&EquipmentSheetDraft>,
+  ) -> TauriResult {
+    if self.is_read_as_sheet(assets, &request.path)? {
+      return Err(format!(
+        "'{}' is read as the open sheet. Use Save to write over the open sheet",
+        request.path.display()
+      ));
+    }
+
+    let record: XrayInputRecord = XrayInputRecord::new();
+    let sprites: &[EquipmentSprite] = &self.metadata.sprites;
+
+    record.extend_from(&self.record);
+
+    let pictures: EquipmentSheetPictures<'_> = match draft {
+      Some(draft) => EquipmentSheetPictures::Made(draft),
+      None => EquipmentSheetPictures::Texture {
+        texture: Box::new(self.read_texture(assets, &record)?),
+        cell_size: self.metadata.cell_size,
+      },
+    };
+    let bytes: Vec<u8> = pictures.encode(sprites, &request.places, &request.path)?;
+    let mut writes: AssetWrites = AssetWrites::default();
+
+    writes.stage_bytes(&request.path, &bytes)?;
+    writes.publish(assets, Some(&record))?;
+
+    Ok(())
+  }
+
+  /// The sheet's texture as it stands, read through the roots for one found in them, recording into `record` what is
+  /// read.
+  fn read_texture(&self, assets: &AssetMountState, record: &XrayInputRecord) -> TauriResult<DdsFile> {
+    match &self.metadata.open.sheet {
+      EquipmentSheetSource::File { path } => Ok(DdsFile::read_from_path(path)?),
+      EquipmentSheetSource::Asset { .. } => {
+        let search: XraySearch = assets.search_fresh(&self.metadata.open.roots)?.with_recording(record);
+
+        Ok(DdsFile::read_from_vec(
+          search.read_asset(&self.locate_texture(&search)?)?,
+        )?)
+      }
+    }
+  }
+
+  /// Whether the sheet is read from `file`: the file it was opened from, or a copy of its logical path in a loose source
+  /// of its roots, there yet or not, which the game would read once those ahead of it go.
+  fn is_read_as_sheet(&self, assets: &AssetMountState, file: &Path) -> TauriResult<bool> {
+    let open: &EquipmentSpriteOpen = &self.metadata.open;
+    let reference: &str = match &open.sheet {
+      EquipmentSheetSource::File { path } => return Ok(Path::new(path) == file),
+      EquipmentSheetSource::Asset { reference } => reference,
+    };
+    let search: XraySearch = assets.search_fresh(&open.roots)?;
+    let sheet: XrayLogicalPath = Self::locate_sheet(&search, reference)?.get_logical_path().clone();
+
+    Ok(search.list_sources().iter().any(|source: &XraySearchedSource<'_>| {
+      let Ok(relative) = file.strip_prefix(source.mount.get_source().get_root_path()) else {
+        return false;
+      };
+      let relative: String = relative.to_string_lossy().into_owned();
+      let base: &str = source.mount.get_base();
+      let named: XrfResult<XrayLogicalPath> = if base.is_empty() {
+        XrayLogicalPath::new(&relative)
+      } else {
+        XrayLogicalPath::new(base).and_then(|base: XrayLogicalPath| base.join(&relative))
+      };
+
+      named.is_ok_and(|named: XrayLogicalPath| named == sheet)
+    }))
+  }
+
+  /// Where the roots `search` reads find the sheet.
+  fn locate_texture(&self, search: &XraySearch) -> TauriResult<XrayAsset> {
+    match &self.metadata.open.sheet {
+      EquipmentSheetSource::Asset { reference } => Self::locate_sheet(search, reference),
+      EquipmentSheetSource::File { path } => Err(format!("'{path}' is not in the roots")),
+    }
+  }
+}

@@ -37,6 +37,10 @@ export interface IEquipmentGridFrame {
   selectedCell: Nullable<TEquipmentCell>;
   /** The slot of the new sheet the selected cell is in, marked whole in place of the cell. */
   selectedSlot: Nullable<IEquipmentDraftSlot>;
+  /** Where the slot being dragged would go, or null while none is. */
+  draggedCells: Nullable<Rect<number>>;
+  /** Whether it cannot go there. */
+  isDragRefused: boolean;
 }
 
 /**
@@ -51,6 +55,7 @@ export function paintEquipmentGrid(context: CanvasRenderingContext2D, frame: IEq
   paintLattice(context, frame);
   paintHoveredCell(context, frame);
   paintSelectedCell(context, frame);
+  paintDraggedSlot(context, frame);
 }
 
 /**
@@ -186,6 +191,23 @@ function paintSelectedCell(context: CanvasRenderingContext2D, frame: IEquipmentG
 
   fillRect(context, rect, frame.palette.selected);
   strokeRect(context, rect, frame.palette.selectedEdge, 2);
+}
+
+/**
+ * Outlines where the slot being dragged would go, in the selection's colour where it can and the error's where not.
+ *
+ * @param context - Context to draw into.
+ * @param frame - What to draw.
+ */
+function paintDraggedSlot(context: CanvasRenderingContext2D, frame: IEquipmentGridFrame): void {
+  if (frame.draggedCells) {
+    strokeRect(
+      context,
+      toCellsViewportRect(frame, frame.draggedCells),
+      frame.isDragRefused ? frame.palette.refusedEdge : frame.palette.selectedEdge,
+      2
+    );
+  }
 }
 
 /**

@@ -5,6 +5,7 @@ import { EquipmentDocumentService } from "@/tools/sprite-equipment-editor/servic
 import { EquipmentDraftService } from "@/tools/sprite-equipment-editor/services/equipment-draft";
 import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/equipment-grid";
 import { EquipmentIconService } from "@/tools/sprite-equipment-editor/services/equipment-icon";
+import { EquipmentSaveService } from "@/tools/sprite-equipment-editor/services/equipment-save";
 import { EquipmentSheetViewService } from "@/tools/sprite-equipment-editor/services/equipment-sheet-view";
 import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
 
@@ -18,6 +19,7 @@ export const container: IContainerDefinition = {
     EquipmentGridService,
     EquipmentDocumentService,
     EquipmentDraftService,
+    EquipmentSaveService,
     EquipmentSheetViewService,
     EquipmentIconService,
   ],

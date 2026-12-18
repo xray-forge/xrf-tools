@@ -47,7 +47,7 @@ function renderControls() {
   const container: Container = mockContainer();
   const mocked: IMockEditedDocument = mockEditedDocument();
 
-  container.get(ActiveDocumentService).publish(mocked.document);
+  container.get(ActiveDocumentService).publish(mocked.tool);
 
   return { ...mocked, ...renderWithProviders(<Controls {...mocked} />, { container }) };
 }
