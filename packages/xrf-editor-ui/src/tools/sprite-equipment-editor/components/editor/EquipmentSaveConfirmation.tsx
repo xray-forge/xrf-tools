@@ -40,8 +40,9 @@ export function EquipmentSaveConfirmation({
 }
 
 function EquipmentSaveConfirmationText({ question }: { question: IEquipmentSaveConfirmation }): ReactElement {
-  const { cellSize, file, made, moved, size } = question;
+  const { cellSize, file, made, moved, pasted, size } = question;
   const slots: string = `${formatCount(moved)} ${moved === 1 ? "slot moves" : "slots move"}`;
+  const pastes: string = `${formatCount(pasted)} ${pasted === 1 ? "picture is" : "pictures are"} pasted over slots`;
   const pictures: string = made
     ? `Its pictures come from the new sheet${moved ? `, and ${slots} with them` : ""}.`
     : `Its pictures stay${moved ? `; ${slots} with them` : ""}.`;
@@ -50,6 +51,7 @@ function EquipmentSaveConfirmationText({ question }: { question: IEquipmentSaveC
     made && made.density !== cellSize
       ? `The new sheet has ${made.density} pixels a cell where the configs say ${cellSize}.`
       : null,
+    pasted ? `${pastes} in place of what they showed, which an undo after saving does not bring back.` : null,
     size ? `It becomes ${size.columns} x ${size.rows} cells, and what the cells it loses show is not kept.` : null,
     made || moved ? "The configs of the items are written too." : null,
     made

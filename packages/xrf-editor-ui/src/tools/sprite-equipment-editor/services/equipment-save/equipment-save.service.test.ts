@@ -170,6 +170,7 @@ describe("EquipmentSaveService", () => {
           places: [{ place: mockRect({ x: 9 }), read: OLD_BREAD.cells, section: "bread_old" }],
           size: null,
         },
+        pastes: [],
         path: "C:\\out\\sheet.png",
         sheetId: "sheet",
       },

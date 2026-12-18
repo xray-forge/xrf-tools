@@ -41,6 +41,7 @@ import { mockItemCommands, mockShownEquipmentSprite } from "@/tools/sprite-equip
 import { IEquipmentDraftSlot } from "@/tools/sprite-equipment-editor/lib/draft";
 import { EquipmentDocumentService } from "@/tools/sprite-equipment-editor/services/equipment-document";
 import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/equipment-grid";
+import { EquipmentPictureService } from "@/tools/sprite-equipment-editor/services/equipment-picture";
 import { EquipmentSaveService } from "@/tools/sprite-equipment-editor/services/equipment-save";
 import { EquipmentSheetViewService } from "@/tools/sprite-equipment-editor/services/equipment-sheet-view";
 import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
@@ -85,6 +86,7 @@ function mockServices(): {
     EquipmentDraftService,
     EquipmentSaveService,
     EquipmentSheetViewService,
+    EquipmentPictureService,
   ]);
   const editor: SpriteEquipmentEditorService = container.get(SpriteEquipmentEditorService);
 

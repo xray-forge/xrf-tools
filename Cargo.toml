@@ -16,6 +16,8 @@ edition = "2024"
 rust-version = "1.100.1"
 
 [workspace.dependencies]
+# Pictures alone, read and written as RGBA: the sprite editor copies and pastes them.
+arboard = { version = "3.7.0", default-features = false, features = ["image-data"] }
 ash = "0.38.0"
 crc32fast = "1.5.1"
 ddsfile = "0.5.2"

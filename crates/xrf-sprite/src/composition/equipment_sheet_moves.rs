@@ -7,7 +7,7 @@ use xrf_extension::XrayExtension;
 use xrf_item::ItemPlaceChange;
 use xrf_math::Rect;
 
-use crate::composition::{EquipmentSheet, EquipmentSheetSize};
+use crate::composition::{EquipmentItemPicture, EquipmentSheet, EquipmentSheetSize};
 use crate::equipment::EquipmentSprite;
 
 /// Items of one slot carried to the same other cells, and the first of them, which names them.
@@ -23,7 +23,8 @@ struct EquipmentSlotMove<'a> {
 /// the sheet or over another slot, the one left included, but items of one slot may go to the same cells. What goes
 /// carries the slot's picture, so nothing is drawn again: a slot every item left is empty sheet, but where a slot left
 /// in place still covers it, and one some stay in keeps its picture as those leaving take a copy. The sheet may grow or
-/// shrink from its top left as it does; no slot that stays may lie off it.
+/// shrink from its top left as it does; no slot that stays may lie off it. Pictures given to items are painted last,
+/// over wherever their items lie.
 pub struct EquipmentSheetMoves<'a> {
   /// Every slot some item stays in, by the first item of it.
   kept: Vec<&'a EquipmentSprite>,
@@ -32,6 +33,10 @@ pub struct EquipmentSheetMoves<'a> {
   moves: Vec<EquipmentSlotMove<'a>>,
   /// The sheet's cells once the slots have moved.
   size: EquipmentSheetSize,
+  /// Every item, where it lies once the slots have moved.
+  laid: Vec<EquipmentSprite>,
+  /// Pictures given to items, painted last over wherever those lie.
+  pictures: Vec<EquipmentItemPicture>,
 }
 
 impl<'a> EquipmentSheetMoves<'a> {
@@ -87,16 +92,25 @@ impl<'a> EquipmentSheetMoves<'a> {
       }
     }
 
+    let laid: Vec<EquipmentSprite> = EquipmentSprite::new_list_laid(sprites, changes);
     let moved: Self = Self {
       kept,
       vacated,
       moves,
       size,
+      laid,
+      pictures: Vec::new(),
     };
 
     moved.require_laid()?;
 
     Ok(moved)
+  }
+
+  /// The same moves, with `pictures` painted over the items they are given to wherever those lie.
+  #[must_use]
+  pub fn with_pictures(self, pictures: Vec<EquipmentItemPicture>) -> Self {
+    Self { pictures, ..self }
   }
 
   /// Whether no slot moves.
@@ -105,9 +119,13 @@ impl<'a> EquipmentSheetMoves<'a> {
   }
 
   /// How a picture of the sheet whose cells span `density` pixels is painted anew: every slot left by all its items
-  /// cleared, every slot left in place over what that cleared shown again, then every slot's items moved shown where
-  /// they go.
-  pub fn list_patches(&self, density: u32) -> Vec<DdsBasePatch> {
+  /// cleared, every slot left in place over what that cleared shown again, every slot's items moved shown where they
+  /// go, then every picture given over its item.
+  ///
+  /// # Errors
+  ///
+  /// As [`EquipmentItemPicture::list_patches`].
+  pub fn list_patches(&self, density: u32) -> XrfResult<Vec<DdsBasePatch>> {
     let cleared: Vec<DdsBasePatch> = self
       .vacated
       .iter()
@@ -135,12 +153,14 @@ impl<'a> EquipmentSheetMoves<'a> {
       })
       .map(|sprite| shown(sprite.cells, sprite.cells));
 
-    cleared
-      .iter()
-      .copied()
-      .chain(kept)
-      .chain(self.moves.iter().map(|slot| shown(slot.from, slot.to)))
-      .collect()
+    Ok(
+      cleared
+        .into_iter()
+        .chain(kept)
+        .chain(self.moves.iter().map(|slot| shown(slot.from, slot.to)))
+        .chain(EquipmentItemPicture::list_patches(&self.pictures, &self.laid, density)?)
+        .collect(),
+    )
   }
 
   /// `texture`, a sheet whose cells span `density` pixels, with its slots moved and its size made as the file `path`
@@ -153,7 +173,7 @@ impl<'a> EquipmentSheetMoves<'a> {
   pub fn encode_texture(&self, texture: &DdsFile, density: u32, path: &Path) -> XrfResult<Vec<u8>> {
     EquipmentSheet::require_format(path)?;
 
-    let patches: Vec<DdsBasePatch> = self.list_patches(density);
+    let patches: Vec<DdsBasePatch> = self.list_patches(density)?;
     let metadata: DdsMetadata = texture.metadata();
     let width: u32 = self.size.get_width(density, metadata.width);
     let height: u32 = self.size.get_height(density, metadata.height);

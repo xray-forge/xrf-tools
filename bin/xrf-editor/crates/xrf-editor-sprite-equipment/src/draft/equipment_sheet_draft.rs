@@ -10,8 +10,8 @@ use xrf_icon_renderer::{IconRenderer, ItemRenders, ItemTree};
 use xrf_item::{Item, ItemIconRender, ItemIconSheet};
 use xrf_job::JobHandle;
 use xrf_sprite::{
-  EquipmentSheet, EquipmentSheetComposer, EquipmentSheetEntry, EquipmentSheetMoves, EquipmentSheetSlot,
-  EquipmentSlotEdits, EquipmentSprite, ItemIconPictures,
+  EquipmentItemPicture, EquipmentSheet, EquipmentSheetComposer, EquipmentSheetEntry, EquipmentSheetMoves,
+  EquipmentSheetSlot, EquipmentSlotEdits, EquipmentSprite, ItemIconPictures,
 };
 
 use crate::draft::{EquipmentDraftEntry, EquipmentDraftImages, EquipmentSheetDraftMetadata};
@@ -204,13 +204,20 @@ impl EquipmentSheetDraft {
   }
 
   /// The sheet as the file `path` names it, a `.dds` or a `.png`, where `edits` lay its items and its cells as it was
-  /// drawn; `sprites` are every item of the open sheet as its configs lay them.
+  /// drawn, with `pictures` painted over the items given them; `sprites` are every item of the open sheet as its
+  /// configs lay them.
   ///
   /// # Errors
   ///
-  /// As [`EquipmentSheetMoves::new`] and [`EquipmentSheet::encode`], and an error where it was drawn with its items
-  /// laid otherwise, as the configs would say one thing and the sheet another.
-  pub fn encode(&self, sprites: &[EquipmentSprite], edits: &EquipmentSlotEdits, path: &Path) -> XrfResult<Vec<u8>> {
+  /// As [`EquipmentSheetMoves::new`] and [`EquipmentSheet::encode_painted`], and an error where it was drawn with its
+  /// items laid otherwise, as the configs would say one thing and the sheet another.
+  pub fn encode(
+    &self,
+    sprites: &[EquipmentSprite],
+    edits: &EquipmentSlotEdits,
+    pictures: &[EquipmentItemPicture],
+    path: &Path,
+  ) -> XrfResult<Vec<u8>> {
     EquipmentSheetMoves::new(sprites, &edits.places, self.metadata.get_size())?;
 
     if !self.metadata.edits.is_laid_as(edits) {
@@ -219,7 +226,12 @@ impl EquipmentSheetDraft {
       ));
     }
 
-    self.sheet.encode(path)
+    let laid: Vec<EquipmentSprite> = EquipmentSprite::new_list_laid(sprites, &edits.places);
+
+    self.sheet.encode_painted(
+      path,
+      &EquipmentItemPicture::list_patches(pictures, &laid, self.sheet.density)?,
+    )
   }
 
   /// Requires the edits of `metadata` to lay the items of `tree` on the sheet it describes and over no other slot, as a

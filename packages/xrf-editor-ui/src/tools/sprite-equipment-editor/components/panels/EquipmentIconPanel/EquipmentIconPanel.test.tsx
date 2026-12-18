@@ -24,6 +24,7 @@ import { EquipmentDocumentService } from "@/tools/sprite-equipment-editor/servic
 import { EquipmentDraftService } from "@/tools/sprite-equipment-editor/services/equipment-draft";
 import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/equipment-grid";
 import { EquipmentIconService } from "@/tools/sprite-equipment-editor/services/equipment-icon";
+import { EquipmentPictureService } from "@/tools/sprite-equipment-editor/services/equipment-picture";
 import { EquipmentSheetViewService } from "@/tools/sprite-equipment-editor/services/equipment-sheet-view";
 import { EquipmentSlotService } from "@/tools/sprite-equipment-editor/services/equipment-slot";
 import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
@@ -64,6 +65,7 @@ function renderPanel(sheet: EquipmentSpriteMetadata): ReturnType<typeof renderWi
       EquipmentDocumentService,
       EquipmentDraftService,
       EquipmentSheetViewService,
+      EquipmentPictureService,
       EquipmentIconService,
       EquipmentSlotService,
     ],

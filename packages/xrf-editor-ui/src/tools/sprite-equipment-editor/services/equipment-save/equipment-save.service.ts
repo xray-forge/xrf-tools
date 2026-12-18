@@ -3,7 +3,11 @@ import { BoundAction, Computed, RefObservable } from "@wirestate/mobx";
 import { call, LeadingFlow, TFlow } from "@xrf/flow";
 import { formatCount } from "@xrf/format";
 import { spriteEquipmentCommands } from "@xrf/ipc/commands/sprite-equipment";
-import { EquipmentItemsSaved, EquipmentSpriteMetadata } from "@xrf/ipc/types/xrf-editor-sprite-equipment";
+import {
+  EquipmentItemPaste,
+  EquipmentItemsSaved,
+  EquipmentSpriteMetadata,
+} from "@xrf/ipc/types/xrf-editor-sprite-equipment";
 import { EXrayExtension } from "@xrf/ipc/types/xrf-extension";
 import { ItemRenderChange } from "@xrf/ipc/types/xrf-icon-renderer";
 import { SessionId, SessionSnapshot } from "@xrf/ipc/types/xrf-session";
@@ -40,6 +44,8 @@ export interface IEquipmentSaveConfirmation {
   cellSize: number;
   /** Slots laid elsewhere. */
   moved: number;
+  /** Pictures pasted over slots. */
+  pasted: number;
   /** The sheet's whole cells from now on, or null where they stay. */
   size: Nullable<EquipmentSheetSize>;
 }
@@ -147,6 +153,7 @@ export class EquipmentSaveService {
         spriteEquipmentCommands.saveSheetAs({
           draftId,
           edits: this.documentService.listSavedEdits(source),
+          pastes: this.documentService.listSavedPastes(),
           path,
           sheetId: sheet.sessionId,
         }),
@@ -178,7 +185,8 @@ export class EquipmentSaveService {
     }
 
     const { made, moves, size } = this.documentService;
-    const isSheetWritten: boolean = made !== null || moves.length > 0 || size !== null;
+    const pastes: Array<EquipmentItemPaste> = this.documentService.listSavedPastes();
+    const isSheetWritten: boolean = made !== null || moves.length > 0 || size !== null || pastes.length > 0;
     const draftId: Nullable<SessionId> = this.takeDraftId();
     const renders: Array<ItemRenderChange> = this.documentService.listRenderChanges(source);
     const confirmation: IEquipmentSaveConfirmation = {
@@ -186,6 +194,7 @@ export class EquipmentSaveService {
       file: sheet.value.location.writeTarget ?? describeEquipmentSheet(sheet.value.open.sheet),
       made,
       moved: moves.length,
+      pasted: new Set(pastes.map(({ pictureId }: EquipmentItemPaste) => pictureId)).size,
       size,
     };
 
@@ -198,6 +207,7 @@ export class EquipmentSaveService {
         spriteEquipmentCommands.saveItems({
           draftId,
           edits: this.documentService.listSavedEdits(source),
+          pastes,
           renders,
           sections: [...source.items.keys()],
           sheetId: sheet.sessionId,

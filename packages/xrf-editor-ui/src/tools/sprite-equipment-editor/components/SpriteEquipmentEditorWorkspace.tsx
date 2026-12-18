@@ -20,6 +20,8 @@ import { useShellMenus, useShellPanels, useShellStatus } from "@/core/shell/cont
 import { useToolBusy, useToolDocument } from "@/core/shell/lifecycle";
 import { EMenuEntryKind, IMenuContribution } from "@/core/shell/menu/lib";
 import {
+  COPY_EQUIPMENT_PICTURE_KEYBIND_COMMAND,
+  PASTE_EQUIPMENT_PICTURE_KEYBIND_COMMAND,
   RELOAD_EQUIPMENT_SPRITE_KEYBIND_COMMAND,
   SAVE_EQUIPMENT_SPRITE_AS_KEYBIND_COMMAND,
   SAVE_EQUIPMENT_SPRITE_KEYBIND_COMMAND,
@@ -83,6 +85,13 @@ export function SpriteEquipmentEditorWorkspace({
           { kind: EMenuEntryKind.COMMAND, command: SAVE_EQUIPMENT_SPRITE_KEYBIND_COMMAND },
           { kind: EMenuEntryKind.COMMAND, command: SAVE_EQUIPMENT_SPRITE_AS_KEYBIND_COMMAND },
           { kind: EMenuEntryKind.COMMAND, command: RELOAD_EQUIPMENT_SPRITE_KEYBIND_COMMAND },
+        ],
+      },
+      {
+        section: SPRITE_EQUIPMENT_EDITOR_MENU.sections.picture,
+        entries: [
+          { kind: EMenuEntryKind.COMMAND, command: COPY_EQUIPMENT_PICTURE_KEYBIND_COMMAND },
+          { kind: EMenuEntryKind.COMMAND, command: PASTE_EQUIPMENT_PICTURE_KEYBIND_COMMAND },
         ],
       },
     ],

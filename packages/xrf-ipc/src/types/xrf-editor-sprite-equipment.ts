@@ -3,6 +3,7 @@
 import { AssetSource } from "#/types/xrf-editor-core";
 import { IconRenderConfig, ItemIconSettings, ItemRenderChange } from "#/types/xrf-icon-renderer";
 import { JobOutcome } from "#/types/xrf-job";
+import { Rect } from "#/types/xrf-math";
 import { SessionId } from "#/types/xrf-session";
 import { EquipmentSheetPicture, EquipmentSlotEdits, EquipmentSprite } from "#/types/xrf-sprite";
 import { XrayAsset, XrayLogicalPath, XrayRoots } from "#/types/xrf-vfs";
@@ -27,6 +28,13 @@ export type EquipmentItemFailure = {
   reason: string;
 };
 
+/** A picture pasted over the slot an item lies in, which a save paints wherever the item lies. */
+export type EquipmentItemPaste = {
+  section: string;
+  /** The pasted picture held. */
+  pictureId: SessionId;
+};
+
 /** How the configs draw the items asked for, each read on its own: one whose configs are wrong fails alone. */
 export type EquipmentItemsRead = {
   items: Array<ItemIconSettings>;
@@ -38,6 +46,34 @@ export type EquipmentItemsSaved = {
   files: Array<XrayLogicalPath>;
   read: EquipmentItemsRead;
 };
+
+/** What a paste held: the size of the picture the clipboard had, before it was fitted to the slot. */
+export type EquipmentPastedPictureMetadata = {
+  width: number;
+  height: number;
+};
+
+/** Every `kind` the `EquipmentPictureSource` union is told apart by, so a switch or a comparison names one. */
+export enum EEquipmentPictureSource {
+  /** The open sheet's pixels at `cells`, as its file holds them. */
+  SHEET = "sheet",
+  /** One image of a new sheet held. */
+  DRAFT = "draft",
+  /** A pasted picture held. */
+  PASTED = "pasted",
+}
+
+/**
+ * Where a picture copied from a sheet is shown: the pixels of some cells of the open sheet, an image of a new sheet
+ * made, or a picture pasted.
+ */
+export type EquipmentPictureSource =
+  /** The open sheet's pixels at `cells`, as its file holds them. */
+  | { kind: "sheet"; sheetId: SessionId; cells: Rect<number> }
+  /** One image of a new sheet held. */
+  | { kind: "draft"; draftId: SessionId; imageId: string }
+  /** A pasted picture held. */
+  | { kind: "pasted"; pictureId: SessionId };
 
 /** Everything the editor is told about one draft. */
 export type EquipmentSheetDraftMetadata = {
@@ -138,6 +174,11 @@ export type SpriteEquipmentComposeRequest = {
   edits: EquipmentSlotEdits;
 };
 
+/** A picture shown on a sheet put on the clipboard. */
+export type SpriteEquipmentCopyRequest = {
+  source: EquipmentPictureSource;
+};
+
 /** The complete identity and inputs of one sprite opening. */
 export type SpriteEquipmentOpenRequest = {
   sessionId: SessionId;
@@ -153,6 +194,15 @@ export type SpriteEquipmentPackRequest = {
   systemLtxPath: string;
   /** Whether to resolve that config with the DLTX patch dialect. */
   isDltx: boolean;
+};
+
+/** The clipboard's picture held as a slot's, fitted to its pixels. */
+export type SpriteEquipmentPasteRequest = {
+  /** The id the picture is held by. */
+  sessionId: SessionId;
+  /** Pixels of the slot it is pasted over, which it is fitted to whole and centred where its size is another. */
+  width: number;
+  height: number;
 };
 
 /** Which items of which draft to draw again, how, and where every item lies. */
@@ -180,6 +230,8 @@ export type SpriteEquipmentSaveAsRequest = {
   draftId: SessionId | null;
   /** Where items lie on it, and its cells where its grid changes. */
   edits: EquipmentSlotEdits;
+  /** Pictures pasted over items' slots, painted wherever the items lie. */
+  pastes: Array<EquipmentItemPaste>;
   /** The file written, a `.dds` or a `.png`, in place of one that is there. */
   path: string;
 };
@@ -194,6 +246,8 @@ export type SpriteEquipmentSaveRequest = {
   renders: Array<ItemRenderChange>;
   /** Where items lie from now on, every item of a slot moving with it, and the sheet's cells where its grid changes. */
   edits: EquipmentSlotEdits;
+  /** Pictures pasted over items' slots, painted wherever the items lie. */
+  pastes: Array<EquipmentItemPaste>;
   /** The items to answer as the files say once they are written. */
   sections: Array<string>;
 };

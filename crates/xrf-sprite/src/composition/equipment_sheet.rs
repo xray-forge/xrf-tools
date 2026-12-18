@@ -2,7 +2,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use image::{GenericImage, GenericImageView, RgbaImage};
-use xrf_dds::{DdsPng, ImageFormat};
+use xrf_dds::{DdsBasePatch, DdsPng, ImageFormat};
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_fs::format_path;
@@ -107,9 +107,18 @@ impl EquipmentSheet {
   ///
   /// Returns an error when `path` names another kind of file ([`Self::require_format`]), or the sheet cannot be encoded.
   pub fn encode(&self, path: &Path) -> XrfResult<Vec<u8>> {
+    self.encode_painted(path, &[])
+  }
+
+  /// The sheet as [`Self::encode`] makes it, with `patches` painted over it once it is one image.
+  ///
+  /// # Errors
+  ///
+  /// As [`Self::encode`], and where a patch lies off the sheet.
+  pub fn encode_painted(&self, path: &Path, patches: &[DdsBasePatch]) -> XrfResult<Vec<u8>> {
     Self::require_format(path)?;
 
-    let image: RgbaImage = self.flatten()?;
+    let image: RgbaImage = DdsBasePatch::paint(&self.flatten()?, patches)?;
 
     if XrayExtension::Dds.matches_path(path) {
       ImageFileWriter::encode_dds(&image, Self::FORMAT, ImageFileWriter::UI_MIPMAPS)?.write_to_bytes()

@@ -8,7 +8,7 @@ use xrf_fs::HostFileIdentity;
 use xrf_icon_renderer::{ItemRenderEdit, ItemTree};
 use xrf_item::{ItemIconSheet, ItemPlaceEdit};
 use xrf_ltx_project::LtxTreeEditor;
-use xrf_sprite::{EquipmentSheetMoves, EquipmentSheetSize, EquipmentSlotEdits, EquipmentSprite};
+use xrf_sprite::{EquipmentItemPicture, EquipmentSheetMoves, EquipmentSheetSize, EquipmentSlotEdits, EquipmentSprite};
 use xrf_vfs::{XrayAsset, XrayInputRecord, XrayLogicalPath, XrayMount, XraySearch, XraySourceKind, XrayTransaction};
 
 use crate::draft::EquipmentSheetDraft;
@@ -23,18 +23,27 @@ enum EquipmentSheetPictures<'a> {
 }
 
 impl EquipmentSheetPictures<'_> {
-  /// The sheet with its items and its cells as `edits` lay them, as the file `path` names it, a `.dds` or a `.png`;
-  /// `sprites` are every item of the open sheet as its configs lay them.
-  fn encode(&self, sprites: &[EquipmentSprite], edits: &EquipmentSlotEdits, path: &Path) -> XrfResult<Vec<u8>> {
+  /// The sheet with its items and its cells as `edits` lay them and `pictures` painted over the items given them, as
+  /// the file `path` names it, a `.dds` or a `.png`; `sprites` are every item of the open sheet as its configs lay
+  /// them.
+  fn encode(
+    &self,
+    sprites: &[EquipmentSprite],
+    edits: &EquipmentSlotEdits,
+    pictures: Vec<EquipmentItemPicture>,
+    path: &Path,
+  ) -> XrfResult<Vec<u8>> {
     match self {
-      Self::Made(draft) => draft.encode(sprites, edits, path),
+      Self::Made(draft) => draft.encode(sprites, edits, &pictures, path),
       Self::Texture { texture, cell_size } => {
         let metadata: DdsMetadata = texture.metadata();
         let size: EquipmentSheetSize = edits
           .size
           .unwrap_or_else(|| EquipmentSheetSize::of_pixels(metadata.width, metadata.height, *cell_size));
 
-        EquipmentSheetMoves::new(sprites, &edits.places, size)?.encode_texture(texture, *cell_size, path)
+        EquipmentSheetMoves::new(sprites, &edits.places, size)?
+          .with_pictures(pictures)
+          .encode_texture(texture, *cell_size, path)
       }
     }
   }
@@ -43,10 +52,11 @@ impl EquipmentSheetPictures<'_> {
 /// Writing an open sheet as it is edited: over itself and the configs of its items, or to a file of its own.
 impl EquipmentSpriteDocument {
   /// Writes how items are drawn and where they lie into the configs of the trees as their files stand on disk, and the
-  /// sheet where its pictures come from `draft`, slots move or its grid changes, all or none; then answers the files written and the
-  /// items asked for as the files say once they are. Moved slots carry their pictures: a texture keeps every block no
-  /// move touches. Refused where a file to write is archived, or moves under the save: the sheet since it was opened,
-  /// a config since this read it. An item that cannot be read after fails alone, as what was written stays written.
+  /// sheet where its pictures come from `draft`, slots move, its grid changes or `pictures` are pasted, all or none;
+  /// then answers the files written and the items asked for as the files say once they are. Moved slots carry their
+  /// pictures: a texture keeps every block no move or picture touches. Refused where a file to write is archived, or
+  /// moves under the save: the sheet since it was opened, a config since this read it. An item that cannot be read
+  /// after fails alone, as what was written stays written.
   ///
   /// # Errors
   ///
@@ -57,6 +67,7 @@ impl EquipmentSpriteDocument {
     assets: &AssetMountState,
     request: &SpriteEquipmentSaveRequest,
     draft: Option<&EquipmentSheetDraft>,
+    pictures: Vec<EquipmentItemPicture>,
   ) -> TauriResult<EquipmentItemsSaved> {
     let open: &EquipmentSpriteOpen = &self.metadata.open;
 
@@ -67,7 +78,8 @@ impl EquipmentSpriteDocument {
     }
 
     let edits: &EquipmentSlotEdits = &request.edits;
-    let is_sheet_written: bool = draft.is_some() || !edits.places.is_empty() || edits.size.is_some();
+    let is_sheet_written: bool =
+      draft.is_some() || !edits.places.is_empty() || edits.size.is_some() || !pictures.is_empty();
     let record: XrayInputRecord = XrayInputRecord::new();
 
     if is_sheet_written {
@@ -90,14 +102,14 @@ impl EquipmentSpriteDocument {
       let asset: XrayAsset = self.locate_texture(search)?;
       let path: &XrayLogicalPath = asset.get_logical_path();
       let sprites: Vec<EquipmentSprite> = EquipmentSprite::new_list_from_ltx(&tree.configs.ltx);
-      let pictures: EquipmentSheetPictures<'_> = match draft {
+      let source: EquipmentSheetPictures<'_> = match draft {
         Some(draft) => EquipmentSheetPictures::Made(draft),
         None => EquipmentSheetPictures::Texture {
           texture: Box::new(DdsFile::read_from_vec(search.read_asset(&asset)?)?),
           cell_size: ItemIconSheet::read(&tree.configs.ltx)?.cell_size,
         },
       };
-      let bytes: Vec<u8> = pictures.encode(&sprites, edits, Path::new(path.as_str()))?;
+      let bytes: Vec<u8> = source.encode(&sprites, edits, pictures, Path::new(path.as_str()))?;
 
       transaction = transaction.with_write(path.as_str(), bytes)?;
       files.push(path.clone());
@@ -112,10 +124,10 @@ impl EquipmentSpriteDocument {
   }
 
   /// Writes the sheet as it is edited to a file of its own: its pictures from `draft` or its own, its slots where the
-  /// request lays them. The open sheet and the configs stay as they are. Refused where the open sheet moved since it was
-  /// opened, as its slots would carry pictures no one saw, and where the file is the sheet itself, or one the roots
-  /// would read as it: the sheet would change under configs that lay it out otherwise, which is what Save writes
-  /// together.
+  /// request lays them, `pictures` painted over the items given them. The open sheet and the configs stay as they are.
+  /// Refused where the open sheet moved since it was opened, as its slots would carry pictures no one saw, and where
+  /// the file is the sheet itself, or one the roots would read as it: the sheet would change under configs that lay it
+  /// out otherwise, which is what Save writes together.
   ///
   /// # Errors
   ///
@@ -126,6 +138,7 @@ impl EquipmentSpriteDocument {
     assets: &AssetMountState,
     request: &SpriteEquipmentSaveAsRequest,
     draft: Option<&EquipmentSheetDraft>,
+    pictures: Vec<EquipmentItemPicture>,
   ) -> TauriResult {
     if self.is_read_as_sheet(assets, &request.path)? {
       return Err(format!(
@@ -139,14 +152,14 @@ impl EquipmentSpriteDocument {
 
     record.extend_from(&self.record);
 
-    let pictures: EquipmentSheetPictures<'_> = match draft {
+    let source: EquipmentSheetPictures<'_> = match draft {
       Some(draft) => EquipmentSheetPictures::Made(draft),
       None => EquipmentSheetPictures::Texture {
         texture: Box::new(self.read_texture(assets, &record)?),
         cell_size: self.metadata.cell_size,
       },
     };
-    let bytes: Vec<u8> = pictures.encode(sprites, &request.edits, &request.path)?;
+    let bytes: Vec<u8> = source.encode(sprites, &request.edits, pictures, &request.path)?;
     let mut writes: AssetWrites = AssetWrites::default();
 
     writes.stage_bytes(&request.path, &bytes)?;

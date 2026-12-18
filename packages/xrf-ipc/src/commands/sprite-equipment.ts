@@ -8,12 +8,15 @@ import { SessionRestore } from "#/types/xrf-editor-core";
 import {
   EquipmentItemsRead,
   EquipmentItemsSaved,
+  EquipmentPastedPictureMetadata,
   EquipmentSheetDrafting,
   EquipmentSheetDraftMetadata,
   EquipmentSpriteMetadata,
   SpriteEquipmentComposeRequest,
+  SpriteEquipmentCopyRequest,
   SpriteEquipmentOpenRequest,
   SpriteEquipmentPackRequest,
+  SpriteEquipmentPasteRequest,
   SpriteEquipmentRedrawRequest,
   SpriteEquipmentSaveAsRequest,
   SpriteEquipmentSaveRequest,
@@ -25,10 +28,13 @@ import { EquipmentSpritePackResult } from "#/types/xrf-sprite";
 /** The wire name of every command of the `sprite-equipment` plugin. */
 export enum ESpriteEquipmentCommand {
   CLOSE_DRAFT = "plugin:sprite-equipment|close_draft",
+  CLOSE_PICTURES = "plugin:sprite-equipment|close_pictures",
   CLOSE_SPRITE = "plugin:sprite-equipment|close_sprite",
   COMPOSE_SPRITE = "plugin:sprite-equipment|compose_sprite",
+  COPY_PICTURE = "plugin:sprite-equipment|copy_picture",
   OPEN_SPRITE = "plugin:sprite-equipment|open_sprite",
   PACK_SPRITE = "plugin:sprite-equipment|pack_sprite",
+  PASTE_PICTURE = "plugin:sprite-equipment|paste_picture",
   READ_ITEMS = "plugin:sprite-equipment|read_items",
   REDRAW_DRAFT = "plugin:sprite-equipment|redraw_draft",
   RELOAD_SPRITE = "plugin:sprite-equipment|reload_sprite",
@@ -42,6 +48,9 @@ export const spriteEquipmentCommands = {
   /** Close the drafts `session_ids` name, made or being made, saved or not. */
   closeDraft: (sessionIds: Array<SessionId>) =>
     __TAURI_INVOKE<void>(ESpriteEquipmentCommand.CLOSE_DRAFT, { sessionIds }),
+  /** Close the pasted pictures `session_ids` name, saved or not. */
+  closePictures: (sessionIds: Array<SessionId>) =>
+    __TAURI_INVOKE<void>(ESpriteEquipmentCommand.CLOSE_PICTURES, { sessionIds }),
   /** Close the sheets `session_ids` name, committed or opening; a closed one answers no read. */
   closeSprite: (sessionIds: Array<SessionId>) =>
     __TAURI_INVOKE<void>(ESpriteEquipmentCommand.CLOSE_SPRITE, { sessionIds }),
@@ -51,12 +60,21 @@ export const spriteEquipmentCommands = {
    */
   composeSprite: (request: SpriteEquipmentComposeRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<EquipmentSheetDrafting>(ESpriteEquipmentCommand.COMPOSE_SPRITE, { request, jobId, progress }),
+  /** Put a picture a sheet shows on the clipboard, pixel for pixel. */
+  copyPicture: (request: SpriteEquipmentCopyRequest) =>
+    __TAURI_INVOKE<null>(ESpriteEquipmentCommand.COPY_PICTURE, { request }),
   /** Open an equipment sheet with the configuration naming what sits on it, read on the pool. */
   openSprite: (request: SpriteEquipmentOpenRequest) =>
     __TAURI_INVOKE<SessionSnapshot<EquipmentSpriteMetadata>>(ESpriteEquipmentCommand.OPEN_SPRITE, { request }),
   /** Draw every declared inventory icon into one equipment sprite sheet. */
   packSprite: (request: SpriteEquipmentPackRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<EquipmentSpritePackResult>(ESpriteEquipmentCommand.PACK_SPRITE, { request, jobId, progress }),
+  /**
+   * Hold the clipboard's picture as one pasted over a slot of the request's pixels, fitted whole and centred where its
+   * size is another; answers the size it had.
+   */
+  pastePicture: (request: SpriteEquipmentPasteRequest) =>
+    __TAURI_INVOKE<EquipmentPastedPictureMetadata>(ESpriteEquipmentCommand.PASTE_PICTURE, { request }),
   /** How the configs of an open sheet's trees draw the items `sections`, as their files stand now, read on the pool. */
   readItems: (sheetId: SessionId, sections: Array<string>) =>
     __TAURI_INVOKE<EquipmentItemsRead>(ESpriteEquipmentCommand.READ_ITEMS, { sheetId, sections }),
@@ -99,6 +117,10 @@ export interface ISpriteEquipmentCommandSignatures {
     typeof spriteEquipmentCommands.closeDraft,
     ["sessionIds"]
   >;
+  [ESpriteEquipmentCommand.CLOSE_PICTURES]: IIpcCommandSignature<
+    typeof spriteEquipmentCommands.closePictures,
+    ["sessionIds"]
+  >;
   [ESpriteEquipmentCommand.CLOSE_SPRITE]: IIpcCommandSignature<
     typeof spriteEquipmentCommands.closeSprite,
     ["sessionIds"]
@@ -107,10 +129,15 @@ export interface ISpriteEquipmentCommandSignatures {
     typeof spriteEquipmentCommands.composeSprite,
     ["request", "jobId", "progress"]
   >;
+  [ESpriteEquipmentCommand.COPY_PICTURE]: IIpcCommandSignature<typeof spriteEquipmentCommands.copyPicture, ["request"]>;
   [ESpriteEquipmentCommand.OPEN_SPRITE]: IIpcCommandSignature<typeof spriteEquipmentCommands.openSprite, ["request"]>;
   [ESpriteEquipmentCommand.PACK_SPRITE]: IIpcCommandSignature<
     typeof spriteEquipmentCommands.packSprite,
     ["request", "jobId", "progress"]
+  >;
+  [ESpriteEquipmentCommand.PASTE_PICTURE]: IIpcCommandSignature<
+    typeof spriteEquipmentCommands.pastePicture,
+    ["request"]
   >;
   [ESpriteEquipmentCommand.READ_ITEMS]: IIpcCommandSignature<
     typeof spriteEquipmentCommands.readItems,

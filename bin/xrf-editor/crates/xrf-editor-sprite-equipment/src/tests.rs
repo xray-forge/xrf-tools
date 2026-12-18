@@ -13,8 +13,8 @@ use xrf_item::{INVENTORY_ICON_SHEET_REFERENCE, ItemIconSheet, ItemPlaceChange};
 use xrf_job::ExecutionRequest;
 use xrf_math::Rect;
 use xrf_sprite::{
-  EquipmentSheet, EquipmentSheetEntry, EquipmentSheetMoves, EquipmentSheetPicture, EquipmentSheetSize,
-  EquipmentSlotClaim, EquipmentSlotEdits, EquipmentSprite, SheetSlotContent, SlotKeptReason,
+  EquipmentItemPicture, EquipmentSheet, EquipmentSheetEntry, EquipmentSheetMoves, EquipmentSheetPicture,
+  EquipmentSheetSize, EquipmentSlotClaim, EquipmentSlotEdits, EquipmentSprite, SheetSlotContent, SlotKeptReason,
 };
 use xrf_testing::GeneratedTree;
 use xrf_vfs::{XrayInputRecord, XrayLogicalPath, XrayMountMode, XrayRoot, XrayRoots, XraySearch, XrayTransaction};
@@ -205,7 +205,7 @@ fn a_draft_is_encoded_as_the_file_it_is_named_only_with_its_items_laid_as_it_was
   let texture = |draft: &EquipmentSheetDraft, places: &[ItemPlaceChange]| {
     DdsFile::read_from_vec(
       draft
-        .encode(&sprites, &laid_as(places), Path::new("sheet.dds"))
+        .encode(&sprites, &laid_as(places), &[], Path::new("sheet.dds"))
         .unwrap(),
     )
     .unwrap()
@@ -220,16 +220,28 @@ fn a_draft_is_encoded_as_the_file_it_is_named_only_with_its_items_laid_as_it_was
   assert_eq!(
     image::load_from_memory(
       &placed
-        .encode(&sprites, &laid_as(&moved), Path::new("sheet.png"))
+        .encode(&sprites, &laid_as(&moved), &[], Path::new("sheet.png"))
         .unwrap()
     )
     .unwrap()
     .to_rgba8(),
     texture(&placed, &moved)
   );
-  assert!(placed.encode(&sprites, &laid_as(&[]), Path::new("sheet.dds")).is_err());
-  assert!(laid.encode(&sprites, &laid_as(&moved), Path::new("sheet.dds")).is_err());
-  assert!(laid.encode(&sprites, &laid_as(&[]), Path::new("sheet.tga")).is_err());
+  assert!(
+    placed
+      .encode(&sprites, &laid_as(&[]), &[], Path::new("sheet.dds"))
+      .is_err()
+  );
+  assert!(
+    laid
+      .encode(&sprites, &laid_as(&moved), &[], Path::new("sheet.dds"))
+      .is_err()
+  );
+  assert!(
+    laid
+      .encode(&sprites, &laid_as(&[]), &[], Path::new("sheet.tga"))
+      .is_err()
+  );
 }
 
 /// Two items side by side on a sheet three cells wide, red and blue, in a tree of their own.
@@ -276,6 +288,16 @@ fn save_edited(
   assets: &AssetMountState,
   edits: EquipmentSlotEdits,
 ) -> TauriResult<EquipmentItemsSaved> {
+  save_painted(document, assets, edits, Vec::new())
+}
+
+/// Saves the sheet laid out as `edits` say, with `pictures` pasted over items.
+fn save_painted(
+  document: &EquipmentSpriteDocument,
+  assets: &AssetMountState,
+  edits: EquipmentSlotEdits,
+  pictures: Vec<EquipmentItemPicture>,
+) -> TauriResult<EquipmentItemsSaved> {
   document.save(
     assets,
     &SpriteEquipmentSaveRequest {
@@ -283,9 +305,11 @@ fn save_edited(
       draft_id: None,
       renders: Vec::new(),
       edits,
+      pastes: Vec::new(),
       sections: Vec::new(),
     },
     None,
+    pictures,
   )
 }
 
@@ -337,6 +361,29 @@ fn a_save_grows_the_sheet_empty_and_shrinks_it_only_off_empty_cells() {
   assert_eq!(shrunk.dimensions(), (2 * cell_size, cell_size));
   assert_eq!(centre(&shrunk, 1, 0), centre(&read, 1, 0));
   assert!(resize(1, 1).unwrap_err().contains("'vodka' would lie off the sheet"));
+}
+
+#[test]
+fn a_save_paints_a_pasted_picture_where_its_item_lies_and_keeps_the_rest() {
+  let (root, open) = sheet_tree("pasted");
+  let path: PathBuf = root.join("textures/ui/ui_icon_equipment.dds");
+  let cell_size: u32 = ItemIconSheet::default().cell_size;
+  let read: RgbaImage = DdsFile::read_from_path(&path).unwrap().decode_rgba(0).unwrap();
+  let assets: AssetMountState = AssetMountState::new();
+  let document: EquipmentSpriteDocument = EquipmentSpriteDocument::read(&assets, open).unwrap();
+  let white: Rgba<u8> = Rgba([255, 255, 255, 255]);
+  let picture: EquipmentItemPicture = EquipmentItemPicture {
+    section: String::from("vodka"),
+    image: Arc::new(RgbaImage::from_pixel(cell_size, cell_size, white)),
+  };
+
+  save_painted(&document, &assets, EquipmentSlotEdits::default(), vec![picture]).unwrap();
+
+  let saved: RgbaImage = DdsFile::read_from_path(&path).unwrap().decode_rgba(0).unwrap();
+  let centre = |image: &RgbaImage, column: u32| *image.get_pixel(column * cell_size + cell_size / 2, cell_size / 2);
+
+  assert_eq!(centre(&saved, 1), white);
+  assert_eq!(centre(&saved, 0), centre(&read, 0));
 }
 
 #[test]
@@ -415,9 +462,11 @@ fn a_save_as_is_refused_over_any_file_the_roots_read_as_the_sheet_and_writes_els
         sheet_id: SessionId::generate(),
         draft_id: None,
         edits: EquipmentSlotEdits::default(),
+        pastes: Vec::new(),
         path,
       },
       None,
+      Vec::new(),
     )
   };
 

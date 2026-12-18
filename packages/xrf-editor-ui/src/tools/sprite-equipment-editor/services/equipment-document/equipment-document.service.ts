@@ -5,13 +5,14 @@ import { LatestFlow, TFlow } from "@xrf/flow";
 import { spriteEquipmentCommands } from "@xrf/ipc/commands/sprite-equipment";
 import {
   EquipmentItemFailure,
+  EquipmentItemPaste,
   EquipmentItemsRead,
   EquipmentSpriteMetadata,
 } from "@xrf/ipc/types/xrf-editor-sprite-equipment";
 import { IconRenderConfig, ItemIconSettings, ItemRenderChange } from "@xrf/ipc/types/xrf-icon-renderer";
 import { ItemPlaceChange } from "@xrf/ipc/types/xrf-item";
 import { Rect } from "@xrf/ipc/types/xrf-math";
-import { SessionSnapshot } from "@xrf/ipc/types/xrf-session";
+import { SessionId, SessionSnapshot } from "@xrf/ipc/types/xrf-session";
 import { EquipmentSheetSize, EquipmentSlotEdits, EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
 import { Logger } from "@xrf/logging";
 import { Maybe, Nullable } from "@xrf/types";
@@ -55,6 +56,14 @@ export interface IEquipmentSheetGrid {
   size: Nullable<EquipmentSheetSize>;
 }
 
+/** A picture pasted over the slot an item lies in, held by the backend, which a save paints wherever the item lies. */
+export interface IEquipmentPaste {
+  pictureId: SessionId;
+}
+
+/** Pictures pasted over items' slots, by section; none for an item showing what the sheet gives it. */
+export type TEquipmentPastes = Record<string, Nullable<IEquipmentPaste>>;
+
 /** Items of a slot laid in other cells together, and which they are. */
 export interface IEquipmentSlotPlace extends IEquipmentSlotMove {
   sections: ReadonlyArray<string>;
@@ -74,10 +83,10 @@ interface IEquipmentItemsDemand {
 
 /**
  * What the files say of the open sheet and the edits over it: how each item is drawn, where each item lies, which item
- * a shared slot of a new sheet shows, how many cells the sheet has, and whether its pictures come from a new sheet
- * made. An item is read as a person first looks at it, and every item read is read again with the sheet; only items
- * read are drawn otherwise. An item that follows how another is drawn is drawn as
- * that one is changed, as the configs will say once it is saved. It knows nothing of how it is saved or shown.
+ * a shared slot of a new sheet shows, which pictures are pasted over slots, how many cells the sheet has, and whether
+ * its pictures come from a new sheet made. An item is read as a person first looks at it, and every item read is read
+ * again with the sheet; only items read are drawn otherwise. An item that follows how another is drawn is drawn as that
+ * one is changed, as the configs will say once it is saved. It knows nothing of how it is saved or shown.
  */
 @Injectable()
 export class EquipmentDocumentService {
@@ -109,6 +118,11 @@ export class EquipmentDocumentService {
 
   /** Where the sheet's pictures come from; the file's own as read. */
   public readonly pictures: IEditedPart<IEquipmentSheetPictures> = this.document.part<IEquipmentSheetPictures>({
+    read: () => null,
+  });
+
+  /** Pictures pasted over items' slots, by the item's word, so one goes wherever its item is laid; none as read. */
+  public readonly pastes: IEditedPart<TEquipmentPastes> = this.document.part<TEquipmentPastes>({
     read: () => null,
   });
 
@@ -346,6 +360,19 @@ export class EquipmentDocumentService {
    */
   public listSavedEdits(source: IEquipmentSource): EquipmentSlotEdits {
     return { ...this.edits, places: this.listPlaceChanges(source) };
+  }
+
+  /**
+   * @returns Every picture pasted over an item's slot, of items on the sheet, in the sheet's order.
+   */
+  public listSavedPastes(): Array<EquipmentItemPaste> {
+    const { changes } = this.pastes;
+
+    return this.sprites.flatMap(({ section }: EquipmentSprite) => {
+      const paste: Maybe<Nullable<IEquipmentPaste>> = changes[section];
+
+      return paste ? [{ pictureId: paste.pictureId, section }] : [];
+    });
   }
 
   /**

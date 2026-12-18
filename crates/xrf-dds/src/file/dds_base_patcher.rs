@@ -232,6 +232,8 @@ impl<'a> DdsBasePatcher<'a> {
 
 #[cfg(test)]
 mod tests {
+  use std::sync::Arc;
+
   use image::{Rgba, RgbaImage};
   use image_dds::{ImageFormat, Quality};
   use xrf_error::XrfResult;
@@ -304,6 +306,23 @@ mod tests {
     assert_eq!(patched.decode_rgba(0)?, DdsBasePatch::paint(&tiles(), &patches)?);
     assert_eq!(block(&patched, 3, 1), block(&file, 3, 1));
     assert_eq!(block(&patched, 0, 0), block(&file, 0, 0));
+
+    Ok(())
+  }
+
+  #[test]
+  fn paints_a_picture_over_the_blocks_it_covers_alone() -> XrfResult {
+    let file: DdsFile = encode(&tiles(), DdsMipmaps::Disabled)?;
+    let picture: RgbaImage = RgbaImage::from_pixel(8, 4, Rgba([0, 0, 0, 255]));
+    let patched: DdsFile = file.patch_base(&[DdsBasePatch::Painted {
+      image: Arc::new(picture),
+      x: 8,
+      y: 0,
+    }])?;
+
+    assert_eq!(patched.decode_rgba(0)?.get_pixel(12, 2), &Rgba([0, 0, 0, 255]));
+    assert_eq!(block(&patched, 0, 0), block(&file, 0, 0));
+    assert_eq!(block(&patched, 2, 1), block(&file, 2, 1));
 
     Ok(())
   }

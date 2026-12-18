@@ -10,6 +10,7 @@ rust-version.workspace = true
 build = "../xrf-editor-core/build.rs"
 
 [dependencies]
+arboard = { workspace = true }
 bytes = { workspace = true }
 image = { workspace = true }
 log = { workspace = true }

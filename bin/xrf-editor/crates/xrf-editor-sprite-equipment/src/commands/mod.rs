@@ -1,8 +1,11 @@
 pub(crate) mod close_draft;
+pub(crate) mod close_pictures;
 pub(crate) mod close_sprite;
 pub(crate) mod compose_sprite;
+pub(crate) mod copy_picture;
 pub(crate) mod open_sprite;
 pub(crate) mod pack_sprite;
+pub(crate) mod paste_picture;
 pub(crate) mod read_items;
 pub(crate) mod redraw_draft;
 pub(crate) mod reload_sprite;

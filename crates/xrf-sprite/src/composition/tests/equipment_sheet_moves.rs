@@ -1,6 +1,7 @@
 //! How slots carried to other cells are checked and painted.
 
 use std::path::Path;
+use std::sync::Arc;
 
 use image::{Rgba, RgbaImage};
 use xrf_dds::DdsFile;
@@ -10,7 +11,7 @@ use xrf_math::Rect;
 use xrf_texture::ImageFileWriter;
 
 use super::fixtures::read_ltx;
-use crate::composition::{EquipmentSheet, EquipmentSheetMoves, EquipmentSheetSize};
+use crate::composition::{EquipmentItemPicture, EquipmentSheet, EquipmentSheetMoves, EquipmentSheetSize};
 use crate::equipment::EquipmentSprite;
 
 /// Pixels a cell spans on the sheets painted here: one block.
@@ -18,6 +19,7 @@ const DENSITY: u32 = 4;
 
 const RED: Rgba<u8> = Rgba([255, 0, 0, 255]);
 const BLUE: Rgba<u8> = Rgba([0, 0, 255, 255]);
+const WHITE: Rgba<u8> = Rgba([255, 255, 255, 255]);
 const EMPTY: Rgba<u8> = Rgba([0; 4]);
 
 /// Two rifles sharing the first cell, and a pistol in the second, of a row of three.
@@ -86,9 +88,14 @@ fn refuses_a_slot_off_the_sheet_or_over_another() {
 
 /// A row of four cells painted as `changes` move them, the rifles' cell red and the pistol's blue.
 fn paint(changes: &[ItemPlaceChange]) -> XrfResult<Vec<Rgba<u8>>> {
+  paint_given(changes, Vec::new())
+}
+
+/// [`paint`] with `pictures` given to items.
+fn paint_given(changes: &[ItemPlaceChange], pictures: Vec<EquipmentItemPicture>) -> XrfResult<Vec<Rgba<u8>>> {
   let sprites: Vec<EquipmentSprite> = list_sprites();
   let moves: EquipmentSheetMoves<'_> =
-    EquipmentSheetMoves::new(&sprites, changes, EquipmentSheetSize { columns: 4, rows: 1 })?;
+    EquipmentSheetMoves::new(&sprites, changes, EquipmentSheetSize { columns: 4, rows: 1 })?.with_pictures(pictures);
   let colours: Vec<Rgba<u8>> = row([RED, BLUE, EMPTY, EMPTY]);
   let sheet: RgbaImage = RgbaImage::from_fn(4 * DENSITY, DENSITY, |x, _| colours[x as usize]);
   let texture: DdsFile = ImageFileWriter::encode_dds(&sheet, EquipmentSheet::FORMAT, ImageFileWriter::UI_MIPMAPS)?;
@@ -120,6 +127,26 @@ fn gives_an_item_leaving_a_slot_a_copy_of_its_picture_and_leaves_the_rest_as_it_
   assert_eq!(
     paint(&[change("ak", 0, 2), change("ak_up", 0, 3)])?,
     row([EMPTY, BLUE, RED, RED])
+  );
+
+  Ok(())
+}
+
+#[test]
+fn paints_a_picture_given_to_an_item_wherever_it_lies_scaled_to_its_cells() -> XrfResult {
+  let picture = |section: &str| EquipmentItemPicture {
+    section: String::from(section),
+    image: Arc::new(RgbaImage::from_pixel(2, 2, WHITE)),
+  };
+
+  assert_eq!(
+    paint_given(&[change("pm", 1, 3)], vec![picture("pm")])?,
+    row([RED, EMPTY, EMPTY, WHITE])
+  );
+  // Given to one item of a shared slot, it goes with that item alone.
+  assert_eq!(
+    paint_given(&[change("ak", 0, 2)], vec![picture("ak")])?,
+    row([RED, BLUE, WHITE, EMPTY])
   );
 
   Ok(())

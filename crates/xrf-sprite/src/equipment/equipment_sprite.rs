@@ -2,7 +2,7 @@ use serde::Serialize;
 use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
 use xrf_fs::HostFileName;
-use xrf_item::ItemIconSheet;
+use xrf_item::{ItemIconSheet, ItemPlaceChange};
 use xrf_ltx::{Ltx, Section};
 use xrf_math::Rect;
 
@@ -32,6 +32,20 @@ impl EquipmentSprite {
     ltx
       .iter()
       .filter_map(|(name, section)| Self::new_optional_from_section(name, section))
+      .collect()
+  }
+
+  /// Every one of `sprites`, in their order, where `changes` lay it: in the cells a change gives it, else where it was.
+  pub fn new_list_laid(sprites: &[Self], changes: &[ItemPlaceChange]) -> Vec<Self> {
+    sprites
+      .iter()
+      .map(|sprite| Self {
+        cells: changes
+          .iter()
+          .find(|change| change.section == sprite.section)
+          .map_or(sprite.cells, |change| change.place),
+        ..sprite.clone()
+      })
       .collect()
   }
 

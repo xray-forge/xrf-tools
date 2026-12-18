@@ -19,10 +19,12 @@ import {
 import { SpriteEquipmentPackerService } from "@/core/sprite-equipment/services/sprite-equipment-packer.service";
 import { mockContainer } from "@/fixtures/utils/container";
 import { mockItemCommands, mockShownEquipmentSprite } from "@/tools/sprite-equipment-editor/fixtures/editor.mocks";
+import { EquipmentClipboardService } from "@/tools/sprite-equipment-editor/services/equipment-clipboard";
 import { EquipmentDocumentService } from "@/tools/sprite-equipment-editor/services/equipment-document";
 import { EquipmentDraftService } from "@/tools/sprite-equipment-editor/services/equipment-draft";
 import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/equipment-grid";
 import { EquipmentIconService } from "@/tools/sprite-equipment-editor/services/equipment-icon";
+import { EquipmentPictureService } from "@/tools/sprite-equipment-editor/services/equipment-picture";
 import { EquipmentSaveService } from "@/tools/sprite-equipment-editor/services/equipment-save";
 import { EquipmentSheetViewService } from "@/tools/sprite-equipment-editor/services/equipment-sheet-view";
 import { EquipmentSlotService } from "@/tools/sprite-equipment-editor/services/equipment-slot";
@@ -37,12 +39,14 @@ export const VISUAL: string = "meshes\\item.ogf";
 export const FOLLOWS: Record<string, Array<string>> = { bread_new: ["bread_old", "bread"], bread_old: ["bread"] };
 
 export interface IMockEquipmentServices {
+  clipboard: EquipmentClipboardService;
   commandBus: CommandBus;
   /** How each item's configs draw it, as saves leave them. */
   configs: Map<string, IconRenderConfig>;
   document: EquipmentDocumentService;
   editor: SpriteEquipmentEditorService;
   grid: EquipmentGridService;
+  picture: EquipmentPictureService;
   save: EquipmentSaveService;
   slot: EquipmentSlotService;
 }
@@ -69,6 +73,8 @@ export function mockEquipmentServices(open: EquipmentSpriteOpen = mockEquipmentS
     EquipmentDraftService,
     EquipmentSaveService,
     EquipmentSheetViewService,
+    EquipmentPictureService,
+    EquipmentClipboardService,
     EquipmentIconService,
     EquipmentSlotService,
   ]);
@@ -83,11 +89,13 @@ export function mockEquipmentServices(open: EquipmentSpriteOpen = mockEquipmentS
   grid.onProvision();
 
   return {
+    clipboard: container.get(EquipmentClipboardService),
     commandBus: container.get(CommandBus),
     configs,
     document,
     editor,
     grid,
+    picture: container.get(EquipmentPictureService),
     save: container.get(EquipmentSaveService),
     slot: container.get(EquipmentSlotService),
   };

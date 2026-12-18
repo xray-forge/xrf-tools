@@ -1,15 +1,19 @@
+use std::sync::Arc;
+
 use image::{GenericImage, GenericImageView, Rgba, RgbaImage};
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
 use xrf_math::Rect;
 
 /// One rectangle of a texture's base level painted anew, over what the patches before it painted. Every patch reads the
 /// level as it was before any of them, so a slot carried away and another carried into its place never read each other.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DdsBasePatch {
   /// Shows the pixels `from` held, from the column `x` and the row `y` on.
   Moved { from: Rect<u32>, x: u32, y: u32 },
   /// Leaves `rect` transparent.
   Cleared { rect: Rect<u32> },
+  /// Shows `image` in place of what lies under it, unblended, from the column `x` and the row `y` on.
+  Painted { image: Arc<RgbaImage>, x: u32, y: u32 },
 }
 
 impl DdsBasePatch {
@@ -18,6 +22,7 @@ impl DdsBasePatch {
     match *self {
       Self::Moved { from, x, y } => Rect::new(x, y, from.width, from.height),
       Self::Cleared { rect } => rect,
+      Self::Painted { ref image, x, y } => Rect::new(x, y, image.width(), image.height()),
     }
   }
 
@@ -54,6 +59,11 @@ impl DdsBasePatch {
         Self::Moved { from, x, y } => painted
           .copy_from(&*image.view(from.x, from.y, from.width, from.height), x, y)
           .map_invalid_err()?,
+        Self::Painted {
+          image: ref picture,
+          x,
+          y,
+        } => painted.copy_from(&**picture, x, y).map_invalid_err()?,
         Self::Cleared { rect } => {
           for row in rect.y..rect.get_bottom() {
             for column in rect.x..rect.get_right() {
@@ -76,7 +86,7 @@ impl DdsBasePatch {
   pub(crate) fn require_within(&self, width: u32, height: u32, target_width: u32, target_height: u32) -> XrfResult {
     let read: Option<Rect<u32>> = match *self {
       Self::Moved { from, .. } => Some(from),
-      Self::Cleared { .. } => None,
+      Self::Cleared { .. } | Self::Painted { .. } => None,
     };
 
     for (rect, (width, height)) in [

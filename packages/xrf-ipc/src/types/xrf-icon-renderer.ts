@@ -194,7 +194,10 @@ export type ItemIconSettings = {
   item: Item;
   /** As its configs say; the standard where they say nothing, or keep it from being drawn. */
   configured: IconRenderConfig;
-  /** As any item of its category and model is drawn unless its configs say otherwise. */
+  /**
+   * As any item of its category and model is drawn unless its own configs say otherwise, what the configs say of its
+   * category included.
+   */
   standard: IconRenderConfig;
   /**
    * The sections it is drawn as while its own says nothing of that, the first to say anything deciding: giving one of

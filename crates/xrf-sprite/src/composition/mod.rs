@@ -1,5 +1,6 @@
 //! An inventory sheet made from a tree's items: each slot given the picture its item is shown by.
 
+mod equipment_item_picture;
 mod equipment_sheet;
 mod equipment_sheet_composer;
 mod equipment_sheet_entry;
@@ -17,6 +18,7 @@ mod slot_kept_reason;
 #[cfg(test)]
 mod tests;
 
+pub use equipment_item_picture::EquipmentItemPicture;
 pub use equipment_sheet::EquipmentSheet;
 pub use equipment_sheet_composer::EquipmentSheetComposer;
 pub use equipment_sheet_entry::EquipmentSheetEntry;

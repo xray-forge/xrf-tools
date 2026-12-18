@@ -28,6 +28,7 @@ import { mockItemCommands, mockShownEquipmentSprite } from "@/tools/sprite-equip
 import { EquipmentDocumentService } from "@/tools/sprite-equipment-editor/services/equipment-document";
 import { EquipmentDraftService } from "@/tools/sprite-equipment-editor/services/equipment-draft";
 import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/equipment-grid";
+import { EquipmentPictureService } from "@/tools/sprite-equipment-editor/services/equipment-picture";
 import { EquipmentSheetViewService } from "@/tools/sprite-equipment-editor/services/equipment-sheet-view";
 import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
 
@@ -75,6 +76,7 @@ function mockServices(
     EquipmentDocumentService,
     EquipmentDraftService,
     EquipmentSheetViewService,
+    EquipmentPictureService,
     EquipmentIconService,
   ]);
 

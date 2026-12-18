@@ -6,6 +6,7 @@ import { EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
 import { Maybe, Nullable } from "@xrf/types";
 
 import {
+  IEquipmentSheetLayer,
   IEquipmentSheetPicture,
   isCellInRect,
   isSameRect,
@@ -20,6 +21,7 @@ import {
 import { EquipmentDocumentService } from "@/tools/sprite-equipment-editor/services/equipment-document";
 import { EquipmentDraftService } from "@/tools/sprite-equipment-editor/services/equipment-draft";
 import { EquipmentGridService, IEquipmentSlotDrag } from "@/tools/sprite-equipment-editor/services/equipment-grid";
+import { EquipmentPictureService } from "@/tools/sprite-equipment-editor/services/equipment-picture";
 import {
   IOpenEquipmentSprite,
   SpriteEquipmentEditorService,
@@ -47,7 +49,8 @@ export class EquipmentSheetViewService {
     private readonly documentService: EquipmentDocumentService = inject(EquipmentDocumentService),
     private readonly draftService: EquipmentDraftService = inject(EquipmentDraftService),
     private readonly editorService: SpriteEquipmentEditorService = inject(SpriteEquipmentEditorService),
-    private readonly gridService: EquipmentGridService = inject(EquipmentGridService)
+    private readonly gridService: EquipmentGridService = inject(EquipmentGridService),
+    private readonly pictureService: EquipmentPictureService = inject(EquipmentPictureService)
   ) {}
 
   /** The open sheet's picture. */
@@ -61,7 +64,9 @@ export class EquipmentSheetViewService {
       layers: [],
     };
 
-    return picture && toPlacedPicture(picture, this.editorService.sprite.value?.sprites ?? [], this.placed);
+    return (
+      picture && this.toPasted(toPlacedPicture(picture, this.editorService.sprite.value?.sprites ?? [], this.placed))
+    );
   }
 
   /** The new sheet's picture. */
@@ -69,7 +74,17 @@ export class EquipmentSheetViewService {
   public get next(): Nullable<IEquipmentSheetPicture> {
     const picture: Nullable<IEquipmentSheetPicture> = this.draftService.draft && this.draftService.picture.value;
 
-    return picture && toPlacedPicture(picture, this.draftService.laid, this.placed);
+    return picture && this.toPasted(toPlacedPicture(picture, this.draftService.laid, this.placed));
+  }
+
+  /**
+   * @param picture - A sheet's picture, its items where they are to lie.
+   * @returns It with the pictures pasted over its slots on top, wherever their items lie.
+   */
+  private toPasted(picture: IEquipmentSheetPicture): IEquipmentSheetPicture {
+    const pasted: Array<IEquipmentSheetLayer> = this.pictureService.listLayers(this.placed);
+
+    return pasted.length > 0 ? { ...picture, layers: [...picture.layers, ...pasted] } : picture;
   }
 
   /** Every item of the open sheet where the document lays it, and those dragged where they would go. */

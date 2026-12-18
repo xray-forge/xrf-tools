@@ -3,6 +3,7 @@ use tauri::{Manager, Runtime};
 use xrf_editor_core::session::SessionScopes;
 
 use crate::draft::EquipmentSheetDrafts;
+use crate::picture::EquipmentPastedPictures;
 use crate::sprite::EquipmentSpriteDocuments;
 
 /// The `sprite-equipment` plugin: equipment sheets opened, previewed, reloaded, made from their items and packed.
@@ -19,6 +20,10 @@ impl SpriteEquipmentPlugin {
         ));
         application.manage(EquipmentSheetDrafts::new(
           "equipment sheet draft",
+          &application.state::<SessionScopes>(),
+        ));
+        application.manage(EquipmentPastedPictures::new(
+          "equipment pasted picture",
           &application.state::<SessionScopes>(),
         ));
 
