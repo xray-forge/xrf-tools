@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
-use xrf_item::ItemCategory;
+use xrf_item::{ItemCategory, ItemCells};
 use xrf_setting_schema::SettingSchema;
 
-use crate::settings::ModelRest;
+use crate::settings::{ModelAxis, ModelRest, ModelShape};
 
 /// How a model is turned towards an icon's viewer, and how it fills the picture.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -39,10 +39,20 @@ impl IconView {
   pub const FRONT_UP: Self = Self::turned(180.0, 80.0);
   /// Three quarters from above, which shows a small thing's top and two sides.
   pub const SMALL: Self = Self::turned(30.0, 30.0);
+  /// Steeper, as most artefacts are discs and clusters lying flat, whose face is their top.
+  pub const ARTEFACT: Self = Self::turned(30.0, 60.0);
 
-  /// The view an item of `category` has until it is given another. What is worn is seen from its front, wherever that
-  /// faces as its model rests: `find_rest` is asked for nothing else.
-  pub fn of_category(category: ItemCategory, find_rest: impl FnOnce() -> ModelRest) -> Self {
+  /// How many times as many columns as rows cells are for a long model in them to be laid along them.
+  const LONG_CELLS: u32 = 2;
+  /// Degrees a view along a long model stands off its side, so its depth shows: a weapon's quarter.
+  const QUARTER: f32 = 22.0;
+  /// Degrees a view along a long model lying flat stands above it.
+  const ABOVE: f32 = 60.0;
+
+  /// The view an item of `category` taking `cells` has until it is given another. What is worn is seen from its front,
+  /// wherever that faces as its model rests; what is long, in cells as long, is seen across its thinnest side and laid
+  /// along them, whatever its category, as quest copies of guns are. `find_shape` is asked only for those.
+  pub fn of_item(category: ItemCategory, cells: ItemCells, find_shape: impl FnOnce() -> ModelShape) -> Self {
     match category {
       ItemCategory::Melee => Self::BLADE,
       ItemCategory::Pistols
@@ -52,13 +62,37 @@ impl IconView {
       | ItemCategory::SniperRifles => Self::WEAPON,
       ItemCategory::WeaponAddons => Self::SIDE,
       ItemCategory::OutfitsLight | ItemCategory::OutfitsMedium | ItemCategory::OutfitsHeavy | ItemCategory::Helmets => {
-        match find_rest() {
+        match find_shape().get_rest() {
           ModelRest::Standing => Self::FRONT,
           ModelRest::Lying => Self::FRONT_UP,
         }
       }
+      ItemCategory::Artefacts => Self::ARTEFACT,
+      _ if cells.columns >= cells.rows * Self::LONG_CELLS => Self::along(&find_shape()).unwrap_or(Self::SMALL),
       _ => Self::SMALL,
     }
+  }
+
+  /// The view laying a long model along wide cells: across its thinnest side a quarter off, from above where that side
+  /// is its height, and turned on the picture where it stands upright. One long along `z` and thin across `x`, as a gun
+  /// is, is seen as a weapon is.
+  fn along(shape: &ModelShape) -> Option<Self> {
+    let long: ModelAxis = shape.find_long_axis()?;
+
+    Some(match (long, shape.get_thin_axis()) {
+      (ModelAxis::Z, ModelAxis::Y) => Self::turned(90.0, Self::ABOVE),
+      (ModelAxis::X, ModelAxis::Y) => Self::turned(0.0, Self::ABOVE),
+      (ModelAxis::X, _) => Self::turned(Self::QUARTER, Self::WEAPON.pitch),
+      (ModelAxis::Y, ModelAxis::Z) => Self {
+        roll: 90.0,
+        ..Self::turned(Self::QUARTER, Self::WEAPON.pitch)
+      },
+      (ModelAxis::Y, _) => Self {
+        roll: 90.0,
+        ..Self::WEAPON
+      },
+      (ModelAxis::Z, _) => Self::WEAPON,
+    })
   }
 
   const fn turned(yaw: f32, pitch: f32) -> Self {

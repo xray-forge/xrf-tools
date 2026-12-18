@@ -1,12 +1,12 @@
 use serde::{Deserialize, Serialize};
 use xrf_error::{XrfError, XrfResult};
-use xrf_item::{Item, ItemIconRender};
+use xrf_item::{Item, ItemCategory, ItemIconRender};
 use xrf_ltx::{Ltx, Section};
-use xrf_renderer_contract::RenderObjectLook;
+use xrf_renderer_contract::{RenderObjectLight, RenderObjectLook};
 use xrf_setting_schema::SettingSection;
 use xrf_vfs::{XrayAssetType, XrayLogicalPath};
 
-use crate::settings::{IconPreset, IconQuality, IconSettings, IconView, ModelRest};
+use crate::settings::{IconPreset, IconQuality, IconSettings, IconView, ModelShape};
 
 /// How a config draws an item's icon from a model, as the section the item names (`inv_icon_render`) says it. Every key
 /// may be left out, and what it decides then stays as it was before the section was read:
@@ -39,18 +39,21 @@ impl From<IconView> for IconRenderConfig {
 }
 
 impl IconRenderConfig {
+  /// What ammo's lights are scaled by: its card boxes and bare brass drawn under every icon's light come out twice as
+  /// bright as the sheet painted them, and a fifth less settles them.
+  const AMMO_LIGHT: f32 = 0.8;
   const LOOK: &'static str = "look";
   const VISUAL: &'static str = "visual";
   const HIDE_BONES: &'static str = "hide_bones";
 
-  /// Where `item` starts from, before its configs say anything: its category's view of its own model, which `find_rest`
-  /// says the rest of.
-  pub fn of_item(item: &Item, find_rest: &dyn Fn(&XrayLogicalPath) -> ModelRest) -> Self {
-    Self::start(item, item.visual.as_ref(), find_rest)
+  /// Where `item` starts from, before its configs say anything: its category's view and look of its own model, whose
+  /// shape `find_shape` says.
+  pub fn of_item(item: &Item, find_shape: &dyn Fn(&XrayLogicalPath) -> ModelShape) -> Self {
+    Self::start(item, item.visual.as_ref(), find_shape)
   }
 
   /// How the configs `ltx` resolved to draw `item`: as the section it names says, else as [`Self::of_item`]; `None`
-  /// where they keep its icon from being drawn from a model. `find_rest` says how the model drawn rests.
+  /// where they keep its icon from being drawn from a model. `find_shape` says the shape of the model drawn.
   ///
   /// # Errors
   ///
@@ -58,11 +61,11 @@ impl IconRenderConfig {
   pub fn read_item(
     ltx: &Ltx,
     item: &Item,
-    find_rest: &dyn Fn(&XrayLogicalPath) -> ModelRest,
+    find_shape: &dyn Fn(&XrayLogicalPath) -> ModelShape,
   ) -> XrfResult<Option<Self>> {
     let name: &String = match &item.icon_render {
       ItemIconRender::Never => return Ok(None),
-      ItemIconRender::Category => return Ok(Some(Self::of_item(item, find_rest))),
+      ItemIconRender::Category => return Ok(Some(Self::of_item(item, find_shape))),
       ItemIconRender::Section { name } => name,
     };
     let section: &Section = ltx.section(name).ok_or_else(|| {
@@ -75,7 +78,7 @@ impl IconRenderConfig {
     let visual: Option<XrayLogicalPath> = section
       .get(Self::VISUAL)
       .and_then(|value| Self::parse_visual(value).ok().flatten());
-    let mut config: Self = Self::start(item, visual.as_ref().or(item.visual.as_ref()), find_rest);
+    let mut config: Self = Self::start(item, visual.as_ref().or(item.visual.as_ref()), find_shape);
 
     config
       .apply(section.iter().filter(|(key, _)| !key.starts_with('$')))
@@ -185,10 +188,37 @@ impl IconRenderConfig {
   }
 
   /// Where `item` drawn from the model at `visual` starts from.
-  fn start(item: &Item, visual: Option<&XrayLogicalPath>, find_rest: &dyn Fn(&XrayLogicalPath) -> ModelRest) -> Self {
-    Self::from(IconView::of_category(item.category, || {
-      visual.map(find_rest).unwrap_or_default()
-    }))
+  fn start(item: &Item, visual: Option<&XrayLogicalPath>, find_shape: &dyn Fn(&XrayLogicalPath) -> ModelShape) -> Self {
+    let view: IconView = IconView::of_item(item.category, item.icon.cells, || {
+      visual.map(find_shape).unwrap_or_default()
+    });
+
+    Self {
+      look: Self::find_look(item.category),
+      ..Self::from(view)
+    }
+  }
+
+  /// The look an item of `category` starts from: every icon's, but ammo's under a dimmer light.
+  fn find_look(category: ItemCategory) -> RenderObjectLook {
+    let look: RenderObjectLook = IconPreset::default().get_look();
+
+    if category != ItemCategory::Ammo {
+      return look;
+    }
+
+    let dim = |light: RenderObjectLight| RenderObjectLight {
+      intensity: light.intensity * Self::AMMO_LIGHT,
+      ..light
+    };
+
+    RenderObjectLook {
+      key: dim(look.key),
+      fill: dim(look.fill),
+      rim: dim(look.rim),
+      ambient_intensity: look.ambient_intensity * Self::AMMO_LIGHT,
+      ..look
+    }
   }
 
   /// The preset whose look this one differs from in the fewest settings.

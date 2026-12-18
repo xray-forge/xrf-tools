@@ -45,11 +45,11 @@ impl ItemRenderArguments {
   ///
   /// Returns an error for a flag no icon is drawn by, or a section of the configs that is missing or wrong.
   pub(crate) fn read(matches: &ArgMatches, tree: &ItemTree, item: &Item) -> XrfResult<Option<IconRenderConfig>> {
-    let find_rest = |path: &XrayLogicalPath| tree.find_rest(path);
+    let find_shape = |path: &XrayLogicalPath| tree.find_shape(path);
     let config: Option<IconRenderConfig> = if matches.get_flag(Self::USE_CONFIG) {
-      IconRenderConfig::read_item(&tree.configs.ltx, item, &find_rest)?
+      IconRenderConfig::read_item(&tree.configs.ltx, item, &find_shape)?
     } else {
-      Some(IconRenderConfig::of_item(item, &find_rest))
+      Some(IconRenderConfig::of_item(item, &find_shape))
     };
     let Some(mut config) = config else {
       return Ok(None);

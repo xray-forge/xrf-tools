@@ -32,7 +32,7 @@ impl<'a> ItemRenders<'a> {
     let mut renders: Self = Self::new(tree, quality);
 
     for item in &tree.list.items {
-      match IconRenderConfig::read_item(&tree.configs.ltx, item, &|path| tree.find_rest(path)) {
+      match IconRenderConfig::read_item(&tree.configs.ltx, item, &|path| tree.find_shape(path)) {
         Ok(Some(render)) => renders.insert(item, render),
         Ok(None) => {}
         Err(error) => {

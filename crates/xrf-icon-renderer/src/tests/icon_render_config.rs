@@ -1,9 +1,11 @@
 use xrf_error::XrfResult;
 use xrf_item::Item;
 use xrf_ltx::Ltx;
+use xrf_math::Vector3d;
+use xrf_renderer_contract::RenderObjectLook;
 use xrf_vfs::XrayLogicalPath;
 
-use crate::settings::{IconPreset, IconRenderConfig, IconView, ModelRest};
+use crate::settings::{IconPreset, IconRenderConfig, IconView, ModelShape};
 
 /// How a rifle drawn by `[icon_test]` holding `fields` is drawn.
 fn read(fields: &str) -> XrfResult<IconRenderConfig> {
@@ -15,7 +17,7 @@ fn read(fields: &str) -> XrfResult<IconRenderConfig> {
   .expect("the test config reads");
   let item: Item = Item::read(&ltx, "wpn_test", &|_| false).expect("the rifle is an item");
 
-  IconRenderConfig::read_item(&ltx, &item, &|_| ModelRest::default()).map(|config| config.expect("the rifle is drawn"))
+  IconRenderConfig::read_item(&ltx, &item, &|_| ModelShape::default()).map(|config| config.expect("the rifle is drawn"))
 }
 
 /// `[icon_test]` holding `held` once a save gives it `edits`: each in its line where it has one, else after them.
@@ -151,20 +153,40 @@ fn a_worn_item_is_turned_by_the_model_its_section_names_in_place_of_its_own() {
   )
   .expect("the test config reads");
   let item: Item = Item::read(&ltx, "helm_test", &|_| false).expect("the helmet is an item");
-  let find_rest = |path: &XrayLogicalPath| -> ModelRest {
-    if path.as_str().contains("standing") {
-      ModelRest::Standing
-    } else {
-      ModelRest::Lying
+  let find_shape = |path: &XrayLogicalPath| -> ModelShape {
+    let height: f32 = if path.as_str().contains("standing") { 0.3 } else { 0.1 };
+
+    ModelShape {
+      size: Vector3d::new(0.25, height, 0.3),
     }
   };
 
-  assert_eq!(IconRenderConfig::of_item(&item, &find_rest).view, IconView::FRONT_UP);
+  assert_eq!(IconRenderConfig::of_item(&item, &find_shape).view, IconView::FRONT_UP);
   assert_eq!(
-    IconRenderConfig::read_item(&ltx, &item, &find_rest)
+    IconRenderConfig::read_item(&ltx, &item, &find_shape)
       .expect("the section reads")
       .expect("the helmet is drawn")
       .view,
     IconView::FRONT
   );
+}
+
+#[test]
+fn ammo_starts_under_a_dimmer_light_than_other_items() {
+  let ltx: Ltx = Ltx::read_from_str(
+    "[ammo_test]\nclass = AMMO\nkind = w_ammo\nvisual = dynamics\\box\ninv_grid_width = 1\ninv_grid_height = 1\ninv_grid_x = 0\ninv_grid_y = 0\n\n\
+     [bread_test]\nclass = II_FOOD\nkind = i_food\nvisual = dynamics\\bread\ninv_grid_width = 1\ninv_grid_height = 1\ninv_grid_x = 0\ninv_grid_y = 0\n",
+  )
+  .expect("the test config reads");
+  let look_of = |name: &str| {
+    let item: Item = Item::read(&ltx, name, &|_| false).expect("it is an item");
+
+    IconRenderConfig::of_item(&item, &|_| ModelShape::default()).look
+  };
+  let ammo: RenderObjectLook = look_of("ammo_test");
+
+  assert_eq!(look_of("bread_test"), IconPreset::default().get_look());
+  assert!(ammo.key.intensity < look_of("bread_test").key.intensity);
+  assert!(ammo.ambient_intensity < look_of("bread_test").ambient_intensity);
+  assert_eq!(ammo.contrast, look_of("bread_test").contrast);
 }

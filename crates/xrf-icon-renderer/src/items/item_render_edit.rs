@@ -79,7 +79,7 @@ impl<'a> ItemRenderEdit<'a> {
     }
 
     let section: String = format!("icon_{}", item.section);
-    let without: IconRenderConfig = IconRenderConfig::of_item(item, &|path| self.tree.find_rest(path));
+    let without: IconRenderConfig = IconRenderConfig::of_item(item, &|path| self.tree.find_shape(path));
 
     if let Some(held) = self.tree.configs.ltx.section(&section) {
       self.require_replaceable(item, held, &section, render)?;

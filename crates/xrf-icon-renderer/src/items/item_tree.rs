@@ -7,7 +7,7 @@ use xrf_vfs::XrayLogicalPath;
 
 use crate::items::ItemIconSettings;
 use crate::scene::ModelFiles;
-use crate::settings::{IconRenderConfig, ModelRest};
+use crate::settings::{IconRenderConfig, ModelShape};
 
 /// A tree whose items are drawn: its files, the configs declaring the items, and the items.
 pub struct ItemTree {
@@ -37,11 +37,12 @@ impl ItemTree {
   /// Returns an error when there is no such item, or its configs are wrong about how it is drawn.
   pub fn read_icon(&self, name: &str) -> XrfResult<ItemIconSettings> {
     let item: &Item = self.list.require(name)?;
-    let find_rest = |path: &XrayLogicalPath| self.find_rest(path);
-    let standard: IconRenderConfig = IconRenderConfig::of_item(item, &find_rest);
+    let find_shape = |path: &XrayLogicalPath| self.find_shape(path);
+    let standard: IconRenderConfig = IconRenderConfig::of_item(item, &find_shape);
 
     Ok(ItemIconSettings {
-      configured: IconRenderConfig::read_item(&self.configs.ltx, item, &find_rest)?.unwrap_or_else(|| standard.clone()),
+      configured: IconRenderConfig::read_item(&self.configs.ltx, item, &find_shape)?
+        .unwrap_or_else(|| standard.clone()),
       item: item.clone(),
       standard,
       follows: self.iter_drawn_as(item).skip(1).map(String::from).collect(),
@@ -58,8 +59,8 @@ impl ItemTree {
       .into_iter()
   }
 
-  /// How the model at `path` rests, which turns an outfit or a helmet.
-  pub fn find_rest(&self, path: &XrayLogicalPath) -> ModelRest {
-    ModelRest::find(path, self.files.get_search())
+  /// The shape of the model at `path`, which turns an outfit, a helmet or a long model.
+  pub fn find_shape(&self, path: &XrayLogicalPath) -> ModelShape {
+    ModelShape::find(path, self.files.get_search())
   }
 }

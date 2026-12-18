@@ -2,7 +2,7 @@
 
 use xrf_game_config::ConfigFile;
 use xrf_game_settings::GameItemPictureSource;
-use xrf_icon_renderer::{IconRenderConfig, IconView, ModelRest};
+use xrf_icon_renderer::{IconRenderConfig, IconView, ModelShape};
 use xrf_item::{Item, ItemCategory, ItemIconSource};
 use xrf_math::Rect;
 use xrf_translation::TranslationTable;
@@ -91,7 +91,7 @@ fn catalog() -> GameItemCatalog {
     &ConfigFile::parse("system.ltx", SYSTEM).unwrap(),
     &strings,
     &|_| false,
-    &|_| ModelRest::default(),
+    &|_| ModelShape::default(),
   )
 }
 
@@ -194,7 +194,7 @@ fn draws_an_item_as_its_section_says_or_as_its_category_where_that_is_wrong() {
       &ConfigFile::parse("system.ltx", &system).unwrap(),
       &strings,
       &|_| false,
-      &|_| ModelRest::default(),
+      &|_| ModelShape::default(),
     )
     .get("wpn_gold")
     .expect("the rifle is listed")
