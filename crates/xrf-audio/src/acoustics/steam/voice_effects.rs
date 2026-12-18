@@ -63,6 +63,9 @@ impl VoiceEffects {
         .map_err(|error| failed("binaural effect", error))?,
       binaural_params: BinauralEffectParams {
         direction: Direction::new(0.0, 0.0, -1.0),
+        // todo: On ARM (Apple Silicon) Steam Audio's bilinear HRTF loses the interaural time difference: its NEON
+        // `float4::round` adds half without rounding, so the phase wrap after interpolation leaves every bin at ±π,
+        // the filter at -|H|. x86 is right. Up to 4.8.1 no release fixes it; check again when upgrading Steam Audio.
         interpolation: HrtfInterpolation::Bilinear,
         spatial_blend: 1.0,
         hrtf,
