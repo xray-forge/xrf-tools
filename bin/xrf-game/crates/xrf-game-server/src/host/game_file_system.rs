@@ -9,7 +9,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_state::GameSpawn;
 use xrf_gamemtl::GameMtlFile;
-use xrf_level::{LevelAiFile, LevelCformFile, LevelCformGeometry};
+use xrf_level::{LevelAiFile, LevelCformFile};
 use xrf_level_source::LevelSource;
 use xrf_ltx::LtxDialect;
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};
@@ -164,15 +164,14 @@ impl GameFileSystem {
     Ok(configs)
   }
 
-  /// Reads the collision form of level `name` (`levels\<name>\level.cform`) for the physics world.
+  /// Reads the collision form of level `name` (`levels\<name>\level.cform`) as its bytes, which name the physics
+  /// world built from them.
   ///
   /// # Errors
   ///
-  /// Returns an error when the form is missing or does not parse.
-  pub(crate) fn read_collision(&self, name: &str) -> XrfResult<LevelCformGeometry> {
-    LevelCformFile::read_geometry_from_bytes(
-      Self::create_level_source(name).read_file(&self.search()?, LevelCformFile::FILE_NAME)?,
-    )
+  /// Returns an error when the form is missing or does not read.
+  pub(crate) fn read_collision(&self, name: &str) -> XrfResult<Vec<u8>> {
+    Self::create_level_source(name).read_file(&self.search()?, LevelCformFile::FILE_NAME)
   }
 
   /// Reads the AI map of level `name` (`levels\<name>\level.ai`) as its bytes, from the first search path holding it;

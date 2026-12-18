@@ -82,6 +82,7 @@ impl<P: GameLoadParts> GameOpening<P> {
       load: request,
       host,
       build,
+      collision_cache,
     } = request;
     // The parts' start reads the spawn as it placed its objects, before the simulation's read takes them.
     let start = |host: GameRunHost<P>, spawn: GameSpawnStart| -> XrfResult<GameOpeningStart<P>> {
@@ -132,7 +133,7 @@ impl<P: GameLoadParts> GameOpening<P> {
     );
     let (configs, materials, parts) = host_parts?;
     let host: GameRunHost<P> = GameRunHost {
-      game: Arc::new(GameHost::new(tree, configs, materials)),
+      game: Arc::new(GameHost::new(tree, configs, materials).with_collision_cache(collision_cache.clone())),
       parts: Arc::new(parts),
     };
 

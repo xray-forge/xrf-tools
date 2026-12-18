@@ -4,6 +4,7 @@ use std::task::Waker;
 use std::time::{Duration, Instant};
 
 use xrf_build_info::BuildInfo;
+use xrf_cache::{AppCache, AppCacheStore};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_loop::{LoopEvent, LoopStatus};
 use xrf_game_movement::MovementMode;
@@ -35,6 +36,7 @@ use crate::load::travel::game_travel_request::GameTravelRequest;
 use crate::save::game_load_outcome::GameLoadOutcome;
 use crate::save::game_save_read::GameSaveRead;
 use crate::save::game_server_saves::GameServerSaves;
+use crate::session::game_level_loader::GameLevelLoader;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;
 
@@ -53,6 +55,8 @@ pub struct GameServer<P: GameLoadParts> {
   host: Option<GameRunHost<P>>,
   /// Run's saves, which its save commands list, read and delete; `None` for a run that keeps none.
   saves: Option<GameServerSaves>,
+  /// Where the host keeps levels' built collision between runs; `None` for a run that keeps none.
+  collision_cache: Option<AppCacheStore>,
   /// Loads begun this run, numbering the next.
   loads: u64,
   /// Whether a game that does not open ends the run, as for a bridge's own start, rather than leaving no game.
@@ -82,6 +86,7 @@ impl<P: GameLoadParts> GameServer<P> {
       load: None,
       host: None,
       saves: None,
+      collision_cache: None,
       loads: 0,
       is_failure_fatal: false,
       notices: Vec::new(),
@@ -97,6 +102,12 @@ impl<P: GameLoadParts> GameServer<P> {
   /// Keeps the run's saves in `saves`.
   pub fn with_saves(mut self, saves: GameServerSaves) -> Self {
     self.saves = Some(saves);
+    self
+  }
+
+  /// Keeps levels' built collision in `cache`, so a level loaded before is restored rather than built.
+  pub fn with_cache(mut self, cache: &AppCache) -> Self {
+    self.collision_cache = Some(cache.get_store(GameLevelLoader::COLLISION_STORE));
     self
   }
 
@@ -131,6 +142,7 @@ impl<P: GameLoadParts> GameServer<P> {
         load: request,
         host: self.host.clone(),
         build: self.build.clone(),
+        collision_cache: self.collision_cache.clone(),
       },
       Arc::clone(&self.pool),
       Arc::clone(&progress),

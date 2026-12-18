@@ -53,13 +53,13 @@ impl GameRun {
   /// which answers before any run.
   pub fn run(plan: &GameLaunchPlan, directories: &GameDirectories, log: GameLog) -> XrfResult<GameRunEnd> {
     let window: &GameWindowOptions = match &plan.run {
-      GameLaunchRun::Verify(replay) => return Self::run_headless(plan, replay),
+      GameLaunchRun::Verify(replay) => return Self::run_headless(plan, directories, replay),
       GameLaunchRun::Console {
         file,
         saves,
         is_development,
       } => {
-        let mut server: GameServer<()> = Self::create_headless_server(plan)?;
+        let mut server: GameServer<()> = Self::create_headless_server(plan, directories)?;
 
         if let Some(directory) = saves {
           server = server.with_saves(GameServerSaves::new(directory.clone()));
@@ -133,6 +133,10 @@ impl GameRun {
 
     if let Some(directory) = directories.get_saves_directory() {
       server = server.with_saves(GameServerSaves::new(directory));
+    }
+
+    if let Some(cache) = directories.get_cache() {
+      server = server.with_cache(&cache);
     }
     let is_starting: bool = start.is_some();
     // The load reads on the pool while the main thread starts the app, which needs no level: the renderer's own start

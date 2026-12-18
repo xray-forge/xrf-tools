@@ -23,9 +23,9 @@ pub struct PhysicsLevel {
   /// Passable faces of injurious materials, which only rays see; `None` when the level has none.
   pub(crate) injurious_shape: Option<Shape>,
   /// Faces left out of the collision as passable, such as bushes.
-  passable: usize,
+  pub(crate) passable: usize,
   /// Faces the engine dropped as too small or thin.
-  dropped: usize,
+  pub(crate) dropped: usize,
   /// The box around every vertex of the collision, `ObjectSpace.GetBoundingVolume`.
   pub(crate) bounds: Aabb,
 }
@@ -192,7 +192,7 @@ impl PhysicsLevel {
   }
 
   /// Returns what becomes of each material's faces, indexed by material id; an unknown material is solid.
-  fn find_kinds(materials: &GameMtlFile) -> Vec<FaceKind> {
+  pub(crate) fn find_kinds(materials: &GameMtlFile) -> Vec<FaceKind> {
     let mut kinds: Vec<FaceKind> = vec![FaceKind::Solid; usize::from(u16::MAX) + 1];
 
     for material in &materials.materials {

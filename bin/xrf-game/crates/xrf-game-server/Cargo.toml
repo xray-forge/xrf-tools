@@ -25,6 +25,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 uuid = { workspace = true, features = ["serde"] }
 xrf-build-info = { workspace = true }
+xrf-cache = { workspace = true }
 xrf-character = { workspace = true }
 xrf-chunk = { workspace = true }
 xrf-collections = { workspace = true }

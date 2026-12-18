@@ -8,7 +8,7 @@ use crate::tests::form::Form;
 /// A strip of square metres along `x`, each of the material it is listed with. Neighbours share their edge's vertices,
 /// as a level's faces of different materials do, and the runs differ in length, so the meshes are built in another
 /// order than the materials': solid ones absent from the test library, a bush, a pond and an acid field.
-fn create_strip() -> LevelCformGeometry {
+pub(crate) fn create_strip() -> LevelCformGeometry {
   const SQUARES: [u16; 14] = [
     Form::SOLID,
     1,
@@ -48,7 +48,7 @@ fn create_strip() -> LevelCformGeometry {
 }
 
 /// The bytes Jolt saves of each of `level`'s shapes, `None` for one the level has not.
-fn save_shapes(level: &PhysicsLevel) -> [Option<Vec<u8>>; 3] {
+pub(crate) fn save_shapes(level: &PhysicsLevel) -> [Option<Vec<u8>>; 3] {
   [
     Some(&level.shape),
     level.passable_shape.as_ref(),

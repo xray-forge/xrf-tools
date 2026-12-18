@@ -63,7 +63,7 @@ impl GameSessionRead {
               || {
                 GameSessionReadStage::Physics.run(observer, || {
                   xrf_profiler::scope!("load physics");
-                  GameLevelLoader::read_physics(tree, &level_name, host.get_materials())
+                  GameLevelLoader::read_physics(&host, &level_name)
                 })
               },
               // Read well inside the collision's time, so it reports under no stage of its own.

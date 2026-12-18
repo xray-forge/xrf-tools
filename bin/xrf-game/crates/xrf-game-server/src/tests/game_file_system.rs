@@ -60,7 +60,10 @@ fn reads_a_levels_collision_from_its_own_directory_and_names_the_file_a_level_la
   );
 
   assert_eq!(
-    tree.read_collision("first").expect("the form reads").get_faces().len(),
+    LevelCformFile::read_geometry_from_bytes(tree.read_collision("first").expect("the form reads"))
+      .expect("the form parses")
+      .get_faces()
+      .len(),
     floor.get_faces().len()
   );
 

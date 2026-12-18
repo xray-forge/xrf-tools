@@ -1,6 +1,7 @@
 use std::sync::Arc;
 use std::time::Instant;
 
+use xrf_cache::AppCacheStore;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_archive::StateHasher;
 use xrf_game_collision::Obstacles;
@@ -8,7 +9,7 @@ use xrf_game_graph::{GameGraph, GameGraphLevel};
 use xrf_game_navigation::NavigationGrid;
 use xrf_game_state::{GameLadders, GameLevelMap, GameLevelState};
 use xrf_gamemtl::GameMtlFile;
-use xrf_level::{LevelAiFile, LevelAiNodes, LevelCformGeometry};
+use xrf_level::{LevelAiFile, LevelAiNodes, LevelCformFile, LevelCformGeometry};
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
 
 use crate::host::game_file_system::GameFileSystem;
@@ -26,6 +27,9 @@ pub(crate) struct GameLevelLoader {
 }
 
 impl GameLevelLoader {
+  /// The cache levels' built collision is kept in.
+  pub(crate) const COLLISION_STORE: &'static str = "level-collision";
+
   pub(crate) fn new(host: Arc<GameHost>, graph: Arc<GameGraph>, ladders: Arc<GameLadders>) -> Self {
     Self { host, graph, ladders }
   }
@@ -70,7 +74,7 @@ impl GameLevelLoader {
     let level: &GameGraphLevel = self.find_level(name)?;
     let tree: &GameFileSystem = self.host.get_file_system();
     let (physics, map): (XrfResult<PhysicsWorld>, XrfResult<GameLevelMap>) = xrf_job::parallel::join(
-      || Self::read_physics(tree, &level.name, self.host.get_materials()),
+      || Self::read_physics(&self.host, &level.name),
       || Self::read_map(tree, &level.name),
     );
     let map: GameLevelMap = map?;
@@ -87,31 +91,88 @@ impl GameLevelLoader {
     })
   }
 
-  /// Reads the physics world of `level_name` with a mesh per game material, the meshes built across the pool. A large
-  /// level takes under half a second on 12 cores, so it is built in parallel with the rest.
+  /// Reads the physics world of `level_name` from `host`'s tree, with a mesh per game material. A level built before
+  /// from the same form and materials is restored from the host's collision cache in milliseconds; any other is built
+  /// across the pool, a large level in under half a second on 12 cores, then kept there for the next load. It reads in
+  /// parallel with the rest either way.
   ///
   /// # Errors
   ///
   /// Returns an error when the level's collision does not read or build.
-  pub(crate) fn read_physics(
-    tree: &GameFileSystem,
-    level_name: &str,
-    materials: &GameMtlFile,
-  ) -> XrfResult<PhysicsWorld> {
+  pub(crate) fn read_physics(host: &GameHost, level_name: &str) -> XrfResult<PhysicsWorld> {
     let started: Instant = Instant::now();
-    let collision: LevelCformGeometry = tree.read_collision(level_name)?;
-    let level: PhysicsLevel = PhysicsLevel::of_cform(&collision, materials)?;
+    let form: Vec<u8> = host.get_file_system().read_collision(level_name)?;
+    let level: PhysicsLevel = match host.get_collision_cache() {
+      Some(cache) => Self::read_kept_level(cache, form, host.get_materials(), level_name)?,
+      None => {
+        log::info!("Physics: '{level_name}' is built, as this run keeps no collision cache");
+
+        Self::build_level(form, host.get_materials(), level_name)?
+      }
+    };
     let world: PhysicsWorld = PhysicsWorld::with_level(&level)?;
 
     log::info!(
-      "Physics: '{level_name}' has {} faces, {} passable left out, {} too thin dropped, built in {:.1?}",
-      collision.get_faces().len(),
+      "Physics: '{level_name}' ready in {:.1?}, {} passable faces left out, {} too thin dropped",
+      started.elapsed(),
       level.get_passable(),
-      level.get_dropped(),
-      started.elapsed()
+      level.get_dropped()
     );
 
     Ok(world)
+  }
+
+  /// The level built from `form` with `materials`, restored from `cache` when kept there, else built and kept. A level
+  /// not kept is told as news; a kept one that does not restore, being of another build of the engine or damaged, is
+  /// warned of, then built and replaced.
+  #[expect(unsafe_code, reason = "a kept level is restored through the engine's unsafe call")]
+  fn read_kept_level(
+    cache: &AppCacheStore,
+    form: Vec<u8>,
+    materials: &GameMtlFile,
+    level_name: &str,
+  ) -> XrfResult<PhysicsLevel> {
+    let fingerprint: [u8; 32] = PhysicsLevel::fingerprint(&form, materials);
+    let entry: String = format!(
+      "{}.bin",
+      fingerprint.iter().map(|byte| format!("{byte:02x}")).collect::<String>()
+    );
+
+    match cache.read(&entry) {
+      // SAFETY: the game's own cache holds only what this function wrote, or what came of it by accident; a file there
+      // can be crafted only by someone who can already change the game's own files.
+      Some(bytes) => match unsafe { PhysicsLevel::restore_state(&bytes, &fingerprint) } {
+        Ok(level) => return Ok(level),
+        Err(error) => log::warn!("Physics: '{level_name}' is built again, as its kept collision is refused: {error}"),
+      },
+      None => log::info!("Physics: '{level_name}' is built, as no collision is kept for its form and materials"),
+    }
+
+    let level: PhysicsLevel = Self::build_level(form, materials, level_name)?;
+
+    if let Err(error) = level
+      .save_state(&fingerprint)
+      .and_then(|bytes| Ok(cache.write(&entry, &bytes)?))
+    {
+      log::warn!("Physics: '{level_name}''s collision was not kept, so the next load builds it again: {error}");
+    }
+
+    Ok(level)
+  }
+
+  /// The level `form` holds, built with `materials`.
+  fn build_level(form: Vec<u8>, materials: &GameMtlFile, level_name: &str) -> XrfResult<PhysicsLevel> {
+    let started: Instant = Instant::now();
+    let collision: LevelCformGeometry = LevelCformFile::read_geometry_from_bytes(form)?;
+    let level: PhysicsLevel = PhysicsLevel::of_cform(&collision, materials)?;
+
+    log::info!(
+      "Physics: '{level_name}' built from {} faces in {:.1?}",
+      collision.get_faces().len(),
+      started.elapsed()
+    );
+
+    Ok(level)
   }
 
   /// Reads the AI map of `level_name` (`levels\<name>\level.ai`): its navigation grid, as the level viewer reads it
