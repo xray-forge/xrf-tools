@@ -20,6 +20,8 @@ pub struct Item {
   pub icon_render: ItemIconRender,
   /// The addons a weapon takes; none for an item that is no weapon.
   pub addons: Option<WeaponAddons>,
+  /// The colour of the light it gives off, where its section names one (`trail_light_color`), as an artefact's does.
+  pub light_color: Option<[f32; 3]>,
 }
 
 impl Item {
@@ -50,6 +52,15 @@ impl Item {
         .and_then(|visual| XrayAssetType::Ogf.get_rules()?.locate(visual).ok()),
       icon_render: ItemIconRender::read(section),
       addons: WeaponAddons::read_declared(ltx, name),
+      light_color: section.get("trail_light_color").and_then(Self::read_color),
     })
+  }
+
+  /// A colour written as three numbers apart by commas; `None` for anything else.
+  fn read_color(value: &str) -> Option<[f32; 3]> {
+    let mut channels = value.split(',').map(|channel| channel.trim().parse::<f32>().ok());
+    let color: [f32; 3] = [channels.next()??, channels.next()??, channels.next()??];
+
+    channels.next().is_none().then_some(color)
   }
 }

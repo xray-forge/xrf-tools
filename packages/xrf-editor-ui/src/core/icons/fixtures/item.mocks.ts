@@ -26,6 +26,7 @@ export function mockItem(section: string, overrides: Partial<Omit<Item, "section
     visual: null,
     iconRender: { kind: EItemIconRender.CATEGORY },
     addons: null,
+    lightColor: null,
     ...overrides,
   };
 }

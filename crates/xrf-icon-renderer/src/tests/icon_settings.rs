@@ -123,16 +123,6 @@ fn a_long_model_in_long_cells_is_laid_along_them_whatever_its_category() {
 }
 
 #[test]
-fn an_artefact_is_seen_from_higher_than_a_small_thing() {
-  let view: IconView = IconView::of_item(ItemCategory::Artefacts, ItemCells { columns: 1, rows: 1 }, || {
-    panic!("an artefact's view needs no model")
-  });
-
-  assert_eq!(view, IconView::ARTEFACT);
-  assert!(view.pitch > IconView::SMALL.pitch);
-}
-
-#[test]
 fn only_what_is_worn_or_long_asks_for_its_model() {
   let wide: ItemCells = ItemCells { columns: 5, rows: 2 };
 

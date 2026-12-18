@@ -29,6 +29,7 @@ fn catalog() -> Arc<GameItemCatalog> {
       visual: None,
       icon_render: ItemIconRender::Category,
       addons: None,
+      light_color: None,
     },
     render: Some(IconRenderConfig::from(IconView::SMALL)),
     class: String::from("II_MEDKI"),

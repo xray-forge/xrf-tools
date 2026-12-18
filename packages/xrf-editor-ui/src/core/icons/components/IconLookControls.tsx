@@ -105,6 +105,15 @@ export function IconLookControls({
         />
 
         <EditorPopoverSliderRow
+          label={"Glow"}
+          description={"How strongly a glow that covers nothing is kept, so it still shows over a light background"}
+          value={look.glow}
+          {...ICON_LIMITS.look.glow}
+          format={formatStrength}
+          onChange={(glow) => onSet({ glow })}
+        />
+
+        <EditorPopoverSliderRow
           label={"Bounce"}
           description={"How much light the model's surfaces throw onto each other"}
           value={look.bounce}

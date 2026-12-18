@@ -39,8 +39,6 @@ impl IconView {
   pub const FRONT_UP: Self = Self::turned(180.0, 80.0);
   /// Three quarters from above, which shows a small thing's top and two sides.
   pub const SMALL: Self = Self::turned(30.0, 30.0);
-  /// Steeper, as most artefacts are discs and clusters lying flat, whose face is their top.
-  pub const ARTEFACT: Self = Self::turned(30.0, 60.0);
 
   /// How many times as many columns as rows cells are for a long model in them to be laid along them.
   const LONG_CELLS: u32 = 2;
@@ -67,7 +65,6 @@ impl IconView {
           ModelRest::Lying => Self::FRONT_UP,
         }
       }
-      ItemCategory::Artefacts => Self::ARTEFACT,
       _ if cells.columns >= cells.rows * Self::LONG_CELLS => Self::along(&find_shape()).unwrap_or(Self::SMALL),
       _ => Self::SMALL,
     }

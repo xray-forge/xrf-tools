@@ -67,6 +67,8 @@ export type Item = {
   iconRender: ItemIconRender;
   /** The addons a weapon takes; none for an item that is no weapon. */
   addons: WeaponAddons | null;
+  /** The colour of the light it gives off, where its section names one (`trail_light_color`), as an artefact's does. */
+  lightColor: [number | null, number | null, number | null] | null;
 };
 
 /**

@@ -42,6 +42,11 @@ impl IconRenderConfig {
   /// What ammo's lights are scaled by: its card boxes and bare brass drawn under every icon's light come out twice as
   /// bright as the sheet painted them, and a fifth less settles them.
   const AMMO_LIGHT: f32 = 0.8;
+  /// How many times as strong an artefact's glow is kept: its electric haze is faint over black, and the sheet paints
+  /// it solid.
+  const ARTEFACT_GLOW: f32 = 3.0;
+  /// How strong the fill light taking an artefact's own colour is: enough to tint its shadows, not to light it.
+  const ARTEFACT_FILL: f32 = 1.5;
   const LOOK: &'static str = "look";
   const VISUAL: &'static str = "visual";
   const HIDE_BONES: &'static str = "hide_bones";
@@ -194,21 +199,27 @@ impl IconRenderConfig {
     });
 
     Self {
-      look: Self::find_look(item.category),
+      look: Self::find_look(item),
       ..Self::from(view)
     }
   }
 
-  /// The look an item of `category` starts from: every icon's, but ammo's under a dimmer light.
-  fn find_look(category: ItemCategory) -> RenderObjectLook {
+  /// The look `item` starts from: every icon's, but ammo's under a dimmer light, and an artefact's glow kept stronger
+  /// and its shadows and edge lit in the colour of the light it gives off.
+  fn find_look(item: &Item) -> RenderObjectLook {
     let look: RenderObjectLook = IconPreset::default().get_look();
 
-    if category != ItemCategory::Ammo {
-      return look;
+    match item.category {
+      ItemCategory::Ammo => Self::scale_lights(look, Self::AMMO_LIGHT),
+      ItemCategory::Artefacts => Self::light_artefact(look, item.light_color),
+      _ => look,
     }
+  }
 
+  /// `look` with each of its lights `scale` times as strong.
+  fn scale_lights(look: RenderObjectLook, scale: f32) -> RenderObjectLook {
     let dim = |light: RenderObjectLight| RenderObjectLight {
-      intensity: light.intensity * Self::AMMO_LIGHT,
+      intensity: light.intensity * scale,
       ..light
     };
 
@@ -216,7 +227,31 @@ impl IconRenderConfig {
       key: dim(look.key),
       fill: dim(look.fill),
       rim: dim(look.rim),
-      ambient_intensity: look.ambient_intensity * Self::AMMO_LIGHT,
+      ambient_intensity: look.ambient_intensity * scale,
+      ..look
+    }
+  }
+
+  /// `look` for an artefact giving off light of `color`: its glow made solid enough to show over any background, and
+  /// its fill and rim taking that colour at its fullest, so a dim one keeps its hue.
+  fn light_artefact(look: RenderObjectLook, color: Option<[f32; 3]>) -> RenderObjectLook {
+    let look: RenderObjectLook = RenderObjectLook {
+      glow: Self::ARTEFACT_GLOW,
+      ..look
+    };
+    let Some(color) = color.filter(|color| color.iter().any(|channel| *channel > 0.0)) else {
+      return look;
+    };
+    let brightest: f32 = color.into_iter().fold(0.0, f32::max);
+    let color: [f32; 3] = color.map(|channel| channel / brightest);
+
+    RenderObjectLook {
+      fill: RenderObjectLight {
+        intensity: Self::ARTEFACT_FILL,
+        color,
+        ..look.fill
+      },
+      rim: RenderObjectLight { color, ..look.rim },
       ..look
     }
   }

@@ -48,6 +48,10 @@ pub struct RenderObjectLook {
   /// view, which is drawn at the viewport's.
   #[setting(min = 0, max = 1)]
   pub sharpness: f32,
+  /// How many times as strong additive glow, which covers nothing, is kept: one as bright as it adds over black, more
+  /// for a glow that still shows over a light background.
+  #[setting(min = 1, max = 8)]
+  pub glow: f32,
 }
 
 impl Default for RenderObjectLook {
@@ -86,6 +90,7 @@ impl Default for RenderObjectLook {
       contrast: 1.0,
       saturation: 1.0,
       sharpness: 0.0,
+      glow: 1.0,
     }
   }
 }

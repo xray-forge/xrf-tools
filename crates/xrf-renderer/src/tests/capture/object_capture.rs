@@ -440,3 +440,46 @@ fn crispens_the_object_within_its_outline() -> XrfResult {
 
   Ok(())
 }
+
+#[test]
+fn a_stronger_glow_grows_more_opaque_and_keeps_its_hue() -> XrfResult {
+  let reduce = |glow: f32| -> XrfResult<[[u8; 4]; 2]> {
+    let shot: ObjectShot = ObjectShot {
+      drawn: (2, 1),
+      ..fit(RenderObjectCapture {
+        width: 2,
+        height: 1,
+        supersampling: 1,
+        look: RenderObjectLook {
+          glow,
+          ..RenderObjectLook::default()
+        },
+        ..capture()
+      })?
+    };
+    // A glow covering nothing beside a surface it lies over.
+    let row: [[u8; 4]; 2] = [[100, 50, 20, 0], [100, 50, 20, 255]];
+    let picture: RgbaImage = ObjectPicture::reduce(
+      &shot,
+      RenderCapture {
+        width: 2,
+        height: 1,
+        pixels: row.as_flattened().to_vec(),
+        frame: 0,
+      },
+    )?;
+
+    Ok([0, 1].map(|x| picture.get_pixel(x, 0).0))
+  };
+  let [faint, surface]: [[u8; 4]; 2] = reduce(1.0)?;
+  let [strong, same_surface]: [[u8; 4]; 2] = reduce(2.0)?;
+  let [full, _]: [[u8; 4]; 2] = reduce(8.0)?;
+
+  assert_eq!(faint, [255, 128, 51, 100]);
+  assert_eq!(strong, [255, 128, 51, 200]);
+  // Past full, the brightest channel stops it rather than every channel washing out to white.
+  assert_eq!(full, [255, 128, 51, 255]);
+  assert_eq!(same_surface, surface, "what the glow lies over is not made stronger");
+
+  Ok(())
+}

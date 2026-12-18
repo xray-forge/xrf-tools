@@ -190,3 +190,32 @@ fn ammo_starts_under_a_dimmer_light_than_other_items() {
   assert!(ammo.ambient_intensity < look_of("bread_test").ambient_intensity);
   assert_eq!(ammo.contrast, look_of("bread_test").contrast);
 }
+
+#[test]
+fn an_artefact_is_lit_in_its_own_colour_with_its_glow_kept_stronger() {
+  let ltx: Ltx = Ltx::read_from_str(
+    "[gravity_test]\nclass = ARTEFACT\nkind = i_arty\nvisual = dynamics\\gravity\ntrail_light_color = 0.4,0.4,0\ninv_grid_width = 1\ninv_grid_height = 1\ninv_grid_x = 0\ninv_grid_y = 0\n\n\
+     [dark_test]\nclass = ARTEFACT\nkind = i_arty\nvisual = dynamics\\dark\ninv_grid_width = 1\ninv_grid_height = 1\ninv_grid_x = 0\ninv_grid_y = 0\n",
+  )
+  .expect("the test config reads");
+  let look_of = |name: &str| {
+    let item: Item = Item::read(&ltx, name, &|_| false).expect("it is an item");
+
+    IconRenderConfig::of_item(&item, &|_| ModelShape::default()).look
+  };
+  let gravity: RenderObjectLook = look_of("gravity_test");
+  let dark: RenderObjectLook = look_of("dark_test");
+  let neutral: RenderObjectLook = IconPreset::default().get_look();
+
+  assert_eq!(
+    gravity.fill.color,
+    [1.0, 1.0, 0.0],
+    "its colour is taken at its fullest"
+  );
+  assert_eq!(gravity.rim.color, [1.0, 1.0, 0.0]);
+  assert!(gravity.fill.intensity > neutral.fill.intensity);
+  assert!(gravity.glow > neutral.glow);
+  assert_eq!(dark.glow, gravity.glow, "one giving off no light still keeps its glow");
+  assert_eq!(dark.fill, neutral.fill);
+  assert_eq!(dark.rim, neutral.rim);
+}

@@ -30,8 +30,10 @@ impl ObjectPicture {
       )));
     }
 
+    let glow: f32 = shot.capture.look.glow;
+
     for pixel in drawn.pixels.as_chunks_mut().0 {
-      pixel[3] = Self::get_opacity(*pixel);
+      *pixel = Self::strengthen(*pixel, glow);
     }
 
     let drawn: RgbaImage = RgbaImage::from_raw(width, height, drawn.pixels)
@@ -81,6 +83,24 @@ impl ObjectPicture {
   /// How opaque a drawn pixel is: what covers it, or its brightest channel where a glow alone lights it.
   fn get_opacity([red, green, blue, coverage]: [u8; 4]) -> u8 {
     coverage.max(red).max(green).max(blue)
+  }
+
+  /// `pixel` with the glow over what it leaves uncovered `glow` times as strong, and as opaque as it then is bright.
+  /// Its channels are scaled together and no further than the brightest reaches full, so a glow grows more opaque but
+  /// keeps its hue rather than washing out to white.
+  fn strengthen([red, green, blue, coverage]: [u8; 4], glow: f32) -> [u8; 4] {
+    let brightest: u8 = red.max(green).max(blue);
+
+    if brightest == 0 {
+      return [red, green, blue, coverage];
+    }
+
+    let full: f32 = f32::from(u8::MAX);
+    let gain: f32 = (1.0 + (glow - 1.0) * (full - f32::from(coverage)) / full).min(full / f32::from(brightest));
+    let scale = |channel: u8| -> u8 { (f32::from(channel) * gain).round() as u8 };
+    let pixel: [u8; 4] = [scale(red), scale(green), scale(blue), coverage];
+
+    [pixel[0], pixel[1], pixel[2], Self::get_opacity(pixel)]
   }
 
   /// The pixels of `drawn` a pixel of the picture covers, `side` by `side` from `(left, top)`, as one of straight

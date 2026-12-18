@@ -12,6 +12,7 @@ export const RENDER_DEFAULT_OBJECT_LOOK: RenderObjectLook = {
   contrast: 1.0,
   displayTransform: "agx",
   fill: { angle: 180.0, color: [1.0, 1.0, 1.0], elevation: 30.0, intensity: 0.0 },
+  glow: 1.0,
   key: { angle: 125.0, color: [1.0, 1.0, 1.0], elevation: 36.0, intensity: 1.5 },
   occlusionRadius: 0.06,
   occlusionStrength: 1.0,
@@ -1943,6 +1944,16 @@ export const RENDER_OBJECT_LOOK_SCHEMA: SettingNode = {
       wastedAbove: null,
     },
   },
+  glow: {
+    isInteger: false,
+    isTuning: false,
+    kind: "number",
+    max: 8.0,
+    min: 1.0,
+    none: null,
+    recommended: null,
+    wastedAbove: null,
+  },
   key: {
     angle: {
       isInteger: false,
@@ -3740,6 +3751,11 @@ export type RenderObjectLook = {
    * view, which is drawn at the viewport's.
    */
   sharpness: number | null;
+  /**
+   * How many times as strong additive glow, which covers nothing, is kept: one as bright as it adds over black, more
+   * for a glow that still shows over a light background.
+   */
+  glow: number | null;
 };
 
 /** Every `kind` the `RenderOverlay` union is told apart by, so a switch or a comparison names one. */
