@@ -1,5 +1,5 @@
 import { EventBus, EventUnsubscribe, WireEvent } from "@wirestate/core";
-import { BoundAction, Computed, makeObservable, Observable } from "@wirestate/mobx";
+import { BoundAction, comparer, Computed, makeObservable, Observable } from "@wirestate/mobx";
 import { AsyncState } from "@xrf/async";
 import { transformError } from "@xrf/errors";
 import { assertExhaustive, Maybe, Nullable } from "@xrf/types";
@@ -13,12 +13,23 @@ import { SessionId, SessionSnapshot } from "#/types/xrf-session";
  * Reads one part of an open session: what its `describe_<part>` query answers.
  *
  * @param sessionId - The opening the part belongs to.
+ * @param key - What of the part to read, for a part read by a key beside its opening (one object by its id); none for
+ *   a part read whole.
  * @returns The part at the revision the backend read it at.
  */
-export type TSessionPartQuery<T> = (sessionId: SessionId) => Promise<SessionSnapshot<T>>;
+export type TSessionPartQuery<T, K = void> = (sessionId: SessionId, key: K) => Promise<SessionSnapshot<T>>;
+
+/** The opening a resource follows, and the key it reads its part by. */
+interface ISessionPartSubject<K> {
+  sessionId: SessionId;
+  key: K;
+}
 
 /**
  * One part of an open session as the page shows it, kept with the revision it was read at.
+ *
+ * A part read by a key (`K`) is attached with it, and attached again with another key to read another: what was held
+ * for the previous key is let go at once, so the part never shows one key's answer for another's.
  *
  * Attached to an opening, it reads its part and reads it again once a change names one of the parts it is read from
  * stale or derives the opening anew, past what it holds; an answer older than the one held, or for an opening it no
@@ -26,13 +37,13 @@ export type TSessionPartQuery<T> = (sessionId: SessionId) => Promise<SessionSnap
  * it is: whoever holds the opening's root says it is stale (`LevelLoadService.isStale` for a level). A failed read
  * keeps what was shown.
  */
-export class SessionPartResource<T> {
+export class SessionPartResource<T, K = void> {
   /** The part's last answer, with its opening and revision. */
   @Observable()
   private answer: AsyncState<SessionSnapshot<T>> = AsyncState.idle<SessionSnapshot<T>>();
 
-  /** The opening followed, or none. */
-  private sessionId: Nullable<SessionId> = null;
+  /** The opening followed and the key read, or none. */
+  private subject: Nullable<ISessionPartSubject<K>> = null;
 
   /** Reads begun, so one overtaken by a later read, or by another opening, is dropped. */
   private reads: number = 0;
@@ -50,7 +61,7 @@ export class SessionPartResource<T> {
   public constructor(
     private readonly eventBus: EventBus,
     private readonly parts: ReadonlyArray<string>,
-    private readonly query: TSessionPartQuery<T>
+    private readonly query: TSessionPartQuery<T, K>
   ) {
     // Composed state is not activated by the container's observable plugin.
     makeObservable(this);
@@ -86,19 +97,24 @@ export class SessionPartResource<T> {
   }
 
   /**
-   * Follows `sessionId`'s part, reading it now; another opening followed before is let go.
+   * Follows `sessionId`'s part, reading it now; another opening followed before is let go, and so is what was read by
+   * another key.
    *
    * @param sessionId - The opening whose part to read.
+   * @param key - What of the part to read; none for a part read whole.
    * @returns Resolves once the latest read settles: a change overtaking this one is waited for too, so the part is
    *   read, or has failed, by then.
    */
   @BoundAction()
-  public attach(sessionId: SessionId): Promise<void> {
-    if (this.sessionId !== sessionId) {
+  public attach(sessionId: SessionId, key: K): Promise<void> {
+    if (this.subject?.sessionId !== sessionId) {
       this.detach();
-      this.sessionId = sessionId;
       this.unsubscribe = this.eventBus.subscribe(SESSION_CHANGE_EVENT, this.onSessionChange);
+    } else if (!comparer.structural(this.subject.key, key)) {
+      this.forget();
     }
+
+    this.subject = { key, sessionId };
 
     void this.fetch();
 
@@ -120,7 +136,12 @@ export class SessionPartResource<T> {
   public detach(): void {
     this.unsubscribe?.();
     this.unsubscribe = null;
-    this.sessionId = null;
+    this.subject = null;
+    this.forget();
+  }
+
+  /** Lets what was read go, dropping any read still to land. */
+  private forget(): void {
     this.reads += 1;
     this.answer = this.answer.asIdle(null);
   }
@@ -134,7 +155,7 @@ export class SessionPartResource<T> {
   private onSessionChange(event: WireEvent<SessionChange>): void {
     const change: Maybe<SessionChange> = event.payload;
 
-    if (!change || change.sessionId !== this.sessionId) {
+    if (!change || change.sessionId !== this.subject?.sessionId) {
       return;
     }
 
@@ -157,18 +178,18 @@ export class SessionPartResource<T> {
     }
   }
 
-  /** Reads the part of the opening followed, keeping what was shown until the answer lands. */
+  /** Reads the part of the opening followed by its key, keeping what was shown until the answer lands. */
   private fetch(): Promise<void> {
-    const sessionId: Nullable<SessionId> = this.sessionId;
+    const subject: Nullable<ISessionPartSubject<K>> = this.subject;
     const read: number = ++this.reads;
 
-    if (!sessionId) {
+    if (!subject) {
       return this.pending;
     }
 
     this.noteLoading();
     // An answer that cannot be taken fails the read as a query that failed does.
-    this.pending = this.query(sessionId)
+    this.pending = this.query(subject.sessionId, subject.key)
       .then((answer: SessionSnapshot<T>) => this.noteAnswer(read, answer))
       .catch((error: unknown) => this.noteFailure(read, transformError(error)));
 
@@ -184,7 +205,11 @@ export class SessionPartResource<T> {
   private noteAnswer(read: number, answer: SessionSnapshot<T>): void {
     const held: Nullable<SessionSnapshot<T>> = this.answer.value;
 
-    if (read !== this.reads || answer.sessionId !== this.sessionId || (held && isOlderSessionAnswer(held, answer))) {
+    if (
+      read !== this.reads ||
+      answer.sessionId !== this.subject?.sessionId ||
+      (held && isOlderSessionAnswer(held, answer))
+    ) {
       return;
     }
 

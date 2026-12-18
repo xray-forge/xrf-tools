@@ -175,6 +175,26 @@ describe("LevelEditorOutlinerPanel", () => {
     expect(view.getByRole("treeitem", { name: /box_2/ })).toHaveAttribute("aria-current", "true");
   });
 
+  it("says why the Inspector shows only what the outline holds of an object whose description does not read", async () => {
+    const view: RenderResult = await renderPanels();
+
+    mockIpcCommands({
+      [ELevelsCommand.DESCRIBE_SCENE_OBJECT]: () => {
+        throw new Error("scene_object.part does not read");
+      },
+    });
+    await userEvent.type(view.getByRole("textbox", { name: "Filter scene objects" }), "chair");
+    await userEvent.click(await view.findByText("chair"));
+
+    const inspector: HTMLElement = view.getByTestId("level-editor-inspector-panel");
+
+    expect(
+      await within(inspector).findByText("The object could not be read: scene_object.part does not read")
+    ).toBeInTheDocument();
+    expect(within(inspector).getByText("lab_props")).toBeInTheDocument();
+    expect(within(inspector).queryByText("Position")).not.toBeInTheDocument();
+  });
+
   it("opens the tool of an object selected elsewhere and chooses its row, clearing the filter", async () => {
     const container: Container = mockContainer(OUTLINER_BINDINGS);
     const view: RenderResult = await renderPanels(mockGroupedObjects(), container);

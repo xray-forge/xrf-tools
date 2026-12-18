@@ -1,8 +1,14 @@
 import { useInjection } from "@wirestate/react";
+import { AsyncState } from "@xrf/async";
 import { formatHex } from "@xrf/format";
 import { SceneObjectDescription, SceneObjectId, SceneObjectOutline } from "@xrf/ipc/types/xrf-editor-levels";
 import { Nullable } from "@xrf/types";
-import { EditorPanelEmpty, EditorPanelProperty, EditorPanelSection } from "@xrf/ui/editor/panel";
+import {
+  EditorPanelEmpty,
+  EditorPanelProperty,
+  EditorPanelSection,
+  EditorPanelSectionEmpty,
+} from "@xrf/ui/editor/panel";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { ReactElement } from "react";
 
@@ -18,6 +24,15 @@ import { LevelEditorSelectionService } from "@/tools/level-editor/services/level
 
 import { LevelEditorObjectProperties } from "./LevelEditorObjectProperties";
 
+/** Why the selected object's description shows nothing yet: still read, unreadable, or gone from the scene. */
+function describePendingRead(read: AsyncState<Nullable<SceneObjectDescription>>): string {
+  if (read.isFailed) {
+    return `The object could not be read: ${read.error?.message ?? "no reason given"}`;
+  }
+
+  return read.isReady ? "The scene no longer holds the object." : "Reading the object.";
+}
+
 /**
  * What the selected scene object is: its name, tool and group from the outline, then where it stands and what its kind
  * keeps once its description is read.
@@ -32,7 +47,8 @@ export function LevelEditorInspectorPanel({
 
   const object: Nullable<SceneObjectOutline> = selectionService.selected;
   const objectId: Nullable<SceneObjectId> = selectionService.selectedId;
-  const description: Nullable<SceneObjectDescription> = selectionService.selectedDescription;
+  const read: AsyncState<Nullable<SceneObjectDescription>> = selectionService.description.state;
+  const description: Nullable<SceneObjectDescription> = read.value;
 
   if (!object || !objectId) {
     return (
@@ -60,7 +76,7 @@ export function LevelEditorInspectorPanel({
             <EditorPanelProperty label={"Flags"} value={formatHex(description.flags)} isMonospace />
           </>
         ) : (
-          <EditorPanelProperty label={"Properties"} value={selectionService.description.error?.message ?? "Reading"} />
+          <EditorPanelSectionEmpty label={describePendingRead(read)} />
         )}
       </EditorPanelSection>
 

@@ -15,7 +15,7 @@ pub(crate) struct SceneObjectsDescription {
 }
 
 impl SceneObjectsDescription {
-  /// The object `id` names, none where the scene holds no such object.
+  /// The object `id` names, at its index among its tool's objects; none where the scene holds no such object.
   pub(crate) fn find(&self, id: &SceneObjectId) -> Option<&SceneObjectDescription> {
     self
       .tools
@@ -23,6 +23,5 @@ impl SceneObjectsDescription {
       .find(|tool| tool.tool == id.tool)?
       .objects
       .get(id.index as usize)
-      .filter(|object| object.id == *id)
   }
 }

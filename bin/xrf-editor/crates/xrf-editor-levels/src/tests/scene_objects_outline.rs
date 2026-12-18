@@ -169,7 +169,6 @@ fn outlines_each_object_by_its_name_group_and_what_it_places_and_nothing_the_ins
   assert_eq!(
     find_outlined(&outlined.value, SceneToolKind::Spawn),
     &SceneObjectOutline {
-      index: 0,
       name: String::from("lx8_stalker"),
       group: None,
       placed: Some(String::from("stalker")),
@@ -188,8 +187,8 @@ fn outlines_each_object_by_its_name_group_and_what_it_places_and_nothing_the_ins
 
   assert_eq!(
     keys,
-    ["group", "index", "name", "placed"],
-    "no flags, transform or properties"
+    ["group", "name", "placed"],
+    "no index, its place in its tool's objects, and no flags, transform or properties"
   );
 }
 

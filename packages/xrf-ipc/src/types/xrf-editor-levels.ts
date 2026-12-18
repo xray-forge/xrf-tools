@@ -460,11 +460,10 @@ export type SceneObjectId = {
 
 /**
  * One object of a scene's object tool as the outliner lists it: what names it and what its filter searches. Its tool
- * and index are its `SceneObjectId`, by which the inspector asks for the rest (`SceneObjectDescription`).
+ * and its place in the tool's objects are its `SceneObjectId`, by which the inspector asks for the rest
+ * (`SceneObjectDescription`).
  */
 export type SceneObjectOutline = {
-  /** Its place in its tool's objects, in editor load order. */
-  index: number;
   /** Unique within the scene. */
   name: string;
   /** The name of the group it belongs to; none for an object of its tool's own part. */
@@ -616,7 +615,10 @@ export type SceneObjectProperties =
       members: number;
     };
 
-/** One object tool of a scene and its objects as the outliner lists them, in editor load order. */
+/**
+ * One object tool of a scene and its objects as the outliner lists them, in editor load order: each at its index, so
+ * an object's place is its `SceneObjectId::index`.
+ */
 export type SceneObjectToolOutline = {
   tool: SceneToolKind;
   objects: Array<SceneObjectOutline>;

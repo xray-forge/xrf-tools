@@ -134,16 +134,23 @@ export function toMockSceneObjectOutline(object: SceneObjectDescription): SceneO
         ? properties.spawn.section
         : null;
 
-  return { group: object.group, index: object.id.index, name: object.name, placed };
+  return { group: object.group, name: object.name, placed };
 }
 
 /**
- * One object tool of a scene as the outliner lists it, its objects in the order the editor loads them.
+ * One object tool of a scene as the outliner lists it, its objects in the order the editor loads them: each at its
+ * index, as the backend lists them.
  */
 export function mockSceneObjectTool(
   tool: SceneToolKind,
   objects: Array<SceneObjectDescription>
 ): SceneObjectToolOutline {
+  objects.forEach((object: SceneObjectDescription, index: number) => {
+    if (object.id.tool !== tool || object.id.index !== index) {
+      throw new Error(`Object ${object.name} stands at ${tool} ${index}, not at its id`);
+    }
+  });
+
   return { objects: objects.map(toMockSceneObjectOutline), tool };
 }
 

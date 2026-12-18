@@ -23,6 +23,13 @@ export enum ELevelEditorOutlinerRow {
   OBJECT = "object",
 }
 
+/** An Outliner row standing for one object of an object tool. */
+export interface ILevelEditorOutlinerObjectRow {
+  kind: ELevelEditorOutlinerRow.OBJECT;
+  id: SceneObjectId;
+  object: SceneObjectOutline;
+}
+
 /** One row of the editor's Outliner. */
 export type TLevelEditorOutlinerRow =
   | {
@@ -34,7 +41,7 @@ export type TLevelEditorOutlinerRow =
       /** How many of the scene's problems are the tool's. */
       findings: number;
     }
-  | { kind: ELevelEditorOutlinerRow.OBJECT; id: SceneObjectId; object: SceneObjectOutline };
+  | ILevelEditorOutlinerObjectRow;
 
 /** What the Outliner is built from: the open scene's tools, what was read of them, and their problems. */
 export interface ILevelEditorOutlinerSources {
@@ -115,8 +122,8 @@ export function toLevelEditorOutlinerTree(
     ([tool, kind]: [string, Nullable<SceneToolKind>]): Array<ITreeNode<TLevelEditorOutlinerRow>> => {
       const objects: Maybe<SceneObjectToolOutline> = objectTools.get(tool);
       const binary: Maybe<SceneBinaryToolDescription> = binaryTools.get(tool);
-      const kept: Array<SceneObjectOutline> = objects
-        ? objects.objects.filter((object: SceneObjectOutline) => !needle || isMatched(object, needle))
+      const kept: Array<ILevelEditorOutlinerObjectRow> = objects
+        ? toObjectRows(objects).filter((row: ILevelEditorOutlinerObjectRow) => !needle || isMatched(row.object, needle))
         : [];
 
       if (needle && !kept.length) {
@@ -125,7 +132,7 @@ export function toLevelEditorOutlinerTree(
 
       return [
         {
-          ...(objects && kept.length ? { children: toObjectNodes(objects.tool, kept) } : {}),
+          ...(kept.length ? { children: toObjectNodes(kept) } : {}),
           id: toLevelEditorOutlinerToolId(tool),
           label: getSceneToolLabel(kind, tool),
           payload: {
@@ -156,22 +163,26 @@ export function countLevelEditorOutlinerObjects(nodes: ReadonlyArray<ITreeNode<T
   return nodes.reduce((sum: number, node: ITreeNode<TLevelEditorOutlinerRow>) => sum + (node.children?.length ?? 0), 0);
 }
 
-/** One tool's objects as rows, by name. */
-function toObjectNodes(
-  tool: SceneToolKind,
-  objects: ReadonlyArray<SceneObjectOutline>
-): Array<ITreeNode<TLevelEditorOutlinerRow>> {
-  return [...objects]
-    .sort((first: SceneObjectOutline, second: SceneObjectOutline) => NAME_ORDER.compare(first.name, second.name))
-    .map((object: SceneObjectOutline): ITreeNode<TLevelEditorOutlinerRow> => {
-      const id: SceneObjectId = { index: object.index, tool };
+/** One tool's objects as rows, each object's index its place in the tool's outline. */
+function toObjectRows(tool: SceneObjectToolOutline): Array<ILevelEditorOutlinerObjectRow> {
+  return tool.objects.map((object: SceneObjectOutline, index: number): ILevelEditorOutlinerObjectRow => ({
+    id: { index, tool: tool.tool },
+    kind: ELevelEditorOutlinerRow.OBJECT,
+    object,
+  }));
+}
 
-      return {
-        id: toLevelEditorOutlinerObjectId(id),
-        label: object.name,
-        payload: { id, kind: ELevelEditorOutlinerRow.OBJECT, object },
-      };
-    });
+/** Object rows as tree nodes, by name. */
+function toObjectNodes(rows: ReadonlyArray<ILevelEditorOutlinerObjectRow>): Array<ITreeNode<TLevelEditorOutlinerRow>> {
+  return [...rows]
+    .sort((first: ILevelEditorOutlinerObjectRow, second: ILevelEditorOutlinerObjectRow) =>
+      NAME_ORDER.compare(first.object.name, second.object.name)
+    )
+    .map((row: ILevelEditorOutlinerObjectRow): ITreeNode<TLevelEditorOutlinerRow> => ({
+      id: toLevelEditorOutlinerObjectId(row.id),
+      label: row.object.name,
+      payload: row,
+    }));
 }
 
 /** Whether an object's name, or what it places (a library object, an effect, an entity's section), holds `needle`. */

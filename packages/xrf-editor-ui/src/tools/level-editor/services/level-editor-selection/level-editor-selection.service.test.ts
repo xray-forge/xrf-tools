@@ -190,11 +190,10 @@ describe("LevelEditorSelectionService", () => {
     expect(listMockInvokeCalls(ELevelsCommand.DESCRIBE_SCENE_OBJECT)).toEqual([
       { id: { index: 1, tool: ESceneToolKind.SCENE_OBJECT }, sessionId: "scene-1" },
     ]);
-    expect(selection.selectedDescription).toEqual(mockSceneObjects()[1]);
+    expect(selection.description.value).toEqual(mockSceneObjects()[1]);
 
     selection.select(null);
 
-    expect(selection.selectedDescription).toBeNull();
     expect(selection.description.value).toBeNull();
   });
 
@@ -203,14 +202,17 @@ describe("LevelEditorSelectionService", () => {
 
     selection.select({ index: 0, tool: ESceneToolKind.SCENE_OBJECT });
     await flush();
-    selection.select({ index: 2, tool: ESceneToolKind.SPAWN });
 
     expect(selection.description.value?.name).toBe("box_10");
-    expect(selection.selectedDescription).toBeNull();
+
+    selection.select({ index: 2, tool: ESceneToolKind.SPAWN });
+
+    expect(selection.description.value).toBeNull();
+    expect(selection.description.isLoading).toBe(true);
 
     await flush();
 
-    expect(selection.selectedDescription?.name).toBe("stalker_2");
+    expect(selection.description.value?.name).toBe("stalker_2");
   });
 
   it("describes the selected object again once a commit names the scene's objects stale", async () => {
@@ -236,6 +238,6 @@ describe("LevelEditorSelectionService", () => {
 
     expect(listMockInvokeCalls(ELevelsCommand.DESCRIBE_SCENE_OBJECT)).toHaveLength(2);
     expect(selection.description.snapshot?.revision).toBe(1);
-    expect(selection.selectedDescription?.flags).toBe(1);
+    expect(selection.description.value?.flags).toBe(1);
   });
 });

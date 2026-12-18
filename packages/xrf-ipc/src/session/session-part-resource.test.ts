@@ -186,4 +186,75 @@ describe("SessionPartResource", () => {
     expect(query).toHaveBeenCalledTimes(1);
     expect(resource.value).toBeNull();
   });
+
+  it("reads a keyed part by the key it is attached with, and again by that key for a change naming it", async () => {
+    const bus: EventBus = mockContainer().get(EventBus);
+    const query = jest
+      .fn<(sessionId: string, key: number) => Promise<SessionSnapshot<string>>>()
+      .mockImplementation((sessionId: string, key: number) => Promise.resolve(snapshot(`object ${key}`, 0, sessionId)));
+    const resource: SessionPartResource<string, number> = new SessionPartResource(bus, [PART], query);
+
+    await resource.attach("level", 3);
+
+    expect(resource.value).toBe("object 3");
+
+    query.mockResolvedValueOnce(snapshot("object 3 moved", 1));
+    bus.emit<SessionChange>(SESSION_CHANGE_EVENT, kept(1, [PART]));
+    await flush();
+
+    expect(query.mock.calls).toEqual([
+      ["level", 3],
+      ["level", 3],
+    ]);
+    expect(resource.value).toBe("object 3 moved");
+  });
+
+  // One object's description never stands for another's while the other's is read.
+  it("lets one key's answer go as it is attached with another, and drops that key's answer landing late", async () => {
+    const bus: EventBus = mockContainer().get(EventBus);
+    const answers: Array<(answer: SessionSnapshot<string>) => void> = [];
+    const query = jest.fn<(sessionId: string, key: number) => Promise<SessionSnapshot<string>>>(
+      () => new Promise((resolve) => answers.push(resolve))
+    );
+    const resource: SessionPartResource<string, number> = new SessionPartResource(bus, [PART], query);
+
+    const first: Promise<void> = resource.attach("level", 1);
+
+    answers[0](snapshot("object 1", 0));
+    await first;
+
+    bus.emit<SessionChange>(SESSION_CHANGE_EVENT, kept(1, [PART]));
+    void resource.attach("level", 2);
+
+    expect(resource.value).toBeNull();
+    expect(resource.isLoading).toBe(true);
+
+    answers[1](snapshot("object 1 late", 1));
+    await flush();
+
+    expect(resource.value).toBeNull();
+
+    answers[2](snapshot("object 2", 1));
+    await flush();
+
+    expect(resource.value).toBe("object 2");
+  });
+
+  it("keeps what it holds as it is attached again with the same key, reading it again", async () => {
+    const bus: EventBus = mockContainer().get(EventBus);
+    const answers: Array<(answer: SessionSnapshot<string>) => void> = [];
+    const query = jest.fn<(sessionId: string, key: { index: number }) => Promise<SessionSnapshot<string>>>(
+      () => new Promise((resolve) => answers.push(resolve))
+    );
+    const resource: SessionPartResource<string, { index: number }> = new SessionPartResource(bus, [PART], query);
+
+    const first: Promise<void> = resource.attach("level", { index: 1 });
+
+    answers[0](snapshot("object 1", 0));
+    await first;
+    void resource.attach("level", { index: 1 });
+
+    expect(resource.value).toBe("object 1");
+    expect(query).toHaveBeenCalledTimes(2);
+  });
 });

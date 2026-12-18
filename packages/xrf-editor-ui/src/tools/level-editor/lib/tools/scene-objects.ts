@@ -2,15 +2,11 @@ import { SceneObjectId, SceneObjectOutline, SceneObjectToolOutline } from "@xrf/
 import { Nullable } from "@xrf/types";
 
 /**
- * A scene object as the outline lists it, or null where the outline lacks it.
+ * A scene object as the outline lists it, at its index among its tool's objects, or null where the outline lacks it.
  */
 export function findSceneObject(
   tools: ReadonlyArray<SceneObjectToolOutline>,
   id: SceneObjectId
 ): Nullable<SceneObjectOutline> {
-  return (
-    tools
-      .find((tool: SceneObjectToolOutline) => tool.tool === id.tool)
-      ?.objects.find((it: SceneObjectOutline) => it.index === id.index) ?? null
-  );
+  return tools.find((tool: SceneObjectToolOutline) => tool.tool === id.tool)?.objects[id.index] ?? null;
 }
