@@ -12,7 +12,7 @@ import { mockContainer } from "@/fixtures/utils/container";
 import { flush } from "@/fixtures/utils/promise";
 import {
   mockSceneObject,
-  mockSceneObjectsDescription,
+  mockSceneObjectsOutline,
   mockSceneObjectTool,
   mockScenePartResponses,
   mockSelectedSceneDescription,
@@ -107,7 +107,7 @@ describe("LevelEditorSceneService changes", () => {
     await flush();
 
     expect(countCalls(ELevelsCommand.DESCRIBE_SCENE_OBJECTS)).toBe(reads);
-    expect(service.objects.value).toEqual(mockSceneObjectsDescription());
+    expect(service.objects.value).toEqual(mockSceneObjectsOutline());
   });
 
   // As when the `.level` is edited on disk.
@@ -160,6 +160,6 @@ describe("LevelEditorSceneService changes", () => {
 
     expect(service.isStale).toBe(true);
     expect(countCalls(ELevelsCommand.DESCRIBE_SCENE_OBJECTS)).toBe(reads);
-    expect(service.objects.value).toEqual(mockSceneObjectsDescription());
+    expect(service.objects.value).toEqual(mockSceneObjectsOutline());
   });
 });

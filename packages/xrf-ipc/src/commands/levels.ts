@@ -19,8 +19,9 @@ import {
   SceneBinaryToolsDescription,
   SceneDrawDescription,
   SceneHelpersDescription,
+  SceneObjectDescription,
   SceneObjectId,
-  SceneObjectsDescription,
+  SceneObjectsOutline,
   SceneOpenRequest,
   ScreenshotSaveRequest,
   SelectedSceneDescription,
@@ -69,6 +70,7 @@ export enum ELevelsCommand {
   DESCRIBE_SCENE_BINARY_TOOLS = "plugin:levels|describe_scene_binary_tools",
   DESCRIBE_SCENE_DRAW = "plugin:levels|describe_scene_draw",
   DESCRIBE_SCENE_HELPERS = "plugin:levels|describe_scene_helpers",
+  DESCRIBE_SCENE_OBJECT = "plugin:levels|describe_scene_object",
   DESCRIBE_SCENE_OBJECTS = "plugin:levels|describe_scene_objects",
   DESCRIBE_SOUND = "plugin:levels|describe_sound",
   DESCRIBE_SPAWN_OBJECT = "plugin:levels|describe_spawn_object",
@@ -194,12 +196,24 @@ export const levelsCommands = {
   describeSceneHelpers: (sessionId: SessionId) =>
     __TAURI_INVOKE<SessionSnapshot<SceneHelpersDescription>>(ELevelsCommand.DESCRIBE_SCENE_HELPERS, { sessionId }),
   /**
-   * Describe the objects of the open scene's object tools, resolving each library object in the scene's objects roots.
+   * Describe one object of the open scene's object tools whole, as the inspector shows it: its name, group, flags,
+   * transform and what its kind keeps; none where the scene holds no object `id`.
+   *
+   * Call again after a commit that invalidates the scene's objects.
+   */
+  describeSceneObject: (sessionId: SessionId, id: SceneObjectId) =>
+    __TAURI_INVOKE<SessionSnapshot<SceneObjectDescription | null>>(ELevelsCommand.DESCRIBE_SCENE_OBJECT, {
+      sessionId,
+      id,
+    }),
+  /**
+   * Outline the objects of the open scene's object tools, as the outliner lists them, resolving each library object in
+   * the scene's objects roots; `describe_scene_object` describes one object whole.
    *
    * Call again after a commit that invalidates them.
    */
   describeSceneObjects: (sessionId: SessionId) =>
-    __TAURI_INVOKE<SessionSnapshot<SceneObjectsDescription>>(ELevelsCommand.DESCRIBE_SCENE_OBJECTS, { sessionId }),
+    __TAURI_INVOKE<SessionSnapshot<SceneObjectsOutline>>(ELevelsCommand.DESCRIBE_SCENE_OBJECTS, { sessionId }),
   /**
    * Describe what the level a viewport shows plays: each sound with its position and heard loudness, the music, the
    * ambient channels, and every sound that could not play; none for a viewport showing no level.
@@ -371,6 +385,10 @@ export interface ILevelsCommandSignatures {
   [ELevelsCommand.DESCRIBE_SCENE_HELPERS]: IIpcCommandSignature<
     typeof levelsCommands.describeSceneHelpers,
     ["sessionId"]
+  >;
+  [ELevelsCommand.DESCRIBE_SCENE_OBJECT]: IIpcCommandSignature<
+    typeof levelsCommands.describeSceneObject,
+    ["sessionId", "id"]
   >;
   [ELevelsCommand.DESCRIBE_SCENE_OBJECTS]: IIpcCommandSignature<
     typeof levelsCommands.describeSceneObjects,

@@ -33,9 +33,10 @@ pub(crate) use helpers::{
   SceneHelpersDescription, SceneHelpersPart,
 };
 pub(crate) use objects::{
-  SceneLightType, SceneObjectDescription, SceneObjectId, SceneObjectProperties, SceneObjectToolDescription,
-  SceneObjectTransform, SceneObjectsDescription, SceneObjectsPart, SceneSectorItem, SceneShape, SceneShapeElement,
-  SceneShapeUsage, SceneSpawnField, SceneSpawnKind, SceneToolObject, SceneWayLink, SceneWayPoint, SceneWayType,
+  SceneLightType, SceneObjectDescription, SceneObjectId, SceneObjectOutline, SceneObjectProperties,
+  SceneObjectToolDescription, SceneObjectToolOutline, SceneObjectTransform, SceneObjectsDescription,
+  SceneObjectsOutline, SceneObjectsPart, SceneSectorItem, SceneShape, SceneShapeElement, SceneShapeUsage,
+  SceneSpawnField, SceneSpawnKind, SceneToolObject, SceneWayLink, SceneWayPoint, SceneWayType,
 };
 pub use render::ShownScenes;
 pub(crate) use render::{

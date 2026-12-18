@@ -4,7 +4,7 @@ import {
   SceneBinaryToolsDescription,
   SceneDrawDescription,
   SceneHelpersDescription,
-  SceneObjectsDescription,
+  SceneObjectsOutline,
   SelectedSceneDescription,
 } from "@xrf/ipc/types/xrf-editor-levels";
 import { Nullable } from "@xrf/types";
@@ -46,7 +46,7 @@ export function LevelEditorFindingsPanel({
   const residencyService: LevelResidencyService = useInjection(LevelResidencyService);
 
   const scene: Nullable<SelectedSceneDescription> = sceneService.scene.value;
-  const objects: AsyncState<SceneObjectsDescription> = sceneService.objects.state;
+  const objects: AsyncState<SceneObjectsOutline> = sceneService.objects.state;
   const binaryTools: AsyncState<SceneBinaryToolsDescription> = sceneService.binaryTools.state;
   const drawing: AsyncState<SceneDrawDescription> = sceneService.drawing.state;
   const helpers: Nullable<SceneHelpersDescription> = sceneService.helpers.value;

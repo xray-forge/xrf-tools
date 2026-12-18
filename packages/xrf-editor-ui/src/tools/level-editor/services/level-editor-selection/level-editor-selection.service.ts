@@ -1,6 +1,14 @@
-import { inject, Injectable } from "@wirestate/core";
-import { BoundAction, Computed, Observable, RefObservable } from "@wirestate/mobx";
-import { SceneObjectDescription, SceneObjectId, SceneObjectsDescription } from "@xrf/ipc/types/xrf-editor-levels";
+import { EventBus, inject, Injectable, OnDeprovision, OnProvision } from "@wirestate/core";
+import { BoundAction, comparer, Computed, Observable, reaction, RefObservable } from "@wirestate/mobx";
+import { levelsCommands } from "@xrf/ipc/commands/levels";
+import { SessionPartResource } from "@xrf/ipc/session";
+import {
+  SCENE_OBJECTS_PART,
+  SceneObjectDescription,
+  SceneObjectId,
+  SceneObjectOutline,
+  SceneObjectsOutline,
+} from "@xrf/ipc/types/xrf-editor-levels";
 import { SessionId } from "@xrf/ipc/types/xrf-session";
 import { Nullable } from "@xrf/types";
 
@@ -24,10 +32,11 @@ function isSameObject(first: SceneObjectId, second: SceneObjectId): boolean {
 }
 
 /**
- * The open scene's selected, hovered and hidden objects.
+ * The open scene's selected, hovered and hidden objects, and the selected object described whole.
  *
  * Selection and hiding are tied to the session they were made in, so another open drops them; the selection also
- * drops once a re-read listing lacks the object.
+ * drops once a re-read outline lacks the object. The outline lists objects only, so the selected object's description
+ * is read on its own, and again once a commit names the scene's objects stale.
  */
 @Injectable()
 export class LevelEditorSelectionService {
@@ -41,13 +50,45 @@ export class LevelEditorSelectionService {
   @RefObservable()
   private hiding: Nullable<ILevelEditorHidden> = null;
 
-  public constructor(private readonly sceneService: LevelEditorSceneService = inject(LevelEditorSceneService)) {}
+  /** The object the description is read of, which its query asks for. */
+  private described: Nullable<SceneObjectId> = null;
 
-  /** The selected object as the open scene's listing describes it. */
+  /** The selected object described whole, for the Inspector; read when it is selected. */
+  public readonly description: SessionPartResource<Nullable<SceneObjectDescription>>;
+
+  private stopFollowing: Nullable<() => void> = null;
+
+  public constructor(
+    private readonly sceneService: LevelEditorSceneService = inject(LevelEditorSceneService),
+    eventBus: EventBus = inject(EventBus)
+  ) {
+    this.description = new SessionPartResource(eventBus, [SCENE_OBJECTS_PART], (sessionId: SessionId) =>
+      // Read only while an object is described: following none detaches the resource.
+      levelsCommands.describeSceneObject(sessionId, this.described as SceneObjectId)
+    );
+  }
+
+  @OnProvision()
+  public onProvision(): void {
+    this.stopFollowing?.();
+    this.stopFollowing = reaction(() => this.target, this.describe, {
+      equals: comparer.structural,
+      fireImmediately: true,
+    });
+  }
+
+  @OnDeprovision()
+  public onDeprovision(): void {
+    this.stopFollowing?.();
+    this.stopFollowing = null;
+    this.describe(null);
+  }
+
+  /** The selected object as the open scene's outline lists it. */
   @Computed()
-  public get selected(): Nullable<SceneObjectDescription> {
+  public get selected(): Nullable<SceneObjectOutline> {
     const selection: Nullable<ILevelEditorSelection> = this.selection;
-    const objects: Nullable<SceneObjectsDescription> = this.sceneService.objects.value;
+    const objects: Nullable<SceneObjectsOutline> = this.sceneService.objects.value;
 
     if (
       !selection ||
@@ -63,7 +104,19 @@ export class LevelEditorSelectionService {
 
   @Computed()
   public get selectedId(): Nullable<SceneObjectId> {
-    return this.selected?.id ?? null;
+    return this.selected ? (this.selection?.id ?? null) : null;
+  }
+
+  /**
+   * The selected object described whole, once read; none while another object's description is still held, or for an
+   * object the scene no longer holds.
+   */
+  @Computed()
+  public get selectedDescription(): Nullable<SceneObjectDescription> {
+    const id: Nullable<SceneObjectId> = this.selectedId;
+    const description: Nullable<SceneObjectDescription> = this.description.value;
+
+    return id && description && isSameObject(description.id, id) ? description : null;
   }
 
   /** The open scene's hidden objects, in the order they were hidden. */
@@ -118,5 +171,26 @@ export class LevelEditorSelectionService {
   @BoundAction()
   public revealAll(): void {
     this.hiding = null;
+  }
+
+  /** The object to describe, with its session: the selected one while the open scene's outline lists it. */
+  @Computed()
+  private get target(): Nullable<ILevelEditorSelection> {
+    const id: Nullable<SceneObjectId> = this.selectedId;
+    const sessionId: Nullable<SessionId> = this.sceneService.scene.sessionId;
+
+    return id && sessionId ? { id, sessionId } : null;
+  }
+
+  /** Reads `target`'s description, following its session's commits; none lets the description go. */
+  @BoundAction()
+  private describe(target: Nullable<ILevelEditorSelection>): void {
+    this.described = target?.id ?? null;
+
+    if (target) {
+      void this.description.attach(target.sessionId);
+    } else {
+      this.description.detach();
+    }
   }
 }

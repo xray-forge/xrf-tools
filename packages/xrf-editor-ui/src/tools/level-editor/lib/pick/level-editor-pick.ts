@@ -1,4 +1,4 @@
-import { SceneObjectId, SceneObjectsDescription } from "@xrf/ipc/types/xrf-editor-levels";
+import { SceneObjectId, SceneObjectsOutline } from "@xrf/ipc/types/xrf-editor-levels";
 import { ERenderLevelHit, RenderLevelHit, RenderSelection } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 
@@ -7,9 +7,9 @@ import { toSceneRenderId, toSceneRenderObject } from "@/tools/level-editor/lib/r
 import { findSceneObject } from "@/tools/level-editor/lib/tools/scene-objects";
 
 /**
- * Whether the open scene's object listing holds an object.
+ * Whether the open scene's object outline holds an object.
  */
-export function isSceneObjectListed(objects: Nullable<SceneObjectsDescription>, id: SceneObjectId): boolean {
+export function isSceneObjectListed(objects: Nullable<SceneObjectsOutline>, id: SceneObjectId): boolean {
   return objects !== null && findSceneObject(objects.tools, id) !== null;
 }
 
@@ -20,7 +20,7 @@ export function isSceneObjectListed(objects: Nullable<SceneObjectsDescription>, 
  */
 export function toLevelEditorPick(
   hit: Nullable<RenderLevelHit>,
-  objects: Nullable<SceneObjectsDescription>
+  objects: Nullable<SceneObjectsOutline>
 ): Nullable<SceneObjectId> {
   const id: Nullable<SceneObjectId> =
     hit?.kind === ERenderLevelHit.SPAWN || hit?.kind === ERenderLevelHit.HELPER

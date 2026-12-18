@@ -3,7 +3,7 @@ import { ESceneToolKind, SceneObjectId } from "@xrf/ipc/types/xrf-editor-levels"
 import { ERenderLevelHit, ERenderSelectionTarget } from "@xrf/ipc/types/xrf-renderer-contract";
 
 import { toLevelSpawnSelection } from "@/core/level/lib/pick/level-pick-selection";
-import { mockSceneObjectsDescription } from "@/tools/level-editor/fixtures/scene.mocks";
+import { mockSceneObjectsOutline } from "@/tools/level-editor/fixtures/scene.mocks";
 import {
   isSceneObjectListed,
   toLevelEditorPick,
@@ -20,7 +20,7 @@ function toId(object: SceneObjectId): number {
 
 describe("toLevelEditorPick", () => {
   it("names a model and a helper alike by the object their render id carries", () => {
-    const objects = mockSceneObjectsDescription();
+    const objects = mockSceneObjectsOutline();
 
     expect(
       toLevelEditorPick({ depth: 1, kind: ERenderLevelHit.SPAWN, object: toId(BOX), point: [0, 0, 0] }, objects)
@@ -35,7 +35,7 @@ describe("toLevelEditorPick", () => {
   });
 
   it("picks nothing for nothing hit, a surface, or an object the listing does not hold", () => {
-    const objects = mockSceneObjectsDescription();
+    const objects = mockSceneObjectsOutline();
 
     expect(toLevelEditorPick(null, objects)).toBeNull();
     expect(
@@ -76,7 +76,7 @@ describe("toLevelEditorPick", () => {
 
 describe("isSceneObjectListed", () => {
   it("finds an object by its tool and index", () => {
-    const objects = mockSceneObjectsDescription();
+    const objects = mockSceneObjectsOutline();
 
     expect(isSceneObjectListed(objects, STALKER)).toBe(true);
     expect(isSceneObjectListed(objects, { index: 2, tool: ESceneToolKind.SCENE_OBJECT })).toBe(false);

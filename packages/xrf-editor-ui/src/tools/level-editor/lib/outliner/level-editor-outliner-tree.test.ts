@@ -14,7 +14,7 @@ import { ITreeNode } from "@xrf/ui/tree";
 import {
   mockSceneBinaryToolsDescription,
   mockSceneObject,
-  mockSceneObjectsDescription,
+  mockSceneObjectsOutline,
   mockSceneObjectTool,
   mockSceneToolDescription,
   mockSelectedSceneDescription,
@@ -41,7 +41,7 @@ const CUSTOM_TOOL: SceneToolDescription = { files: [], format: null, kind: null,
 function mockSources(overrides: Partial<ILevelEditorOutlinerSources> = {}): ILevelEditorOutlinerSources {
   return {
     binaryTools: mockSceneBinaryToolsDescription(),
-    objects: mockSceneObjectsDescription(),
+    objects: mockSceneObjectsOutline(),
     findings: [],
     tools: mockSelectedSceneDescription().tools,
     ...overrides,
@@ -85,7 +85,7 @@ describe("toLevelEditorOutlinerTree", () => {
         objects: {
           findings: [],
           tools: [
-            ...mockSceneObjectsDescription().tools,
+            ...mockSceneObjectsOutline().tools,
             mockSceneObjectTool(ESceneToolKind.LIGHT, [
               mockSceneObject({ group: "lab_group", id: { index: 0, tool: ESceneToolKind.LIGHT }, name: "light_1" }),
             ]),
@@ -136,7 +136,7 @@ describe("toLevelEditorOutlinerTree", () => {
       objects: {
         findings: [],
         tools: [
-          ...mockSceneObjectsDescription().tools,
+          ...mockSceneObjectsOutline().tools,
           mockSceneObjectTool(ESceneToolKind.PARTICLE, [
             mockSceneObject({
               id: { index: 0, tool: ESceneToolKind.PARTICLE },

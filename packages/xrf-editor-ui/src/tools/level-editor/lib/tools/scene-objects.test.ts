@@ -1,21 +1,20 @@
 import { describe, expect, it } from "@jest/globals";
-import { ESceneToolKind, SceneObjectDescription, SceneObjectToolDescription } from "@xrf/ipc/types/xrf-editor-levels";
+import { ESceneToolKind, SceneObjectToolOutline } from "@xrf/ipc/types/xrf-editor-levels";
 
 import { mockSceneObject, mockSceneObjectTool } from "@/tools/level-editor/fixtures/scene.mocks";
 import { findSceneObject } from "@/tools/level-editor/lib/tools/scene-objects";
 
 describe("findSceneObject", () => {
-  const light: SceneObjectDescription = mockSceneObject({
-    id: { index: 3, tool: ESceneToolKind.LIGHT },
-    name: "light_0003",
-  });
-  const tools: Array<SceneObjectToolDescription> = [
+  const tools: Array<SceneObjectToolOutline> = [
     mockSceneObjectTool(ESceneToolKind.GLOW, []),
-    mockSceneObjectTool(ESceneToolKind.LIGHT, [light]),
+    mockSceneObjectTool(ESceneToolKind.LIGHT, [
+      mockSceneObject({ id: { index: 3, tool: ESceneToolKind.LIGHT }, name: "light_0003" }),
+    ]),
   ];
 
   it("finds an object by its tool and index", () => {
-    expect(findSceneObject(tools, { index: 3, tool: ESceneToolKind.LIGHT })).toBe(light);
+    expect(findSceneObject(tools, { index: 3, tool: ESceneToolKind.LIGHT })).toBe(tools[1]?.objects[0]);
+    expect(findSceneObject(tools, { index: 3, tool: ESceneToolKind.LIGHT })?.name).toBe("light_0003");
   });
 
   it("finds nothing for an index its tool does not hold, or a tool not listed", () => {

@@ -12,7 +12,7 @@ import { flush } from "@/fixtures/utils/promise";
 import {
   mockSceneDrawDescription,
   mockSceneHelpersDescription,
-  mockSceneObjectsDescription,
+  mockSceneObjectsOutline,
   mockScenePartResponses,
   mockSelectedSceneDescription,
 } from "@/tools/level-editor/fixtures/scene.mocks";
@@ -75,7 +75,7 @@ describe("LevelEditorSceneService", () => {
     await flush();
 
     expect(service.scene.value?.name).toBe("labx8");
-    expect(service.objects.value).toEqual(mockSceneObjectsDescription());
+    expect(service.objects.value).toEqual(mockSceneObjectsOutline());
     expect(service.binaryTools.value?.tools).toHaveLength(1);
     expect(service.drawing.value).toEqual(mockSceneDrawDescription());
     expect(service.helpers.value).toEqual(mockSceneHelpersDescription());

@@ -5,7 +5,7 @@ import {
   SceneHelpersDescription,
   SceneHelperToolCount,
   SceneObjectDescription,
-  SceneObjectsDescription,
+  SceneObjectsOutline,
 } from "@xrf/ipc/types/xrf-editor-levels";
 
 import {
@@ -13,7 +13,7 @@ import {
   mockSceneDrawDescription,
   mockSceneHelpersDescription,
   mockSceneObject,
-  mockSceneObjectsDescription,
+  mockSceneObjectsOutline,
   mockSceneObjectTool,
   mockSceneSpawn,
 } from "@/tools/level-editor/fixtures/scene.mocks";
@@ -31,7 +31,7 @@ const UNDRAWN: SceneDrawDescription = { ...mockSceneDrawDescription(), bounds: n
 const SHOWN: ILevelEditorHelperOptions = DEFAULT_LEVEL_EDITOR_HELPER_OPTIONS;
 
 // A scene decompiled before its geometry: spawn points alone.
-const SPAWNS_ALONE: SceneObjectsDescription = {
+const SPAWNS_ALONE: SceneObjectsOutline = {
   findings: [],
   tools: [mockSceneObjectTool(ESceneToolKind.SPAWN, [mockSceneSpawn(0, "actor", "actor")])],
 };
@@ -39,14 +39,14 @@ const SPAWNS_ALONE: SceneObjectsDescription = {
 describe("toLevelEditorSceneBlank", () => {
   it("says nothing for a scene that draws an object", () => {
     expect(
-      toLevelEditorSceneBlank(mockSceneObjectsDescription(), mockSceneDrawDescription(), MOCK_NO_SCENE_HELPERS, SHOWN)
+      toLevelEditorSceneBlank(mockSceneObjectsOutline(), mockSceneDrawDescription(), MOCK_NO_SCENE_HELPERS, SHOWN)
     ).toBeNull();
   });
 
   it("says nothing until the objects, the drawing and the helpers are read", () => {
     expect(toLevelEditorSceneBlank(null, UNDRAWN, MOCK_NO_SCENE_HELPERS, SHOWN)).toBeNull();
-    expect(toLevelEditorSceneBlank(mockSceneObjectsDescription(), null, MOCK_NO_SCENE_HELPERS, SHOWN)).toBeNull();
-    expect(toLevelEditorSceneBlank(mockSceneObjectsDescription(), UNDRAWN, null, SHOWN)).toBeNull();
+    expect(toLevelEditorSceneBlank(mockSceneObjectsOutline(), null, MOCK_NO_SCENE_HELPERS, SHOWN)).toBeNull();
+    expect(toLevelEditorSceneBlank(mockSceneObjectsOutline(), UNDRAWN, null, SHOWN)).toBeNull();
   });
 
   it("says nothing for a scene that draws helpers alone", () => {
@@ -74,7 +74,7 @@ describe("toLevelEditorSceneBlank", () => {
   });
 
   it("tells a scene whose library objects were none of them drawn, where nothing else draws", () => {
-    expect(toLevelEditorSceneBlank(mockSceneObjectsDescription(), UNDRAWN, MOCK_NO_SCENE_HELPERS, SHOWN)).toBe(
+    expect(toLevelEditorSceneBlank(mockSceneObjectsOutline(), UNDRAWN, MOCK_NO_SCENE_HELPERS, SHOWN)).toBe(
       ELevelEditorSceneBlank.NOTHING_FOUND
     );
   });

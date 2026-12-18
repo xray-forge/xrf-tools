@@ -1,15 +1,14 @@
 import {
   ESceneDrawFindingKind,
   ESceneFindingKind,
-  ESceneObjectProperties,
   ESceneToolKind,
   SceneDrawFinding,
   SceneDrawFindingKind,
   SceneFinding,
   SceneFindingKind,
-  SceneObjectDescription,
   SceneObjectId,
-  SceneObjectToolDescription,
+  SceneObjectOutline,
+  SceneObjectToolOutline,
   SceneSpawnModelDescription,
   SceneToolDescription,
 } from "@xrf/ipc/types/xrf-editor-levels";
@@ -43,7 +42,7 @@ export interface ILevelEditorFindingSources {
   /** The scene objects the scene's picture does not draw. */
   drawing: ReadonlyArray<SceneDrawFinding>;
   /** Every object tool's objects, naming the objects that drawing and model problems are on. */
-  objectTools: ReadonlyArray<SceneObjectToolDescription>;
+  objectTools: ReadonlyArray<SceneObjectToolOutline>;
   /** What the renderer's texture set could not answer for properly. */
   textures: ReadonlyArray<ILevelTextureFinding>;
   /** Models the renderer could not make: a library object's by reference, or a spawn point's by file. */
@@ -140,12 +139,13 @@ function listModelFindings(sources: ILevelEditorFindingSources): Array<IEditorFi
 
   const placing: Map<string, Array<string>> = new Map(failed.map((failure: RenderLoadFailure) => [failure.name, []]));
   const standing: Map<string, Array<string>> = new Map();
-  const objects: ReadonlyArray<SceneObjectDescription> =
-    objectTools.find((tool: SceneObjectToolDescription) => tool.tool === ESceneToolKind.SCENE_OBJECT)?.objects ?? [];
+  const objects: ReadonlyArray<SceneObjectOutline> =
+    objectTools.find((tool: SceneObjectToolOutline) => tool.tool === ESceneToolKind.SCENE_OBJECT)?.objects ?? [];
 
+  // A scene object places its library object.
   for (const object of objects) {
-    if (object.properties.kind === ESceneObjectProperties.SCENE_OBJECT) {
-      placing.get(object.properties.reference)?.push(object.name);
+    if (object.placed !== null) {
+      placing.get(object.placed)?.push(object.name);
     }
   }
 
@@ -189,8 +189,8 @@ function describePlacing(first: Maybe<string>, others: number, noun: string): st
 }
 
 /**
- * A scene object's name, or its tool and index where the listing lacks it.
+ * A scene object's name, or its tool and index where the outline lacks it.
  */
-function nameSceneObject(objectTools: ReadonlyArray<SceneObjectToolDescription>, id: SceneObjectId): string {
+function nameSceneObject(objectTools: ReadonlyArray<SceneObjectToolOutline>, id: SceneObjectId): string {
   return findSceneObject(objectTools, id)?.name ?? `${getSceneToolLabel(id.tool, id.tool)} #${id.index}`;
 }

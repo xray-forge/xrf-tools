@@ -11,7 +11,7 @@ import {
   SceneBinaryToolsDescription,
   SceneDrawDescription,
   SceneHelpersDescription,
-  SceneObjectsDescription,
+  SceneObjectsOutline,
   SceneOpenRequest,
   SceneSource,
   SelectedSceneDescription,
@@ -30,8 +30,8 @@ import { SessionRootResource } from "@/core/session/lib/session-root-resource";
 export class LevelEditorSceneService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** Every object of the open scene's object tools, for the Outliner and the Inspector. */
-  public readonly objects: SessionPartResource<SceneObjectsDescription>;
+  /** The open scene's object tools' objects as outlined, for the Outliner; the Inspector reads one whole. */
+  public readonly objects: SessionPartResource<SceneObjectsOutline>;
 
   /** The counts of the open scene's AI map, detail objects and wall marks. */
   public readonly binaryTools: SessionPartResource<SceneBinaryToolsDescription>;

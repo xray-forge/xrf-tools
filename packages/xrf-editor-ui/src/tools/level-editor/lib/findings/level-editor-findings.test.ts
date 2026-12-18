@@ -5,7 +5,7 @@ import {
   ESceneObjectProperties,
   ESceneToolFormat,
   ESceneToolKind,
-  SceneObjectToolDescription,
+  SceneObjectToolOutline,
 } from "@xrf/ipc/types/xrf-editor-levels";
 import { ERenderTextureGroup } from "@xrf/ipc/types/xrf-renderer-contract";
 import { IEditorFinding } from "@xrf/ui/editor/findings";
@@ -13,7 +13,7 @@ import { IEditorFinding } from "@xrf/ui/editor/findings";
 import { ELevelTextureFindingRule } from "@/core/level/lib/findings/level-texture-finding-rule";
 import {
   mockSceneObject,
-  mockSceneObjectsDescription,
+  mockSceneObjectsOutline,
   mockSceneObjectTool,
   mockSceneToolDescription,
 } from "@/tools/level-editor/fixtures/scene.mocks";
@@ -128,7 +128,7 @@ describe("listLevelEditorFindings", () => {
             reference: "props\\barrel",
           },
         ],
-        objectTools: mockSceneObjectsDescription().tools,
+        objectTools: mockSceneObjectsOutline().tools,
         objects: [
           { file: null, kind: ESceneFindingKind.UNREADABLE, message: "Objects do not read", tool: ESceneToolKind.WAY },
         ],
@@ -161,7 +161,7 @@ describe("listLevelEditorFindings", () => {
             reference: "props\\crate",
           },
         ],
-        objectTools: mockSceneObjectsDescription().tools,
+        objectTools: mockSceneObjectsOutline().tools,
         textures: [
           { group: ERenderTextureGroup.SURFACES, reason: "missing", reference: "terrain\\terrain_zaton" },
           { group: ERenderTextureGroup.GRASS, reason: "missing", reference: "grass\\grass_1" },
@@ -175,7 +175,7 @@ describe("listLevelEditorFindings", () => {
   });
 
   it("lists each library object the renderer could not model last, by the scene objects placing it", () => {
-    const objectTools: Array<SceneObjectToolDescription> = [
+    const objectTools: Array<SceneObjectToolOutline> = [
       mockSceneObjectTool(ESceneToolKind.SCENE_OBJECT, [
         mockSceneObject({ id: { index: 0, tool: ESceneToolKind.SCENE_OBJECT }, name: "barrel_1" }),
         mockSceneObject({ id: { index: 1, tool: ESceneToolKind.SCENE_OBJECT }, name: "barrel_2" }),
@@ -226,7 +226,7 @@ describe("listLevelEditorFindings", () => {
   });
 
   it("lists each spawn point model the renderer could not read by the spawn points standing as it", () => {
-    const objectTools: Array<SceneObjectToolDescription> = [
+    const objectTools: Array<SceneObjectToolOutline> = [
       mockSceneObjectTool(ESceneToolKind.SPAWN, [
         mockSceneObject({ id: { index: 0, tool: ESceneToolKind.SPAWN }, name: "box_1" }),
         mockSceneObject({ id: { index: 1, tool: ESceneToolKind.SPAWN }, name: "box_2" }),
@@ -286,7 +286,7 @@ describe("listLevelEditorFindings", () => {
           },
         ],
         models: [{ name: "props\\box", reason: "Library object 'props\\box' does not read" }],
-        objectTools: mockSceneObjectsDescription().tools,
+        objectTools: mockSceneObjectsOutline().tools,
       }).map((finding: IEditorFinding) => finding.rule)
     ).toEqual(["Library object unreadable"]);
   });

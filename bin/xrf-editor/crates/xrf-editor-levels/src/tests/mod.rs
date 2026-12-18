@@ -12,6 +12,7 @@ mod scene_follow;
 mod scene_helpers;
 mod scene_helpers_placement;
 mod scene_objects;
+mod scene_objects_outline;
 mod scene_open;
 mod scene_render;
 mod scene_render_follow;

@@ -7,7 +7,7 @@ import { listMockInvokeCalls, mockIpcCommands, resetMockInvoke } from "@xrf/ipc/
 import {
   ESceneFindingKind,
   ESceneToolKind,
-  SceneObjectsDescription,
+  SceneObjectDescription,
   SceneSpawnField,
 } from "@xrf/ipc/types/xrf-editor-levels";
 import { EXrayEngineChoice } from "@xrf/ipc/types/xrf-engine-target";
@@ -20,11 +20,11 @@ import { LevelEditorInspectorPanel } from "@/tools/level-editor/components/panel
 import { mockSceneRenderBindings } from "@/tools/level-editor/fixtures/scene-render";
 import {
   mockSceneObject,
-  mockSceneObjectsDescription,
-  mockSceneObjectTool,
+  mockSceneObjects,
   mockScenePartResponses,
   mockSceneSpawn,
   mockSelectedSceneDescription,
+  toMockSceneObjectsOutline,
 } from "@/tools/level-editor/fixtures/scene.mocks";
 import { LevelEditorSceneService } from "@/tools/level-editor/services/level-editor-scene";
 import { LevelEditorSelectionService } from "@/tools/level-editor/services/level-editor-selection";
@@ -33,23 +33,21 @@ import { LevelEditorOutlinerPanel } from "./LevelEditorOutlinerPanel";
 
 const OUTLINER_BINDINGS: Array<Binding> = mockSceneRenderBindings();
 
-function mockGroupedObjects(): SceneObjectsDescription {
-  const [sceneObjects, spawns] = mockSceneObjectsDescription().tools;
+// The fixture's objects with a group's member among its scene objects.
+function mockGroupedObjects(): Array<SceneObjectDescription> {
+  const objects: Array<SceneObjectDescription> = mockSceneObjects();
 
-  return {
-    findings: [],
-    tools: [
-      mockSceneObjectTool(ESceneToolKind.SCENE_OBJECT, [
-        ...(sceneObjects?.objects ?? []),
-        mockSceneObject({ group: "lab_props", id: { index: 2, tool: ESceneToolKind.SCENE_OBJECT }, name: "chair" }),
-      ]),
-      ...(spawns ? [spawns] : []),
-    ],
-  };
+  objects.splice(
+    2,
+    0,
+    mockSceneObject({ group: "lab_props", id: { index: 2, tool: ESceneToolKind.SCENE_OBJECT }, name: "chair" })
+  );
+
+  return objects;
 }
 
 async function renderPanels(
-  objects: SceneObjectsDescription = mockGroupedObjects(),
+  objects: Array<SceneObjectDescription> = mockGroupedObjects(),
   container: Container = mockContainer(OUTLINER_BINDINGS)
 ): Promise<RenderResult> {
   mockIpcCommands({
@@ -67,7 +65,7 @@ async function renderPanels(
         }),
         "scene-session"
       ),
-    ...mockScenePartResponses({ objects }),
+    ...mockScenePartResponses({ described: objects, objects: toMockSceneObjectsOutline(objects) }),
   });
 
   await container.get(LevelEditorSceneService).open({
@@ -149,10 +147,19 @@ describe("LevelEditorOutlinerPanel", () => {
     await waitFor(() => expect(listRows(view)).toEqual(["Scene objects1", "chairlab_props"]));
   });
 
-  it("shows the object chosen in the Inspector, with what its kind keeps", async () => {
+  it("matches an object by the library object it places", async () => {
+    const view: RenderResult = await renderPanels();
+
+    await userEvent.type(view.getByRole("textbox", { name: "Filter scene objects" }), "crate");
+
+    await waitFor(() => expect(listRows(view)).toEqual(["Scene objects1", "box_2"]));
+  });
+
+  it("shows the object chosen in the Inspector, with what its kind keeps read once it is chosen", async () => {
     const view: RenderResult = await renderPanels();
 
     expect(view.getByText("Nothing selected. Pick an object in the Outliner.")).toBeInTheDocument();
+    expect(listMockInvokeCalls(ELevelsCommand.DESCRIBE_SCENE_OBJECT)).toEqual([]);
 
     await userEvent.type(view.getByRole("textbox", { name: "Filter scene objects" }), "box_2");
     await userEvent.click(await view.findByText("box_2"));
@@ -160,7 +167,10 @@ describe("LevelEditorOutlinerPanel", () => {
     const inspector: HTMLElement = view.getByTestId("level-editor-inspector-panel");
 
     expect(within(inspector).getByText("Scene objects")).toBeInTheDocument();
-    expect(within(inspector).getByText("props\\crate")).toBeInTheDocument();
+    expect(await within(inspector).findByText("props\\crate")).toBeInTheDocument();
+    expect(listMockInvokeCalls(ELevelsCommand.DESCRIBE_SCENE_OBJECT)).toEqual([
+      { id: { index: 1, tool: ESceneToolKind.SCENE_OBJECT }, sessionId: "scene-session" },
+    ]);
     expect(within(inspector).getByText("Not found in the objects roots")).toBeInTheDocument();
     expect(view.getByRole("treeitem", { name: /box_2/ })).toHaveAttribute("aria-current", "true");
   });
@@ -239,15 +249,12 @@ describe("LevelEditorOutlinerPanel", () => {
       key: `field_${index}`,
       value: "1",
     }));
-    const view: RenderResult = await renderPanels({
-      findings: [],
-      tools: [mockSceneObjectTool(ESceneToolKind.SPAWN, [mockSceneSpawn(0, "trader", "trader", data)])],
-    });
+    const view: RenderResult = await renderPanels([mockSceneSpawn(0, "trader", "trader", data)]);
 
     await userEvent.type(view.getByRole("textbox", { name: "Filter scene objects" }), "trader");
     await userEvent.click(await view.findByText("trader"));
 
-    expect(view.getByText("Spawn data (250)")).toBeInTheDocument();
+    expect(await view.findByText("Spawn data (250)")).toBeInTheDocument();
     expect(view.getByText(/field_19 = 1\s+and 230 more/)).toBeInTheDocument();
     expect(view.queryByText(/field_20 = 1/)).not.toBeInTheDocument();
   });

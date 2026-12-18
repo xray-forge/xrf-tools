@@ -12,8 +12,10 @@ import {
   SceneFinding,
   SceneHelpersDescription,
   SceneObjectDescription,
-  SceneObjectsDescription,
-  SceneObjectToolDescription,
+  SceneObjectId,
+  SceneObjectOutline,
+  SceneObjectsOutline,
+  SceneObjectToolOutline,
   SceneSpawnField,
   SceneToolDescription,
   SceneToolFormat,
@@ -21,6 +23,7 @@ import {
   SelectedSceneDescription,
 } from "@xrf/ipc/types/xrf-editor-levels";
 import { EXrayEngineChoice } from "@xrf/ipc/types/xrf-engine-target";
+import { Nullable } from "@xrf/types";
 
 import { createRoots } from "@/core/assets/lib/roots";
 import { mockSessionSnapshot } from "@/fixtures/mocks/session.mocks";
@@ -119,44 +122,83 @@ export function mockSceneSpawn(
 }
 
 /**
- * One object tool of a scene, its objects in the order the editor loads them.
+ * A scene object as the outliner lists it, as the backend outlines it: what it places is the library object of a scene
+ * object, the effect of a particle and the section of a spawned entity.
+ */
+export function toMockSceneObjectOutline(object: SceneObjectDescription): SceneObjectOutline {
+  const { properties } = object;
+  const placed: Nullable<string> =
+    properties.kind === ESceneObjectProperties.SCENE_OBJECT || properties.kind === ESceneObjectProperties.PARTICLE
+      ? properties.reference
+      : properties.kind === ESceneObjectProperties.SPAWN && properties.spawn.kind === ESceneSpawnKind.ENTITY
+        ? properties.spawn.section
+        : null;
+
+  return { group: object.group, index: object.id.index, name: object.name, placed };
+}
+
+/**
+ * One object tool of a scene as the outliner lists it, its objects in the order the editor loads them.
  */
 export function mockSceneObjectTool(
   tool: SceneToolKind,
   objects: Array<SceneObjectDescription>
-): SceneObjectToolDescription {
-  return { objects, tool };
+): SceneObjectToolOutline {
+  return { objects: objects.map(toMockSceneObjectOutline), tool };
 }
 
 /**
- * The fixture scene's object tools: two library objects, one of them not found, and three spawn points.
+ * The fixture scene's objects described whole: two library objects, one of them not found, and three spawn points.
+ */
+export function mockSceneObjects(): Array<SceneObjectDescription> {
+  return [
+    mockSceneObject({ id: { index: 0, tool: ESceneToolKind.SCENE_OBJECT }, name: "box_10" }),
+    mockSceneObject({
+      id: { index: 1, tool: ESceneToolKind.SCENE_OBJECT },
+      name: "box_2",
+      properties: {
+        flags: 0,
+        isFound: false,
+        kind: ESceneObjectProperties.SCENE_OBJECT,
+        reference: "props\\crate",
+      },
+    }),
+    mockSceneSpawn(0, "stalker_1", "stalker"),
+    mockSceneSpawn(1, "medkit_1", "medkit"),
+    mockSceneSpawn(2, "stalker_2", "stalker"),
+  ];
+}
+
+/**
+ * Objects as the outliner lists them, by tool in the order their tools first appear.
+ *
+ * @param objects - The objects described whole.
+ * @param findings - The tools whose objects did not read.
+ */
+export function toMockSceneObjectsOutline(
+  objects: ReadonlyArray<SceneObjectDescription>,
+  findings: Array<SceneFinding> = []
+): SceneObjectsOutline {
+  const tools: Array<SceneToolKind> = [...new Set(objects.map((object: SceneObjectDescription) => object.id.tool))];
+
+  return {
+    findings,
+    tools: tools.map((tool: SceneToolKind): SceneObjectToolOutline =>
+      mockSceneObjectTool(
+        tool,
+        objects.filter((object: SceneObjectDescription) => object.id.tool === tool)
+      )
+    ),
+  };
+}
+
+/**
+ * The fixture scene's object tools as the outliner lists them: `mockSceneObjects` by tool.
  *
  * @param findings - The tools whose objects did not read.
  */
-export function mockSceneObjectsDescription(findings: Array<SceneFinding> = []): SceneObjectsDescription {
-  return {
-    findings,
-    tools: [
-      mockSceneObjectTool(ESceneToolKind.SCENE_OBJECT, [
-        mockSceneObject({ id: { index: 0, tool: ESceneToolKind.SCENE_OBJECT }, name: "box_10" }),
-        mockSceneObject({
-          id: { index: 1, tool: ESceneToolKind.SCENE_OBJECT },
-          name: "box_2",
-          properties: {
-            flags: 0,
-            isFound: false,
-            kind: ESceneObjectProperties.SCENE_OBJECT,
-            reference: "props\\crate",
-          },
-        }),
-      ]),
-      mockSceneObjectTool(ESceneToolKind.SPAWN, [
-        mockSceneSpawn(0, "stalker_1", "stalker"),
-        mockSceneSpawn(1, "medkit_1", "medkit"),
-        mockSceneSpawn(2, "stalker_2", "stalker"),
-      ]),
-    ],
-  };
+export function mockSceneObjectsOutline(findings: Array<SceneFinding> = []): SceneObjectsOutline {
+  return toMockSceneObjectsOutline(mockSceneObjects(), findings);
 }
 
 /**
@@ -203,19 +245,30 @@ export const MOCK_NO_SCENE_HELPERS: SceneHelpersDescription = { bounds: null, sp
 
 /** What a fixture scene's parts answer, each defaulting to the fixture's own. */
 export interface IMockSceneParts {
-  objects?: SceneObjectsDescription;
+  objects?: SceneObjectsOutline;
+  /** The objects `describe_scene_object` describes whole, by their ids; `mockSceneObjects` by default. */
+  described?: Array<SceneObjectDescription>;
   binaryTools?: SceneBinaryToolsDescription;
   drawing?: SceneDrawDescription;
   helpers?: SceneHelpersDescription;
 }
 
 /**
- * Responses for the `describe_scene_*` queries, each a snapshot of the session asked about at `revision`.
+ * Responses for the `describe_scene_*` queries, each a snapshot of the session asked about at `revision`; one object is
+ * described from `described`, none for an id it lacks.
  */
 export function mockScenePartResponses(parts: IMockSceneParts = {}, revision: number = 0): IpcCommandMocks {
   return {
     [ELevelsCommand.DESCRIBE_SCENE_OBJECTS]: (args: { sessionId: string }) =>
-      mockSessionSnapshot(parts.objects ?? mockSceneObjectsDescription(), args.sessionId, revision),
+      mockSessionSnapshot(parts.objects ?? mockSceneObjectsOutline(), args.sessionId, revision),
+    [ELevelsCommand.DESCRIBE_SCENE_OBJECT]: (args: { sessionId: string; id: SceneObjectId }) =>
+      mockSessionSnapshot(
+        (parts.described ?? mockSceneObjects()).find(
+          (object: SceneObjectDescription) => object.id.tool === args.id.tool && object.id.index === args.id.index
+        ) ?? null,
+        args.sessionId,
+        revision
+      ),
     [ELevelsCommand.DESCRIBE_SCENE_BINARY_TOOLS]: (args: { sessionId: string }) =>
       mockSessionSnapshot(parts.binaryTools ?? mockSceneBinaryToolsDescription(), args.sessionId, revision),
     [ELevelsCommand.DESCRIBE_SCENE_DRAW]: (args: { sessionId: string }) =>

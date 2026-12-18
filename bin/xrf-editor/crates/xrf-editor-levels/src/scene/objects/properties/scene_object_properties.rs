@@ -127,6 +127,31 @@ pub(crate) enum SceneObjectProperties {
   },
 }
 
+impl SceneObjectProperties {
+  /// What the object places, which the outliner's filter searches beside its name: the library object of a scene
+  /// object, the effect of a particle, the section of a spawned entity; none for any other kind.
+  pub(crate) fn get_placed(&self) -> Option<&str> {
+    match self {
+      Self::SceneObject { reference, .. } | Self::Particle { reference, .. } => Some(reference),
+      Self::Spawn {
+        spawn: SceneSpawnKind::Entity { section, .. },
+        ..
+      } => Some(section),
+      Self::Spawn { .. }
+      | Self::Sector { .. }
+      | Self::Portal { .. }
+      | Self::Light { .. }
+      | Self::Glow { .. }
+      | Self::Shape { .. }
+      | Self::Way { .. }
+      | Self::SoundSource { .. }
+      | Self::SoundEnvironment { .. }
+      | Self::FogVolume { .. }
+      | Self::Group { .. } => None,
+    }
+  }
+}
+
 impl From<&EditableSectorObject> for SceneObjectProperties {
   fn from(sector: &EditableSectorObject) -> Self {
     Self::Sector {

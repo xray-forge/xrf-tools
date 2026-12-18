@@ -3,8 +3,8 @@ import {
   SceneDrawDescription,
   SceneHelpersDescription,
   SceneHelperToolCount,
-  SceneObjectsDescription,
-  SceneObjectToolDescription,
+  SceneObjectsOutline,
+  SceneObjectToolOutline,
 } from "@xrf/ipc/types/xrf-editor-levels";
 import { Nullable } from "@xrf/types";
 
@@ -31,7 +31,7 @@ export enum ELevelEditorSceneBlank {
  * @returns The reason, or null while any part is unread or where the scene draws an object or a helper.
  */
 export function toLevelEditorSceneBlank(
-  objects: Nullable<SceneObjectsDescription>,
+  objects: Nullable<SceneObjectsOutline>,
   drawing: Nullable<SceneDrawDescription>,
   helpers: Nullable<SceneHelpersDescription>,
   shown: ILevelEditorHelperOptions
@@ -49,14 +49,14 @@ export function toLevelEditorSceneBlank(
   }
 
   const placed: number =
-    objects.tools.find((tool: SceneObjectToolDescription) => tool.tool === ESceneToolKind.SCENE_OBJECT)?.objects
-      .length ?? 0;
+    objects.tools.find((tool: SceneObjectToolOutline) => tool.tool === ESceneToolKind.SCENE_OBJECT)?.objects.length ??
+    0;
 
   if (placed) {
     return ELevelEditorSceneBlank.NOTHING_FOUND;
   }
 
-  return objects.tools.some((tool: SceneObjectToolDescription) => tool.objects.length)
+  return objects.tools.some((tool: SceneObjectToolOutline) => tool.objects.length)
     ? ELevelEditorSceneBlank.NOTHING_DRAWN
     : ELevelEditorSceneBlank.EMPTY;
 }

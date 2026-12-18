@@ -458,6 +458,24 @@ export type SceneObjectId = {
   index: number;
 };
 
+/**
+ * One object of a scene's object tool as the outliner lists it: what names it and what its filter searches. Its tool
+ * and index are its `SceneObjectId`, by which the inspector asks for the rest (`SceneObjectDescription`).
+ */
+export type SceneObjectOutline = {
+  /** Its place in its tool's objects, in editor load order. */
+  index: number;
+  /** Unique within the scene. */
+  name: string;
+  /** The name of the group it belongs to; none for an object of its tool's own part. */
+  group: string | null;
+  /**
+   * What it places, searched beside its name: the library object of a scene object, the effect of a particle, the
+   * section of a spawned entity; none for any other kind.
+   */
+  placed: string | null;
+};
+
 /** Every `kind` the `SceneObjectProperties` union is told apart by, so a switch or a comparison names one. */
 export enum ESceneObjectProperties {
   /** A library object placed, `scene_object.part`. */
@@ -598,10 +616,10 @@ export type SceneObjectProperties =
       members: number;
     };
 
-/** One object tool of a scene and its objects in editor load order: group members of its class, then its own part's. */
-export type SceneObjectToolDescription = {
+/** One object tool of a scene and its objects as the outliner lists them, in editor load order. */
+export type SceneObjectToolOutline = {
   tool: SceneToolKind;
-  objects: Array<SceneObjectDescription>;
+  objects: Array<SceneObjectOutline>;
 };
 
 /** Where a scene object stands, as the editor keeps it, in the scene's own space. */
@@ -613,12 +631,13 @@ export type SceneObjectTransform = {
 };
 
 /**
- * A scene's object tools' typed objects: every tool with a part or a group member, and why any tool's objects did
- * not read.
+ * A scene's object tools' objects as the outliner lists them, small enough for one answer however large the scene:
+ * each object named, grouped and with what its filter searches, and why any tool's objects did not read. One object's
+ * whole description is asked for by its id.
  */
-export type SceneObjectsDescription = {
+export type SceneObjectsOutline = {
   /** The tools whose objects read, in the editor's tool order. */
-  tools: Array<SceneObjectToolDescription>;
+  tools: Array<SceneObjectToolOutline>;
   /** The tools whose objects did not read, each left out of [`Self::tools`]. */
   findings: Array<SceneFinding>;
 };

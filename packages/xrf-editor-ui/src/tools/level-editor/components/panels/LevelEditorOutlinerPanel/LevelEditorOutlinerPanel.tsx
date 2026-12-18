@@ -4,7 +4,7 @@ import { formatCount } from "@xrf/format";
 import {
   SceneBinaryToolsDescription,
   SceneObjectId,
-  SceneObjectsDescription,
+  SceneObjectsOutline,
   SelectedSceneDescription,
 } from "@xrf/ipc/types/xrf-editor-levels";
 import { Maybe, Nullable } from "@xrf/types";
@@ -36,7 +36,7 @@ import { LevelEditorSelectionService } from "@/tools/level-editor/services/level
 import { LevelEditorOutlinerToolLabel } from "./LevelEditorOutlinerToolLabel";
 
 /** What the panel says while the scene's objects are not listed: the read error, or that they are being read. */
-function toEmptyLabel(objects: AsyncState<SceneObjectsDescription>): string {
+function toEmptyLabel(objects: AsyncState<SceneObjectsOutline>): string {
   return objects.error
     ? `The scene's objects could not be read: ${objects.error.message}`
     : "Reading the scene's objects.";
@@ -62,7 +62,7 @@ export function LevelEditorOutlinerPanel({
 
   const scene: Nullable<SelectedSceneDescription> = sceneService.scene.value;
   const sessionId: Nullable<string> = sceneService.scene.sessionId;
-  const objects: Nullable<SceneObjectsDescription> = sceneService.objects.value;
+  const objects: Nullable<SceneObjectsOutline> = sceneService.objects.value;
   const binaryTools: Nullable<SceneBinaryToolsDescription> = sceneService.binaryTools.value;
   const selectedId: Nullable<SceneObjectId> = selectionService.selectedId;
   // Read here rather than in the rows' callbacks, so hiding one redraws the rows' eyes.
@@ -95,7 +95,7 @@ export function LevelEditorOutlinerPanel({
 
       if (item.payload?.kind === ELevelEditorOutlinerRow.OBJECT) {
         chosen.current = item.id;
-        selectionService.select(item.payload.object.id);
+        selectionService.select(item.payload.id);
       }
     },
     [select, selectionService]
@@ -105,7 +105,7 @@ export function LevelEditorOutlinerPanel({
     (item: ITreeNode<TLevelEditorOutlinerRow>) => {
       if (item.payload?.kind === ELevelEditorOutlinerRow.OBJECT) {
         chosen.current = item.id;
-        objectsService.focus(item.payload.object.id);
+        objectsService.focus(item.payload.id);
       }
     },
     [objectsService]
@@ -139,7 +139,7 @@ export function LevelEditorOutlinerPanel({
         <LevelOutlinerObjectActions
           name={row.object.name}
           isHidden={hiddenRowIds.has(item.id)}
-          onToggle={() => selectionService.toggleHidden(row.object.id)}
+          onToggle={() => selectionService.toggleHidden(row.id)}
         />
       ) : null;
     },
