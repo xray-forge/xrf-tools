@@ -23,6 +23,7 @@ use crate::scene::level::level_clock::LevelClock;
 use crate::scene::level::level_grass::LevelGrass;
 use crate::scene::level::level_time::LevelTime;
 use crate::scene::level::lights::level_lights::LevelLights;
+use crate::scene::level::load::level_backlog::LevelBacklog;
 use crate::scene::level::load::level_load::LevelLoad;
 use crate::scene::level::page::helpers::level_helpers::LevelHelpers;
 use crate::scene::level::particles::level_particles::LevelParticles;
@@ -217,11 +218,20 @@ impl LevelScene {
     slots.dedup();
     self.texture_slots = slots;
 
-    let waiting: (u32, u64) = self.pending.iter().fold((0, 0), |(sectors, bytes), (_, sector)| {
-      (sectors + 1, bytes + sector.package.buffer.len() as u64)
-    });
+    let backlog: LevelBacklog = LevelBacklog {
+      sectors: self.pending.iter().count() as u32,
+      bytes: self
+        .pending
+        .iter()
+        .map(|(_, sector)| sector.package.buffer.len() as u64)
+        .sum(),
+      structures: self
+        .trace
+        .as_ref()
+        .map_or(0, |trace| trace.count_unbuilt(&self.statics)),
+    };
 
-    self.load.advance(streaming, waiting, &self.texture_slots, textures);
+    self.load.advance(streaming, backlog, &self.texture_slots, textures);
     self.driver = driver;
     self.skeleton_segments = skeleton_segments;
     self.gust = gust;

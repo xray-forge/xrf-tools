@@ -230,6 +230,14 @@ impl StaticTrace {
     }
   }
 
+  /// About how many structures of `statics` are not built yet: those queued, some of whose geometry may have left, or
+  /// at least one where the scene changed since they were last made.
+  pub(crate) fn count_unbuilt(&self, statics: &StaticScene) -> u32 {
+    let is_changed: bool = self.built != Some(statics.get_contents());
+
+    (self.unbuilt.len() as u32).max(u32::from(is_changed))
+  }
+
   /// Brings it up to the scene into `encoder`: makes the structures of each sector come in or moved and each model
   /// come in, builds queued ones up to `triangles` of them, at least one, and the top level over every built one where
   /// that changed it.

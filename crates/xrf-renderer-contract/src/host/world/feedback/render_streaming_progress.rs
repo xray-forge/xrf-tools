@@ -19,4 +19,7 @@ pub struct RenderStreamingProgress {
   pub done: LevelParts,
   /// Bytes of posted sector packs.
   pub bytes: u64,
+  /// Skeletons the level's objects asked for still being read; each such object stands in its bind pose meanwhile, so
+  /// the level is not ready until they are in.
+  pub skeletons: u32,
 }

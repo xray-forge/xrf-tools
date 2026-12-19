@@ -8,6 +8,9 @@ use xrf_renderer_contract::{
 };
 
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
+use crate::scene::level::load::level_audit::LevelAudit;
+use crate::scene::level::load::level_backlog::LevelBacklog;
+use crate::scene::level::load::level_hold::LevelHold;
 use crate::scene::level::load::level_load::LevelLoad;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;
@@ -24,22 +27,92 @@ fn all_read() -> RenderStreamingProgress {
   }
 }
 
-// The world counts a sector streamed once posted; the scene takes them in over frames while the level opens.
+// The world counts a sector streamed once posted and a skeleton asked for once read; the scene takes the sectors in and
+// builds their structures over frames while the level opens. Each holds the level, saying so, until none is left.
 #[test]
-fn waits_for_the_posted_sectors_to_be_taken_in() {
+fn waits_for_its_sectors_skeletons_and_structures_saying_what_holds_it() {
   let Some(context) = create_test_context("to settle textures on") else {
     return;
   };
   let textures: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
   let mut load: LevelLoad = LevelLoad::new(Instant::now());
+  let posing = |skeletons: u32| RenderStreamingProgress {
+    skeletons,
+    ..all_read()
+  };
+  let backlog = |sectors: u32, structures: u32| LevelBacklog {
+    sectors,
+    bytes: u64::from(sectors) * 500,
+    structures,
+  };
 
-  load.advance(all_read(), (2, 1_000), &[], &textures);
-  assert!(!load.has_stood_ready(), "two sectors still wait");
+  load.advance(posing(3), backlog(2, 4), &[], &textures);
+  assert_eq!(
+    load.describe_pending(&[], &textures),
+    "2 sectors to take in, 3 skeletons being read, 4 acceleration structures to build"
+  );
   assert!(load.is_opening());
 
-  load.advance(all_read(), (0, 0), &[], &textures);
+  load.advance(posing(0), backlog(0, 1), &[], &textures);
+  assert!(!load.has_stood_ready(), "a structure still to build");
+
+  load.advance(posing(1), backlog(0, 0), &[], &textures);
+  assert!(!load.has_stood_ready(), "a skeleton still read");
+
+  load.advance(posing(0), backlog(0, 0), &[], &textures);
   assert!(load.has_stood_ready());
   assert!(!load.is_opening());
+}
+
+// A level that stops opening unready says once what still holds it, since it streams at play's pace from then on.
+#[test]
+fn notes_once_what_holds_a_level_that_stops_opening_unready() {
+  let Some(context) = create_test_context("to settle textures on") else {
+    return;
+  };
+  let textures: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
+  let mut load: LevelLoad = LevelLoad::new(Instant::now() - Duration::from_secs(31));
+  let backlog: LevelBacklog = LevelBacklog {
+    sectors: 1,
+    ..LevelBacklog::default()
+  };
+
+  assert!(!load.is_opening(), "past its bound");
+  assert!(load.is_overdue_unnoted());
+
+  load.advance(all_read(), backlog, &[], &textures);
+  assert!(!load.is_overdue_unnoted(), "noted on its first frame past the bound");
+  assert!(!load.has_stood_ready());
+}
+
+// What holds a level soon after it stood ready is its load's late arrival, noted once a kind; past the span, nothing is.
+#[test]
+fn audits_each_kind_of_hold_once_within_its_span_after_ready() {
+  let mut audit: LevelAudit = LevelAudit::default();
+  let second: Duration = Duration::from_secs(1);
+
+  audit.audit(second, vec![LevelHold::Skeletons(2), LevelHold::Textures(5)]);
+  audit.audit(
+    second * 2,
+    vec![LevelHold::Textures(9), LevelHold::Part(LevelPart::Grass)],
+  );
+
+  assert_eq!(
+    audit.list_late(),
+    [
+      LevelHold::Skeletons(2),
+      LevelHold::Textures(5),
+      LevelHold::Part(LevelPart::Grass)
+    ],
+    "the first of each kind"
+  );
+  assert!(audit.is_auditing(second * 4));
+
+  audit.audit(LevelAudit::SPAN, Vec::new());
+  audit.audit(LevelAudit::SPAN, vec![LevelHold::Structures(1)]);
+
+  assert!(!audit.is_auditing(second));
+  assert_eq!(audit.list_late().len(), 3, "nothing past the span");
 }
 
 // A level whose texture cannot be read opens all the same, the texture given up on; a failed sector counts as streamed
@@ -67,7 +140,7 @@ fn stands_ready_with_a_texture_given_up_on() {
     std::thread::sleep(Duration::from_millis(5));
   }
 
-  load.advance(all_read(), (0, 0), &[slot], &textures);
+  load.advance(all_read(), LevelBacklog::default(), &[slot], &textures);
   assert!(load.has_stood_ready());
 }
 
@@ -94,15 +167,20 @@ fn has_stood_ready_whatever_is_asked_for_later() {
   let mut load: LevelLoad = LevelLoad::new(Instant::now());
   let read: RenderStreamingProgress = all_read();
 
-  load.advance(RenderStreamingProgress::default(), (0, 0), &[], &textures);
+  load.advance(
+    RenderStreamingProgress::default(),
+    LevelBacklog::default(),
+    &[],
+    &textures,
+  );
   assert!(!load.has_stood_ready(), "its parts are still read");
 
-  load.advance(read, (0, 0), &[], &textures);
+  load.advance(read, LevelBacklog::default(), &[], &textures);
   assert!(load.has_stood_ready());
 
   let later: u32 = textures.request("later", TextureRole::Base, &source, &mut BTreeSet::new());
 
-  load.advance(read, (0, 0), &[later], &textures);
+  load.advance(read, LevelBacklog::default(), &[later], &textures);
   assert!(
     !load.is_ready([later], &textures),
     "the texture asked for later still loads"
@@ -124,7 +202,7 @@ fn reports_the_models_the_world_has_read() {
       models_total: 949,
       ..RenderStreamingProgress::default()
     },
-    (0, 0),
+    LevelBacklog::default(),
     &[],
     &textures,
   );

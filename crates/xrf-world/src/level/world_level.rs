@@ -324,6 +324,7 @@ impl WorldLevel {
 
     RenderStreamingProgress {
       done: streamed.done.with_if(LevelPart::Particles, self.effects.is_read()),
+      skeletons: self.animation.count_reading_skeletons(),
       ..streamed
     }
   }

@@ -22,6 +22,11 @@ impl ModelAnimations {
     }
   }
 
+  /// How many skeletons asked for are still being read.
+  pub(crate) fn count_reading(&self) -> u32 {
+    self.skeletons.count_pending()
+  }
+
   /// The skeleton of `visual` once it is read, asking for it the first time; none while it is read or where it cannot
   /// be, which the caller poses the bind pose for.
   pub(crate) fn get(&mut self, source: &Arc<dyn WorldLevelSource>, visual: &str) -> Option<&Arc<AnimatedSkeleton>> {

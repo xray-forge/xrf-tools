@@ -24,6 +24,11 @@ impl<T: Send + 'static> LoaderSlots<T> {
     self.slots.get_mut(name).and_then(LoaderSlot::poll)
   }
 
+  /// How many asked for are still on their way.
+  pub(crate) fn count_pending(&self) -> u32 {
+    self.slots.values().filter(|slot| slot.is_pending()).count() as u32
+  }
+
   /// Whether the one named is asked for and its loader has not answered yet.
   #[cfg(test)]
   pub(crate) fn is_pending(&self, name: &str) -> bool {

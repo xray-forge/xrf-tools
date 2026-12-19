@@ -288,6 +288,8 @@ impl LevelStreaming {
         .with_if(LevelPart::Lights, !self.lights.is_pending())
         .with_if(LevelPart::Grass, !self.grass.is_pending()),
       bytes: self.posted.values().map(|posted| posted.bytes).sum(),
+      // The level's animation reads them (`WorldLevel::get_progress`).
+      skeletons: 0,
     }
   }
 

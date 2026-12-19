@@ -3,17 +3,22 @@ use std::time::{Duration, Instant};
 
 use xrf_renderer_contract::{LevelPart, RenderLoadDurations, RenderLoadReport, RenderSceneId, RenderStreamingProgress};
 
+use crate::scene::level::load::level_audit::LevelAudit;
+use crate::scene::level::load::level_backlog::LevelBacklog;
+use crate::scene::level::load::level_hold::LevelHold;
+
 use crate::scene::texture::texture_cache::TextureCache;
 
-/// What a level's load reports: how far its world streamed it, and whether every texture the renderer samples of it is
-/// settled; and how long each part took.
+/// What a level's load reports: how far its world streamed it, what its scene still has to take in or make, and
+/// whether every texture the renderer samples of it is settled; how long each part took; and what held it again
+/// soon after it stood ready.
 pub(crate) struct LevelLoad {
   /// When its scene was made, which its load is timed from until the world says when it began opening the level.
   started: Instant,
   progress: RenderStreamingProgress,
-  /// Sectors and pack bytes posted by the world but not yet taken in by the scene.
-  waiting: (u32, u64),
+  backlog: LevelBacklog,
   durations: RenderLoadDurations,
+  audit: LevelAudit,
 }
 
 impl LevelLoad {
@@ -26,29 +31,38 @@ impl LevelLoad {
     Self {
       started,
       progress: RenderStreamingProgress::default(),
-      waiting: (0, 0),
+      backlog: LevelBacklog::default(),
       durations: RenderLoadDurations::default(),
+      audit: LevelAudit::default(),
     }
   }
 
-  /// Records this frame's streaming progress and the `waiting` sectors and bytes, and notes newly finished parts;
-  /// `slots` are every sampled texture slot.
+  /// Records this frame's streaming progress and its scene's `backlog`, and notes newly finished parts; has what holds
+  /// the level audited once it stopped opening unready, or once it stood ready; `slots` are every sampled texture slot.
   pub(crate) fn advance(
     &mut self,
     progress: RenderStreamingProgress,
-    waiting: (u32, u64),
+    backlog: LevelBacklog,
     slots: &[u32],
     textures: &TextureCache,
   ) {
     self.progress = progress;
-    self.waiting = waiting;
-
-    // Every part has finished by the time the whole has.
-    if self.durations.ready.is_some() {
-      return;
-    }
+    self.backlog = backlog;
 
     let elapsed: Duration = progress.started.unwrap_or(self.started).elapsed();
+
+    // Every part has finished by the time the whole has.
+    if let Some(ready) = self.durations.ready {
+      let since_ready: Duration = elapsed.saturating_sub(ready);
+      let holds: Vec<LevelHold> = match self.audit.is_auditing(since_ready) {
+        true => self.list_holds(slots, textures),
+        false => Vec::new(),
+      };
+
+      self.audit.audit(since_ready, holds);
+
+      return;
+    }
 
     for part in LevelPart::LOADED
       .into_iter()
@@ -61,6 +75,10 @@ impl LevelLoad {
 
     if self.is_ready(slots, textures) {
       self.durations.ready.get_or_insert(elapsed);
+    } else if !self.is_opening() && self.audit.is_overdue_unnoted() {
+      let holds: Vec<LevelHold> = self.list_holds(slots, textures);
+
+      self.audit.note_overdue(Self::OPENING_MOST, &holds);
     }
   }
 
@@ -92,19 +110,23 @@ impl LevelLoad {
       models_total: self.progress.models_total,
       textures: settled,
       textures_total: total,
-      is_ready: settled == total && self.are_parts_done(),
+      is_ready: settled == total && self.is_unheld(),
       durations: self.durations,
     }
   }
 
-  /// Returns sectors resident in the scene and their pack bytes: posted minus waiting.
+  /// Returns sectors resident in the scene and their pack bytes: posted minus those still to take in.
   fn get_resident(&self) -> (u32, u64) {
-    let (sectors, bytes) = self.waiting;
-
     (
-      self.progress.sectors.saturating_sub(sectors),
-      self.progress.bytes.saturating_sub(bytes),
+      self.progress.sectors.saturating_sub(self.backlog.sectors),
+      self.progress.bytes.saturating_sub(self.backlog.bytes),
     )
+  }
+
+  /// Whether the level stopped opening unready and what held it then is not logged yet.
+  #[cfg(test)]
+  pub(crate) fn is_overdue_unnoted(&self) -> bool {
+    self.audit.is_overdue_unnoted()
   }
 
   /// Whether the level has been ready at least once since its scene was made.
@@ -119,29 +141,50 @@ impl LevelLoad {
 
   /// Whether everything the level opens with is resident, so it draws as it will.
   pub(crate) fn is_ready(&self, slots: impl IntoIterator<Item = impl Borrow<u32>>, textures: &TextureCache) -> bool {
-    textures.is_settled(slots) && self.are_parts_done()
+    textures.is_settled(slots) && self.is_unheld()
   }
 
-  /// What the level still waits for, said for a log: the parts not finished and the textures not settled.
+  /// What the level still waits for, said for a log.
   pub(crate) fn describe_pending(&self, slots: &[u32], textures: &TextureCache) -> String {
-    let settled: u32 = textures.count_settled(slots.iter().copied());
-    let mut pending: Vec<String> = LevelPart::LOADED
-      .into_iter()
-      .filter(|part| !self.progress.done.contains(*part))
-      .map(|part| part.get_name().to_string())
+    let holds: Vec<String> = self
+      .list_holds(slots, textures)
+      .iter()
+      .map(LevelHold::to_string)
       .collect();
 
-    if settled < slots.len() as u32 {
-      pending.push(format!("textures {settled} of {} settled", slots.len()));
-    }
-
-    pending.join(", ")
+    holds.join(", ")
   }
 
-  /// Whether every part the load waits for has finished (`LevelPart::LOADED`) and no posted sector still waits to be
-  /// taken in. The load is done once every texture settles too.
-  fn are_parts_done(&self) -> bool {
-    self.progress.done.contains_all(&LevelPart::LOADED) && self.waiting.0 == 0
+  /// Everything that holds the level from standing ready: the textures of `slots` not settled, and each of the rest
+  /// (`list_holds_besides_textures`).
+  fn list_holds(&self, slots: &[u32], textures: &TextureCache) -> Vec<LevelHold> {
+    let unsettled: u32 = slots.len() as u32 - textures.count_settled(slots.iter().copied());
+
+    self
+      .list_holds_besides_textures()
+      .chain((unsettled > 0).then_some(LevelHold::Textures(unsettled)))
+      .collect()
+  }
+
+  /// What holds the level besides its textures: each part the load waits for not finished (`LevelPart::LOADED`), the
+  /// sectors posted and not taken in, the skeletons being read, and the acceleration structures not built.
+  fn list_holds_besides_textures(&self) -> impl Iterator<Item = LevelHold> + '_ {
+    let counted: [LevelHold; 3] = [
+      LevelHold::Sectors(self.backlog.sectors),
+      LevelHold::Skeletons(self.progress.skeletons),
+      LevelHold::Structures(self.backlog.structures),
+    ];
+
+    LevelPart::LOADED
+      .into_iter()
+      .filter(|part| !self.progress.done.contains(*part))
+      .map(LevelHold::Part)
+      .chain(counted.into_iter().filter(|hold| hold.count() > 0))
+  }
+
+  /// Whether nothing but its textures holds the level. The load is done once every texture settles too.
+  fn is_unheld(&self) -> bool {
+    self.list_holds_besides_textures().next().is_none()
   }
 }
 
@@ -151,6 +194,7 @@ mod tests {
 
   use xrf_renderer_contract::RenderStreamingProgress;
 
+  use crate::scene::level::load::level_backlog::LevelBacklog;
   use crate::scene::level::load::level_load::LevelLoad;
 
   #[test]
@@ -162,14 +206,18 @@ mod tests {
         bytes: 5_000,
         ..RenderStreamingProgress::default()
       },
-      waiting: (2, 1_500),
+      backlog: LevelBacklog {
+        sectors: 2,
+        bytes: 1_500,
+        structures: 0,
+      },
       ..LevelLoad::new(Instant::now())
     };
 
     assert_eq!(load.get_resident(), (3, 3_500));
     assert_eq!(
       LevelLoad {
-        waiting: (0, 0),
+        backlog: LevelBacklog::default(),
         ..load
       }
       .get_resident(),

@@ -24,8 +24,8 @@ pub struct RenderLoadReport {
   pub textures: u32,
   /// Textures the level samples: its scene's, its lights' projectors and its particles'. It grows as they are read.
   pub textures_total: u32,
-  /// Whether everything is resident, so the level draws as it will: every sector, the spawn, grass, lights and
-  /// particles read, and every texture settled.
+  /// Whether everything is resident, so the level draws as it will: every sector taken in, the spawn, grass, lights and
+  /// particles read, every skeleton asked for read, every acceleration structure built, and every texture settled.
   pub is_ready: bool,
   /// How long each part took to finish, timed from when the level began opening.
   pub durations: RenderLoadDurations,
