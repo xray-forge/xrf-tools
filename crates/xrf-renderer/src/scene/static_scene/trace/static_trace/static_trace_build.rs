@@ -1,10 +1,11 @@
-use xrf_collections::HashSet;
-use xrf_math::glam::Mat4;
+use xrf_collections::{HashMap, HashSet};
 use xrf_renderer_contract::{RenderModel, StaticLayout};
 use xrf_renderer_core::{AccelerationStructureBinding, ProxyHandle};
 
-use crate::scene::static_scene::static_scene::StaticScene;
+use crate::frame::frame_upload::FrameUpload;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
+use crate::scene::static_scene::trace::static_trace::trace_blas::TraceBlas;
+use crate::scene::static_scene::trace::static_trace::trace_inputs::TraceInputs;
 use crate::scene::static_scene::trace::static_trace::trace_listing::TraceListing;
 use crate::scene::static_scene::trace::static_trace::trace_pending_build::TracePendingBuild;
 use crate::scene::static_scene::trace::static_trace::trace_sector::TraceSector;
@@ -15,142 +16,16 @@ use crate::scene::static_scene::trace::static_trace_instance::StaticTraceInstanc
 use crate::scene::static_scene::trace::static_trace_record::StaticTraceRecord;
 
 impl StaticTrace {
-  /// Builds the structures not built yet and the top level over every one, and keeps what it was built over.
-  pub(super) fn build(
-    &mut self,
-    device: &wgpu::Device,
-    queue: &wgpu::Queue,
-    encoder: &mut wgpu::CommandEncoder,
-    statics: &StaticScene,
-  ) {
-    let sectors: Vec<(u32, &[StaticTraceGeometry], &[StaticTraceGroup])> = statics
-      .list_trace_sectors()
-      .filter(|(_, sections, groups)| !sections.is_empty() || !groups.is_empty())
-      .collect();
-    let objects: Vec<(ProxyHandle<RenderModel>, u32, &Mat4)> = statics.list_trace_objects().collect();
-    let movable: Vec<(ProxyHandle<RenderModel>, u32, &Mat4)> = statics.list_traced_movable().collect();
-    let standing: HashSet<ProxyHandle<RenderModel>> =
-      objects.iter().chain(&movable).map(|(model, ..)| *model).collect();
-    // Only the models an object stands as: one whose objects all left the scene takes no memory.
-    let models: Vec<(ProxyHandle<RenderModel>, &[StaticTraceGeometry])> = statics
-      .list_trace_models()
-      .filter(|(model, _)| standing.contains(model))
-      .collect();
+  /// Lets go of the structures whose geometry left the scene, and makes those of each sector new or moved and each
+  /// model new, queued to be built.
+  pub(super) fn refresh(&mut self, device: &wgpu::Device, inputs: &TraceInputs<'_>) {
+    let present: HashSet<u32> = inputs.sectors.iter().map(|(sector, ..)| *sector).collect();
+    let standing: HashSet<ProxyHandle<RenderModel>> = inputs.models.iter().map(|(model, _)| *model).collect();
 
-    self
-      .sectors
-      .retain(|sector, _| sectors.iter().any(|(present, ..)| present == sector));
+    self.sectors.retain(|sector, _| present.contains(sector));
     self.models.retain(|model, _| standing.contains(model));
 
-    let pending: Vec<TracePendingBuild<'_>> = self.create_structures(device, &sectors, &models);
-    let TraceListing {
-      table,
-      records,
-      instances,
-      swaying,
-      movable_instances,
-    } = TraceListing::list(&sectors, &models, &objects, &movable);
-
-    self.write_tables(device, queue, &table, &records);
-
-    if instances.len() > self.tlas.get().len() {
-      self.tlas = Self::create_tlas(device, (instances.len() as u32).next_power_of_two());
-      self.key = AccelerationStructureBinding::next_key();
-    }
-
-    let entries: Vec<wgpu::BlasBuildEntry<'_>> = pending
-      .iter()
-      .map(|build| wgpu::BlasBuildEntry {
-        blas: Self::find_blas(&self.sectors, &self.models, build.structure),
-        geometry: wgpu::BlasGeometries::TriangleGeometries(
-          build
-            .geometries
-            .iter()
-            .zip(&build.sizes)
-            .map(|(geometry, size)| wgpu::BlasTriangleGeometry {
-              size,
-              // Each vertex's position is its first three words, so the arena is read in place.
-              vertex_buffer: statics.geometry.words[geometry.layout.get_index()].get_buffer(),
-              first_vertex: geometry.vertex_start,
-              vertex_stride: u64::from(StaticLayout::STRIDE) * 4,
-              index_buffer: Some(statics.geometry.indices.get_buffer()),
-              first_index: Some(geometry.first_index),
-              transform_buffer: None,
-              transform_buffer_offset: None,
-            })
-            .collect(),
-        ),
-      })
-      .collect();
-
-    for index in 0..self.tlas.get().len() {
-      self.tlas[index] = instances.get(index).map(|(structure, transform)| {
-        let blas: &wgpu::Blas = Self::find_blas(&self.sectors, &self.models, *structure);
-
-        Self::create_instance(blas, *transform, index as u32)
-      });
-    }
-
-    if instances.is_empty() {
-      self.tlas[0] = Some(Self::create_placeholder_instance(&self.placeholder));
-    }
-
-    encoder.build_acceleration_structures(entries.iter(), std::iter::once(&self.tlas));
-
-    self.built_instances = instances;
-    self.movable_instances = movable_instances;
-    self.built_over = (
-      sectors.iter().map(|(sector, ..)| *sector).collect(),
-      objects.iter().chain(&movable).map(|(_, place, _)| *place).collect(),
-    );
-    self.swaying = swaying;
-    self.version += 1;
-    self.structures_built += entries.len() as u64;
-
-    log::debug!(
-      "Static trace: {} structures built, {} in all; {} sectors, {} models, {} instances, {} records",
-      entries.len(),
-      self.structures_built,
-      sectors.len(),
-      models.len(),
-      self.built_instances.len(),
-      records.len()
-    );
-  }
-
-  /// Makes the structures of each sector new or moved and each model new since the last build, and lists what each is
-  /// built over.
-  fn create_structures<'s>(
-    &mut self,
-    device: &wgpu::Device,
-    sectors: &[(u32, &'s [StaticTraceGeometry], &'s [StaticTraceGroup])],
-    models: &[(ProxyHandle<RenderModel>, &'s [StaticTraceGeometry])],
-  ) -> Vec<TracePendingBuild<'s>> {
-    let mut pending: Vec<TracePendingBuild<'s>> = Vec::new();
-    let mut create = |structure: TraceStructure, geometries: &'s [StaticTraceGeometry]| -> wgpu::Blas {
-      let sizes: Vec<wgpu::BlasTriangleGeometrySizeDescriptor> =
-        geometries.iter().map(StaticTraceGeometry::get_size).collect();
-      let blas: wgpu::Blas = device.create_blas(
-        &wgpu::CreateBlasDescriptor {
-          label: Some("static trace geometry"),
-          flags: wgpu::AccelerationStructureFlags::PREFER_FAST_TRACE,
-          update_mode: wgpu::AccelerationStructureUpdateMode::Build,
-        },
-        wgpu::BlasGeometrySizeDescriptors::Triangles {
-          descriptors: sizes.clone(),
-        },
-      );
-
-      pending.push(TracePendingBuild {
-        structure,
-        geometries,
-        sizes,
-      });
-
-      blas
-    };
-
-    for (sector, sections, groups) in sectors {
+    for (sector, sections, groups) in &inputs.sectors {
       let first_index: u32 = sections
         .first()
         .or(groups.first().map(|group| &group.geometry))
@@ -164,15 +39,18 @@ impl StaticTrace {
         continue;
       }
 
-      let baked: Option<wgpu::Blas> = (!sections.is_empty()).then(|| create(TraceStructure::Baked(*sector), sections));
-      let groups: Vec<wgpu::Blas> = groups
+      let baked: Option<TraceBlas> = (!sections.is_empty()).then(|| {
+        self.unbuilt.push_back(TraceStructure::Baked(*sector));
+
+        Self::create_blas(device, sections)
+      });
+      let groups: Vec<TraceBlas> = groups
         .iter()
         .enumerate()
         .map(|(index, group)| {
-          create(
-            TraceStructure::Group(*sector, index),
-            std::slice::from_ref(&group.geometry),
-          )
+          self.unbuilt.push_back(TraceStructure::Group(*sector, index));
+
+          Self::create_blas(device, std::slice::from_ref(&group.geometry))
         })
         .collect();
 
@@ -187,15 +65,171 @@ impl StaticTrace {
     }
 
     // A model's geometry never moves in its arena while it stays in the scene: one put in again comes by a new handle.
-    for (model, geometries) in models {
+    for (model, geometries) in &inputs.models {
       if !self.models.contains_key(model) {
-        let blas: wgpu::Blas = create(TraceStructure::Model(*model), geometries);
-
-        self.models.insert(*model, blas);
+        self.unbuilt.push_back(TraceStructure::Model(*model));
+        self.models.insert(*model, Self::create_blas(device, geometries));
       }
     }
+  }
 
-    pending
+  /// Takes the queued structures in the order their geometry came in, until the next would spend more than
+  /// `triangles`, the first one whatever it holds, so the largest is never held back, and marks them built: the build
+  /// that follows encodes them ahead of the top level that stands them. A queued structure whose geometry left, or that
+  /// was built already, is passed over.
+  pub(super) fn choose_structures<'s>(
+    &mut self,
+    inputs: &TraceInputs<'s>,
+    triangles: u64,
+  ) -> Vec<TracePendingBuild<'s>> {
+    let sectors: HashMap<u32, (&[StaticTraceGeometry], &[StaticTraceGroup])> = inputs
+      .sectors
+      .iter()
+      .map(|(sector, sections, groups)| (*sector, (*sections, *groups)))
+      .collect();
+    let models: HashMap<ProxyHandle<RenderModel>, &[StaticTraceGeometry]> = inputs.models.iter().copied().collect();
+    let mut chosen: Vec<TracePendingBuild<'s>> = Vec::new();
+    let mut spent: u64 = 0;
+
+    while let Some(structure) = self.unbuilt.pop_front() {
+      let geometries: Option<&'s [StaticTraceGeometry]> = match structure {
+        TraceStructure::Baked(sector) => sectors.get(&sector).map(|(sections, _)| *sections),
+        TraceStructure::Group(sector, index) => sectors
+          .get(&sector)
+          .and_then(|(_, groups)| groups.get(index))
+          .map(|group| std::slice::from_ref(&group.geometry)),
+        TraceStructure::Model(model) => models.get(&model).copied(),
+      };
+      let Some(geometries) = geometries else {
+        continue;
+      };
+      let Some(blas) = Self::find_mut(&mut self.sectors, &mut self.models, structure).filter(|blas| !blas.is_built)
+      else {
+        continue;
+      };
+      let sizes: Vec<wgpu::BlasTriangleGeometrySizeDescriptor> =
+        geometries.iter().map(StaticTraceGeometry::get_size).collect();
+      let cost: u64 = sizes.iter().map(Self::count_triangles).sum();
+
+      if !chosen.is_empty() && spent + cost > triangles {
+        self.unbuilt.push_front(structure);
+
+        break;
+      }
+
+      blas.is_built = true;
+      spent += cost;
+      chosen.push(TracePendingBuild {
+        structure,
+        geometries,
+        sizes,
+      });
+    }
+
+    self.structures_built += chosen.len() as u64;
+
+    chosen
+  }
+
+  /// Builds the `chosen` structures and, in the same pass so it reads them built, the top level over every built one,
+  /// with the instance table and the records listed with it, and keeps what it was built over.
+  pub(super) fn build(
+    &mut self,
+    FrameUpload { device, queue, encoder }: &mut FrameUpload<'_>,
+    inputs: &TraceInputs<'_>,
+    chosen: &[TracePendingBuild<'_>],
+  ) {
+    let TraceListing {
+      table,
+      records,
+      instances,
+      swaying,
+      movable_instances,
+    } = TraceListing::list(inputs, |structure| {
+      Self::find(&self.sectors, &self.models, structure).is_some_and(|blas| blas.is_built)
+    });
+
+    self.write_tables(device, queue, &table, &records);
+
+    if instances.len() > self.tlas.get().len() {
+      self.tlas = Self::create_tlas(device, (instances.len() as u32).next_power_of_two());
+      self.key = AccelerationStructureBinding::next_key();
+    }
+
+    for index in 0..self.tlas.get().len() {
+      self.tlas[index] = instances.get(index).map(|(structure, transform)| {
+        let blas: &wgpu::Blas = Self::find_blas(&self.sectors, &self.models, *structure);
+
+        Self::create_instance(blas, *transform, index as u32)
+      });
+    }
+
+    if instances.is_empty() {
+      self.tlas[0] = Some(Self::create_placeholder_instance(&self.placeholder));
+    }
+
+    let entries: Vec<wgpu::BlasBuildEntry<'_>> = chosen
+      .iter()
+      .map(|build| wgpu::BlasBuildEntry {
+        blas: Self::find_blas(&self.sectors, &self.models, build.structure),
+        geometry: wgpu::BlasGeometries::TriangleGeometries(
+          build
+            .geometries
+            .iter()
+            .zip(&build.sizes)
+            .map(|(geometry, size)| wgpu::BlasTriangleGeometry {
+              size,
+              // Each vertex's position is its first three words, so the arena is read in place.
+              vertex_buffer: inputs.geometry.words[geometry.layout.get_index()].get_buffer(),
+              first_vertex: geometry.vertex_start,
+              vertex_stride: u64::from(StaticLayout::STRIDE) * 4,
+              index_buffer: Some(inputs.geometry.indices.get_buffer()),
+              first_index: Some(geometry.first_index),
+              transform_buffer: None,
+              transform_buffer_offset: None,
+            })
+            .collect(),
+        ),
+      })
+      .collect();
+
+    encoder.build_acceleration_structures(entries.iter(), std::iter::once(&self.tlas));
+
+    self.built_instances = instances;
+    self.movable_instances = movable_instances;
+    self.swaying = swaying;
+    self.version += 1;
+
+    log::debug!(
+      "Static trace: {} structures built, {} in all, {} queued; top level of {} instances and {} records",
+      chosen.len(),
+      self.structures_built,
+      self.unbuilt.len(),
+      self.built_instances.len(),
+      records.len()
+    );
+  }
+
+  /// A structure made over `geometries`, not built yet.
+  fn create_blas(device: &wgpu::Device, geometries: &[StaticTraceGeometry]) -> TraceBlas {
+    TraceBlas {
+      blas: device.create_blas(
+        &wgpu::CreateBlasDescriptor {
+          label: Some("static trace geometry"),
+          flags: wgpu::AccelerationStructureFlags::PREFER_FAST_TRACE,
+          update_mode: wgpu::AccelerationStructureUpdateMode::Build,
+        },
+        wgpu::BlasGeometrySizeDescriptors::Triangles {
+          descriptors: geometries.iter().map(StaticTraceGeometry::get_size).collect(),
+        },
+      ),
+      is_built: false,
+    }
+  }
+
+  /// The triangles a geometry of this size holds, which a build's cost goes by.
+  fn count_triangles(size: &wgpu::BlasTriangleGeometrySizeDescriptor) -> u64 {
+    u64::from(size.index_count.unwrap_or(size.vertex_count) / 3)
   }
 
   /// Writes the instance table and the records, each buffer made again larger where outgrown.

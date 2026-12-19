@@ -283,7 +283,11 @@ impl RenderThread {
 
       // Made when a view starts tracing, let go when none does.
       if traced.contains(&id) {
-        scene.update_trace(&gpu.context.device, &gpu.context.queue, encoder);
+        scene.update_trace(FrameUpload {
+          device: &gpu.context.device,
+          queue: &gpu.context.queue,
+          encoder: &mut *encoder,
+        });
       } else {
         scene.drop_trace();
       }

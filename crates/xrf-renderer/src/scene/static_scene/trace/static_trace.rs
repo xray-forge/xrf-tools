@@ -1,12 +1,16 @@
-use std::time::{Duration, Instant};
+use std::collections::VecDeque;
 
 use wgpu::util::DeviceExt;
-use xrf_collections::{HashMap, HashSet};
+use xrf_collections::HashMap;
 use xrf_renderer_contract::RenderModel;
 use xrf_renderer_core::{AccelerationStructureBinding, ProxyHandle};
 
 use crate::feature::scene::drawable::drawable_trace_instance::DrawableTraceInstance;
+use crate::frame::frame_upload::FrameUpload;
 use crate::scene::static_scene::static_scene::StaticScene;
+use crate::scene::static_scene::trace::static_trace::trace_blas::TraceBlas;
+use crate::scene::static_scene::trace::static_trace::trace_inputs::TraceInputs;
+use crate::scene::static_scene::trace::static_trace::trace_pending_build::TracePendingBuild;
 use crate::scene::static_scene::trace::static_trace::trace_sector::TraceSector;
 use crate::scene::static_scene::trace::static_trace::trace_structure::TraceStructure;
 use crate::scene::static_scene::trace::static_trace_group::StaticTraceGroup;
@@ -15,6 +19,8 @@ use crate::scene::static_scene::trace::static_trace_record::StaticTraceRecord;
 use crate::scene::static_scene::trace::static_trace_swaying::StaticTraceSwaying;
 
 mod static_trace_build;
+mod trace_blas;
+mod trace_inputs;
 mod trace_listing;
 mod trace_pending_build;
 mod trace_sector;
@@ -29,8 +35,10 @@ mod trace_structure;
 ///
 /// A bottom-level structure is built once, when its geometry comes in, and kept until its geometry leaves or changes: a
 /// built structure holds its own copy of the triangles and no longer reads the arena it was built from, so an arena
-/// growing, which keeps every range where it was, builds nothing again. The top level is built again over them as the
-/// contents change.
+/// growing, which keeps every range where it was, builds nothing again. Structures are built in the order their geometry
+/// came in, as many a frame as a budget of triangles the caller gives allows, so a level streaming in spreads its builds
+/// over frames rather than holding one on the GPU. The top level is built again over the built ones whenever the
+/// contents change or more were built, a structure not built yet standing in it only once it is.
 pub(crate) struct StaticTrace {
   tlas: wgpu::Tlas,
   /// The key the top-level structure is bound by, a new one each time it is made.
@@ -45,13 +53,12 @@ pub(crate) struct StaticTrace {
   /// Each sector's structures, by its index in the level.
   sectors: HashMap<u32, TraceSector>,
   /// Each traced model's structure, of those objects stand as.
-  models: HashMap<ProxyHandle<RenderModel>, wgpu::Blas>,
-  /// The scene's contents as last built over.
+  models: HashMap<ProxyHandle<RenderModel>, TraceBlas>,
+  /// The structures made and not built yet, in the order their geometry came in. One made again, as a sector moved in
+  /// its arena, may stand twice; one whose geometry left stays until it is reached, and is passed over then.
+  unbuilt: VecDeque<TraceStructure>,
+  /// The scene's contents as last listed.
   built: Option<usize>,
-  /// When the top level was last built, which a change that only adds waits on.
-  built_at: Option<Instant>,
-  /// The sectors and the objects' places the top level was last built over.
-  built_over: (HashSet<u32>, HashSet<u32>),
   /// Every top-level instance as last built, its structure and transform, by its index.
   built_instances: Vec<(TraceStructure, [f32; 12])>,
   /// Instance table entry of each movable object's place as last built, after all instances. The top level skips them;
@@ -66,9 +73,14 @@ pub(crate) struct StaticTrace {
 }
 
 impl StaticTrace {
-  /// The least time between two builds over contents that only grew, so a level streaming in builds a few times a
-  /// second rather than every frame; a change that took anything out builds at once.
-  pub(crate) const REBUILD_EVERY: Duration = Duration::from_millis(250);
+  /// Triangles of structures built a frame while a level opens under its cover. On an M-series GPU they build at about
+  /// 4 million a second, so this holds a frame about 65 ms and builds Zaton's 1.5 million in 6 frames; a desktop GPU
+  /// builds several times faster.
+  pub(crate) const OPENING_TRIANGLES: u64 = 262_144;
+
+  /// Triangles of structures built a frame once a level plays, about 4 ms of an M-series GPU, as a spawned model or a
+  /// sector put in again comes in.
+  pub(crate) const PLAYING_TRIANGLES: u64 = 16_384;
 
   /// Instances the top-level structure holds at first; it is made again twice as large when outgrown.
   const INSTANCES: u32 = 64;
@@ -135,9 +147,8 @@ impl StaticTrace {
       placeholder,
       sectors: HashMap::new(),
       models: HashMap::new(),
+      unbuilt: VecDeque::new(),
       built: None,
-      built_at: None,
-      built_over: (HashSet::new(), HashSet::new()),
       built_instances: Vec::new(),
       movable_instances: HashMap::new(),
       swaying: Vec::new(),
@@ -196,7 +207,7 @@ impl StaticTrace {
   ) -> impl Iterator<Item = DrawableTraceInstance<'s>> + 's {
     statics.list_movable().filter_map(|(_, object)| {
       Some(DrawableTraceInstance {
-        blas: self.models.get(&object.model)?,
+        blas: &self.models.get(&object.model).filter(|model| model.is_built)?.blas,
         custom_index: *self.movable_instances.get(&object.place.get_offset())?,
         mask: Self::MASK,
         transform: StaticTraceGroup::pack_transform(&object.transform),
@@ -219,58 +230,66 @@ impl StaticTrace {
     }
   }
 
-  /// Builds what changed in the scene since the last call into `encoder`: the structures of each sector come in or
-  /// changed and each model come in, and the top level over them all.
-  pub(crate) fn update(
-    &mut self,
-    device: &wgpu::Device,
-    queue: &wgpu::Queue,
-    encoder: &mut wgpu::CommandEncoder,
-    statics: &StaticScene,
-  ) {
-    let built: usize = statics.get_contents();
+  /// Brings it up to the scene into `encoder`: makes the structures of each sector come in or moved and each model
+  /// come in, builds queued ones up to `triangles` of them, at least one, and the top level over every built one where
+  /// that changed it.
+  pub(crate) fn update(&mut self, mut upload: FrameUpload<'_>, statics: &StaticScene, triangles: u64) {
+    let contents: usize = statics.get_contents();
+    let is_changed: bool = self.built != Some(contents);
 
-    // Nothing changed since the last build: what was built stands, and nothing need be listed to tell.
-    if self.built == Some(built) {
+    // Nothing changed and nothing waits: what was built stands, and nothing need be listed to tell.
+    if !is_changed && self.unbuilt.is_empty() {
       return;
     }
 
-    let is_due: bool =
-      !self.is_only_added(statics) || self.built_at.is_none_or(|at| at.elapsed() >= Self::REBUILD_EVERY);
+    let inputs: TraceInputs<'_> = TraceInputs::list(statics);
 
-    if is_due {
-      self.built = Some(built);
-      self.built_at = Some(Instant::now());
-      self.build(device, queue, encoder, statics);
+    if is_changed {
+      self.built = Some(contents);
+      self.refresh(upload.device, &inputs);
+    }
+
+    let chosen: Vec<TracePendingBuild<'_>> = self.choose_structures(&inputs, triangles);
+
+    if is_changed || !chosen.is_empty() {
+      self.build(&mut upload, &inputs, &chosen);
     }
   }
 
-  /// Whether every sector and object place built over is still in the scene, so what changed only added to it.
-  fn is_only_added(&self, statics: &StaticScene) -> bool {
-    let (sectors, places) = &self.built_over;
-    let present_sectors: HashSet<u32> = statics.list_trace_sectors().map(|(sector, ..)| sector).collect();
-    let present_places: HashSet<u32> = statics
-      .list_trace_objects()
-      .chain(statics.list_traced_movable())
-      .map(|(_, place, _)| place)
-      .collect();
-
-    sectors.is_subset(&present_sectors) && places.is_subset(&present_places)
-  }
-
-  /// A built bottom-level structure, of the sectors' or the models'.
+  /// A built bottom-level structure, of the sectors' or the models', which the top level names.
   fn find_blas<'b>(
     sectors: &'b HashMap<u32, TraceSector>,
-    models: &'b HashMap<ProxyHandle<RenderModel>, wgpu::Blas>,
+    models: &'b HashMap<ProxyHandle<RenderModel>, TraceBlas>,
     structure: TraceStructure,
   ) -> &'b wgpu::Blas {
+    &Self::find(sectors, models, structure)
+      .expect("the top level names structures present")
+      .blas
+  }
+
+  /// A structure of the sectors' or the models', none where its geometry left.
+  fn find<'b>(
+    sectors: &'b HashMap<u32, TraceSector>,
+    models: &'b HashMap<ProxyHandle<RenderModel>, TraceBlas>,
+    structure: TraceStructure,
+  ) -> Option<&'b TraceBlas> {
     match structure {
-      TraceStructure::Baked(sector) => sectors[&sector]
-        .baked
-        .as_ref()
-        .expect("a sector with baked sections has their structure"),
-      TraceStructure::Group(sector, group) => &sectors[&sector].groups[group],
-      TraceStructure::Model(model) => &models[&model],
+      TraceStructure::Baked(sector) => sectors.get(&sector)?.baked.as_ref(),
+      TraceStructure::Group(sector, group) => sectors.get(&sector)?.groups.get(group),
+      TraceStructure::Model(model) => models.get(&model),
+    }
+  }
+
+  /// A structure of the sectors' or the models' to mark, none where its geometry left.
+  fn find_mut<'b>(
+    sectors: &'b mut HashMap<u32, TraceSector>,
+    models: &'b mut HashMap<ProxyHandle<RenderModel>, TraceBlas>,
+    structure: TraceStructure,
+  ) -> Option<&'b mut TraceBlas> {
+    match structure {
+      TraceStructure::Baked(sector) => sectors.get_mut(&sector)?.baked.as_mut(),
+      TraceStructure::Group(sector, group) => sectors.get_mut(&sector)?.groups.get_mut(group),
+      TraceStructure::Model(model) => models.get_mut(&model),
     }
   }
 

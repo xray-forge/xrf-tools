@@ -2,7 +2,7 @@ use xrf_renderer_contract::RenderModel;
 use xrf_renderer_core::ProxyHandle;
 
 /// What a bottom-level structure is built over.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(super) enum TraceStructure {
   /// A sector's baked sections, by the sector's index.
   Baked(u32),

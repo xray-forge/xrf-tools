@@ -282,22 +282,24 @@ impl LevelScene {
   }
 
   /// Makes its acceleration structures where a view of it traces rays and its static scene is traced, and brings them
-  /// up to this frame's static scene; let go where the static scene is not traced.
-  pub(crate) fn update_trace(
-    &mut self,
-    device: &wgpu::Device,
-    queue: &wgpu::Queue,
-    encoder: &mut wgpu::CommandEncoder,
-  ) {
+  /// up to this frame's static scene, building more of them a frame while the level opens; let go where the static
+  /// scene is not traced.
+  pub(crate) fn update_trace(&mut self, upload: FrameUpload<'_>) {
     if !self.statics.is_traced() {
       self.drop_trace();
 
       return;
     }
 
-    let trace: &mut StaticTrace = self.trace.get_or_insert_with(|| StaticTrace::new(device, queue));
+    let triangles: u64 = match self.is_opening() {
+      true => StaticTrace::OPENING_TRIANGLES,
+      false => StaticTrace::PLAYING_TRIANGLES,
+    };
+    let trace: &mut StaticTrace = self
+      .trace
+      .get_or_insert_with(|| StaticTrace::new(upload.device, upload.queue));
 
-    trace.update(device, queue, encoder, &self.statics);
+    trace.update(upload, &self.statics, triangles);
   }
 
   /// Lets its acceleration structures go, where no view of it traces rays.

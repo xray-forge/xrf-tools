@@ -19,6 +19,7 @@ use crate::feature::scene::drawable::drawable_trace_instance::DrawableTraceInsta
 use crate::feature::scene::grass::trace::trace_grass_uniform::TraceGrassUniform;
 use crate::feature::tracing::view_tlas::trace_parameters::TraceParameters;
 use crate::frame::frame_encoder::FrameEncoder;
+use crate::frame::frame_upload::FrameUpload;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
@@ -184,7 +185,15 @@ fn traces_a_sector_through_its_records() {
 
   let mut trace: StaticTrace = StaticTrace::new(device, queue);
 
-  trace.update(device, queue, &mut encoder, &scene);
+  trace.update(
+    FrameUpload {
+      device,
+      queue,
+      encoder: &mut encoder,
+    },
+    &scene,
+    StaticTrace::OPENING_TRIANGLES,
+  );
 
   let probes: [[f32; 8]; 3] = [
     [0.5, 10.0, 0.25, 1.0, 0.0, -1.0, 0.0, 0.0],
@@ -221,8 +230,6 @@ fn keeps_a_sector_s_structure_when_the_arenas_grow() {
   let mut trace: StaticTrace = StaticTrace::new(device, queue);
 
   for package in [create_sector(0), create_large_sector(1, 70_000)] {
-    // A sector only added after a build waits this long for the next.
-    std::thread::sleep(StaticTrace::REBUILD_EVERY);
     scene
       .add_sector(
         &mut StaticItemContext {
@@ -238,7 +245,15 @@ fn keeps_a_sector_s_structure_when_the_arenas_grow() {
       )
       .unwrap();
     scene.prepare_draws(device, queue, &mut encoder);
-    trace.update(device, queue, &mut encoder, &scene);
+    trace.update(
+      FrameUpload {
+        device,
+        queue,
+        encoder: &mut encoder,
+      },
+      &scene,
+      StaticTrace::OPENING_TRIANGLES,
+    );
   }
 
   assert!(
@@ -262,6 +277,63 @@ fn keeps_a_sector_s_structure_when_the_arenas_grow() {
   assert!(answers[0].error < 1e-3 && answers[1].error < 1e-3, "{answers:?}");
 }
 
+/// Structures are built as a frame's budget of triangles allows, the first whatever it holds, and the top level holds
+/// only those built: of two sectors, a budget of one triangle builds one a frame and stands it alone, then the other.
+/// Skipped, and says so, on a device without ray queries.
+#[test]
+fn builds_structures_a_budget_of_triangles_a_frame() {
+  let Some(context) = create_tracing_context() else {
+    return;
+  };
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
+  let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
+  let mut scene: StaticScene = StaticScene::new(device, queue);
+  let mut sectors: ProxyAllocator<RenderSector> = ProxyAllocator::new();
+  let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+  let mut trace: StaticTrace = StaticTrace::new(device, queue);
+
+  for package in [create_sector(0), create_large_sector(1, 8)] {
+    scene
+      .add_sector(
+        &mut StaticItemContext {
+          device,
+          queue,
+          encoder: &mut encoder,
+          textures: &mut textures,
+          source: &source,
+        },
+        &[],
+        sectors.allocate(),
+        &package,
+      )
+      .unwrap();
+  }
+
+  scene.prepare_draws(device, queue, &mut encoder);
+
+  let mut frames: Vec<(u64, usize)> = Vec::new();
+
+  for _ in 0..3 {
+    trace.update(
+      FrameUpload {
+        device,
+        queue,
+        encoder: &mut encoder,
+      },
+      &scene,
+      1,
+    );
+    frames.push((trace.get_structures_built(), trace.get_instance_count()));
+  }
+
+  assert_eq!(
+    frames,
+    [(1, 1), (2, 2), (2, 2)],
+    "a structure a frame, each standing once built"
+  );
+}
+
 /// A scene with nothing in it builds a top level all the same, which no ray meets anything in. Skipped, and says so, on
 /// a device without ray queries.
 #[test]
@@ -277,7 +349,15 @@ fn traces_nothing_in_an_empty_scene() {
 
   let mut trace: StaticTrace = StaticTrace::new(device, queue);
 
-  trace.update(device, queue, &mut encoder, &scene);
+  trace.update(
+    FrameUpload {
+      device,
+      queue,
+      encoder: &mut encoder,
+    },
+    &scene,
+    StaticTrace::OPENING_TRIANGLES,
+  );
 
   let probes: [[f32; 8]; 2] = [
     [0.0, 10.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0],
@@ -599,7 +679,15 @@ fn traces_spawned_objects_where_they_stand() {
 
   let mut trace: StaticTrace = StaticTrace::new(device, queue);
 
-  trace.update(device, queue, &mut encoder, &scene);
+  trace.update(
+    FrameUpload {
+      device,
+      queue,
+      encoder: &mut encoder,
+    },
+    &scene,
+    StaticTrace::OPENING_TRIANGLES,
+  );
 
   let probes: [[f32; 8]; 2] = [
     [30.0, 10.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0],
@@ -620,7 +708,15 @@ fn traces_spawned_objects_where_they_stand() {
 
   scene.remove_object(standing[0]);
   scene.prepare_draws(device, queue, &mut encoder);
-  trace.update(device, queue, &mut encoder, &scene);
+  trace.update(
+    FrameUpload {
+      device,
+      queue,
+      encoder: &mut encoder,
+    },
+    &scene,
+    StaticTrace::OPENING_TRIANGLES,
+  );
 
   let answers: Vec<Answer> = run_probes(device, queue, encoder, &scene, &trace, &probes);
 
@@ -714,7 +810,15 @@ fn traces_a_movable_object_through_a_view_s_own_top_level_where_it_stands_now() 
 
   let mut trace: StaticTrace = StaticTrace::new(device, queue);
 
-  trace.update(device, queue, &mut encoder, &scene);
+  trace.update(
+    FrameUpload {
+      device,
+      queue,
+      encoder: &mut encoder,
+    },
+    &scene,
+    StaticTrace::OPENING_TRIANGLES,
+  );
 
   let probes: [[f32; 8]; 3] = [
     [30.0, 10.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0],
@@ -761,7 +865,15 @@ fn traces_a_movable_object_through_a_view_s_own_top_level_where_it_stands_now() 
     is_teleport: false,
   }]);
   scene.prepare_draws(device, queue, &mut encoder);
-  trace.update(device, queue, &mut encoder, &scene);
+  trace.update(
+    FrameUpload {
+      device,
+      queue,
+      encoder: &mut encoder,
+    },
+    &scene,
+    StaticTrace::OPENING_TRIANGLES,
+  );
 
   assert_eq!(
     trace.get_version(),

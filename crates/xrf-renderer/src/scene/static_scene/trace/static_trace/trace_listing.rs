@@ -1,11 +1,11 @@
 use xrf_collections::HashMap;
-use xrf_math::glam::{Mat4, Vec3};
+use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderModel, StaticLayout};
 use xrf_renderer_core::ProxyHandle;
 
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
+use crate::scene::static_scene::trace::static_trace::trace_inputs::TraceInputs;
 use crate::scene::static_scene::trace::static_trace::trace_structure::TraceStructure;
-use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
 use crate::scene::static_scene::trace::static_trace_group::StaticTraceGroup;
 use crate::scene::static_scene::trace::static_trace_instance::StaticTraceInstance;
 use crate::scene::static_scene::trace::static_trace_record::StaticTraceRecord;
@@ -22,22 +22,25 @@ pub(super) struct TraceListing {
 }
 
 impl TraceListing {
-  /// Lists the instance table, records and top-level instances in one order, so an instance's custom index is its table
-  /// position. Model records are listed once and shared; tree instances and trailing movable entries, which no
-  /// top-level instance names, are listed too.
-  pub(super) fn list(
-    sectors: &[(u32, &[StaticTraceGeometry], &[StaticTraceGroup])],
-    models: &[(ProxyHandle<RenderModel>, &[StaticTraceGeometry])],
-    objects: &[(ProxyHandle<RenderModel>, u32, &Mat4)],
-    movable: &[(ProxyHandle<RenderModel>, u32, &Mat4)],
-  ) -> Self {
+  /// Lists the instance table, records and top-level instances of `inputs` in one order, so an instance's custom index
+  /// is its table position, leaving out what stands on a structure `is_built` says is not built yet. Model records are
+  /// listed once and shared; tree instances and trailing movable entries, which no top-level instance names, are listed
+  /// too.
+  pub(super) fn list(inputs: &TraceInputs<'_>, is_built: impl Fn(TraceStructure) -> bool) -> Self {
+    let TraceInputs {
+      sectors,
+      models,
+      objects,
+      movable,
+      ..
+    } = inputs;
     let mut table: Vec<StaticTraceInstance> = Vec::new();
     let mut records: Vec<StaticTraceRecord> = Vec::new();
     let mut instances: Vec<(TraceStructure, [f32; 12])> = Vec::new();
     let mut swaying: Vec<StaticTraceSwaying> = Vec::new();
 
     for (sector, sections, groups) in sectors {
-      if !sections.is_empty() {
+      if !sections.is_empty() && is_built(TraceStructure::Baked(*sector)) {
         table.push(StaticTraceInstance::new(
           records.len() as u32,
           StaticTrace::ORIGIN_PLACE,
@@ -48,6 +51,10 @@ impl TraceListing {
       }
 
       for (index, group) in groups.iter().enumerate() {
+        if !is_built(TraceStructure::Group(*sector, index)) {
+          continue;
+        }
+
         let first_record: u32 = records.len() as u32;
 
         records.push(StaticTraceRecord::from(&group.geometry));
@@ -73,12 +80,15 @@ impl TraceListing {
 
     let mut first_records: HashMap<ProxyHandle<RenderModel>, u32> = HashMap::with_capacity(models.len());
 
-    for (model, geometries) in models {
+    for (model, geometries) in models
+      .iter()
+      .filter(|(model, _)| is_built(TraceStructure::Model(*model)))
+    {
       first_records.insert(*model, records.len() as u32);
       records.extend(geometries.iter().map(StaticTraceRecord::from));
     }
 
-    for (model, place, transform) in objects {
+    for (model, place, transform) in objects.iter().filter(|(model, ..)| first_records.contains_key(model)) {
       let transform: [f32; 12] = StaticTraceGroup::pack_transform(transform);
 
       table.push(StaticTraceInstance::new(first_records[model], *place, &transform));
@@ -89,7 +99,7 @@ impl TraceListing {
     // transform is updated.
     let mut listed: HashMap<u32, u32> = HashMap::with_capacity(movable.len());
 
-    for (model, place, transform) in movable {
+    for (model, place, transform) in movable.iter().filter(|(model, ..)| first_records.contains_key(model)) {
       listed.insert(*place, table.len() as u32);
       table.push(StaticTraceInstance::new(
         first_records[model],
