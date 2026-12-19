@@ -4,7 +4,7 @@ use xrf_collections::HashMap;
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderModel, RenderObject, RenderSector, StaticLayout, StaticMeshCluster, StaticModel,
-  StaticModelMobility, StaticModelPart, StaticModelPlace, StaticObjectTransform,
+  StaticModelMobility, StaticModelPart, StaticModelPlace, StaticObjectTransform, StaticSector,
 };
 use xrf_renderer_core::{PassParameters, ProxyAllocator, ProxyHandle};
 use xrf_testing::TestSkip;
@@ -178,7 +178,7 @@ fn traces_a_sector_through_its_records() {
       },
       &[],
       handle,
-      &create_sector(0),
+      &StaticSector::pack(create_sector(0)),
     )
     .unwrap();
   scene.prepare_draws(device, queue, &mut encoder);
@@ -241,7 +241,7 @@ fn keeps_a_sector_s_structure_when_the_arenas_grow() {
         },
         &[],
         sectors.allocate(),
-        &package,
+        &StaticSector::pack(package),
       )
       .unwrap();
     scene.prepare_draws(device, queue, &mut encoder);
@@ -305,7 +305,7 @@ fn builds_structures_a_budget_of_triangles_a_frame() {
         },
         &[],
         sectors.allocate(),
-        &package,
+        &StaticSector::pack(package),
       )
       .unwrap();
   }
@@ -646,7 +646,7 @@ fn traces_spawned_objects_where_they_stand() {
       },
       &[],
       sectors.allocate(),
-      &create_sector(0),
+      &StaticSector::pack(create_sector(0)),
     )
     .unwrap();
   scene

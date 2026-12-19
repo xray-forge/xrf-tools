@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_renderer_contract::{RenderAssetSource, RenderSector, RenderSelectionTarget};
+use xrf_renderer_contract::{RenderAssetSource, RenderSector, RenderSelectionTarget, StaticSector};
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 
 use crate::frame::frame_encoder::FrameEncoder;
@@ -54,7 +54,7 @@ fn picks_each_sector_through_where_it_was_put() {
         },
         &[],
         handle,
-        &create_sector(sector),
+        &StaticSector::pack(create_sector(sector)),
       )
       .unwrap();
   }

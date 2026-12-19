@@ -14,7 +14,7 @@ use xrf_renderer_contract::{
   RenderHelperShape, RenderLevelHelpers, RenderLevelHit, RenderLevelPart, RenderLevelSource, RenderPageBackdrop,
   RenderPagePlane, RenderPick, RenderRect, RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderSceneUpdate,
   RenderScreenshot, RenderSettings, RenderStreamingProgress, RenderViewFrame, RenderViewInput, RenderViewOptions,
-  RenderViewportId, RenderViewportLayout, RenderWorld,
+  RenderViewportId, RenderViewportLayout, RenderWorld, StaticSector,
 };
 use xrf_renderer_core::ProxyAllocator;
 
@@ -84,7 +84,7 @@ impl SectorWorld {
     vec![
       RenderSceneUpdate::AddSector {
         handle: ProxyAllocator::new().allocate(),
-        package: create_sector(0),
+        sector: Box::new(StaticSector::pack(create_sector(0))),
       },
       RenderSceneUpdate::SetPart(RenderLevelPart::Helpers(RenderLevelHelpers {
         objects: vec![RenderHelperObject {

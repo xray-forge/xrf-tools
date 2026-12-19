@@ -230,12 +230,12 @@ impl LevelStreaming {
 
     for SectorLoad { sector, pack } in loads {
       match pack {
-        Ok(PackedSector { package, tally }) => {
+        Ok(PackedSector { sector: packed, tally }) => {
           let handle: ProxyHandle<RenderSector> = self.sector_handles.allocate();
 
           self
             .skipped
-            .extend(package.description.skipped.iter().map(|skip| WorldSectorSkip {
+            .extend(packed.package.description.skipped.iter().map(|skip| WorldSectorSkip {
               sector,
               skip: skip.clone(),
             }));
@@ -244,10 +244,13 @@ impl LevelStreaming {
             handle,
             PostedSector {
               sector,
-              bytes: package.buffer.len() as u64,
+              bytes: packed.package.buffer.len() as u64,
             },
           );
-          updates.push(RenderSceneUpdate::AddSector { handle, package });
+          updates.push(RenderSceneUpdate::AddSector {
+            handle,
+            sector: Box::new(packed),
+          });
         }
         Err(reason) => self.failed_sectors.push(RenderLoadFailure {
           name: sector.to_string(),

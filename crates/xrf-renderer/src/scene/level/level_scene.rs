@@ -8,11 +8,10 @@ use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::{
   AmbientGust, CameraFrustum, CameraView, RenderAssetSource, RenderGrassBender, RenderLevelSource, RenderLighting,
   RenderLoadReport, RenderModelFailure, RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderSector,
-  RenderSectorFailure, RenderTextureGroup, RenderTextureReport, RenderViewOptions, RenderViewportId,
+  RenderSectorFailure, RenderTextureGroup, RenderTextureReport, RenderViewOptions, RenderViewportId, StaticSector,
   WeatherTextureKind,
 };
 use xrf_renderer_core::ProxyHandle;
-use xrf_visual::SectorPackage;
 
 use crate::feature::lighting::lights::asks::light_asks::LightAsks;
 use crate::feature::lighting::shadows::atlas::level_light_shadows::LevelLightShadows;
@@ -90,7 +89,7 @@ pub(crate) struct LevelScene {
   sector_failures: Vec<RenderSectorFailure>,
   model_failures: Vec<RenderModelFailure>,
   /// The sectors the world posted that wait to be taken in, in the order posted.
-  pending: TimeSliceQueue<(ProxyHandle<RenderSector>, SectorPackage)>,
+  pending: TimeSliceQueue<(ProxyHandle<RenderSector>, StaticSector)>,
 }
 
 impl LevelScene {
@@ -212,8 +211,8 @@ impl LevelScene {
     slots.dedup();
     self.texture_slots = slots;
 
-    let waiting: (u32, u64) = self.pending.iter().fold((0, 0), |(sectors, bytes), (_, package)| {
-      (sectors + 1, bytes + package.buffer.len() as u64)
+    let waiting: (u32, u64) = self.pending.iter().fold((0, 0), |(sectors, bytes), (_, sector)| {
+      (sectors + 1, bytes + sector.package.buffer.len() as u64)
     });
 
     self.load.advance(streaming, waiting, &self.texture_slots, textures);

@@ -1,6 +1,6 @@
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_core::ProxyHandle;
-use xrf_visual::{LightDescription, SectorMeasure, SectorPackage};
+use xrf_visual::{LightDescription, SectorMeasure};
 
 use crate::host::level::part::render_level_part::RenderLevelPart;
 use crate::host::level::particles::placed_effect::PlacedEffect;
@@ -13,6 +13,7 @@ use crate::host::world::handle::render_object::RenderObject;
 use crate::host::world::handle::render_placed_light::RenderPlacedLight;
 use crate::host::world::handle::render_sector::RenderSector;
 use crate::model::static_model::StaticModel;
+use crate::model::static_sector::StaticSector;
 
 /// One change the world posts to a level's scene, applied at the start of the frame it arrives with: an add carries
 /// the handle the world allocated for it, which its later updates and its remove name; a part replaces the one it is.
@@ -21,7 +22,7 @@ pub enum RenderSceneUpdate {
   ReserveSectors(SectorMeasure),
   AddSector {
     handle: ProxyHandle<RenderSector>,
-    package: SectorPackage,
+    sector: Box<StaticSector>,
   },
   AddModel {
     handle: ProxyHandle<RenderModel>,

@@ -27,7 +27,7 @@ impl LevelScene {
             }
           }
         }
-        RenderSceneUpdate::AddSector { handle, package } => self.pending.push((handle, package)),
+        RenderSceneUpdate::AddSector { handle, sector } => self.pending.push((handle, *sector)),
         RenderSceneUpdate::AddModel { handle, model } => {
           if let Err(error) = self.statics.add_model(context, handle, &model) {
             log::warn!("Native viewport could not add a spawned model: {error}");

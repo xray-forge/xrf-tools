@@ -1,9 +1,8 @@
 use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
-use xrf_renderer_contract::{RenderSector, RenderSectorFailure};
+use xrf_renderer_contract::{RenderSector, RenderSectorFailure, StaticSector};
 use xrf_renderer_core::ProxyHandle;
-use xrf_visual::SectorPackage;
 
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_queue::TimeSliceQueue;
@@ -29,31 +28,31 @@ impl LevelScene {
   /// own, and each waits at most `SECTOR_WAIT_MOST` frames. Sectors that fail are kept for the world to be told of.
   pub(super) fn add_sectors(&mut self, context: &mut StaticItemContext<'_>, scheduler: &mut TimeSliceScheduler) {
     if self.is_opening() {
-      let mut pending: TimeSliceQueue<(ProxyHandle<RenderSector>, SectorPackage)> =
+      let mut pending: TimeSliceQueue<(ProxyHandle<RenderSector>, StaticSector)> =
         std::mem::replace(&mut self.pending, TimeSliceQueue::new());
 
-      pending.take_within(Self::OPENING_SLICE, |(handle, package)| {
-        self.add_sector(context, handle, &package);
+      pending.take_within(Self::OPENING_SLICE, |(handle, sector)| {
+        self.add_sector(context, handle, &sector);
       });
       self.pending = pending;
 
       return;
     }
 
-    let granted: Vec<(ProxyHandle<RenderSector>, SectorPackage)> =
+    let granted: Vec<(ProxyHandle<RenderSector>, StaticSector)> =
       self
         .pending
-        .take_granted(scheduler, Self::SECTORS_OFFERED, |(_, package)| {
+        .take_granted(scheduler, Self::SECTORS_OFFERED, |(_, sector)| {
           TimeSliceJob::new_waiting(
             &SECTOR_PASSES,
             Self::SECTOR_SEED,
-            package.buffer.len() as f32,
+            sector.package.buffer.len() as f32,
             Self::SECTOR_WAIT_MOST,
           )
         });
 
-    for (handle, package) in granted {
-      self.add_sector(context, handle, &package);
+    for (handle, sector) in granted {
+      self.add_sector(context, handle, &sector);
     }
   }
 
@@ -62,12 +61,12 @@ impl LevelScene {
     &mut self,
     context: &mut StaticItemContext<'_>,
     handle: ProxyHandle<RenderSector>,
-    package: &SectorPackage,
+    sector: &StaticSector,
   ) {
     let started: Instant = Instant::now();
     let added: XrfResult = self
       .statics
-      .add_sector(context, self.source.get_surfaces(), handle, package);
+      .add_sector(context, self.source.get_surfaces(), handle, sector);
 
     self.sector_time = started.elapsed().as_secs_f32() * 1000.0;
 

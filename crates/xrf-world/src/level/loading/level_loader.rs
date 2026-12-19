@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Sender;
 
-use xrf_renderer_contract::{LoaderReceiver, RenderWorkers};
+use xrf_renderer_contract::{LoaderReceiver, RenderWorkers, StaticSector};
 use xrf_visual::SectorMeasure;
 
 use crate::host::world_level_source::WorldLevelSource;
@@ -113,13 +113,13 @@ impl LevelLoader {
     }
   }
 
-  /// One sector packed, with what its surfaces draw.
+  /// One sector packed and its geometry converted, with what its surfaces draw.
   fn pack(source: &dyn WorldLevelSource, sector: u32) -> Result<PackedSector, String> {
     let pack: Result<PackedSector, String> = source
       .pack_sector(sector)
       .map(|package| PackedSector {
         tally: SurfaceTally::measure(&package),
-        package,
+        sector: StaticSector::pack(package),
       })
       .map_err(|error| error.to_string());
 

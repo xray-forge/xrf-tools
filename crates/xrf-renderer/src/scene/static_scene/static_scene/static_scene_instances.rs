@@ -1,6 +1,6 @@
 use xrf_material::XraySurfaceDescriptor;
 use xrf_math::glam::{Mat4, Vec4};
-use xrf_renderer_contract::{StaticLayout, StaticVertexWords, read_pods};
+use xrf_renderer_contract::{StaticGeometryWords, StaticLayout, StaticSector, StaticVertexWords, read_pods};
 use xrf_visual::{SectorGeometry, SectorInstanceGroup, SectorPackage};
 
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
@@ -26,12 +26,14 @@ impl StaticScene {
     &mut self,
     writer: &mut StaticSceneWriter,
     swaying: &mut Vec<(Vec4, f32)>,
-    package: &SectorPackage,
+    sector: &StaticSector,
     mesh: u32,
     descriptors: &[XraySurfaceDescriptor],
     context: &mut StaticItemContext<'_>,
   ) {
+    let package: &SectorPackage = &sector.package;
     let group: &SectorInstanceGroup = &package.description.instances[mesh as usize];
+    let words: &StaticGeometryWords = &sector.instances[mesh as usize];
     let (sector, buffer): (u32, &[u8]) = (package.description.sector, &package.buffer);
     let geometry: &SectorGeometry = &group.geometry;
 
@@ -53,13 +55,9 @@ impl StaticScene {
     else {
       return;
     };
-    let layout: StaticLayout = if geometry.uv_components >= 4 {
-      StaticLayout::Tree
-    } else {
-      StaticLayout::Baked
-    };
+    let layout: StaticLayout = StaticSector::get_instance_layout(geometry);
     let batch: StaticBatch = StaticBatch::new(layout, class, material_type);
-    let base: StaticGeometryBase = Self::put_geometry(writer, layout, geometry, buffer);
+    let base: StaticGeometryBase = writer.put_words(layout, &words.words, &words.indices);
     let info: StaticSlotInfo = StaticSlotInfo {
       sector,
       shader_id: group.surface.shader_id,

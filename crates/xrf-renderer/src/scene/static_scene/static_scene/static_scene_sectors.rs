@@ -1,9 +1,9 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_material::XraySurfaceDescriptor;
 use xrf_math::glam::{Vec3, Vec4};
-use xrf_renderer_contract::{RenderSector, StaticLayout, StaticMeshCluster, StaticVertexWords, read_pods};
+use xrf_renderer_contract::{RenderSector, StaticLayout, StaticMeshCluster, StaticSector};
 use xrf_renderer_core::ProxyHandle;
-use xrf_visual::{SectorGeometry, SectorPackage, SectorSurface};
+use xrf_visual::{SectorPackage, SectorSurface};
 
 use crate::scene::static_scene::draw::slot::static_slot::StaticSlot;
 use crate::scene::static_scene::draw::slot::static_slot_draw::StaticSlotDraw;
@@ -26,7 +26,7 @@ use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometr
 
 impl StaticScene {
   /// Puts one packed sector into the scene at the handle its poster allocated: its baked sections as single draws, its
-  /// tree groups as rows.
+  /// tree groups as rows, their geometry copied as it was converted on the loader thread.
   ///
   /// # Errors
   ///
@@ -37,7 +37,7 @@ impl StaticScene {
     context: &mut StaticItemContext<'_>,
     descriptors: &[XraySurfaceDescriptor],
     handle: ProxyHandle<RenderSector>,
-    package: &SectorPackage,
+    sector: &StaticSector,
   ) -> XrfResult {
     if self.sectors.is_held(handle) {
       return Err(XrfError::invalid(format!(
@@ -45,18 +45,19 @@ impl StaticScene {
       )));
     }
 
+    let package: &SectorPackage = &sector.package;
     let mut writer: StaticSceneWriter = StaticSceneWriter::default();
     let mut swaying: Vec<(Vec4, f32)> = Vec::new();
     let description = &package.description;
     let buffer: &[u8] = &package.buffer;
-    let sections: Vec<Vec4> = self.put_sections(&mut writer, context, descriptors, package);
+    let sections: Vec<Vec4> = self.put_sections(&mut writer, context, descriptors, sector);
 
     if let Some(impostors) = &description.impostors {
       self.put_impostors(&mut writer, impostors, buffer, context);
     }
 
     for mesh in 0..description.instances.len() as u32 {
-      self.put_instances(&mut writer, &mut swaying, package, mesh, descriptors, context);
+      self.put_instances(&mut writer, &mut swaying, sector, mesh, descriptors, context);
     }
 
     self
@@ -123,14 +124,14 @@ impl StaticScene {
     writer: &mut StaticSceneWriter,
     context: &mut StaticItemContext<'_>,
     descriptors: &[XraySurfaceDescriptor],
-    package: &SectorPackage,
+    sector: &StaticSector,
   ) -> Vec<Vec4> {
-    let description = &package.description;
-    let buffer: &[u8] = &package.buffer;
+    let description = &sector.package.description;
+    let buffer: &[u8] = &sector.package.buffer;
     let mut sections: Vec<Vec4> = Vec::new();
 
     if !description.sections.is_empty() && description.geometry.index_count > 0 {
-      let base: StaticGeometryBase = Self::put_geometry(writer, StaticLayout::Baked, &description.geometry, buffer);
+      let base: StaticGeometryBase = writer.put_words(StaticLayout::Baked, &sector.baked.words, &sector.baked.indices);
       let clusters: GeometryClusters<'_> = GeometryClusters::new(&description.geometry, buffer);
 
       for section in &description.sections {
@@ -229,19 +230,6 @@ impl StaticScene {
     }
 
     sections
-  }
-
-  pub(super) fn put_geometry(
-    writer: &mut StaticSceneWriter,
-    layout: StaticLayout,
-    geometry: &SectorGeometry,
-    buffer: &[u8],
-  ) -> StaticGeometryBase {
-    writer.put_words(
-      layout,
-      &StaticVertexWords::pack_vertex_words(layout, geometry, buffer),
-      &read_pods::<u32>(buffer, &geometry.indices),
-    )
   }
 
   /// Puts a slot per band (`bands`, each a first index and a count) of an instanced group's geometry, each drawn as
