@@ -54,6 +54,7 @@ pub use crate::pack::details::details_package::DetailsPackage;
 pub use crate::pack::details::details_packer::DetailsPacker;
 pub use crate::pack::lights::hemi_estimator::HemiEstimator;
 pub use crate::pack::lights::lights_packer::LightsPacker;
+pub use crate::pack::sector::sector_measure::SectorMeasure;
 pub use crate::pack::sector::sector_package::SectorPackage;
 pub use crate::pack::sector::sector_packer::SectorPacker;
 pub use crate::pack::shape::visual_shape::VisualShape;

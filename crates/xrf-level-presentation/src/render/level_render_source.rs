@@ -5,7 +5,7 @@ use xrf_audio::{AudioAssetSource, AudioSceneGeometry, AudioSceneProducer};
 use xrf_chunk::InMemoryChunkDataSource;
 use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
-use xrf_level::{LevelGeomSource, LevelSector, LevelSectorComposition};
+use xrf_level::{LevelGeomSource, LevelSector, LevelSectorComposition, LevelVisualsChunk};
 use xrf_level_source::{
   LevelCollisionPart, LevelDetailsPart, LevelEnvironment, LevelEnvironmentPart, LevelGeometryPart, LevelLightsPart,
   LevelObjectMotionsPart, LevelSectionsPart, LevelSpawnPart, LevelSpawnVisualsPart, LevelSurfacesPart,
@@ -24,8 +24,8 @@ use xrf_renderer_host::TextureResolver;
 use xrf_session::SessionSnapshot;
 use xrf_vfs::{XraySearch, XrayVfsHost};
 use xrf_visual::{
-  AnimatedSkeleton, HemiEstimator, LightsDescription, SectorAttributes, SectorPackage, SectorPacker, VisualPackage,
-  VisualPoser,
+  AnimatedSkeleton, HemiEstimator, LightsDescription, SectorAttributes, SectorMeasure, SectorPackage, SectorPacker,
+  VisualPackage, VisualPoser,
 };
 use xrf_world::{WorldLevelSounds, WorldLevelSource, WorldLevelWeather, WorldLevelZones, WorldSound, WorldSoundSink};
 
@@ -216,6 +216,19 @@ impl WorldLevelSource for LevelRenderSource {
     LevelPresentationReport::packed_sector(&package);
 
     Ok(package)
+  }
+
+  fn measure_sectors(&self) -> XrfResult<Option<SectorMeasure>> {
+    let visuals: &LevelVisualsChunk = &self.level.visuals;
+
+    Ok(Some(
+      self
+        .level
+        .get_sectors()
+        .iter()
+        .map(|sector| SectorMeasure::of(visuals, &LevelSectorComposition::of(visuals, sector.root)))
+        .sum(),
+    ))
   }
 
   /// Releases the level's geometry, which only sectors are packed from.

@@ -8,7 +8,7 @@ use xrf_renderer_contract::{
   RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
   RenderSpawnModels, RenderWorkers,
 };
-use xrf_visual::{AnimatedSkeleton, HemiEstimator, LightsDescription, SectorPackage};
+use xrf_visual::{AnimatedSkeleton, HemiEstimator, LightsDescription, SectorMeasure, SectorPackage};
 
 use crate::host::sound::level::world_level_sounds::WorldLevelSounds;
 use crate::host::sound::sink::world_sound_sink::WorldSoundSink;
@@ -31,6 +31,17 @@ pub trait WorldLevelSource: RenderLevelSource {
   ///
   /// Returns an error when the sector cannot be packed.
   fn pack_sector(&self, sector: u32) -> XrfResult<SectorPackage>;
+
+  /// The most geometry packing every sector yields, called from a loader thread as the level opens, before its sectors
+  /// are posted, so the scene sizes its geometry once; none where the source cannot tell, as by default, and the scene
+  /// then grows as sectors land.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the level's sectors cannot be described.
+  fn measure_sectors(&self) -> XrfResult<Option<SectorMeasure>> {
+    Ok(None)
+  }
 
   /// Lets go of what only [`WorldLevelSource::pack_sector`] reads, called from a loader thread once every sector of a
   /// load was packed or failed; a load of no sectors, or one dropped before its end, does not call it. A sector may

@@ -18,6 +18,7 @@ use crate::level::animation::level_animation::LevelAnimation;
 use crate::level::loading::level_loader::LevelLoader;
 use crate::level::loading::loader_once::LoaderOnce;
 use crate::level::loading::packed_sector::PackedSector;
+use crate::level::loading::sector_intake::SectorIntake;
 use crate::level::loading::sector_load::SectorLoad;
 use crate::level::streaming::objects::level_objects::LevelObjects;
 use crate::level::streaming::posted_sector::PostedSector;
@@ -221,7 +222,13 @@ impl LevelStreaming {
       updates.push(RenderSceneUpdate::SetPart(RenderLevelPart::Lights(lights)));
     }
 
-    for SectorLoad { sector, pack } in self.sectors.take() {
+    let SectorIntake { measure, loads } = self.sectors.take();
+
+    if let Some(measure) = measure {
+      updates.push(RenderSceneUpdate::ReserveSectors(measure));
+    }
+
+    for SectorLoad { sector, pack } in loads {
       match pack {
         Ok(PackedSector { package, tally }) => {
           let handle: ProxyHandle<RenderSector> = self.sector_handles.allocate();

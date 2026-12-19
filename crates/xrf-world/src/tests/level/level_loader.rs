@@ -7,8 +7,11 @@ use std::time::{Duration, Instant};
 
 use xrf_renderer_contract::RenderWorkers;
 
+use xrf_visual::SectorMeasure;
+
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::loading::level_loader::LevelLoader;
+use crate::level::loading::sector_intake::SectorIntake;
 use crate::level::loading::sector_load::SectorLoad;
 use crate::tests::fixtures::TestLevelSource;
 use crate::tests::test_workers::create_workers;
@@ -70,7 +73,7 @@ fn packs_every_sector_once_as_they_are_taken() {
   let started: Instant = Instant::now();
 
   while taken.len() < 10 && started.elapsed() < WAIT {
-    taken.extend(loader.take());
+    taken.extend(loader.take().loads);
     std::thread::sleep(Duration::from_millis(1));
   }
 
@@ -80,6 +83,53 @@ fn packs_every_sector_once_as_they_are_taken() {
 
   assert_eq!(sectors, (0..10).collect::<Vec<u32>>());
   assert_eq!(packed.load(Ordering::Acquire), 10);
+}
+
+/// What taking every sector of a 10-sector level handed over: the measures, the sectors, and the sectors that came
+/// while no measure had come yet.
+fn take_all(source: TestLevelSource) -> [usize; 3] {
+  let mut loader: LevelLoader = LevelLoader::start(Arc::new(source), &create_workers());
+  let [mut measures, mut taken, mut unmeasured]: [usize; 3] = [0; 3];
+  let started: Instant = Instant::now();
+
+  while taken < 10 && started.elapsed() < WAIT {
+    let intake: SectorIntake = loader.take();
+
+    measures += usize::from(intake.measure.is_some());
+    unmeasured += if measures == 0 { intake.loads.len() } else { 0 };
+    taken += intake.loads.len();
+    std::thread::sleep(Duration::from_millis(1));
+  }
+
+  [measures, taken, unmeasured]
+}
+
+// The scene sizes its geometry by the measure before it takes in a sector, so no sector comes ahead of it.
+#[test]
+fn hands_over_the_sectors_measure_once_before_any_sector() {
+  let source: TestLevelSource = TestLevelSource {
+    sectors: 10,
+    pack: Box::new(|_| Err(TestLevelSource::none())),
+    measure: Some(SectorMeasure {
+      baked_vertices: 1,
+      ..SectorMeasure::default()
+    }),
+    ..TestLevelSource::default()
+  };
+
+  assert_eq!(take_all(source), [1, 10, 0]);
+}
+
+// A source that cannot measure its sectors hands none over, and its sectors still come.
+#[test]
+fn hands_over_the_sectors_of_a_source_without_a_measure() {
+  let source: TestLevelSource = TestLevelSource {
+    sectors: 10,
+    pack: Box::new(|_| Err(TestLevelSource::none())),
+    ..TestLevelSource::default()
+  };
+
+  assert_eq!(take_all(source), [0, 10, 10]);
 }
 
 #[test]
@@ -106,7 +156,7 @@ fn tells_the_source_once_that_its_last_sector_was_packed() {
   let started: Instant = Instant::now();
 
   while taken < 10 && started.elapsed() < WAIT {
-    taken += loader.take().len();
+    taken += loader.take().loads.len();
     std::thread::sleep(Duration::from_millis(1));
   }
 
@@ -128,6 +178,6 @@ fn opens_a_level_of_no_sectors() {
   let mut loader: LevelLoader = LevelLoader::start(source, &create_workers());
 
   assert_eq!(loader.get_total(), 0);
-  assert!(loader.take().is_empty());
+  assert!(loader.take().loads.is_empty());
   assert_eq!(packed.load(Ordering::Acquire), 0);
 }

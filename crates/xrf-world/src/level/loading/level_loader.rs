@@ -3,16 +3,21 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Sender;
 
 use xrf_renderer_contract::{LoaderReceiver, RenderWorkers};
+use xrf_visual::SectorMeasure;
 
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::loading::loader_in_flight_limit::LoaderInFlightLimit;
+use crate::level::loading::loader_once::LoaderOnce;
 use crate::level::loading::packed_sector::PackedSector;
+use crate::level::loading::sector_intake::SectorIntake;
 use crate::level::loading::sector_load::SectorLoad;
 use crate::level::streaming::surface_tally::SurfaceTally;
 
 /// Packs a level's sectors side by side on the loader threads, no more than the pool's width of them running or queued
 /// at once (`LoaderInFlightLimit`), handing each to the render thread as it is done; the next start as the render
-/// thread takes the finished ones, once a frame. Dropped, it lets go of the sectors not started yet, so a level closed
+/// thread takes the finished ones, once a frame. It first measures every sector from the level's headers
+/// (`WorldLevelSource::measure_sectors`) and hands nothing over until that measure is in, so the scene sizes its
+/// geometry before the first sector lands. Dropped, it lets go of the sectors not started yet, so a level closed
 /// mid open stops costing work. The last sector packed, it tells the source that packing finished.
 pub(crate) struct LevelLoader {
   source: Arc<dyn WorldLevelSource>,
@@ -20,6 +25,8 @@ pub(crate) struct LevelLoader {
   sender: Sender<SectorLoad>,
   receiver: LoaderReceiver<SectorLoad>,
   total: u32,
+  /// The most geometry every sector packs into, until taken; it answers none where the source cannot tell.
+  measure: LoaderOnce<SectorMeasure>,
   /// The sectors started, in order, and how many of them finished.
   in_flight: LoaderInFlightLimit,
   is_cancelled: Arc<AtomicBool>,
@@ -28,8 +35,18 @@ pub(crate) struct LevelLoader {
 impl LevelLoader {
   pub(crate) fn start(source: Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> Self {
     let (sender, receiver) = LoaderReceiver::channel();
+    let measuring: Arc<dyn WorldLevelSource> = Arc::clone(&source);
     let mut loader: Self = Self {
       total: source.get_sector_count(),
+      measure: LoaderOnce::spawn(workers, "the level's sector measure", move || {
+        measuring
+          .measure_sectors()
+          .inspect_err(|error| {
+            log::warn!("The level's sectors cannot be measured, the scene grows as they land: {error}");
+          })
+          .ok()
+          .flatten()
+      }),
       source,
       workers: workers.clone(),
       sender,
@@ -47,13 +64,23 @@ impl LevelLoader {
     self.total
   }
 
-  /// The sectors finished since the last call; starts as many more as finished.
-  pub(crate) fn take(&mut self) -> Vec<SectorLoad> {
-    let taken: Vec<SectorLoad> = self.receiver.try_iter().collect();
+  /// The sectors' measure the call it comes in, and the sectors finished since the last call, none while the measure
+  /// is on its way; starts as many more as finished.
+  pub(crate) fn take(&mut self) -> SectorIntake {
+    let measure: Option<SectorMeasure> = self.measure.take();
+
+    if self.measure.is_pending() {
+      return SectorIntake {
+        measure,
+        loads: Vec::new(),
+      };
+    }
+
+    let loads: Vec<SectorLoad> = self.receiver.try_iter().collect();
 
     self.refill();
 
-    taken
+    SectorIntake { measure, loads }
   }
 
   /// Starts the next sectors while the pool's width of them are not packing.

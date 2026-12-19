@@ -44,6 +44,37 @@ fn grows_a_span_buffer_keeping_what_it_held() {
   assert_eq!(words[..8], [1, 2, 3, 40, 5, 6, 7, 8]);
 }
 
+/// Reserved ahead, a buffer grows once to what is coming, and what comes then lands without growing it again.
+#[test]
+fn reserves_a_span_buffer_once_for_what_is_coming() {
+  let Some((device, queue)) = create_device() else {
+    return;
+  };
+  let mut buffer: SpanBuffer = SpanBuffer::new(&device, "test", 4, wgpu::BufferUsages::STORAGE, 4);
+  let held: Span = buffer.allocate(&device, &queue, 3).unwrap();
+
+  buffer.write(&held, 0, bytemuck::cast_slice(&[1u32, 2, 3]));
+  buffer.flush(&queue);
+  buffer.reserve(&device, &queue, 20).unwrap();
+
+  assert_eq!(buffer.get_capacity(), 24, "a region of the 20 coming beside the first");
+  assert_eq!(buffer.get_generation(), 1);
+
+  for _ in 0..4 {
+    buffer.allocate(&device, &queue, 5).unwrap();
+  }
+
+  assert_eq!(buffer.get_generation(), 1, "nothing grew it again");
+
+  buffer.reserve(&device, &queue, 1).unwrap();
+
+  assert_eq!(buffer.get_generation(), 1, "room enough is left alone");
+
+  let words: Vec<u32> = bytemuck::cast_slice(&read_back(&device, &queue, buffer.get_buffer())).to_vec();
+
+  assert_eq!(words[..3], [1, 2, 3]);
+}
+
 #[test]
 fn keeps_a_span_buffers_lanes_parallel_through_growth_and_clears() {
   let Some((device, queue)) = create_device() else {

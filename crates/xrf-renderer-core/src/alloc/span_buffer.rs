@@ -114,8 +114,33 @@ impl SpanBuffer {
       return Ok(span);
     }
 
-    let capacity: u32 = self.allocator.get_grown_capacity(count);
+    self.grow_to(device, queue, self.allocator.get_grown_capacity(count))?;
 
+    self.allocator.allocate(count).ok_or_else(|| {
+      XrfError::internal(format!(
+        "Span buffer '{}' has no room for {count} after growing",
+        self.lanes[0].lane.label
+      ))
+    })
+  }
+
+  /// Grows once, where its free room is short of `count` elements, by a region of `count`, as when what is coming is
+  /// known ahead: one copy rather than doublings and copies as it arrives. A span never straddles two regions, so the
+  /// new region holds what is coming on its own, and the free room left in the others stays for later spans.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a lane would outgrow what the device allows.
+  pub fn reserve(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, count: u32) -> XrfResult<()> {
+    if self.allocator.get_free() < count {
+      self.grow_to(device, queue, self.allocator.get_capacity().saturating_add(count))?;
+    }
+
+    Ok(())
+  }
+
+  /// Makes every lane `capacity` elements long, copying what it held and submitting the copies at once.
+  fn grow_to(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, capacity: u32) -> XrfResult<()> {
     for lane in &self.lanes {
       let bytes: u64 = u64::from(capacity) * lane.lane.stride;
 
@@ -143,12 +168,7 @@ impl SpanBuffer {
     self.allocator.grow(capacity);
     self.generation += 1;
 
-    self.allocator.allocate(count).ok_or_else(|| {
-      XrfError::internal(format!(
-        "Span buffer '{}' has no room for {count} after growing",
-        self.lanes[0].lane.label
-      ))
-    })
+    Ok(())
   }
 
   /// Gives a span's elements back for a later allocation; what it held stays in the buffer until overwritten, so

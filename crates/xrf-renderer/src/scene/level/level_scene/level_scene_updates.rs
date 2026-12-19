@@ -12,6 +12,21 @@ impl LevelScene {
   pub(super) fn apply(&mut self, context: &mut StaticItemContext<'_>, updates: Vec<RenderSceneUpdate>) {
     for update in updates {
       match update {
+        RenderSceneUpdate::ReserveSectors(measure) => {
+          match self.statics.geometry.reserve(context.device, context.queue, &measure) {
+            Ok(()) => log::info!(
+              "Native viewport geometry sized for the level: {} baked and {} instanced vertices, {} indices",
+              measure.baked_vertices,
+              measure.instance_vertices,
+              measure.indices
+            ),
+            Err(error) => {
+              log::warn!(
+                "Native viewport could not size its geometry for the level, it grows as sectors land: {error}"
+              );
+            }
+          }
+        }
         RenderSceneUpdate::AddSector { handle, package } => self.pending.push((handle, package)),
         RenderSceneUpdate::AddModel { handle, model } => {
           if let Err(error) = self.statics.add_model(context, handle, &model) {

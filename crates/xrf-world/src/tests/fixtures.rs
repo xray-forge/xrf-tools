@@ -13,7 +13,8 @@ use xrf_renderer_contract::{
   RenderLevelSpawn, RenderLoadFailure, RenderSpawnModel, RenderSpawnModels, RenderWorkers,
 };
 use xrf_visual::{
-  AnimatedSkeleton, HemiEstimator, LightsDescription, SectorPackage, VisualBounds, VisualDescription, VisualPackage,
+  AnimatedSkeleton, HemiEstimator, LightsDescription, SectorMeasure, SectorPackage, VisualBounds, VisualDescription,
+  VisualPackage,
 };
 
 use crate::contract::world_viewport_event::WorldViewportEvent;
@@ -56,6 +57,8 @@ pub(crate) struct TestLevelSource {
   pub pack: TestSectorPack,
   /// Called as a load's packing finishes; nothing by default.
   pub finish_packing: Box<dyn Fn() + Send + Sync>,
+  /// The sectors' measure it answers, none by default.
+  pub measure: Option<SectorMeasure>,
   pub motions: HashMap<String, AnmFile>,
   pub sounds: WorldLevelSounds,
   pub zones: WorldLevelZones,
@@ -87,6 +90,7 @@ impl Default for TestLevelSource {
       sectors: 0,
       pack: Box::new(|_| Err(Self::none())),
       finish_packing: Box::new(|| {}),
+      measure: None,
       motions: HashMap::new(),
       sounds: WorldLevelSounds::default(),
       zones: WorldLevelZones::default(),
@@ -179,6 +183,10 @@ impl WorldLevelSource for TestLevelSource {
 
   fn finish_packing(&self) {
     (self.finish_packing)();
+  }
+
+  fn measure_sectors(&self) -> XrfResult<Option<SectorMeasure>> {
+    Ok(self.measure)
   }
 
   fn read_lights(&self) -> XrfResult<LightsDescription> {

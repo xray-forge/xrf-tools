@@ -1,8 +1,8 @@
-use xrf_error::XrfResult;
+use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::Vec4;
 use xrf_renderer_contract::{RenderPoolUse, RenderStaticReport, StaticLayout};
 use xrf_renderer_core::{ProxyHandle, ProxyStore, Span, SpanBuffer, SpanLane, StoreMirror};
-use xrf_visual::VisualClusters;
+use xrf_visual::{SectorMeasure, VisualClusters};
 
 use crate::context::gpu_requirements::can_trace;
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
@@ -182,6 +182,38 @@ impl StaticGeometry {
   /// Returns a row to change, re-uploaded on the next `flush`.
   pub(crate) fn get_row_mut(&mut self, row: ProxyHandle<StaticRow>) -> Option<&mut StaticRow> {
     self.row_records.get_mut(row)
+  }
+
+  /// Grows its vertex and index arenas once to hold the sectors `measure` describes besides what they hold, so the
+  /// sectors coming land without doubling and copying them. The rest grows as it fills: it is small beside these.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when an arena would outgrow what the device allows, or the measure does not fit one.
+  pub(crate) fn reserve(
+    &mut self,
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    measure: &SectorMeasure,
+  ) -> XrfResult<()> {
+    let vertices: [(StaticLayout, u64); 2] = [
+      (StaticLayout::Baked, measure.baked_vertices),
+      (StaticLayout::Tree, measure.instance_vertices),
+    ];
+
+    for (layout, count) in vertices {
+      self.words[layout.get_index()].reserve(device, queue, Self::fit_count(count)?)?;
+    }
+
+    self.indices.reserve(device, queue, Self::fit_count(measure.indices)?)?;
+
+    Ok(())
+  }
+
+  /// A measured count as an arena counts its elements.
+  fn fit_count(count: u64) -> XrfResult<u32> {
+    u32::try_from(count)
+      .map_err(|_| XrfError::invalid(format!("The level measures {count} elements, past an arena's reach")))
   }
 
   /// Takes a row out of the dense rows, the last moving into its place.
