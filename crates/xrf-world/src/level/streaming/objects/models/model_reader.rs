@@ -56,7 +56,7 @@ impl ModelReader {
       count: 0,
       sender,
       receiver,
-      in_flight: LoaderInFlightLimit::new(workers),
+      in_flight: LoaderInFlightLimit::new(workers, 1),
       sent: Arc::new(AtomicU32::new(0)),
       taken: 0,
       answered: 0,

@@ -42,13 +42,14 @@ fn counted_source(sectors: u32, gate: Option<Receiver<()>>) -> (Arc<dyn WorldLev
   (source, packed)
 }
 
-// Work queued on the pool after the loader started runs once the first round of sectors is packed, not after the
-// level: no more of them than the pool is wide wait ahead of it.
+// Work queued on the pool after the loader started runs once its first rounds of sectors are packed, not after the
+// level: no more of them than `ROUNDS_IN_FLIGHT` of the pool's width wait ahead of it.
 #[test]
-fn queues_no_more_sectors_than_the_pool_is_wide_ahead_of_other_work() {
+fn queues_no_more_sectors_than_its_rounds_of_the_pool_ahead_of_other_work() {
   let workers: RenderWorkers = create_workers();
+  let bound: u32 = workers.get_width() as u32 * LevelLoader::ROUNDS_IN_FLIGHT;
   let (open, gate): (Sender<()>, Receiver<()>) = channel();
-  let (source, packed) = counted_source(10, Some(gate));
+  let (source, packed) = counted_source(bound * 2, Some(gate));
   let _loader: LevelLoader = LevelLoader::start(source, &workers);
   let (seen, packed_before): (Sender<u32>, Receiver<u32>) = channel();
   let counter: Arc<AtomicU32> = Arc::clone(&packed);
@@ -62,7 +63,7 @@ fn queues_no_more_sectors_than_the_pool_is_wide_ahead_of_other_work() {
     .recv_timeout(WAIT)
     .expect("the work queued after the loader runs");
 
-  assert!(before <= workers.get_width() as u32, "{before} sectors packed first");
+  assert!(before <= bound, "{before} sectors packed first");
 }
 
 #[test]

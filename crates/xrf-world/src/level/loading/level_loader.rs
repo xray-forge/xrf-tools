@@ -13,8 +13,8 @@ use crate::level::loading::sector_intake::SectorIntake;
 use crate::level::loading::sector_load::SectorLoad;
 use crate::level::streaming::surface_tally::SurfaceTally;
 
-/// Packs a level's sectors side by side on the loader threads, no more than the pool's width of them running or queued
-/// at once (`LoaderInFlightLimit`), handing each to the render thread as it is done; the next start as the render
+/// Packs a level's sectors side by side on the loader threads, no more than `ROUNDS_IN_FLIGHT` of the pool's width of
+/// them running or queued at once (`LoaderInFlightLimit`), handing each to the render thread as it is done; the next start as the render
 /// thread takes the finished ones, once a frame. It first measures every sector from the level's headers
 /// (`WorldLevelSource::measure_sectors`) and hands nothing over until that measure is in, so the scene sizes its
 /// geometry before the first sector lands. Dropped, it lets go of the sectors not started yet, so a level closed
@@ -33,6 +33,12 @@ pub(crate) struct LevelLoader {
 }
 
 impl LevelLoader {
+  /// Rounds of the pool's width of sectors started at once. Its next start once a frame, a level that opens under long
+  /// frames, as those building acceleration structures, got one round of mostly small sectors a frame through: Zaton
+  /// took its 118 sectors in 0.73 s of 0.23 s of work. Four rounds take them in 0.55 s, all resident 0.1 s sooner, and
+  /// hold other work, as the models', back no longer than one round did.
+  pub(crate) const ROUNDS_IN_FLIGHT: u32 = 4;
+
   pub(crate) fn start(source: Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> Self {
     let (sender, receiver) = LoaderReceiver::channel();
     let measuring: Arc<dyn WorldLevelSource> = Arc::clone(&source);
@@ -51,7 +57,7 @@ impl LevelLoader {
       workers: workers.clone(),
       sender,
       receiver,
-      in_flight: LoaderInFlightLimit::new(workers),
+      in_flight: LoaderInFlightLimit::new(workers, Self::ROUNDS_IN_FLIGHT),
       is_cancelled: Arc::new(AtomicBool::new(false)),
     };
 
