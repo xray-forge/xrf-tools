@@ -47,10 +47,9 @@ impl LevelLoader {
     self.total
   }
 
-  /// The sectors finished since the last call, at most `limit` of them; starts as many more as finished since the last
-  /// call, whether or not they are taken yet.
-  pub(crate) fn take(&mut self, limit: usize) -> Vec<SectorLoad> {
-    let taken: Vec<SectorLoad> = self.receiver.try_iter().take(limit).collect();
+  /// The sectors finished since the last call; starts as many more as finished.
+  pub(crate) fn take(&mut self) -> Vec<SectorLoad> {
+    let taken: Vec<SectorLoad> = self.receiver.try_iter().collect();
 
     self.refill();
 

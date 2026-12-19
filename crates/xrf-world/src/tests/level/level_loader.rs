@@ -70,7 +70,7 @@ fn packs_every_sector_once_as_they_are_taken() {
   let started: Instant = Instant::now();
 
   while taken.len() < 10 && started.elapsed() < WAIT {
-    taken.extend(loader.take(4));
+    taken.extend(loader.take());
     std::thread::sleep(Duration::from_millis(1));
   }
 
@@ -106,7 +106,7 @@ fn tells_the_source_once_that_its_last_sector_was_packed() {
   let started: Instant = Instant::now();
 
   while taken < 10 && started.elapsed() < WAIT {
-    taken += loader.take(4).len();
+    taken += loader.take().len();
     std::thread::sleep(Duration::from_millis(1));
   }
 
@@ -128,6 +128,6 @@ fn opens_a_level_of_no_sectors() {
   let mut loader: LevelLoader = LevelLoader::start(source, &create_workers());
 
   assert_eq!(loader.get_total(), 0);
-  assert!(loader.take(4).is_empty());
+  assert!(loader.take().is_empty());
   assert_eq!(packed.load(Ordering::Acquire), 0);
 }

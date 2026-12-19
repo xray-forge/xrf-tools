@@ -24,11 +24,8 @@ use crate::level::streaming::posted_sector::PostedSector;
 use crate::level::streaming::spawn_filter::SpawnFilter;
 use crate::level::streaming::surface_tally::SurfaceTally;
 
-/// Sectors posted to the scene at most each frame, so a level's open spreads over frames rather than stalling one.
-const SECTORS_PER_FRAME: usize = 4;
-
 /// Streams a level into its scene: sectors, spawned objects, lights, grass, helpers and AI map, read on workers and
-/// posted a share per frame, with failures.
+/// posted with failures. Sectors are posted as they are packed, the scene pacing how fast it takes them in.
 pub(crate) struct LevelStreaming {
   source: Arc<dyn WorldLevelSource>,
   sectors: LevelLoader,
@@ -224,7 +221,7 @@ impl LevelStreaming {
       updates.push(RenderSceneUpdate::SetPart(RenderLevelPart::Lights(lights)));
     }
 
-    for SectorLoad { sector, pack } in self.sectors.take(SECTORS_PER_FRAME) {
+    for SectorLoad { sector, pack } in self.sectors.take() {
       match pack {
         Ok(PackedSector { package, tally }) => {
           let handle: ProxyHandle<RenderSector> = self.sector_handles.allocate();

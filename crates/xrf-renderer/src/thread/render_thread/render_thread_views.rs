@@ -114,26 +114,14 @@ impl RenderThread {
   /// The views this frame draws: each viewport's own that `windows` lay out, and each running capture's, whatever its
   /// window shows. A scene's driving viewport comes first, so each scene's first view is its driver's where the frame
   /// draws it, and a viewport's own view before its capture's, which then changes nothing the window shows.
-  ///
-  /// A viewport with `RenderShowFlags::is_opening_drawn` off lists no scene while its level opens
-  /// (`LevelScene::is_opening`), so it draws its page alone. Its view keeps its jumps by number meanwhile, so the first
-  /// frame it draws of the level is a cut.
   fn list_drawn_views(&self, windows: &[WindowFrame]) -> Vec<DrawnView> {
-    let get_scene = |viewport: &RenderViewport| -> Option<RenderSceneId> {
-      viewport.get_shown_scene().filter(|scene| {
-        self
-          .scenes
-          .get(scene)
-          .is_none_or(|scene| viewport.get_options().show.is_level_drawn(scene.is_opening()))
-      })
-    };
     let shown = windows
       .iter()
       .flat_map(|window| window.drawn.iter())
       .map(|drawn| DrawnView {
         id: ViewId::Own(drawn.id),
         rect: drawn.rect,
-        scene: self.viewports.get(&drawn.id).and_then(get_scene),
+        scene: self.viewports.get(&drawn.id).and_then(RenderViewport::get_shown_scene),
       });
     let captured = self
       .viewports
@@ -142,7 +130,7 @@ impl RenderThread {
       .map(|viewport| DrawnView {
         id: ViewId::Capture(viewport.get_id()),
         rect: RenderRect::default(),
-        scene: get_scene(viewport),
+        scene: viewport.get_shown_scene(),
       });
     let mut drawn: Vec<DrawnView> = shown.chain(captured).collect();
 
