@@ -6,7 +6,7 @@ use xrf_visual::{
 /// Sector `sector` of two sections: a ground quad two metres across at the origin, and a triangle five metres up ten
 /// along.
 pub(crate) fn create_sector(sector: u32) -> SectorPackage {
-  let positions: [[f32; 3]; 7] = [
+  let positions: Vec<[f32; 3]> = vec![
     [-1.0, 0.0, -1.0],
     [1.0, 0.0, -1.0],
     [1.0, 0.0, 1.0],
@@ -15,11 +15,46 @@ pub(crate) fn create_sector(sector: u32) -> SectorPackage {
     [11.0, 5.0, -1.0],
     [10.0, 5.0, 1.0],
   ];
-  let indices: [u32; 9] = [0, 1, 2, 0, 2, 3, 4, 5, 6];
-  let mut buffer: Vec<u8> = bytemuck::cast_slice(&positions).to_vec();
+  let indices: Vec<u32> = vec![0, 1, 2, 0, 2, 3, 4, 5, 6];
+
+  pack_sector(
+    sector,
+    &positions,
+    &indices,
+    &[
+      VisualDrawRange { start: 0, count: 6 },
+      VisualDrawRange { start: 6, count: 3 },
+    ],
+  )
+}
+
+/// Sector `sector` of one section: a strip of `triangles` triangles a kilometre below the origin, out of every probe's
+/// way, large enough to make the scene's arenas grow.
+pub(crate) fn create_large_sector(sector: u32, triangles: u32) -> SectorPackage {
+  let positions: Vec<[f32; 3]> = (0..triangles + 2)
+    .map(|vertex| [vertex as f32 * 0.01, -1000.0, (vertex % 2) as f32])
+    .collect();
+  let indices: Vec<u32> = (0..triangles)
+    .flat_map(|triangle| [triangle, triangle + 1, triangle + 2])
+    .collect();
+
+  pack_sector(
+    sector,
+    &positions,
+    &indices,
+    &[VisualDrawRange {
+      start: 0,
+      count: triangles * 3,
+    }],
+  )
+}
+
+/// A sector of `positions` and `indices`, a section for each range of indices `sections` draws.
+fn pack_sector(sector: u32, positions: &[[f32; 3]], indices: &[u32], sections: &[VisualDrawRange]) -> SectorPackage {
+  let mut buffer: Vec<u8> = bytemuck::cast_slice(positions).to_vec();
   let index_offset: u32 = buffer.len() as u32;
 
-  buffer.extend_from_slice(bytemuck::cast_slice(&indices));
+  buffer.extend_from_slice(bytemuck::cast_slice(indices));
 
   let end: u32 = buffer.len() as u32;
   let section = |start: u32, count: u32| SectorSection {
@@ -66,7 +101,7 @@ pub(crate) fn create_sector(sector: u32) -> SectorPackage {
           },
         },
       },
-      sections: vec![section(0, 6), section(6, 3)],
+      sections: sections.iter().map(|draw| section(draw.start, draw.count)).collect(),
       instances: Vec::new(),
       impostors: None,
       skipped: Vec::new(),

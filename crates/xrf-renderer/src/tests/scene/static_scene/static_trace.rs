@@ -24,7 +24,7 @@ use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::shader::shader_library::ShaderLibrary;
-use crate::tests::scene::static_scene::sector_fixture::create_sector;
+use crate::tests::scene::static_scene::sector_fixture::{create_large_sector, create_sector};
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_source::EmptySource;
 use crate::tests::support::test_workers::create_workers;
@@ -202,6 +202,64 @@ fn traces_a_sector_through_its_records() {
   );
   assert!(answers[0].error < 1e-3 && answers[1].error < 1e-3, "{answers:?}");
   assert!(answers[2].distance < 0.0, "{:?}", answers[2]);
+}
+
+/// A sector's structure is built once: a sector coming in after it that makes the vertex and index arenas grow builds
+/// only its own, and rays still meet the first sector's triangles exactly where they were. Skipped, and says so, on a
+/// device without ray queries.
+#[test]
+fn keeps_a_sector_s_structure_when_the_arenas_grow() {
+  let Some(context) = create_tracing_context() else {
+    return;
+  };
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
+  let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
+  let mut scene: StaticScene = StaticScene::new(device, queue);
+  let mut sectors: ProxyAllocator<RenderSector> = ProxyAllocator::new();
+  let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+  let mut trace: StaticTrace = StaticTrace::new(device, queue);
+
+  for package in [create_sector(0), create_large_sector(1, 70_000)] {
+    // A sector only added after a build waits this long for the next.
+    std::thread::sleep(StaticTrace::REBUILD_EVERY);
+    scene
+      .add_sector(
+        &mut StaticItemContext {
+          device,
+          queue,
+          encoder: &mut encoder,
+          textures: &mut textures,
+          source: &source,
+        },
+        &[],
+        sectors.allocate(),
+        &package,
+      )
+      .unwrap();
+    scene.prepare_draws(device, queue, &mut encoder);
+    trace.update(device, queue, &mut encoder, &scene);
+  }
+
+  assert!(
+    scene.geometry.words[0].get_generation() > 0 && scene.geometry.indices.get_generation() > 0,
+    "the large sector grew both arenas"
+  );
+  assert_eq!(
+    trace.get_structures_built(),
+    2,
+    "one structure a sector, none built again"
+  );
+
+  let probes: [[f32; 8]; 2] = [
+    [0.5, 10.0, 0.25, 1.0, 0.0, -1.0, 0.0, 0.0],
+    [10.0, 10.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0],
+  ];
+  let answers: Vec<Answer> = run_probes(device, queue, encoder, &scene, &trace, &probes);
+
+  assert!((answers[0].distance - 10.0).abs() < 1e-3, "{:?}", answers[0]);
+  assert!((answers[1].distance - 5.0).abs() < 1e-3, "{:?}", answers[1]);
+  assert!(answers[0].error < 1e-3 && answers[1].error < 1e-3, "{answers:?}");
 }
 
 /// A scene with nothing in it builds a top level all the same, which no ray meets anything in. Skipped, and says so, on

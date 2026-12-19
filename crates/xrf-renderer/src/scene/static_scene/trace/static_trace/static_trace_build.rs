@@ -105,10 +105,12 @@ impl StaticTrace {
     );
     self.swaying = swaying;
     self.version += 1;
+    self.structures_built += entries.len() as u64;
 
     log::debug!(
-      "Static trace: {} structures built; {} sectors, {} models, {} instances, {} records",
+      "Static trace: {} structures built, {} in all; {} sectors, {} models, {} instances, {} records",
       entries.len(),
+      self.structures_built,
       sectors.len(),
       models.len(),
       self.built_instances.len(),

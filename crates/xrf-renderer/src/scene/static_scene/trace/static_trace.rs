@@ -2,7 +2,7 @@ use std::time::{Duration, Instant};
 
 use wgpu::util::DeviceExt;
 use xrf_collections::{HashMap, HashSet};
-use xrf_renderer_contract::{RenderModel, StaticLayout};
+use xrf_renderer_contract::RenderModel;
 use xrf_renderer_core::{AccelerationStructureBinding, ProxyHandle};
 
 use crate::feature::scene::drawable::drawable_trace_instance::DrawableTraceInstance;
@@ -25,8 +25,12 @@ mod trace_structure;
 /// of its instanced meshes and each rigid spawned model in one of its own; and one top-level structure, an instance for
 /// each sector's baked geometry, for each place an instanced mesh stands at and for each object a model stands as. Each
 /// instance names an entry of the instance table, its first record and its place, so a hit finds its geometry, its
-/// triangle's corners, its surface and its hemisphere (`TraceParameters`). Built again as sectors come and go, whole
-/// when an arena it reads grows.
+/// triangle's corners, its surface and its hemisphere (`TraceParameters`).
+///
+/// A bottom-level structure is built once, when its geometry comes in, and kept until its geometry leaves or changes: a
+/// built structure holds its own copy of the triangles and no longer reads the arena it was built from, so an arena
+/// growing, which keeps every range where it was, builds nothing again. The top level is built again over them as the
+/// contents change.
 pub(crate) struct StaticTrace {
   tlas: wgpu::Tlas,
   /// The key the top-level structure is bound by, a new one each time it is made.
@@ -42,8 +46,8 @@ pub(crate) struct StaticTrace {
   sectors: HashMap<u32, TraceSector>,
   /// Each traced model's structure, of those objects stand as.
   models: HashMap<ProxyHandle<RenderModel>, wgpu::Blas>,
-  /// The scene's contents and the generations of the arenas read, as last built over.
-  built: Option<(usize, [u64; StaticLayout::COUNT + 1])>,
+  /// The scene's contents as last built over.
+  built: Option<usize>,
   /// When the top level was last built, which a change that only adds waits on.
   built_at: Option<Instant>,
   /// The sectors and the objects' places the top level was last built over.
@@ -57,12 +61,14 @@ pub(crate) struct StaticTrace {
   swaying: Vec<StaticTraceSwaying>,
   /// Builds made, which a view's own top level is filled again after.
   version: u64,
+  /// Bottom-level structures built since it was made.
+  structures_built: u64,
 }
 
 impl StaticTrace {
   /// The least time between two builds over contents that only grew, so a level streaming in builds a few times a
-  /// second rather than every frame; a change that took anything out, or moved the arenas, builds at once.
-  const REBUILD_EVERY: Duration = Duration::from_millis(250);
+  /// second rather than every frame; a change that took anything out builds at once.
+  pub(crate) const REBUILD_EVERY: Duration = Duration::from_millis(250);
 
   /// Instances the top-level structure holds at first; it is made again twice as large when outgrown.
   const INSTANCES: u32 = 64;
@@ -136,6 +142,7 @@ impl StaticTrace {
       movable_instances: HashMap::new(),
       swaying: Vec::new(),
       version: 0,
+      structures_built: 0,
     }
   }
 
@@ -175,6 +182,12 @@ impl StaticTrace {
     self.version
   }
 
+  /// Bottom-level structures built since it was made.
+  #[cfg(test)]
+  pub(crate) fn get_structures_built(&self) -> u64 {
+    self.structures_built
+  }
+
   /// Lists the movable objects of `statics` from the last build as view top-level instances at their current position,
   /// on their shared model structure. Objects added since wait for the next build.
   pub(crate) fn list_movable_instances<'s>(
@@ -207,7 +220,7 @@ impl StaticTrace {
   }
 
   /// Builds what changed in the scene since the last call into `encoder`: the structures of each sector come in or
-  /// moved and each model come in, every one where an arena grew, and the top level over them all.
+  /// changed and each model come in, and the top level over them all.
   pub(crate) fn update(
     &mut self,
     device: &wgpu::Device,
@@ -215,28 +228,15 @@ impl StaticTrace {
     encoder: &mut wgpu::CommandEncoder,
     statics: &StaticScene,
   ) {
-    let generations: [u64; StaticLayout::COUNT + 1] = [
-      statics.geometry.words[0].get_generation(),
-      statics.geometry.words[1].get_generation(),
-      statics.geometry.words[2].get_generation(),
-      statics.geometry.indices.get_generation(),
-    ];
-    let built: (usize, [u64; StaticLayout::COUNT + 1]) = (statics.get_contents(), generations);
+    let built: usize = statics.get_contents();
 
     // Nothing changed since the last build: what was built stands, and nothing need be listed to tell.
     if self.built == Some(built) {
       return;
     }
 
-    let has_moved: bool = self.built.is_some_and(|(_, held)| held != generations);
-
-    if has_moved {
-      self.sectors.clear();
-      self.models.clear();
-    }
-
     let is_due: bool =
-      has_moved || !self.is_only_added(statics) || self.built_at.is_none_or(|at| at.elapsed() >= Self::REBUILD_EVERY);
+      !self.is_only_added(statics) || self.built_at.is_none_or(|at| at.elapsed() >= Self::REBUILD_EVERY);
 
     if is_due {
       self.built = Some(built);
