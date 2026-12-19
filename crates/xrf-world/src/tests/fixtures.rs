@@ -58,7 +58,7 @@ pub(crate) struct TestLevelSource {
   /// Called as a load's packing finishes; nothing by default.
   pub finish_packing: Box<dyn Fn() + Send + Sync>,
   /// The sectors' measure it answers, none by default.
-  pub measure: Option<SectorMeasure>,
+  pub measure: Option<Vec<SectorMeasure>>,
   pub motions: HashMap<String, AnmFile>,
   pub sounds: WorldLevelSounds,
   pub zones: WorldLevelZones,
@@ -185,8 +185,8 @@ impl WorldLevelSource for TestLevelSource {
     (self.finish_packing)();
   }
 
-  fn measure_sectors(&self) -> XrfResult<Option<SectorMeasure>> {
-    Ok(self.measure)
+  fn measure_sectors(&self) -> XrfResult<Option<Vec<SectorMeasure>>> {
+    Ok(self.measure.clone())
   }
 
   fn read_lights(&self) -> XrfResult<LightsDescription> {

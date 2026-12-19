@@ -1,3 +1,4 @@
+use std::cmp::Reverse;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Sender;
@@ -13,10 +14,11 @@ use crate::level::loading::sector_intake::SectorIntake;
 use crate::level::loading::sector_load::SectorLoad;
 use crate::level::streaming::surface_tally::SurfaceTally;
 
-/// Packs a level's sectors side by side on the loader threads, no more than `ROUNDS_IN_FLIGHT` of the pool's width of
-/// them running or queued at once (`LoaderInFlightLimit`), handing each to the render thread as it is done; the next start as the render
-/// thread takes the finished ones, once a frame. It first measures every sector from the level's headers
-/// (`WorldLevelSource::measure_sectors`) and hands nothing over until that measure is in, so the scene sizes its
+/// Packs a level's sectors side by side on the loader threads, the largest first, no more than `ROUNDS_IN_FLIGHT` of the
+/// pool's width of them running or queued at once (`LoaderInFlightLimit`), handing each to the render thread as it is
+/// done; the next start as the render thread takes the finished ones, once a frame. It first measures every sector from
+/// the level's headers (`WorldLevelSource::measure_sectors`), packing nothing and handing nothing over until those
+/// measures are in: they order the packing, so the largest sector is not left to end the load, and size the scene's
 /// geometry before the first sector lands. Dropped, it lets go of the sectors not started yet, so a level closed
 /// mid open stops costing work. The last sector packed, it tells the source that packing finished.
 pub(crate) struct LevelLoader {
@@ -25,8 +27,10 @@ pub(crate) struct LevelLoader {
   sender: Sender<SectorLoad>,
   receiver: LoaderReceiver<SectorLoad>,
   total: u32,
-  /// The most geometry every sector packs into, until taken; it answers none where the source cannot tell.
-  measure: LoaderOnce<SectorMeasure>,
+  /// The most geometry each sector packs into, until taken; it answers none where the source cannot tell.
+  measure: LoaderOnce<Vec<SectorMeasure>>,
+  /// The sectors in the order they are packed, none until the measures are in.
+  order: Option<Vec<u32>>,
   /// The sectors started, in order, and how many of them finished.
   in_flight: LoaderInFlightLimit,
   is_cancelled: Arc<AtomicBool>,
@@ -42,7 +46,7 @@ impl LevelLoader {
   pub(crate) fn start(source: Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> Self {
     let (sender, receiver) = LoaderReceiver::channel();
     let measuring: Arc<dyn WorldLevelSource> = Arc::clone(&source);
-    let mut loader: Self = Self {
+    Self {
       total: source.get_sector_count(),
       measure: LoaderOnce::spawn(workers, "the level's sector measure", move || {
         measuring
@@ -53,35 +57,38 @@ impl LevelLoader {
           .ok()
           .flatten()
       }),
+      order: None,
       source,
       workers: workers.clone(),
       sender,
       receiver,
       in_flight: LoaderInFlightLimit::new(workers, Self::ROUNDS_IN_FLIGHT),
       is_cancelled: Arc::new(AtomicBool::new(false)),
-    };
-
-    loader.refill();
-
-    loader
+    }
   }
 
   pub(crate) fn get_total(&self) -> u32 {
     self.total
   }
 
-  /// The sectors' measure the call it comes in, and the sectors finished since the last call, none while the measure
-  /// is on its way; starts as many more as finished.
+  /// The sum of the sectors' measures on the call they come in, and the sectors finished since the last call, none while
+  /// the measures are on their way; starts as many more sectors as finished, the first ones on the call the measures
+  /// come in.
   pub(crate) fn take(&mut self) -> SectorIntake {
-    let measure: Option<SectorMeasure> = self.measure.take();
+    let measures: Option<Vec<SectorMeasure>> = self.measure.take();
 
     if self.measure.is_pending() {
       return SectorIntake {
-        measure,
+        measure: None,
         loads: Vec::new(),
       };
     }
 
+    if self.order.is_none() {
+      self.order = Some(Self::order(self.total, measures.as_deref()));
+    }
+
+    let measure: Option<SectorMeasure> = measures.map(|measures| measures.into_iter().sum());
     let loads: Vec<SectorLoad> = self.receiver.try_iter().collect();
 
     self.refill();
@@ -89,12 +96,33 @@ impl LevelLoader {
     SectorIntake { measure, loads }
   }
 
-  /// Starts the next sectors while the pool's width of them are not packing.
+  /// The order sectors are packed in: largest first by the elements their `measures` say they pack, its vertices and
+  /// indices, which their packing's time follows; sectors alike, or none measured, in their own order.
+  pub(crate) fn order(total: u32, measures: Option<&[SectorMeasure]>) -> Vec<u32> {
+    let mut order: Vec<u32> = (0..total).collect();
+
+    if let Some(measures) = measures {
+      order.sort_by_key(|sector| {
+        Reverse(measures.get(*sector as usize).map_or(0, |measure| {
+          measure.baked_vertices + measure.instance_vertices + measure.indices
+        }))
+      });
+    }
+
+    order
+  }
+
+  /// Starts the next sectors in their order while `ROUNDS_IN_FLIGHT` of the pool's width are not packing; none before
+  /// the order is known.
   fn refill(&mut self) {
+    let Some(order) = &self.order else {
+      return;
+    };
+
     while self.in_flight.get_started() < self.total
       && let Some(finished) = self.in_flight.start()
     {
-      let (sector, total): (u32, u32) = (self.in_flight.get_started() - 1, self.total);
+      let (sector, total): (u32, u32) = (order[self.in_flight.get_started() as usize - 1], self.total);
       let (sender, source, is_cancelled) = (
         self.sender.clone(),
         Arc::clone(&self.source),

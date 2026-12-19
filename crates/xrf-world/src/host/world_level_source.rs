@@ -32,14 +32,14 @@ pub trait WorldLevelSource: RenderLevelSource {
   /// Returns an error when the sector cannot be packed.
   fn pack_sector(&self, sector: u32) -> XrfResult<SectorPackage>;
 
-  /// The most geometry packing every sector yields, called from a loader thread as the level opens, before its sectors
-  /// are posted, so the scene sizes its geometry once; none where the source cannot tell, as by default, and the scene
-  /// then grows as sectors land.
+  /// The most geometry packing each sector yields, in sector order, called from a loader thread as the level opens
+  /// before any sector is packed: the largest are packed first and the scene sizes its geometry once by their sum. None
+  /// where the source cannot tell, as by default: the sectors are packed in order and the scene grows as they land.
   ///
   /// # Errors
   ///
   /// Returns an error when the level's sectors cannot be described.
-  fn measure_sectors(&self) -> XrfResult<Option<SectorMeasure>> {
+  fn measure_sectors(&self) -> XrfResult<Option<Vec<SectorMeasure>>> {
     Ok(None)
   }
 

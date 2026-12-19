@@ -50,7 +50,14 @@ fn queues_no_more_sectors_than_its_rounds_of_the_pool_ahead_of_other_work() {
   let bound: u32 = workers.get_width() as u32 * LevelLoader::ROUNDS_IN_FLIGHT;
   let (open, gate): (Sender<()>, Receiver<()>) = channel();
   let (source, packed) = counted_source(bound * 2, Some(gate));
-  let _loader: LevelLoader = LevelLoader::start(source, &workers);
+  let mut loader: LevelLoader = LevelLoader::start(source, &workers);
+
+  // Packing starts once the measures are in, which a take finds; the gate holds every sector meanwhile.
+  for _ in 0..20 {
+    loader.take();
+    std::thread::sleep(Duration::from_millis(1));
+  }
+
   let (seen, packed_before): (Sender<u32>, Receiver<u32>) = channel();
   let counter: Arc<AtomicU32> = Arc::clone(&packed);
 
@@ -111,10 +118,13 @@ fn hands_over_the_sectors_measure_once_before_any_sector() {
   let source: TestLevelSource = TestLevelSource {
     sectors: 10,
     pack: Box::new(|_| Err(TestLevelSource::none())),
-    measure: Some(SectorMeasure {
-      baked_vertices: 1,
-      ..SectorMeasure::default()
-    }),
+    measure: Some(vec![
+      SectorMeasure {
+        baked_vertices: 1,
+        ..SectorMeasure::default()
+      };
+      10
+    ]),
     ..TestLevelSource::default()
   };
 
@@ -181,4 +191,19 @@ fn opens_a_level_of_no_sectors() {
   assert_eq!(loader.get_total(), 0);
   assert!(loader.take().loads.is_empty());
   assert_eq!(packed.load(Ordering::Acquire), 0);
+}
+
+// The largest sectors pack first, so none is left to end the load; sectors alike, or a source that cannot measure them,
+// keep their own order.
+#[test]
+fn orders_the_sectors_largest_first_by_their_measures() {
+  let measure = |vertices: u64, indices: u64| SectorMeasure {
+    baked_vertices: vertices,
+    indices,
+    ..SectorMeasure::default()
+  };
+  let measures: [SectorMeasure; 4] = [measure(10, 0), measure(5, 40), measure(10, 0), measure(1, 1)];
+
+  assert_eq!(LevelLoader::order(4, Some(&measures)), [1, 0, 2, 3]);
+  assert_eq!(LevelLoader::order(4, None), [0, 1, 2, 3]);
 }

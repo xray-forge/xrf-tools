@@ -218,7 +218,7 @@ impl WorldLevelSource for LevelRenderSource {
     Ok(package)
   }
 
-  fn measure_sectors(&self) -> XrfResult<Option<SectorMeasure>> {
+  fn measure_sectors(&self) -> XrfResult<Option<Vec<SectorMeasure>>> {
     let visuals: &LevelVisualsChunk = &self.level.visuals;
 
     Ok(Some(
@@ -227,7 +227,7 @@ impl WorldLevelSource for LevelRenderSource {
         .get_sectors()
         .iter()
         .map(|sector| SectorMeasure::of(visuals, &LevelSectorComposition::of(visuals, sector.root)))
-        .sum(),
+        .collect(),
     ))
   }
 
