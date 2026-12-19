@@ -14,7 +14,8 @@ use rayon::ThreadPoolBuilder;
 /// waiting workers leave idle. Where other workers of the caller's pool stay busy meanwhile, the process runs more
 /// threads than its plan until the build ends. [`Self::single_threaded`] builds on one thread, for a value built often
 /// whose build is small, where starting a pool would cost more than the build. Called off every pool, a build takes one
-/// thread, as no plan bounds it.
+/// thread, as no plan bounds it; a thread off every pool that reaches an empty lock pool workers also wait on so makes
+/// them wait on one thread's build, and asks from inside the pool (`ThreadPool::install`) instead.
 ///
 /// # Costs and limits
 ///

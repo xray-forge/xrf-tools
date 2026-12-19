@@ -192,7 +192,7 @@ impl SceneSimulation {
     }
 
     let built: Result<SimulatedWorld, String> =
-      mesh.and_then(|mesh| SimulatedWorld::build(steam, &mesh, build.reverb_threads));
+      mesh.and_then(|mesh| SimulatedWorld::build(steam, mesh, build.reverb_threads));
 
     Some(match built {
       Ok(world) => {

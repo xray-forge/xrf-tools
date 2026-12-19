@@ -4,10 +4,10 @@
 )]
 
 use audionimbus::{
-  CoordinateSystem, DefaultRayTracer, Direct, DirectSimulationParameters, DirectSimulationSettings, Material,
-  Occlusion, OcclusionAlgorithm, Parametric, ParametricParameters, ParametricSettings, Point, Reflections,
-  ReflectionsSharedInputs, Scene, SimulationInputs, SimulationParameters, SimulationSettings, SimulationSharedInputs,
-  Simulator, Source, StaticMesh, StaticMeshSettings, Transmission, TransmissionParameters, Triangle,
+  CoordinateSystem, CustomRayTracer, Direct, DirectSimulationParameters, DirectSimulationSettings, Occlusion,
+  OcclusionAlgorithm, Parametric, ParametricParameters, ParametricSettings, Reflections, ReflectionsSharedInputs,
+  SimulationInputs, SimulationParameters, SimulationSettings, SimulationSharedInputs, Simulator, Source, Transmission,
+  TransmissionParameters,
 };
 use xrf_audio_scene::AudioListener;
 use xrf_collections::HashMap;
@@ -15,25 +15,28 @@ use xrf_collections::HashMap;
 use crate::acoustics::scene::simulated_source::SimulatedSource;
 use crate::acoustics::scene::source_acoustics::SourceAcoustics;
 use crate::acoustics::steam::mixer_reverb::MixerReverb;
+use crate::acoustics::steam::simulation::traced_scene::TracedScene;
 use crate::acoustics::steam::steam_audio::SteamAudio;
 use crate::acoustics::steam::steam_space::SteamSpace;
 use crate::mixer::audio_mixer::AudioMixer;
 use crate::scene::host::audio_scene_mesh::AudioSceneMesh;
 
-type DirectSimulator = Simulator<DefaultRayTracer, Direct>;
+type DirectSimulator = Simulator<CustomRayTracer, Direct>;
 type DirectSource = Source<Direct>;
-type ReverbSimulator = Simulator<DefaultRayTracer, (), Reflections, (), Parametric>;
+type ReverbSimulator = Simulator<CustomRayTracer, (), Reflections, (), Parametric>;
 type ReverbSource = Source<(), Reflections, (), Parametric>;
 
 /// Steam Audio's scene of a scene's walls and the simulators tracing it: each sound's way to the listener through the
 /// walls, and the listener's reverb from the rays it sends around.
+///
+/// The scene is the last field, so the simulators and sources holding it drop first.
 pub(crate) struct SimulatedWorld {
-  _scene: Scene,
   direct: DirectSimulator,
   sources: HashMap<u64, DirectSource>,
   reverb: ReverbSimulator,
   reverb_source: ReverbSource,
   triangles: u32,
+  _scene: TracedScene,
 }
 
 impl SimulatedWorld {
@@ -58,80 +61,40 @@ impl SimulatedWorld {
   /// Directions sampled for each diffuse reflection of the reverb's rays.
   const REVERB_DIFFUSE_SAMPLES: u32 = 32;
 
-  /// Steam Audio's scene of `mesh`, its reverb traced on `reverb_threads` threads.
-  pub(crate) fn build(steam: &SteamAudio, mesh: &AudioSceneMesh, reverb_threads: u32) -> Result<Self, String> {
-    if !mesh.is_valid() {
-      return Err(String::from(
-        "The scene's geometry names vertices or materials it does not hold",
-      ));
-    }
-
+  /// Steam Audio's scene of `mesh`, traced by the mesh's tracer, its reverb traced on `reverb_threads` threads.
+  pub(crate) fn build(steam: &SteamAudio, mesh: AudioSceneMesh, reverb_threads: u32) -> Result<Self, String> {
     let context = steam.get_context();
     let failed = |what: &str, error: &dyn std::fmt::Display| format!("Steam Audio's {what} is not made: {error}");
-    let mut scene: Scene = Scene::try_new(context).map_err(|error| failed("scene", &error))?;
-    let vertices: Vec<Point> = mesh
-      .vertices
-      .iter()
-      .map(|vertex| SteamSpace::convert_point(*vertex))
-      .collect();
-    // Flipping `z` mirrors the space, so two corners swap to keep each face's front where the game has it.
-    let triangles: Vec<Triangle> = mesh
-      .triangles
-      .iter()
-      .map(|[a, b, c]| Triangle::new((*a).cast_signed(), (*c).cast_signed(), (*b).cast_signed()))
-      .collect();
-    let material_indices: Vec<usize> = mesh.material_indices.iter().map(|index| *index as usize).collect();
-    let materials: Vec<Material> = mesh
-      .materials
-      .iter()
-      .map(|material| Material {
-        absorption: material.absorption,
-        scattering: material.scattering,
-        transmission: material.transmission,
-      })
-      .collect();
-
-    if !triangles.is_empty() {
-      let static_mesh = StaticMesh::try_new(
-        &scene,
-        &StaticMeshSettings {
-          vertices: &vertices,
-          triangles: &triangles,
-          material_indices: &material_indices,
-          materials: &materials,
-        },
-      )
-      .map_err(|error| failed("mesh", &error))?;
-
-      scene.add_static_mesh(static_mesh);
-    }
-
-    scene.commit();
-
+    let triangles: u32 = u32::try_from(mesh.get_wall_count()).unwrap_or(u32::MAX);
+    let scene: TracedScene = TracedScene::try_new(context, mesh).map_err(|error| failed("scene", &error))?;
     let settings = SteamAudio::get_audio_settings(AudioMixer::DEFAULT_OUTPUT_RATE);
     let mut direct: DirectSimulator = Simulator::try_new(
       context,
-      &SimulationSettings::new(&settings).with_direct(DirectSimulationSettings {
-        max_num_occlusion_samples: Self::OCCLUSION_SAMPLES,
-      }),
+      &SimulationSettings::new(&settings)
+        .with_direct(DirectSimulationSettings {
+          max_num_occlusion_samples: Self::OCCLUSION_SAMPLES,
+        })
+        .with_custom_ray_tracer(TracedScene::RAY_BATCH),
     )
     .map_err(|error| failed("direct simulator", &error))?;
     let mut reverb: ReverbSimulator = Simulator::try_new(
       context,
-      &SimulationSettings::new(&settings).with_reflections(ParametricSettings {
-        max_num_rays: Self::REVERB_RAYS,
-        num_diffuse_samples: Self::REVERB_DIFFUSE_SAMPLES,
-        max_duration: MixerReverb::MAX_DURATION,
-        max_num_sources: 1,
-        num_threads: reverb_threads,
-        max_order: 0,
-      }),
+      &SimulationSettings::new(&settings)
+        .with_reflections(ParametricSettings {
+          max_num_rays: Self::REVERB_RAYS,
+          num_diffuse_samples: Self::REVERB_DIFFUSE_SAMPLES,
+          max_duration: MixerReverb::MAX_DURATION,
+          max_num_sources: 1,
+          num_threads: reverb_threads,
+          max_order: 0,
+        })
+        .with_custom_ray_tracer(TracedScene::RAY_BATCH),
     )
     .map_err(|error| failed("reverb simulator", &error))?;
 
-    direct.set_scene(&scene);
+    scene.attach(&mut direct);
     direct.commit();
-    reverb.set_scene(&scene);
+    scene.attach(&mut reverb);
 
     let reverb_source: ReverbSource = Source::try_new(&reverb).map_err(|error| failed("reverb source", &error))?;
 
@@ -139,12 +102,12 @@ impl SimulatedWorld {
     reverb.commit();
 
     Ok(Self {
-      _scene: scene,
       direct,
       sources: HashMap::new(),
       reverb,
       reverb_source,
-      triangles: triangles.len() as u32,
+      triangles,
+      _scene: scene,
     })
   }
 

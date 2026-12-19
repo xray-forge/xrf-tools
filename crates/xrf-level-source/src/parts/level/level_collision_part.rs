@@ -14,8 +14,8 @@ use crate::report::LevelReport;
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_COLLISION_PART: &str = "collision";
 
-/// Level collision form for ray tracing, shared by object lighting and particle collision. It must stay pooled, since
-/// its tracer sorts triangles over Rayon.
+/// Level collision form for ray tracing, shared by object lighting, particle collision and the acoustics. It must stay
+/// pooled, since its tracer sorts triangles over Rayon.
 pub struct LevelCollisionPart;
 
 impl SessionPart for LevelCollisionPart {

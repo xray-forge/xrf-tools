@@ -10,7 +10,7 @@ use xrf_material::XraySurfaceDescriptor;
 use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource,
-  RenderLevelSpawn, RenderLoadFailure, RenderSpawnModel, RenderSpawnModels,
+  RenderLevelSpawn, RenderLoadFailure, RenderSpawnModel, RenderSpawnModels, RenderWorkers,
 };
 use xrf_visual::{
   AnimatedSkeleton, HemiEstimator, LightsDescription, SectorPackage, VisualBounds, VisualDescription, VisualPackage,
@@ -278,7 +278,7 @@ impl WorldLevelSource for TestLevelSource {
     crate::tests::sound::found(reference, 1)
   }
 
-  fn open_sound(&self) -> Option<Box<dyn WorldSoundSink>> {
+  fn open_sound(&self, _workers: &RenderWorkers) -> Option<Box<dyn WorldSoundSink>> {
     self.sound_sink.lock().unwrap_or_else(PoisonError::into_inner).take()
   }
 }

@@ -4,21 +4,30 @@ use xrf_audio::{AudioMaterial, AudioSceneGeometry, AudioSceneMesh};
 use xrf_collections::HashMap;
 use xrf_error::XrfResult;
 use xrf_gamemtl::{GameMtlAcoustics, GameMtlFile, GameMtlMaterial};
-use xrf_level::{LevelCformFace, LevelCformGeometry};
+use xrf_geometry::BvhTracer;
+use xrf_level::LevelCformGeometry;
 use xrf_level_source::{LevelCollisionPart, LevelReport, SelectedLevel};
+use xrf_renderer_contract::RenderWorkers;
 use xrf_session::SessionSnapshot;
 use xrf_vfs::{XraySearch, XrayVfsHost};
 
-/// Geometry sound travels through: collision triangles with their material acoustics (`SGameMtl::MtlAcoustics` or the
-/// engine's named set), read on the audio simulation thread. Passable faces such as bushes are left out.
+/// Geometry sound travels through: the level's collision tracer, shared with object lighting and particle collision,
+/// and each face's material acoustics (`SGameMtl::MtlAcoustics` or the engine's named set), read on the audio
+/// simulation thread. Sound passes through passable faces such as bushes.
 pub(crate) struct LevelSoundGeometry {
   level: Arc<SessionSnapshot<SelectedLevel>>,
   host: Arc<XrayVfsHost>,
+  /// The application's pool: a tracer the acoustics ask for first builds as wide as it, not on one thread.
+  workers: RenderWorkers,
 }
 
 impl LevelSoundGeometry {
-  pub(crate) fn new(level: Arc<SessionSnapshot<SelectedLevel>>, host: Arc<XrayVfsHost>) -> Self {
-    Self { level, host }
+  pub(crate) fn new(
+    level: Arc<SessionSnapshot<SelectedLevel>>,
+    host: Arc<XrayVfsHost>,
+    workers: RenderWorkers,
+  ) -> Self {
+    Self { level, host, workers }
   }
 
   /// Reads game materials by id; empty when the library is unreadable, so faces use the default.
@@ -52,44 +61,41 @@ impl LevelSoundGeometry {
 impl AudioSceneGeometry for LevelSoundGeometry {
   fn read_mesh(&self) -> XrfResult<AudioSceneMesh> {
     let search: XraySearch = self.host.search(&self.level.roots)?;
+    let tracer: Arc<BvhTracer> = self.workers.install(|| LevelCollisionPart::get(&self.level, &search))?;
     let geometry: LevelCformGeometry = LevelCollisionPart::read_geometry(&self.level.source, &search)?;
     let library: HashMap<u16, GameMtlMaterial> = Self::read_materials(&search);
-    // Each kept face's game material id, mapped to its mesh material index.
+    // Each game material id met, mapped to its mesh material index.
     let mut indices: HashMap<u16, u32> = HashMap::new();
-    let mut mesh: AudioSceneMesh = AudioSceneMesh {
-      vertices: geometry
-        .get_vertices()
-        .iter()
-        .map(|vertex| [vertex.x, vertex.y, vertex.z])
-        .collect(),
-      ..AudioSceneMesh::default()
-    };
+    let mut materials: Vec<AudioMaterial> = Vec::new();
+    // The tracer names each face by its index in the form, so each face's material follows the form's order.
+    let face_materials: Vec<u32> = geometry
+      .get_faces()
+      .iter()
+      .map(|face| {
+        let material: Option<&GameMtlMaterial> = library.get(&face.material);
 
-    for face in geometry.get_faces() {
-      let material: Option<&GameMtlMaterial> = library.get(&face.material);
+        if material.is_some_and(GameMtlMaterial::is_passable) {
+          return AudioSceneMesh::OPEN;
+        }
 
-      if material.is_some_and(GameMtlMaterial::is_passable) {
-        continue;
-      }
-
-      let LevelCformFace { vertices, .. } = face;
-      let index: u32 = *indices.entry(face.material).or_insert_with(|| {
-        mesh
-          .materials
-          .push(material.map_or_else(AudioMaterial::default, |material| {
+        *indices.entry(face.material).or_insert_with(|| {
+          materials.push(material.map_or_else(AudioMaterial::default, |material| {
             Self::get_material(material.get_acoustics())
           }));
 
-        mesh.materials.len() as u32 - 1
-      });
-
-      mesh.triangles.push(*vertices);
-      mesh.material_indices.push(index);
-    }
+          materials.len() as u32 - 1
+        })
+      })
+      .collect();
+    let mesh: AudioSceneMesh = AudioSceneMesh {
+      tracer,
+      face_materials,
+      materials,
+    };
 
     log::info!(
       "The level's sound is shaped by {} of its collision form's {} triangles, in {} materials",
-      mesh.triangles.len(),
+      mesh.get_wall_count(),
       geometry.get_faces().len(),
       mesh.materials.len()
     );

@@ -104,7 +104,7 @@ impl LevelSound {
       rain: RainSound::default(),
       effects: HashMap::new(),
       emitters: SoundEmitters::default(),
-      outlet: source.open_sound().map(SoundOutlet::new),
+      outlet: source.open_sound(workers).map(SoundOutlet::new),
       time: SoundTime::default(),
       listener: AudioListener::default(),
       heard: None,

@@ -24,6 +24,12 @@ impl RenderWorkers {
     self.pool.spawn(work);
   }
 
+  /// Runs `work` on the pool and returns its result, the calling thread waiting: for a thread off the pool whose
+  /// parallel work the pool's width should bound rather than one thread.
+  pub fn install<R: Send>(&self, work: impl FnOnce() -> R + Send) -> R {
+    self.pool.install(work)
+  }
+
   /// The pool itself, for the frame's work where the frame's own pool did not start.
   pub fn get_pool(&self) -> &ThreadPool {
     &self.pool

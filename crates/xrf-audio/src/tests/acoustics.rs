@@ -106,6 +106,28 @@ fn plays_dry_and_says_why_where_steam_audio_is_absent() {
   assert!(rms_left(&heard[heard.len() / 2..]) > 0.05);
 }
 
+// The scene's ray callbacks index materials by the tracer's faces, so a mesh must name one for each face, or none.
+#[test]
+fn takes_a_mesh_naming_a_held_material_or_none_for_each_face() {
+  use xrf_geometry::BvhTracer;
+  use xrf_math::glam::Vec3;
+
+  use crate::scene::host::audio_material::AudioMaterial;
+  use crate::scene::host::audio_scene_mesh::AudioSceneMesh;
+
+  let mesh = |face_materials: Vec<u32>| AudioSceneMesh {
+    tracer: Arc::new(BvhTracer::new(&[Vec3::ZERO, Vec3::X, Vec3::Y], &[[0, 1, 2]])),
+    face_materials,
+    materials: vec![AudioMaterial::default()],
+  };
+
+  assert!(mesh(vec![0]).is_valid());
+  assert!(mesh(vec![AudioSceneMesh::OPEN]).is_valid());
+  assert!(!mesh(vec![1]).is_valid());
+  assert!(!mesh(Vec::new()).is_valid());
+  assert_eq!(mesh(vec![AudioSceneMesh::OPEN]).get_wall_count(), 0);
+}
+
 #[cfg(feature = "steam-audio")]
 mod steam {
   use std::path::PathBuf;
@@ -116,6 +138,8 @@ mod steam {
   use xrf_audio_scene::{AudioBus, AudioListener, AudioSceneEmitter, AudioSceneFrame, AudioSceneProducer};
   use xrf_collections::HashMap;
   use xrf_error::XrfResult;
+  use xrf_geometry::BvhTracer;
+  use xrf_math::glam::Vec3;
 
   use super::{emitter, frame, play, report};
   use crate::acoustics::audio_acoustics::AudioAcoustics;
@@ -148,11 +172,26 @@ mod steam {
     acoustics
   }
 
-  struct Geometry(AudioSceneMesh);
+  // Faces added one by one with their materials, traced as a host's tracer traces them.
+  #[derive(Clone, Default)]
+  struct Walls {
+    vertices: Vec<[f32; 3]>,
+    triangles: Vec<[u32; 3]>,
+    material_indices: Vec<u32>,
+    materials: Vec<AudioMaterial>,
+  }
+
+  struct Geometry(Walls);
 
   impl AudioSceneGeometry for Geometry {
     fn read_mesh(&self) -> XrfResult<AudioSceneMesh> {
-      Ok(self.0.clone())
+      let vertices: Vec<Vec3> = self.0.vertices.iter().map(|vertex| Vec3::from(*vertex)).collect();
+
+      Ok(AudioSceneMesh {
+        tracer: Arc::new(BvhTracer::new(&vertices, &self.0.triangles)),
+        face_materials: self.0.material_indices.clone(),
+        materials: self.0.materials.clone(),
+      })
     }
   }
 
@@ -163,7 +202,7 @@ mod steam {
   };
 
   // `corners` run in order around the quad.
-  fn quad(mesh: &mut AudioSceneMesh, corners: [[f32; 3]; 4], inside: [f32; 3], material: u32) {
+  fn quad(mesh: &mut Walls, corners: [[f32; 3]; 4], inside: [f32; 3], material: u32) {
     let base: u32 = mesh.vertices.len() as u32;
     let [a, b, c, _] = corners;
     let u: [f32; 3] = std::array::from_fn(|axis| b[axis] - a[axis]);
@@ -191,10 +230,10 @@ mod steam {
   }
 
   // `hole` is an opening `[x0, x1, y0, y1]`.
-  fn wall(z: f32, hole: Option<[f32; 4]>, material: AudioMaterial) -> AudioSceneMesh {
-    let mut mesh: AudioSceneMesh = AudioSceneMesh {
+  fn wall(z: f32, hole: Option<[f32; 4]>, material: AudioMaterial) -> Walls {
+    let mut mesh: Walls = Walls {
       materials: vec![material],
-      ..AudioSceneMesh::default()
+      ..Walls::default()
     };
     let facing: [f32; 3] = [0.0, 0.0, 0.0];
     let mut add = |[x0, x1, y0, y1]: [f32; 4]| {
@@ -219,10 +258,10 @@ mod steam {
     mesh
   }
 
-  fn room([width, height, depth]: [f32; 3], material: AudioMaterial) -> AudioSceneMesh {
-    let mut mesh: AudioSceneMesh = AudioSceneMesh {
+  fn room([width, height, depth]: [f32; 3], material: AudioMaterial) -> Walls {
+    let mut mesh: Walls = Walls {
       materials: vec![material],
-      ..AudioSceneMesh::default()
+      ..Walls::default()
     };
     let [x, y, z] = [width / 2.0, height / 2.0, depth / 2.0];
     let centre: [f32; 3] = [0.0; 3];
@@ -277,7 +316,7 @@ mod steam {
     reverb_times: [f32; 3],
   }
 
-  fn hear_through(mesh: Option<AudioSceneMesh>, at: [f32; 3]) -> Heard {
+  fn hear_through(mesh: Option<Walls>, at: [f32; 3]) -> Heard {
     let mut session: OfflineSession =
       OfflineSession::with_acoustics(AudioEngineSettings::default(), RATE, checkout_acoustics());
     let mut producer: AudioSceneProducer = session.open_scene(
@@ -340,10 +379,10 @@ mod steam {
     );
   }
 
-  fn ground(y: f32) -> AudioSceneMesh {
-    let mut mesh: AudioSceneMesh = AudioSceneMesh {
+  fn ground(y: f32) -> Walls {
+    let mut mesh: Walls = Walls {
       materials: vec![CONCRETE],
-      ..AudioSceneMesh::default()
+      ..Walls::default()
     };
 
     quad(
@@ -379,6 +418,22 @@ mod steam {
 
     assert!(
       heard.report.emitters[0].occlusion > 0.8,
+      "{:?}",
+      heard.report.emitters[0]
+    );
+  }
+
+  #[test]
+  fn lets_a_sound_through_faces_it_passes() {
+    let mut bush: Walls = wall(5.0, None, CONCRETE);
+
+    bush.material_indices.fill(AudioSceneMesh::OPEN);
+
+    let heard: Heard = hear_through(Some(bush), [0.0, 0.0, 10.0]);
+
+    assert_eq!(heard.report.acoustics.triangles, Some(0));
+    assert!(
+      heard.report.emitters[0].occlusion > 0.9,
       "{:?}",
       heard.report.emitters[0]
     );
@@ -474,9 +529,19 @@ mod steam {
     report: AudioSceneReport,
   }
 
+  // A stepped session's scene, whose simulators, and so their rays' seed, are made as it opens.
+  struct SteppedScene {
+    session: OfflineSession,
+    producer: AudioSceneProducer,
+  }
+
   fn hear_stepped(has_reverb: bool) -> Stepped {
-    let mut mesh: AudioSceneMesh = room([12.0, 4.0, 12.0], CONCRETE);
-    let across: AudioSceneMesh = wall(1.0, Some([-1.0, 1.0, -2.0, 2.0]), CONCRETE);
+    render_stepped(open_stepped(), has_reverb)
+  }
+
+  fn open_stepped() -> SteppedScene {
+    let mut mesh: Walls = room([12.0, 4.0, 12.0], CONCRETE);
+    let across: Walls = wall(1.0, Some([-1.0, 1.0, -2.0, 2.0]), CONCRETE);
     let base: u32 = mesh.vertices.len() as u32;
 
     mesh.vertices.extend(across.vertices);
@@ -487,10 +552,19 @@ mod steam {
 
     let mut session: OfflineSession =
       OfflineSession::with_stepped_acoustics(AudioEngineSettings::default(), RATE, checkout_acoustics());
-    let mut producer: AudioSceneProducer = session.open_scene(
+    let producer: AudioSceneProducer = session.open_scene(
       Arc::new(MemorySounds(HashMap::from([(String::from("tone"), tone(1.0))]))),
       Some(Arc::new(Geometry(mesh))),
     );
+
+    SteppedScene { session, producer }
+  }
+
+  fn render_stepped(scene: SteppedScene, has_reverb: bool) -> Stepped {
+    let SteppedScene {
+      mut session,
+      mut producer,
+    } = scene;
     let mut heard: Vec<f32> = Vec::new();
 
     for step in 0..120u16 {
@@ -548,13 +622,13 @@ mod steam {
       .duration_since(std::time::UNIX_EPOCH)
       .expect("the clock is past the epoch");
 
-    // Both renders take a few tenths of a second, so starting just past a second's turn keeps them inside it.
+    // Opening both takes a few hundredths of a second, so starting just past a second's turn keeps them inside it.
     std::thread::sleep(Duration::from_nanos(
       1_000_000_000 - u64::from(since_second.subsec_nanos()) + 5_000_000,
     ));
 
-    let first: Stepped = hear_stepped(true);
-    let second: Stepped = hear_stepped(true);
+    let scenes: [SteppedScene; 2] = [open_stepped(), open_stepped()];
+    let [first, second] = scenes.map(|scene| render_stepped(scene, true));
 
     assert!(rms_left(&first.heard) > 1e-3);
     assert!(

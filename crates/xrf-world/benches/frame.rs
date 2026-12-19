@@ -221,7 +221,7 @@ impl WorldLevelSource for Level {
     Ok(self.sounds.clone())
   }
 
-  fn open_sound(&self) -> Option<Box<dyn WorldSoundSink>> {
+  fn open_sound(&self, _workers: &RenderWorkers) -> Option<Box<dyn WorldSoundSink>> {
     Some(Box::new(Outlet::default()))
   }
 }

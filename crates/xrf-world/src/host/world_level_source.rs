@@ -6,7 +6,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_math::Aabb;
 use xrf_renderer_contract::{
   RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
-  RenderSpawnModels,
+  RenderSpawnModels, RenderWorkers,
 };
 use xrf_visual::{AnimatedSkeleton, HemiEstimator, LightsDescription, SectorPackage};
 
@@ -194,7 +194,8 @@ pub trait WorldLevelSource: RenderLevelSource {
   }
 
   /// Where the scene's sound frames go, asked once as its level starts playing; none for a source that is not heard.
-  fn open_sound(&self) -> Option<Box<dyn WorldSoundSink>> {
+  /// What the sound reads in parallel runs on the pool given.
+  fn open_sound(&self, _workers: &RenderWorkers) -> Option<Box<dyn WorldSoundSink>> {
     None
   }
 }

@@ -18,7 +18,7 @@ use xrf_particles::{ParticleCollider, ParticleEngineProfile};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource,
   RenderLevelSpawn, RenderLoadFailure, RenderModelSkeleton, RenderSpawnLighting, RenderSpawnModel, RenderSpawnModels,
-  StaticObjectHemisphere,
+  RenderWorkers, StaticObjectHemisphere,
 };
 use xrf_renderer_host::TextureResolver;
 use xrf_session::SessionSnapshot;
@@ -364,14 +364,17 @@ impl WorldLevelSource for LevelRenderSource {
 
   /// Opens a sound scene on the audio control thread, reading sounds from the open's roots and shaped by the collision
   /// form.
-  fn open_sound(&self) -> Option<Box<dyn WorldSoundSink>> {
+  fn open_sound(&self, workers: &RenderWorkers) -> Option<Box<dyn WorldSoundSink>> {
     let assets: Arc<dyn AudioAssetSource> = Arc::new(LevelSoundAssets::new(
       Arc::clone(&self.host),
       self.level.roots.clone(),
       self.textures.get_scope_key().to_owned(),
     ));
-    let geometry: Arc<dyn AudioSceneGeometry> =
-      Arc::new(LevelSoundGeometry::new(Arc::clone(&self.level), Arc::clone(&self.host)));
+    let geometry: Arc<dyn AudioSceneGeometry> = Arc::new(LevelSoundGeometry::new(
+      Arc::clone(&self.level),
+      Arc::clone(&self.host),
+      workers.clone(),
+    ));
     let producer: AudioSceneProducer = self
       .audio
       .server

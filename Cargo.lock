@@ -8229,6 +8229,7 @@ version = "0.1.0"
 dependencies = [
  "assert_no_alloc",
  "audionimbus",
+ "audionimbus-sys",
  "cpal",
  "log",
  "serde",
@@ -8239,6 +8240,7 @@ dependencies = [
  "xrf-directories",
  "xrf-error",
  "xrf-fs",
+ "xrf-geometry",
  "xrf-math",
  "xrf-setting-schema",
  "xrf-sound",

@@ -7,6 +7,7 @@ rust-version.workspace = true
 
 [dependencies]
 audionimbus = { version = "0.18.0", default-features = false, optional = true }
+audionimbus-sys = { version = "4.8.2-rc.6", default-features = false, optional = true }
 cpal = "0.18.2"
 log = { workspace = true }
 serde = { workspace = true }
@@ -15,6 +16,7 @@ xrf-audio-scene = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-directories = { workspace = true }
 xrf-error = { workspace = true }
+xrf-geometry = { workspace = true }
 xrf-math = { workspace = true }
 xrf-setting-schema = { workspace = true }
 xrf-sound = { workspace = true }
@@ -40,7 +42,7 @@ harness = false
 [features]
 # Acoustics through Steam Audio, linked as `.cargo/config.toml` sets it up and loaded when the audio starts; without it,
 # or where the library does not load, sound plays dry. The build script stages the library where Cargo's runs find it.
-steam-audio = ["dep:audionimbus"]
+steam-audio = ["dep:audionimbus", "dep:audionimbus-sys"]
 typescript-bindings = ["specta", "xrf-audio-scene/typescript-bindings", "xrf-collections/typescript-bindings"]
 
 [lints]
