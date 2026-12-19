@@ -49,6 +49,8 @@ pub(crate) struct WorldViewport {
   pub toggles: WorldToggles,
   /// The sequence it drew this frame at its own time, none while it draws on the frames' clock.
   pub sequence: Option<RenderViewSequenceCapture>,
+  /// Whether its host covers its picture, as a loading view does: the level it drives streams at a load's pace.
+  pub is_covered: bool,
   /// The time its world plays at, which its weather and the scene it drives run by.
   play: PlayClock,
   sink: Option<Box<dyn WorldEventSink>>,
@@ -69,6 +71,7 @@ impl WorldViewport {
       pose: WorldModelPose::default(),
       toggles: WorldToggles::default(),
       sequence: None,
+      is_covered: false,
       play: PlayClock::default(),
       sink: None,
       sent_pose: None,

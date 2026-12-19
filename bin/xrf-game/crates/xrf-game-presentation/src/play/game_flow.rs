@@ -210,8 +210,9 @@ impl GameFlow {
     self.running.as_mut()
   }
 
-  /// Advances the flow by a frame, the server's notices taken: follows the renderer's stages in `view` and keeps the
-  /// loading view. Once a load's view ended or gave way, its hold on the server is released.
+  /// Advances the flow by a frame, the server's notices taken: follows the renderer's stages in `view`, keeps the
+  /// loading view and tells `view` whether it covers the level. Once a load's view ended or gave way, its hold on the
+  /// server is released.
   pub(crate) fn advance(&mut self, server: &mut GameServer<GamePresentationLoad>, view: &GameView) {
     let restored: u64 = self.camera_manager.get_restored_cut();
 
@@ -226,5 +227,6 @@ impl GameFlow {
 
     // The drawn frames read the cover with their camera; here it lifts once its cut settled and goes once faded.
     self.camera_manager.advance_cover(view.get_settle(), Instant::now());
+    view.set_covered(self.loading_view.is_some());
   }
 }

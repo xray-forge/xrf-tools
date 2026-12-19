@@ -188,6 +188,11 @@ impl LevelStreaming {
 
   /// Posts this frame's changes at `now`, `step` after the last on the engine's clock: objects placed, removed and lit
   /// per origin and `hidden`, lights and grass once read, and some finished sectors.
+  /// Says whether its host covers the picture, so its objects' models come in at a load's pace (`LevelObjects`).
+  pub(crate) fn set_covered(&mut self, is_covered: bool) {
+    self.objects.set_covered(is_covered);
+  }
+
   pub(crate) fn stream(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,

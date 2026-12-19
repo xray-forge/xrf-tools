@@ -261,6 +261,64 @@ fn keeps_a_hosted_object_no_group_holds_standing_whatever_groups_are_hidden() {
   assert_eq!(Stood::count(&advance_until_done(&mut world)).added, 1);
 }
 
+/// Posts the models of a 40-model spawn with the viewport `is_covered`, frames 50 ms apart so the models are read
+/// between them, until every one is posted; answers the most one frame posted and whether every frame said it was
+/// covered as asked.
+fn post_spawn_models(is_covered: bool) -> (usize, bool) {
+  let names: Vec<String> = (0..40).map(|index| format!("box{index}")).collect();
+  let Shown { mut world, viewport } = show(TestLevelSource {
+    spawn: Some(RenderLevelSpawn {
+      visuals: names.clone(),
+      objects: (0..40)
+        .map(|index| RenderSpawnObject {
+          index,
+          group: PROP,
+          visual: index,
+          transform: Mat4::IDENTITY.to_cols_array(),
+        })
+        .collect(),
+      detail: 0.0,
+    }),
+    visuals: names,
+    ..TestLevelSource::default()
+  });
+  let started: Instant = Instant::now();
+  let (mut most, mut posted, mut is_said): (usize, usize, bool) = (0, 0, true);
+
+  world.set_covered(viewport, is_covered);
+
+  while posted < 40 && started.elapsed() < WAIT {
+    for frame in world.advance_scenes(Instant::now(), HashMap::new()).into_values() {
+      let models: usize = Stood::count(std::slice::from_ref(&frame)).models;
+
+      most = most.max(models);
+      posted += models;
+      is_said &= frame.is_covered == is_covered;
+    }
+
+    std::thread::sleep(Duration::from_millis(50));
+  }
+
+  assert_eq!(posted, 40, "every model posted");
+
+  (most, is_said)
+}
+
+// A loading view covering the picture lets a frame post more models, since the scene's cost of taking them in shows
+// nowhere; the scene is told, to pace its own intake the same way.
+#[test]
+fn posts_more_models_a_frame_while_the_viewport_is_covered() {
+  let (uncovered, is_uncovered_said): (usize, bool) = post_spawn_models(false);
+  let (covered, is_covered_said): (usize, bool) = post_spawn_models(true);
+
+  assert_eq!(uncovered, 16, "a few a frame in play");
+  assert!(covered > 16, "{covered} a frame under the cover");
+  assert!(
+    is_uncovered_said && is_covered_said,
+    "each frame says whether it is covered"
+  );
+}
+
 #[test]
 fn stands_the_level_spawn_by_index_once_its_models_are_read() {
   let object = |index: u32, visual: u32| RenderSpawnObject {

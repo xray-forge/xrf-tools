@@ -19,19 +19,19 @@ impl LevelScene {
   const SECTORS_OFFERED: usize = 8;
   const SECTOR_SEED: f32 = 1e-7;
   const SECTOR_WAIT_MOST: u32 = 4;
-  /// The render thread's time each frame gives to taking in the sectors of a level that is still opening. Half a frame
-  /// at 60 frames a second leaves the rest of the frame its pace.
-  const OPENING_SLICE: Duration = Duration::from_millis(8);
+  /// The render thread's time each frame gives to taking in the sectors of a level that loads (`LevelScene::is_loading`).
+  /// Half a frame at 60 frames a second leaves the rest of the frame its pace.
+  const LOADING_SLICE: Duration = Duration::from_millis(8);
 
-  /// Takes in the sectors waiting. While the level opens, it takes them in order for `OPENING_SLICE`, at least one a
-  /// frame. Once the level stands, `scheduler` grants the first `SECTORS_OFFERED` by their bytes in a round of their
+  /// Takes in the sectors waiting. While the level loads, it takes them in order for `LOADING_SLICE`, at least one a
+  /// frame. Otherwise `scheduler` grants the first `SECTORS_OFFERED` by their bytes in a round of their
   /// own, and each waits at most `SECTOR_WAIT_MOST` frames. Sectors that fail are kept for the world to be told of.
   pub(super) fn add_sectors(&mut self, context: &mut StaticItemContext<'_>, scheduler: &mut TimeSliceScheduler) {
-    if self.is_opening() {
+    if self.is_loading() {
       let mut pending: TimeSliceQueue<(ProxyHandle<RenderSector>, StaticSector)> =
         std::mem::replace(&mut self.pending, TimeSliceQueue::new());
 
-      pending.take_within(Self::OPENING_SLICE, |(handle, sector)| {
+      pending.take_within(Self::LOADING_SLICE, |(handle, sector)| {
         self.add_sector(context, handle, &sector);
       });
       self.pending = pending;

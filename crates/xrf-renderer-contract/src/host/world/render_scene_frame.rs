@@ -50,4 +50,7 @@ pub struct RenderSceneFrame {
   pub sounding: Vec<u32>,
   /// What bends the grass this frame besides the camera, as many as the grass settings' benders taken in order.
   pub grass_benders: Vec<RenderGrassBender>,
+  /// Whether its driving viewport's host covers the picture, as a game's loading view does: the scene then takes in what
+  /// it is given at a load's pace, as it does while it opens, so a save put in place loads as fast as a level does.
+  pub is_covered: bool,
 }

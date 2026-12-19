@@ -62,7 +62,7 @@ fn stands_ready_with_a_texture_given_up_on() {
       &context.device,
       &context.queue,
       &mut TimeSliceScheduler::new(),
-      TextureUploadPace::Opening,
+      TextureUploadPace::Loading,
     );
     std::thread::sleep(Duration::from_millis(5));
   }

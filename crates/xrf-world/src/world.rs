@@ -155,6 +155,14 @@ impl World {
     }
   }
 
+  /// Says from its next frame whether a viewport's host covers its picture, as a loading view does, so the level it
+  /// drives streams in at a load's pace whether or not it opens.
+  pub fn set_covered(&mut self, viewport: RenderViewportId, is_covered: bool) {
+    if let Some(world) = self.viewports.get_mut(&viewport) {
+      world.is_covered = is_covered;
+    }
+  }
+
   pub fn set_camera(&mut self, viewport: RenderViewportId, camera: WorldCamera) {
     if let Some(world) = self.viewports.get_mut(&viewport) {
       world.camera.describe(camera);
@@ -542,6 +550,7 @@ impl RenderWorld for World {
           ambient: driving.get_ambient_frame(),
           eye: driving.eye,
           camera: driving.camera.get_frame(),
+          is_covered: driving.is_covered,
         },
         &sound,
       );

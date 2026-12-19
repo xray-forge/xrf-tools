@@ -17,4 +17,6 @@ pub(crate) struct LevelUpdateContext<'a> {
   pub ambient: Option<AmbientFrame<'a>>,
   pub eye: Vec3,
   pub camera: CameraFrame,
+  /// Whether the driving viewport's host covers its picture (`WorldViewport::is_covered`).
+  pub is_covered: bool,
 }

@@ -73,10 +73,10 @@ pub(crate) struct StaticTrace {
 }
 
 impl StaticTrace {
-  /// Triangles of structures built a frame while a level opens under its cover. On an M-series GPU they build at about
-  /// 4 million a second, so this holds a frame about 65 ms and builds Zaton's 1.5 million in 6 frames; a desktop GPU
-  /// builds several times faster.
-  pub(crate) const OPENING_TRIANGLES: u64 = 262_144;
+  /// Triangles of structures built a frame while a level loads, opening or under its host's cover. On an M-series GPU
+  /// they build at about 4 million a second, so this holds a frame about 65 ms and builds Zaton's 1.5 million in 6
+  /// frames; a desktop GPU builds several times faster.
+  pub(crate) const LOADING_TRIANGLES: u64 = 262_144;
 
   /// Triangles of structures built a frame once a level plays, about 4 ms of an M-series GPU, as a spawned model or a
   /// sector put in again comes in.

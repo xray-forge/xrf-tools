@@ -188,7 +188,9 @@ impl WorldLevel {
     let engine: Duration = self.engine_clock.advance(clock);
     let driver: RenderViewportId = context.viewport;
     let is_detector_hidden_lit: bool = context.toggles.is_spawned_detector_hidden;
+    let is_covered: bool = context.is_covered;
 
+    self.streaming.set_covered(is_covered);
     self.streaming.stream(
       &mut updates,
       &mut self.animation,
@@ -290,6 +292,7 @@ impl WorldLevel {
       // The level objects whose sounds play at this frame, by the ids their helpers carry, ascending.
       sounding: self.sound.list_sounding(),
       grass_benders,
+      is_covered,
     }
   }
 

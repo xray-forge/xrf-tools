@@ -172,6 +172,7 @@ impl RenderWorld for SectorWorld {
         camera_hemi: None,
         sounding: Vec::new(),
         grass_benders: Vec::new(),
+        is_covered: false,
       },
     )])
   }

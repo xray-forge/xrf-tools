@@ -12,8 +12,8 @@ use crate::scene::texture::texture_cache::texture_upload::TextureUpload;
 use crate::scene::texture::texture_role::TextureRole;
 use crate::scene::texture::texture_upload_pace::TextureUploadPace;
 
-/// Bytes of texture uploaded at most each frame while a level opens, so an open spreads its uploads rather than
-/// stalling a frame.
+/// Bytes of texture uploaded at most each frame while a level loads, so a load spreads its uploads rather than stalling
+/// a frame.
 const UPLOAD_BYTES: u64 = 64 * 1024 * 1024;
 
 /// Textures offered at most a frame once every level stands; milliseconds a byte of one costs to upload, and frames
@@ -37,7 +37,7 @@ impl TextureCache {
     self.take_loads();
 
     match pace {
-      TextureUploadPace::Opening => self.upload_budgeted(device, queue),
+      TextureUploadPace::Loading => self.upload_budgeted(device, queue),
       TextureUploadPace::Scheduled => self.upload_granted(device, queue, scheduler),
     }
 

@@ -90,6 +90,8 @@ pub(crate) struct LevelScene {
   model_failures: Vec<RenderModelFailure>,
   /// The sectors the world posted that wait to be taken in, in the order posted.
   pending: TimeSliceQueue<(ProxyHandle<RenderSector>, StaticSector)>,
+  /// Whether its driving viewport's host covers the picture, as the last frame said (`RenderSceneFrame::is_covered`).
+  is_covered: bool,
 }
 
 impl LevelScene {
@@ -133,6 +135,7 @@ impl LevelScene {
       sector_failures: Vec::new(),
       model_failures: Vec::new(),
       pending: TimeSliceQueue::new(),
+      is_covered: false,
       source,
     }
   }
@@ -167,10 +170,13 @@ impl LevelScene {
       camera_hemi,
       sounding,
       grass_benders,
+      is_covered,
     } = frame;
 
     // The world moves a scene onto a next source of its level, which every read from now on goes through.
     self.source = source;
+    // Set before the sectors are taken in, which it paces.
+    self.is_covered = is_covered;
     // Set before the updates, which start effects at this time.
     self.engine_time = engine_time;
     self.clock.set_played(level_time);
@@ -281,8 +287,8 @@ impl LevelScene {
   }
 
   /// Makes its acceleration structures where a view of it traces rays and its static scene is traced, and brings them
-  /// up to this frame's static scene, building more of them a frame while the level opens; let go where the static
-  /// scene is not traced.
+  /// up to this frame's static scene, building more of them a frame while it loads (`LevelScene::is_loading`); let go
+  /// where the static scene is not traced.
   pub(crate) fn update_trace(&mut self, upload: FrameUpload<'_>) {
     if !self.statics.is_traced() {
       self.drop_trace();
@@ -290,8 +296,8 @@ impl LevelScene {
       return;
     }
 
-    let triangles: u64 = match self.is_opening() {
-      true => StaticTrace::OPENING_TRIANGLES,
+    let triangles: u64 = match self.is_loading() {
+      true => StaticTrace::LOADING_TRIANGLES,
       false => StaticTrace::PLAYING_TRIANGLES,
     };
     let trace: &mut StaticTrace = self
@@ -354,6 +360,12 @@ impl LevelScene {
   /// after that, as a spawned model's textures, comes into a level being played, however unready it makes it.
   pub(crate) fn is_opening(&self) -> bool {
     self.load.is_opening()
+  }
+
+  /// Whether it takes in what it is given at a load's pace, sectors, textures and acceleration structures alike: while
+  /// it opens, or while its host covers the picture, as when a save is put in place under a loading view.
+  pub(crate) fn is_loading(&self) -> bool {
+    self.is_covered || self.is_opening()
   }
 
   /// What the level still waits for before it is ready, said for a log.

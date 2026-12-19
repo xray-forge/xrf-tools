@@ -62,11 +62,15 @@ pub(crate) struct LevelObjects {
   /// Whether a change may place or remove an object, so a pass over the wanted list is due.
   is_unsettled: bool,
   blend: LightingBlend,
+  /// Whether the host covers the picture (`LevelStreaming::set_covered`).
+  is_covered: bool,
 }
 
 impl LevelObjects {
-  /// Maximum models posted per frame.
+  /// Most models posted a frame, and most while the host covers the picture, when the scene's cost of taking them in
+  /// shows nowhere.
   const MODELS_PER_FRAME: usize = 16;
+  const COVERED_MODELS_PER_FRAME: usize = 128;
 
   /// Starts reading the level's spawn from `source` on the workers.
   pub(crate) fn start(source: Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> Self {
@@ -85,6 +89,7 @@ impl LevelObjects {
       failed_models: Vec::new(),
       is_unsettled: false,
       blend: LightingBlend::default(),
+      is_covered: false,
       source,
     }
   }
@@ -508,10 +513,19 @@ impl LevelObjects {
     updates.push(RenderSceneUpdate::RemoveObject(handle));
   }
 
+  /// Says whether the host covers the picture, which raises how many models a frame posts.
+  pub(crate) fn set_covered(&mut self, is_covered: bool) {
+    self.is_covered = is_covered;
+  }
+
   /// Posts a few finished models per frame, keeping the lighting their batches carry for spawn objects.
   fn take_models(&mut self, updates: &mut Vec<RenderSceneUpdate>) {
     let mut lighting: Vec<RenderSpawnLighting> = Vec::new();
-    let loads: Vec<ModelLoad> = self.reader.take(Self::MODELS_PER_FRAME, &mut lighting);
+    let limit: usize = match self.is_covered {
+      true => Self::COVERED_MODELS_PER_FRAME,
+      false => Self::MODELS_PER_FRAME,
+    };
+    let loads: Vec<ModelLoad> = self.reader.take(limit, &mut lighting);
 
     self
       .spawn_lighting

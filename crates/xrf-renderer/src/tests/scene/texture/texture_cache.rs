@@ -63,7 +63,7 @@ fn settle(cache: &mut TextureCache, context: &GpuContext, slot: u32) -> RenderTe
       &context.device,
       &context.queue,
       &mut TimeSliceScheduler::new(),
-      TextureUploadPace::Opening,
+      TextureUploadPace::Loading,
     );
 
     let state: RenderTextureState = cache.describe(&[slot], RenderTextureGroup::Surfaces).remove(0).state;
@@ -312,7 +312,7 @@ fn a_load_landing_after_its_slot_was_freed_is_not_drawn_in_the_slots_next_textur
     &context.device,
     &context.queue,
     &mut TimeSliceScheduler::new(),
-    TextureUploadPace::Opening,
+    TextureUploadPace::Loading,
   );
 
   assert_eq!(
@@ -417,7 +417,7 @@ fn wait_reads(
     &context.device,
     &context.queue,
     &mut TimeSliceScheduler::new(),
-    TextureUploadPace::Opening,
+    TextureUploadPace::Loading,
   );
 
   reads()

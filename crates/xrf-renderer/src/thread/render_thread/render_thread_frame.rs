@@ -373,7 +373,7 @@ impl RenderThread {
     let Some(RunningGpu { gpu, .. }) = &mut self.running else {
       return;
     };
-    let is_opening: bool = self.scenes.values().any(LevelScene::is_opening);
+    let is_loading: bool = self.scenes.values().any(LevelScene::is_loading);
 
     xrf_profiler::scope!("texture uploads");
 
@@ -381,7 +381,7 @@ impl RenderThread {
       &gpu.context.device,
       &gpu.context.queue,
       &mut self.time_slicer,
-      TextureUploadPace::of(is_opening),
+      TextureUploadPace::of(is_loading),
     );
     // todo: play the sequences by each scene's level clock, so a host's pause holds them as it holds the rest.
     // Every scene shares them, so a capture holding its time holds them all for its few frames.

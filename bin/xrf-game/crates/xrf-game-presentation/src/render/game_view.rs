@@ -65,6 +65,8 @@ pub struct GameView {
   debug_view: Mutex<RenderDebugView>,
   /// Whether the window is drawn while hidden (`draw_hidden`).
   is_drawn_hidden: AtomicBool,
+  /// Whether a loading view covers the level (`set_covered`), as the world was last told.
+  is_covered: AtomicBool,
   /// Draws items' pictures beside the view, made as first asked for.
   icon_drawer: OnceLock<Arc<GameIconDrawer>>,
   /// Where those pictures are kept between runs; `None` without a cache.
@@ -121,6 +123,7 @@ impl GameView {
       is_volumes_shown: AtomicBool::new(false),
       debug_view: Mutex::new(RenderDebugView::Final),
       is_drawn_hidden: AtomicBool::new(false),
+      is_covered: AtomicBool::new(false),
       icon_drawer: OnceLock::new(),
       icon_store: cache.map(|cache| cache.get_store(GameIconDrawer::STORE)),
     }
@@ -234,6 +237,15 @@ impl GameView {
   /// Returns whether the window is drawn while hidden (`draw_hidden`).
   pub fn is_drawn_hidden(&self) -> bool {
     self.is_drawn_hidden.load(Ordering::Acquire)
+  }
+
+  /// Says whether a loading view covers the level, so it streams in at a load's pace whether it opens or a save is put
+  /// in place (`World::set_covered`). The world, whose lock the render thread holds across its frame, is told only of a
+  /// change.
+  pub(crate) fn set_covered(&self, is_covered: bool) {
+    if self.is_covered.swap(is_covered, Ordering::AcqRel) != is_covered {
+      self.lock_world().set_covered(Self::VIEWPORT, is_covered);
+    }
   }
 
   /// Paces frames by the background limit from the next frame while `is_background`, by the limit otherwise.
@@ -367,6 +379,7 @@ impl GameView {
     );
     world.set_view_provider(Self::VIEWPORT, view);
     world.set_object_provider(Self::VIEWPORT, objects);
+    world.set_covered(Self::VIEWPORT, self.is_covered.load(Ordering::Acquire));
     world.open_one_shot_sounds(Self::VIEWPORT)
   }
 
