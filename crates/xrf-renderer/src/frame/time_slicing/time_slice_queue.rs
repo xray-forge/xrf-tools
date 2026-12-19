@@ -29,11 +29,6 @@ impl<T> TimeSliceQueue<T> {
     self.items.push_back(item);
   }
 
-  /// Keeps only the items `is_kept` holds for.
-  pub(crate) fn retain(&mut self, is_kept: impl FnMut(&T) -> bool) {
-    self.items.retain(is_kept);
-  }
-
   /// Takes the first item whatever the budget, which ends the wait of those behind it.
   pub(crate) fn pop(&mut self) -> Option<T> {
     self.waited = 0;

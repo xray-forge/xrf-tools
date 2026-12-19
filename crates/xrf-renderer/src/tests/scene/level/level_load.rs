@@ -7,16 +7,15 @@ use xrf_renderer_contract::{
   RenderTextureGroup, RenderTextureState,
 };
 
-use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::scene::level::load::level_audit::LevelAudit;
 use crate::scene::level::load::level_backlog::LevelBacklog;
 use crate::scene::level::load::level_hold::LevelHold;
 use crate::scene::level::load::level_load::LevelLoad;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;
-use crate::scene::texture::texture_upload_pace::TextureUploadPace;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_source::EmptySource;
+use crate::tests::support::test_textures::update_textures;
 use crate::tests::support::test_workers::create_workers;
 
 /// The world's word that every part streamed.
@@ -131,12 +130,7 @@ fn stands_ready_with_a_texture_given_up_on() {
   while textures.describe(&[slot], RenderTextureGroup::Surfaces)[0].state == RenderTextureState::Loading
     && started.elapsed() < Duration::from_secs(10)
   {
-    textures.update(
-      &context.device,
-      &context.queue,
-      &mut TimeSliceScheduler::new(),
-      TextureUploadPace::Loading,
-    );
+    update_textures(&mut textures, &context);
     std::thread::sleep(Duration::from_millis(5));
   }
 

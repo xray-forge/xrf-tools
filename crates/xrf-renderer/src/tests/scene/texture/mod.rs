@@ -2,6 +2,7 @@ mod decoded_texture;
 mod environment_slots;
 mod height_field;
 mod hex_tiling;
+mod staged_texture;
 mod texture_cache;
 mod texture_lod;
 mod texture_role;

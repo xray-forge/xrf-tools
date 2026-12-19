@@ -1,5 +1,6 @@
 mod decoded_texture_dds;
 mod decoded_texture_heights;
+mod decoded_texture_staging;
 mod decoded_texture_upload;
 
 /// A texture read off its file and laid out for upload: its mip chain as the GPU stores it, a cube's six faces each
@@ -34,11 +35,6 @@ impl DecodedTexture {
     self.width <= limits.max_texture_dimension_2d
       && self.height <= limits.max_texture_dimension_2d
       && self.layers <= limits.max_texture_array_layers
-  }
-
-  /// Bytes the upload carries, which is what an upload budget spends.
-  pub(crate) fn get_size(&self) -> u64 {
-    self.levels.iter().map(|level| level.len() as u64).sum()
   }
 
   /// Without its `count` largest levels, as the engine loads a texture coarser (`img_loaded_lod`): its smallest always

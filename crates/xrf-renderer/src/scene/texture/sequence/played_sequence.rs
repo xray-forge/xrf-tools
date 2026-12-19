@@ -1,5 +1,6 @@
 use crate::scene::texture::sequence::decoded_sequence::DecodedSequence;
 use crate::scene::texture::sequence::texture_sequence_timing::TextureSequenceTiming;
+use crate::scene::texture::staged_texture::StagedTexture;
 
 /// A sequence on the GPU: its frames as one array, and the texture its slot samples, into which the frame due is copied
 /// when the frame changes. The engine binds each frame's own texture in turn; copying into one keeps the slot, so no
@@ -14,37 +15,36 @@ pub(crate) struct PlayedSequence {
 }
 
 impl PlayedSequence {
-  /// Uploads a sequence's frames, its first shown, and answers it with the view its slot binds.
-  pub(crate) fn upload(
+  /// Stages a sequence's frames and its first shown (`DecodedTexture::stage_layers`), answering it with the view its slot
+  /// binds and the copies a frame records before it plays.
+  pub(crate) fn stage(
     device: &wgpu::Device,
-    queue: &wgpu::Queue,
     sequence: &DecodedSequence,
-  ) -> (Self, wgpu::TextureView) {
-    let frames: wgpu::Texture = sequence.frames.upload_layers(
+  ) -> (Self, wgpu::TextureView, [StagedTexture; 2]) {
+    let frames: StagedTexture = sequence.frames.stage_layers(
       device,
-      queue,
       "texture sequence frames",
       sequence.get_count(),
       wgpu::TextureUsages::COPY_SRC,
     );
-    let shown: wgpu::Texture =
-      sequence
-        .frames
-        .upload_layers(device, queue, "level texture", 1, wgpu::TextureUsages::empty());
-    let view: wgpu::TextureView = shown.create_view(&wgpu::TextureViewDescriptor {
+    let shown: StagedTexture = sequence
+      .frames
+      .stage_layers(device, "level texture", 1, wgpu::TextureUsages::empty());
+    let view: wgpu::TextureView = shown.get_texture().create_view(&wgpu::TextureViewDescriptor {
       dimension: Some(wgpu::TextureViewDimension::D2),
       ..Default::default()
     });
 
     (
       Self {
-        frames,
-        shown,
+        frames: frames.get_texture().clone(),
+        shown: shown.get_texture().clone(),
         count: sequence.get_count(),
         timing: sequence.timing,
         current: 0,
       },
       view,
+      [frames, shown],
     )
   }
 

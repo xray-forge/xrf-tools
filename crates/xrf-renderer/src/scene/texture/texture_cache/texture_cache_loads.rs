@@ -3,7 +3,9 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use xrf_renderer_contract::{RenderAssetSource, RenderTextureState, get_texture_name};
 
+use crate::scene::texture::loaded_texture::LoadedTexture;
 use crate::scene::texture::texture_cache::TextureCache;
+use crate::scene::texture::texture_cache::ready_texture::ReadyTexture;
 use crate::scene::texture::texture_cache::texture_load::TextureLoad;
 use crate::scene::texture::texture_cache::texture_reader::TextureReader;
 use crate::scene::texture::texture_cache::texture_slot::TextureSlot;
@@ -98,7 +100,7 @@ impl TextureCache {
     self.spawn_load(slot, move |reader| reader.get_stamp() != recorded);
   }
 
-  /// Reads and decodes a slot's texture on a loader thread.
+  /// Reads, decodes and stages a slot's texture on a loader thread.
   pub(super) fn load(&self, slot: u32) {
     self.spawn_load(slot, |_| true);
   }
@@ -109,8 +111,9 @@ impl TextureCache {
     self.load(slot);
   }
 
-  /// Reads a slot's texture on a loader thread where that finds it `wanted`, and the slot not freed or asked again since:
-  /// what a closed scene still had queued is let go.
+  /// Reads a slot's texture on a loader thread where that finds it `wanted`, and the slot not freed or asked again since,
+  /// and stages it unless the slot was freed or asked again during the read: what a closed scene still had queued is
+  /// let go.
   fn spawn_load(&self, slot: u32, wanted: impl FnOnce(&TextureReader) -> bool + Send + 'static) {
     let held: &TextureSlot = &self.slots[slot as usize];
     let TextureSlot {
@@ -130,18 +133,33 @@ impl TextureCache {
     };
     let (sender, generation) = (self.sender.clone(), held.get_generation());
     let current: Arc<AtomicU32> = Arc::clone(&held.generation);
+    let device: wgpu::Device = self.device.clone();
 
     self.workers.spawn(move || {
-      if current.load(Ordering::Acquire) != generation || !wanted(&reader) {
+      let is_current = || current.load(Ordering::Acquire) == generation;
+
+      if !is_current() || !wanted(&reader) {
         return;
       }
 
       // Taken before the read, so a write landing during it is read again later rather than missed.
       let stamp: Option<u64> = reader.get_stamp();
+      let read: Result<Option<LoadedTexture>, String> = reader.read();
+
+      if !is_current() {
+        return;
+      }
+
+      let texture: Result<Option<ReadyTexture>, String> = read.and_then(|loaded| {
+        loaded
+          .map(|loaded| ReadyTexture::stage(&device, loaded, reader.role))
+          .transpose()
+      });
+
       let _ = sender.send(TextureLoad {
         slot,
         generation,
-        texture: reader.read(),
+        texture,
         stamp,
       });
     });

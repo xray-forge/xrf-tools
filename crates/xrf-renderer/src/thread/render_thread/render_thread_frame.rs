@@ -17,7 +17,6 @@ use crate::frame::timing::pacing::frame_pacing::FramePacing;
 use crate::frame::timing::span::frame_span::FrameSpan;
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::texture::sky_texture_requests::SkyTextureRequests;
-use crate::scene::texture::texture_upload_pace::TextureUploadPace;
 use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::view::scene_view::SceneView;
 use crate::view::view_settle::ViewSettle;
@@ -364,8 +363,9 @@ impl RenderThread {
     self.reopening.retain(live);
   }
 
-  /// Keeps the textures: every `TEXTURE_SWEEP` those no scene samples let go, then the uploads streamed, the sequences'
-  /// frames due at the frame's time shown, and the weather's textures brought up.
+  /// Keeps the textures: every `TEXTURE_SWEEP` those no scene samples let go, then the copies of those the loaders staged
+  /// recorded and the textures bound, the sequences' frames due at the frame's time shown, and the weather's textures
+  /// brought up.
   fn keep_textures(&mut self, now: Instant, encoder: &mut FrameEncoder) {
     self.sweep_textures(now);
 
@@ -373,16 +373,9 @@ impl RenderThread {
     let Some(RunningGpu { gpu, .. }) = &mut self.running else {
       return;
     };
-    let is_loading: bool = self.scenes.values().any(LevelScene::is_loading);
+    xrf_profiler::scope!("texture binds");
 
-    xrf_profiler::scope!("texture uploads");
-
-    gpu.textures.update(
-      &gpu.context.device,
-      &gpu.context.queue,
-      &mut self.time_slicer,
-      TextureUploadPace::of(is_loading),
-    );
+    gpu.textures.update(&gpu.context.device, encoder);
     // todo: play the sequences by each scene's level clock, so a host's pause holds them as it holds the rest.
     // Every scene shares them, so a capture holding its time holds them all for its few frames.
     let played_at: Instant = held_time

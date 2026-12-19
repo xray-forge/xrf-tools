@@ -13,11 +13,10 @@ use xrf_renderer_contract::{
 };
 
 use crate::context::gpu_context::GpuContext;
-use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;
-use crate::scene::texture::texture_upload_pace::TextureUploadPace;
 use crate::tests::support::test_context::create_test_context;
+use crate::tests::support::test_textures::update_textures;
 use crate::tests::support::test_workers::create_workers;
 
 /// Longer than any of these loads should take, even with several suites sharing the machine, so a hung load fails
@@ -59,12 +58,7 @@ fn settle(cache: &mut TextureCache, context: &GpuContext, slot: u32) -> RenderTe
   let started: Instant = Instant::now();
 
   loop {
-    cache.update(
-      &context.device,
-      &context.queue,
-      &mut TimeSliceScheduler::new(),
-      TextureUploadPace::Loading,
-    );
+    update_textures(cache, context);
 
     let state: RenderTextureState = cache.describe(&[slot], RenderTextureGroup::Surfaces).remove(0).state;
 
@@ -308,12 +302,7 @@ fn a_load_landing_after_its_slot_was_freed_is_not_drawn_in_the_slots_next_textur
 
   open.send(()).unwrap();
   std::thread::sleep(Duration::from_millis(50));
-  cache.update(
-    &context.device,
-    &context.queue,
-    &mut TimeSliceScheduler::new(),
-    TextureUploadPace::Loading,
-  );
+  update_textures(&mut cache, &context);
 
   assert_eq!(
     cache.describe(&[fast], RenderTextureGroup::Surfaces).remove(0).state,
@@ -413,12 +402,7 @@ fn wait_reads(
 
   // A read past the count, had one come, lands in this time too.
   std::thread::sleep(Duration::from_millis(100));
-  cache.update(
-    &context.device,
-    &context.queue,
-    &mut TimeSliceScheduler::new(),
-    TextureUploadPace::Loading,
-  );
+  update_textures(cache, context);
 
   reads()
 }

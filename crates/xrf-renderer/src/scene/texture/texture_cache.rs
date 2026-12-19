@@ -11,26 +11,24 @@ use xrf_renderer_contract::{
   RenderTextureState, RenderWorkers,
 };
 
-use crate::frame::time_slicing::time_slice_queue::TimeSliceQueue;
 use crate::scene::texture::environment_slots::EnvironmentSlots;
 use crate::scene::texture::sequence::played_sequence::PlayedSequence;
 use crate::scene::texture::texture_cache::texture_binding::TextureBinding;
 use crate::scene::texture::texture_cache::texture_load::TextureLoad;
 use crate::scene::texture::texture_cache::texture_slot::TextureSlot;
 use crate::scene::texture::texture_cache::texture_slot_index::TextureSlotIndex;
-use crate::scene::texture::texture_cache::texture_upload::TextureUpload;
 use crate::scene::texture::texture_role::TextureRole;
 
+mod ready_texture;
 mod texture_binding;
 mod texture_cache_binding;
 mod texture_cache_loads;
 mod texture_cache_sequences;
-mod texture_cache_uploads;
+mod texture_cache_updates;
 mod texture_load;
 mod texture_reader;
 mod texture_slot;
 mod texture_slot_index;
-mod texture_upload;
 
 /// Slots a bindless array holds at most, below what any adapter meeting the baseline offers.
 const MAX_SLOTS: u32 = 16_384;
@@ -38,6 +36,10 @@ const MAX_SLOTS: u32 = 16_384;
 /// Every texture the renderer's scenes sample, once each by scope and reference, in one bindless array: a material
 /// names its texture by slot, so draws are never split by texture. A slot no scene samples any more is freed and given
 /// to the next texture asked for.
+///
+/// A loader thread reads each texture, makes it on the GPU and writes its levels into a staging buffer, so the render
+/// thread only records each one's copies on the frame's encoder and binds it: no upload budget, and no bytes copied on
+/// the render thread or under the queue's lock (`StagedTexture`).
 ///
 /// Its textures are filtered and loaded by the renderer's settings, but for what an object's picture asks of its own: a
 /// view of one binds the array with another sampler, and a source saying how finely its textures load has them in slots
@@ -63,8 +65,6 @@ pub(crate) struct TextureCache {
   sender: Sender<TextureLoad>,
   /// Behind a lock only so the cache is shared by the passes a frame records; read with `&mut self`, never locked.
   receiver: LoaderReceiver<TextureLoad>,
-  /// Loaded, waiting for a frame's upload budget.
-  uploads: TimeSliceQueue<TextureUpload>,
   /// The slots whose texture is a sequence, by slot, each playing into its slot's texture.
   sequences: HashMap<u32, PlayedSequence>,
   /// What the sequences' clock counts from, as the engine's continual clock counts from its start.
@@ -73,6 +73,8 @@ pub(crate) struct TextureCache {
   is_dirty: bool,
   environments: EnvironmentSlots,
   workers: RenderWorkers,
+  /// What the loader threads make textures and their staging buffers on.
+  device: wgpu::Device,
 }
 
 impl TextureCache {
@@ -129,13 +131,13 @@ impl TextureCache {
       free: Vec::new(),
       sender,
       receiver,
-      uploads: TimeSliceQueue::new(),
       sequences: HashMap::new(),
       started: Instant::now(),
       capacity,
       is_dirty: false,
       environments: EnvironmentSlots::default(),
       workers: workers.clone(),
+      device: device.clone(),
     }
   }
 

@@ -372,8 +372,8 @@ impl LevelScene {
     self.load.is_opening()
   }
 
-  /// Whether it takes in what it is given at a load's pace, sectors, textures and acceleration structures alike: while
-  /// it opens, or while its host covers the picture, as when a save is put in place under a loading view.
+  /// Whether it takes in what it is given at a load's pace, sectors and acceleration structures alike: while it opens,
+  /// or while its host covers the picture, as when a save is put in place under a loading view.
   pub(crate) fn is_loading(&self) -> bool {
     self.is_covered || self.is_opening()
   }
