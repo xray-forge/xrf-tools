@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use ddsfile::{Caps2, D3DFormat, Dds, NewD3dParams};
 use xrf_collections::HashSet;
 use xrf_error::{XrfError, XrfResult};
-use xrf_job::testing::TEST_WORKER_NAME;
+use xrf_job::testing::{TEST_WORKER_NAME, create_test_pool};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderTextureFiltering, RenderTextureGroup, RenderTextureState, RenderWorkers,
 };
@@ -339,10 +339,60 @@ fn reads_a_texture_on_the_pool_it_was_handed() {
   let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
 
   cache.request("any", TextureRole::Base, &source, &mut BTreeSet::new());
+  update_textures(&mut cache, &context);
 
   let thread: String = heard.recv_timeout(WAIT).expect("The texture is read");
 
   assert!(thread.starts_with(TEST_WORKER_NAME), "read on '{thread}'");
+}
+
+/// A source holding nothing, telling which texture it reads.
+struct ReadTellingSource {
+  told: Mutex<Sender<String>>,
+}
+
+impl RenderAssetSource for ReadTellingSource {
+  fn get_texture_scope(&self) -> &str {
+    "test"
+  }
+
+  fn read_texture(&self, reference: &str) -> XrfResult<Option<Vec<u8>>> {
+    let _ = self.told.lock().unwrap().send(reference.to_owned());
+
+    Ok(None)
+  }
+}
+
+// A terrain's heights are the longest loads, so those asked for in a frame start ahead of every other, and a level's
+// load does not end on them.
+#[test]
+fn starts_a_terrains_heights_ahead_of_the_loads_asked_for_before_them() {
+  let Some(context) = create_test_context("to upload to") else {
+    return;
+  };
+  let (told, heard) = channel();
+  let source: Arc<dyn RenderAssetSource> = Arc::new(ReadTellingSource { told: Mutex::new(told) });
+  let mut cache: TextureCache = TextureCache::new(
+    &context.device,
+    &context.queue,
+    &RenderWorkers::new(Arc::new(create_test_pool(1))),
+  );
+
+  cache.want_heights();
+
+  for (reference, role) in [
+    ("first", TextureRole::Base),
+    ("second", TextureRole::Base),
+    ("terrain_height", TextureRole::TerrainHeight),
+  ] {
+    cache.request(reference, role, &source, &mut BTreeSet::new());
+  }
+
+  update_textures(&mut cache, &context);
+
+  let first: String = heard.recv_timeout(WAIT).expect("a texture is read");
+
+  assert!(first.starts_with("terrain"), "'{first}' read first");
 }
 
 /// A source holding nothing, counting its reads and what it was told to forget, its files stamped `stamp`.

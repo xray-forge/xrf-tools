@@ -100,13 +100,34 @@ impl TextureCache {
     self.spawn_load(slot, move |reader| reader.get_stamp() != recorded);
   }
 
-  /// Reads, decodes and stages a slot's texture on a loader thread.
-  pub(super) fn load(&self, slot: u32) {
-    self.spawn_load(slot, |_| true);
+  /// Has a slot's texture read, decoded and staged on a loader thread, started at the next update.
+  pub(super) fn load(&mut self, slot: u32) {
+    self.queued.push((slot, self.slots[slot as usize].get_generation()));
+  }
+
+  /// Starts the loads asked for since the last update, a terrain's heights first and the rest by slot, skipping those
+  /// whose slot was freed or asked again since.
+  pub(super) fn start_loads(&mut self) {
+    let mut queued: Vec<(u32, u32)> = std::mem::take(&mut self.queued);
+
+    queued.sort_by_key(|&(slot, generation)| {
+      (
+        self.slots[slot as usize].role != TextureRole::TerrainHeight,
+        slot,
+        generation,
+      )
+    });
+    queued.dedup();
+
+    for (slot, generation) in queued {
+      if self.slots[slot as usize].get_generation() == generation {
+        self.spawn_load(slot, |_| true);
+      }
+    }
   }
 
   /// Loads a slot's texture in place of the one it shows and of any load of it still on its way.
-  fn load_again(&self, slot: u32) {
+  fn load_again(&mut self, slot: u32) {
     self.slots[slot as usize].drop_loads();
     self.load(slot);
   }

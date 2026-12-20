@@ -5,7 +5,6 @@
 
 use std::f32::consts::TAU;
 
-use xrf_job::parallel::prelude::*;
 use xrf_math::simd::prelude::*;
 use xrf_math::simd::{Level, dispatch, f32x8};
 
@@ -25,9 +24,9 @@ const LANES: usize = 8;
 
 /// Heights integrated from a tiling normal map, and scaled to the unit range.
 ///
-/// Every pass splits by rows across the pool its caller runs on, each value worked out as on one thread. A terrain's
-/// heights are the longest textures a level loads and the last it waits for, so once the other loads are done the idle
-/// workers share them.
+/// It runs on its caller's thread alone. Split across the pool inside a loader job, the thread waiting for its parts
+/// takes up the other loads queued there and returns only after them: during a level's load, heights took 9 to 23 times
+/// as long, and ended it later than when each ran on one worker.
 pub struct HeightField;
 
 impl HeightField {
@@ -50,7 +49,7 @@ impl HeightField {
     (low_cut, high_cut): (f32, f32),
   ) -> Vec<f32> {
     let slopes: Vec<(f32, f32)> = normals
-      .par_iter()
+      .iter()
       .map(|&[x, y, z]| {
         let facing: f32 = z.max(LEAST_FACING);
 
@@ -63,111 +62,77 @@ impl HeightField {
       -1.0
     };
     // Both slopes are real, so one transform carries the two: across as its real part, down as its imaginary one.
-    let (mut real, mut imaginary): (Vec<f32>, Vec<f32>) = slopes.par_iter().map(|it| (it.0, it.1 * sign)).unzip();
+    let mut real: Vec<f32> = slopes.iter().map(|it| it.0).collect();
+    let mut imaginary: Vec<f32> = slopes.iter().map(|it| it.1 * sign).collect();
 
     Self::transform_2d(width, height, (&mut real, &mut imaginary), FourierDirection::Forward);
-
-    let (mut real, mut imaginary): (Vec<f32>, Vec<f32>) =
-      Self::project_slopes(width, height, (&real, &imaginary), (low_cut, high_cut));
-
+    Self::project_slopes(width, height, (&mut real, &mut imaginary), (low_cut, high_cut));
     Self::transform_2d(width, height, (&mut real, &mut imaginary), FourierDirection::Inverse);
 
     real
   }
 
-  /// The transform of the nearest surface's heights, from that of both slopes, across as its real part and down as its
-  /// imaginary one, relief faded as [`Self::integrate_normals`] has it.
+  /// Turns the transform of both slopes, across as its real part and down as its imaginary one, into that of the
+  /// nearest surface's heights in place, relief faded as [`Self::integrate_normals`] has it.
   ///
   /// A real map's wave and the one running the other way are each other's conjugates. So the two values at such a pair
-  /// tell the slopes apart, and one calculation gives the heights at both: each is worked out from the pair's first
-  /// index, so both get the same bits.
+  /// tell the slopes apart, and one calculation gives the heights at both.
   fn project_slopes(
     width: usize,
     height: usize,
-    (real, imaginary): (&[f32], &[f32]),
-    cuts: (f32, f32),
-  ) -> (Vec<f32>, Vec<f32>) {
+    (real, imaginary): (&mut [f32], &mut [f32]),
+    (low_cut, high_cut): (f32, f32),
+  ) {
     // The forward difference's own frequency response, so the heights' differences give back the slopes exactly.
     let across: Vec<(f32, f32)> = (0..width).map(|column| Self::difference(column, width)).collect();
-    let down: Vec<(f32, f32)> = (0..height).map(|row| Self::difference(row, height)).collect();
-    let mut projected: (Vec<f32>, Vec<f32>) = (vec![0.0; real.len()], vec![0.0; imaginary.len()]);
 
-    projected
-      .0
-      .par_chunks_mut(width)
-      .zip(projected.1.par_chunks_mut(width))
-      .enumerate()
-      .for_each(|(row, (projected_real, projected_imaginary))| {
-        let opposite_row: usize = (height - row) % height;
+    for row in 0..height {
+      let (across_y, along_y): (f32, f32) = Self::difference(row, height);
+      let waves_y: f32 = Self::get_waves(row, height);
+      let opposite_row: usize = (height - row) % height * width;
 
-        for column in 0..width {
-          let (index, opposite): (usize, usize) =
-            (row * width + column, opposite_row * width + (width - column) % width);
-          let first: usize = index.min(opposite);
-          let (first_row, first_column): (usize, usize) = (first / width, first % width);
-          let (height_real, height_imaginary): (f32, f32) = Self::project_wave(
-            (first_column, first_row),
-            (width, height),
-            (across[first_column], down[first_row]),
-            (
-              real[first],
-              imaginary[first],
-              real[index.max(opposite)],
-              imaginary[index.max(opposite)],
-            ),
-            cuts,
-          );
+      for (column, &(across_x, along_x)) in across.iter().enumerate() {
+        let index: usize = row * width + column;
+        let opposite: usize = opposite_row + (width - column) % width;
 
-          projected_real[column] = height_real;
-          projected_imaginary[column] = if index <= opposite {
-            height_imaginary
-          } else {
-            -height_imaginary
-          };
+        if opposite < index {
+          continue;
         }
-      });
 
-    projected
-  }
+        let weight: f32 = across_x * across_x + along_x * along_x + across_y * across_y + along_y * along_y;
 
-  /// The heights' transform at the wave `column`, `row` of a `width` by `height` texture, from the difference's
-  /// response there (`across`, `down`) and the slopes' transform at it and at its opposite wave (`real`, `imaginary`,
-  /// `opposite_real`, `opposite_imaginary`): nought for the mean, which slopes say nothing of.
-  fn project_wave(
-    (column, row): (usize, usize),
-    (width, height): (usize, usize),
-    ((across_x, along_x), (across_y, along_y)): ((f32, f32), (f32, f32)),
-    (real, imaginary, opposite_real, opposite_imaginary): (f32, f32, f32, f32),
-    (low_cut, high_cut): (f32, f32),
-  ) -> (f32, f32) {
-    let weight: f32 = across_x * across_x + along_x * along_x + across_y * across_y + along_y * along_y;
+        // The mean, which slopes say nothing of.
+        if weight <= f32::EPSILON {
+          (real[index], imaginary[index]) = (0.0, 0.0);
+          (real[opposite], imaginary[opposite]) = (0.0, 0.0);
 
-    if weight <= f32::EPSILON {
-      return (0.0, 0.0);
+          continue;
+        }
+
+        let px: f32 = f32::midpoint(real[index], real[opposite]);
+        let py: f32 = (imaginary[index] - imaginary[opposite]) * 0.5;
+        let qx: f32 = f32::midpoint(imaginary[index], imaginary[opposite]);
+        let qy: f32 = (real[opposite] - real[index]) * 0.5;
+        // conj(d_x) P + conj(d_y) Q over |d_x|² + |d_y|², the broadest and the finest waves faded by Gaussian passes.
+        let waves: f32 = Self::get_waves(column, width).hypot(waves_y);
+        let broad: f32 = if low_cut > 0.0 {
+          1.0 - (-(waves / low_cut).powi(2)).exp()
+        } else {
+          1.0
+        };
+        let fine: f32 = if high_cut > 0.0 {
+          (-(waves / high_cut).powi(2)).exp()
+        } else {
+          1.0
+        };
+        let kept: f32 = broad * fine;
+        let height_real: f32 = (across_x * px + along_x * py + across_y * qx + along_y * qy) / weight * kept;
+        let height_imaginary: f32 = (across_x * py - along_x * px + across_y * qy - along_y * qx) / weight * kept;
+
+        (real[opposite], imaginary[opposite]) = (height_real, -height_imaginary);
+        (real[index], imaginary[index]) = (height_real, height_imaginary);
+      }
     }
-
-    let px: f32 = f32::midpoint(real, opposite_real);
-    let py: f32 = (imaginary - opposite_imaginary) * 0.5;
-    let qx: f32 = f32::midpoint(imaginary, opposite_imaginary);
-    let qy: f32 = (opposite_real - real) * 0.5;
-    // conj(d_x) P + conj(d_y) Q over |d_x|² + |d_y|², the broadest and the finest waves faded by Gaussian passes.
-    let waves: f32 = Self::get_waves(column, width).hypot(Self::get_waves(row, height));
-    let broad: f32 = if low_cut > 0.0 {
-      1.0 - (-(waves / low_cut).powi(2)).exp()
-    } else {
-      1.0
-    };
-    let fine: f32 = if high_cut > 0.0 {
-      (-(waves / high_cut).powi(2)).exp()
-    } else {
-      1.0
-    };
-    let kept: f32 = broad * fine;
-
-    (
-      (across_x * px + along_x * py + across_y * qx + along_y * qy) / weight * kept,
-      (across_x * py - along_x * px + across_y * qy - along_y * qx) / weight * kept,
-    )
   }
 
   /// Heights scaled into nought to one about a half: the mean at a half, the larger of the farthest above and below it,
@@ -191,33 +156,30 @@ impl HeightField {
     let reach: f32 = (-low).max(high).max(1e-6);
 
     heights
-      .par_iter()
+      .iter()
       .map(|it| (0.5 + (it - mean) * 0.5 / reach).clamp(0.0, 1.0))
       .collect()
   }
 
   /// How far slopes `x` and `y`, `y` taken with `sign`, are from any surface's: the sum of their curl's squares over
-  /// the wrapped texture, a row at a time.
+  /// the wrapped texture.
   fn get_curl(width: usize, height: usize, slopes: &[(f32, f32)], sign: f32) -> f32 {
     let line = |row: usize| &slopes[(row % height) * width..][..width];
-    let rows: Vec<f32> = (0..height)
-      .into_par_iter()
-      .map(|row| {
-        let (above, here, below) = (line(row + height - 1), line(row), line(row + 1));
+    let mut sum: f32 = 0.0;
 
-        (0..width)
-          .map(|column| {
-            let (before, after): (usize, usize) = ((column + width - 1) % width, (column + 1) % width);
-            let down: f32 = below[column].0 - above[column].0;
-            let across: f32 = (here[after].1 - here[before].1) * sign;
+    for row in 0..height {
+      let (above, here, below) = (line(row + height - 1), line(row), line(row + 1));
 
-            (down - across) * (down - across)
-          })
-          .sum()
-      })
-      .collect();
+      for column in 0..width {
+        let (before, after): (usize, usize) = ((column + width - 1) % width, (column + 1) % width);
+        let down: f32 = below[column].0 - above[column].0;
+        let across: f32 = (here[after].1 - here[before].1) * sign;
 
-    rows.iter().sum()
+        sum += (down - across) * (down - across);
+      }
+    }
+
+    sum
   }
 
   /// Waves across the texture frequency `index` of `size` stands for, either way.
@@ -233,67 +195,38 @@ impl HeightField {
   }
 
   /// A two dimensional discrete Fourier transform in place, `width` by `height`, both powers of two: rows, then
-  /// columns as the rows of its transpose; the inverse scaled by the texel count.
+  /// columns; the inverse scaled by the texel count.
   fn transform_2d(
     width: usize,
     height: usize,
     (real, imaginary): (&mut [f32], &mut [f32]),
     direction: FourierDirection,
   ) {
-    let mut columns: (Vec<f32>, Vec<f32>) = (vec![0.0; real.len()], vec![0.0; imaginary.len()]);
+    let across: Vec<(f32, f32)> = Self::create_twiddles(width, direction);
+    let down: Vec<(f32, f32)> = Self::create_twiddles(height, direction);
 
-    Self::transform_rows(width, (real, imaginary), &Self::create_twiddles(width, direction));
-    Self::transpose(width, height, (real, imaginary), (&mut columns.0, &mut columns.1));
-    Self::transform_rows(
-      height,
-      (&mut columns.0, &mut columns.1),
-      &Self::create_twiddles(height, direction),
-    );
-    Self::transpose(height, width, (&columns.0, &columns.1), (real, imaginary));
+    for row in (0..height).step_by(LANES) {
+      let rows: usize = (height - row).min(LANES);
+
+      Self::transform_lines((real, imaginary), &across, rows, |index, lane| {
+        (row + lane) * width + index
+      });
+    }
+
+    for column in (0..width).step_by(LANES) {
+      let columns: usize = (width - column).min(LANES);
+
+      Self::transform_lines((real, imaginary), &down, columns, |index, lane| {
+        index * width + column + lane
+      });
+    }
 
     if direction == FourierDirection::Inverse {
       let scale: f32 = 1.0 / (width * height) as f32;
 
-      real.par_iter_mut().for_each(|it| *it *= scale);
-      imaginary.par_iter_mut().for_each(|it| *it *= scale);
+      real.iter_mut().for_each(|it| *it *= scale);
+      imaginary.iter_mut().for_each(|it| *it *= scale);
     }
-  }
-
-  /// Transforms every row of `width` values, `LANES` rows at a time.
-  fn transform_rows(width: usize, (real, imaginary): (&mut [f32], &mut [f32]), twiddles: &[(f32, f32)]) {
-    real
-      .par_chunks_mut(width * LANES)
-      .zip(imaginary.par_chunks_mut(width * LANES))
-      .for_each(|(real, imaginary)| {
-        let rows: usize = real.len() / width;
-
-        Self::transform_lines((real, imaginary), twiddles, rows, |index, lane| lane * width + index);
-      });
-  }
-
-  /// Writes `height` rows of `width` values into `transposed` as `width` rows of `height`, `LANES` of them at a time.
-  fn transpose(
-    width: usize,
-    height: usize,
-    (real, imaginary): (&[f32], &[f32]),
-    (transposed_real, transposed_imaginary): (&mut [f32], &mut [f32]),
-  ) {
-    transposed_real
-      .par_chunks_mut(height * LANES)
-      .zip(transposed_imaginary.par_chunks_mut(height * LANES))
-      .enumerate()
-      .for_each(|(chunk, (transposed_real, transposed_imaginary))| {
-        let (first, columns): (usize, usize) = (chunk * LANES, transposed_real.len() / height);
-
-        for row in 0..height {
-          for lane in 0..columns {
-            let (from, to): (usize, usize) = (row * width + first + lane, lane * height + row);
-
-            transposed_real[to] = real[from];
-            transposed_imaginary[to] = imaginary[from];
-          }
-        }
-      });
   }
 
   /// Transforms up to `LANES` lines of a texture together, each value of a line where `at` finds it by its index and

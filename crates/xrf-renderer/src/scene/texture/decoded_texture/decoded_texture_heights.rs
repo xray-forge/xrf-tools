@@ -1,6 +1,5 @@
 use xrf_dds::{DdsFile, DdsMetadata};
 use xrf_error::{XrfError, XrfResult};
-use xrf_job::parallel::prelude::*;
 
 use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::height_field::HeightField;
@@ -37,7 +36,9 @@ impl DecodedTexture {
 
     let normals: Vec<[f32; 3]> = image
       .as_raw()
-      .par_chunks_exact(4)
+      .as_chunks::<4>()
+      .0
+      .iter()
       .map(|texel| {
         let unit = |channel: u8| f32::from(channel) / 255.0 * 2.0 - 1.0;
 

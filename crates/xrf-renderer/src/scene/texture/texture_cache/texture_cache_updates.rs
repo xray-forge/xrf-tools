@@ -7,9 +7,11 @@ use crate::scene::texture::texture_cache::texture_slot::TextureSlot;
 use crate::scene::texture::texture_role::TextureRole;
 
 impl TextureCache {
-  /// Records on `encoder` the copies of what the loaders staged since the last frame and binds it, then rebinds the array
-  /// if a slot changed; `encoder` is submitted before any draw that samples them.
+  /// Starts the loads asked for since the last update, records on `encoder` the copies of what the loaders staged since
+  /// the last frame and binds it, then rebinds the array if a slot changed; `encoder` is submitted before any draw that
+  /// samples them.
   pub(crate) fn update(&mut self, device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder) {
+    self.start_loads();
     self.take_loads(encoder);
 
     if self.is_dirty {
