@@ -1,8 +1,9 @@
 use std::sync::mpsc::Sender;
 
 use xrf_error::XrfResult;
-use xrf_renderer_contract::{LoadPriority, LoaderReceiver, RenderSector, RenderWorkers, StaticSector};
+use xrf_renderer_contract::{RenderSector, StaticSector};
 use xrf_renderer_core::ProxyHandle;
+use xrf_streaming::{LoadPriority, LoadWorkers, LoaderReceiver};
 
 use crate::scene::level::load::level_backlog::LevelBacklog;
 use crate::scene::static_scene::item::static_staged_sector::StaticStagedSector;
@@ -33,7 +34,7 @@ impl LevelSectorStaging {
   /// Sends `sector` to be staged on `workers`, at the priority of the loads a level shows.
   pub(crate) fn submit(
     &mut self,
-    workers: &RenderWorkers,
+    workers: &LoadWorkers,
     device: &wgpu::Device,
     handle: ProxyHandle<RenderSector>,
     sector: StaticSector,

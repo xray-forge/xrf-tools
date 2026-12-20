@@ -31,6 +31,7 @@ xrf-profiler = { workspace = true }
 xrf-renderer = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-renderer-host = { workspace = true }
+xrf-streaming = { workspace = true }
 xrf-vfs = { workspace = true }
 xrf-world = { workspace = true }
 

@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
-use crate::loading::graph::load_cell::LoadCell;
-use crate::loading::graph::load_prerequisite::LoadPrerequisite;
-use crate::loading::graph::pending_load::PendingLoad;
+use crate::graph::load_cell::LoadCell;
+use crate::graph::load_prerequisite::LoadPrerequisite;
+use crate::graph::pending_load::PendingLoad;
 
-/// A load launched on the workers (`RenderWorkers::launch`): what it read once it settles, shared by every clone, the
+/// A load launched on the workers (`LoadWorkers::launch`): what it read once it settles, shared by every clone, the
 /// loads that take it as an input reading it as they run. It settles once, with a value, or with none where its work
 /// ended without answering or was never run.
 pub struct LoadNode<T> {

@@ -25,6 +25,7 @@ xrf-renderer-contract = { workspace = true }
 xrf-renderer-host = { workspace = true }
 xrf-setting-schema = { workspace = true }
 xrf-sprite = { workspace = true }
+xrf-streaming = { workspace = true }
 xrf-units = { workspace = true }
 xrf-vfs = { workspace = true }
 

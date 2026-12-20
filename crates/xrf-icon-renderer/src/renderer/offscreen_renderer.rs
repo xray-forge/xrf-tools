@@ -3,10 +3,9 @@ use std::time::Duration;
 
 use xrf_error::XrfResult;
 use xrf_renderer::{EmbeddedShaders, RenderCommand, RenderQueue};
-use xrf_renderer_contract::{
-  LibraryLocator, RenderFrameRate, RenderSettings, RenderViewportId, RenderWorkers, RenderWorld,
-};
+use xrf_renderer_contract::{LibraryLocator, RenderFrameRate, RenderSettings, RenderViewportId, RenderWorld};
 use xrf_renderer_host::ShaderOverrides;
+use xrf_streaming::LoadWorkers;
 use xrf_vfs::XraySearch;
 use xrf_world::World;
 
@@ -25,7 +24,7 @@ impl OffscreenRenderer {
   const STOP: Duration = Duration::from_secs(5);
 
   /// Opens a renderer working on `workers`, its native libraries found by `libraries`.
-  pub fn new(workers: RenderWorkers, libraries: Arc<dyn LibraryLocator>) -> Self {
+  pub fn new(workers: LoadWorkers, libraries: Arc<dyn LibraryLocator>) -> Self {
     let world: Arc<Mutex<World>> = Arc::new(Mutex::new(World::new(workers.clone())));
     let queue: RenderQueue = RenderQueue::new(workers, libraries, Arc::clone(&world) as Arc<Mutex<dyn RenderWorld>>);
 

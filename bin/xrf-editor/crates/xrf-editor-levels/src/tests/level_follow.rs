@@ -22,7 +22,8 @@ use xrf_level_source::{
   LevelObjectMotionsPart, LevelSectionsPart, LevelSource, LevelSpawnPart, LevelStartPart, LevelSurfacesPart,
   LevelTexturesPart, LevelWeatherPart, OpenedLevel, SelectedLevel,
 };
-use xrf_renderer_contract::{LevelPart, RenderSceneFrame, RenderSceneId, RenderViewportId, RenderWorkers, RenderWorld};
+use xrf_renderer_contract::{LevelPart, RenderSceneFrame, RenderSceneId, RenderViewportId, RenderWorld};
+use xrf_streaming::LoadWorkers;
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayMountMode, XrayRevision, XrayRoots, XraySearch, XrayTransaction};
 use xrf_world::WorldLevelSource;
@@ -198,7 +199,7 @@ fn a_commit_to_a_file_the_level_was_read_from_reads_it_again_and_streams_its_sce
   let (assets, roots, search) = level_tree("derived");
   let pool: Arc<ThreadPool> = test_pool();
   let levels: SelectedLevels = new_levels(&assets, Some(Arc::clone(&pool)));
-  let world: WorldState = WorldState::new(RenderWorkers::new(Arc::clone(&pool)));
+  let world: WorldState = WorldState::new(LoadWorkers::new(Arc::clone(&pool)));
   let shown: ShownLevels = ShownLevels::new(silent_server());
   let log: ChangeLog = ChangeLog::default();
   let viewport: RenderViewportId = RenderViewportId(1);
@@ -263,7 +264,7 @@ fn a_commit_to_a_texture_of_a_shown_level_moves_its_scene_onto_the_next_snapshot
   let (assets, roots, search) = level_tree("kept");
   let pool: Arc<ThreadPool> = test_pool();
   let levels: SelectedLevels = new_levels(&assets, Some(Arc::clone(&pool)));
-  let world: WorldState = WorldState::new(RenderWorkers::new(Arc::clone(&pool)));
+  let world: WorldState = WorldState::new(LoadWorkers::new(Arc::clone(&pool)));
   let shown: ShownLevels = ShownLevels::new(silent_server());
   let log: ChangeLog = ChangeLog::default();
   let viewport: RenderViewportId = RenderViewportId(1);
@@ -315,7 +316,7 @@ fn a_commit_to_a_texture_of_a_shown_level_moves_its_scene_onto_the_next_snapshot
 fn a_shown_level_that_fails_to_read_again_stays_drawn_as_it_was() {
   let (assets, roots, search) = level_tree("failed");
   let levels: SelectedLevels = new_levels(&assets, None);
-  let world: WorldState = WorldState::new(RenderWorkers::new(test_pool()));
+  let world: WorldState = WorldState::new(LoadWorkers::new(test_pool()));
   let shown: ShownLevels = ShownLevels::new(silent_server());
   let log: ChangeLog = ChangeLog::default();
   let viewport: RenderViewportId = RenderViewportId(1);
@@ -358,7 +359,7 @@ fn a_show_holding_a_snapshot_a_commit_moved_past_draws_the_source_the_commit_mov
   let (assets, roots, search) = level_tree("late_show");
   let pool: Arc<ThreadPool> = test_pool();
   let levels: SelectedLevels = new_levels(&assets, Some(Arc::clone(&pool)));
-  let world: WorldState = WorldState::new(RenderWorkers::new(Arc::clone(&pool)));
+  let world: WorldState = WorldState::new(LoadWorkers::new(Arc::clone(&pool)));
   let shown: ShownLevels = ShownLevels::new(silent_server());
   let viewport: RenderViewportId = RenderViewportId(1);
 

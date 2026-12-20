@@ -10,8 +10,8 @@ commands.
 
 ## The world and its viewports
 
-`World::new(workers)` makes a world that reads levels and weather on the renderer's `RenderWorkers` pool. Everything it
-holds is keyed by `RenderViewportId`.
+`World::new(workers)` makes a world that reads levels and weather on the application's `LoadWorkers`
+([xrf-streaming](../xrf-streaming/README.md)). Everything it holds is keyed by `RenderViewportId`.
 
 - **`attach(viewport, sink)`** starts a viewport's world; it is the only way one starts. A command or frame naming a
   viewport not attached (or since detached) does nothing. `detach` ends it.

@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use xrf_job::testing::create_test_pool;
 
-use crate::{LoadPriority, RenderWorkers};
+use crate::{LoadPriority, LoadWorkers};
 
 const WAIT: Duration = Duration::from_secs(10);
 
@@ -13,7 +13,7 @@ const WAIT: Duration = Duration::from_secs(10);
 // over from outside the pool, so the pool runs them in turn with the rest.
 #[test]
 fn queues_no_more_than_two_rounds_of_loads_on_the_pool_ahead_of_other_work() {
-  let workers: RenderWorkers = RenderWorkers::new(Arc::new(create_test_pool(2)));
+  let workers: LoadWorkers = LoadWorkers::new(Arc::new(create_test_pool(2)));
   let bound: u32 = workers.get_width() as u32 * 2;
   let (open, gate): (Sender<()>, Receiver<()>) = channel();
   let gate: Arc<Mutex<Receiver<()>>> = Arc::new(Mutex::new(gate));
@@ -50,7 +50,7 @@ fn queues_no_more_than_two_rounds_of_loads_on_the_pool_ahead_of_other_work() {
 
 #[test]
 fn runs_every_load_submitted() {
-  let workers: RenderWorkers = RenderWorkers::new(Arc::new(create_test_pool(2)));
+  let workers: LoadWorkers = LoadWorkers::new(Arc::new(create_test_pool(2)));
   let (told, heard): (Sender<u32>, Receiver<u32>) = channel();
 
   for load in 0..50 {

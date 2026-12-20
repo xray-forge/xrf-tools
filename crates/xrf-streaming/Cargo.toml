@@ -1,0 +1,19 @@
+[package]
+name = "xrf-streaming"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+log = { workspace = true }
+xrf-job = { workspace = true }
+
+[dev-dependencies]
+xrf-job = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

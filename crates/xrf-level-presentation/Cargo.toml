@@ -36,6 +36,7 @@ xrf-renderer-host = { workspace = true }
 xrf-session = { workspace = true }
 xrf-sound = { workspace = true }
 xrf-spawn = { workspace = true }
+xrf-streaming = { workspace = true }
 xrf-units = { workspace = true }
 xrf-vfs = { workspace = true }
 xrf-visual = { workspace = true }

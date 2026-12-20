@@ -13,13 +13,14 @@ and on the handle types of [xrf-renderer-core](../xrf-renderer-core/README.md), 
 | `src/report/`, `src/capture/`, `src/overlay/`, `src/ui_overlay/` | What comes back, captures, and what is drawn over a view                        |
 | `src/host/`                                                      | The traits a host implements, a level's content, and the updates of a scene     |
 | `src/model/`                                                     | A spawned model packed into the scene's vertex layout on the host's own loaders |
-| `src/loading/`                                                   | The thread pool a host hands in, and how a loader answers                       |
 | `src/lighting/`, `src/camera/`                                   | The weather's light and wind, and the camera, as values the world computes      |
+
+The worker pool and load queue a host hands the renderer are [xrf-streaming](../xrf-streaming/README.md)'s.
 
 ## Across IPC
 
 Settings, options, reports, captures and overlays cross IPC to the editor's page. What `src/host/`, `src/model/`,
-`src/loading/`, `src/lighting/`, `src/camera/` and `src/ui_overlay/` hold never does and is not mirrored.
+`src/lighting/`, `src/camera/` and `src/ui_overlay/` hold never does and is not mirrored.
 
 - Values the page uses for bounds or defaults are marked with
   `#[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]` where declared ([xrf-ipc](../xrf-ipc/README.md)).

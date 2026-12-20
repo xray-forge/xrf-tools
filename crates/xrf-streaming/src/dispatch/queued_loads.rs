@@ -1,7 +1,7 @@
 use std::collections::BinaryHeap;
 
-use crate::loading::dispatch::load_priority::LoadPriority;
-use crate::loading::dispatch::queued_load::QueuedLoad;
+use crate::dispatch::load_priority::LoadPriority;
+use crate::dispatch::queued_load::QueuedLoad;
 
 /// The workers' loads waiting to be handed to the pool, and how many it was handed that have not finished.
 #[derive(Default)]

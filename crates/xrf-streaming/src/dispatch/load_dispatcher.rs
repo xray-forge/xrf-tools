@@ -3,8 +3,8 @@ use std::thread::JoinHandle;
 
 use xrf_job::parallel::ThreadPool;
 
-use crate::loading::dispatch::load_priority::LoadPriority;
-use crate::loading::dispatch::load_queue::LoadQueue;
+use crate::dispatch::load_priority::LoadPriority;
+use crate::dispatch::load_queue::LoadQueue;
 
 /// The thread that hands the workers' queued loads to their pool by priority, two rounds of the pool's width in flight
 /// at most: one running, one waiting in the pool's own queue, so a worker that finishes a load takes the next at once,

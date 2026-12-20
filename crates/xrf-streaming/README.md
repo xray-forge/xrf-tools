@@ -1,0 +1,51 @@
+# xrf-streaming
+
+How the tools load in the background: one worker pool shared by every loader, one queue that hands loads to it by
+priority, and loads that wait on other loads without holding a worker. The renderer, the world, the level presentation,
+the editor, the CLI and the game all load through it.
+
+**Start here.**
+
+| Type               | Is                                                                                              |
+| ------------------ | ----------------------------------------------------------------------------------------------- |
+| `LoadWorkers`      | The application's worker pool and its load queue; cloned by every loader                        |
+| `LoadPriority`     | The class a load is queued by: critical reads others wait on, what a level shows, rechecks      |
+| `LoadNode`         | A launched load: what it read once it settles, which later loads take as an input               |
+| `LoadPrerequisite` | Anything a load can wait on: a node, or a list of nodes settled together                        |
+| `LoaderReceiver`   | The receiving end of a loader's channel, `Sync` so state shared by a frame's passes can hold it |
+| `take_answer`      | Takes a loader's channel answer once, ending the wait where the loader stopped without one      |
+
+A load that reads others names them when it is launched, and is queued only once they settled, so no load waits for
+another inside the pool:
+
+```rust
+use std::sync::Arc;
+
+use xrf_job::testing::create_test_pool;
+use xrf_streaming::{LoadNode, LoadPriority, LoadWorkers};
+
+let workers: LoadWorkers = LoadWorkers::new(Arc::new(create_test_pool(2)));
+let sizes: LoadNode<Vec<u32>> = workers.launch(LoadPriority::Critical, "sizes", &[], || vec![3, 1, 2]);
+let read: LoadNode<Vec<u32>> = sizes.clone();
+let total: LoadNode<u32> = workers.launch(LoadPriority::Normal, "total", &[&sizes], move || {
+  read.get().map_or(0, |sizes| sizes.iter().sum())
+});
+
+while total.is_pending() {
+  std::thread::yield_now();
+}
+
+assert_eq!(total.get(), Some(&6));
+```
+
+## Rules
+
+- **The queue hands loads to the pool from its own thread.** A job a pool worker spawns goes to that worker's own
+  queue, ahead of everything queued from outside, so loads that queued their followers from inside would hold every
+  other job back. At most two rounds of the pool's width are in flight, so other work on the pool waits behind two
+  rounds of loads at most.
+- **A node settles once**, with what its load read, or with nothing where the load never ran (the workers went first)
+  or ended without answering. Loads that take it as an input run either way and read what it holds.
+- **A continuation only queues.** What runs as a node settles (`LoadWorkers::after`) runs inside the load that settled
+  it, so it must not read or wait.
+- The pool comes from `xrf_job`'s execution plan; this crate builds none.

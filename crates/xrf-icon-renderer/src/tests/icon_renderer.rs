@@ -5,8 +5,8 @@ use image::RgbaImage;
 use xrf_error::XrfResult;
 use xrf_item::ItemCells;
 use xrf_job::ExecutionRequest;
-use xrf_renderer_contract::RenderWorkers;
 use xrf_renderer_host::RendererLibraries;
+use xrf_streaming::LoadWorkers;
 use xrf_testing::{GeneratedResources, GpuRequirement};
 use xrf_vfs::{XrayMountMode, XrayRoots, XrayVfsHost};
 
@@ -22,7 +22,7 @@ fn draws_models_one_after_another_with_no_window() {
   let roots: XrayRoots = XrayRoots::from_paths([directory], XrayMountMode::ContainingInstallation);
   let files: ModelFiles = ModelFiles::open(Arc::new(XrayVfsHost::default()), roots).expect("the directory opens");
   let mut renderer: OffscreenRenderer = OffscreenRenderer::new(
-    RenderWorkers::new(Arc::new(
+    LoadWorkers::new(Arc::new(
       ExecutionRequest::Auto.resolve().build_pool().expect("the pool starts"),
     )),
     Arc::new(RendererLibraries::new(None)),

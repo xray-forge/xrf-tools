@@ -5,8 +5,8 @@ use xrf_collections::{HashMap, HashSet};
 use xrf_renderer_contract::{
   AmbientGust, LevelPart, LevelParts, RenderGrassBender, RenderLevelSource, RenderSceneFeedback, RenderSceneFrame,
   RenderSceneId, RenderSceneUpdate, RenderStreamingProgress, RenderViewSequenceCapture, RenderViewportId,
-  RenderWorkers,
 };
+use xrf_streaming::LoadWorkers;
 
 use crate::contract::level::world_level_findings::WorldLevelFindings;
 use crate::contract::level::world_model_pose::WorldModelPose;
@@ -64,7 +64,7 @@ pub(crate) struct WorldLevel {
 }
 
 impl WorldLevel {
-  pub(crate) fn start(source: Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> Self {
+  pub(crate) fn start(source: Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
     Self {
       effects: LevelEffects::start(&source, workers),
       weather: Self::read_weather(&source, workers),
@@ -80,7 +80,7 @@ impl WorldLevel {
   }
 
   /// Reads what every weather of the level plays with on the workers.
-  fn read_weather(source: &Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> LoaderSlot<Arc<WorldLevelWeather>> {
+  fn read_weather(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> LoaderSlot<Arc<WorldLevelWeather>> {
     let source: Arc<dyn WorldLevelSource> = Arc::clone(source);
 
     LoaderSlot::spawn(
@@ -110,7 +110,7 @@ impl WorldLevel {
   /// Plays on from `source`, a next source of the same level, reading again what `reload` names from it: what that
   /// replaces leaves the scene with the next frame's posts, and everything else stays as it is drawn. The clock runs
   /// on.
-  pub(crate) fn reload(&mut self, source: Arc<dyn WorldLevelSource>, reload: LevelParts, workers: &RenderWorkers) {
+  pub(crate) fn reload(&mut self, source: Arc<dyn WorldLevelSource>, reload: LevelParts, workers: &LoadWorkers) {
     // The camera's hemi estimator traces the collision form the particles collide with, so it is read again with them.
     if reload.contains(LevelPart::Particles) {
       self.effects.reload(&mut self.queued, &source, workers);

@@ -2,9 +2,8 @@ use std::sync::Arc;
 use std::sync::mpsc::Sender;
 
 use xrf_collections::HashMap;
-use xrf_renderer_contract::{
-  LoadPriority, LoaderReceiver, RenderAssetSource, RenderSky, RenderWorkers, WeatherTextureKind, get_texture_name,
-};
+use xrf_renderer_contract::{RenderAssetSource, RenderSky, WeatherTextureKind, get_texture_name};
+use xrf_streaming::{LoadPriority, LoadWorkers, LoaderReceiver};
 
 use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::weather_texture_upload::WeatherTextureUpload;
@@ -56,11 +55,11 @@ pub(crate) struct WeatherTextureCache {
   loads: u64,
   /// Uploads so far, which numbers each upload.
   uploads: u64,
-  workers: RenderWorkers,
+  workers: LoadWorkers,
 }
 
 impl WeatherTextureCache {
-  pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue, workers: &RenderWorkers) -> Self {
+  pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue, workers: &LoadWorkers) -> Self {
     let (sender, receiver) = LoaderReceiver::channel();
 
     Self {

@@ -2,7 +2,8 @@ use std::num::NonZeroUsize;
 
 use xrf_job::parallel::ThreadPool;
 use xrf_job::{CpuSets, CpuTopology, ExecutionRequest, ThreadPriority};
-use xrf_renderer_contract::{RenderThreadAffinity, RenderWorkers};
+use xrf_renderer_contract::RenderThreadAffinity;
+use xrf_streaming::LoadWorkers;
 
 /// The threads a frame runs on: the render thread, and the pool its parallel work (the particle step, then the encode
 /// groups) runs on, both kept on the cores chosen once from the machine's topology. Those threads share a frame's
@@ -20,7 +21,7 @@ pub(crate) struct FrameThreads {
   /// The frame's pool, built for the affinity applied; none before the first, or where its workers did not start.
   pool: Option<ThreadPool>,
   /// The application's pool, which the frame's work runs on while the frame has none of its own.
-  workers: RenderWorkers,
+  workers: LoadWorkers,
 }
 
 impl FrameThreads {
@@ -32,7 +33,7 @@ impl FrameThreads {
   /// median with all of them, so a cache domain this large is enough whatever share of the machine it is.
   const RECORDING_PROCESSORS: usize = 16;
 
-  pub(crate) fn new(workers: &RenderWorkers) -> Self {
+  pub(crate) fn new(workers: &LoadWorkers) -> Self {
     let topology: CpuTopology = CpuTopology::read();
 
     Self {

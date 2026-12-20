@@ -7,9 +7,9 @@ use std::time::Instant;
 
 use xrf_collections::{HashMap, HashSet};
 use xrf_renderer_contract::{
-  LoaderReceiver, RenderAssetSource, RenderTextureFiltering, RenderTextureGroup, RenderTextureReport,
-  RenderTextureState, RenderWorkers,
+  RenderAssetSource, RenderTextureFiltering, RenderTextureGroup, RenderTextureReport, RenderTextureState,
 };
+use xrf_streaming::{LoadWorkers, LoaderReceiver};
 
 use crate::scene::texture::environment_slots::EnvironmentSlots;
 use crate::scene::texture::sequence::played_sequence::PlayedSequence;
@@ -77,7 +77,7 @@ pub(crate) struct TextureCache {
   capacity: u32,
   is_dirty: bool,
   environments: EnvironmentSlots,
-  workers: RenderWorkers,
+  workers: LoadWorkers,
   /// What the loader threads make textures and their staging buffers on.
   device: wgpu::Device,
 }
@@ -86,7 +86,7 @@ impl TextureCache {
   /// The slot a surface binds where it names no texture of a kind: mid grey, never sampled by a surface without one.
   pub(crate) const MISSING_SLOT: u32 = 0;
 
-  pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue, workers: &RenderWorkers) -> Self {
+  pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue, workers: &LoadWorkers) -> Self {
     // The environment cubes a translucent draw binds beside the array share the stage's budget.
     let capacity: u32 = device
       .limits()
@@ -148,7 +148,7 @@ impl TextureCache {
 
   /// The cubes the scenes' surfaces name as their environment.
   /// The loader threads its reads run on, which the scene's other loads share.
-  pub(crate) fn get_workers(&self) -> &RenderWorkers {
+  pub(crate) fn get_workers(&self) -> &LoadWorkers {
     &self.workers
   }
 

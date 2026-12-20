@@ -7,9 +7,10 @@ use xrf_engine_target::XrayEngine;
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{
   CameraJump, CameraJumps, RenderMotionPose, RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderSky,
-  RenderSkyTextures, RenderViewInput, RenderViewOptions, RenderViewSequenceCapture, RenderViewportId, RenderWorkers,
-  RenderWorld, WeatherTextureKind,
+  RenderSkyTextures, RenderViewInput, RenderViewOptions, RenderViewSequenceCapture, RenderViewportId, RenderWorld,
+  WeatherTextureKind,
 };
+use xrf_streaming::LoadWorkers;
 
 use crate::contract::sound::world_music_command::WorldMusicCommand;
 use crate::host::sound::level::world_level_sounds::WorldLevelSounds;
@@ -152,7 +153,7 @@ struct Heard {
   jumps: CameraJumps,
   zones: NoZones,
   // Kept alive while the sounds are read on them.
-  workers: RenderWorkers,
+  workers: LoadWorkers,
 }
 
 impl Heard {
@@ -164,7 +165,7 @@ impl Heard {
       sound_sink: Mutex::new(Some(Box::new(sink))),
       ..TestLevelSource::default()
     });
-    let workers: RenderWorkers = create_workers();
+    let workers: LoadWorkers = create_workers();
 
     Self {
       sound: LevelSound::start(&source, &workers),

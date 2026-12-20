@@ -2,7 +2,7 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use xrf_job::testing::TEST_WORKER_NAME;
-use xrf_renderer_contract::{LoadPriority, RenderWorkers};
+use xrf_streaming::{LoadPriority, LoadWorkers};
 
 use crate::tests::support::test_workers::create_workers;
 use crate::thread::frame_task::FrameTask;
@@ -17,7 +17,7 @@ fn report(is_parallel: bool) -> (bool, Option<String>) {
 
 /// Holds both of the test pool's workers until the senders it answers are dropped, so neither takes what is offered
 /// meanwhile.
-fn hold_workers(workers: &RenderWorkers) -> Vec<mpsc::Sender<()>> {
+fn hold_workers(workers: &LoadWorkers) -> Vec<mpsc::Sender<()>> {
   let mut releases: Vec<mpsc::Sender<()>> = Vec::new();
   let (started_sender, started) = mpsc::channel::<()>();
 
@@ -41,7 +41,7 @@ fn hold_workers(workers: &RenderWorkers) -> Vec<mpsc::Sender<()>> {
 
 #[test]
 fn a_task_no_worker_took_runs_on_the_thread_joining_it() {
-  let workers: RenderWorkers = create_workers();
+  let workers: LoadWorkers = create_workers();
   let releases: Vec<mpsc::Sender<()>> = hold_workers(&workers);
   let task: FrameTask<(bool, Option<String>)> = FrameTask::start(workers.get_pool(), report);
   let (is_parallel, thread) = task.join().expect("the task answers");
@@ -54,7 +54,7 @@ fn a_task_no_worker_took_runs_on_the_thread_joining_it() {
 
 #[test]
 fn a_task_a_worker_took_is_waited_for() {
-  let workers: RenderWorkers = create_workers();
+  let workers: LoadWorkers = create_workers();
   let (taken_sender, taken) = mpsc::channel::<()>();
   let task: FrameTask<(bool, Option<String>)> = FrameTask::start(workers.get_pool(), move |is_parallel| {
     let _ = taken_sender.send(());
@@ -75,7 +75,7 @@ fn a_task_a_worker_took_is_waited_for() {
 // The work is let go with the task, so the worker reaching it later finds nothing to run and its sender is gone.
 #[test]
 fn a_task_dropped_before_a_worker_took_it_never_runs() {
-  let workers: RenderWorkers = create_workers();
+  let workers: LoadWorkers = create_workers();
   let releases: Vec<mpsc::Sender<()>> = hold_workers(&workers);
   let (ran_sender, ran) = mpsc::channel::<()>();
   let task: FrameTask<()> = FrameTask::start(workers.get_pool(), move |_| {

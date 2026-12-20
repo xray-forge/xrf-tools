@@ -2,8 +2,8 @@ use std::any::TypeId;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use xrf_collections::HashMap;
-use xrf_renderer_contract::{LoadNode, LoadPrerequisite, LoadPriority, RenderWorkers};
 use xrf_session::{SessionPart, SessionParts};
+use xrf_streaming::{LoadNode, LoadPrerequisite, LoadPriority, LoadWorkers};
 
 /// The session parts of one snapshot built as loads' inputs, one node per part: loads asking for a part while its build
 /// is on its way share it, which ends before any of them runs, so none waits on another's build inside the pool. A part
@@ -24,7 +24,7 @@ impl LevelInputs {
   /// on its way or settled with the part still held, else a new one.
   pub(crate) fn launch<K: SessionPart>(
     &self,
-    workers: &RenderWorkers,
+    workers: &LoadWorkers,
     parts: &SessionParts,
     inputs: &[&dyn LoadPrerequisite],
     build: impl FnOnce() + Send + 'static,

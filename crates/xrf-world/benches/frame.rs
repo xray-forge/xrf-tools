@@ -25,9 +25,10 @@ use xrf_ogf::fixtures::OgfSkeletonFixture;
 use xrf_renderer_contract::{
   LevelPart, RenderAssetSource, RenderLevelDetails, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
   RenderModelSkeleton, RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderSpawnModel,
-  RenderSpawnModels, RenderViewportId, RenderWorkers, RenderWorld,
+  RenderSpawnModels, RenderViewportId, RenderWorld,
 };
 use xrf_skeleton::fixtures::SkeletonMotionFixture;
+use xrf_streaming::LoadWorkers;
 use xrf_visual::{
   AnimatedSkeleton, AnimationLibrary, LightsDescription, SectorPackage, VisualBounds, VisualDescription,
   VisualDrawRange, VisualGeometry, VisualPackage, VisualSection, VisualSkin, VisualSubmesh,
@@ -220,7 +221,7 @@ impl WorldLevelSource for Level {
     Ok(self.sounds.clone())
   }
 
-  fn open_sound(&self, _workers: &RenderWorkers) -> Option<Box<dyn WorldSoundSink>> {
+  fn open_sound(&self, _workers: &LoadWorkers) -> Option<Box<dyn WorldSoundSink>> {
     Some(Box::new(Outlet::default()))
   }
 }
@@ -400,7 +401,7 @@ impl Shown {
   /// Shows a level of `sounds` whose host is `host`, played until everything it opens with stands.
   fn open(sounds: WorldLevelSounds, host: Host) -> Self {
     let viewport: RenderViewportId = RenderViewportId(1);
-    let mut world: World = World::new(RenderWorkers::new(Arc::new(create_test_pool(4))));
+    let mut world: World = World::new(LoadWorkers::new(Arc::new(create_test_pool(4))));
 
     world.attach(viewport, Box::new(Silent));
 

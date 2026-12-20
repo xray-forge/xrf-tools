@@ -8,9 +8,8 @@ use ddsfile::{Caps2, D3DFormat, Dds, NewD3dParams};
 use xrf_collections::HashSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::testing::{TEST_WORKER_NAME, create_test_pool};
-use xrf_renderer_contract::{
-  LoadPriority, RenderAssetSource, RenderTextureFiltering, RenderTextureGroup, RenderTextureState, RenderWorkers,
-};
+use xrf_renderer_contract::{RenderAssetSource, RenderTextureFiltering, RenderTextureGroup, RenderTextureState};
+use xrf_streaming::{LoadPriority, LoadWorkers};
 
 use crate::context::gpu_context::GpuContext;
 use crate::scene::texture::texture_cache::TextureCache;
@@ -372,7 +371,7 @@ fn starts_a_terrains_heights_ahead_of_the_loads_queued_before_them() {
   };
   let (told, heard) = channel();
   let source: Arc<dyn RenderAssetSource> = Arc::new(ReadTellingSource { told: Mutex::new(told) });
-  let workers: RenderWorkers = RenderWorkers::new(Arc::new(create_test_pool(1)));
+  let workers: LoadWorkers = LoadWorkers::new(Arc::new(create_test_pool(1)));
   let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &workers);
   let (open, gate) = channel::<()>();
 
@@ -599,7 +598,7 @@ fn reads_nothing_queued_for_a_slot_freed_before_its_load_started() {
   let Some(context) = create_test_context("to upload to") else {
     return;
   };
-  let workers: RenderWorkers = create_workers();
+  let workers: LoadWorkers = create_workers();
   let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &workers);
   let source: Arc<CountingSource> = CountingSource::new(1);
   let asset_source: Arc<dyn RenderAssetSource> = Arc::<CountingSource>::clone(&source);

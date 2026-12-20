@@ -1,4 +1,4 @@
-/// How soon a load submitted to the workers runs (`RenderWorkers::submit`): a higher class before any lower one queued,
+/// How soon a load submitted to the workers runs (`LoadWorkers::submit`): a higher class before any lower one queued,
 /// those of one class in the order they were submitted.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum LoadPriority {

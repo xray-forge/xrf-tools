@@ -4,14 +4,14 @@ use std::time::Duration;
 
 use xrf_job::testing::create_test_pool;
 
-use crate::loading::graph::load_cell::LoadCell;
-use crate::loading::graph::load_producer::LoadProducer;
-use crate::{LoadNode, LoadPriority, RenderWorkers};
+use crate::graph::load_cell::LoadCell;
+use crate::graph::load_producer::LoadProducer;
+use crate::{LoadNode, LoadPriority, LoadWorkers};
 
 const WAIT: Duration = Duration::from_secs(10);
 
-fn workers() -> RenderWorkers {
-  RenderWorkers::new(Arc::new(create_test_pool(2)))
+fn workers() -> LoadWorkers {
+  LoadWorkers::new(Arc::new(create_test_pool(2)))
 }
 
 /// A node settled by hand, standing for a load still on its way.
@@ -36,7 +36,7 @@ fn wait_settled<T>(node: &LoadNode<T>) {
 
 #[test]
 fn queues_a_load_only_once_every_input_settled_and_hands_it_their_values() {
-  let workers: RenderWorkers = workers();
+  let workers: LoadWorkers = workers();
   let (first_cell, first) = held("first");
   let (second_cell, second) = held("second");
   let (ran, runs): (Sender<()>, Receiver<()>) = channel();
@@ -64,7 +64,7 @@ fn queues_a_load_only_once_every_input_settled_and_hands_it_their_values() {
 
 #[test]
 fn runs_a_load_whose_input_ended_without_answering_reading_nothing_of_it() {
-  let workers: RenderWorkers = workers();
+  let workers: LoadWorkers = workers();
   let cell: Arc<LoadCell<u32>> = Arc::new(LoadCell::new("input"));
   let input: LoadNode<u32> = LoadNode::new(Arc::clone(&cell));
   let read: LoadNode<u32> = input.clone();
@@ -82,7 +82,7 @@ fn runs_a_load_whose_input_ended_without_answering_reading_nothing_of_it() {
 
 #[test]
 fn moves_its_value_out_only_through_its_last_handle() {
-  let workers: RenderWorkers = workers();
+  let workers: LoadWorkers = workers();
   let read: LoadNode<String> = workers.launch(LoadPriority::Critical, "read", &[], || String::from("level"));
 
   wait_settled(&read);
@@ -113,7 +113,7 @@ fn moves_its_value_out_only_through_its_last_handle() {
 
 #[test]
 fn never_runs_a_load_left_waiting_when_the_workers_go() {
-  let workers: RenderWorkers = workers();
+  let workers: LoadWorkers = workers();
   let (cell, input) = held("input");
   let waiting: LoadNode<u32> = workers.launch(LoadPriority::Normal, "waiting", &[&input], || 1);
 
@@ -126,7 +126,7 @@ fn never_runs_a_load_left_waiting_when_the_workers_go() {
 
 #[test]
 fn takes_a_list_of_loads_as_one_input_settled_once_every_one_has() {
-  let workers: RenderWorkers = workers();
+  let workers: LoadWorkers = workers();
   let (first_cell, first) = held("first");
   let (second_cell, second) = held("second");
   let inputs: Vec<LoadNode<u32>> = vec![first, second];

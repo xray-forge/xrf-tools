@@ -2,7 +2,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::Sender;
 
-use xrf_renderer_contract::{LoadPriority, RenderWorkers, StaticSector};
+use xrf_renderer_contract::StaticSector;
+use xrf_streaming::{LoadPriority, LoadWorkers};
 
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::loading::packed_sector::PackedSector;
@@ -23,7 +24,7 @@ pub(crate) struct SectorPacking {
 impl SectorPacking {
   /// Submits every sector in `order` to `workers`, none where the loader already let them go. The last to finish tells
   /// the source that packing finished, unless the loader let them go.
-  pub(crate) fn submit(&self, workers: &RenderWorkers, order: &[u32]) {
+  pub(crate) fn submit(&self, workers: &LoadWorkers, order: &[u32]) {
     if self.is_cancelled.load(Ordering::Acquire) {
       return;
     }

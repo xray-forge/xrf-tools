@@ -1,4 +1,5 @@
-use xrf_renderer_contract::{RenderCacheStore, RenderWorkers};
+use xrf_renderer_contract::RenderCacheStore;
+use xrf_streaming::LoadWorkers;
 
 use crate::shader::shader_library::ShaderLibrary;
 
@@ -6,6 +7,6 @@ use crate::shader::shader_library::ShaderLibrary;
 #[derive(Clone, Copy)]
 pub(crate) struct GpuSources<'a> {
   pub shaders: &'a ShaderLibrary,
-  pub workers: &'a RenderWorkers,
+  pub workers: &'a LoadWorkers,
   pub store: Option<&'a dyn RenderCacheStore>,
 }

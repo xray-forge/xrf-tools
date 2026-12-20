@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::{LoadPriority, LoaderReceiver, RenderWorkers, take_answer};
+use xrf_streaming::{LoadPriority, LoadWorkers, LoaderReceiver, take_answer};
 use xrf_visual::{HemiEstimate, HemiEstimator};
 
 use crate::host::world_level_read::WorldLevelRead;
@@ -44,12 +44,12 @@ pub(crate) struct CameraHemi {
   /// When the next estimate is due, and when the hemi was last smoothed, on the engine's clock.
   due: Duration,
   smoothed_at: Option<Duration>,
-  workers: RenderWorkers,
+  workers: LoadWorkers,
 }
 
 impl CameraHemi {
   /// Starts reading the level's estimator from `source` on the workers; until it comes, nothing is estimated.
-  pub(crate) fn read(source: &Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> Self {
+  pub(crate) fn read(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
     let reader: Arc<dyn WorldLevelSource> = Arc::clone(source);
 
     Self {

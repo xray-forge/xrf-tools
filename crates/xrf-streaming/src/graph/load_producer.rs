@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use crate::loading::graph::load_cell::LoadCell;
+use crate::graph::load_cell::LoadCell;
 
 /// The one end that settles a load's cell, held by its queued work: settled with what the work read, or with nothing
 /// where the work is dropped unrun, as the queue lets go of it on closing, or ends without answering.

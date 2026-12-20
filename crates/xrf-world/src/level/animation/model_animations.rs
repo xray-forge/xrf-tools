@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_renderer_contract::RenderWorkers;
+use xrf_streaming::LoadWorkers;
 use xrf_visual::AnimatedSkeleton;
 
 use crate::host::world_level_read::WorldLevelRead;
@@ -12,11 +12,11 @@ use crate::level::loading::loader_slots::LoaderSlots;
 /// is posed, and kept while the scene stands.
 pub(crate) struct ModelAnimations {
   skeletons: LoaderSlots<Arc<AnimatedSkeleton>>,
-  workers: RenderWorkers,
+  workers: LoadWorkers,
 }
 
 impl ModelAnimations {
-  pub(crate) fn new(workers: &RenderWorkers) -> Self {
+  pub(crate) fn new(workers: &LoadWorkers) -> Self {
     Self {
       skeletons: LoaderSlots::default(),
       workers: workers.clone(),
@@ -31,7 +31,7 @@ impl ModelAnimations {
   /// The skeleton of `visual` once it is read, asking for it the first time; none while it is read or where it cannot
   /// be, which the caller poses the bind pose for.
   pub(crate) fn get(&mut self, source: &Arc<dyn WorldLevelSource>, visual: &str) -> Option<&Arc<AnimatedSkeleton>> {
-    let workers: &RenderWorkers = &self.workers;
+    let workers: &LoadWorkers = &self.workers;
 
     self.skeletons.get(visual, || {
       let (source, visual) = (Arc::clone(source), visual.to_owned());

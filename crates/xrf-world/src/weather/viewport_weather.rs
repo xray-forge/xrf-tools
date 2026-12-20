@@ -2,7 +2,8 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 
-use xrf_renderer_contract::{LoadNode, LoadPriority, RenderLighting, RenderWorkers};
+use xrf_renderer_contract::RenderLighting;
+use xrf_streaming::{LoadNode, LoadPriority, LoadWorkers};
 
 use crate::contract::weather::world_ambient_report::WorldAmbientReport;
 use crate::contract::weather::world_weather_control::WorldWeatherControl;
@@ -41,11 +42,11 @@ pub(crate) struct ViewportWeather {
   is_default_lighting: bool,
   sent_report: Option<Option<WorldWeatherReport>>,
   report_due: Instant,
-  workers: RenderWorkers,
+  workers: LoadWorkers,
 }
 
 impl ViewportWeather {
-  pub(crate) fn new(now: Instant, workers: &RenderWorkers) -> Self {
+  pub(crate) fn new(now: Instant, workers: &LoadWorkers) -> Self {
     let (sender, receiver) = channel();
 
     Self {

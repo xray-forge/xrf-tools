@@ -16,12 +16,12 @@ use xrf_material::{XrayReducedTextures, XraySurfaceDescriptor};
 use xrf_math::Aabb;
 use xrf_particles::{ParticleCollider, ParticleEngineProfile};
 use xrf_renderer_contract::{
-  LoadNode, LoadPrerequisite, RenderAssetSource, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers,
-  RenderLevelParticles, RenderLevelSource, RenderLevelSpawn, RenderLoadFailure, RenderModelSkeleton, RenderSpawnModel,
-  RenderSpawnModels, RenderWorkers,
+  RenderAssetSource, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource,
+  RenderLevelSpawn, RenderLoadFailure, RenderModelSkeleton, RenderSpawnModel, RenderSpawnModels,
 };
 use xrf_renderer_host::TextureResolver;
 use xrf_session::{SessionPart, SessionSnapshot};
+use xrf_streaming::{LoadNode, LoadPrerequisite, LoadWorkers};
 use xrf_vfs::{XraySearch, XrayVfsHost};
 use xrf_visual::{
   AnimatedSkeleton, HemiEstimator, LightsDescription, SectorAttributes, SectorPackage, SectorPacker, SectorSize,
@@ -163,7 +163,7 @@ impl LevelRenderSource {
   /// searched it builds nothing, leaving the failure to the loads that read the part.
   fn launch_part<K: SessionPart>(
     &self,
-    workers: &RenderWorkers,
+    workers: &LoadWorkers,
     inputs: &[&dyn LoadPrerequisite],
     build: fn(&SessionSnapshot<SelectedLevel>, &XraySearch),
   ) -> LoadNode<()> {
@@ -176,13 +176,13 @@ impl LevelRenderSource {
     })
   }
 
-  fn launch_spawn(&self, workers: &RenderWorkers) -> LoadNode<()> {
+  fn launch_spawn(&self, workers: &LoadWorkers) -> LoadNode<()> {
     self.launch_part::<LevelSpawnPart>(workers, &[], |level, search| {
       let _ = LevelSpawnPart::get(level, search);
     })
   }
 
-  fn launch_sections(&self, workers: &RenderWorkers) -> LoadNode<()> {
+  fn launch_sections(&self, workers: &LoadWorkers) -> LoadNode<()> {
     let spawn: LoadNode<()> = self.launch_spawn(workers);
 
     self.launch_part::<LevelSectionsPart>(workers, &[&spawn], |level, search| {
@@ -190,25 +190,25 @@ impl LevelRenderSource {
     })
   }
 
-  fn launch_spawn_visuals(&self, workers: &RenderWorkers) -> LoadNode<()> {
+  fn launch_spawn_visuals(&self, workers: &LoadWorkers) -> LoadNode<()> {
     self.launch_part::<LevelSpawnVisualsPart>(workers, &[], |level, search| {
       LevelSpawnVisualsPart::with_reader(level, search, |_| ());
     })
   }
 
-  fn launch_environment(&self, workers: &RenderWorkers) -> LoadNode<()> {
+  fn launch_environment(&self, workers: &LoadWorkers) -> LoadNode<()> {
     self.launch_part::<LevelEnvironmentPart>(workers, &[], |level, search| {
       let _ = LevelEnvironmentPart::get(level, search);
     })
   }
 
-  fn launch_collision(&self, workers: &RenderWorkers) -> LoadNode<()> {
+  fn launch_collision(&self, workers: &LoadWorkers) -> LoadNode<()> {
     self.launch_part::<LevelCollisionPart>(workers, &[], |level, search| {
       let _ = LevelCollisionPart::get(level, search);
     })
   }
 
-  fn launch_hemi(&self, workers: &RenderWorkers) -> LoadNode<()> {
+  fn launch_hemi(&self, workers: &LoadWorkers) -> LoadNode<()> {
     let collision: LoadNode<()> = self.launch_collision(workers);
 
     self.launch_part::<LevelHemiPart>(workers, &[&collision], |level, search| {
@@ -268,7 +268,7 @@ impl WorldLevelSource for LevelRenderSource {
 
   /// The parts several loads, or the jobs of one, read: the geometry every sector packs from, the spawn and what it
   /// names, its visuals, the environment, the collision form and the hemi estimator built on it.
-  fn launch_inputs(&self, workers: &RenderWorkers, read: WorldLevelRead) -> Vec<LoadNode<()>> {
+  fn launch_inputs(&self, workers: &LoadWorkers, read: WorldLevelRead) -> Vec<LoadNode<()>> {
     match read {
       WorldLevelRead::Sectors => vec![self.launch_part::<LevelGeometryPart>(workers, &[], |level, search| {
         let _ = LevelGeometryPart::get(level, search);
@@ -469,7 +469,7 @@ impl WorldLevelSource for LevelRenderSource {
 
   /// Opens a sound scene on the audio control thread, reading sounds from the open's roots and shaped by the collision
   /// form.
-  fn open_sound(&self, workers: &RenderWorkers) -> Option<Box<dyn WorldSoundSink>> {
+  fn open_sound(&self, workers: &LoadWorkers) -> Option<Box<dyn WorldSoundSink>> {
     let assets: Arc<dyn AudioAssetSource> = Arc::new(LevelSoundAssets::new(
       Arc::clone(&self.host),
       self.level.roots.clone(),

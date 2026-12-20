@@ -3,8 +3,9 @@ use std::time::Duration;
 
 use xrf_collections::HashMap;
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer_contract::{RenderObject, RenderSceneUpdate, RenderWorkers, StaticObjectTransform};
+use xrf_renderer_contract::{RenderObject, RenderSceneUpdate, StaticObjectTransform};
 use xrf_renderer_core::ProxyHandle;
+use xrf_streaming::LoadWorkers;
 use xrf_visual::AnimatedSkeleton;
 
 use crate::contract::level::world_model_pose::WorldModelPose;
@@ -36,7 +37,7 @@ pub(crate) struct LevelAnimation {
 }
 
 impl LevelAnimation {
-  pub(crate) fn new(workers: &RenderWorkers) -> Self {
+  pub(crate) fn new(workers: &LoadWorkers) -> Self {
     Self {
       objects: HashMap::new(),
       attached: HashMap::new(),

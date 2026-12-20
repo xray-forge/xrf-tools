@@ -4,7 +4,8 @@ use std::time::Duration;
 use xrf_animation_envelope::AnimationPlayback;
 use xrf_anm::{AnmFile, AnmPose};
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer_contract::{LevelPart, LevelParts, RenderMotionPose, RenderWorkers};
+use xrf_renderer_contract::{LevelPart, LevelParts, RenderMotionPose};
+use xrf_streaming::LoadWorkers;
 use xrf_visual::VisualTransform;
 
 use crate::host::world_level_read::WorldLevelRead;
@@ -17,7 +18,7 @@ use crate::level::loading::loader_slots::LoaderSlots;
 /// clock for every zone, so a zone's idle effect and its idle light move together.
 pub(crate) struct LevelObjectMotions {
   source: Arc<dyn WorldLevelSource>,
-  workers: RenderWorkers,
+  workers: LoadWorkers,
   motions: LoaderSlots<AnmFile>,
   /// The level's clock at this frame and at the one before.
   now: Duration,
@@ -25,7 +26,7 @@ pub(crate) struct LevelObjectMotions {
 }
 
 impl LevelObjectMotions {
-  pub(crate) fn new(source: &Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> Self {
+  pub(crate) fn new(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
     Self {
       source: Arc::clone(source),
       workers: workers.clone(),

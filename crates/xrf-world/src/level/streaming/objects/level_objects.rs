@@ -5,10 +5,11 @@ use std::vec::Drain;
 
 use xrf_collections::HashMap;
 use xrf_renderer_contract::{
-  LoadPriority, LoaderReceiver, RenderLevelSpawn, RenderLoadFailure, RenderModel, RenderModelFailure, RenderObject,
-  RenderSceneUpdate, RenderWorkers, StaticObjectTransform, take_answer,
+  RenderLevelSpawn, RenderLoadFailure, RenderModel, RenderModelFailure, RenderObject, RenderSceneUpdate,
+  StaticObjectTransform,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
+use xrf_streaming::{LoadPriority, LoadWorkers, LoaderReceiver, take_answer};
 use xrf_visual::AnimationMixer;
 
 use crate::host::object::world_host_transform::WorldHostTransform;
@@ -40,7 +41,7 @@ use crate::level::streaming::spawn_filter::SpawnFilter;
 /// lighting, a movable one's estimated again once it moves away and blended toward.
 pub(crate) struct LevelObjects {
   source: Arc<dyn WorldLevelSource>,
-  workers: RenderWorkers,
+  workers: LoadWorkers,
   origin: ObjectOrigin,
   wanted: WantedObjects,
   /// Buffer the next wanted list is merged into and swapped with, so merges stop allocating once grown.
@@ -73,7 +74,7 @@ impl LevelObjects {
   const LOADING_MODELS_PER_FRAME: usize = 128;
 
   /// Starts reading the level's spawn from `source` on the workers.
-  pub(crate) fn start(source: Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> Self {
+  pub(crate) fn start(source: Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
     Self {
       origin: Self::read_spawn(&source, workers),
       reader: ModelReader::new(Arc::clone(&source), workers),
@@ -95,7 +96,7 @@ impl LevelObjects {
   }
 
   /// Reads the level's spawned objects on the workers, ahead of their other loads: every object's model waits for it.
-  fn read_spawn(source: &Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> ObjectOrigin {
+  fn read_spawn(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> ObjectOrigin {
     let (sender, receiver) = LoaderReceiver::channel();
     let reader: Arc<dyn WorldLevelSource> = Arc::clone(source);
 

@@ -2,7 +2,7 @@ use std::cmp::Reverse;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
-use xrf_renderer_contract::{LoadNode, LoadPriority, LoaderReceiver, RenderWorkers};
+use xrf_streaming::{LoadNode, LoadPriority, LoadWorkers, LoaderReceiver};
 use xrf_visual::SectorSize;
 
 use crate::host::world_level_read::WorldLevelRead;
@@ -12,9 +12,9 @@ use crate::level::loading::sector_load::SectorLoad;
 use crate::level::loading::sector_packing::SectorPacking;
 
 /// Packs a level's sectors side by side on the loader threads, every one submitted at once and the largest first, the
-/// workers' one bound holding them with every other load (`RenderWorkers::submit`), and hands each to the render thread
+/// workers' one bound holding them with every other load (`LoadWorkers::submit`), and hands each to the render thread
 /// as it is done. It first sizes every sector from the level's headers (`WorldLevelSource::read_sector_sizes`), and the
-/// sectors are queued once the sizes and the shared reads packing takes are in (`RenderWorkers::after`,
+/// sectors are queued once the sizes and the shared reads packing takes are in (`LoadWorkers::after`,
 /// `WorldLevelSource::launch_inputs`), so no sector waits on another's read: the sizes order the packing, so the largest
 /// sector is not left to end the load, and size the scene's geometry before the first sector lands. Dropped, it has the
 /// sectors not packed yet skipped, and none queued where the sizes are still on their way, so a level closed mid open
@@ -30,7 +30,7 @@ pub(crate) struct LevelLoader {
 }
 
 impl LevelLoader {
-  pub(crate) fn start(source: Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> Self {
+  pub(crate) fn start(source: Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
     let (sender, receiver) = LoaderReceiver::channel();
     let reader: Arc<dyn WorldLevelSource> = Arc::clone(&source);
     let total: u32 = source.get_sector_count();

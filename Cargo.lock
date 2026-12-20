@@ -8511,6 +8511,7 @@ dependencies = [
  "xrf-renderer-host",
  "xrf-setting-schema",
  "xrf-sprite",
+ "xrf-streaming",
  "xrf-units",
  "xrf-vfs",
 ]
@@ -9149,6 +9150,7 @@ dependencies = [
  "xrf-shaders",
  "xrf-sound",
  "xrf-spawn",
+ "xrf-streaming",
  "xrf-testing",
  "xrf-texture",
  "xrf-thm",
@@ -9184,6 +9186,7 @@ dependencies = [
  "xrf-renderer",
  "xrf-renderer-contract",
  "xrf-renderer-host",
+ "xrf-streaming",
  "xrf-testing",
  "xrf-vfs",
  "xrf-visual",
@@ -9528,6 +9531,7 @@ dependencies = [
  "xrf-renderer-contract",
  "xrf-renderer-host",
  "xrf-spawn",
+ "xrf-streaming",
  "xrf-testing",
  "xrf-world",
 ]
@@ -9994,6 +9998,7 @@ dependencies = [
  "xrf-renderer-host",
  "xrf-spawn",
  "xrf-sprite",
+ "xrf-streaming",
  "xrf-testing",
  "xrf-translation",
  "xrf-units",
@@ -10414,6 +10419,7 @@ dependencies = [
  "xrf-renderer-contract",
  "xrf-renderer-host",
  "xrf-setting-schema",
+ "xrf-streaming",
  "xrf-testing",
  "xrf-text",
  "xrf-texture",
@@ -10596,6 +10602,7 @@ dependencies = [
  "xrf-session",
  "xrf-sound",
  "xrf-spawn",
+ "xrf-streaming",
  "xrf-units",
  "xrf-vfs",
  "xrf-visual",
@@ -11023,6 +11030,7 @@ dependencies = [
  "xrf-renderer-contract",
  "xrf-renderer-core",
  "xrf-renderer-derive",
+ "xrf-streaming",
  "xrf-testing",
  "xrf-units",
  "xrf-vfs",
@@ -11046,7 +11054,6 @@ dependencies = [
  "xrf-env-flags",
  "xrf-error",
  "xrf-ipc",
- "xrf-job",
  "xrf-material",
  "xrf-math",
  "xrf-particles",
@@ -11278,6 +11285,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-streaming"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "xrf-job",
+]
+
+[[package]]
 name = "xrf-testing"
 version = "0.1.0"
 dependencies = [
@@ -11465,6 +11480,7 @@ dependencies = [
  "xrf-renderer-core",
  "xrf-setting-schema",
  "xrf-skeleton",
+ "xrf-streaming",
  "xrf-units",
  "xrf-visual",
 ]

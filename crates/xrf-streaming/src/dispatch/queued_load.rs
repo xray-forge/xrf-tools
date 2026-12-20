@@ -1,6 +1,6 @@
 use std::cmp::{Ordering, Reverse};
 
-use crate::loading::dispatch::load_priority::LoadPriority;
+use crate::dispatch::load_priority::LoadPriority;
 
 /// One load waiting in the workers' queue, ordered to come out of a max-heap first when its class is higher, or within
 /// one class when it was submitted earlier.

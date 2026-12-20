@@ -5,9 +5,9 @@ use std::thread::JoinHandle;
 use std::time::Duration;
 
 use xrf_renderer_contract::{
-  LibraryLocator, RenderCacheStore, RenderDeviceReport, RenderDeviceSink, RenderLibraries, RenderSettings,
-  RenderWorkers, RenderWorld,
+  LibraryLocator, RenderCacheStore, RenderDeviceReport, RenderDeviceSink, RenderLibraries, RenderSettings, RenderWorld,
 };
+use xrf_streaming::LoadWorkers;
 
 use crate::context::library_versions::describe_libraries;
 use crate::shader::shader_library::ShaderLibrary;
@@ -26,7 +26,7 @@ use crate::thread::render_thread::RenderThread;
 pub struct RenderQueue {
   link: Arc<Mutex<RenderLink>>,
   /// The pool every thread it starts reads and decodes on.
-  workers: RenderWorkers,
+  workers: LoadWorkers,
   /// Where the application ships the native libraries the renderer loads.
   libraries: Arc<dyn LibraryLocator>,
   /// The world it draws, run on its thread before each frame.
@@ -38,7 +38,7 @@ pub struct RenderQueue {
 }
 
 impl RenderQueue {
-  pub fn new(workers: RenderWorkers, libraries: Arc<dyn LibraryLocator>, world: Arc<Mutex<dyn RenderWorld>>) -> Self {
+  pub fn new(workers: LoadWorkers, libraries: Arc<dyn LibraryLocator>, world: Arc<Mutex<dyn RenderWorld>>) -> Self {
     Self {
       link: Arc::default(),
       workers,
@@ -54,7 +54,7 @@ impl RenderQueue {
   /// as `NotRunning`.
   #[cfg(any(test, feature = "testing"))]
   pub fn new_recording(
-    workers: RenderWorkers,
+    workers: LoadWorkers,
     libraries: Arc<dyn LibraryLocator>,
     world: Arc<Mutex<dyn RenderWorld>>,
   ) -> (Self, Receiver<RenderCommand>) {
@@ -183,7 +183,7 @@ impl RenderQueue {
     let shared: Weak<Mutex<RenderLink>> = Arc::downgrade(&self.link);
     let settings: RenderSettings = link.settings;
     let shader_overrides: BTreeMap<String, String> = link.shader_overrides.clone();
-    let workers: RenderWorkers = self.workers.clone();
+    let workers: LoadWorkers = self.workers.clone();
     let libraries: Arc<dyn LibraryLocator> = Arc::clone(&self.libraries);
     let world: Arc<Mutex<dyn RenderWorld>> = Arc::clone(&self.world);
     let store: Option<Arc<dyn RenderCacheStore>> = self.store.clone();

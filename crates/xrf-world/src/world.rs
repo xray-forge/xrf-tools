@@ -5,9 +5,10 @@ use xrf_collections::HashMap;
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{
   LevelParts, RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderViewFrame, RenderViewInput, RenderViewportId,
-  RenderWorkers, RenderWorld,
+  RenderWorld,
 };
 use xrf_setting_schema::SettingSchema;
+use xrf_streaming::LoadWorkers;
 
 use crate::contract::camera::world_camera::WorldCamera;
 use crate::contract::camera::world_camera_command::WorldCameraCommand;
@@ -46,7 +47,7 @@ pub struct World {
   /// The id the next scene takes; none is named again.
   next_scene: u32,
   /// The pool its levels and weather are read on.
-  workers: RenderWorkers,
+  workers: LoadWorkers,
   settings: WorldSettings,
   /// The listener candidates in the order `get_listener` tries them: pinned, named by the host, last shown a level.
   pinned: Option<RenderViewportId>,
@@ -55,7 +56,7 @@ pub struct World {
 }
 
 impl World {
-  pub fn new(workers: RenderWorkers) -> Self {
+  pub fn new(workers: LoadWorkers) -> Self {
     Self {
       viewports: HashMap::new(),
       scenes: HashMap::new(),
@@ -131,7 +132,7 @@ impl World {
   /// Starts a viewport's world, publishing its camera and weather on `sink`: the one door a viewport's world opens by,
   /// so a command or a frame naming a viewport detached since starts nothing.
   pub fn attach(&mut self, viewport: RenderViewportId, sink: Box<dyn WorldEventSink>) {
-    let workers: &RenderWorkers = &self.workers;
+    let workers: &LoadWorkers = &self.workers;
 
     self
       .viewports

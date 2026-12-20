@@ -64,6 +64,7 @@ xrf-profiler = { workspace = true }
 xrf-renderer = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-renderer-host = { workspace = true }
+xrf-streaming = { workspace = true }
 
 [dev-dependencies]
 egui = { workspace = true }

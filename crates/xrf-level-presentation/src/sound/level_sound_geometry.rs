@@ -5,8 +5,8 @@ use xrf_collections::HashMap;
 use xrf_error::XrfResult;
 use xrf_gamemtl::{GameMtlAcoustics, GameMtlFile, GameMtlMaterial};
 use xrf_level_source::{LevelCollision, LevelCollisionPart, LevelReport, SelectedLevel};
-use xrf_renderer_contract::RenderWorkers;
 use xrf_session::SessionSnapshot;
+use xrf_streaming::LoadWorkers;
 use xrf_vfs::{XraySearch, XrayVfsHost};
 
 /// Geometry sound travels through: the level's collision tracer, shared with object lighting and particle collision,
@@ -16,15 +16,11 @@ pub(crate) struct LevelSoundGeometry {
   level: Arc<SessionSnapshot<SelectedLevel>>,
   host: Arc<XrayVfsHost>,
   /// The application's pool: a tracer the acoustics ask for first builds as wide as it, not on one thread.
-  workers: RenderWorkers,
+  workers: LoadWorkers,
 }
 
 impl LevelSoundGeometry {
-  pub(crate) fn new(
-    level: Arc<SessionSnapshot<SelectedLevel>>,
-    host: Arc<XrayVfsHost>,
-    workers: RenderWorkers,
-  ) -> Self {
+  pub(crate) fn new(level: Arc<SessionSnapshot<SelectedLevel>>, host: Arc<XrayVfsHost>, workers: LoadWorkers) -> Self {
     Self { level, host, workers }
   }
 

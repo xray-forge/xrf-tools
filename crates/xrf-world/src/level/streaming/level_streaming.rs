@@ -4,9 +4,10 @@ use std::time::{Duration, Instant};
 use xrf_collections::HashMap;
 use xrf_renderer_contract::{
   LevelPart, LevelParts, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelPart, RenderLoadFailure,
-  RenderModelFailure, RenderSceneUpdate, RenderSector, RenderSectorFailure, RenderStreamingProgress, RenderWorkers,
+  RenderModelFailure, RenderSceneUpdate, RenderSector, RenderSectorFailure, RenderStreamingProgress,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
+use xrf_streaming::LoadWorkers;
 use xrf_visual::LightsDescription;
 
 use crate::contract::level::world_level_findings::WorldLevelFindings;
@@ -51,7 +52,7 @@ pub(crate) struct LevelStreaming {
 }
 
 impl LevelStreaming {
-  pub(crate) fn start(source: Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> Self {
+  pub(crate) fn start(source: Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
     Self {
       sectors: LevelLoader::start(Arc::clone(&source), workers),
       objects: LevelObjects::start(Arc::clone(&source), workers),
@@ -72,7 +73,7 @@ impl LevelStreaming {
   }
 
   /// Reads the level's lights on the workers.
-  fn read_lights(source: &Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> LoaderOnce<LightsDescription> {
+  fn read_lights(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> LoaderOnce<LightsDescription> {
     let source: Arc<dyn WorldLevelSource> = Arc::clone(source);
 
     LoaderOnce::spawn(
@@ -89,7 +90,7 @@ impl LevelStreaming {
   }
 
   /// Reads the level's grass on the workers.
-  fn read_grass(source: &Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> LoaderOnce<Option<RenderLevelDetails>> {
+  fn read_grass(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> LoaderOnce<Option<RenderLevelDetails>> {
     let source: Arc<dyn WorldLevelSource> = Arc::clone(source);
 
     LoaderOnce::spawn(
@@ -106,7 +107,7 @@ impl LevelStreaming {
   }
 
   /// Reads the level objects the viewer draws helpers for on the workers.
-  fn read_helpers(source: &Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> LoaderOnce<RenderLevelHelpers> {
+  fn read_helpers(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> LoaderOnce<RenderLevelHelpers> {
     let source: Arc<dyn WorldLevelSource> = Arc::clone(source);
 
     LoaderOnce::spawn(
@@ -123,7 +124,7 @@ impl LevelStreaming {
   }
 
   /// Reads the level's AI map on the workers.
-  fn read_ai_map(source: &Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> LoaderOnce<Option<RenderLevelAiMap>> {
+  fn read_ai_map(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> LoaderOnce<Option<RenderLevelAiMap>> {
     let source: Arc<dyn WorldLevelSource> = Arc::clone(source);
 
     LoaderOnce::spawn(
@@ -151,7 +152,7 @@ impl LevelStreaming {
     animation: &mut LevelAnimation,
     source: Arc<dyn WorldLevelSource>,
     reload: LevelParts,
-    workers: &RenderWorkers,
+    workers: &LoadWorkers,
   ) {
     self.source = source;
 

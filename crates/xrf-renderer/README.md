@@ -25,7 +25,7 @@ the editor implements, and the thread pool it hands in.
 | `RenderWorld`       | What moves and plays, run on the render thread before each frame (`xrf-world`'s `World`)     |
 | `RenderCacheStore`  | Bytes kept between runs: the driver's compiled pipelines                                     |
 | `LibraryLocator`    | Where the application ships the native libraries the renderer loads: DXC, the DLSS runtimes  |
-| `RenderWorkers`     | The application's thread pool, which every loader reads and decodes on                       |
+| `LoadWorkers`       | The application's pool and load queue ([xrf-streaming](../xrf-streaming/README.md))          |
 
 `RenderWindowHost` is an `unsafe trait`. One with no surface target is offscreen: the renderer draws it into an image of
 its own and presents nothing. The surface target any other returns must name a live window (or a layer drawn in

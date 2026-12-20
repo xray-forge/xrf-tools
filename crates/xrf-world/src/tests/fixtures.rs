@@ -9,10 +9,10 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_material::XraySurfaceDescriptor;
 use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_renderer_contract::{
-  LoadNode, RenderAssetSource, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles,
-  RenderLevelSource, RenderLevelSpawn, RenderLoadFailure, RenderSpawnModel, RenderSpawnModels, RenderWorkers,
-  StaticObjectHemisphere,
+  RenderAssetSource, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource,
+  RenderLevelSpawn, RenderLoadFailure, RenderSpawnModel, RenderSpawnModels, StaticObjectHemisphere,
 };
+use xrf_streaming::{LoadNode, LoadWorkers};
 use xrf_visual::{
   AnimatedSkeleton, HemiEstimator, LightsDescription, SectorPackage, SectorSize, VisualBounds, VisualDescription,
   VisualPackage,
@@ -185,7 +185,7 @@ impl WorldLevelSource for TestLevelSource {
     self.key.clone()
   }
 
-  fn launch_inputs(&self, _workers: &RenderWorkers, read: WorldLevelRead) -> Vec<LoadNode<()>> {
+  fn launch_inputs(&self, _workers: &LoadWorkers, read: WorldLevelRead) -> Vec<LoadNode<()>> {
     self.inputs.get(&read).cloned().unwrap_or_default()
   }
 
@@ -301,7 +301,7 @@ impl WorldLevelSource for TestLevelSource {
     crate::tests::sound::found(reference, 1)
   }
 
-  fn open_sound(&self, _workers: &RenderWorkers) -> Option<Box<dyn WorldSoundSink>> {
+  fn open_sound(&self, _workers: &LoadWorkers) -> Option<Box<dyn WorldSoundSink>> {
     self.sound_sink.lock().unwrap_or_else(PoisonError::into_inner).take()
   }
 }

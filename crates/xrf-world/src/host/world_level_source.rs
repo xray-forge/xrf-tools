@@ -5,9 +5,10 @@ use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Aabb;
 use xrf_renderer_contract::{
-  LoadNode, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource,
-  RenderLevelSpawn, RenderSpawnModels, RenderWorkers, StaticObjectHemisphere,
+  RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
+  RenderSpawnModels, StaticObjectHemisphere,
 };
+use xrf_streaming::{LoadNode, LoadWorkers};
 use xrf_visual::{AnimatedSkeleton, HemiEstimator, LightsDescription, SectorPackage, SectorSize};
 
 use crate::host::sound::level::world_level_sounds::WorldLevelSounds;
@@ -30,7 +31,7 @@ pub trait WorldLevelSource: RenderLevelSource {
   /// called on the thread that starts a load: the load runs only once they settled, so it finds them built rather than
   /// waiting on another load's build inside the pool. A shared read is one several loads, or the jobs of one, read
   /// through the source; its failure is the load's to report, as it reads it again. None by default.
-  fn launch_inputs(&self, _workers: &RenderWorkers, _read: WorldLevelRead) -> Vec<LoadNode<()>> {
+  fn launch_inputs(&self, _workers: &LoadWorkers, _read: WorldLevelRead) -> Vec<LoadNode<()>> {
     Vec::new()
   }
 
@@ -223,7 +224,7 @@ pub trait WorldLevelSource: RenderLevelSource {
 
   /// Where the scene's sound frames go, asked once as its level starts playing; none for a source that is not heard.
   /// What the sound reads in parallel runs on the pool given.
-  fn open_sound(&self, _workers: &RenderWorkers) -> Option<Box<dyn WorldSoundSink>> {
+  fn open_sound(&self, _workers: &LoadWorkers) -> Option<Box<dyn WorldSoundSink>> {
     None
   }
 }

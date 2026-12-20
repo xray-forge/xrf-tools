@@ -16,8 +16,9 @@ use xrf_material::XraySurfaceDescriptor;
 use xrf_renderer::{RenderCommand, RenderQueue};
 use xrf_renderer_contract::{
   LibraryLocator, RenderAssetSource, RenderLevelDetails, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
-  RenderRetainId, RenderSpawnModels, RenderViewportId, RenderWindowHost, RenderWorkers, SurfaceTargetUnsafe,
+  RenderRetainId, RenderSpawnModels, RenderViewportId, RenderWindowHost, SurfaceTargetUnsafe,
 };
+use xrf_streaming::LoadWorkers;
 use xrf_visual::{LightsDescription, SectorPackage};
 use xrf_world::{WorldLevelSource, WorldLevelWeather};
 
@@ -121,7 +122,7 @@ struct Units {
 
 fn create_units() -> Units {
   let pool = Arc::new(create_test_pool(2));
-  let workers: RenderWorkers = RenderWorkers::new(pool);
+  let workers: LoadWorkers = LoadWorkers::new(pool);
   let world: WorldState = WorldState::new(workers.clone());
   let renderer: Renderer = Renderer::new(RenderQueue::new(
     workers,
@@ -140,7 +141,7 @@ fn create_units() -> Units {
 /// start the GPU; and the commands it recorded.
 fn create_recording_viewports() -> (RenderViewports, Receiver<RenderCommand>) {
   let pool = Arc::new(create_test_pool(2));
-  let workers: RenderWorkers = RenderWorkers::new(pool);
+  let workers: LoadWorkers = LoadWorkers::new(pool);
   let world: WorldState = WorldState::new(workers.clone());
   let (queue, commands): (RenderQueue, Receiver<RenderCommand>) =
     RenderQueue::new_recording(workers, Arc::new(NoLibraries), world.as_render_world());

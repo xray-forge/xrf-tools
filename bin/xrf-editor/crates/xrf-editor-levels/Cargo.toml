@@ -90,6 +90,7 @@ xrf-level-presentation = { workspace = true, features = ["fixtures"] }
 xrf-level-source = { workspace = true, features = ["fixtures"] }
 xrf-material = { workspace = true, features = ["fixtures"] }
 xrf-shaders = { workspace = true, features = ["fixtures"] }
+xrf-streaming = { workspace = true }
 xrf-testing = { workspace = true }
 xrf-thm = { workspace = true }
 

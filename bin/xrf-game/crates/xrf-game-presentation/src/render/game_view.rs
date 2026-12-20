@@ -18,9 +18,10 @@ use xrf_renderer_contract::{
   RenderCaptureCopy, RenderDebugView, RenderDeviceReport, RenderFrameReport, RenderHelperOptions, RenderLoadReport,
   RenderMemoryDetail, RenderMemoryReport, RenderOverlay, RenderPick, RenderRect, RenderSceneId, RenderScreenshot,
   RenderSelection, RenderSettleReport, RenderViewOptions, RenderViewportId, RenderViewportLayout, RenderWindowHost,
-  RenderWorkers, RenderWorld,
+  RenderWorld,
 };
 use xrf_renderer_host::{DiskCacheStore, RendererLibraries};
+use xrf_streaming::LoadWorkers;
 use xrf_world::{
   World, WorldLevelSource, WorldMusicCommand, WorldObjectProvider, WorldOneShotSounds, WorldSceneSound,
   WorldViewProvider, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition,
@@ -95,7 +96,7 @@ impl GameView {
   const STOP_WAIT: Duration = Duration::from_secs(5);
 
   /// Starts the renderer and world on `workers` with `settings`, keeping the pipeline cache in `cache`.
-  pub fn start(workers: RenderWorkers, settings: &GameSettings, cache: Option<&AppCache>) -> Self {
+  pub fn start(workers: LoadWorkers, settings: &GameSettings, cache: Option<&AppCache>) -> Self {
     let world: Arc<Mutex<World>> = Arc::new(Mutex::new(World::new(workers.clone())));
     let mut queue: RenderQueue = RenderQueue::new(
       workers,

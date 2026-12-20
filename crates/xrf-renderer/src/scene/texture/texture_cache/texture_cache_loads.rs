@@ -1,7 +1,8 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use xrf_renderer_contract::{LoadPriority, RenderAssetSource, RenderTextureState, get_texture_name};
+use xrf_renderer_contract::{RenderAssetSource, RenderTextureState, get_texture_name};
+use xrf_streaming::LoadPriority;
 
 use crate::scene::texture::loaded_texture::LoadedTexture;
 use crate::scene::texture::texture_cache::TextureCache;

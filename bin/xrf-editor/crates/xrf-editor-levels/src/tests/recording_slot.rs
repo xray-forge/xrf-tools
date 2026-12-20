@@ -8,7 +8,8 @@ use std::time::{Duration, Instant};
 use xrf_editor_core::TauriResult;
 use xrf_editor_render::WorldState;
 use xrf_job::testing::create_test_pool;
-use xrf_renderer_contract::{RenderViewportId, RenderWorkers};
+use xrf_renderer_contract::RenderViewportId;
+use xrf_streaming::LoadWorkers;
 
 use crate::viewer::recording::{RecordingOutcome, RecordingSlot, SlotRecording};
 
@@ -50,7 +51,7 @@ impl SlotRecording for FakeRecording {
 }
 
 fn world() -> WorldState {
-  WorldState::new(RenderWorkers::new(Arc::new(create_test_pool(1))))
+  WorldState::new(LoadWorkers::new(Arc::new(create_test_pool(1))))
 }
 
 fn recording(window: &'static str, stops: &Arc<AtomicUsize>) -> FakeRecording {

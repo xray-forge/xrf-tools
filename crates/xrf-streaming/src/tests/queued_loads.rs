@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex};
 
 use crate::LoadPriority;
-use crate::loading::dispatch::queued_loads::QueuedLoads;
+use crate::dispatch::queued_loads::QueuedLoads;
 
 /// Queues one load per name, each recording its name in `ran` when run.
 fn queue(loads: &mut QueuedLoads, ran: &Arc<Mutex<Vec<&'static str>>>, queued: &[(&'static str, LoadPriority)]) {

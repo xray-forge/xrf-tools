@@ -4,8 +4,9 @@ use std::time::Instant;
 
 use wgpu::util::StagingBelt;
 use xrf_error::{XrfError, XrfResult};
-use xrf_renderer_contract::{RenderCacheStore, RenderWorkers};
+use xrf_renderer_contract::RenderCacheStore;
 use xrf_renderer_core::{GraphRuntime, PipelineCache};
+use xrf_streaming::LoadWorkers;
 
 use crate::context::gpu_context::GpuContext;
 use crate::frame::frame_encoder::FrameEncoder;
@@ -47,7 +48,7 @@ impl StartingGpu {
   pub(crate) fn begin(
     context: GpuContext,
     shaders: &ShaderLibrary,
-    workers: &RenderWorkers,
+    workers: &LoadWorkers,
     store: Option<&Arc<dyn RenderCacheStore>>,
   ) -> XrfResult<Self> {
     let kept: KeptPipelines = KeptPipelines::open(&context, store.map(Arc::as_ref));
@@ -60,7 +61,7 @@ impl StartingGpu {
     let runtime: GraphRuntime = GraphRuntime::new(&context.device, &context.queue);
     let built: GpuContext = context.clone();
     let shaders: ShaderLibrary = shaders.clone();
-    let workers: RenderWorkers = workers.clone();
+    let workers: LoadWorkers = workers.clone();
     let store: Option<Arc<dyn RenderCacheStore>> = store.cloned();
     let build: JoinHandle<XrfResult<GpuState>> = std::thread::Builder::new()
       .name("xrf-render-passes".into())

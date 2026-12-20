@@ -9,7 +9,7 @@ use xrf_game_platform::{
 };
 use xrf_game_presentation::GameView;
 use xrf_game_settings::{GameSettings, GameWindowMode};
-use xrf_renderer_contract::RenderWorkers;
+use xrf_streaming::LoadWorkers;
 
 use crate::directories::game_directories::GameDirectories;
 
@@ -59,7 +59,7 @@ impl GameApp {
       .map_err(Self::create_platform_error)?;
     let host: PlatformWindowHost = window.create_host().map_err(Self::create_platform_error)?;
     let view: GameView = GameView::start(
-      RenderWorkers::new(Arc::clone(pool)),
+      LoadWorkers::new(Arc::clone(pool)),
       settings,
       directories.get_cache().as_ref(),
     );

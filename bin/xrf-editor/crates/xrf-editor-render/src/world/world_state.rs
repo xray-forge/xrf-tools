@@ -2,7 +2,8 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::execution::ExecutionState;
-use xrf_renderer_contract::{RenderWorkers, RenderWorld};
+use xrf_renderer_contract::RenderWorld;
+use xrf_streaming::LoadWorkers;
 use xrf_world::World;
 
 /// The world the renderer draws, which the camera, weather and show commands steer; the render thread holds it while it
@@ -14,7 +15,7 @@ pub struct WorldState {
 
 impl WorldState {
   /// A world whose levels stream on `workers`.
-  pub fn new(workers: RenderWorkers) -> Self {
+  pub fn new(workers: LoadWorkers) -> Self {
     Self {
       world: Arc::new(Mutex::new(World::new(workers))),
     }

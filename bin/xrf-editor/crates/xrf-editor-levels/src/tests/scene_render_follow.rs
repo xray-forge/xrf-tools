@@ -12,8 +12,9 @@ use xrf_editor_render::WorldState;
 use xrf_job::testing::create_test_pool;
 use xrf_math::Vector3d;
 use xrf_renderer_contract::{
-  RenderLevelPart, RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderViewportId, RenderWorkers, RenderWorld,
+  RenderLevelPart, RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderViewportId, RenderWorld,
 };
+use xrf_streaming::LoadWorkers;
 use xrf_vfs::{XraySearch, XrayTransaction};
 use xrf_world::WorldLevelSource;
 
@@ -53,7 +54,7 @@ impl ShownScene {
     let assets: AssetMountState = AssetMountState::new();
     let scenes: SelectedScenes = new_scenes(&assets);
     let shown: ShownScenes = ShownScenes::default();
-    let world: WorldState = WorldState::new(RenderWorkers::new(Arc::new(create_test_pool(2))));
+    let world: WorldState = WorldState::new(LoadWorkers::new(Arc::new(create_test_pool(2))));
     let log: ChangeLog = ChangeLog::default();
     let viewport: RenderViewportId = RenderViewportId(1);
 

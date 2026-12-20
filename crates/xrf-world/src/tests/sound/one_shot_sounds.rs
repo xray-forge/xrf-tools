@@ -3,7 +3,8 @@ use std::time::{Duration, Instant};
 
 use xrf_audio_scene::{AudioBus, AudioSceneEmitter, AudioSceneFrame};
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::{CameraJumps, RenderMotionPose, RenderSceneId, RenderViewportId, RenderWorkers};
+use xrf_renderer_contract::{CameraJumps, RenderMotionPose, RenderSceneId, RenderViewportId};
+use xrf_streaming::LoadWorkers;
 
 use crate::contract::sound::world_sound_kind::WorldSoundKind;
 use crate::host::sound::sink::world_sound_frame::WorldSoundFrame;
@@ -135,7 +136,7 @@ fn plays_a_hosts_one_shot_sound_once_from_the_listener_on_the_world_bus() {
     sound_sink: Mutex::new(Some(Box::new(sink))),
     ..TestLevelSource::default()
   });
-  let workers: RenderWorkers = create_workers();
+  let workers: LoadWorkers = create_workers();
   let mut sound: LevelSound = LevelSound::start(&source, &workers);
   let mut zones: NoZones = NoZones(LevelCampfires::default());
   let opened: Instant = Instant::now();
@@ -189,7 +190,7 @@ fn holds_a_sound_silent_where_it_stands_while_the_host_holds_it_and_plays_on_fro
     sound_sink: Mutex::new(Some(Box::new(sink))),
     ..TestLevelSource::default()
   });
-  let workers: RenderWorkers = create_workers();
+  let workers: LoadWorkers = create_workers();
   let mut sound: LevelSound = LevelSound::start(&source, &workers);
   let mut zones: NoZones = NoZones(LevelCampfires::default());
   let opened: Instant = Instant::now();

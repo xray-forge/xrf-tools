@@ -6,9 +6,10 @@ use std::time::{Duration, Instant};
 use xrf_collections::HashMap;
 use xrf_renderer_contract::{
   LibraryLocator, RenderCacheStore, RenderFrameRate, RenderRetainId, RenderSceneId, RenderSettings, RenderViewportId,
-  RenderWindowHost, RenderWorkers, RenderWorld,
+  RenderWindowHost, RenderWorld,
 };
 use xrf_renderer_core::GraphReport;
+use xrf_streaming::LoadWorkers;
 
 #[cfg(debug_assertions)]
 use crate::frame::jitter_guard::JitterGuard;
@@ -66,7 +67,7 @@ pub(crate) struct RenderThread {
   /// Whether a hidden window's viewports are still drawn, into an image in place of its own
   /// (`RenderCommand::DrawHidden`).
   is_drawn_hidden: bool,
-  workers: RenderWorkers,
+  workers: LoadWorkers,
   /// Where this thread runs and the pool its frame's parallel work runs on, as `settings.thread_affinity` asks.
   frame_threads: FrameThreads,
   /// Where the application ships the native libraries the GPU loads when it starts.
@@ -139,7 +140,7 @@ impl RenderThread {
     link: Weak<Mutex<RenderLink>>,
     settings: RenderSettings,
     shaders: ShaderLibrary,
-    workers: RenderWorkers,
+    workers: LoadWorkers,
     RenderHosts {
       libraries,
       world,

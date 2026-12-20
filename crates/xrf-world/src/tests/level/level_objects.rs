@@ -10,9 +10,10 @@ use xrf_geometry::BvhTracer;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{
   LevelPart, RenderLevelSpawn, RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderSpawnCategory,
-  RenderSpawnGroup, RenderSpawnObject, RenderViewportId, RenderWorkers, RenderWorld, StaticModelMobility,
-  StaticModelPlace, StaticObjectHemisphere, StaticObjectLighting, StaticObjectTransform,
+  RenderSpawnGroup, RenderSpawnObject, RenderViewportId, RenderWorld, StaticModelMobility, StaticModelPlace,
+  StaticObjectHemisphere, StaticObjectLighting, StaticObjectTransform,
 };
+use xrf_streaming::LoadWorkers;
 use xrf_visual::{BoneVisibility, HemiEstimator};
 
 use crate::contract::world_toggles::WorldToggles;
@@ -690,7 +691,7 @@ pub(super) struct Streamed {
 impl Streamed {
   /// Streams `hosted` over a level whose sky a roof three metres up covers beyond five metres along `x`.
   pub(super) fn start(hosted: Vec<WorldHostObject>) -> Self {
-    let workers: RenderWorkers = create_workers();
+    let workers: LoadWorkers = create_workers();
     let corners: [Vec3; 4] = [
       Vec3::new(5.0, 3.0, -500.0),
       Vec3::new(500.0, 3.0, -500.0),

@@ -6,7 +6,8 @@ use xrf_audio_scene::{AudioBus, AudioEngineProfile, AudioListener, AudioSceneFra
 use xrf_collections::HashMap;
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::{CameraJumps, RenderSceneId, RenderViewSequenceCapture, RenderViewportId, RenderWorkers};
+use xrf_renderer_contract::{CameraJumps, RenderSceneId, RenderViewSequenceCapture, RenderViewportId};
+use xrf_streaming::LoadWorkers;
 
 use crate::contract::sound::report::world_sound_finding::WorldSoundFinding;
 use crate::contract::sound::report::world_sound_report::WorldSoundReport;
@@ -94,7 +95,7 @@ impl LevelSounds {
 }
 
 impl LevelSound {
-  pub(crate) fn start(source: &Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> Self {
+  pub(crate) fn start(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
     let (one_shot_queue, one_shots) = mpsc::channel::<QueuedOneShotSound>();
 
     Self {
@@ -125,7 +126,7 @@ impl LevelSound {
 
   /// Reads the level's own sounds again from `source`, a next source of the same level whose spawn or helpers changed.
   /// What plays meanwhile plays on; once read, every schedule starts afresh, so emitters follow the new helpers.
-  pub(crate) fn reload(&mut self, source: &Arc<dyn WorldLevelSource>, workers: &RenderWorkers) {
+  pub(crate) fn reload(&mut self, source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) {
     // todo: Reopen the sink where the level's collision changed, so the acoustics' walls follow it; they stay as the
     // level opened, since a new sink builds Steam Audio's scene afresh, seconds on a large level.
     self.pending = Self::read_sounds(source, workers);
@@ -308,7 +309,7 @@ impl LevelSound {
   }
 
   /// The level's own sounds read on a worker from `source`, none where they cannot be.
-  fn read_sounds(source: &Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> LoaderOnce<WorldLevelSounds> {
+  fn read_sounds(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> LoaderOnce<WorldLevelSounds> {
     let reader: Arc<dyn WorldLevelSource> = Arc::clone(source);
 
     LoaderOnce::spawn(

@@ -7,9 +7,10 @@ use xrf_math::glam::Mat4;
 use xrf_particles::ParticleLibrary;
 use xrf_renderer_contract::{
   AmbientGust, LevelParts, PlacedEffect, RenderEmitter, RenderLevelPart, RenderLevelParticles, RenderMotionPose,
-  RenderParticleDefinitions, RenderParticleSource, RenderSceneUpdate, RenderViewOptions, RenderWorkers,
+  RenderParticleDefinitions, RenderParticleSource, RenderSceneUpdate, RenderViewOptions,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
+use xrf_streaming::LoadWorkers;
 
 use crate::contract::weather::world_ambient_report::WorldAmbientReport;
 use crate::host::world_level_read::WorldLevelRead;
@@ -64,7 +65,7 @@ struct EffectSystems {
 }
 
 impl LevelEffects {
-  pub(crate) fn start(source: &Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> Self {
+  pub(crate) fn start(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
     Self {
       pending: Self::read_particles(source, workers),
       systems: None,
@@ -83,7 +84,7 @@ impl LevelEffects {
   /// Reads the level's particles on the workers.
   fn read_particles(
     source: &Arc<dyn WorldLevelSource>,
-    workers: &RenderWorkers,
+    workers: &LoadWorkers,
   ) -> LoaderOnce<Option<RenderLevelParticles>> {
     let reader: Arc<dyn WorldLevelSource> = Arc::clone(source);
 
@@ -101,7 +102,7 @@ impl LevelEffects {
   }
 
   /// Reads the camera's hemi estimator again from `source`, a next source whose collision form changed.
-  pub(crate) fn reload_hemi(&mut self, source: &Arc<dyn WorldLevelSource>, workers: &RenderWorkers) {
+  pub(crate) fn reload_hemi(&mut self, source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) {
     self.hemi = CameraHemi::read(source, workers);
   }
 
@@ -112,7 +113,7 @@ impl LevelEffects {
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
     source: &Arc<dyn WorldLevelSource>,
-    workers: &RenderWorkers,
+    workers: &LoadWorkers,
   ) {
     self.ambient.release(updates, &mut self.emitters);
     self.sockets.release(updates, &mut self.emitters);
@@ -133,7 +134,7 @@ impl LevelEffects {
   }
 
   /// Reads the zones again from `source`, a next source whose spawn changed; they switch on as they were until read.
-  pub(crate) fn reload_zones(&mut self, source: &Arc<dyn WorldLevelSource>, workers: &RenderWorkers) {
+  pub(crate) fn reload_zones(&mut self, source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) {
     self.zones.reload(source, workers);
   }
 

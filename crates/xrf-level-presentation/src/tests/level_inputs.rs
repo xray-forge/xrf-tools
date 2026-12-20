@@ -4,8 +4,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use xrf_job::testing::create_test_pool;
-use xrf_renderer_contract::{LoadNode, RenderWorkers};
 use xrf_session::{SessionPart, SessionParts};
+use xrf_streaming::{LoadNode, LoadWorkers};
 
 use crate::render::level_inputs::LevelInputs;
 
@@ -32,7 +32,7 @@ fn wait_settled(node: &LoadNode<()>) {
 // and builds again once the part was released.
 #[test]
 fn shares_a_part_build_reused_while_held_and_launches_another_once_released() {
-  let workers: RenderWorkers = RenderWorkers::new(Arc::new(create_test_pool(2)));
+  let workers: LoadWorkers = LoadWorkers::new(Arc::new(create_test_pool(2)));
   let inputs: LevelInputs = LevelInputs::new();
   let parts: Arc<SessionParts> = Arc::new(SessionParts::new());
   let builds: Arc<AtomicU32> = Arc::new(AtomicU32::new(0));

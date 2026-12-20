@@ -33,6 +33,7 @@ xrf-reflex = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-renderer-core = { workspace = true }
 xrf-renderer-derive = { workspace = true }
+xrf-streaming = { workspace = true }
 xrf-units = { workspace = true }
 xrf-visual = { workspace = true }
 

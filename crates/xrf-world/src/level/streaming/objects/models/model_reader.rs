@@ -3,7 +3,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use xrf_renderer_contract::{LoadNode, LoadPriority, LoaderReceiver, RenderLoadFailure, RenderWorkers, StaticModel};
+use xrf_renderer_contract::{RenderLoadFailure, StaticModel};
+use xrf_streaming::{LoadNode, LoadPriority, LoadWorkers, LoaderReceiver};
 
 use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
@@ -14,10 +15,10 @@ use crate::level::streaming::objects::models::model_name::ModelName;
 
 /// Reads scene object visuals on loader threads by name and pose, in single-pose batches in request order, submitted as
 /// the render thread takes models each frame, the workers' one bound holding them with every other load
-/// (`RenderWorkers::submit`); dropping it has the batches not read yet skipped.
+/// (`LoadWorkers::submit`); dropping it has the batches not read yet skipped.
 pub(crate) struct ModelReader {
   source: Arc<dyn WorldLevelSource>,
-  workers: RenderWorkers,
+  workers: LoadWorkers,
   /// Collapse chain level to pack at: zero finest, one coarsest.
   detail: f32,
   /// Requested visuals not yet batched, in request order.
@@ -43,7 +44,7 @@ impl ModelReader {
   /// rest load.
   const VISUALS_PER_BATCH: usize = 16;
 
-  pub(crate) fn new(source: Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> Self {
+  pub(crate) fn new(source: Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
     let (sender, receiver) = LoaderReceiver::channel();
 
     Self {

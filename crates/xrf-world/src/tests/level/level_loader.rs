@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use xrf_collections::HashMap;
 use xrf_job::testing::create_test_pool;
-use xrf_renderer_contract::{LoadNode, LoadPriority, RenderWorkers};
+use xrf_streaming::{LoadNode, LoadPriority, LoadWorkers};
 use xrf_visual::SectorSize;
 
 use crate::host::world_level_read::WorldLevelRead;
@@ -48,7 +48,7 @@ fn counted_source(sectors: u32, gate: Option<Receiver<()>>) -> (Arc<dyn WorldLev
 #[test]
 fn packs_every_sector_once_as_they_are_taken() {
   let (source, packed) = counted_source(10, None);
-  let workers: RenderWorkers = create_workers();
+  let workers: LoadWorkers = create_workers();
   let mut loader: LevelLoader = LevelLoader::start(source, &workers);
   let mut taken: Vec<SectorLoad> = Vec::new();
   let started: Instant = Instant::now();
@@ -69,7 +69,7 @@ fn packs_every_sector_once_as_they_are_taken() {
 /// What taking every sector of a 10-sector level handed over: the sizes, the sectors, and the sectors that came
 /// while no size had come yet.
 fn take_all(source: TestLevelSource) -> [usize; 3] {
-  let workers: RenderWorkers = create_workers();
+  let workers: LoadWorkers = create_workers();
   let mut loader: LevelLoader = LevelLoader::start(Arc::new(source), &workers);
   let [mut sizes, mut taken, mut early]: [usize; 3] = [0; 3];
   let started: Instant = Instant::now();
@@ -136,7 +136,7 @@ fn tells_the_source_once_that_its_last_sector_was_packed() {
     }),
     ..TestLevelSource::default()
   });
-  let workers: RenderWorkers = create_workers();
+  let workers: LoadWorkers = create_workers();
   let mut loader: LevelLoader = LevelLoader::start(source, &workers);
   let mut taken: usize = 0;
   let started: Instant = Instant::now();
@@ -161,7 +161,7 @@ fn tells_the_source_once_that_its_last_sector_was_packed() {
 #[test]
 fn opens_a_level_of_no_sectors() {
   let (source, packed) = counted_source(0, None);
-  let workers: RenderWorkers = create_workers();
+  let workers: LoadWorkers = create_workers();
   let mut loader: LevelLoader = LevelLoader::start(source, &workers);
 
   assert_eq!(loader.get_total(), 0);
@@ -198,7 +198,7 @@ fn queues_no_sector_of_a_loader_let_go_before_its_sizes() {
     is_cancelled: Arc::new(AtomicBool::new(true)),
   };
   // One worker runs the loads in the order queued, so the probe ends after any sector queued before it.
-  let workers: RenderWorkers = RenderWorkers::new(Arc::new(create_test_pool(1)));
+  let workers: LoadWorkers = LoadWorkers::new(Arc::new(create_test_pool(1)));
   let (probe, probed): (Sender<()>, Receiver<()>) = channel();
 
   packing.submit(&workers, &(0..10).collect::<Vec<u32>>());
@@ -216,7 +216,7 @@ fn queues_no_sector_of_a_loader_let_go_before_its_sizes() {
 fn packs_no_sector_before_the_inputs_its_source_names() {
   let (open, gate): (Sender<()>, Receiver<()>) = channel();
   let gate: Mutex<Receiver<()>> = Mutex::new(gate);
-  let workers: RenderWorkers = create_workers();
+  let workers: LoadWorkers = create_workers();
   let geometry: LoadNode<()> = workers.launch(LoadPriority::Critical, "geometry", &[], move || {
     let _ = gate.lock().unwrap_or_else(PoisonError::into_inner).recv_timeout(WAIT);
   });

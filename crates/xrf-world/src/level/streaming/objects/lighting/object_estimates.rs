@@ -4,7 +4,8 @@ use std::sync::mpsc::Sender;
 use xrf_collections::HashMap;
 use xrf_math::Vector3d;
 use xrf_math::glam::{Vec3, Vec4};
-use xrf_renderer_contract::{EngineSpace, LoadPriority, LoaderReceiver, RenderWorkers, StaticObjectHemisphere};
+use xrf_renderer_contract::{EngineSpace, StaticObjectHemisphere};
+use xrf_streaming::{LoadPriority, LoadWorkers, LoaderReceiver};
 use xrf_visual::{HemiEstimate, HemiEstimator};
 
 use crate::host::world_level_read::WorldLevelRead;
@@ -21,7 +22,7 @@ use crate::level::streaming::objects::wanted_object::WantedObject;
 /// (`CROS_impl`), then runs each frame's requests in one job. Requests wait for the estimator here, on the render
 /// thread, so no worker sleeps on the level's collision while it builds.
 pub(crate) struct ObjectEstimates {
-  workers: RenderWorkers,
+  workers: LoadWorkers,
   /// Pending estimator read, taken once.
   reading: LoaderOnce<Arc<HemiEstimator>>,
   /// Level estimator once read; `None` when unreadable or the source has no level, leaving objects to `fallback`.
@@ -42,7 +43,7 @@ impl ObjectEstimates {
   const RELIGHT_DISTANCE: f32 = 1.0;
 
   /// Starts reading the level estimator from `source` on the workers.
-  pub(crate) fn start(source: &Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> Self {
+  pub(crate) fn start(source: &Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
     let reader: Arc<dyn WorldLevelSource> = Arc::clone(source);
     let (sender, receiver) = LoaderReceiver::channel();
 
