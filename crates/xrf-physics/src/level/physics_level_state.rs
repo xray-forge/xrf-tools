@@ -1,7 +1,7 @@
 use oxijolt::Shape;
 use xrf_error::{XrfError, XrfResult};
 use xrf_gamemtl::GameMtlFile;
-use xrf_hash::ContentHash;
+use xrf_hash::ContentKey;
 use xrf_math::{Aabb, Vector3d};
 
 use crate::level::face_kind::FaceKind;
@@ -12,12 +12,12 @@ impl PhysicsLevel {
   const STATE_MAGIC: [u8; 8] = *b"XRFPHYS\0";
   /// How this crate builds a level from its form and materials. Raise it with a change to what a level holds once
   /// built, such as the winding, the face kinds or the mesh settings, or states saved before go on being restored.
-  const STATE_REVISION: u32 = 1;
+  const STATE_REVISION: u32 = 2;
 
   /// What names the level built from `cform`, a `level.cform`'s bytes, with `materials`: the build's revision, the
   /// kind each material makes of its faces, and the form. A saved state is restored only for the fingerprint it was
   /// saved with. The engine's own build is checked apart, in each shape's header.
-  pub fn fingerprint(cform: &[u8], materials: &GameMtlFile) -> [u8; 32] {
+  pub fn fingerprint(cform: &[u8], materials: &GameMtlFile) -> [u8; 16] {
     let kinds: Vec<u8> = Self::find_kinds(materials)
       .iter()
       .map(|kind| match kind {
@@ -27,11 +27,11 @@ impl PhysicsLevel {
       })
       .collect();
 
-    ContentHash::of(
+    ContentKey::of(
       &[
-        ContentHash::of(&Self::STATE_REVISION.to_le_bytes()),
-        ContentHash::of(&kinds),
-        ContentHash::of(cform),
+        ContentKey::of(&Self::STATE_REVISION.to_le_bytes()),
+        ContentKey::of(&kinds),
+        ContentKey::of(cform),
       ]
       .concat(),
     )
@@ -43,7 +43,7 @@ impl PhysicsLevel {
   /// # Errors
   ///
   /// Returns an error when the engine cannot save a shape.
-  pub fn save_state(&self, fingerprint: &[u8; 32]) -> XrfResult<Vec<u8>> {
+  pub fn save_state(&self, fingerprint: &[u8; 16]) -> XrfResult<Vec<u8>> {
     let shapes: Vec<Vec<u8>> = [
       Some(&self.shape),
       self.passable_shape.as_ref(),
@@ -97,7 +97,7 @@ impl PhysicsLevel {
     unsafe_code,
     reason = "the engine restores its saved shapes only through an unsafe call"
   )]
-  pub unsafe fn restore_state(bytes: &[u8], fingerprint: &[u8; 32]) -> XrfResult<Self> {
+  pub unsafe fn restore_state(bytes: &[u8], fingerprint: &[u8; 16]) -> XrfResult<Self> {
     let mut reader: StateReader<'_> = StateReader { rest: bytes };
 
     if reader.take(Self::STATE_MAGIC.len())? != Self::STATE_MAGIC {

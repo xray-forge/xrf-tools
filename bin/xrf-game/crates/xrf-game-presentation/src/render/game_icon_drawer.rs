@@ -5,7 +5,7 @@ use image::RgbaImage;
 use xrf_cache::AppCacheStore;
 use xrf_error::XrfResult;
 use xrf_game_overlay::OverlayImage;
-use xrf_hash::ContentHash;
+use xrf_hash::ContentKey;
 use xrf_icon_renderer::{IconFingerprint, IconModel, IconPicture, IconRenderer, IconSettings};
 use xrf_item::ItemCells;
 use xrf_renderer::EmbeddedShaders;
@@ -31,13 +31,13 @@ impl GameIconDrawer {
 
   /// The hash of the shaders the renderer draws by, `overrides` in place of those of their names: all that decides a
   /// picture beside what its icon asks.
-  pub(crate) fn hash_shaders(overrides: &BTreeMap<String, String>) -> [u8; 32] {
+  pub(crate) fn hash_shaders(overrides: &BTreeMap<String, String>) -> [u8; 16] {
     let shaders = EmbeddedShaders::list()
       .iter()
       .map(|(name, source)| overrides.get(*name).map_or(*source, String::as_str))
-      .flat_map(|source| ContentHash::of(source.as_bytes()));
+      .flat_map(|source| ContentKey::of(source.as_bytes()));
 
-    ContentHash::of(&shaders.collect::<Vec<u8>>())
+    ContentKey::of(&shaders.collect::<Vec<u8>>())
   }
 
   /// The icon of `model` over `cells`, kept from before or drawn now; `shaders` are the renderer's
@@ -51,7 +51,7 @@ impl GameIconDrawer {
     model: &IconModel,
     settings: &IconSettings,
     cells: ItemCells,
-    shaders: [u8; 32],
+    shaders: [u8; 16],
   ) -> XrfResult<OverlayImage> {
     let Some(store) = &self.store else {
       return self.render(model, settings, cells).map(Self::to_image);

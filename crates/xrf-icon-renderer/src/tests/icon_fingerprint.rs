@@ -26,7 +26,7 @@ fn names_an_icon_by_all_it_is_drawn_from() {
     let model: IconModel =
       IconModel::new(Arc::new(scene), Arc::clone(files.get_vfs()), |_| false).expect("the board shows");
 
-    IconFingerprint::of(&model, settings, ItemCells { columns, rows: 1 }, [renderer; 32]).expect("the icon is named")
+    IconFingerprint::of(&model, settings, ItemCells { columns, rows: 1 }, [renderer; 16]).expect("the icon is named")
   };
   let settings: IconSettings = IconRenderConfig::from(IconView::WEAPON).to_settings(IconQuality::of_density(50));
   let turned: IconSettings = IconSettings {
@@ -45,7 +45,7 @@ fn names_an_icon_by_all_it_is_drawn_from() {
   };
   let first: String = name(1.0, &settings, 2, 0);
 
-  assert_eq!(first.len(), 64);
+  assert_eq!(first.len(), 32);
   assert_eq!(name(1.0, &settings, 2, 0), first, "another run finds it");
   assert_ne!(name(2.0, &settings, 2, 0), first, "another model");
   assert_ne!(name(1.0, &turned, 2, 0), first, "another view");

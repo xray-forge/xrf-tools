@@ -133,7 +133,7 @@ impl GameLevelLoader {
     materials: &GameMtlFile,
     level_name: &str,
   ) -> XrfResult<PhysicsLevel> {
-    let fingerprint: [u8; 32] = PhysicsLevel::fingerprint(&form, materials);
+    let fingerprint: [u8; 16] = PhysicsLevel::fingerprint(&form, materials);
     let entry: String = format!("{}.bin", DigestHex(&fingerprint));
 
     match cache.read(&entry) {

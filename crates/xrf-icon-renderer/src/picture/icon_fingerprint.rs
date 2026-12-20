@@ -1,6 +1,6 @@
 use serde::Serialize;
 use xrf_error::{XrfError, XrfResult};
-use xrf_hash::{ContentHash, DigestHex};
+use xrf_hash::{ContentKey, DigestHex};
 use xrf_item::ItemCells;
 use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
 use xrf_renderer_host::TextureResolver;
@@ -25,33 +25,33 @@ impl IconFingerprint {
   /// # Errors
   ///
   /// Returns an error when a texture the tree holds cannot be read.
-  pub fn of(model: &IconModel, settings: &IconSettings, cells: ItemCells, renderer: [u8; 32]) -> XrfResult<String> {
+  pub fn of(model: &IconModel, settings: &IconSettings, cells: ItemCells, renderer: [u8; 16]) -> XrfResult<String> {
     let scene: &SceneModel = model.get_scene();
     let textures: TextureResolver = TextureResolver::new(scene.roots.clone(), XrayTextureScope::shared(), []);
-    let mut parts: Vec<[u8; 32]> = vec![
-      ContentHash::of(&Self::REVISION.to_le_bytes()),
+    let mut parts: Vec<[u8; 16]> = vec![
+      ContentKey::of(&Self::REVISION.to_le_bytes()),
       renderer,
       Self::hash(&settings.to_capture(cells, model.get_sphere()))?,
-      ContentHash::of(&settings.quality.texture_lod.to_le_bytes()),
+      ContentKey::of(&settings.quality.texture_lod.to_le_bytes()),
       Self::hash(&model.get_hidden_bones())?,
       Self::hash(&scene.package.description)?,
-      ContentHash::of(&scene.package.buffer),
+      ContentKey::of(&scene.package.buffer),
       Self::hash(&scene.surfaces)?,
     ];
 
     for reference in scene.surfaces.iter().flat_map(XraySurfaceDescriptor::list_textures) {
       // One the tree lacks is drawn as missing, which is what its absence says here.
-      parts.push(ContentHash::of(
+      parts.push(ContentKey::of(
         &textures.read(model.get_vfs(), reference)?.unwrap_or_default(),
       ));
     }
 
-    Ok(DigestHex(&ContentHash::of(&parts.concat())).to_string())
+    Ok(DigestHex(&ContentKey::of(&parts.concat())).to_string())
   }
 
-  fn hash(value: &impl Serialize) -> XrfResult<[u8; 32]> {
+  fn hash(value: &impl Serialize) -> XrfResult<[u8; 16]> {
     serde_json::to_vec(value)
-      .map(|bytes| ContentHash::of(&bytes))
+      .map(|bytes| ContentKey::of(&bytes))
       .map_err(|error| XrfError::internal(format!("An icon's description does not serialize: {error}")))
   }
 }

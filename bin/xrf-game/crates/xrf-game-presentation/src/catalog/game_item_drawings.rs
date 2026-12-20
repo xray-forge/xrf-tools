@@ -16,7 +16,7 @@ pub(crate) struct GameItemDrawings {
   pub(crate) drawer: Arc<GameIconDrawer>,
   pub(crate) quality: IconQuality,
   /// The shaders the renderer draws by (`GameIconDrawer::hash_shaders`).
-  pub(crate) shaders: [u8; 32],
+  pub(crate) shaders: [u8; 16],
 }
 
 impl GameItemDrawings {

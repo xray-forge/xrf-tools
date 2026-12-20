@@ -12,17 +12,17 @@ use crate::tests::form::Form;
 use crate::tests::level_build::{create_strip, save_shapes};
 
 /// Restores `bytes` under `fingerprint`.
-fn restore(bytes: &[u8], fingerprint: &[u8; 32]) -> XrfResult<PhysicsLevel> {
+fn restore(bytes: &[u8], fingerprint: &[u8; 16]) -> XrfResult<PhysicsLevel> {
   // SAFETY: every state restored here is one the test saved, or a truncation or damage of it, which the checks refuse.
   unsafe { PhysicsLevel::restore_state(bytes, fingerprint) }
 }
 
 /// The strip's level, its fingerprint over `form` as its form's bytes, and its saved state.
-fn save_strip(form: &[u8]) -> (PhysicsLevel, [u8; 32], Vec<u8>) {
+fn save_strip(form: &[u8]) -> (PhysicsLevel, [u8; 16], Vec<u8>) {
   let geometry: LevelCformGeometry = create_strip();
   let materials: GameMtlFile = Form::create_materials();
   let level: PhysicsLevel = PhysicsLevel::of_cform(&geometry, &materials).expect("a level");
-  let fingerprint: [u8; 32] = PhysicsLevel::fingerprint(form, &materials);
+  let fingerprint: [u8; 16] = PhysicsLevel::fingerprint(form, &materials);
   let state: Vec<u8> = level.save_state(&fingerprint).expect("a saved state");
 
   (level, fingerprint, state)
