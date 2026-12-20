@@ -9,7 +9,7 @@ pub(crate) struct LoaderSlot<T> {
   value: Option<T>,
 }
 
-impl<T: Send + 'static> LoaderSlot<T> {
+impl<T: Send + Sync + 'static> LoaderSlot<T> {
   /// Starts reading it on the workers.
   pub(crate) fn spawn(
     workers: &RenderWorkers,

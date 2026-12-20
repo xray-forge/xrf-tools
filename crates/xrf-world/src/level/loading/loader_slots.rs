@@ -13,7 +13,7 @@ impl<T> Default for LoaderSlots<T> {
   }
 }
 
-impl<T: Send + 'static> LoaderSlots<T> {
+impl<T: Send + Sync + 'static> LoaderSlots<T> {
   /// The one named once it is read, starting its read through `spawn` the first time it is asked for; none while it
   /// is on its way or where it is not to be had.
   pub(crate) fn get(&mut self, name: &str, spawn: impl FnOnce() -> LoaderSlot<T>) -> Option<&T> {

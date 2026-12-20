@@ -1,37 +1,29 @@
 use std::cmp::Reverse;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::sync::mpsc::Sender;
 
-use xrf_renderer_contract::{LoadPriority, LoaderReceiver, RenderWorkers, StaticSector};
+use xrf_renderer_contract::{LoadNode, LoadPriority, LoaderReceiver, RenderWorkers};
 use xrf_visual::SectorSize;
 
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::loading::loaded_sectors::LoadedSectors;
-use crate::level::loading::loader_once::LoaderOnce;
-use crate::level::loading::packed_sector::PackedSector;
 use crate::level::loading::sector_load::SectorLoad;
-use crate::level::streaming::surface_tally::SurfaceTally;
+use crate::level::loading::sector_packing::SectorPacking;
 
 /// Packs a level's sectors side by side on the loader threads, every one submitted at once and the largest first, the
 /// workers' one bound holding them with every other load (`RenderWorkers::submit`), and hands each to the render thread
-/// as it is done. It first sizes every sector from the level's headers (`WorldLevelSource::read_sector_sizes`),
-/// packing nothing and handing nothing over until those sizes are in: they order the packing, so the largest sector
-/// is not left to end the load, and size the scene's geometry before the first sector lands. Dropped, it has the
-/// sectors not packed yet skipped, so a level closed mid open stops costing work. The last sector packed, it tells the
-/// source that packing finished.
+/// as it is done. It first sizes every sector from the level's headers (`WorldLevelSource::read_sector_sizes`), and the
+/// sizes load queues the sectors as it ends (`RenderWorkers::after`): the sizes order the packing, so the largest
+/// sector is not left to end the load, and size the scene's geometry before the first sector lands. Dropped, it has the
+/// sectors not packed yet skipped, and none queued where the sizes are still on their way, so a level closed mid open
+/// stops costing work. The last sector packed, it tells the source that packing finished.
 pub(crate) struct LevelLoader {
-  source: Arc<dyn WorldLevelSource>,
-  workers: RenderWorkers,
-  sender: Sender<SectorLoad>,
   receiver: LoaderReceiver<SectorLoad>,
   total: u32,
-  /// The most geometry each sector packs into, until taken; it answers none where the source cannot tell.
-  sizes: LoaderOnce<Vec<SectorSize>>,
-  /// Whether the sectors were submitted, once the sizes are in.
-  is_submitted: bool,
-  /// How many sectors were packed or skipped.
-  finished: Arc<AtomicU32>,
+  /// The most geometry each sector packs into; it holds none where the source cannot tell.
+  sizes: LoadNode<Option<Vec<SectorSize>>>,
+  /// Whether the sizes' sum was handed over, on the call they came in.
+  is_sized: bool,
   is_cancelled: Arc<AtomicBool>,
 }
 
@@ -39,9 +31,10 @@ impl LevelLoader {
   pub(crate) fn start(source: Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> Self {
     let (sender, receiver) = LoaderReceiver::channel();
     let reader: Arc<dyn WorldLevelSource> = Arc::clone(&source);
-    Self {
-      total: source.get_sector_count(),
-      sizes: LoaderOnce::spawn(workers, "the level's sector sizes", move || {
+    let total: u32 = source.get_sector_count();
+    let is_cancelled: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
+    let sizes: LoadNode<Option<Vec<SectorSize>>> =
+      workers.launch(LoadPriority::Critical, "the level's sector sizes", &[], move || {
         reader
           .read_sector_sizes()
           .inspect_err(|error| {
@@ -49,14 +42,28 @@ impl LevelLoader {
           })
           .ok()
           .flatten()
-      }),
-      is_submitted: false,
-      finished: Arc::new(AtomicU32::new(0)),
+      });
+    let packing: SectorPacking = SectorPacking {
       source,
-      workers: workers.clone(),
       sender,
+      total,
+      finished: Arc::new(AtomicU32::new(0)),
+      is_cancelled: Arc::clone(&is_cancelled),
+    };
+    let ordered: LoadNode<Option<Vec<SectorSize>>> = sizes.clone();
+
+    workers.after(&[&sizes], move |workers| {
+      let sizes: Option<&[SectorSize]> = ordered.get().and_then(Option::as_deref);
+
+      packing.submit(workers, &Self::list_load_order(total, sizes));
+    });
+
+    Self {
       receiver,
-      is_cancelled: Arc::new(AtomicBool::new(false)),
+      total,
+      sizes,
+      is_sized: false,
+      is_cancelled,
     }
   }
 
@@ -64,11 +71,9 @@ impl LevelLoader {
     self.total
   }
 
-  /// The sum of the sectors' sizes on the call they come in, and the sectors finished since the last call, none while
-  /// the sizes are on their way; submits every sector on the call the sizes come in.
+  /// The sum of the sectors' sizes on the first call after they came in, and the sectors finished since the last call;
+  /// none of either while the sizes are on their way, as no sector is packed before them.
   pub(crate) fn poll(&mut self) -> LoadedSectors {
-    let sizes: Option<Vec<SectorSize>> = self.sizes.take();
-
     if self.sizes.is_pending() {
       return LoadedSectors {
         size: None,
@@ -76,12 +81,16 @@ impl LevelLoader {
       };
     }
 
-    if !self.is_submitted {
-      self.is_submitted = true;
-      self.submit(&Self::list_load_order(self.total, sizes.as_deref()));
-    }
-
-    let size: Option<SectorSize> = sizes.map(|sizes| sizes.into_iter().sum());
+    let size: Option<SectorSize> = if self.is_sized {
+      None
+    } else {
+      self.is_sized = true;
+      self
+        .sizes
+        .get()
+        .and_then(Option::as_deref)
+        .map(|sizes| sizes.iter().copied().sum())
+    };
     let loads: Vec<SectorLoad> = self.receiver.try_iter().collect();
 
     LoadedSectors { size, loads }
@@ -103,52 +112,6 @@ impl LevelLoader {
     }
 
     order
-  }
-
-  /// Submits every sector in `order`.
-  fn submit(&self, order: &[u32]) {
-    for &sector in order {
-      let total: u32 = self.total;
-      let (sender, source, is_cancelled, finished) = (
-        self.sender.clone(),
-        Arc::clone(&self.source),
-        Arc::clone(&self.is_cancelled),
-        Arc::clone(&self.finished),
-      );
-
-      self.workers.submit(LoadPriority::Normal, move || {
-        if !is_cancelled.load(Ordering::Acquire) {
-          let _ = sender.send(SectorLoad {
-            sector,
-            pack: Self::pack(source.as_ref(), sector),
-          });
-        }
-
-        // Each job counts itself after its sector, so the one reaching the total ends after every sector was packed.
-        let is_last: bool = finished.fetch_add(1, Ordering::AcqRel) + 1 == total;
-
-        if is_last && !is_cancelled.load(Ordering::Acquire) {
-          source.finish_packing();
-        }
-      });
-    }
-  }
-
-  /// One sector packed and its geometry converted, with what its surfaces draw.
-  fn pack(source: &dyn WorldLevelSource, sector: u32) -> Result<PackedSector, String> {
-    let pack: Result<PackedSector, String> = source
-      .pack_sector(sector)
-      .map(|package| PackedSector {
-        tally: SurfaceTally::measure(&package),
-        sector: StaticSector::from(package),
-      })
-      .map_err(|error| error.to_string());
-
-    if let Err(error) = &pack {
-      log::error!("Sector {sector} cannot be drawn: {error}");
-    }
-
-    pack
   }
 }
 

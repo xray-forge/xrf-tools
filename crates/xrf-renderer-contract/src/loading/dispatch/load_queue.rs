@@ -1,7 +1,7 @@
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 
-use crate::loading::load_priority::LoadPriority;
-use crate::loading::queued_loads::QueuedLoads;
+use crate::loading::dispatch::load_priority::LoadPriority;
+use crate::loading::dispatch::queued_loads::QueuedLoads;
 
 /// The workers' queued loads, shared by those submitting them, the thread handing them to the pool and the loads
 /// themselves as they finish; that thread waits on it while nothing can be handed over.

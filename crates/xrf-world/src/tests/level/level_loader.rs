@@ -1,16 +1,19 @@
-//! The sectors a level packs on the workers: a pool's width at a time, the next started when the finished are taken.
+//! The sectors a level packs on the workers: queued once their sizes are in, largest first, each handed over as packed.
 
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use xrf_job::testing::create_test_pool;
+use xrf_renderer_contract::{LoadPriority, RenderWorkers};
 use xrf_visual::SectorSize;
 
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::loading::level_loader::LevelLoader;
 use crate::level::loading::loaded_sectors::LoadedSectors;
 use crate::level::loading::sector_load::SectorLoad;
+use crate::level::loading::sector_packing::SectorPacking;
 use crate::tests::fixtures::TestLevelSource;
 use crate::tests::test_workers::create_workers;
 
@@ -43,7 +46,8 @@ fn counted_source(sectors: u32, gate: Option<Receiver<()>>) -> (Arc<dyn WorldLev
 #[test]
 fn packs_every_sector_once_as_they_are_taken() {
   let (source, packed) = counted_source(10, None);
-  let mut loader: LevelLoader = LevelLoader::start(source, &create_workers());
+  let workers: RenderWorkers = create_workers();
+  let mut loader: LevelLoader = LevelLoader::start(source, &workers);
   let mut taken: Vec<SectorLoad> = Vec::new();
   let started: Instant = Instant::now();
 
@@ -63,7 +67,8 @@ fn packs_every_sector_once_as_they_are_taken() {
 /// What taking every sector of a 10-sector level handed over: the sizes, the sectors, and the sectors that came
 /// while no size had come yet.
 fn take_all(source: TestLevelSource) -> [usize; 3] {
-  let mut loader: LevelLoader = LevelLoader::start(Arc::new(source), &create_workers());
+  let workers: RenderWorkers = create_workers();
+  let mut loader: LevelLoader = LevelLoader::start(Arc::new(source), &workers);
   let [mut sizes, mut taken, mut early]: [usize; 3] = [0; 3];
   let started: Instant = Instant::now();
 
@@ -129,7 +134,8 @@ fn tells_the_source_once_that_its_last_sector_was_packed() {
     }),
     ..TestLevelSource::default()
   });
-  let mut loader: LevelLoader = LevelLoader::start(source, &create_workers());
+  let workers: RenderWorkers = create_workers();
+  let mut loader: LevelLoader = LevelLoader::start(source, &workers);
   let mut taken: usize = 0;
   let started: Instant = Instant::now();
 
@@ -153,7 +159,8 @@ fn tells_the_source_once_that_its_last_sector_was_packed() {
 #[test]
 fn opens_a_level_of_no_sectors() {
   let (source, packed) = counted_source(0, None);
-  let mut loader: LevelLoader = LevelLoader::start(source, &create_workers());
+  let workers: RenderWorkers = create_workers();
+  let mut loader: LevelLoader = LevelLoader::start(source, &workers);
 
   assert_eq!(loader.get_total(), 0);
   assert!(loader.poll().loads.is_empty());
@@ -173,4 +180,31 @@ fn orders_the_sectors_largest_first_by_their_sizes() {
 
   assert_eq!(LevelLoader::list_load_order(4, Some(&sizes)), [1, 0, 2, 3]);
   assert_eq!(LevelLoader::list_load_order(4, None), [0, 1, 2, 3]);
+}
+
+// A level closed before its sizes came in costs no work: the sectors are never queued, not even to be skipped.
+#[test]
+fn queues_no_sector_of_a_loader_let_go_before_its_sizes() {
+  let (source, packed) = counted_source(10, None);
+  let (sender, _receiver): (Sender<SectorLoad>, Receiver<SectorLoad>) = channel();
+  let finished: Arc<AtomicU32> = Arc::new(AtomicU32::new(0));
+  let packing: SectorPacking = SectorPacking {
+    source,
+    sender,
+    total: 10,
+    finished: Arc::clone(&finished),
+    is_cancelled: Arc::new(AtomicBool::new(true)),
+  };
+  // One worker runs the loads in the order queued, so the probe ends after any sector queued before it.
+  let workers: RenderWorkers = RenderWorkers::new(Arc::new(create_test_pool(1)));
+  let (probe, probed): (Sender<()>, Receiver<()>) = channel();
+
+  packing.submit(&workers, &(0..10).collect::<Vec<u32>>());
+  workers.submit(LoadPriority::Normal, move || {
+    let _ = probe.send(());
+  });
+
+  assert_eq!(probed.recv_timeout(WAIT), Ok(()));
+  assert_eq!(finished.load(Ordering::Acquire), 0);
+  assert_eq!(packed.load(Ordering::Acquire), 0);
 }
