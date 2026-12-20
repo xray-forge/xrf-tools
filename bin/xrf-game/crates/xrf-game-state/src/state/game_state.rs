@@ -67,6 +67,10 @@ pub struct GameState {
 }
 
 impl GameState {
+  /// Where the player faces on entering a level: angles zero, as xray16's `jump_to_level` arrives. A run showing the
+  /// game turns its control rotation here as it shows the level, since no mouse turn tells it.
+  pub const ARRIVAL_HEADING: MovementHeading = MovementHeading { yaw: 0.0, pitch: 0.0 };
+
   /// The player's moving body; `None` for a game whose player has none.
   pub fn get_player_mover(&self) -> Option<&Mover> {
     self.world.stores.movers.get(self.world.player)
@@ -114,10 +118,10 @@ impl GameState {
   }
 
   /// Enters `entry`'s level where xray16's `jump_to_level` arrives: on the vertex the game graph finds from the one the
-  /// player stands on (`GameGraph::find_level_arrival`), standing at its level point, facing angles zero, on its game
-  /// and level vertices, the caches reading through its visuals, with nothing online but the player and what it holds
-  /// until A-Life's sweep of the same step. Refuses, keeping the played level, when the entered level or the player's
-  /// has no graph level or the graph finds no arrival.
+  /// player stands on (`GameGraph::find_level_arrival`), standing at its level point, facing `ARRIVAL_HEADING`, on its
+  /// game and level vertices, the caches reading through its visuals, with nothing online but the player and what it
+  /// holds until A-Life's sweep of the same step. Refuses, keeping the played level, when the entered level or the
+  /// player's has no graph level or the graph finds no arrival.
   fn enter_level(&mut self, entry: GameLevelEntry) -> Result<(), GameLevelError> {
     let GameLevelEntry { mut level, visuals } = entry;
     let name: String = level.name.clone();
@@ -163,11 +167,11 @@ impl GameState {
     let player: ObjectId = self.world.player;
 
     if let Some(mut mover) = self.world.stores.movers.get_mut(player, tick) {
-      mover.enter_level(&self.static_data.movement, (place.position, MovementHeading::default()));
+      mover.enter_level(&self.static_data.movement, (place.position, Self::ARRIVAL_HEADING));
     }
 
     if let Some(mut intent) = self.world.stores.intents.get_mut(player, tick) {
-      intent.heading = MovementHeading::default();
+      intent.heading = Self::ARRIVAL_HEADING;
     }
 
     // A game holding no record of its player faults at its next step, whose write needs it.

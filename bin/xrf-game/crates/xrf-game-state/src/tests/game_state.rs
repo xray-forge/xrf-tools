@@ -461,8 +461,14 @@ fn replaces_the_level_under_a_running_loop_keeping_the_game() {
 #[test]
 fn arrives_on_the_vertex_the_graph_finds_teleported_once_facing_ahead_and_counted() {
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), travel_state());
+  // Facing away, so the arrival has to turn the player rather than leave it facing as it stood.
+  let away: MovementHeading = MovementHeading {
+    yaw: std::f32::consts::PI,
+    pitch: 0.3,
+  };
 
-  stepper.step([]).expect("a step");
+  stepper.step([player_control(GameControl::Face(away))]).expect("a step");
+  assert_eq!(stepper.get_state().get_player_heading(), away);
 
   let before: LoopFrame<GameFrame> = stepper.get_frame();
 
@@ -485,7 +491,10 @@ fn arrives_on_the_vertex_the_graph_finds_teleported_once_facing_ahead_and_counte
   assert_eq!(place.direction, Vec3::ZERO);
   assert!(holds_player(objects, NEXT_LEVEL));
   assert!(!holds_player(objects, LEVEL));
-  assert_eq!(state.get_player_heading(), MovementHeading::default());
+  // The heading a run showing the game turns its control rotation to (`GameServerEntered::heading`), in the state and
+  // in the camera it publishes.
+  assert_eq!(state.get_player_heading(), GameState::ARRIVAL_HEADING);
+  assert_eq!(entered.state.camera.get_heading(), GameState::ARRIVAL_HEADING);
   assert_eq!(
     (entered.state.camera.position.x, entered.state.camera.position.z),
     (ARRIVAL.x, ARRIVAL.z)

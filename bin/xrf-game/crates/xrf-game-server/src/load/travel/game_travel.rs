@@ -190,6 +190,7 @@ impl<P: GameLoadParts> GameTravel<P> {
         name,
         level: P::read_level(host, tree, &level, pool),
         environment: level.get_environment().cloned(),
+        heading: GameState::ARRIVAL_HEADING,
       },
     })
   }

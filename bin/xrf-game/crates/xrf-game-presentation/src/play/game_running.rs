@@ -120,7 +120,8 @@ impl GameRunning {
   }
 
   /// Shows the level the loop of `simulation` `entered` in `view` in place of the one shown: its world source with
-  /// fresh providers, its weather and its name. The game's day plays on into its cycle.
+  /// fresh providers, its weather and its name, the control rotation facing where the loop faced the player. The game's
+  /// day plays on into its cycle.
   pub(crate) fn show_level(
     &mut self,
     view: &GameView,
@@ -131,7 +132,12 @@ impl GameRunning {
       name,
       level,
       environment,
+      heading,
     } = entered;
+
+    // The loop faced the player anew, and no mouse turn tells the view: without this it draws the heading left behind
+    // while a walk goes the arrival's way.
+    self.camera_manager.get_control_rotation().face(heading);
 
     // Hidden first, so the view forgets the shown level's load and readiness and follows the new one's.
     view.hide();
