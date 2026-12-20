@@ -160,8 +160,8 @@ impl LevelRenderSource {
 }
 
 impl RenderAssetSource for LevelRenderSource {
-  fn get_texture_scope(&self) -> &str {
-    self.textures.get_scope_key()
+  fn get_texture_scope(&self, reference: &str) -> &str {
+    self.textures.get_texture_scope(reference)
   }
 
   fn read_texture(&self, reference: &str) -> XrfResult<Option<Vec<u8>>> {
@@ -382,7 +382,7 @@ impl WorldLevelSource for LevelRenderSource {
     let assets: Arc<dyn AudioAssetSource> = Arc::new(LevelSoundAssets::new(
       Arc::clone(&self.host),
       self.level.roots.clone(),
-      self.textures.get_scope_key().to_owned(),
+      self.textures.get_shared_key().to_owned(),
     ));
     let geometry: Arc<dyn AudioSceneGeometry> = Arc::new(LevelSoundGeometry::new(
       Arc::clone(&self.level),

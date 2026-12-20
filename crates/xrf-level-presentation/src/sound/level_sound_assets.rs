@@ -12,7 +12,8 @@ use crate::sound::LevelSoundFiles;
 pub(crate) struct LevelSoundAssets {
   host: Arc<XrayVfsHost>,
   roots: XrayRoots,
-  /// Key separating its sounds from other levels', from its roots as for textures.
+  /// Key separating its sounds from other roots': the roots alone, since sounds come from the shared tree only, so the
+  /// levels over one tree share them.
   scope: String,
 }
 

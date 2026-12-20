@@ -96,7 +96,7 @@ impl WeatherTextureCache {
     kind: WeatherTextureKind,
     source: &Arc<dyn RenderAssetSource>,
   ) -> bool {
-    let (scope, frame): (&str, u64) = (source.get_texture_scope(), self.frame);
+    let (scope, frame): (&str, u64) = (source.get_texture_scope(reference), self.frame);
 
     if let Some(entry) = self.get_entry_mut(scope, reference) {
       entry.used = frame;
@@ -130,9 +130,9 @@ impl WeatherTextureCache {
     false
   }
 
-  /// The textures as one source reads them, by the scope it resolves them in.
-  pub(crate) fn scoped<'a>(&'a self, scope: &'a str) -> WeatherTextures<'a> {
-    WeatherTextures::new(self, scope)
+  /// The textures as one source reads them, each by the scope it resolves that one in.
+  pub(crate) fn scoped<'a>(&'a self, source: &'a dyn RenderAssetSource) -> WeatherTextures<'a> {
+    WeatherTextures::new(self, source)
   }
 
   /// Loads again every texture of these file names (lowercase, without folder or extension), its source first
@@ -155,7 +155,7 @@ impl WeatherTextureCache {
   /// Reads and decodes an entry's texture on a loader thread, in place of any load of it still on its way.
   fn load(&mut self, reference: &str, source: &Arc<dyn RenderAssetSource>) {
     let (sender, source, reference) = (self.sender.clone(), Arc::clone(source), reference.to_owned());
-    let scope: String = source.get_texture_scope().to_owned();
+    let scope: String = source.get_texture_scope(&reference).to_owned();
 
     self.loads += 1;
 

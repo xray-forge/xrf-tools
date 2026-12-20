@@ -1,37 +1,30 @@
 use xrf_collections::HashMap;
-use xrf_renderer_contract::RenderAssetSource;
 
-/// Where each texture's slot is: by how finely its source has it load, where it says, and the scope it resolves in;
-/// then by reference, so a lookup borrows both names.
+/// Where each texture's slot is: by how finely its source has it load, where it says, and the scope its reference
+/// resolves in; then by reference, so a lookup borrows both names.
 #[derive(Default)]
 pub(super) struct TextureSlotIndex {
   scopes: HashMap<Option<u32>, HashMap<String, HashMap<String, u32>>>,
 }
 
 impl TextureSlotIndex {
-  /// The slot `source` has the texture of `reference` in.
-  pub(super) fn find(&self, source: &dyn RenderAssetSource, reference: &str) -> Option<u32> {
-    self
-      .scopes
-      .get(&source.get_texture_lod())?
-      .get(source.get_texture_scope())?
-      .get(reference)
-      .copied()
+  /// The slot a texture of `reference` has under `lod` and `scope`.
+  pub(super) fn find(&self, lod: Option<u32>, scope: &str, reference: &str) -> Option<u32> {
+    self.scopes.get(&lod)?.get(scope)?.get(reference).copied()
   }
 
-  pub(super) fn insert(&mut self, source: &dyn RenderAssetSource, reference: &str, slot: u32) {
+  pub(super) fn insert(&mut self, lod: Option<u32>, scope: &str, reference: &str, slot: u32) {
     self
       .scopes
-      .entry(source.get_texture_lod())
+      .entry(lod)
       .or_default()
-      .entry(source.get_texture_scope().to_owned())
+      .entry(scope.to_owned())
       .or_default()
       .insert(reference.to_owned(), slot);
   }
 
   /// Forgets a freed slot, and a scope with none left.
-  pub(super) fn remove(&mut self, source: &dyn RenderAssetSource, reference: &str) {
-    let (lod, scope): (Option<u32>, &str) = (source.get_texture_lod(), source.get_texture_scope());
+  pub(super) fn remove(&mut self, lod: Option<u32>, scope: &str, reference: &str) {
     let Some(scopes) = self.scopes.get_mut(&lod) else {
       return;
     };

@@ -1,4 +1,4 @@
-use std::borrow::Borrow;
+use std::borrow::{Borrow, Cow};
 use std::collections::BTreeSet;
 use std::num::NonZeroU32;
 use std::sync::Arc;
@@ -190,7 +190,12 @@ impl TextureCache {
       return Self::MISSING_SLOT;
     }
 
-    if let Some(slot) = self.index.find(source.as_ref(), reference) {
+    let (lod, scope): (Option<u32>, Cow<'_, str>) = (
+      source.get_texture_lod(),
+      Self::format_slot_scope(source.as_ref(), reference, role),
+    );
+
+    if let Some(slot) = self.index.find(lod, &scope, reference) {
       // Asked again by a source opened since, as a level reopened: the file may have changed meanwhile.
       let known: &mut Option<Arc<dyn RenderAssetSource>> = &mut self.slots[slot as usize].source;
 
@@ -207,13 +212,14 @@ impl TextureCache {
       Some(slot) => {
         let freed: &mut TextureSlot = &mut self.slots[slot as usize];
 
-        *freed = TextureSlot::new_loading(reference, role, source, neutral, Arc::clone(&freed.generation));
+        *freed = TextureSlot::new_loading(reference, &scope, role, source, neutral, Arc::clone(&freed.generation));
 
         slot
       }
       None if (self.slots.len() as u32) < self.capacity => {
         self.slots.push(TextureSlot::new_loading(
           reference,
+          &scope,
           role,
           source,
           neutral,
@@ -233,7 +239,7 @@ impl TextureCache {
     };
 
     self.is_dirty = true;
-    self.index.insert(source.as_ref(), reference, slot);
+    self.index.insert(lod, &scope, reference, slot);
 
     if role == TextureRole::TerrainHeight && !self.is_heights_wanted {
       self.slots[slot as usize].state = RenderTextureState::NotResident;
@@ -242,6 +248,21 @@ impl TextureCache {
     }
 
     slot
+  }
+
+  /// The scope a reference's slot is kept under: its source's for it, and for a terrain's heights, integrated from
+  /// their bump where they have no file of their own, its bump's beside it, so heights are shared only where both are.
+  fn format_slot_scope<'a>(source: &'a dyn RenderAssetSource, reference: &str, role: TextureRole) -> Cow<'a, str> {
+    let scope: &str = source.get_texture_scope(reference);
+
+    if role != TextureRole::TerrainHeight {
+      return Cow::Borrowed(scope);
+    }
+
+    Cow::Owned(format!(
+      "{scope}\n{}",
+      source.get_texture_scope(&TextureRole::get_heights_bump(reference))
+    ))
   }
 
   /// Whether every one of some slots is uploaded or given up on.
@@ -299,7 +320,9 @@ impl TextureCache {
         continue;
       };
 
-      self.index.remove(source.as_ref(), &slot.reference);
+      self
+        .index
+        .remove(source.get_texture_lod(), &slot.scope, &slot.reference);
       self.sequences.remove(&index);
       slot.drop_loads();
       *slot = TextureSlot::new_free(missing.clone(), Arc::clone(&slot.generation));

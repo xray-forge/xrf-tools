@@ -204,7 +204,7 @@ impl TextureRenderSource {
 }
 
 impl RenderAssetSource for TextureRenderSource {
-  fn get_texture_scope(&self) -> &str {
+  fn get_texture_scope(&self, _reference: &str) -> &str {
     &self.scope
   }
 

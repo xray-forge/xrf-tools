@@ -815,7 +815,7 @@ impl RenderThread {
           options,
           lighting,
           weather,
-          weather_textures: gpu.weather_textures.scoped(scene.source.get_texture_scope()),
+          weather_textures: gpu.weather_textures.scoped(scene.source.as_ref()),
           weather_rate,
         },
       );

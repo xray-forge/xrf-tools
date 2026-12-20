@@ -5,7 +5,7 @@ use xrf_renderer_contract::RenderAssetSource;
 pub(crate) struct EmptySource;
 
 impl RenderAssetSource for EmptySource {
-  fn get_texture_scope(&self) -> &str {
+  fn get_texture_scope(&self, _reference: &str) -> &str {
     "test"
   }
 

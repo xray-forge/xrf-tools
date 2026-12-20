@@ -32,7 +32,7 @@ struct GatedSource {
 }
 
 impl RenderAssetSource for GatedSource {
-  fn get_texture_scope(&self) -> &str {
+  fn get_texture_scope(&self, _reference: &str) -> &str {
     "test"
   }
 
@@ -74,7 +74,7 @@ fn settle(cache: &mut TextureCache, context: &GpuContext, slot: u32) -> RenderTe
 struct CubeSource;
 
 impl RenderAssetSource for CubeSource {
-  fn get_texture_scope(&self) -> &str {
+  fn get_texture_scope(&self, _reference: &str) -> &str {
     "test"
   }
 
@@ -102,7 +102,7 @@ impl RenderAssetSource for CubeSource {
 struct DistortionSource;
 
 impl RenderAssetSource for DistortionSource {
-  fn get_texture_scope(&self) -> &str {
+  fn get_texture_scope(&self, _reference: &str) -> &str {
     "test"
   }
 
@@ -131,7 +131,7 @@ impl RenderAssetSource for DistortionSource {
 struct SequenceSource;
 
 impl RenderAssetSource for SequenceSource {
-  fn get_texture_scope(&self) -> &str {
+  fn get_texture_scope(&self, _reference: &str) -> &str {
     "test"
   }
 
@@ -316,7 +316,7 @@ struct ThreadTellingSource {
 }
 
 impl RenderAssetSource for ThreadTellingSource {
-  fn get_texture_scope(&self) -> &str {
+  fn get_texture_scope(&self, _reference: &str) -> &str {
     "test"
   }
 
@@ -352,7 +352,7 @@ struct ReadTellingSource {
 }
 
 impl RenderAssetSource for ReadTellingSource {
-  fn get_texture_scope(&self) -> &str {
+  fn get_texture_scope(&self, _reference: &str) -> &str {
     "test"
   }
 
@@ -423,7 +423,7 @@ impl CountingSource {
 }
 
 impl RenderAssetSource for CountingSource {
-  fn get_texture_scope(&self) -> &str {
+  fn get_texture_scope(&self, _reference: &str) -> &str {
     "test"
   }
 
@@ -527,7 +527,7 @@ struct BreakingSource {
 }
 
 impl RenderAssetSource for BreakingSource {
-  fn get_texture_scope(&self) -> &str {
+  fn get_texture_scope(&self, _reference: &str) -> &str {
     "test"
   }
 
@@ -637,7 +637,7 @@ struct DetailedSource {
 }
 
 impl RenderAssetSource for DetailedSource {
-  fn get_texture_scope(&self) -> &str {
+  fn get_texture_scope(&self, _reference: &str) -> &str {
     "test"
   }
 
@@ -726,4 +726,62 @@ fn binds_its_textures_with_each_filtering_asked_for() {
   cache.set_filterings(&context.device, Anisotropic2, []);
   assert_eq!(*cache.get_bind_group(None), own);
   assert_eq!(*cache.get_bind_group(Some(Anisotropic16)), own);
+}
+
+/// A level over the shared tree: what it holds beside itself resolves in its own scope, the rest in the tree's.
+struct LevelSource {
+  level: &'static str,
+  beside: &'static [&'static str],
+}
+
+impl RenderAssetSource for LevelSource {
+  fn get_texture_scope(&self, reference: &str) -> &str {
+    if self.beside.contains(&reference) {
+      self.level
+    } else {
+      "shared"
+    }
+  }
+
+  fn read_texture(&self, _: &str) -> XrfResult<Option<Vec<u8>>> {
+    Ok(None)
+  }
+}
+
+// Two levels open at once load what both read from the shared tree once, and keep apart what either holds beside itself.
+#[test]
+fn shares_a_slot_between_levels_reading_the_same_file() {
+  let Some(context) = create_test_context("to upload to") else {
+    return;
+  };
+  let zaton: Arc<dyn RenderAssetSource> = Arc::new(LevelSource {
+    level: "zaton",
+    beside: &["map", "rock_bump"],
+  });
+  let jupiter: Arc<dyn RenderAssetSource> = Arc::new(LevelSource {
+    level: "jupiter",
+    beside: &["map"],
+  });
+  let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
+  let mut request = |source: &Arc<dyn RenderAssetSource>, reference: &str, role: TextureRole| -> u32 {
+    cache.request(reference, role, source, &mut BTreeSet::new())
+  };
+
+  assert_eq!(
+    request(&zaton, "wood", TextureRole::Base),
+    request(&jupiter, "wood", TextureRole::Base)
+  );
+  assert_ne!(
+    request(&zaton, "map", TextureRole::Base),
+    request(&jupiter, "map", TextureRole::Base)
+  );
+  // Heights integrated from a bump one level holds beside itself are that level's own.
+  assert_ne!(
+    request(&zaton, "rock_height", TextureRole::TerrainHeight),
+    request(&jupiter, "rock_height", TextureRole::TerrainHeight)
+  );
+  assert_eq!(
+    request(&zaton, "sand_height", TextureRole::TerrainHeight),
+    request(&jupiter, "sand_height", TextureRole::TerrainHeight)
+  );
 }

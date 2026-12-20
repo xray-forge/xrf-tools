@@ -53,8 +53,8 @@ impl LibraryLocator for CheckoutLibraries {
 struct SectorSource;
 
 impl RenderAssetSource for SectorSource {
-  fn get_texture_scope(&self) -> &str {
-    EmptySource.get_texture_scope()
+  fn get_texture_scope(&self, reference: &str) -> &str {
+    EmptySource.get_texture_scope(reference)
   }
 
   fn read_texture(&self, reference: &str) -> XrfResult<Option<Vec<u8>>> {

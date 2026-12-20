@@ -59,8 +59,8 @@ impl ModelScene {
 }
 
 impl RenderAssetSource for ModelScene {
-  fn get_texture_scope(&self) -> &str {
-    self.textures.get_scope_key()
+  fn get_texture_scope(&self, reference: &str) -> &str {
+    self.textures.get_texture_scope(reference)
   }
 
   fn get_texture_lod(&self) -> Option<u32> {

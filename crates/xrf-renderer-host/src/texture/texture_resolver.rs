@@ -2,7 +2,7 @@ use std::sync::{PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_material::XrayTextureScope;
-use xrf_vfs::{XrayAssetContainer, XrayAssetType, XrayFileStamp, XrayRoots, XraySearch, XrayVfsHost};
+use xrf_vfs::{XrayAssetContainer, XrayAssetType, XrayFileStamp, XrayLogicalPath, XrayRoots, XraySearch, XrayVfsHost};
 
 use crate::texture::located_textures::LocatedTextures;
 use crate::texture::resolved_texture::ResolvedTexture;
@@ -12,8 +12,10 @@ use crate::texture::resolved_texture::ResolvedTexture;
 pub struct TextureResolver {
   roots: XrayRoots,
   scope: XrayTextureScope,
-  /// Key separating this source's textures from others in the renderer cache.
+  /// Key separating what this source reads from what other roots or levels read: its roots, then its level.
   scope_key: String,
+  /// Key of what this source reads from the shared tree: its roots alone, which every level over them reads alike.
+  shared_key: String,
   located: RwLock<LocatedTextures>,
 }
 
@@ -24,17 +26,34 @@ impl TextureResolver {
 
     located.extend(known);
 
+    let shared_key: String = Self::format_shared_key(&roots);
+
     Self {
-      scope_key: Self::format_scope_key(&roots, &scope),
+      scope_key: format!("{shared_key}{}", scope.get_level().map_or("", |level| level.as_str())),
+      shared_key,
       roots,
       scope,
       located: RwLock::new(located),
     }
   }
 
-  /// Returns the key separating this source's textures in the renderer cache.
-  pub fn get_scope_key(&self) -> &str {
-    &self.scope_key
+  /// Returns the key of what this source reads from the shared tree alone, as its sounds: its roots.
+  pub fn get_shared_key(&self) -> &str {
+    &self.shared_key
+  }
+
+  /// Returns the key a texture reference resolves within: the shared tree's where it was found there or nowhere, so the
+  /// levels over these roots load it once, and else, found beside the level or not looked for yet, this source's own.
+  pub fn get_texture_scope(&self, reference: &str) -> &str {
+    let Some(level) = self.scope.get_level() else {
+      return &self.scope_key;
+    };
+
+    match self.read_located().get(reference) {
+      Some(Some(logical_path)) if !Self::is_beside(logical_path, level) => &self.shared_key,
+      Some(None) => &self.shared_key,
+      _ => &self.scope_key,
+    }
   }
 
   /// Adds references resolved elsewhere, such as a level's lights, details, particles and spawned models.
@@ -132,9 +151,9 @@ impl TextureResolver {
       .map_err(|error| XrfError::invalid(error.to_string()))
   }
 
-  /// Formats roots and scope as one key: subject asset, each root's path and mount mode in order, then the level
-  /// directory.
-  fn format_scope_key(roots: &XrayRoots, scope: &XrayTextureScope) -> String {
+  /// Formats roots as a key: subject asset, then each root's path and mount mode in order, ending in a space a level's
+  /// directory follows in its own key.
+  fn format_shared_key(roots: &XrayRoots) -> String {
     let mut key: String = format!("{:?}", roots.asset);
 
     for root in &roots.roots {
@@ -142,9 +161,15 @@ impl TextureResolver {
     }
 
     key.push(' ');
-    key.push_str(scope.get_level().map_or("", |level| level.as_str()));
 
     key
+  }
+
+  /// Whether a logical path lies in the level's own directory rather than the shared tree.
+  fn is_beside(logical_path: &str, level: &XrayLogicalPath) -> bool {
+    logical_path
+      .strip_prefix(level.as_str())
+      .is_some_and(|rest| rest.starts_with('\\'))
   }
 
   // What is located changes only whole entry by whole entry, so what a panic left behind is still whole.

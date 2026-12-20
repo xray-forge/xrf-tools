@@ -12,6 +12,8 @@ pub(super) struct TextureSlot {
   pub(super) state: RenderTextureState,
   /// Empty for the missing texture's slot and for a freed one.
   pub(super) reference: String,
+  /// The scope it is kept under, as its source stated it when it was given out; empty with no reference.
+  pub(super) scope: String,
   /// What it is sampled as, which decides what stands in for it.
   pub(super) role: TextureRole,
   /// Whether it holds an uploaded distortion map with no blue.
@@ -33,6 +35,7 @@ impl TextureSlot {
       view: missing,
       state: RenderTextureState::Missing,
       reference: String::new(),
+      scope: String::new(),
       role: TextureRole::Detail,
       is_blue_free: false,
       source: None,
@@ -44,6 +47,7 @@ impl TextureSlot {
   /// A slot given to a texture still to be loaded, its role's `neutral` standing in.
   pub(super) fn new_loading(
     reference: &str,
+    scope: &str,
     role: TextureRole,
     source: &Arc<dyn RenderAssetSource>,
     neutral: wgpu::TextureView,
@@ -53,6 +57,7 @@ impl TextureSlot {
       view: neutral,
       state: RenderTextureState::Loading,
       reference: reference.to_owned(),
+      scope: scope.to_owned(),
       role,
       is_blue_free: false,
       source: Some(Arc::clone(source)),

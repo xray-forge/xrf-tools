@@ -2,9 +2,10 @@ use xrf_error::XrfResult;
 
 /// Where the renderer's files come from: the application reads them, the renderer never opens one.
 pub trait RenderAssetSource: Send + Sync + 'static {
-  /// What a texture reference resolves within: two sources stating the same scope read the same file for a reference,
-  /// so the renderer loads it once for both, and two stating different ones are never given each other's.
-  fn get_texture_scope(&self) -> &str;
+  /// What a texture reference resolves within: two sources stating the same scope for a reference read the same file
+  /// for it, so the renderer loads it once for both, and two stating different ones are never given each other's. A
+  /// level's texture found in the shared tree states the shared tree's scope, so the levels over one tree share it.
+  fn get_texture_scope(&self, reference: &str) -> &str;
 
   /// How coarsely its textures load whatever the renderer is set to, nought to four as `RenderSettings::texture_lod`;
   /// `None` for a source that follows the renderer. Sources of one scope share a texture only where they say the same.

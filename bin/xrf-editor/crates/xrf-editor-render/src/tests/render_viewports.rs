@@ -60,7 +60,7 @@ unsafe impl RenderWindowHost for HiddenWindow {
 struct EmptyLevel;
 
 impl RenderAssetSource for EmptyLevel {
-  fn get_texture_scope(&self) -> &str {
+  fn get_texture_scope(&self, _reference: &str) -> &str {
     "test"
   }
 
