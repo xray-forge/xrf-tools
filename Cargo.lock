@@ -10562,7 +10562,6 @@ dependencies = [
  "xrf-gamemtl",
  "xrf-geometry",
  "xrf-ipc",
- "xrf-job",
  "xrf-level",
  "xrf-level-source",
  "xrf-light-anim",

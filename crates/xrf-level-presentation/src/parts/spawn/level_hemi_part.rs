@@ -4,7 +4,6 @@ use std::time::Instant;
 use xrf_collections::HashMap;
 use xrf_error::XrfResult;
 use xrf_geometry::BvhTracer;
-use xrf_job::parallel::prelude::*;
 use xrf_level::{LevelLight, LevelLightsChunk, LevelLightsFile};
 use xrf_level_source::{LevelCollisionPart, LevelSource, LevelSpawn, LevelSpawnPart, SelectedLevel};
 use xrf_math::{Sphere, Vector3d};
@@ -45,6 +44,10 @@ impl LevelHemiPart {
   }
 
   /// Estimates the renderer-space light cube of every drawn spawned object standing as one of `spheres`' visuals.
+  ///
+  /// It runs on its caller's thread alone: a loader's batch of a few visuals estimates in about a millisecond, and
+  /// split across the pool from inside that loader's job, the thread waiting for its parts took up other queued loads
+  /// and returned after them, 220 to 310 times as long, so the last batches ended a level's objects late.
   pub(crate) fn estimate_spawn(
     estimator: &HemiEstimator,
     spawn: &LevelSpawn,
@@ -52,7 +55,7 @@ impl LevelHemiPart {
   ) -> Vec<LevelSpawnObjectHemi> {
     spawn
       .objects
-      .par_iter()
+      .iter()
       .enumerate()
       .filter_map(|(index, object)| {
         let (_, visual) = LevelSpawnCategory::get_drawn_visual(object)?;

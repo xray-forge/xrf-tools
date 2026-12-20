@@ -22,7 +22,6 @@ xrf-error = { workspace = true }
 xrf-gamemtl = { workspace = true }
 xrf-geometry = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
-xrf-job = { workspace = true }
 xrf-level = { workspace = true }
 xrf-level-source = { workspace = true }
 xrf-light-anim = { workspace = true }
