@@ -3,9 +3,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use xrf_renderer_contract::{
-  LoadPriority, LoaderReceiver, RenderLoadFailure, RenderSpawnLighting, RenderWorkers, StaticModel,
-};
+use xrf_renderer_contract::{LoadPriority, LoaderReceiver, RenderLoadFailure, RenderWorkers, StaticModel};
 
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::streaming::objects::models::asked_visual::AskedVisual;
@@ -40,7 +38,7 @@ pub(crate) struct ModelReader {
 }
 
 impl ModelReader {
-  /// Visuals per loader batch: enough to estimate lighting for many at once, few enough that objects appear while the
+  /// Visuals per loader batch: enough that a batch's shared reads pay off, few enough that objects appear while the
   /// rest load.
   const VISUALS_PER_BATCH: usize = 16;
 
@@ -98,14 +96,12 @@ impl ModelReader {
     self.asked.is_empty() && self.taken == self.submitted && self.landed.is_empty()
   }
 
-  /// Takes up to `limit` models finished since the last call, appending taken batches' lighting to `lighting`, and
-  /// submits the visuals asked for since.
-  pub(crate) fn take(&mut self, limit: usize, lighting: &mut Vec<RenderSpawnLighting>) -> Vec<ModelLoad> {
+  /// Takes up to `limit` models finished since the last call, and submits the visuals asked for since.
+  pub(crate) fn take(&mut self, limit: usize) -> Vec<ModelLoad> {
     for batch in self.receiver.try_iter() {
       self.taken += 1;
       self.answered += batch.asked;
       self.landed.extend(batch.models);
-      lighting.extend(batch.lighting);
     }
 
     let count: usize = limit.min(self.landed.len());
@@ -170,7 +166,6 @@ impl ModelReader {
               ModelBatch {
                 asked: names.len() as u32,
                 models: loads,
-                lighting: models.lighting,
               }
             }
             Err(error) => {

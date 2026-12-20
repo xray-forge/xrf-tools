@@ -14,7 +14,7 @@ use xrf_object_rawdata::{ObjectCompileOptions, ObjectCompileSource, ObjectCompil
 use xrf_ogf::{OgfGeometry, OgfHeaderChunk, OgfTextureChunk, OgfVertex, OgfVertexLink, OgfVertexLinks};
 use xrf_renderer_contract::{
   RenderHelperIcon, RenderHelperObject, RenderHelperShape, RenderLevelHelpers, RenderLevelSpawn, RenderSpawnCategory,
-  RenderSpawnModels, RenderSpawnObject,
+  RenderSpawnModels, RenderSpawnObject, StaticObjectHemisphere,
 };
 use xrf_spawn::{AlifeObject, AlifeObjectBreakable, AlifeObjectDynamicVisual, AlifeObjectInherited, ClsId};
 use xrf_world::WorldLevelSource;
@@ -350,12 +350,9 @@ fn reads_a_spawn_points_model_once_and_lights_each_standing_as_it_by_the_open_sk
     [BOX_MODEL]
   );
   assert_eq!(
-    models
-      .lighting
-      .iter()
-      .map(|lighting| (lighting.object, lighting.hemisphere.cube, lighting.hemisphere.sky))
-      .collect::<Vec<_>>(),
-    [(drawn_id(0), [1.0; 6], 1.0), (drawn_id(1), [1.0; 6], 1.0)]
+    drawn.get_fallback_hemisphere(),
+    Some(StaticObjectHemisphere::OPEN),
+    "no level stands about the scene to shade it"
   );
 }
 
@@ -378,7 +375,6 @@ fn a_model_found_that_does_not_read_is_a_load_failure_named_by_its_file() {
     "found, so stood as models before they are read"
   );
   assert!(models.models.is_empty());
-  assert!(models.lighting.is_empty(), "nothing drawn is lit");
   assert_eq!(
     models
       .failures

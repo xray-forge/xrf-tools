@@ -10,7 +10,7 @@ use xrf_material::XraySurfaceDescriptor;
 use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource,
-  RenderLevelSpawn, RenderLoadFailure, RenderSpawnModel, RenderSpawnModels, RenderWorkers,
+  RenderLevelSpawn, RenderLoadFailure, RenderSpawnModel, RenderSpawnModels, RenderWorkers, StaticObjectHemisphere,
 };
 use xrf_visual::{
   AnimatedSkeleton, HemiEstimator, LightsDescription, SectorMeasure, SectorPackage, VisualBounds, VisualDescription,
@@ -71,6 +71,8 @@ pub(crate) struct TestLevelSource {
   pub ai_map_delay: Duration,
   /// The camera's hemi estimator it answers, none by default.
   pub hemi: Option<Arc<HemiEstimator>>,
+  /// The lighting objects stand in without an estimator, none by default.
+  pub fallback: Option<StaticObjectHemisphere>,
   /// Spawn to return; `None` by default.
   pub spawn: Option<RenderLevelSpawn>,
   /// Visuals it reads as empty models, every other one failing; none by default.
@@ -99,6 +101,7 @@ impl Default for TestLevelSource {
       helpers_delay: Duration::ZERO,
       ai_map_delay: Duration::ZERO,
       hemi: None,
+      fallback: None,
       spawn: None,
       visuals: Vec::new(),
       skeletons: HashMap::new(),
@@ -238,7 +241,6 @@ impl WorldLevelSource for TestLevelSource {
 
     Ok(RenderSpawnModels {
       models: held.into_iter().map(|name| Self::create_model(name)).collect(),
-      lighting: Vec::new(),
       failures: missing
         .into_iter()
         .map(|name| RenderLoadFailure {
@@ -271,6 +273,10 @@ impl WorldLevelSource for TestLevelSource {
 
   fn read_hemi(&self) -> Option<Arc<HemiEstimator>> {
     self.hemi.clone()
+  }
+
+  fn get_fallback_hemisphere(&self) -> Option<StaticObjectHemisphere> {
+    self.fallback
   }
 
   fn read_object_motion(&self, name: &str) -> XrfResult<AnmFile> {

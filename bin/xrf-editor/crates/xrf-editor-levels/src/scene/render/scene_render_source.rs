@@ -1,6 +1,6 @@
 use std::sync::{Arc, OnceLock};
 
-use xrf_collections::{HashMap, HashSet};
+use xrf_collections::HashMap;
 use xrf_editable_object::EditableObjectFile;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
@@ -12,7 +12,7 @@ use xrf_level_source::SpawnVisual;
 use xrf_material::{XraySurfaceDescriptor, XraySurfaceResolver, XrayTextureScope};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
-  RenderLoadFailure, RenderSpawnCategory, RenderSpawnLighting, RenderSpawnModel, RenderSpawnModels, RenderSpawnObject,
+  RenderLoadFailure, RenderSpawnCategory, RenderSpawnModel, RenderSpawnModels, RenderSpawnObject,
   StaticObjectHemisphere,
 };
 use xrf_renderer_host::TextureResolver;
@@ -102,15 +102,6 @@ impl SceneRenderSource {
   /// Returns an error when the scene's game data cannot be searched.
   fn get_spawn_models(&self) -> XrfResult<Arc<SceneSpawnModels>> {
     Ok(SceneSpawnModelsPart::get(&self.scene, &self.search_game()?))
-  }
-
-  /// Open-sky lighting on every side for the model of `object`, as no level surrounds a scene's objects to shade
-  /// their hemisphere.
-  fn light_open(object: SceneRenderId) -> RenderSpawnLighting {
-    RenderSpawnLighting {
-      object: object.0,
-      hemisphere: StaticObjectHemisphere::OPEN,
-    }
   }
 
   /// The model of the spawn points drawn as `visual`, in its rest pose, its textures registered with the resolver as a
@@ -332,40 +323,18 @@ impl WorldLevelSource for SceneRenderSource {
       }
     });
 
-    // Looked up per drawn object kind and per spawn point, so a set rather than a batch scan.
-    let read_names: HashSet<&str> = models.iter().map(|model| model.name.as_str()).collect();
-    let is_read = |name: &str| read_names.contains(name);
-    let lighting: Vec<RenderSpawnLighting> = drawn
-      .objects
-      .iter()
-      .filter_map(|object| Some((object, SceneRenderId::of(&object.id)?)))
-      .flat_map(|(object, id)| {
-        SceneSurfaceKind::ALL
-          .into_iter()
-          .filter(|kind| is_read(&kind.format_model_name(&object.reference)))
-          .map(move |kind| id.get_part(kind))
-      })
-      .chain(
-        spawn_models
-          .objects
-          .iter()
-          .filter(|model| is_read(&model.get_model_name()))
-          .filter_map(|model| SceneRenderId::of(&model.id)),
-      )
-      .map(Self::light_open)
-      .collect();
-
-    Ok(RenderSpawnModels {
-      models,
-      lighting,
-      failures,
-    })
+    Ok(RenderSpawnModels { models, failures })
   }
 
   /// The helpers of what has no geometry, each named by its object's [`SceneRenderId`] and switched by its tool; a
   /// spawn point drawn as a model is helped by its volume alone.
   fn read_helpers(&self) -> XrfResult<RenderLevelHelpers> {
     Ok(SceneHelpersPart::get(&self.scene, &self.search_game()?).helpers.clone())
+  }
+
+  /// Open sky on every side: no level stands about its objects to shade their hemispheres.
+  fn get_fallback_hemisphere(&self) -> Option<StaticObjectHemisphere> {
+    Some(StaticObjectHemisphere::OPEN)
   }
 
   fn read_details(&self) -> XrfResult<Option<RenderLevelDetails>> {

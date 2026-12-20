@@ -200,7 +200,6 @@ impl WorldLevelSource for Level {
   fn read_spawn_models(&self, names: &[String], _: Option<&str>) -> XrfResult<RenderSpawnModels> {
     Ok(RenderSpawnModels {
       models: names.iter().map(|name| model(name)).collect(),
-      lighting: Vec::new(),
       failures: Vec::new(),
     })
   }

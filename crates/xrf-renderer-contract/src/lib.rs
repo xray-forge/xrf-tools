@@ -130,7 +130,6 @@ pub use crate::host::level::spawn::model::static_object_transform::StaticObjectT
 pub use crate::host::level::spawn::render_level_spawn::RenderLevelSpawn;
 pub use crate::host::level::spawn::render_spawn_category::RenderSpawnCategory;
 pub use crate::host::level::spawn::render_spawn_group::RenderSpawnGroup;
-pub use crate::host::level::spawn::render_spawn_lighting::RenderSpawnLighting;
 pub use crate::host::level::spawn::render_spawn_models::RenderSpawnModels;
 pub use crate::host::level::spawn::render_spawn_object::RenderSpawnObject;
 pub use crate::host::library_locator::LibraryLocator;

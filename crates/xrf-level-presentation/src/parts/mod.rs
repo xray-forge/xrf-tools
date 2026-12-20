@@ -6,4 +6,4 @@ mod drawn;
 mod spawn;
 
 pub use drawn::{LevelAiMapPart, LevelParticlesPart, PackedLevelParticles};
-pub use spawn::{LevelHemiPart, LevelSpawnObjectHemi, NamedSpawnVisual};
+pub use spawn::{LevelHemiPart, NamedSpawnVisual};

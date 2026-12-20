@@ -348,6 +348,35 @@ fn stands_the_level_spawn_by_index_once_its_models_are_read() {
 }
 
 #[test]
+fn lights_the_level_spawn_by_the_source_s_fallback_where_it_has_no_estimator() {
+  let Shown { mut world, .. } = show(TestLevelSource {
+    spawn: Some(RenderLevelSpawn {
+      visuals: vec![String::from("box")],
+      objects: vec![RenderSpawnObject {
+        index: 0,
+        group: PROP,
+        visual: 0,
+        transform: Mat4::IDENTITY.to_cols_array(),
+      }],
+      detail: 0.0,
+    }),
+    visuals: vec![String::from("box")],
+    fallback: Some(StaticObjectHemisphere::OPEN),
+    ..TestLevelSource::default()
+  });
+  let lit: Vec<Option<StaticObjectHemisphere>> = advance_until_done(&mut world)
+    .iter()
+    .flat_map(|frame| &frame.updates)
+    .filter_map(|update| match update {
+      RenderSceneUpdate::AddObject { place, .. } => Some(place.lighting),
+      _ => None,
+    })
+    .collect();
+
+  assert_eq!(lit, [Some(StaticObjectHemisphere::OPEN)]);
+}
+
+#[test]
 fn stands_hosted_objects_in_place_of_the_spawn_once_the_provider_answers() {
   let Shown { mut world, viewport } = show(TestLevelSource {
     spawn: Some(RenderLevelSpawn {

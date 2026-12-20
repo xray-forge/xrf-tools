@@ -17,8 +17,7 @@ use xrf_math::Aabb;
 use xrf_particles::{ParticleCollider, ParticleEngineProfile};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource,
-  RenderLevelSpawn, RenderLoadFailure, RenderModelSkeleton, RenderSpawnLighting, RenderSpawnModel, RenderSpawnModels,
-  RenderWorkers, StaticObjectHemisphere,
+  RenderLevelSpawn, RenderLoadFailure, RenderModelSkeleton, RenderSpawnModel, RenderSpawnModels, RenderWorkers,
 };
 use xrf_renderer_host::TextureResolver;
 use xrf_session::SessionSnapshot;
@@ -427,7 +426,7 @@ impl WorldLevelSource for LevelRenderSource {
 }
 
 impl LevelRenderSource {
-  /// Reads a batch of spawned visuals standing as `pose` says, with the level lighting of objects using them.
+  /// Reads a batch of spawned visuals standing as `pose` says.
   fn read_models(&self, names: &[String], pose: SpawnModelPose<'_>) -> XrfResult<RenderSpawnModels> {
     let level: &SessionSnapshot<SelectedLevel> = &self.level;
     let search: XraySearch = self.search()?;
@@ -457,9 +456,6 @@ impl LevelRenderSource {
         })
         .collect()
     });
-    let hemi = LevelHemiPart::get(level, &search)
-      .map(|estimator| LevelHemiPart::estimate_visuals(level, &search, &estimator, &read))
-      .unwrap_or_default();
 
     self.textures.extend(
       read
@@ -490,16 +486,6 @@ impl LevelRenderSource {
             surfaces: visual.surfaces.clone(),
             skeleton,
           }
-        })
-        .collect(),
-      lighting: hemi
-        .into_iter()
-        .map(|object| RenderSpawnLighting {
-          object: object.index,
-          hemisphere: StaticObjectHemisphere {
-            cube: object.cube,
-            sky: object.sky,
-          },
         })
         .collect(),
       failures,

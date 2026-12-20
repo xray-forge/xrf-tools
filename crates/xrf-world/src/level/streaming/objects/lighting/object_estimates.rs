@@ -4,7 +4,7 @@ use std::sync::mpsc::Sender;
 use xrf_collections::HashMap;
 use xrf_math::Vector3d;
 use xrf_math::glam::{Vec3, Vec4};
-use xrf_renderer_contract::{EngineSpace, LoadPriority, LoaderReceiver, RenderWorkers};
+use xrf_renderer_contract::{EngineSpace, LoadPriority, LoaderReceiver, RenderWorkers, StaticObjectHemisphere};
 use xrf_visual::{HemiEstimate, HemiEstimator};
 
 use crate::host::world_level_source::WorldLevelSource;
@@ -16,14 +16,17 @@ use crate::level::streaming::objects::models::model_name::ModelName;
 use crate::level::streaming::objects::models::object_model::ObjectModel;
 use crate::level::streaming::objects::wanted_object::WantedObject;
 
-/// Estimates object lighting on the workers: reads the level's estimator once (`CROS_impl`, as for spawn objects), then
-/// runs each frame's requests in one job.
+/// Estimates object lighting on the workers, for spawned and hosted objects alike: reads the level's estimator once
+/// (`CROS_impl`), then runs each frame's requests in one job. Requests wait for the estimator here, on the render
+/// thread, so no worker sleeps on the level's collision while it builds.
 pub(crate) struct ObjectEstimates {
   workers: RenderWorkers,
   /// Pending estimator read, taken once.
   reading: LoaderOnce<Arc<HemiEstimator>>,
-  /// Level estimator once read; `None` when unreadable, leaving objects unlit by it.
+  /// Level estimator once read; `None` when unreadable or the source has no level, leaving objects to `fallback`.
   estimator: Option<Arc<HemiEstimator>>,
+  /// The source's lighting for objects no level estimator lights ([`WorldLevelSource::get_fallback_hemisphere`]).
+  fallback: Option<StaticObjectHemisphere>,
   /// Requests since the last job started.
   requests: Vec<EstimateRequest>,
   sender: Sender<Vec<ObjectEstimate>>,
@@ -46,6 +49,7 @@ impl ObjectEstimates {
       workers: workers.clone(),
       reading: LoaderOnce::spawn(workers, "object lighting", move || reader.read_hemi()),
       estimator: None,
+      fallback: source.get_fallback_hemisphere(),
       requests: Vec::new(),
       sender,
       receiver,
@@ -68,6 +72,16 @@ impl ObjectEstimates {
       sphere,
     });
     object.estimated_at = object.place.transform.w_axis.truncate();
+  }
+
+  /// Forgets the requests not started and the answers on their way, keeping the estimator: the objects they were for
+  /// are gone, and a key can name another object from now on.
+  pub(crate) fn clear(&mut self) {
+    let (sender, receiver) = LoaderReceiver::channel();
+
+    self.requests.clear();
+    self.sender = sender;
+    self.receiver = receiver;
   }
 
   /// Requests a settled object's lighting again once it stands `RELIGHT_DISTANCE` or more from where it was last
@@ -94,7 +108,7 @@ impl ObjectEstimates {
 
   /// Takes estimates finished since the last call, then starts one job for new requests once the estimator is read, so
   /// a request is answered on a later frame than it was made. Without an estimator, answers each request at once with
-  /// `None`.
+  /// the fallback.
   pub(crate) fn take(&mut self) -> Vec<ObjectEstimate> {
     if let Some(estimator) = self.reading.take() {
       self.estimator = Some(estimator);
@@ -116,7 +130,7 @@ impl ObjectEstimates {
                 .map(|request| ObjectEstimate {
                   key: request.key,
                   transform: request.transform,
-                  estimate: Some(Self::estimate(&estimator, request)),
+                  hemisphere: Some(Self::estimate(&estimator, request)),
                 })
                 .collect(),
             );
@@ -125,7 +139,7 @@ impl ObjectEstimates {
         None => taken.extend(requests.iter().map(|request| ObjectEstimate {
           key: request.key,
           transform: request.transform,
-          estimate: None,
+          hemisphere: self.fallback,
         })),
       }
     }
@@ -133,9 +147,8 @@ impl ObjectEstimates {
     taken
   }
 
-  /// Estimates lighting at the sphere `request` places, as for spawn objects: at its engine-space centre and placed
-  /// radius.
-  fn estimate(estimator: &HemiEstimator, request: &EstimateRequest) -> HemiEstimate {
+  /// Estimates lighting at the sphere `request` places, at its engine-space centre and placed radius, in renderer space.
+  fn estimate(estimator: &HemiEstimator, request: &EstimateRequest) -> StaticObjectHemisphere {
     let centre: Vec3 = EngineSpace::mirror(request.transform.transform_point3(request.sphere.truncate()));
     let scale: f32 = request
       .transform
@@ -145,6 +158,11 @@ impl ObjectEstimates {
       .max(request.transform.y_axis.truncate().length())
       .max(request.transform.z_axis.truncate().length());
 
-    estimator.estimate(&Vector3d::from(centre), request.sphere.w * scale)
+    let estimate: HemiEstimate = estimator.estimate(&Vector3d::from(centre), request.sphere.w * scale);
+
+    StaticObjectHemisphere {
+      cube: estimate.cube.to_renderer_space().faces,
+      sky: estimate.sky,
+    }
   }
 }

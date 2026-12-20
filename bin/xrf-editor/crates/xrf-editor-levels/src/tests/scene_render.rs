@@ -97,10 +97,6 @@ fn scene_object(index: u32) -> SceneObjectId {
   }
 }
 
-fn drawn_id(index: u32) -> u32 {
-  SceneRenderId::of(&scene_object(index)).expect("an index an id holds").0
-}
-
 fn write_compiler_library(source: &SceneSource) {
   let game_data: PathBuf = Path::new(&source.path)
     .ancestors()
@@ -119,10 +115,6 @@ fn part_id(index: u32, kind: SceneSurfaceKind) -> u32 {
     .expect("an index an id holds")
     .get_part(kind)
     .0
-}
-
-fn collision_id(index: u32) -> u32 {
-  part_id(index, SceneSurfaceKind::Collision)
 }
 
 fn collision_model(reference: &str) -> String {
@@ -171,7 +163,7 @@ fn lists_each_scene_object_found_by_its_place_its_reference_and_where_it_stands(
 }
 
 #[test]
-fn compiles_a_shared_library_object_once_and_lights_every_object_standing_as_it() {
+fn compiles_a_shared_library_object_once_for_every_object_standing_as_it() {
   let (_, _, drawn) = show(&write_tables("scene_render/models", Vec::new()));
   let spawn: RenderLevelSpawn = drawn.read_spawn().expect("the spawn reads");
   let models: RenderSpawnModels = drawn.read_spawn_models(&spawn.visuals, None).expect("the models read");
@@ -191,15 +183,6 @@ fn compiles_a_shared_library_object_once_and_lights_every_object_standing_as_it(
     models.models[0].surfaces.len(),
     models.models[0].package.description.submeshes.len(),
     "each submesh dressed"
-  );
-  assert_eq!(
-    models
-      .lighting
-      .iter()
-      .map(|lighting| (lighting.object, lighting.hemisphere.cube, lighting.hemisphere.sky))
-      .collect::<Vec<_>>(),
-    [(drawn_id(0), [1.0; 6], 1.0), (drawn_id(2), [1.0; 6], 1.0)],
-    "both tables under the open sky"
   );
 }
 
@@ -352,23 +335,6 @@ fn draws_the_faces_a_player_never_sees_as_a_model_of_each_kind_by_their_compiler
     Some(1),
     "its marker apart, its texture matched as the game matches a name"
   );
-  assert_eq!(
-    models
-      .lighting
-      .iter()
-      .map(|lighting| lighting.object)
-      .collect::<Vec<_>>(),
-    [
-      drawn_id(0),
-      drawn_id(2),
-      drawn_id(3),
-      collision_id(3),
-      collision_id(4),
-      drawn_id(5),
-      part_id(5, SceneSurfaceKind::EditorOnly)
-    ],
-    "each model read lit under its own id, an object drawn by its collision surfaces alone too"
-  );
 }
 
 #[test]
@@ -445,15 +411,6 @@ fn reports_by_scene_object_what_is_missing_or_unreadable_and_leaves_out_by_refer
     models.failures[1].reason.contains("does not compile"),
     "{}",
     models.failures[1].reason
-  );
-  assert_eq!(
-    models
-      .lighting
-      .iter()
-      .map(|lighting| lighting.object)
-      .collect::<Vec<_>>(),
-    [0, 2].map(drawn_id),
-    "only what is drawn is lit"
   );
   assert_eq!(
     described

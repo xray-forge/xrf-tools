@@ -35,32 +35,28 @@ impl LightingBlend {
     for ObjectEstimate {
       key,
       transform,
-      estimate,
+      hemisphere,
     } in estimates
     {
       let Some(object) = wanted.find_mut(key) else {
         continue;
       };
-      let lighting: Option<StaticObjectHemisphere> = estimate.map(|estimate| StaticObjectHemisphere {
-        cube: estimate.cube.to_renderer_space().faces,
-        sky: estimate.sky,
-      });
 
       match object.lighting {
         // A movable object takes the estimate wherever it stands by now: it would never settle while it moves.
         ObjectLighting::Estimating if object.place.transform == transform || object.place.mobility.is_moving() => {
-          object.place.lighting = lighting;
-          object.estimate = lighting;
+          object.place.lighting = hemisphere;
+          object.estimate = hemisphere;
           object.lighting = ObjectLighting::Settled;
           is_any_first = true;
         }
         ObjectLighting::Updating => {
           let is_blending: bool = object.place.lighting != object.estimate;
 
-          object.estimate = lighting;
+          object.estimate = hemisphere;
           object.lighting = ObjectLighting::Settled;
 
-          if !is_blending && object.place.lighting != lighting {
+          if !is_blending && object.place.lighting != hemisphere {
             self.blending.push(key);
           }
         }

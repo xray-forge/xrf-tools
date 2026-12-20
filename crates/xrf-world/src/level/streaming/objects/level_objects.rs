@@ -6,7 +6,7 @@ use std::vec::Drain;
 use xrf_collections::HashMap;
 use xrf_renderer_contract::{
   LoadPriority, LoaderReceiver, RenderLevelSpawn, RenderLoadFailure, RenderModel, RenderModelFailure, RenderObject,
-  RenderSceneUpdate, RenderSpawnLighting, RenderWorkers, StaticObjectTransform, take_answer,
+  RenderSceneUpdate, RenderWorkers, StaticObjectTransform, take_answer,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_visual::AnimationMixer;
@@ -35,8 +35,8 @@ use crate::level::streaming::spawn_filter::SpawnFilter;
 
 /// Scene objects by key from one origin: the level's spawn, read once, or a host's provider, read each frame. Each
 /// visual and pose is read once and posted as a model. An object is placed once its model is in, its lighting settled
-/// and its group shown, and removed when unwanted or hidden. Hosted objects get estimated lighting, a movable one's
-/// estimated again once it moves away and blended toward; spawned ones use the level source's.
+/// and its group shown, and removed when unwanted or hidden. Every object but a first-person one gets estimated
+/// lighting, a movable one's estimated again once it moves away and blended toward.
 pub(crate) struct LevelObjects {
   source: Arc<dyn WorldLevelSource>,
   workers: RenderWorkers,
@@ -49,8 +49,7 @@ pub(crate) struct LevelObjects {
   // whose objects come and go only grows it.
   models: HashMap<ModelName, ObjectModel>,
   reader: ModelReader,
-  /// Level source lighting of its spawned objects by index, from model batches.
-  spawn_lighting: HashMap<u32, RenderSpawnLighting>,
+  estimates: ObjectEstimates,
   model_handles: ProxyAllocator<RenderModel>,
   object_handles: ProxyAllocator<RenderObject>,
   /// Spawn groups hidden from the scene.
@@ -77,11 +76,11 @@ impl LevelObjects {
     Self {
       origin: Self::read_spawn(&source, workers),
       reader: ModelReader::new(Arc::clone(&source), workers),
+      estimates: ObjectEstimates::start(&source, workers),
       workers: workers.clone(),
       wanted: WantedObjects::default(),
       merged: WantedObjects::default(),
       models: HashMap::new(),
-      spawn_lighting: HashMap::new(),
       model_handles: ProxyAllocator::new(),
       object_handles: ProxyAllocator::new(),
       hidden_groups: HiddenSpawnGroups::default(),
@@ -124,7 +123,6 @@ impl LevelObjects {
       provider,
       revision: None,
       frame: Box::default(),
-      estimates: Box::new(ObjectEstimates::start(&self.source, &self.workers)),
     };
   }
 
@@ -138,13 +136,13 @@ impl LevelObjects {
   ) {
     self.source = source;
     self.clear(updates, animation);
+    self.estimates = ObjectEstimates::start(&self.source, &self.workers);
     self.origin = match std::mem::replace(&mut self.origin, ObjectOrigin::Spawn(None)) {
       ObjectOrigin::Spawn(_) => Self::read_spawn(&self.source, &self.workers),
       ObjectOrigin::Host { provider, frame, .. } => ObjectOrigin::Host {
         provider,
         revision: None,
         frame,
-        estimates: Box::new(ObjectEstimates::start(&self.source, &self.workers)),
       },
     };
   }
@@ -166,14 +164,14 @@ impl LevelObjects {
 
     self.wanted.clear();
     self.blend.clear();
+    self.estimates.clear();
     self.models.clear();
-    self.spawn_lighting.clear();
     self.failed_models.clear();
     self.reader = ModelReader::new(Arc::clone(&self.source), &self.workers);
   }
 
-  /// Returns whether the origin answered, every visual was read or failed, and every hosted object's first lighting
-  /// estimate is in; a movable object estimated again keeps it done.
+  /// Returns whether the origin answered, every visual was read or failed, and every object's first lighting estimate
+  /// is in; a movable object estimated again keeps it done.
   pub(crate) fn is_done(&self) -> bool {
     let is_read: bool = match &self.origin {
       ObjectOrigin::Spawn(reading) => reading.is_none(),
@@ -193,13 +191,10 @@ impl LevelObjects {
     (self.reader.count_read(), self.reader.get_total())
   }
 
-  /// Returns the number of lighting estimates requested of the provider's objects so far.
+  /// Returns the number of lighting estimates requested so far.
   #[cfg(test)]
   pub(crate) fn count_estimate_requests(&self) -> usize {
-    match &self.origin {
-      ObjectOrigin::Host { estimates, .. } => estimates.count_requested(),
-      ObjectOrigin::Spawn(_) => 0,
-    }
+    self.estimates.count_requested()
   }
 
   /// Returns the wanted object at `key`, if any.
@@ -364,9 +359,13 @@ impl LevelObjects {
   /// from where it was estimated; static objects and unknown keys are ignored.
   fn apply_transforms(&mut self, updated: &mut Vec<StaticObjectTransform>) {
     let Self {
-      origin, wanted, models, ..
+      origin,
+      wanted,
+      models,
+      estimates,
+      ..
     } = self;
-    let ObjectOrigin::Host { frame, estimates, .. } = origin else {
+    let ObjectOrigin::Host { frame, .. } = origin else {
       return;
     };
 
@@ -428,11 +427,12 @@ impl LevelObjects {
       merged,
       models,
       reader,
+      estimates,
       object_handles,
       is_unsettled,
       ..
     } = self;
-    let ObjectOrigin::Host { frame, estimates, .. } = origin else {
+    let ObjectOrigin::Host { frame, .. } = origin else {
       return;
     };
     let mut release = |object: WantedObject, is_unsettled: &mut bool| {
@@ -518,18 +518,13 @@ impl LevelObjects {
     self.is_covered = is_covered;
   }
 
-  /// Posts a few finished models per frame, keeping the lighting their batches carry for spawn objects.
+  /// Posts a few finished models per frame.
   fn take_models(&mut self, updates: &mut Vec<RenderSceneUpdate>) {
-    let mut lighting: Vec<RenderSpawnLighting> = Vec::new();
     let limit: usize = match self.is_covered {
       true => Self::COVERED_MODELS_PER_FRAME,
       false => Self::MODELS_PER_FRAME,
     };
-    let loads: Vec<ModelLoad> = self.reader.take(limit, &mut lighting);
-
-    self
-      .spawn_lighting
-      .extend(lighting.into_iter().map(|lit| (lit.object, lit)));
+    let loads: Vec<ModelLoad> = self.reader.take(limit);
 
     for ModelLoad { model, name, skeleton } in loads {
       let handle: ProxyHandle<RenderModel> = self.model_handles.allocate();
@@ -547,22 +542,19 @@ impl LevelObjects {
     }
   }
 
-  /// Takes the lighting estimated of the provider's objects since the last frame.
+  /// Takes the lighting estimated since the last frame.
   fn take_estimates(&mut self) {
-    if let ObjectOrigin::Host { estimates, .. } = &mut self.origin {
-      self.is_unsettled |= self.blend.take(&mut self.wanted, estimates.take());
-    }
+    self.is_unsettled |= self.blend.take(&mut self.wanted, self.estimates.take());
   }
 
   /// Places each wanted object whose model, lighting, group and parent are ready, removes newly hidden ones, and
-  /// requests lighting for hosted objects waiting only on it; a first-person object is lit by no estimate. Settles
+  /// requests lighting for objects waiting only on it; a first-person object is lit by no estimate. Settles
   /// again next frame when an attached object waited on a parent placed after it.
   fn settle(&mut self, updates: &mut Vec<RenderSceneUpdate>, animation: &mut LevelAnimation) {
     let Self {
-      origin,
       wanted,
       models,
-      spawn_lighting,
+      estimates,
       object_handles,
       hidden_groups,
       hidden_objects,
@@ -606,21 +598,13 @@ impl LevelObjects {
       }
 
       if object.lighting == ObjectLighting::Unsettled {
-        match origin {
-          _ if object.is_first_person() => {
-            object.place.lighting = None;
-            object.estimate = None;
-            object.lighting = ObjectLighting::Settled;
-          }
-          ObjectOrigin::Spawn(_) => {
-            object.place.lighting = spawn_lighting.get(&object.place.object).map(|lit| lit.hemisphere);
-            object.estimate = object.place.lighting;
-            object.lighting = ObjectLighting::Settled;
-          }
-          ObjectOrigin::Host { estimates, .. } => {
-            estimates.request(object, *sphere);
-            object.lighting = ObjectLighting::Estimating;
-          }
+        if object.is_first_person() {
+          object.place.lighting = None;
+          object.estimate = None;
+          object.lighting = ObjectLighting::Settled;
+        } else {
+          estimates.request(object, *sphere);
+          object.lighting = ObjectLighting::Estimating;
         }
       }
 

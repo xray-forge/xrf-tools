@@ -18,9 +18,7 @@ pub use crate::objects::{
   LevelObjectSources, LevelObjectVolume, LevelObjectsDescription, LevelPatrolLink, LevelPlacementDetails,
   LevelPlacementFile, LevelRestriction, LevelSoundWindow,
 };
-pub use crate::parts::{
-  LevelAiMapPart, LevelHemiPart, LevelParticlesPart, LevelSpawnObjectHemi, NamedSpawnVisual, PackedLevelParticles,
-};
+pub use crate::parts::{LevelAiMapPart, LevelHemiPart, LevelParticlesPart, NamedSpawnVisual, PackedLevelParticles};
 pub use crate::render::{
   LevelAudio, LevelParticleCollider, LevelRenderParts, LevelRenderSource, convert_texture_reference,
 };

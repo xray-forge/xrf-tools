@@ -6,7 +6,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_math::Aabb;
 use xrf_renderer_contract::{
   RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
-  RenderSpawnModels, RenderWorkers,
+  RenderSpawnModels, RenderWorkers, StaticObjectHemisphere,
 };
 use xrf_visual::{AnimatedSkeleton, HemiEstimator, LightsDescription, SectorMeasure, SectorPackage};
 
@@ -91,8 +91,9 @@ pub trait WorldLevelSource: RenderLevelSource {
     Ok(RenderLevelHelpers::default())
   }
 
-  /// Reads and poses a batch of visuals named by [`WorldLevelSource::read_spawn`] or a provider, with the level
-  /// lighting of objects using them, on loader threads. Unreadable visuals are skipped and reported by the application.
+  /// Reads and poses a batch of visuals named by [`WorldLevelSource::read_spawn`] or a provider, on loader threads; the
+  /// world lights the objects standing as them ([`WorldLevelSource::read_hemi`]). Unreadable visuals are skipped and
+  /// reported by the application.
   /// `pose` names the posing cycle (a provider passes a creature's), defaulting to `idle`; visuals without it use the
   /// bind pose.
   ///
@@ -155,6 +156,13 @@ pub trait WorldLevelSource: RenderLevelSource {
   /// level whose particles do not read still has it; none where it cannot be built, its failure reported by the
   /// application, which leaves the camera always outdoors.
   fn read_hemi(&self) -> Option<Arc<HemiEstimator>> {
+    None
+  }
+
+  /// The lighting every object stands in where [`WorldLevelSource::read_hemi`] has no estimator: a viewer's open sky
+  /// ([`StaticObjectHemisphere::OPEN`]) where no level stands about its objects. The default, none, leaves each model's
+  /// own vertex lighting.
+  fn get_fallback_hemisphere(&self) -> Option<StaticObjectHemisphere> {
     None
   }
 

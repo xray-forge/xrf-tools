@@ -5,8 +5,8 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelDetails, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
-  RenderModelSkeleton, RenderSpawnCategory, RenderSpawnLighting, RenderSpawnModel, RenderSpawnModels,
-  RenderSpawnObject, StaticObjectHemisphere,
+  RenderModelSkeleton, RenderSpawnCategory, RenderSpawnModel, RenderSpawnModels, RenderSpawnObject,
+  StaticObjectHemisphere,
 };
 use xrf_renderer_host::TextureResolver;
 use xrf_vfs::XrayVfsHost;
@@ -147,13 +147,13 @@ impl WorldLevelSource for ModelScene {
           skeleton: skeleton.clone(),
         })
         .collect(),
-      // Open sky on every side: no level stands around it to shade its hemisphere.
-      lighting: vec![RenderSpawnLighting {
-        object: Self::MODEL_OBJECT,
-        hemisphere: StaticObjectHemisphere::OPEN,
-      }],
       failures: Vec::new(),
     })
+  }
+
+  /// Open sky on every side: no level stands about its objects to shade their hemispheres.
+  fn get_fallback_hemisphere(&self) -> Option<StaticObjectHemisphere> {
+    Some(StaticObjectHemisphere::OPEN)
   }
 
   fn read_details(&self) -> XrfResult<Option<RenderLevelDetails>> {
