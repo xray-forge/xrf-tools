@@ -16,6 +16,8 @@ use crate::session::game_level_loader::GameLevelLoader;
 /// the level opened for the world, for a run showing the game to keep loaded beside the level played. Its simulated
 /// part is not read, so no loop takes it. Dropped early, its thread finishes alone and its result is discarded.
 pub(crate) struct GamePreload<P: GameLoadParts> {
+  /// The level's name.
+  name: String,
   reading: GameLoadThread<XrfResult<GameServerPreloaded<P>>>,
 }
 
@@ -33,12 +35,18 @@ impl<P: GameLoadParts> GamePreload<P> {
     pool: Arc<ThreadPool>,
     waker: Waker,
   ) -> XrfResult<Self> {
+    let read: String = name.clone();
     let reading: GameLoadThread<XrfResult<GameServerPreloaded<P>>> =
       GameLoadThread::spawn("xrf-game-preload", waker, move |tell| {
-        tell(Self::read(&levels, &host, name, &pool));
+        tell(Self::read(&levels, &host, read, &pool));
       })?;
 
-    Ok(Self { reading })
+    Ok(Self { name, reading })
+  }
+
+  /// Returns the name of the level it reads.
+  pub(crate) fn get_name(&self) -> &str {
+    &self.name
   }
 
   /// Tells the level in `notices` once read. Returns `None` while it reads, else whether it was read or why not.

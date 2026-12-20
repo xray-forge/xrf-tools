@@ -30,6 +30,9 @@ pub enum GameServerNotice<P: GameLoadParts> {
   Picture(P::Picture),
   /// A game opened, its simulation running.
   Opened(Box<GameServerOpened<P>>),
+  /// A seamless level change read its level, which the loop takes after the server's next pump: whoever shows the game
+  /// covers its view from now, as the loop's next frames stand the player on a level not shown yet.
+  Entering,
   /// The running game's loop entered another level, in place of the level shown, a level change's or a replay's.
   Entered(Box<GameServerEntered<P>>),
   /// A level read while the running game plays on, to keep loaded beside the level shown.

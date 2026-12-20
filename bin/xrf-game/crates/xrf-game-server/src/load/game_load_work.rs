@@ -19,7 +19,7 @@ impl<P: GameLoadParts> GameLoadWork<P> {
   pub(crate) fn get_kind(&self) -> GameLoadKind {
     match self {
       Self::Opening(_) => GameLoadKind::Opening,
-      Self::Travel(_) => GameLoadKind::Travel,
+      Self::Travel(travel) => travel.get_kind(),
       Self::Restore(_) => GameLoadKind::Restore,
     }
   }

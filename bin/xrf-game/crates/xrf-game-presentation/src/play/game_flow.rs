@@ -16,12 +16,17 @@ use crate::view::game_control_rotation::GameControlRotation;
 /// Main thread flow between window frames, as presentation shows the server's: no game, the menu showing, a game
 /// loading, drawing its view over the window with the player held while the game opens, changes levels or takes a save
 /// on the server and its level streams, or the game played. It follows the server's notices, showing a level the server
-/// entered and releasing a load's hold once its view ended. The main thread never waits on a load and draws its view
-/// every frame.
+/// entered and releasing a load's hold once its view ended. A seamless level change shows no loading view: the game
+/// plays on while it reads, and its level is swapped in under the jump cover. The main thread never waits on a load and
+/// draws its view every frame.
 #[derive(Default)]
 pub struct GameFlow {
   /// The server's load shown, its hold released once its view ends; `None` while none is, or once it gave way.
   loading: Option<GameLoading>,
+  /// The seamless level change the server runs, shown by no loading view, until its level is shown.
+  crossing: Option<GameLoadId>,
+  /// The seamless level change whose level was shown since the last advance, its hold released at the next.
+  crossed: Option<GameLoadId>,
   /// The load started at launch, whose view times the renderer's start; `None` once its view began, or with none.
   launch: Option<GameLoadId>,
   running: Option<GameRunning>,
@@ -71,6 +76,8 @@ impl GameFlow {
           started,
         } => self.begin_loading(kind, GameLoading::new(load, name, progress, started), restored),
         GameServerNotice::Picture(image) => self.loading_picture = Some(image),
+        // The loop stands the player on the level from its next frames, which the level left behind would draw.
+        GameServerNotice::Entering => self.camera_manager.cover_level(Instant::now()),
         GameServerNotice::Opened(opened) => {
           if let Some(simulation) = server.get_simulation() {
             self.running = Some(GameRunning::start(
@@ -91,6 +98,11 @@ impl GameFlow {
 
           if let (Some(running), Some(simulation)) = (&mut self.running, server.get_simulation()) {
             running.show_level(view, simulation, *entered);
+          }
+
+          if let Some(load) = self.crossing.take() {
+            self.camera_manager.show_covered_level(Instant::now());
+            self.crossed = Some(load);
           }
         }
         GameServerNotice::Preloaded(preloaded) => {
@@ -118,25 +130,35 @@ impl GameFlow {
     }
   }
 
-  /// Shows `loading`, a load of `kind` the server began, `restored` being the latest restore cut before it.
+  /// Shows `loading`, a load of `kind` the server began, `restored` being the latest restore cut before it; a seamless
+  /// level change is followed with no loading view.
   pub(crate) fn begin_loading(&mut self, kind: GameLoadKind, loading: GameLoading, restored: u64) {
     let is_launch: bool = self.launch.take_if(|launch| *launch == loading.get_load()).is_some();
 
+    self.failure = None;
     self.loading = Some(match kind {
       GameLoadKind::Opening if is_launch => loading.with_renderer(),
       GameLoadKind::Opening => loading,
       GameLoadKind::Travel => loading.awaiting_level(),
       GameLoadKind::Restore => loading.with_restore_after(restored),
+      GameLoadKind::SeamlessTravel => {
+        self.crossing = Some(loading.get_load());
+
+        return;
+      }
     });
-    self.failure = None;
   }
 
   /// Takes the view of the server's `load` of `kind` down, which failed for `failure`, kept to show unless the load's
-  /// asker is answered it; the view of any other load stays.
+  /// asker is answered it; the view of any other load stays. A seamless level change that failed takes its cover down.
   pub(crate) fn fail_loading(&mut self, load: GameLoadId, kind: GameLoadKind, failure: String) {
     match kind {
-      GameLoadKind::Opening | GameLoadKind::Travel => self.failure = Some(failure),
+      GameLoadKind::Opening | GameLoadKind::Travel | GameLoadKind::SeamlessTravel => self.failure = Some(failure),
       GameLoadKind::Restore => {}
+    }
+
+    if self.crossing.take_if(|crossing| *crossing == load).is_some() {
+      self.camera_manager.withdraw_cover();
     }
 
     if self.is_shown(load) {
@@ -160,6 +182,8 @@ impl GameFlow {
   /// back to no game.
   fn let_go(&mut self) {
     self.end_loading();
+    self.crossing = None;
+    self.crossed = None;
     self.running = None;
     // A free camera flying over the stopped game lands, so the next game's view starts on its actor.
     self.camera_manager.follow_actor();
@@ -231,6 +255,11 @@ impl GameFlow {
       && let Some(loading) = self.loading.take()
     {
       server.release(loading.get_load());
+    }
+
+    // Its level shown, a seamless level change is done; the game played on throughout.
+    if let Some(load) = self.crossed.take() {
+      server.release(load);
     }
 
     if let (Some(running), Some(simulation)) = (&mut self.running, server.get_simulation()) {

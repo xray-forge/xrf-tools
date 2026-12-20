@@ -43,10 +43,10 @@ use crate::session::game_load_source::GameLoadSource;
 
 /// The game's flow with no window, pumped on its owner's thread: it opens games on their own threads, with the parts
 /// `P` a run showing the game reads beside each load, runs the simulation of the one opened, moves it between levels,
-/// following a replay's too, reads levels to preload beside it, puts the saves loads read in place or opens them from their spawns, holds each load
-/// unsettled until its view released it (`release`), stops games, joining their loops, and tells its owner what
-/// happened in notices. The run's host, built by the first load, is kept for every later game, and so are the run's
-/// saves, if it keeps any.
+/// following a replay's too, reads levels to preload beside it, puts the saves loads read in place or opens them from
+/// their spawns, holds each load unsettled until its view released it (`release`), stops games, joining their loops,
+/// and tells its owner what happened in notices. The run's host, built by the first load, is kept for every later game,
+/// and so are the run's saves, if it keeps any.
 pub struct GameServer<P: GameLoadParts> {
   /// The running game's simulation; `None` while none runs. First, so its loop joins before the rest drops.
   simulation: Option<GameSimulation>,
@@ -250,7 +250,9 @@ impl<P: GameLoadParts> GameServer<P> {
 
   /// Moves the game played to game graph level `level`, under a load of its own: holds the game and its loop
   /// (`GamePauseReason::LOAD`) until the load settles, reads the level beside it, enters it at a stepped tick and tells
-  /// it `Entered`. A level that does not read or that the loop refuses leaves the game on its level, told as `Failed`.
+  /// it `Entered`. A level the world still holds, its preload done, travels seamlessly: the loop plays on while it
+  /// reads and enters it at its next tick. A level that does not read or that the loop refuses leaves the game on its
+  /// level, told as `Failed`.
   ///
   /// # Errors
   ///
@@ -273,7 +275,15 @@ impl<P: GameLoadParts> GameServer<P> {
       ));
     }
 
-    self.begin_travel(level.to_owned())
+    // A level still preloading is held by its reading alone, with nothing of it shown yet to swap in.
+    let is_preloading: bool = self.preload.as_ref().is_some_and(|preload| preload.get_name() == level);
+    let is_seamless: bool = !is_preloading
+      && self
+        .simulation
+        .as_ref()
+        .is_some_and(|simulation| simulation.get_levels().get_host().get_levels().is_held(level));
+
+    self.begin_travel(level.to_owned(), is_seamless)
   }
 
   /// Reads game graph level `level` on its own thread while the running game plays on, unheld, and tells it
@@ -400,25 +410,29 @@ impl<P: GameLoadParts> GameServer<P> {
     Ok(())
   }
 
-  /// Holds the running game's loop and starts reading level `name` under a load of its own.
+  /// Starts reading level `name` under a load of its own, the running game's loop held unless `is_seamless`.
   ///
   /// # Errors
   ///
   /// Returns an error with no game running, or when the reading thread cannot start.
-  fn begin_travel(&mut self, name: String) -> XrfResult<()> {
+  fn begin_travel(&mut self, name: String, is_seamless: bool) -> XrfResult<()> {
     let (Some(simulation), Some(host)) = (&self.simulation, &self.host) else {
       return Err(XrfError::invalid("no game runs to change the level of"));
     };
     let progress: Arc<GameLoadProgress> =
       Arc::new(GameLoadProgress::new(&[GameLoadStage::Level, GameLoadStage::Physics]));
 
-    log::info!("Moving the game to level '{name}'");
+    log::info!(
+      "Moving the game to level '{name}'{}",
+      if is_seamless { ", playing on" } else { "" }
+    );
 
     let travel: GameTravel<P> = GameTravel::start(
       GameTravelRequest {
         levels: simulation.get_levels().clone(),
         host: Arc::clone(&host.parts),
         name: name.clone(),
+        is_seamless,
         seed: simulation.get_seed(),
       },
       Arc::clone(&self.pool),
@@ -426,8 +440,10 @@ impl<P: GameLoadParts> GameServer<P> {
       self.create_waker(),
     )?;
 
-    // The game stands still while its next level reads, as X-Ray's does.
-    drop(simulation.get_loop().pause(GamePauseReason::LOAD));
+    // The game stands still while a level it does not hold reads, as X-Ray's does.
+    if !is_seamless {
+      drop(simulation.get_loop().pause(GamePauseReason::LOAD));
+    }
 
     self.begin_load(GameLoadWork::Travel(travel), name, progress);
 
@@ -484,7 +500,7 @@ impl<P: GameLoadParts> GameServer<P> {
       return;
     };
 
-    if let Err(error) = self.begin_travel(level)
+    if let Err(error) = self.begin_travel(level, false)
       && let Some(simulation) = &self.simulation
     {
       simulation.get_loop().fault(&error);

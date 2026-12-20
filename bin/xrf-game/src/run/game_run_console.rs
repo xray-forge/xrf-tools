@@ -258,7 +258,7 @@ impl GameRunConsole {
 
     for notice in self.server.take_notices() {
       if let GameServerNotice::Failed {
-        kind: GameLoadKind::Opening | GameLoadKind::Travel,
+        kind: GameLoadKind::Opening | GameLoadKind::Travel | GameLoadKind::SeamlessTravel,
         failure,
         ..
       } = notice

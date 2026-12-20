@@ -9,5 +9,7 @@ pub(crate) struct GameTravelRequest<P: GameLoadParts> {
   pub(crate) levels: GameLevelLoader,
   pub(crate) host: Arc<P::Host>,
   pub(crate) name: String,
+  /// Whether the game plays on while the level reads, as for a level the world still holds.
+  pub(crate) is_seamless: bool,
   pub(crate) seed: u64,
 }

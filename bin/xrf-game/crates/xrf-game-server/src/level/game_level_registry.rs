@@ -25,6 +25,16 @@ impl GameLevelRegistry {
       .filter(|level| level.revision == revision)
   }
 
+  /// Whether something still holds level `name`, read at any revision of the tree.
+  pub(crate) fn is_held(&self, name: &str) -> bool {
+    self
+      .levels
+      .lock()
+      .unwrap_or_else(PoisonError::into_inner)
+      .get(name)
+      .is_some_and(|level| level.strong_count() > 0)
+  }
+
   /// Lists `level` as level `name` while something holds it, letting go of every level nothing holds any more.
   pub(crate) fn insert(&self, name: &str, level: &Arc<SessionSnapshot<SelectedLevel>>) {
     let mut levels: MutexGuard<'_, HashMap<String, Weak<SessionSnapshot<SelectedLevel>>>> =

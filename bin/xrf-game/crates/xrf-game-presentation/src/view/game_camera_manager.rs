@@ -204,6 +204,17 @@ impl GameCameraManager {
     self.lock_cover().ask(now);
   }
 
+  /// Covers the drawn view at `now` for a level about to be shown anew, until it is shown and its scene settled its
+  /// first cut, or the cover's deadline passes from the showing (`GameCover::ask_level`).
+  pub(crate) fn cover_level(&self, now: Instant) {
+    self.lock_cover().ask_level(now);
+  }
+
+  /// Notes at `now` that the level the cover waits for is shown (`GameCover::show_level`).
+  pub(crate) fn show_covered_level(&self, now: Instant) {
+    self.lock_cover().show_level(now);
+  }
+
   /// Takes the cover asked for a jump that was refused back down.
   pub(crate) fn withdraw_cover(&self) {
     self.lock_cover().withdraw();

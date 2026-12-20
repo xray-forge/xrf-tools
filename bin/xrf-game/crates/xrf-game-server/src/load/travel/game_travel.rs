@@ -17,6 +17,7 @@ use crate::flow::game_simulation::GameSimulation;
 use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
 use crate::level::game_level::GameLevel;
+use crate::load::game_load_kind::GameLoadKind;
 use crate::load::game_load_parts::GameLoadParts;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
@@ -27,15 +28,21 @@ use crate::load::travel::game_travel_request::GameTravelRequest;
 use crate::load::travel::game_travelled::GameTravelled;
 use crate::session::game_level_loader::GameLevelLoader;
 
-/// Level change of the running game: reads on its own thread while the loop stands, the level for the world beside its
-/// AI map on the pool, then the level's physics over its collision form; the simulated part these make is entered with
-/// the visuals of the level read for the world, then what the parts `P` show it by. The level read is handed to the
-/// loop, which enters it at a stepped tick. Dropped early, its thread finishes alone and its result is discarded.
+/// Level change of the running game: reads on its own thread while the loop stands, or plays on for a seamless one, the
+/// level for the world beside its AI map on the pool, then the level's physics over its collision form; the simulated
+/// part these make is entered with the visuals of the level read for the world, then what the parts `P` show it by. The
+/// level read is handed to the loop, which enters it at a stepped tick, or a seamless change's at its next. Dropped
+/// early, its thread finishes alone and its result is discarded.
 pub(crate) struct GameTravel<P: GameLoadParts> {
   /// The level's reading; `None` once it answered.
   reading: Option<GameLoadThread<GameTravelled<P>>>,
+  /// A seamless change's level read and told `Entering`, sent to the loop at the next advance, so a view covers before
+  /// the loop stands the player on it; `None` otherwise.
+  entering: Option<Box<GameTravelLevel<P>>>,
   /// Level read and waiting on the loop; `None` until read.
   arrival: Option<GameArrival<P>>,
+  /// Whether the loop plays on while the level reads, entering it at its next tick rather than one stepped.
+  is_seamless: bool,
 }
 
 impl<P: GameLoadParts> GameTravel<P> {
@@ -55,11 +62,13 @@ impl<P: GameLoadParts> GameTravel<P> {
       levels,
       host,
       name,
+      is_seamless,
       seed,
     } = request;
     let reading: GameLoadThread<GameTravelled<P>> =
       GameLoadThread::spawn("xrf-game-travel", waker, move |tell: &dyn Fn(GameTravelled<P>)| {
-        if let Some(picture) = P::read_picture(levels.get_host().get_file_system(), &name, seed) {
+        // A seamless change shows no loading view to draw a picture on.
+        if !is_seamless && let Some(picture) = P::read_picture(levels.get_host().get_file_system(), &name, seed) {
           tell(GameTravelled::Picture(picture));
         }
 
@@ -70,19 +79,37 @@ impl<P: GameLoadParts> GameTravel<P> {
 
     Ok(Self {
       reading: Some(reading),
+      entering: None,
       arrival: None,
+      is_seamless,
     })
   }
 
+  /// Returns the kind of load the change is.
+  pub(crate) fn get_kind(&self) -> GameLoadKind {
+    match self.is_seamless {
+      true => GameLoadKind::SeamlessTravel,
+      false => GameLoadKind::Travel,
+    }
+  }
+
   /// Follows the change in `simulation`, telling its news in `notices`: the loading picture, then the level read,
-  /// handed to the loop to enter, and once the loop took it, the level entered, which becomes the game's. Returns
-  /// `None` while the change runs, else whether the level was entered or why not. A level a replay waits for that does
-  /// not read faults its loop, as the replay cannot follow its recording without it.
+  /// handed to the loop to enter, a seamless change's one advance after telling it `Entering`, and once the loop took
+  /// it, the level entered, which becomes the game's. Returns `None` while the change runs, else whether the level was
+  /// entered or why not. A level a replay waits for that does not read faults its loop, as the replay cannot follow its
+  /// recording without it.
   pub(crate) fn advance(
     &mut self,
     simulation: &mut GameSimulation,
     notices: &mut Vec<GameServerNotice<P>>,
   ) -> Option<Result<(), String>> {
+    if let Some(level) = self.entering.take() {
+      match Self::send_arrival(simulation.get_loop(), *level, true) {
+        Ok(arrival) => self.arrival = Some(arrival),
+        Err(refusal) => return Some(Err(format!("The level was not entered: {refusal}"))),
+      }
+    }
+
     let read: Vec<GameTravelled<P>> = self.reading.as_ref().map(Self::take).unwrap_or_default();
 
     for message in read {
@@ -92,7 +119,11 @@ impl<P: GameLoadParts> GameTravel<P> {
           self.reading = None;
 
           match *level {
-            Ok(level) => match Self::send_arrival(simulation.get_loop(), level) {
+            Ok(level) if self.is_seamless => {
+              self.entering = Some(Box::new(level));
+              notices.push(GameServerNotice::Entering);
+            }
+            Ok(level) => match Self::send_arrival(simulation.get_loop(), level, false) {
               Ok(arrival) => self.arrival = Some(arrival),
               Err(refusal) => return Some(Err(format!("The level was not entered: {refusal}"))),
             },
@@ -141,12 +172,16 @@ impl<P: GameLoadParts> GameTravel<P> {
   }
 
   /// Hands `level`'s simulated part to `game_loop`, supplied to a replay that waits for it or else sent, and steps the
-  /// one tick that takes it under the hold.
+  /// one tick that takes it under the hold; a seamless change's loop plays on into it.
   ///
   /// # Errors
   ///
   /// Returns why the loop refused the level.
-  fn send_arrival(game_loop: &GameLoop<GameState>, level: GameTravelLevel<P>) -> Result<GameArrival<P>, LoopError> {
+  fn send_arrival(
+    game_loop: &GameLoop<GameState>,
+    level: GameTravelLevel<P>,
+    is_seamless: bool,
+  ) -> Result<GameArrival<P>, LoopError> {
     let GameTravelLevel { entry, entered } = level;
     let command: GameCommand = GameCommand::World(GameWorldCommand::ReplaceLevel(Box::new(entry)));
     // A replay's waiting loop cannot run the step before it has the command, so the step is asked first and replaces a
@@ -157,7 +192,10 @@ impl<P: GameLoadParts> GameTravel<P> {
     } else {
       let answer: Receiver<LoopAnswer<GameError>> = game_loop.send_answered(command)?;
 
-      drop(game_loop.step(GamePauseReason::LOAD, 1));
+      if !is_seamless {
+        drop(game_loop.step(GamePauseReason::LOAD, 1));
+      }
+
       answer
     };
 

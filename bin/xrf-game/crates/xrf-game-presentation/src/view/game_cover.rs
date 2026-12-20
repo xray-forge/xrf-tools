@@ -11,7 +11,8 @@ use xrf_renderer_contract::RenderSettleReport;
 ///
 /// The view's next jump after the ask is its own, drawn as a cut however short, and it waits for that cut by the number
 /// the drawn frame declared it with: an earlier cut settling, reported late, never lifts it over the place before. A
-/// jump left uncovered keeps its own kind and costs its frame.
+/// jump left uncovered keeps its own kind and costs its frame. A level shown anew is identified by its scene instead,
+/// as a load's is: the jumps drawn before it is shown are the place left behind's, and its own first frame is a cut.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct GameCover {
   hold: Option<CoverHold>,
@@ -34,6 +35,11 @@ enum CoverCut {
   Taken,
   /// Its jump's cut, by the number the drawn frame declared.
   Numbered(u64),
+  /// A level to be shown anew, not shown yet.
+  Level,
+  /// A level shown anew, its scene the identity: settled once the scene settled its first cut, as the view reports
+  /// only the scene shown.
+  Scene,
 }
 
 impl GameCover {
@@ -49,6 +55,26 @@ impl GameCover {
       cut: CoverCut::Awaited,
       lifted: None,
     });
+  }
+
+  /// Covers the view at `now` for a level about to be shown anew, until [`Self::show_level`] says it is shown and its
+  /// scene settled its first cut; a cover already up starts over.
+  pub(crate) fn ask_level(&mut self, now: Instant) {
+    self.hold = Some(CoverHold {
+      asked: now,
+      cut: CoverCut::Level,
+      lifted: None,
+    });
+  }
+
+  /// Notes at `now` that the level the cover waits for is shown, which its deadline counts from.
+  pub(crate) fn show_level(&mut self, now: Instant) {
+    if let Some(hold) = self.hold.as_mut()
+      && hold.cut == CoverCut::Level
+    {
+      hold.asked = now;
+      hold.cut = CoverCut::Scene;
+    }
   }
 
   /// Takes the cover down at once, as for a jump refused.
@@ -87,7 +113,11 @@ impl GameCover {
 
     match hold.lifted {
       None => {
-        let is_settled: bool = matches!(hold.cut, CoverCut::Numbered(cut) if settle.settled >= cut);
+        let is_settled: bool = match hold.cut {
+          CoverCut::Numbered(cut) => settle.settled >= cut,
+          CoverCut::Scene => settle.settled > 0,
+          CoverCut::Awaited | CoverCut::Taken | CoverCut::Level => false,
+        };
         let is_late: bool = now.duration_since(hold.asked) >= Self::DEADLINE;
 
         if is_late && !is_settled {

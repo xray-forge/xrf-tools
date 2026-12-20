@@ -141,3 +141,51 @@ fn takes_the_views_next_jump_for_its_own_cut() {
 
   assert_eq!(cover.take_teleport(Some(TeleportKind::Snap)), Some(TeleportKind::Snap));
 }
+
+// A level shown anew is waited for by its scene: the place left behind drawing the arrival's jump and settling it lifts
+// nothing, and the new scene's first settled cut does.
+#[test]
+fn covers_a_level_shown_anew_until_its_own_scene_settled_a_cut() {
+  let mut cover: GameCover = GameCover::default();
+  let asked: Instant = Instant::now();
+  let at = |milliseconds: u64| asked + Duration::from_millis(milliseconds);
+
+  cover.ask_level(asked);
+
+  assert_eq!(
+    cover.take_teleport(Some(TeleportKind::Snap)),
+    Some(TeleportKind::Snap),
+    "the place left behind keeps its own jump"
+  );
+  assert!((advance(&mut cover, 9, at(10)) - 1.0).abs() < 1e-6, "not shown yet");
+
+  cover.show_level(at(20));
+
+  assert!(
+    (advance(&mut cover, 0, at(30)) - 1.0).abs() < 1e-6,
+    "nothing of it settled"
+  );
+  assert!(
+    (advance(&mut cover, 1, at(40)) - 1.0).abs() < 1e-6,
+    "lifted, fading from now"
+  );
+  assert!(advance(&mut cover, 1, at(40) + GameCover::FADE / 2) < 1.0);
+  assert!(advance(&mut cover, 1, at(40) + GameCover::FADE).abs() < 1e-6, "gone");
+}
+
+// The deadline counts from the level's showing, so a long wait for the loop to take it never cuts its scene's time.
+#[test]
+fn counts_a_level_covers_deadline_from_its_showing() {
+  let mut cover: GameCover = GameCover::default();
+  let asked: Instant = Instant::now();
+  let shown: Instant = asked + GameCover::DEADLINE;
+
+  cover.ask_level(asked);
+  cover.show_level(shown);
+
+  assert!((advance(&mut cover, 0, shown + GameCover::DEADLINE / 2) - 1.0).abs() < 1e-6);
+
+  cover.advance(settle(0), shown + GameCover::DEADLINE);
+
+  assert!(advance(&mut cover, 0, shown + GameCover::DEADLINE + GameCover::FADE).abs() < 1e-6);
+}
