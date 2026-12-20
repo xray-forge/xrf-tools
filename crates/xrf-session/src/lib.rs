@@ -8,6 +8,7 @@ pub(crate) mod session_id;
 pub(crate) mod session_part;
 pub(crate) mod session_part_cell;
 pub(crate) mod session_part_id;
+pub(crate) mod session_part_reader;
 pub(crate) mod session_part_slot;
 pub(crate) mod session_part_state;
 pub(crate) mod session_parts;

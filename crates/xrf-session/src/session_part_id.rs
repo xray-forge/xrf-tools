@@ -5,12 +5,13 @@ use std::hash::{Hash, Hasher};
 use crate::session_part::SessionPart;
 
 /// A part type as a value, for lists of parts such as a part's [`SessionPart::DEPENDENCIES`]: its name, whether it is
-/// pooled, and the parts its build reads. Two ids are equal when they name the same part type.
+/// pooled or transient, and the parts its build reads. Two ids are equal when they name the same part type.
 #[derive(Clone, Copy)]
 pub struct SessionPartId {
   type_id: TypeId,
   name: &'static str,
   is_pooled: bool,
+  is_transient: bool,
   dependencies: &'static [Self],
 }
 
@@ -21,6 +22,7 @@ impl SessionPartId {
       type_id: TypeId::of::<K>(),
       name: K::NAME,
       is_pooled: K::IS_POOLED,
+      is_transient: K::IS_TRANSIENT,
       dependencies: K::DEPENDENCIES,
     }
   }
@@ -33,6 +35,11 @@ impl SessionPartId {
   /// The part's [`SessionPart::IS_POOLED`].
   pub fn is_pooled(self) -> bool {
     self.is_pooled
+  }
+
+  /// The part's [`SessionPart::IS_TRANSIENT`].
+  pub fn is_transient(self) -> bool {
+    self.is_transient
   }
 
   /// The parts its build reads, its [`SessionPart::DEPENDENCIES`].

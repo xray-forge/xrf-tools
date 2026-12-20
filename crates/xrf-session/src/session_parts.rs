@@ -11,16 +11,21 @@ use crate::session_declared_read::SessionDeclaredRead;
 use crate::session_part::SessionPart;
 use crate::session_part_cell::SessionPartCell;
 use crate::session_part_id::SessionPartId;
+use crate::session_part_reader::SessionPartReader;
 use crate::session_part_slot::SessionPartSlot;
 use crate::session_part_state::SessionPartState;
 
-/// Parts a snapshot keeps, each built on first request and kept with the inputs its build read.
+/// Parts a snapshot keeps, each built on first request and kept with the inputs its build read. A transient part
+/// ([`SessionPart::IS_TRANSIENT`]) is kept only while a reader naming it runs.
 ///
 /// Tests check that each build, and each read declared through [`Self::read_declared`], reads only the parts it names
 /// as dependencies ([`SessionPart::DEPENDENCIES`]): this crate's own, and a host's through the `fixtures` feature. The
 /// check knows the reader by the record its search adds to. Other builds check nothing.
 pub struct SessionParts {
   slots: Mutex<HashMap<TypeId, SessionPartSlot>>,
+  /// How many readers naming each transient part run. Locked before the slots where both are, as its last reader
+  /// releases the part.
+  readers: Mutex<HashMap<TypeId, u32>>,
   /// The declared reads under way, checked as builds are. One that panicked stays, its record named by no search again.
   #[cfg(any(test, feature = "fixtures"))]
   reads: Mutex<Vec<SessionDeclaredRead>>,
@@ -38,6 +43,7 @@ impl SessionParts {
   fn of(slots: HashMap<TypeId, SessionPartSlot>) -> Self {
     Self {
       slots: Mutex::new(slots),
+      readers: Mutex::new(HashMap::new()),
       #[cfg(any(test, feature = "fixtures"))]
       reads: Mutex::new(Vec::new()),
       #[cfg(any(test, feature = "fixtures"))]
@@ -119,9 +125,11 @@ impl SessionParts {
     self.check_dependency(search, SessionPartId::of::<K>());
 
     let slot: SessionPartSlot = self.get_slot::<K>();
-    let value: K::Value = slot
-      .get_cell::<K>()
-      .get_or_init(|| build(&search.clone().with_recording(&slot.inputs)));
+    let value: K::Value = slot.get_cell::<K>().get_or_init(|| {
+      let _reader: SessionPartReader<'_> = self.start_reading(K::DEPENDENCIES);
+
+      build(&search.clone().with_recording(&slot.inputs))
+    });
 
     search.record_inputs(&slot.inputs);
 
@@ -140,7 +148,11 @@ impl SessionParts {
     self.check_dependency(search, SessionPartId::of::<K>());
 
     let inputs: XrayInputRecord = self.get_slot::<K>().inputs;
-    let read: T = read(&search.clone().with_recording(&inputs));
+    let read: T = {
+      let _reader: SessionPartReader<'_> = self.start_reading(K::DEPENDENCIES);
+
+      read(&search.clone().with_recording(&inputs))
+    };
 
     search.record_inputs(&inputs);
 
@@ -163,18 +175,8 @@ impl SessionParts {
   /// inputs stay current, and it goes stale with them. The next request builds it again. A reader holding the value
   /// keeps it. Does nothing for a part not requested, still building or already released.
   pub fn release<K: SessionPart>(&self) {
-    let released: Option<SessionPartSlot> = self
-      .lock()
-      .get_mut(&TypeId::of::<K>())
-      .filter(|slot| slot.get_state() == SessionPartState::Built)
-      .map(|slot| {
-        let next: SessionPartSlot = slot.to_released::<K>();
-
-        std::mem::replace(slot, next)
-      });
-
     // Dropped here, the store unlocked, as freeing a large value takes a while.
-    drop(released);
+    drop(self.take_released(TypeId::of::<K>()));
   }
 
   /// Runs `read` as a reader named `reader` that reads only the parts `dependencies` names, as a part's build reads its
@@ -187,6 +189,8 @@ impl SessionParts {
     search: &XraySearch,
     read: impl FnOnce(&XraySearch) -> T,
   ) -> T {
+    let _reader: SessionPartReader<'_> = self.start_reading(dependencies);
+
     #[cfg(any(test, feature = "fixtures"))]
     if search.get_record().is_none() {
       let record: XrayInputRecord = XrayInputRecord::new();
@@ -250,6 +254,61 @@ impl SessionParts {
     self.lock().get(&TypeId::of::<K>()).cloned()
   }
 
+  /// Counts a reader naming `dependencies` as running until the returned guard drops.
+  fn start_reading(&self, dependencies: &'static [SessionPartId]) -> SessionPartReader<'_> {
+    if dependencies.iter().any(|part| part.is_transient()) {
+      let mut readers: MutexGuard<'_, HashMap<TypeId, u32>> = self.lock_readers();
+
+      for part in dependencies.iter().filter(|part| part.is_transient()) {
+        *readers.entry(part.get_type_id()).or_default() += 1;
+      }
+    }
+
+    SessionPartReader {
+      parts: self,
+      dependencies,
+    }
+  }
+
+  /// Counts a reader naming `dependencies` as ended, releasing each transient part it was the last running reader of.
+  pub(crate) fn end_reading(&self, dependencies: &'static [SessionPartId]) {
+    if !dependencies.iter().any(|part| part.is_transient()) {
+      return;
+    }
+
+    let mut released: Vec<SessionPartSlot> = Vec::new();
+    let mut readers: MutexGuard<'_, HashMap<TypeId, u32>> = self.lock_readers();
+
+    for part in dependencies.iter().filter(|part| part.is_transient()) {
+      let key: TypeId = part.get_type_id();
+      let count: &mut u32 = readers.entry(key).or_default();
+
+      *count = count.saturating_sub(1);
+
+      if *count == 0 {
+        readers.remove(&key);
+        released.extend(self.take_released(key));
+      }
+    }
+
+    drop(readers);
+    // Dropped here, the store unlocked, as freeing a large value takes a while.
+    drop(released);
+  }
+
+  /// Replaces the built slot of the part keyed `key` with its released one, returning the slot it held.
+  fn take_released(&self, key: TypeId) -> Option<SessionPartSlot> {
+    self
+      .lock()
+      .get_mut(&key)
+      .filter(|slot| slot.get_state() == SessionPartState::Built)
+      .map(|slot| {
+        let next: SessionPartSlot = slot.to_released();
+
+        std::mem::replace(slot, next)
+      })
+  }
+
   /// Panics where `search` reads for a part's build or a declared read that does not name `part` among its
   /// dependencies; a part may read itself, as one recorded a key at a time does.
   #[cfg(any(test, feature = "fixtures"))]
@@ -303,6 +362,11 @@ impl SessionParts {
   #[cfg(any(test, feature = "fixtures"))]
   fn lock_reads(&self) -> MutexGuard<'_, Vec<SessionDeclaredRead>> {
     self.reads.lock().unwrap_or_else(PoisonError::into_inner)
+  }
+
+  /// Locks the running readers' counts, ignoring poisoning since each count changes in one step.
+  fn lock_readers(&self) -> MutexGuard<'_, HashMap<TypeId, u32>> {
+    self.readers.lock().unwrap_or_else(PoisonError::into_inner)
   }
 
   /// Locks the slots, ignoring poisoning since slots are only added and replaced whole.

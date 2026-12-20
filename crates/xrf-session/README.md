@@ -38,6 +38,12 @@ dependencies fails to compile.
 - `to_current(vfs)` creates the next snapshot's store with every built part whose inputs are current in `vfs`, and
   names the parts not carried. A released part is carried released.
 
+A transient part (`IS_TRANSIENT`) is a large value other parts are derived from, kept only while a reader naming it
+runs: another part's build or `record`, or a declared read. The last to end releases it as `release` does, so the next
+reader builds it again, and readers running at once share one build. A value built while no reader runs, as a host's
+load builds a part ahead of its readers, stays until one ends. This is a transient resource's lifetime, from its first
+use to its last reader.
+
 Tests check every build and declared read: one that reads a part it does not name panics, naming both. This crate's
 tests check always; a host's tests check through the `fixtures` feature, which they enable as a dev-dependency, and
 `take_requested` lists the parts each declared read asked for, so a test can show a read reaches all it names. The check

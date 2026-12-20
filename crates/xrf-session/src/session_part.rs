@@ -18,6 +18,13 @@ pub trait SessionPart: 'static {
   /// test panics where the build reads a part it does not name.
   const DEPENDENCIES: &'static [SessionPartId] = &[];
 
+  /// Whether the value is kept only while a reader naming the part among its dependencies runs: another part's build or
+  /// [`crate::SessionParts::record`], or a declared read ([`crate::SessionParts::read_declared`]). The last to end
+  /// releases it, its inputs kept, and the next reader builds it again; a value built while none runs stays until one
+  /// ends. For a large value other parts are derived from, as a transient resource lives from its first use to its last
+  /// reader.
+  const IS_TRANSIENT: bool = false;
+
   /// Returns the value the next snapshot keeps in place of `value`, sharing nothing a reader of the old one still fills.
   ///
   /// Shared as it is unless overridden. A value filled after its build, one key at a time, must be copied here: a reader

@@ -19,6 +19,8 @@ pub(crate) struct SessionPartSlot {
   get_state: fn(&Self) -> SessionPartState,
   /// Returns the slot the next snapshot keeps, or `None` for a part not built.
   to_detached: fn(&Self) -> Option<Self>,
+  /// Returns the slot kept once the value is let go of.
+  to_released: fn(&Self) -> Self,
 }
 
 impl SessionPartSlot {
@@ -30,6 +32,7 @@ impl SessionPartSlot {
       id: SessionPartId::of::<K>(),
       get_state: |slot| slot.get_cell::<K>().get_state(),
       to_detached: Self::to_detached_as::<K>,
+      to_released: |slot| Self::new::<K>(SessionPartCell::released::<K>(), slot.inputs.clone()),
     }
   }
 
@@ -45,9 +48,9 @@ impl SessionPartSlot {
     (self.get_state)(self)
   }
 
-  /// Returns the slot part `K` keeps once its value is let go of: an empty cell to build in again, and the same inputs.
-  pub(crate) fn to_released<K: SessionPart>(&self) -> Self {
-    Self::new::<K>(SessionPartCell::released::<K>(), self.inputs.clone())
+  /// Returns the slot the part keeps once its value is let go of: an empty cell to build in again, and the same inputs.
+  pub(crate) fn to_released(&self) -> Self {
+    (self.to_released)(self)
   }
 
   /// Returns the slot the next snapshot keeps, with what [`SessionPart::to_detached`] hands it, or released where this
