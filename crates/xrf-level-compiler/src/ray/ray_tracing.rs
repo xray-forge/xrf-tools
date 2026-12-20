@@ -18,8 +18,9 @@ pub struct RayTracing {
 }
 
 impl RayTracing {
-  /// Tracing on `backend`, its GPU the one `gpu` names, or the high-performance one without it: on D3D12 where `dxc`
-  /// gives DXC's `dxcompiler.dll`, else on Vulkan. Nothing starts before a ray is traced.
+  /// Tracing on `backend`, its GPU the one `gpu` names, or the high-performance one without it: on Metal on Apple
+  /// platforms; elsewhere on D3D12 where `dxc` gives DXC's `dxcompiler.dll`, else on Vulkan. Nothing starts before a
+  /// ray is traced.
   pub fn new(backend: RayBackend, dxc: Option<PathBuf>, gpu: Option<RenderGpu>) -> Self {
     Self {
       backend,

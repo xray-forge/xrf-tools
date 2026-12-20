@@ -16,7 +16,8 @@ use crate::device::render_gpu::RenderGpu;
 /// offline rather than drawing.
 ///
 /// D3D12 compiles ray query shaders only through DXC, so it is tried only where a DXC library is given; Vulkan needs
-/// none and is tried after it, or alone. A clone is the same device, for what traces beside it.
+/// none and is tried after it, or alone. Apple platforms trace on Metal alone, as the renderer draws there. A clone is
+/// the same device, for what traces beside it.
 #[derive(Clone, Debug)]
 pub struct RayQueryDevice {
   pub device: wgpu::Device,
@@ -28,8 +29,9 @@ pub struct RayQueryDevice {
 impl RayQueryDevice {
   pub const FEATURES: wgpu::Features = wgpu::Features::EXPERIMENTAL_RAY_QUERY;
 
-  /// Starts a device as `descriptor` asks: on D3D12 where it names DXC and the adapter traces there, else on Vulkan; on
-  /// the GPU it names where that GPU traces rays, else the high-performance one.
+  /// Starts a device as `descriptor` asks: on Metal on Apple platforms; elsewhere on D3D12 where it names DXC and the
+  /// adapter traces there, else on Vulkan; on the GPU it names where that GPU traces rays, else the high-performance
+  /// one.
   ///
   /// The adapter's own limits are asked for, so a tool can bind buffers as large as the device allows.
   ///
@@ -37,6 +39,10 @@ impl RayQueryDevice {
   ///
   /// Returns an error naming why each backend tried could not trace rays.
   pub fn request(descriptor: RayQueryDeviceDescriptor<'_>) -> XrfResult<Self> {
+    if cfg!(target_vendor = "apple") {
+      return Self::request_on(wgpu::Backends::METAL, None, descriptor);
+    }
+
     let d3d12: Option<XrfResult<Self>> = descriptor
       .dxc
       .map(|dxc| Self::request_on(wgpu::Backends::DX12, Some(dxc), descriptor));
@@ -74,6 +80,8 @@ impl RayQueryDevice {
   fn request_on(backends: wgpu::Backends, dxc: Option<&Path>, asked: RayQueryDeviceDescriptor<'_>) -> XrfResult<Self> {
     let label: &str = if backends == wgpu::Backends::DX12 {
       "D3D12"
+    } else if backends == wgpu::Backends::METAL {
+      "Metal"
     } else {
       "Vulkan"
     };
