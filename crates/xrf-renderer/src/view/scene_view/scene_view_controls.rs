@@ -67,6 +67,11 @@ impl SceneView {
     self.fade = fade.clamp(0.0, 1.0);
   }
 
+  /// Whether its frame fades to black whole, so nothing of it is seen.
+  pub(crate) fn is_faded_out(&self) -> bool {
+    self.fade >= 1.0
+  }
+
   /// Passes `restart` to every unit of the view.
   fn restart_units(&mut self, restart: ViewRestart) {
     for unit in self.list_units_mut() {

@@ -49,6 +49,17 @@ impl RenderFrameRate {
       ..self
     }
   }
+
+  /// The frame rate frames are paced by while nobody sees their picture, a loading view or a cover hiding it: `MOST`,
+  /// whatever the cap or the background limit, so the histories warming beneath reach their settled frames sooner, yet
+  /// bounded, as a level opening beneath draws little each frame. Presented as this one.
+  pub fn get_covered(self) -> Self {
+    Self {
+      limit: Some(Self::MOST),
+      background_limit: None,
+      ..self
+    }
+  }
 }
 
 impl Default for RenderFrameRate {

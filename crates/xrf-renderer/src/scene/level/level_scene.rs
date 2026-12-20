@@ -358,6 +358,12 @@ impl LevelScene {
     self.load.is_opening()
   }
 
+  /// Whether its driving viewport's host covers the picture (`RenderSceneFrame::is_covered`): nothing drawn of it is
+  /// seen.
+  pub(crate) fn is_covered(&self) -> bool {
+    self.is_covered
+  }
+
   /// Whether it takes in what it is given at a load's pace: while it opens, or while its host covers the picture, as
   /// when a save is put in place under a loading view. Its sectors then take the render thread's loading slice, and the
   /// frame's budget is a load's (`TimeSliceBudget::LOADING`).

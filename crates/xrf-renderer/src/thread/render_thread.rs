@@ -30,6 +30,7 @@ use crate::thread::queue::render_hosts::RenderHosts;
 use crate::thread::queue::render_link::RenderLink;
 use crate::thread::retry_backoff::RetryBackoff;
 use crate::thread::views::reopening_scenes::ReopeningScenes;
+use crate::view::scene_view::SceneView;
 use crate::viewport::render_viewport::RenderViewport;
 
 mod render_thread_capture;
@@ -309,9 +310,14 @@ impl RenderThread {
     }
   }
 
-  /// The frame rate frames are paced by now: the background limit's while the application is in the background, or
-  /// while no display shows any window drawn, each offscreen or drawn hidden, as nobody sees those frames.
+  /// The frame rate frames are paced by now: the covered rate while every viewport drawn shows nothing of its scene
+  /// (`is_picture_covered`); the background limit's while the application is in the background, or while no display
+  /// shows any window drawn, each offscreen or drawn hidden, as nobody sees those frames.
   pub(crate) fn get_frame_rate(&self) -> RenderFrameRate {
+    if self.is_picture_covered() {
+      return self.settings.frame_rate.get_covered();
+    }
+
     let is_unseen: bool = !self.hosts.is_empty()
       && self.hosts.values().all(|host| {
         if host.is_hidden() {
@@ -333,6 +339,29 @@ impl RenderThread {
   /// Whether any viewport captures a level map or an object.
   pub(crate) fn is_capturing(&self) -> bool {
     self.viewports.values().any(RenderViewport::is_capturing)
+  }
+
+  /// Whether every viewport drawn, one at least, shows nothing of its scene (`is_viewport_covered`): its frames then
+  /// draw only what warms beneath and the overlays over it. A capture is never covered.
+  fn is_picture_covered(&self) -> bool {
+    let drawn: Vec<&RenderViewport> = self
+      .viewports
+      .values()
+      .filter(|viewport| self.is_drawn(viewport))
+      .collect();
+
+    !self.is_capturing() && !drawn.is_empty() && drawn.iter().all(|viewport| self.is_viewport_covered(viewport))
+  }
+
+  /// Whether `viewport` shows nothing of its scene: the scene its host covers (`LevelScene::is_covered`), as a loading
+  /// view does, or its view fades to black whole, as a cover over a jump does.
+  fn is_viewport_covered(&self, viewport: &RenderViewport) -> bool {
+    let is_scene_covered: bool = viewport
+      .get_shown_scene()
+      .and_then(|scene| self.scenes.get(&scene))
+      .is_some_and(LevelScene::is_covered);
+
+    is_scene_covered || viewport.get_shown_view().is_some_and(SceneView::is_faded_out)
   }
 
   /// Whether `viewport` is drawn now: its window lays it out somewhere and shows, or is drawn hidden

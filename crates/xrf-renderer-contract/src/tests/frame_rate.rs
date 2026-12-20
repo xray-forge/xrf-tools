@@ -48,6 +48,22 @@ fn holds_the_background_limit_beneath_the_limit() {
 }
 
 #[test]
+fn paces_covered_frames_at_the_most_whatever_the_cap() {
+  let rate: RenderFrameRate = RenderFrameRate {
+    is_vsync: true,
+    ..capped(Some(30), Some(15))
+  };
+  let covered: RenderFrameRate = rate.get_covered();
+
+  assert_eq!(
+    covered.get_interval(),
+    capped(Some(RenderFrameRate::MOST), None).get_interval()
+  );
+  assert_eq!(covered.get_applied(true), covered, "no background limit holds it");
+  assert!(covered.is_vsync, "presented as the cap's");
+}
+
+#[test]
 fn draws_by_the_limit_in_the_background_without_a_background_limit() {
   assert_eq!(capped(Some(144), None).get_applied(true).limit, Some(144));
   assert_eq!(capped(Some(144), Some(0)).get_applied(true).limit, Some(144));
