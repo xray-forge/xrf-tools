@@ -295,8 +295,12 @@ fn writes_a_typed_value_as_the_console_line_in_its_settings_words() {
     Some(String::from("render.gpu 10de:2684"))
   );
   assert_eq!(
-    line("view.reflections.reach", Some(SettingValue::Fraction(300.0))),
-    Some(String::from("view.reflections.reach 300.0"))
+    line("view.reflections.reach", Some(SettingValue::Whole(300))),
+    Some(String::from("view.reflections.reach 300"))
+  );
+  assert_eq!(
+    line("view.reflections.intensity", Some(SettingValue::Fraction(1.5))),
+    Some(String::from("view.reflections.intensity 1.5"))
   );
   assert_eq!(
     line("render.frame_rate.limit", None),

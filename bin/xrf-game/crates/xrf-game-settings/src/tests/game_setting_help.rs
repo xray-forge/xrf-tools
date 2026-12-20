@@ -14,8 +14,8 @@ fn says_a_whole_number_is_held_between_the_bounds_its_schema_describes() {
 
 #[test]
 fn says_a_fraction_is_held_between_its_bounds_as_the_console_writes_a_fraction() {
-  assert_eq!(list_lines("audio.volumes.master"), ["a number, held from 0.0 to 1.0"]);
-  assert_eq!(list_lines("audio.background"), ["a number, held from 0.0 to 1.0"]);
+  assert_eq!(list_lines("audio.volumes.master"), ["a number, held from 0 to 1"]);
+  assert_eq!(list_lines("audio.background"), ["a number, held from 0 to 1"]);
   assert_eq!(list_lines("input.sensitivity"), ["a number, held from 0.00001 to 0.1"]);
 }
 

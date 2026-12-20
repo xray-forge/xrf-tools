@@ -54,16 +54,24 @@ fn lists_every_value_the_settings_serialize_under_its_keys_as_serialized() {
   assert_eq!(listed, leaves, "an unset adapter serializes as one value");
 }
 
+// A whole-valued fraction is written plainly (`300`) and may read back as a whole number, which sets the same value.
 #[test]
 fn reads_every_setting_back_from_the_words_it_is_written_in() {
   let described: SettingNode = GameSettings::describe();
 
   for preset in GamePreset::ALL {
-    for SettingEntry { keys, value } in preset.get_settings().list_settings() {
+    let settings: GameSettings = preset.get_settings();
+
+    for SettingEntry { keys, value } in settings.list_settings() {
       let field: &SettingField = described.find_field(keys.iter().copied()).expect("described");
       let text: String = SettingWords::format(&field.kind, value.as_ref());
+      let mut written: GameSettings = settings.clone();
 
-      assert_eq!(SettingWords::parse(field, &text), Ok(value), "{keys:?} = {text}");
+      written
+        .write_setting(&keys, SettingWords::parse(field, &text).expect("the words read"))
+        .expect("the words write");
+
+      assert_eq!(written.read_setting(&keys), Ok(value), "{keys:?} = {text}");
     }
   }
 }

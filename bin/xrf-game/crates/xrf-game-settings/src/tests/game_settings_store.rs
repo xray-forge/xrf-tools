@@ -75,8 +75,8 @@ fn holds_each_volume_between_silent_and_full_as_an_audio_change() {
   let mut set = |path: &str, value: &str| store.set(path, value).map(|entry| entry.value);
 
   assert_eq!(set("audio.volumes.music", "0.25"), Ok(String::from("0.25")));
-  assert_eq!(set("audio.volumes.world", "2"), Ok(String::from("1.0")));
-  assert_eq!(set("audio.volumes.master", "-0.5"), Ok(String::from("0.0")));
+  assert_eq!(set("audio.volumes.world", "2"), Ok(String::from("1")));
+  assert_eq!(set("audio.volumes.master", "-0.5"), Ok(String::from("0")));
   assert!(set("audio.volumes.ambience", "loud").is_err());
   assert!(store.get().audio.volumes.music.eq(&0.25));
   assert!(
@@ -109,8 +109,8 @@ fn starts_silent_in_the_background_and_holds_its_share_between_silent_and_full()
   let mut set = |path: &str, value: &str| store.set(path, value).map(|entry| entry.value);
 
   assert_eq!(set("audio.background", "0.25"), Ok(String::from("0.25")));
-  assert_eq!(set("audio.background", "2"), Ok(String::from("1.0")));
-  assert_eq!(set("audio.background", "-1"), Ok(String::from("0.0")));
+  assert_eq!(set("audio.background", "2"), Ok(String::from("1")));
+  assert_eq!(set("audio.background", "-1"), Ok(String::from("0")));
   assert!(store.take_changes().has(GameSettingsGroup::Audio));
 }
 
