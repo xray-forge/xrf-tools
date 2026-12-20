@@ -5,7 +5,7 @@ use std::vec::Drain;
 
 use xrf_collections::HashMap;
 use xrf_renderer_contract::{
-  LoaderReceiver, RenderLevelSpawn, RenderLoadFailure, RenderModel, RenderModelFailure, RenderObject,
+  LoadPriority, LoaderReceiver, RenderLevelSpawn, RenderLoadFailure, RenderModel, RenderModelFailure, RenderObject,
   RenderSceneUpdate, RenderSpawnLighting, RenderWorkers, StaticObjectTransform, take_answer,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
@@ -94,12 +94,12 @@ impl LevelObjects {
     }
   }
 
-  /// Reads the level's spawned objects on the workers.
+  /// Reads the level's spawned objects on the workers, ahead of their other loads: every object's model waits for it.
   fn read_spawn(source: &Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> ObjectOrigin {
     let (sender, receiver) = LoaderReceiver::channel();
     let reader: Arc<dyn WorldLevelSource> = Arc::clone(source);
 
-    workers.spawn(move || {
+    workers.submit(LoadPriority::Critical, move || {
       let spawn: Option<RenderLevelSpawn> = reader
         .read_spawn()
         .inspect_err(|error| log::warn!("The level's spawned objects cannot be drawn: {error}"))

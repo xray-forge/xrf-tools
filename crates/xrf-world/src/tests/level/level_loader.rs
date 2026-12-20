@@ -5,8 +5,6 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use xrf_renderer_contract::RenderWorkers;
-
 use xrf_visual::SectorMeasure;
 
 use crate::host::world_level_source::WorldLevelSource;
@@ -40,37 +38,6 @@ fn counted_source(sectors: u32, gate: Option<Receiver<()>>) -> (Arc<dyn WorldLev
   });
 
   (source, packed)
-}
-
-// Work queued on the pool after the loader started runs once its first rounds of sectors are packed, not after the
-// level: no more of them than `ROUNDS_IN_FLIGHT` of the pool's width wait ahead of it.
-#[test]
-fn queues_no_more_sectors_than_its_rounds_of_the_pool_ahead_of_other_work() {
-  let workers: RenderWorkers = create_workers();
-  let bound: u32 = workers.get_width() as u32 * LevelLoader::ROUNDS_IN_FLIGHT;
-  let (open, gate): (Sender<()>, Receiver<()>) = channel();
-  let (source, packed) = counted_source(bound * 2, Some(gate));
-  let mut loader: LevelLoader = LevelLoader::start(source, &workers);
-
-  // Packing starts once the measures are in, which a take finds; the gate holds every sector meanwhile.
-  for _ in 0..20 {
-    loader.take();
-    std::thread::sleep(Duration::from_millis(1));
-  }
-
-  let (seen, packed_before): (Sender<u32>, Receiver<u32>) = channel();
-  let counter: Arc<AtomicU32> = Arc::clone(&packed);
-
-  workers.spawn(move || {
-    let _ = seen.send(counter.load(Ordering::Acquire));
-  });
-  drop(open);
-
-  let before: u32 = packed_before
-    .recv_timeout(WAIT)
-    .expect("the work queued after the loader runs");
-
-  assert!(before <= bound, "{before} sectors packed first");
 }
 
 #[test]

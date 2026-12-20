@@ -2,7 +2,7 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use xrf_job::testing::TEST_WORKER_NAME;
-use xrf_renderer_contract::RenderWorkers;
+use xrf_renderer_contract::{LoadPriority, RenderWorkers};
 
 use crate::tests::support::test_workers::create_workers;
 use crate::thread::frame_task::FrameTask;
@@ -26,7 +26,7 @@ fn hold_workers(workers: &RenderWorkers) -> Vec<mpsc::Sender<()>> {
     let started_sender: mpsc::Sender<()> = started_sender.clone();
 
     releases.push(release);
-    workers.spawn(move || {
+    workers.submit(LoadPriority::Normal, move || {
       let _ = started_sender.send(());
       let _ = held.recv_timeout(WAIT);
     });

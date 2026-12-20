@@ -9,7 +9,7 @@ use xrf_collections::HashSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::testing::{TEST_WORKER_NAME, create_test_pool};
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderTextureFiltering, RenderTextureGroup, RenderTextureState, RenderWorkers,
+  LoadPriority, RenderAssetSource, RenderTextureFiltering, RenderTextureGroup, RenderTextureState, RenderWorkers,
 };
 
 use crate::context::gpu_context::GpuContext;
@@ -363,21 +363,23 @@ impl RenderAssetSource for ReadTellingSource {
   }
 }
 
-// A terrain's heights are the longest loads, so those asked for in a frame start ahead of every other, and a level's
+// A terrain's heights are the longest loads, so they start ahead of every other texture still queued, and a level's
 // load does not end on them.
 #[test]
-fn starts_a_terrains_heights_ahead_of_the_loads_asked_for_before_them() {
+fn starts_a_terrains_heights_ahead_of_the_loads_queued_before_them() {
   let Some(context) = create_test_context("to upload to") else {
     return;
   };
   let (told, heard) = channel();
   let source: Arc<dyn RenderAssetSource> = Arc::new(ReadTellingSource { told: Mutex::new(told) });
-  let mut cache: TextureCache = TextureCache::new(
-    &context.device,
-    &context.queue,
-    &RenderWorkers::new(Arc::new(create_test_pool(1))),
-  );
+  let workers: RenderWorkers = RenderWorkers::new(Arc::new(create_test_pool(1)));
+  let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &workers);
+  let (open, gate) = channel::<()>();
 
+  // The one worker is held, so the loads queue behind it.
+  workers.submit(LoadPriority::Normal, move || {
+    let _ = gate.recv_timeout(WAIT);
+  });
   cache.want_heights();
 
   for (reference, role) in [
@@ -388,11 +390,15 @@ fn starts_a_terrains_heights_ahead_of_the_loads_asked_for_before_them() {
     cache.request(reference, role, &source, &mut BTreeSet::new());
   }
 
-  update_textures(&mut cache, &context);
+  drop(open);
 
-  let first: String = heard.recv_timeout(WAIT).expect("a texture is read");
+  // A terrain's heights read its bump besides its own file.
+  let reads: Vec<String> = (0..4)
+    .map(|_| heard.recv_timeout(WAIT).expect("a texture is read"))
+    .collect();
+  let position = |name: &str| reads.iter().position(|read| read.starts_with(name)).expect("read");
 
-  assert!(first.starts_with("terrain"), "'{first}' read first");
+  assert!(position("terrain") < position("second"), "read in the order {reads:?}");
 }
 
 /// A source holding nothing, counting its reads and what it was told to forget, its files stamped `stamp`.
@@ -602,7 +608,7 @@ fn reads_nothing_queued_for_a_slot_freed_before_its_load_started() {
   for _ in 0..workers.get_width() {
     let gate: Arc<Barrier> = Arc::clone(&gate);
 
-    workers.spawn(move || {
+    workers.get_pool().spawn(move || {
       gate.wait();
     });
   }

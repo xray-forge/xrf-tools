@@ -1,20 +1,21 @@
 use std::collections::VecDeque;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use xrf_renderer_contract::{LoaderReceiver, RenderLoadFailure, RenderSpawnLighting, RenderWorkers, StaticModel};
+use xrf_renderer_contract::{
+  LoadPriority, LoaderReceiver, RenderLoadFailure, RenderSpawnLighting, RenderWorkers, StaticModel,
+};
 
 use crate::host::world_level_source::WorldLevelSource;
-use crate::level::loading::loader_in_flight_limit::LoaderInFlightLimit;
 use crate::level::streaming::objects::models::asked_visual::AskedVisual;
 use crate::level::streaming::objects::models::model_batch::ModelBatch;
 use crate::level::streaming::objects::models::model_load::ModelLoad;
 use crate::level::streaming::objects::models::model_name::ModelName;
 
-/// Reads scene object visuals on loader threads by name and pose, in single-pose batches in request order, at most the
-/// pool's width in flight (`LoaderInFlightLimit`). New batches start as the render thread takes models each frame;
-/// dropping it cancels unstarted batches.
+/// Reads scene object visuals on loader threads by name and pose, in single-pose batches in request order, submitted as
+/// the render thread takes models each frame, the workers' one bound holding them with every other load
+/// (`RenderWorkers::submit`); dropping it has the batches not read yet skipped.
 pub(crate) struct ModelReader {
   source: Arc<dyn WorldLevelSource>,
   workers: RenderWorkers,
@@ -26,10 +27,8 @@ pub(crate) struct ModelReader {
   count: u32,
   sender: Sender<ModelBatch>,
   receiver: LoaderReceiver<ModelBatch>,
-  /// Started batches and how many finished.
-  in_flight: LoaderInFlightLimit,
-  /// Batches sent and taken.
-  sent: Arc<AtomicU32>,
+  /// Batches submitted and taken.
+  submitted: u32,
   taken: u32,
   /// Visuals the taken batches were asked for.
   answered: u32,
@@ -56,8 +55,7 @@ impl ModelReader {
       count: 0,
       sender,
       receiver,
-      in_flight: LoaderInFlightLimit::new(workers, 1),
-      sent: Arc::new(AtomicU32::new(0)),
+      submitted: 0,
       taken: 0,
       answered: 0,
       landed: VecDeque::new(),
@@ -97,14 +95,11 @@ impl ModelReader {
 
   /// Returns whether every requested visual was read or failed and every model handed out.
   pub(crate) fn is_done(&self) -> bool {
-    self.asked.is_empty()
-      && self.in_flight.is_landed()
-      && self.sent.load(Ordering::Acquire) == self.taken
-      && self.landed.is_empty()
+    self.asked.is_empty() && self.taken == self.submitted && self.landed.is_empty()
   }
 
   /// Takes up to `limit` models finished since the last call, appending taken batches' lighting to `lighting`, and
-  /// starts as many new batches as finished.
+  /// submits the visuals asked for since.
   pub(crate) fn take(&mut self, limit: usize, lighting: &mut Vec<RenderSpawnLighting>) -> Vec<ModelLoad> {
     for batch in self.receiver.try_iter() {
       self.taken += 1;
@@ -116,16 +111,14 @@ impl ModelReader {
     let count: usize = limit.min(self.landed.len());
     let taken: Vec<ModelLoad> = self.landed.drain(..count).collect();
 
-    self.refill();
+    self.submit();
 
     taken
   }
 
-  /// Starts batches until the pool's width is in flight.
-  fn refill(&mut self) {
-    while !self.asked.is_empty()
-      && let Some(finished) = self.in_flight.start()
-    {
+  /// Submits the visuals asked for, in batches.
+  fn submit(&mut self) {
+    while !self.asked.is_empty() {
       // A batch is read in one pose, so it takes the asks of the first one's pose that follow it.
       let (pose, is_animated) = self
         .asked
@@ -140,13 +133,10 @@ impl ModelReader {
         .count();
       let batch: Vec<AskedVisual> = self.asked.drain(..count).collect();
       let (source, sender, detail) = (Arc::clone(&self.source), self.sender.clone(), self.detail);
-      let (sent, is_cancelled, failures) = (
-        Arc::clone(&self.sent),
-        Arc::clone(&self.is_cancelled),
-        Arc::clone(&self.failures),
-      );
+      let (is_cancelled, failures) = (Arc::clone(&self.is_cancelled), Arc::clone(&self.failures));
 
-      self.workers.spawn(move || {
+      self.submitted += 1;
+      self.workers.submit(LoadPriority::Normal, move || {
         if !is_cancelled.load(Ordering::Acquire) {
           let names: Vec<String> = batch.iter().map(|visual| visual.name.visual.to_string()).collect();
 
@@ -202,13 +192,8 @@ impl ModelReader {
             }
           };
 
-          // Counted before it is sent, so the reader never sees it taken before it was sent.
-          sent.fetch_add(1, Ordering::AcqRel);
-
           let _ = sender.send(answer);
         }
-
-        finished.fetch_add(1, Ordering::AcqRel);
       });
     }
   }

@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::{LoaderReceiver, RenderWorkers, take_answer};
+use xrf_renderer_contract::{LoadPriority, LoaderReceiver, RenderWorkers, take_answer};
 use xrf_visual::{HemiEstimate, HemiEstimator};
 
 use crate::host::world_level_source::WorldLevelSource;
@@ -89,7 +89,7 @@ impl CameraHemi {
       let (sender, receiver) = LoaderReceiver::channel();
       let estimator: Arc<HemiEstimator> = Arc::clone(estimator);
 
-      self.workers.spawn(move || {
+      self.workers.submit(LoadPriority::Background, move || {
         let _ = sender.send(estimator.estimate_sky(&Vector3d::from(eye)));
       });
       self.pending = Some(receiver);

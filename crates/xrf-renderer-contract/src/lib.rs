@@ -189,6 +189,7 @@ pub use crate::lighting::wind::ambient_gust::AmbientGust;
 pub use crate::lighting::wind::render_tree_wind::RenderTreeWind;
 pub use crate::lighting::wind::render_wind::{RENDER_STRONGEST_WIND, RenderWind};
 pub use crate::lighting::wind::wind_noise::WindNoise;
+pub use crate::loading::load_priority::LoadPriority;
 pub use crate::loading::loader_answer::take_answer;
 pub use crate::loading::loader_receiver::LoaderReceiver;
 pub use crate::loading::render_workers::RenderWorkers;

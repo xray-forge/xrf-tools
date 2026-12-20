@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use xrf_renderer_contract::{RenderAssetSource, RenderTextureState, get_texture_name};
+use xrf_renderer_contract::{LoadPriority, RenderAssetSource, RenderTextureState, get_texture_name};
 
 use crate::scene::texture::loaded_texture::LoadedTexture;
 use crate::scene::texture::texture_cache::TextureCache;
@@ -97,33 +97,19 @@ impl TextureCache {
 
     let recorded: Option<u64> = held.stamp;
 
-    self.spawn_load(slot, move |reader| reader.get_stamp() != recorded);
-  }
-
-  /// Has a slot's texture read, decoded and staged on a loader thread, started at the next update.
-  pub(super) fn load(&mut self, slot: u32) {
-    self.queued.push((slot, self.slots[slot as usize].get_generation()));
-  }
-
-  /// Starts the loads asked for since the last update, a terrain's heights first and the rest by slot, skipping those
-  /// whose slot was freed or asked again since.
-  pub(super) fn start_loads(&mut self) {
-    let mut queued: Vec<(u32, u32)> = std::mem::take(&mut self.queued);
-
-    queued.sort_by_key(|&(slot, generation)| {
-      (
-        self.slots[slot as usize].role != TextureRole::TerrainHeight,
-        slot,
-        generation,
-      )
+    self.spawn_load(slot, LoadPriority::Background, move |reader| {
+      reader.get_stamp() != recorded
     });
-    queued.dedup();
+  }
 
-    for (slot, generation) in queued {
-      if self.slots[slot as usize].get_generation() == generation {
-        self.spawn_load(slot, |_| true);
-      }
-    }
+  /// Has a slot's texture read, decoded and staged on a loader thread, a terrain's heights ahead of the rest.
+  pub(super) fn load(&self, slot: u32) {
+    let priority: LoadPriority = match self.slots[slot as usize].role {
+      TextureRole::TerrainHeight => LoadPriority::Critical,
+      _ => LoadPriority::Normal,
+    };
+
+    self.spawn_load(slot, priority, |_| true);
   }
 
   /// Loads a slot's texture in place of the one it shows and of any load of it still on its way.
@@ -135,7 +121,12 @@ impl TextureCache {
   /// Reads a slot's texture on a loader thread where that finds it `wanted`, and the slot not freed or asked again since,
   /// and stages it unless the slot was freed or asked again during the read: what a closed scene still had queued is
   /// let go.
-  fn spawn_load(&self, slot: u32, wanted: impl FnOnce(&TextureReader) -> bool + Send + 'static) {
+  fn spawn_load(
+    &self,
+    slot: u32,
+    priority: LoadPriority,
+    wanted: impl FnOnce(&TextureReader) -> bool + Send + 'static,
+  ) {
     let held: &TextureSlot = &self.slots[slot as usize];
     let TextureSlot {
       source,
@@ -156,7 +147,7 @@ impl TextureCache {
     let current: Arc<AtomicU32> = Arc::clone(&held.generation);
     let device: wgpu::Device = self.device.clone();
 
-    self.workers.spawn(move || {
+    self.workers.submit(priority, move || {
       let is_current = || current.load(Ordering::Acquire) == generation;
 
       if !is_current() || !wanted(&reader) {

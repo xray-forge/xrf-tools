@@ -1,4 +1,4 @@
-use xrf_renderer_contract::{LoaderReceiver, RenderWorkers, take_answer};
+use xrf_renderer_contract::{LoadPriority, LoaderReceiver, RenderWorkers, take_answer};
 
 /// One thing read once on the workers and taken once: what its loader answered, none while it is on its way, once
 /// taken, where it read nothing, or where the loader ended without answering.
@@ -10,7 +10,8 @@ pub(crate) struct LoaderOnce<T> {
 }
 
 impl<T: Send + 'static> LoaderOnce<T> {
-  /// Starts reading it on the workers; `read` answers none where there is nothing to read, a failure logged by it.
+  /// Starts reading it on the workers ahead of their other loads, since what reads once is what others wait for; `read`
+  /// answers none where there is nothing to read, a failure logged by it.
   pub(crate) fn spawn(
     workers: &RenderWorkers,
     what: &'static str,
@@ -18,7 +19,7 @@ impl<T: Send + 'static> LoaderOnce<T> {
   ) -> Self {
     let (sender, receiver) = LoaderReceiver::channel();
 
-    workers.spawn(move || {
+    workers.submit(LoadPriority::Critical, move || {
       let _ = sender.send(read());
     });
 

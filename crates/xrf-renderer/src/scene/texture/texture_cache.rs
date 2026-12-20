@@ -41,10 +41,10 @@ const MAX_SLOTS: u32 = 16_384;
 /// thread only records each one's copies on the frame's encoder and binds it: no upload budget, and no bytes copied on
 /// the render thread or under the queue's lock (`StagedTexture`).
 ///
-/// Loads asked for in a frame start together at its update, a terrain's heights first: integrated from their bumps,
-/// they are the longest loads there are, and asked for behind the hundreds of textures a level's sectors bring, they
-/// started last and ended its load. A recheck of a resident texture's file starts at once: it replaces nothing unless
-/// the file changed.
+/// A terrain's heights load ahead of every other texture queued (`LoadPriority::Critical`): integrated from their
+/// bumps, they are the longest loads there are, and queued behind the hundreds of textures a level's sectors bring,
+/// they started last and ended its load. A recheck of a resident texture's file waits for the rest: it replaces
+/// nothing unless the file changed.
 ///
 /// Its textures are filtered and loaded by the renderer's settings, but for what an object's picture asks of its own: a
 /// view of one binds the array with another sampler, and a source saying how finely its textures load has them in slots
@@ -67,9 +67,6 @@ pub(crate) struct TextureCache {
   lod: u32,
   /// Whether a terrain's heights are loaded: not resident, their neutral standing in, until a view first reads them.
   is_heights_wanted: bool,
-  /// Slots asked to load since the last update, each with the generation it was asked under; one freed or asked again
-  /// meanwhile is not started.
-  queued: Vec<(u32, u32)>,
   sender: Sender<TextureLoad>,
   /// Behind a lock only so the cache is shared by the passes a frame records; read with `&mut self`, never locked.
   receiver: LoaderReceiver<TextureLoad>,
@@ -136,7 +133,6 @@ impl TextureCache {
       index: TextureSlotIndex::default(),
       lod: 0,
       is_heights_wanted: false,
-      queued: Vec::new(),
       free: Vec::new(),
       sender,
       receiver,
@@ -182,7 +178,7 @@ impl TextureCache {
     slot
   }
 
-  /// A reference's slot, one of its own taken and its load queued where it has none yet; the missing texture's for no
+  /// A reference's slot, one of its own taken and its load started where it has none yet; the missing texture's for no
   /// reference, or past the slots there are.
   fn find_or_load(&mut self, reference: &str, role: TextureRole, source: &Arc<dyn RenderAssetSource>) -> u32 {
     if reference.is_empty() {

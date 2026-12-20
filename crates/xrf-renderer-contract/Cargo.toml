@@ -32,6 +32,7 @@ xrf-visual = { workspace = true }
 [dev-dependencies]
 serde_json = { workspace = true }
 xrf-bench = { workspace = true }
+xrf-job = { workspace = true, features = ["testing"] }
 
 # Packing a spawned visual's vertices, indices and clusters for the static scene, rigid and skinned.
 [[bench]]

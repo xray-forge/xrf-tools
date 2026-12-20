@@ -3,7 +3,7 @@ use std::sync::mpsc::Sender;
 
 use xrf_collections::HashMap;
 use xrf_renderer_contract::{
-  LoaderReceiver, RenderAssetSource, RenderSky, RenderWorkers, WeatherTextureKind, get_texture_name,
+  LoadPriority, LoaderReceiver, RenderAssetSource, RenderSky, RenderWorkers, WeatherTextureKind, get_texture_name,
 };
 
 use crate::scene::texture::decoded_texture::DecodedTexture;
@@ -165,7 +165,7 @@ impl WeatherTextureCache {
       entry.asked = number;
     }
 
-    self.workers.spawn(move || {
+    self.workers.submit(LoadPriority::Normal, move || {
       let texture: Result<Option<DecodedTexture>, String> = source
         .read_texture(&reference)
         .and_then(|bytes| bytes.map(|bytes| DecodedTexture::from_dds(&bytes)).transpose())

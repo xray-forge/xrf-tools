@@ -2,6 +2,7 @@ mod camera;
 mod feature;
 mod frame_rate;
 mod lighting;
+mod loading;
 mod render_backend;
 mod render_helper_icon;
 mod render_overlay;

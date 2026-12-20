@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 
-use xrf_renderer_contract::{RenderLighting, RenderWorkers};
+use xrf_renderer_contract::{LoadPriority, RenderLighting, RenderWorkers};
 
 use crate::contract::weather::world_ambient_report::WorldAmbientReport;
 use crate::contract::weather::world_weather_control::WorldWeatherControl;
@@ -234,7 +234,7 @@ impl ViewportWeather {
         let (sender, source, name, transition) = (self.sender.clone(), Arc::clone(source), name.clone(), *transition);
         let (level, request) = (self.level_generation, self.request_generation);
 
-        self.workers.spawn(move || {
+        self.workers.submit(LoadPriority::Normal, move || {
           let read = source.read_weather_cycle(&name);
 
           let _ = sender.send(WeatherLoad {
