@@ -14,6 +14,9 @@ import { Vector3d } from "#/types/xrf-math";
 import { XrayRoots } from "#/types/xrf-vfs";
 import { SectorOutline, VisualBounds } from "#/types/xrf-visual";
 
+/** Change event name of the collision form part. */
+export const LEVEL_COLLISION_FORM_PART = "collisionForm" as const;
+
 /** Change event name of the collision part. */
 export const LEVEL_COLLISION_PART = "collision" as const;
 

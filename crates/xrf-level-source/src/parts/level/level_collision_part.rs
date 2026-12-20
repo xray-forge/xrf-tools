@@ -1,29 +1,32 @@
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use xrf_error::XrfResult;
 use xrf_geometry::{BvhTracer, Tracer};
-use xrf_hash::{ContentKey, DigestHex};
-use xrf_level::{LevelCformFile, LevelCformGeometry};
-use xrf_session::{SessionPart, SessionSnapshot};
+use xrf_hash::DigestHex;
+use xrf_level::LevelCformGeometry;
+use xrf_session::{SessionPart, SessionPartId, SessionSnapshot};
 use xrf_vfs::XraySearch;
 
 use crate::level::{LevelCacheStore, LevelSource, SelectedLevel};
-use crate::parts::LevelCollision;
+use crate::parts::{LevelCollision, LevelCollisionForm, LevelCollisionFormPart};
 use crate::report::LevelReport;
 
 /// Change event name of the collision part.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_COLLISION_PART: &str = "collision";
 
-/// Level collision form for ray tracing and each face's material, shared by object lighting, particle collision and the
-/// acoustics. It must stay pooled, since its tracer sorts triangles over Rayon when it is built rather than restored.
+/// The level's collision tracer and each face's material, derived from its collision form and shared by object
+/// lighting, particle collision and the acoustics. It must stay pooled, since its tracer sorts triangles over Rayon
+/// when it is built rather than restored.
 pub struct LevelCollisionPart;
 
 impl SessionPart for LevelCollisionPart {
   type Value = XrfResult<Arc<LevelCollision>>;
 
   const NAME: &'static str = LEVEL_COLLISION_PART;
+
+  const DEPENDENCIES: &'static [SessionPartId] = &[SessionPartId::of::<LevelCollisionFormPart>()];
 }
 
 impl LevelCollisionPart {
@@ -39,46 +42,26 @@ impl LevelCollisionPart {
       .get_or_record::<Self>(search, |search| Self::read(current, search))
   }
 
-  /// Reads the level's collision form with each triangle's material, for grass planting.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the collision form cannot be read.
-  pub fn read_geometry(source: &LevelSource, search: &XraySearch) -> XrfResult<LevelCformGeometry> {
-    Self::parse_geometry(source, source.read_file(search, LevelCformFile::FILE_NAME)?)
+  /// What names the tracer of a form keyed `key` in a level's cache: the hierarchy's revision, which a change to how
+  /// the form's faces are read raises too, and the form's key.
+  fn format_cache_entry(key: &[u8; 16]) -> String {
+    format!("tracer-{}-{}.bin", BvhTracer::HIERARCHY_REVISION, DigestHex(key))
   }
 
-  /// What names the tracer of the form `cform`, a `level.cform`'s bytes, in a level's cache: the hierarchy's revision,
-  /// which a change to how the form's faces are read raises too, and the form's key.
-  fn format_cache_entry(cform: &[u8]) -> String {
-    format!(
-      "tracer-{}-{}.bin",
-      BvhTracer::HIERARCHY_REVISION,
-      DigestHex(&ContentKey::of(cform))
-    )
-  }
-
-  fn parse_geometry(source: &LevelSource, cform: Vec<u8>) -> XrfResult<LevelCformGeometry> {
-    LevelCformFile::read_geometry_from_bytes(cform)
-      .map_err(|error| source.create_read_error(LevelCformFile::FILE_NAME, &error))
-  }
-
-  fn read(level: &SelectedLevel, search: &XraySearch) -> XrfResult<Arc<LevelCollision>> {
+  fn read(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> XrfResult<Arc<LevelCollision>> {
+    let source: &LevelSource = &current.source;
+    let form: Arc<LevelCollisionForm> = LevelCollisionFormPart::get(current, search)?;
+    let geometry: &LevelCformGeometry = &form.geometry;
     let started: Instant = Instant::now();
-    let source: &LevelSource = &level.source;
-    let cform: Vec<u8> = source.read_file(search, LevelCformFile::FILE_NAME)?;
-    let entry: Option<String> = level.cache.is_some().then(|| Self::format_cache_entry(&cform));
-    let geometry: LevelCformGeometry = Self::parse_geometry(source, cform)?;
-    let read: Duration = started.elapsed();
-    let TracerRead { tracer, is_restored } = match (level.cache.as_deref(), entry) {
-      (Some(cache), Some(entry)) => Self::read_cached_tracer(source, cache, &entry, &geometry),
-      _ => TracerRead {
+    let TracerRead { tracer, is_restored } = match current.cache.as_deref() {
+      Some(cache) => Self::read_cached_tracer(source, cache, &Self::format_cache_entry(&form.key), geometry),
+      None => TracerRead {
         tracer: geometry.build_tracer(),
         is_restored: false,
       },
     };
 
-    LevelReport::collision(source, tracer.get_face_count(), is_restored, read, started);
+    LevelReport::collision(source, tracer.get_face_count(), is_restored, started);
 
     Ok(Arc::new(LevelCollision {
       tracer: Arc::new(tracer),

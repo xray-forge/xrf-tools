@@ -1,6 +1,6 @@
 use xrf_level_source::{
-  LevelCollisionPart, LevelEnvironmentPart, LevelGeometryPart, LevelGraphPart, LevelPlacementsPart, LevelSectionsPart,
-  LevelSpawnPart, SelectedLevel,
+  LevelCollisionFormPart, LevelCollisionPart, LevelEnvironmentPart, LevelGeometryPart, LevelGraphPart,
+  LevelPlacementsPart, LevelSectionsPart, LevelSpawnPart, SelectedLevel,
 };
 use xrf_session::{SessionPart, SessionPartId, SessionSnapshot};
 use xrf_vfs::XraySearch;
@@ -18,7 +18,7 @@ pub(crate) struct LevelInputBuild {
 impl LevelInputBuild {
   /// Every pooled part a level's reads reach, each built as its own `get` builds it; a failure is left to the loads,
   /// which read it again.
-  const ALL: [Self; 8] = [
+  const ALL: [Self; 9] = [
     Self::of::<LevelGeometryPart>(|level, search| {
       let _ = LevelGeometryPart::get(level, search);
     }),
@@ -30,6 +30,9 @@ impl LevelInputBuild {
     }),
     Self::of::<LevelEnvironmentPart>(|level, search| {
       let _ = LevelEnvironmentPart::get(level, search);
+    }),
+    Self::of::<LevelCollisionFormPart>(|level, search| {
+      let _ = LevelCollisionFormPart::get(level, search);
     }),
     Self::of::<LevelCollisionPart>(|level, search| {
       let _ = LevelCollisionPart::get(level, search);

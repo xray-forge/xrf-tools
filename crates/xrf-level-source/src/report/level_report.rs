@@ -280,14 +280,22 @@ impl LevelReport {
     log::debug!("Spawned visual '{name}' stands in its bind pose: {error}");
   }
 
-  /// Logs that the collision form was read and its ray hierarchy built.
-  pub(crate) fn collision(source: &LevelSource, triangles: usize, is_restored: bool, read: Duration, started: Instant) {
+  /// Logs that the collision form was read and parsed.
+  pub(crate) fn collision_form(source: &LevelSource, faces: usize, started: Instant) {
     log::info!(
-      "{} the collision form of {} in {} ({} reading it): {triangles} triangles",
+      "Read the collision form of {} in {}: {faces} faces",
+      source.get_label(),
+      xrf_units::format_duration(started.elapsed())
+    );
+  }
+
+  /// Logs that the collision tracer's ray hierarchy was restored or built over the collision form.
+  pub(crate) fn collision(source: &LevelSource, triangles: usize, is_restored: bool, started: Instant) {
+    log::info!(
+      "{} the collision tracer of {} in {}: {triangles} triangles",
       if is_restored { "Restored" } else { "Built" },
       source.get_label(),
-      xrf_units::format_duration(started.elapsed()),
-      xrf_units::format_duration(read)
+      xrf_units::format_duration(started.elapsed())
     );
   }
 

@@ -19,12 +19,15 @@ use xrf_level::{
   LevelVisualsChunk,
 };
 use xrf_math::glam::Vec3;
+use xrf_physics::PhysicsWorld;
 use xrf_testing::{GeneratedResources, GeneratedTree};
 
 use crate::fixtures::fixture_saves::test_build;
 use crate::host::game_configs::GameConfigs;
 use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
+use crate::level::game_level::GameLevel;
+use crate::session::game_level_loader::GameLevelLoader;
 use crate::session::game_level_session::GameLevelSession;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;
@@ -52,14 +55,15 @@ pub(crate) struct OpeningTree {
 
 impl OpeningTree {
   /// Writes the tree named `name` and mounts it as the binary builds a run's host: its configs opened and its material
-  /// library read. It holds `configs\system.ltx`, `gamemtl.xr` of no material and the collision form of the fixtures'
-  /// floor under `levels\floor`, and no AI map.
+  /// library read. It holds `configs\system.ltx`, `gamemtl.xr` of no material, and under `levels\floor` the level's
+  /// drawn files (`level` and `level.geom`), so `GameLevel::open` opens it, and the collision form of the fixtures'
+  /// floor; no AI map.
   pub(crate) fn write(name: &str) -> Self {
     Self::write_with(
       name,
       OpeningFiles {
         has_collision: true,
-        has_level: false,
+        has_level: true,
       },
     )
   }
@@ -70,19 +74,18 @@ impl OpeningTree {
       name,
       OpeningFiles {
         has_collision: false,
-        has_level: false,
+        has_level: true,
       },
     )
   }
 
-  /// Writes the tree named `name` as [`Self::write`] does, with the level's drawn files besides (`level` and
-  /// `level.geom`), so `GameLevel::open` opens it.
-  pub(crate) fn write_with_level(name: &str) -> Self {
+  /// Writes the tree named `name` as [`Self::write`] does, but for the level's drawn files, which it lacks.
+  pub(crate) fn write_without_level(name: &str) -> Self {
     Self::write_with(
       name,
       OpeningFiles {
         has_collision: true,
-        has_level: true,
+        has_level: false,
       },
     )
   }
@@ -135,13 +138,13 @@ impl OpeningTree {
     self.recordings.join(format!("{name}.jsonl"))
   }
 
-  /// Opens the game `request` asks for from `spawn`, as the binary opens one: the simulation's read, its stages told to
-  /// the tree's [`StageLog`], then the session over it with the level starting the camera at [`START`], the fixtures'
+  /// Opens the game `request` asks for from `spawn`: the simulation's read, then the level and its physics, each stage
+  /// told to the tree's [`StageLog`], then the session over them with the camera starting at [`START`], the fixtures'
   /// skeletons and shells, and the tests' build.
   ///
   /// # Errors
   ///
-  /// Returns the read's error, or the session's.
+  /// Returns the read's error, the level's, the physics' or the session's.
   pub(crate) fn open(&self, request: &GameLoadRequest, spawn: GameSpawnStart) -> XrfResult<GameSession> {
     let read: GameSessionRead = GameSessionRead::read(
       request,
@@ -152,12 +155,18 @@ impl OpeningTree {
         observer: &self.stages,
       },
     )?;
+    let level: GameLevel =
+      GameSessionReadStage::Level.run(&self.stages, || GameLevel::open(&self.host, LEVEL_NAME, &self.pool))?;
+    let physics: PhysicsWorld = GameSessionReadStage::Physics.run(&self.stages, || {
+      GameLevelLoader::read_physics(&self.host, &level, LEVEL_NAME)
+    })?;
 
     GameSession::open(
       read,
       GameSessionParts {
         camera: MovementCamera::looking_at(START, START + Vec3::Z),
         visuals: fixture_visuals(),
+        physics,
         build: test_build(),
       },
       &self.pool,

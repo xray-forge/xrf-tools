@@ -8,7 +8,7 @@ other crate depends on the engine.
   what characters collide with (`flPassable` unless also `flActorObstacle`): in a passable body when harmless, in an
   injurious one only rays see when `flInjurious`. Its meshes build across the caller's pool, a large level in under
   half a second on 12 cores, so build it off the game loop. `save_state` keeps a built level as bytes named by its
-  `fingerprint` (the form, the materials' face kinds and this crate's build revision), and `restore_state` turns them
+  `fingerprint` (the form's content key, the materials' face kinds and this crate's build revision), and `restore_state` turns them
   back in milliseconds after checking them. Restoring is `unsafe`, this crate's only such call: the engine does not
   check its records' insides, so restore only bytes the game itself wrote, such as its own cache.
 - `PhysicsWorld` holds the level and its character controllers, steps at the game loop's fixed rate, and uses X-Ray's

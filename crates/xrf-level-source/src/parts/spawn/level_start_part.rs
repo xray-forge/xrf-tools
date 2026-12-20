@@ -1,4 +1,6 @@
-use xrf_level::LevelCformFile;
+use std::sync::Arc;
+
+use xrf_error::XrfResult;
 use xrf_math::Vector3d;
 use xrf_session::{SessionPart, SessionPartId, SessionParts, SessionSnapshot};
 use xrf_spawn::AlifeObjectInherited;
@@ -6,15 +8,18 @@ use xrf_vfs::{XrayInputRecord, XraySearch};
 use xrf_visual::{SectorOutline, VisualBounds, convert_vector};
 
 use crate::level::{LevelSource, SelectedLevel};
-use crate::parts::{LevelSpawn, LevelSpawnPart, LevelStart, LevelStartCandidate, LevelStartOrigin};
+use crate::parts::{
+  LevelCollisionForm, LevelCollisionFormPart, LevelSpawn, LevelSpawnPart, LevelStart, LevelStartCandidate,
+  LevelStartOrigin,
+};
 use crate::report::LevelReport;
 
 /// Change event name of the start part.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_START_PART: &str = "start";
 
-/// Where the level opens: an arrival or actor spawn under the open sky. Decided from the spawn and `level.cform`, so a
-/// change to either updates only this part.
+/// Where the level opens: an arrival or actor spawn under the open sky. Decided from the spawn and the collision form,
+/// so a change to either updates only this part.
 pub struct LevelStartPart;
 
 impl SessionPart for LevelStartPart {
@@ -22,7 +27,10 @@ impl SessionPart for LevelStartPart {
 
   const NAME: &'static str = LEVEL_START_PART;
 
-  const DEPENDENCIES: &'static [SessionPartId] = &[SessionPartId::of::<LevelSpawnPart>()];
+  const DEPENDENCIES: &'static [SessionPartId] = &[
+    SessionPartId::of::<LevelSpawnPart>(),
+    SessionPartId::of::<LevelCollisionFormPart>(),
+  ];
 }
 
 impl LevelStartPart {
@@ -35,9 +43,9 @@ impl LevelStartPart {
   pub fn get(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> Option<LevelStart> {
     current.parts.get_or_record::<Self>(search, |search| {
       let spawn = LevelSpawnPart::get(current, search).ok();
-      let open: Vec<bool> = spawn
-        .as_deref()
-        .map_or_else(Vec::new, |spawn| Self::find_open(&current.source, search, spawn));
+      let open: Vec<bool> = spawn.as_deref().map_or_else(Vec::new, |spawn| {
+        Self::find_open(&current.source, &LevelCollisionFormPart::get(current, search), spawn)
+      });
 
       Self::resolve(
         spawn.as_deref(),
@@ -47,23 +55,22 @@ impl LevelStartPart {
     })
   }
 
-  /// Returns whether each eye of `spawn` is under the open sky; all are when the collision form is unreadable.
-  pub(crate) fn find_open(source: &LevelSource, search: &XraySearch, spawn: &LevelSpawn) -> Vec<bool> {
+  /// Returns whether each eye of `spawn` is under the open sky of `form`; all are when the form is unreadable.
+  pub(crate) fn find_open(
+    source: &LevelSource,
+    form: &XrfResult<Arc<LevelCollisionForm>>,
+    spawn: &LevelSpawn,
+  ) -> Vec<bool> {
     let eyes: Vec<Vector3d> = Self::list_eyes(spawn);
 
-    source
-      .read_optional_file(search, LevelCformFile::FILE_NAME)
-      .inspect_err(|error| LevelReport::unreadable_open_sky(source, error))
-      .ok()
-      .flatten()
-      .and_then(|bytes| {
-        LevelCformFile::read_open_above_from_bytes(bytes, &eyes)
-          .inspect_err(|error| {
-            LevelReport::unreadable_open_sky(source, &source.create_read_error(LevelCformFile::FILE_NAME, error));
-          })
-          .ok()
-      })
-      .unwrap_or_else(|| vec![true; eyes.len()])
+    match form {
+      Ok(form) => form.geometry.list_open_above(&eyes),
+      Err(error) => {
+        LevelReport::unreadable_open_sky(source, error);
+
+        vec![true; eyes.len()]
+      }
+    }
   }
 
   /// Lists the engine-space eyes a level may open at: arrivals and the actor spawn.

@@ -1,16 +1,17 @@
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use xrf_collections::HashSet;
 use xrf_error::XrfResult;
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelCformGeometry, LevelDetailsFile};
 use xrf_material::{XraySurfaceDescriptor, XraySurfaceResolver, XrayTextureScope};
-use xrf_session::{SessionPart, SessionSnapshot};
+use xrf_session::{SessionPart, SessionPartId, SessionSnapshot};
 use xrf_vfs::XraySearch;
 use xrf_visual::{DetailsPackage, DetailsPacker};
 
 use crate::level::{LevelSource, SelectedLevel};
-use crate::parts::{LevelCollisionPart, LevelTextureReference, PackedLevelDetails};
+use crate::parts::{LevelCollisionForm, LevelCollisionFormPart, LevelTextureReference, PackedLevelDetails};
 use crate::report::LevelReport;
 
 /// Change event name of the grass part.
@@ -27,6 +28,8 @@ impl SessionPart for LevelDetailsPart {
   const NAME: &'static str = LEVEL_DETAILS_PART;
 
   const IS_POOLED: bool = false;
+
+  const DEPENDENCIES: &'static [SessionPartId] = &[SessionPartId::of::<LevelCollisionFormPart>()];
 }
 
 impl LevelDetailsPart {
@@ -38,21 +41,26 @@ impl LevelDetailsPart {
   pub fn pack(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> XrfResult<Option<PackedLevelDetails>> {
     current
       .parts
-      .record_read::<Self, _>(search, |search| Self::pack_recorded(&current.source, search))
+      .record_read::<Self, _>(search, |search| Self::pack_recorded(current, search))
   }
 
   /// Packs the grass, reading everything through `search`.
-  fn pack_recorded(source: &LevelSource, search: &XraySearch) -> XrfResult<Option<PackedLevelDetails>> {
+  fn pack_recorded(
+    current: &SessionSnapshot<SelectedLevel>,
+    search: &XraySearch,
+  ) -> XrfResult<Option<PackedLevelDetails>> {
+    let source: &LevelSource = &current.source;
     let Some(details) = source.read_optional_file(search, LevelDetailsFile::FILE_NAME)? else {
       return Ok(None);
     };
 
     let details: LevelDetailsFile = LevelDetailsFile::read_from_bytes(details)
       .map_err(|error| source.create_read_error(LevelDetailsFile::FILE_NAME, &error))?;
-    let collision: LevelCformGeometry = LevelCollisionPart::read_geometry(source, search)?;
+    let form: Arc<LevelCollisionForm> = LevelCollisionFormPart::get(current, search)?;
+    let collision: &LevelCformGeometry = &form.geometry;
     let passable: HashSet<u16> = Self::read_passable_materials(search);
     let is_passable = |material: u16| passable.contains(&material);
-    let package: DetailsPackage = DetailsPacker::new(&details, &collision, &is_passable).pack();
+    let package: DetailsPackage = DetailsPacker::new(&details, collision, &is_passable).pack();
 
     let scope: XrayTextureScope = source.get_texture_scope();
     let resolver: XraySurfaceResolver = XraySurfaceResolver::open(search, scope.clone());

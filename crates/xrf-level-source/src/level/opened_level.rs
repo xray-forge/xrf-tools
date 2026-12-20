@@ -13,8 +13,8 @@ use crate::level::recorded_read::RecordedRead;
 use crate::level::spawned_reads::SpawnedReads;
 use crate::level::{LevelBundle, LevelConfigs, LevelSource, SelectedLevel};
 use crate::parts::{
-  LevelGeometryPart, LevelMapDescription, LevelMapPart, LevelSectionsPart, LevelSpawnPart, LevelStart, LevelStartPart,
-  LevelSurfacesPart, LevelTexturesPart,
+  LevelCollisionFormPart, LevelGeometryPart, LevelMapDescription, LevelMapPart, LevelSectionsPart, LevelSpawnPart,
+  LevelStart, LevelStartPart, LevelSurfacesPart, LevelTexturesPart,
 };
 use crate::report::LevelReport;
 
@@ -105,7 +105,12 @@ impl OpenedLevel {
       surfaces,
       textures,
     } = drawn?;
-    let SpawnedReads { spawn, open, sections } = spawned;
+    let SpawnedReads {
+      spawn,
+      form,
+      open,
+      sections,
+    } = spawned;
     let outlines: Vec<SectorOutline> = bundle
       .level
       .get_sectors()
@@ -128,6 +133,7 @@ impl OpenedLevel {
     };
     let mut parts: SessionParts = LevelSpawnPart::with(SessionParts::new(), spawn.value, spawn.inputs);
 
+    parts = LevelCollisionFormPart::with(parts, form.value, form.inputs);
     parts = LevelStartPart::with(parts, start, open.inputs);
     parts = LevelGeometryPart::with(parts, geometry.value, geometry.inputs);
     parts = LevelSurfacesPart::with(parts, Arc::new(surfaces.value), surfaces.inputs);

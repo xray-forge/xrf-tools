@@ -237,7 +237,7 @@ fn tells_which_points_have_nothing_straight_above_them() -> XrfResult {
 
   // Under the roof; over it; over the floor alone; beside a wall seen edge-on from above.
   assert_eq!(
-    LevelCformFile::read_open_above_from_bytes(bytes, &points)?,
+    LevelCformFile::read_geometry_from_bytes(bytes)?.list_open_above(&points),
     vec![false, true, true, true]
   );
 
@@ -316,15 +316,6 @@ fn a_form_holding_fewer_faces_than_it_counts_is_an_error_when_reading_materials(
   bytes.truncate(bytes.len() - 4);
 
   assert!(LevelCformFile::read_with_materials_from_chunk(&mut ChunkReader::from_vec(bytes)?).is_err());
-
-  Ok(())
-}
-
-#[test]
-fn a_face_naming_a_vertex_past_the_count_is_an_error_when_testing_the_sky() -> XrfResult {
-  let bytes: Vec<u8> = new_form(&[[0.0, 0.0, 0.0]], &[[0, 0, 3]])?;
-
-  assert!(LevelCformFile::read_open_above_from_bytes(bytes, &[Vector3d::new(0.0, 0.0, 0.0)]).is_err());
 
   Ok(())
 }

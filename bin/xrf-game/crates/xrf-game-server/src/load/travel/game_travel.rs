@@ -3,16 +3,19 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 use std::task::Waker;
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_game_graph::GameGraphLevel;
 use xrf_game_loop::{GameLoop, LoopAnswer, LoopError, LoopOutcome};
 use xrf_game_state::{
-  GameCommand, GameError, GameLevelEntry, GameLevelState, GamePauseReason, GameState, GameWorldCommand,
+  GameCommand, GameError, GameLevelEntry, GameLevelMap, GameLevelState, GamePauseReason, GameState, GameWorldCommand,
 };
 use xrf_job::parallel::ThreadPool;
+use xrf_physics::PhysicsWorld;
 
 use crate::flow::game_server_entered::GameServerEntered;
 use crate::flow::game_server_notice::GameServerNotice;
 use crate::flow::game_simulation::GameSimulation;
 use crate::host::game_file_system::GameFileSystem;
+use crate::host::game_host::GameHost;
 use crate::level::game_level::GameLevel;
 use crate::load::game_load_parts::GameLoadParts;
 use crate::load::game_load_progress::GameLoadProgress;
@@ -24,10 +27,10 @@ use crate::load::travel::game_travel_request::GameTravelRequest;
 use crate::load::travel::game_travelled::GameTravelled;
 use crate::session::game_level_loader::GameLevelLoader;
 
-/// Level change of the running game: reads on its own thread while the loop stands, the level for the world and its
-/// simulated part (`GameLevelLoader::read_state`), each on the pool at once, the part entered with the visuals of the
-/// level read for the world, then what the parts `P` show it by. The level read is handed to the loop, which enters it
-/// at a stepped tick. Dropped early, its thread finishes alone and its result is discarded.
+/// Level change of the running game: reads on its own thread while the loop stands, the level for the world beside its
+/// AI map on the pool, then the level's physics over its collision form; the simulated part these make is entered with
+/// the visuals of the level read for the world, then what the parts `P` show it by. The level read is handed to the
+/// loop, which enters it at a stepped tick. Dropped early, its thread finishes alone and its result is discarded.
 pub(crate) struct GameTravel<P: GameLoadParts> {
   /// The level's reading; `None` once it answered.
   reading: Option<GameLoadThread<GameTravelled<P>>>,
@@ -161,8 +164,9 @@ impl<P: GameLoadParts> GameTravel<P> {
     Ok(GameArrival { entered, answer })
   }
 
-  /// Reads level `name` for the world, shown through the parts' run `host`, and its simulated part, at once on `pool`;
-  /// the part reads its visuals through the level read for the world, which draws them.
+  /// Reads level `name` for the world, shown through the parts' run `host`, and its simulated part on `pool`: the level
+  /// beside its AI map, then its physics over the level's collision form, which the level's own reads share. The part
+  /// reads its visuals through the level read for the world, which draws them.
   fn read(
     levels: &GameLevelLoader,
     host: &P::Host,
@@ -170,19 +174,27 @@ impl<P: GameLoadParts> GameTravel<P> {
     pool: &ThreadPool,
     progress: &GameLoadProgress,
   ) -> XrfResult<GameTravelLevel<P>> {
-    let tree: &GameFileSystem = levels.get_host().get_file_system();
-    let (level, state): (XrfResult<GameLevel>, XrfResult<GameLevelState>) = pool.join(
+    let graph_level: &GameGraphLevel = levels.find_level(&name)?;
+    let game: &GameHost = levels.get_host();
+    let tree: &GameFileSystem = game.get_file_system();
+    let (opened, map): (XrfResult<(GameLevel, PhysicsWorld)>, XrfResult<GameLevelMap>) = pool.join(
       || {
-        progress.run(GameLoadStage::Level, || {
+        let level: GameLevel = progress.run(GameLoadStage::Level, || {
           xrf_profiler::scope!("travel level");
-          GameLevel::open(levels.get_host(), &name, pool)
-        })
+          GameLevel::open(game, &name, pool)
+        })?;
+        let physics: PhysicsWorld = progress.run(GameLoadStage::Physics, || {
+          GameLevelLoader::read_physics(game, &level, &name)
+        })?;
+
+        Ok((level, physics))
       },
-      || progress.run(GameLoadStage::Physics, || levels.read_state(&name)),
+      || GameLevelLoader::read_map(tree, &name),
     );
-    let level: GameLevel = level?;
+    let (level, physics): (GameLevel, PhysicsWorld) = opened?;
     // A simulated part that does not read ends the change before the level's shown parts are read for nothing.
-    let entry: GameLevelEntry = GameLevelEntry::new(state?, level.create_visuals(tree));
+    let state: GameLevelState = levels.create_state(graph_level, physics, map?);
+    let entry: GameLevelEntry = GameLevelEntry::new(state, level.create_visuals(tree));
 
     Ok(GameTravelLevel {
       entry,

@@ -330,10 +330,10 @@ fn finishes_each_stage_and_answers_the_reads_error_for_a_level_without_its_colli
 }
 
 /// The opening reads the level beside the simulation's read and tells its stage; a tree holding no level files fails
-/// the level's read alone, its error naming the level.
+/// the level's read, its error naming the level, and the physics, read over the level, never starts.
 #[test]
 fn tells_the_level_stage_and_answers_the_levels_error_for_a_tree_without_the_level() {
-  let tree: OpeningTree = OpeningTree::write("no-level");
+  let tree: OpeningTree = OpeningTree::write_without_level("no-level");
   let refusal: String = tree
     .open_with_level(&request(&tree, None), spawn_start(SPAWN_GUID))
     .err()
@@ -345,21 +345,19 @@ fn tells_the_level_stage_and_answers_the_levels_error_for_a_tree_without_the_lev
     "{refusal}"
   );
 
-  for stage in [
-    GameSessionReadStage::Start,
-    GameSessionReadStage::Level,
-    GameSessionReadStage::Physics,
-  ] {
+  for stage in [GameSessionReadStage::Start, GameSessionReadStage::Level] {
     assert_eq!(
       tree.stages.list(stage),
       [StageEvent::Began(stage), StageEvent::Finished(stage)],
       "{stage:?}"
     );
   }
+
+  assert!(tree.stages.list(GameSessionReadStage::Physics).is_empty());
 }
 
 /// The simulation's read's error is the one told when the level fails beside it: a replay of another spawn, refused
-/// before the start or the physics read, though the level's read ran and failed.
+/// before the start is read, though the level's read ran and failed, so its physics never started.
 #[test]
 fn answers_the_simulations_read_error_before_the_levels() {
   let tree: OpeningTree = OpeningTree::write("opening-other-spawn");
@@ -374,7 +372,7 @@ fn answers_the_simulations_read_error_before_the_levels() {
       .expect("the other spawn's game opens"),
   );
 
-  let refused: OpeningTree = OpeningTree::write("opening-other-spawn-refused");
+  let refused: OpeningTree = OpeningTree::write_without_level("opening-other-spawn-refused");
   let refusal: String = refused
     .open_with_level(&request(&refused, Some(replay(&file))), spawn_start(SPAWN_GUID))
     .err()
@@ -402,7 +400,7 @@ fn answers_the_simulations_read_error_before_the_levels() {
 /// level starting the camera above the origin, as it names no start, and every stage told once.
 #[test]
 fn opens_a_game_and_its_level_through_the_one_opening() {
-  let tree: OpeningTree = OpeningTree::write_with_level("with-level");
+  let tree: OpeningTree = OpeningTree::write("with-level");
   let GameLevelSession { session, level } = tree
     .open_with_level(&request(&tree, None), spawn_start(SPAWN_GUID))
     .expect("the game opens");

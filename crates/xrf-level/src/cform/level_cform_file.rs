@@ -6,9 +6,8 @@ use xrf_chunk::{
 };
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{File, open_file};
-use xrf_math::{Aabb, Vector3d};
+use xrf_math::Aabb;
 
-use crate::cform::level_cform_cover::LevelCformCover;
 use crate::cform::level_cform_geometry::LevelCformGeometry;
 use crate::cform::level_cform_materials::LevelCformMaterials;
 
@@ -128,14 +127,6 @@ impl LevelCformFile {
     let geometry: LevelCformGeometry = LevelCformGeometry::read_from_chunk(&mut reader, &file.header)?;
 
     Ok((file, geometry))
-  }
-
-  /// Whether no face lies straight above each point, the faces tested as they are read rather than kept.
-  pub fn read_open_above_from_bytes(bytes: Vec<u8>, points: &[Vector3d<f32>]) -> XrfResult<Vec<bool>> {
-    let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_vec(bytes)?;
-    let file: Self = Self::read_from_chunk(&mut reader)?;
-
-    LevelCformCover::read_open_above(&mut reader, &file.header, points)
   }
 
   /// Reads the vertices and faces alone, the header read only for the counts it holds.

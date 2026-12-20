@@ -65,10 +65,14 @@ impl GameSession {
         file: recording,
       },
       start,
-      physics,
       map,
     } = read;
-    let GameSessionParts { camera, visuals, build } = parts;
+    let GameSessionParts {
+      camera,
+      visuals,
+      physics,
+      build,
+    } = parts;
     let levels: GameLevelLoader =
       GameLevelLoader::new(Arc::clone(&host), Arc::clone(&start.graph), Arc::clone(&start.ladders));
     let mut state: GameState = GameState::of_start(

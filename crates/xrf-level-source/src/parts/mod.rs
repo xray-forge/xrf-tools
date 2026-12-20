@@ -12,8 +12,9 @@ pub use console::LevelConsolePart;
 pub use drawn::{LevelDetailsPart, LevelLightsPart, LevelObjectMotionsPart, PackedLevelDetails, PackedLevelLights};
 pub use environment::{LevelEnvironment, LevelEnvironmentPart, LevelWeatherPart};
 pub use level::{
-  LevelCollision, LevelCollisionPart, LevelGeometryPart, LevelMapArea, LevelMapDescription, LevelMapPart,
-  LevelPlacements, LevelPlacementsPart, LevelSurfacesPart, LevelTextureReference, LevelTexturesPart,
+  LevelCollision, LevelCollisionForm, LevelCollisionFormPart, LevelCollisionPart, LevelGeometryPart, LevelMapArea,
+  LevelMapDescription, LevelMapPart, LevelPlacements, LevelPlacementsPart, LevelSurfacesPart, LevelTextureReference,
+  LevelTexturesPart,
 };
 pub use spawn::{
   LevelGraphPart, LevelSectionsPart, LevelSpawn, LevelSpawnPart, LevelSpawnVisualsPart, LevelStart, LevelStartOrigin,

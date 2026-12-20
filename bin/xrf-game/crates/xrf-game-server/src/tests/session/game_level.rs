@@ -10,6 +10,7 @@ use xrf_job::parallel::ThreadPool;
 use xrf_job::testing::create_test_pool;
 use xrf_level_source::{LevelSpawnVisualsPart, SpawnVisuals};
 use xrf_math::glam::Vec3;
+use xrf_physics::PhysicsWorld;
 use xrf_testing::GeneratedTree;
 
 use crate::fixtures::fixture_saves::test_build;
@@ -53,7 +54,8 @@ fn opens_a_level_with_no_start_above_the_origin() {
   assert_eq!(GameLevel::list_levels(tree).expect("the levels list"), vec![LEVEL_NAME]);
 
   let level: GameLevel = GameLevel::open(&host, LEVEL_NAME, &pool).expect("the level opens");
-  let camera: MovementCamera = GameSessionParts::of_level(&level, tree, test_build()).camera;
+  let camera: MovementCamera =
+    GameSessionParts::of_level(&level, PhysicsWorld::new().expect("a world"), tree, test_build()).camera;
 
   assert_eq!(
     camera,
@@ -71,7 +73,8 @@ fn reads_bodies_and_shells_through_the_levels_one_visuals_cache() {
   let tree: &GameFileSystem = host.get_file_system();
   let pool: ThreadPool = create_test_pool(1);
   let level: GameLevel = GameLevel::open(&host, LEVEL_NAME, &pool).expect("the level opens");
-  let parts: GameSessionParts = GameSessionParts::of_level(&level, tree, test_build());
+  let parts: GameSessionParts =
+    GameSessionParts::of_level(&level, PhysicsWorld::new().expect("a world"), tree, test_build());
 
   assert!(level.get_snapshot().parts.get::<LevelSpawnVisualsPart>().is_none());
   assert!(parts.visuals.skeletons.read_skeleton(MISSING_VISUAL).is_err());

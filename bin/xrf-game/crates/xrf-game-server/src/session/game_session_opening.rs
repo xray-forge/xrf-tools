@@ -3,10 +3,12 @@ use std::sync::Arc;
 use xrf_build_info::BuildInfo;
 use xrf_error::XrfResult;
 use xrf_game_state::GameSpawnStart;
+use xrf_physics::PhysicsWorld;
 
 use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
 use crate::level::game_level::GameLevel;
+use crate::session::game_level_loader::GameLevelLoader;
 use crate::session::game_level_session::GameLevelSession;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_session::GameSession;
@@ -29,9 +31,10 @@ pub(crate) struct GameSessionOpening<'a> {
 }
 
 impl GameSessionOpening<'_> {
-  /// Opens the session: the actor's level read on `context`'s pool beside the simulation's read (the recording, the
-  /// new game, the level's physics and AI map), each stage told to its observer, then the session over both, its
-  /// bodies, props' shells and the hands' motions reading visuals through that level for the whole game.
+  /// Opens the session: the actor's level, then its physics over the level's collision form, read on `context`'s pool
+  /// beside the simulation's read (the recording, the new game and the level's AI map), each stage told to its
+  /// observer, then the session over both, its bodies, props' shells and the hands' motions reading visuals through
+  /// that level for the whole game.
   ///
   /// # Errors
   ///
@@ -50,20 +53,24 @@ impl GameSessionOpening<'_> {
     let tree: &GameFileSystem = host.get_file_system();
     // The level and the simulation's read share nothing until the session is put together, so both read on the pool
     // at once; the simulation's read opens the recording first and then reads its own parts at once.
-    let (read, level): (XrfResult<GameSessionRead>, XrfResult<GameLevel>) = pool.join(
+    let (read, opened): (XrfResult<GameSessionRead>, XrfResult<(GameLevel, PhysicsWorld)>) = pool.join(
       || GameSessionRead::read(request, Arc::clone(&host), spawn, context),
       || {
-        GameSessionReadStage::Level.run(observer, || {
+        let level: GameLevel = GameSessionReadStage::Level.run(observer, || {
           xrf_profiler::scope!("load level");
           GameLevel::open(&host, &level_name, pool)
-        })
+        })?;
+        let physics: PhysicsWorld =
+          GameSessionReadStage::Physics.run(observer, || GameLevelLoader::read_physics(&host, &level, &level_name))?;
+
+        Ok((level, physics))
       },
     );
     // The simulation's read first, so a recording that cannot be written or does not read, or a replay of another
     // spawn, is the error told.
     let read: GameSessionRead = read?;
-    let level: GameLevel = level?;
-    let session: GameSession = GameSession::open(read, GameSessionParts::of_level(&level, tree, build), pool)?;
+    let (level, physics): (GameLevel, PhysicsWorld) = opened?;
+    let session: GameSession = GameSession::open(read, GameSessionParts::of_level(&level, physics, tree, build), pool)?;
 
     Ok(GameLevelSession { session, level })
   }

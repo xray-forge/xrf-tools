@@ -78,6 +78,24 @@ impl LevelCformGeometry {
     face.vertices.map(|index| self.vertices[index as usize])
   }
 
+  /// Whether no face lies straight above each of `points`, which is under the open sky; a face seen edge-on from above
+  /// covers nothing.
+  pub fn list_open_above(&self, points: &[Vector3d<f32>]) -> Vec<bool> {
+    let mut open: Vec<bool> = vec![true; points.len()];
+
+    for face in &self.faces {
+      let [a, b, c]: [Vector3d<f32>; 3] = self.get_triangle(face);
+
+      for (point, is_open) in points.iter().zip(open.iter_mut()) {
+        if *is_open && Self::is_triangle_above(&a, &b, &c, point) {
+          *is_open = false;
+        }
+      }
+    }
+
+    open
+  }
+
   /// The form's faces in a tracer for the engine's ray and box queries, each named by its index here.
   pub fn build_tracer(&self) -> BvhTracer {
     BvhTracer::of_triangles(
@@ -103,5 +121,30 @@ impl LevelCformGeometry {
         .vertices
         .map(|index| Vec3::from(&self.vertices[index as usize])),
     )
+  }
+
+  /// Whether a vertical line through a point crosses a triangle above it: a face seen edge-on from above covers
+  /// nothing.
+  fn is_triangle_above(a: &Vector3d<f32>, b: &Vector3d<f32>, c: &Vector3d<f32>, point: &Vector3d<f32>) -> bool {
+    if point.x < a.x.min(b.x).min(c.x)
+      || point.x > a.x.max(b.x).max(c.x)
+      || point.z < a.z.min(b.z).min(c.z)
+      || point.z > a.z.max(b.z).max(c.z)
+      || point.y > a.y.max(b.y).max(c.y)
+    {
+      return false;
+    }
+
+    let area: f32 = (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z);
+
+    if area.abs() <= f32::EPSILON {
+      return false;
+    }
+
+    let u: f32 = ((b.x - point.x) * (c.z - point.z) - (c.x - point.x) * (b.z - point.z)) / area;
+    let v: f32 = ((c.x - point.x) * (a.z - point.z) - (a.x - point.x) * (c.z - point.z)) / area;
+    let w: f32 = 1.0 - u - v;
+
+    u >= 0.0 && v >= 0.0 && w >= 0.0 && u * a.y + v * b.y + w * c.y > point.y
   }
 }

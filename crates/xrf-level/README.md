@@ -114,6 +114,7 @@ vertex decodes through `LevelVertexBytes`, so verification and the renderer read
   (`LevelCformMaterials`), keeping nothing else, for checking a level against the material library.
 - `LevelCformGeometry::build_tracer` puts the whole form in an `xrf-geometry` tracer for the engine's static ray and
   box queries, each face named by its index in the form, whose material the caller reads off the form.
+  `list_open_above` answers whether each point has no face straight above it, as a level's start under the open sky.
 - `LevelAiFile::read_with_nodes_*` reads the nodes as `LevelAiNodes`, packed as stored so the writer reproduces the
   file, and decoded one at a time (`LevelAiNode`) in any layout the engine loads, versions 8 to 13.
 - `LevelAiNodes::from_nodes` packs computed nodes in a version's layout, refusing a value its bits cannot hold. A

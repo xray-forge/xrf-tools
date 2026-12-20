@@ -14,10 +14,11 @@ impl PhysicsLevel {
   /// built, such as the winding, the face kinds or the mesh settings, or states saved before go on being restored.
   const STATE_REVISION: u32 = 2;
 
-  /// What names the level built from `cform`, a `level.cform`'s bytes, with `materials`: the build's revision, the
-  /// kind each material makes of its faces, and the form. A saved state is restored only for the fingerprint it was
-  /// saved with. The engine's own build is checked apart, in each shape's header.
-  pub fn fingerprint(cform: &[u8], materials: &GameMtlFile) -> [u8; 16] {
+  /// What names the level built from the collision form keyed `form` (the [`ContentKey`] of a `level.cform`'s bytes)
+  /// with `materials`: the build's revision, the kind each material makes of its faces, and the form. A saved state is
+  /// restored only for the fingerprint it was saved with. The engine's own build is checked apart, in each shape's
+  /// header.
+  pub fn fingerprint(form: &[u8; 16], materials: &GameMtlFile) -> [u8; 16] {
     let kinds: Vec<u8> = Self::find_kinds(materials)
       .iter()
       .map(|kind| match kind {
@@ -31,7 +32,7 @@ impl PhysicsLevel {
       &[
         ContentKey::of(&Self::STATE_REVISION.to_le_bytes()),
         ContentKey::of(&kinds),
-        ContentKey::of(cform),
+        *form,
       ]
       .concat(),
     )
