@@ -179,9 +179,14 @@ impl WorldLevel {
     self.effects.report_ambient()
   }
 
+  /// Whether everything it opens with was resident at least once, as its scene told.
+  pub(crate) fn has_been_ready(&self) -> bool {
+    self.has_been_ready
+  }
+
   /// Takes what the level's scene told of the last frame, whether or not a viewport drives it now: the sectors and the
   /// spawned models it could not take in of the posts before, the effects it finished, whether it was ready, and
-  /// whether its skeletons are drawn.
+  /// whether its skeletons are drawn; whether it was evicted is the world's to read.
   pub(crate) fn take_feedback(
     &mut self,
     RenderSceneFeedback {
@@ -190,6 +195,7 @@ impl WorldLevel {
       finished_effects,
       has_been_ready,
       is_skeleton_drawn,
+      is_evicted: _,
     }: RenderSceneFeedback,
   ) {
     self
@@ -312,6 +318,7 @@ impl WorldLevel {
       level_time: clock,
       engine_time: engine,
       driver: Some(driver),
+      is_released: false,
       updates,
       streaming: self.get_progress(),
       skeleton_segments: self.animation.list_segments(),
@@ -370,6 +377,7 @@ impl WorldLevel {
       level_time: clock,
       engine_time: engine,
       driver: None,
+      is_released: false,
       updates,
       streaming: self.get_progress(),
       skeleton_segments: self.animation.list_segments(),

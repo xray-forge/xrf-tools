@@ -9,13 +9,15 @@ use xrf_renderer_contract::{
 };
 use xrf_renderer_core::{GraphOwner, GraphPassTime, GraphTaggedTime};
 
-use super::{RenderThread, TEXTURE_SWEEP};
+use super::{POOL_SWEEP, RenderThread};
+use crate::context::gpu_memory_budget::GpuMemoryBudget;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::frame_upload::FrameUpload;
 use crate::frame::readback::gpu_memory::GpuMemory;
 use crate::frame::timing::pacing::frame_pacing::FramePacing;
 use crate::frame::timing::span::frame_span::FrameSpan;
 use crate::scene::level::level_scene::LevelScene;
+use crate::scene::streaming_pool::StreamingPool;
 use crate::scene::texture::sky_texture_requests::SkyTextureRequests;
 use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::view::scene_view::SceneView;
@@ -199,6 +201,10 @@ impl RenderThread {
 
     Self::mark_skeletons(&mut feedback, self.viewports.values());
 
+    for scene in self.evicted_scenes.drain() {
+      feedback.entry(scene).or_default().is_evicted = true;
+    }
+
     world.advance_scenes(now, feedback)
   }
 
@@ -369,11 +375,11 @@ impl RenderThread {
     self.reopening.retain(live);
   }
 
-  /// Keeps the textures: every `TEXTURE_SWEEP` those no scene samples let go, then the copies of those the loaders staged
+  /// Keeps the textures: the streaming pools swept every `POOL_SWEEP`, then the copies of those the loaders staged
   /// recorded and the textures bound, the sequences' frames due at the frame's time shown, and the weather's textures
   /// brought up.
   fn keep_textures(&mut self, now: Instant, encoder: &mut FrameEncoder) {
-    self.sweep_textures(now);
+    self.sweep_pools(now);
 
     let held_time: Option<Duration> = self.viewports.values().find_map(RenderViewport::get_held_time);
     let Some(RunningGpu { gpu, .. }) = &mut self.running else {
@@ -392,29 +398,83 @@ impl RenderThread {
     gpu.weather_textures.update(&gpu.context.device, &gpu.context.queue);
   }
 
-  /// Frees the textures no scene samples, at most every `TEXTURE_SWEEP`.
-  pub(super) fn sweep_textures(&mut self, now: Instant) {
+  /// Keeps the streaming pools, at most every `POOL_SWEEP`, sized by the settings or from the driver's budget: lets go
+  /// of the oldest released scenes while their sectors pass the geometry pool or the textures the texture pool, telling
+  /// the world with the next frame's feedback, then of the oldest textures no scene samples while the textures pass
+  /// theirs. Where the driver says the process holds more than its budget, every released scene and texture goes.
+  pub(super) fn sweep_pools(&mut self, now: Instant) {
     let Some(RunningGpu { gpu, .. }) = &mut self.running else {
       return;
     };
 
-    if now.duration_since(self.textures_swept) < TEXTURE_SWEEP {
+    if now.duration_since(self.pools_swept) < POOL_SWEEP {
       return;
     }
 
-    xrf_profiler::scope!("texture sweep");
+    xrf_profiler::scope!("streaming pool sweep");
 
-    self.textures_swept = now;
+    self.pools_swept = now;
 
-    let sampled: HashSet<u32> = self.scenes.values().flat_map(LevelScene::list_texture_slots).collect();
+    let memory: Option<GpuMemoryBudget> = GpuMemoryBudget::read(&gpu.context.adapter);
+    let budget: Option<u64> = memory.as_ref().map(|memory| memory.budget);
+    let is_short: bool = memory.is_some_and(|memory| memory.used > memory.budget);
+
+    self
+      .texture_pool
+      .resize(self.settings.streaming_pools.get_texture_bytes(budget));
+    self
+      .geometry_pool
+      .resize(self.settings.streaming_pools.get_geometry_bytes(budget));
+
+    // How many scenes sample each slot, so a released scene's textures count only where it alone samples them.
+    let mut samplers: HashMap<u32, u32> = HashMap::new();
+    let scene_slots: Vec<(RenderSceneId, HashSet<u32>)> = self
+      .scenes
+      .iter()
+      .map(|(id, scene)| (*id, scene.list_texture_slots().collect()))
+      .collect();
+
+    for slot in scene_slots.iter().flat_map(|(_, slots)| slots) {
+      *samplers.entry(*slot).or_default() += 1;
+    }
+
+    let released: Vec<(RenderSceneId, Instant, [u64; 2])> = scene_slots
+      .iter()
+      .filter_map(|(id, slots)| {
+        let scene: &LevelScene = &self.scenes[id];
+        let released: Instant = scene.get_released()?;
+        let own: u64 = gpu
+          .textures
+          .count_bytes(slots.iter().filter(|slot| samplers[*slot] == 1));
+
+        Some((*id, released, [scene.get_sector_bytes(), own]))
+      })
+      .collect();
+
+    self
+      .geometry_pool
+      .hold(self.scenes.values().map(LevelScene::get_sector_bytes).sum());
+    self.texture_pool.hold(gpu.textures.count_held());
+    self.evicted_scenes = StreamingPool::evict(released, [&mut self.geometry_pool, &mut self.texture_pool], is_short)
+      .into_iter()
+      .collect();
+    self.geometry_pool.warn_overrun();
+
+    // A scene let go still samples its textures until the world drops it, so they are released by a later sweep.
+    let sampled: HashSet<u32> = samplers.into_keys().collect();
     let environments: HashSet<u32> = self
       .scenes
       .values()
       .flat_map(LevelScene::list_environment_slots)
       .collect();
 
-    gpu.textures.retain(&sampled);
+    gpu.textures.retain(&sampled, &mut self.texture_pool, is_short);
     gpu.textures.get_environments_mut().retain(&environments);
+
+    // Until the scenes let go are dropped, the textures they alone sample would read as in use.
+    if self.evicted_scenes.is_empty() {
+      self.texture_pool.warn_overrun();
+    }
   }
 
   /// Delivers what earlier frames' reads asked for, without waiting on this frame's work, and reports each viewport:
@@ -440,6 +500,7 @@ impl RenderThread {
       Self::report_memory(
         &mut self.peak_allocated,
         &GpuMemory::count(&gpu.context.adapter, &gpu.context.device),
+        [&self.texture_pool, &self.geometry_pool],
       )
     });
 
@@ -491,12 +552,21 @@ impl RenderThread {
     }
   }
 
-  /// The report of `memory`, `peak_allocated` carried on by what it holds allocated.
-  pub(super) fn report_memory(peak_allocated: &mut Option<u64>, memory: &GpuMemory) -> RenderMemoryReport {
+  /// The report of `memory`, `peak_allocated` carried on by what it holds allocated, with what the texture and geometry
+  /// `pools` hold.
+  pub(super) fn report_memory(
+    peak_allocated: &mut Option<u64>,
+    memory: &GpuMemory,
+    [textures, geometry]: [&StreamingPool; 2],
+  ) -> RenderMemoryReport {
     if let Some(allocated) = memory.allocated {
       *peak_allocated = Some(peak_allocated.map_or(allocated, |peak| peak.max(allocated)));
     }
 
-    memory.report(*peak_allocated)
+    RenderMemoryReport {
+      texture_pool: textures.report(),
+      geometry_pool: geometry.report(),
+      ..memory.report(*peak_allocated)
+    }
   }
 }

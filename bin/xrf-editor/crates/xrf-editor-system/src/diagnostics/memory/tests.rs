@@ -174,6 +174,8 @@ fn takes_the_driver_and_allocator_figures_of_the_renderer_report() {
     reserved: Some(5),
     peak_allocated: Some(4),
     sections: Vec::new(),
+    texture_pool: None,
+    geometry_pool: None,
   };
 
   assert_eq!(

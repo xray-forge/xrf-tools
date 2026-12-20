@@ -12,6 +12,7 @@ use xrf_renderer_contract::{
 };
 use xrf_streaming::{LoadWorkers, LoaderReceiver};
 
+use crate::scene::streaming_pool::StreamingPool;
 use crate::scene::texture::environment_slots::EnvironmentSlots;
 use crate::scene::texture::sequence::played_sequence::PlayedSequence;
 use crate::scene::texture::texture_cache::texture_binding::TextureBinding;
@@ -35,8 +36,8 @@ mod texture_slot_index;
 const MAX_SLOTS: u32 = 16_384;
 
 /// Every texture the renderer's scenes sample, once each by scope and reference, in one bindless array: a material
-/// names its texture by slot, so draws are never split by texture. A slot no scene samples any more is freed and given
-/// to the next texture asked for.
+/// names its texture by slot, so draws are never split by texture. A slot no scene samples any more is released, kept
+/// for a texture asked again while its streaming pool holds it, and once let go, given to the next texture asked for.
 ///
 /// A loader thread reads each texture, makes it on the GPU and writes its levels into a staging buffer, so the render
 /// thread only records each one's copies on the frame's encoder and binds it: no upload budget, and no bytes copied on
@@ -77,6 +78,8 @@ pub(crate) struct TextureCache {
   started: Instant,
   capacity: u32,
   is_dirty: bool,
+  /// Sweeps run so far, which order its released slots oldest first.
+  sweeps: u64,
   environments: EnvironmentSlots,
   workers: LoadWorkers,
   /// What the loader threads make textures and their staging buffers on.
@@ -143,6 +146,7 @@ impl TextureCache {
       started: Instant::now(),
       capacity,
       is_dirty: false,
+      sweeps: 0,
       environments: EnvironmentSlots::default(),
       workers: workers.clone(),
       device: device.clone(),
@@ -206,6 +210,9 @@ impl TextureCache {
     );
 
     if let Some(slot) = self.index.find(lod, &scope, reference) {
+      // Released, it is sampled again, and no slot asked for before the next sweep takes its place.
+      self.slots[slot as usize].released = None;
+
       // Asked again by a source opened since, as a level reopened: the file may have changed meanwhile.
       let known: &mut Option<Arc<dyn RenderAssetSource>> = &mut self.slots[slot as usize].source;
 
@@ -218,7 +225,7 @@ impl TextureCache {
     }
 
     let neutral: wgpu::TextureView = self.neutral[role as usize].clone();
-    let slot: u32 = match self.free.pop() {
+    let slot: u32 = match self.free.pop().or_else(|| self.evict_oldest()) {
       Some(slot) => {
         let freed: &mut TextureSlot = &mut self.slots[slot as usize];
 
@@ -288,6 +295,11 @@ impl TextureCache {
       .count() as u32
   }
 
+  /// Bytes every texture it holds takes on the GPU, sampled or released.
+  pub(crate) fn count_held(&self) -> u64 {
+    self.slots.iter().map(|slot| slot.bytes).sum()
+  }
+
   /// Of some slots, the bytes their textures hold on the GPU, uploaded ones alone.
   pub(crate) fn count_bytes(&self, slots: impl IntoIterator<Item = impl Borrow<u32>>) -> u64 {
     slots
@@ -328,26 +340,63 @@ impl TextureCache {
       .collect()
   }
 
-  /// Frees every slot but the missing texture's and those some scene still samples, so the next textures asked for
-  /// take their places; a load still on its way to a freed slot is not started, or dropped when it lands.
-  pub(crate) fn retain(&mut self, sampled: &HashSet<u32>) {
-    let missing: wgpu::TextureView = self.slots[Self::MISSING_SLOT as usize].view.clone();
+  /// Releases every slot no scene samples any more, those not yet uploaded freed at once, and frees the oldest released
+  /// until every texture fits `pool`, all of them where the GPU `is_short` of memory. A freed slot takes the next
+  /// texture asked for; a load still on its way to it is not started, or dropped when it lands.
+  pub(crate) fn retain(&mut self, sampled: &HashSet<u32>, pool: &mut StreamingPool, is_short: bool) {
+    self.sweeps += 1;
+
+    let mut freed: Vec<u32> = Vec::new();
+    let mut released: Vec<(u32, u64, [u64; 1])> = Vec::new();
 
     for (index, slot) in self.slots.iter_mut().enumerate() {
       let index: u32 = index as u32;
-      let Some(source) = slot.source.as_ref().filter(|_| !sampled.contains(&index)) else {
-        continue;
-      };
 
+      if slot.source.is_none() || sampled.contains(&index) {
+        slot.released = None;
+      } else if slot.bytes == 0 {
+        freed.push(index);
+      } else {
+        released.push((index, *slot.released.get_or_insert(self.sweeps), [slot.bytes]));
+      }
+    }
+
+    pool.hold(self.count_held());
+    freed.extend(StreamingPool::evict(released, [pool], is_short));
+
+    for index in freed {
+      self.free_slot(index);
+    }
+  }
+
+  /// Frees the slot released longest ago, for a texture asked for with every slot taken; none where none is released.
+  fn evict_oldest(&mut self) -> Option<u32> {
+    let oldest: u32 = (0..self.slots.len() as u32)
+      .filter_map(|index| Some((index, self.slots[index as usize].released?)))
+      .min_by_key(|(_, released)| *released)?
+      .0;
+
+    self.free_slot(oldest);
+
+    self.free.pop()
+  }
+
+  /// Takes a slot back from its texture, showing the missing one, and lists it free.
+  fn free_slot(&mut self, index: u32) {
+    let missing: wgpu::TextureView = self.slots[Self::MISSING_SLOT as usize].view.clone();
+    let slot: &mut TextureSlot = &mut self.slots[index as usize];
+
+    if let Some(source) = slot.source.as_ref() {
       self
         .index
         .remove(source.get_texture_lod(), &slot.scope, &slot.reference);
-      self.sequences.remove(&index);
-      slot.drop_loads();
-      *slot = TextureSlot::new_free(missing.clone(), Arc::clone(&slot.generation));
-      self.free.push(index);
-      self.is_dirty = true;
     }
+
+    self.sequences.remove(&index);
+    slot.drop_loads();
+    *slot = TextureSlot::new_free(missing, Arc::clone(&slot.generation));
+    self.free.push(index);
+    self.is_dirty = true;
   }
 
   /// Levels the engine drops off a texture's top at `texture_lod` (`get_texture_load_lod`): none to one, one to three,

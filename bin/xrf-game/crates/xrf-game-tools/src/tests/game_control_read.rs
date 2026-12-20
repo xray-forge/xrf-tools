@@ -1685,6 +1685,8 @@ fn report_everything() -> RenderFrameReport {
         bytes: 3,
         count: 2,
       }],
+      texture_pool: None,
+      geometry_pool: None,
     },
     graph: Some(Box::new(RenderGraphReport {
       passes: vec![RenderGraphPass {

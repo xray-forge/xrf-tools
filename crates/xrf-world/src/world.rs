@@ -268,6 +268,7 @@ impl World {
 
     if let Some(scene) = self.scenes.get_mut(&id) {
       scene.is_resident = true;
+      scene.follow_priority();
 
       if let Some(objects) = objects.filter(|_| is_new) {
         scene.set_provider(objects);
@@ -286,17 +287,15 @@ impl World {
     }
   }
 
-  /// Lets go of a level `load_level` kept: its scene goes once no viewport shows it, its loads not started with it.
+  /// Lets go of a level `load_level` kept: once no viewport shows it, its scene goes where it was never ready, else it is
+  /// released, kept at the lowest priority until the renderer evicts it, unless a source asks for its level again.
   pub fn unload_level(&mut self, scene: RenderSceneId) {
-    let Some(kept) = self.scenes.get_mut(&scene) else {
-      return;
-    };
-
-    kept.is_resident = false;
-
-    if kept.viewers.is_empty() {
-      self.scenes.remove(&scene);
+    if let Some(kept) = self.scenes.get_mut(&scene) {
+      kept.is_resident = false;
+      kept.follow_priority();
     }
+
+    self.release_scene(scene);
   }
 
   /// Moves the scene sources share by `key` onto `source`, a next source of the same level, keeping its id and its
@@ -324,9 +323,16 @@ impl World {
 
   /// Streams the scene sources share by `key` afresh from `source`, a level read again whole, as a scene of its own:
   /// every viewport showing the one before shows it, its weather read again, and the one before goes. Answers the new
-  /// scene, none where no scene has the key.
+  /// scene, none where no scene has the key; a released scene only goes, as nothing asks for it.
   pub fn reopen_scene(&mut self, key: &str, source: Arc<dyn WorldLevelSource>) -> Option<RenderSceneId> {
     let before: RenderSceneId = self.find_scene(key)?;
+
+    if self.scenes.get(&before).is_some_and(WorldScene::is_released) {
+      self.scenes.remove(&before);
+
+      return None;
+    }
+
     let WorldScene {
       key,
       viewers,
@@ -340,7 +346,7 @@ impl World {
       level: WorldLevel::start(
         Arc::clone(&source),
         &self.workers,
-        WorldScene::choose_priority(&viewers, resident_priority),
+        WorldScene::choose_priority(&viewers, is_resident, resident_priority),
       ),
       key,
       viewers,
@@ -502,7 +508,8 @@ impl World {
     id
   }
 
-  /// Takes a viewport out of the scene it shows, which goes once no viewport shows it unless the host keeps it resident;
+  /// Takes a viewport out of the scene it shows, released once no viewport shows it unless the host keeps it resident
+  /// (`release_scene`);
   /// the next shows on drive it, standing its skinned objects as that viewport asks.
   fn leave_scene(&mut self, viewport: RenderViewportId) {
     let Some(id) = self.viewports.get_mut(&viewport).and_then(|world| world.scene.take()) else {
@@ -515,11 +522,23 @@ impl World {
       scene.viewers.retain(|it| *it != viewport);
       scene.follow_priority();
 
-      if scene.viewers.is_empty() && !scene.is_resident {
-        self.scenes.remove(&id);
-      } else if was_driving {
+      if was_driving {
         scene.follow_driver(&self.viewports);
       }
+    }
+
+    self.release_scene(id);
+  }
+
+  /// Drops scene `id` where it was let go before it was ever ready, as nothing whole would be kept of it and its loads
+  /// would run on for nothing; one ready stays released.
+  fn release_scene(&mut self, id: RenderSceneId) {
+    if self
+      .scenes
+      .get(&id)
+      .is_some_and(|scene| scene.is_released() && !scene.level.has_been_ready())
+    {
+      self.scenes.remove(&id);
     }
   }
 
@@ -574,6 +593,11 @@ impl RenderWorld for World {
     // A resident scene no viewport shows streams by the toggles every viewport starts with, none of its own asking more.
     let resident: WorldToggles = WorldToggles::default();
 
+    // A released scene the renderer let go is dropped, unless a source asked for its level again since.
+    self
+      .scenes
+      .retain(|id, scene| !(scene.is_released() && feedback.get(id).is_some_and(|feedback| feedback.is_evicted)));
+
     for (id, scene) in &mut self.scenes {
       // The scene told it once, so it is taken even in a frame no viewport drives the scene.
       scene.level.take_feedback(feedback.remove(id).unwrap_or_default());
@@ -582,9 +606,10 @@ impl RenderWorld for World {
         .get_driver()
         .and_then(|driver| Some((driver, self.viewports.get(&driver)?)))
       else {
-        if scene.is_resident {
-          frames.insert(*id, scene.level.advance_resident(now, *id, &resident));
-        }
+        let mut frame: RenderSceneFrame = scene.level.advance_resident(now, *id, &resident);
+
+        frame.is_released = scene.is_released();
+        frames.insert(*id, frame);
 
         continue;
       };
@@ -650,6 +675,9 @@ impl RenderWorld for World {
   }
 
   fn restart_scenes(&mut self) {
+    // What the renderer held of a released scene went with its GPU, and nothing asks for it.
+    self.scenes.retain(|_, scene| !scene.is_released());
+
     for scene in self.scenes.values_mut() {
       let source: Arc<dyn WorldLevelSource> = Arc::clone(scene.level.get_source());
 

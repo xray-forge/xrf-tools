@@ -156,6 +156,7 @@ impl RenderWorld for SectorWorld {
         level_time: played,
         engine_time: played,
         driver: Some(VIEWPORT),
+        is_released: false,
         updates,
         streaming: RenderStreamingProgress {
           sectors: 1,

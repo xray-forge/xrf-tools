@@ -6,6 +6,7 @@ use crate::settings::gpu::render_backend::RenderBackend;
 use crate::settings::render_frame_rate::RenderFrameRate;
 use crate::settings::render_graph_settings::RenderGraphSettings;
 use crate::settings::render_low_latency::RenderLowLatency;
+use crate::settings::render_streaming_pools::RenderStreamingPools;
 use crate::settings::render_thread_affinity::RenderThreadAffinity;
 use crate::view::render_texture_filtering::RenderTextureFiltering;
 
@@ -55,6 +56,8 @@ pub struct RenderSettings {
   /// which every viewport shares but for a source saying its own (`RenderAssetSource::get_texture_lod`).
   #[setting(min = 0, max = RENDER_TEXTURE_LOD_MOST)]
   pub texture_lod: u32,
+  /// How much GPU memory the levels' textures and geometry may hold, what no level uses any more kept within it.
+  pub streaming_pools: RenderStreamingPools,
 }
 
 impl Default for RenderSettings {
@@ -70,6 +73,7 @@ impl Default for RenderSettings {
       time_slice_budget: RENDER_DEFAULT_TIME_SLICE_BUDGET,
       texture_filtering: RenderTextureFiltering::default(),
       texture_lod: 0,
+      streaming_pools: RenderStreamingPools::default(),
     }
   }
 }

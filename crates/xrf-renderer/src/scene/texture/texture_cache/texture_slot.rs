@@ -28,6 +28,9 @@ pub(super) struct TextureSlot {
   pub(super) stamp: Option<u64>,
   /// Bytes its texture holds on the GPU; none while something stands in for it.
   pub(super) bytes: u64,
+  /// The sweep that first found no scene sampling it, which keeps it released for a texture asked again; none while
+  /// sampled.
+  pub(super) released: Option<u64>,
 }
 
 impl TextureSlot {
@@ -44,6 +47,7 @@ impl TextureSlot {
       generation,
       stamp: None,
       bytes: 0,
+      released: None,
     }
   }
 
@@ -67,6 +71,7 @@ impl TextureSlot {
       generation,
       stamp: None,
       bytes: 0,
+      released: None,
     }
   }
 

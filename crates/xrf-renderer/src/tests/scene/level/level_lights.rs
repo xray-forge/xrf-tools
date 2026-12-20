@@ -5,6 +5,7 @@ use xrf_renderer_contract::{RenderAssetSource, RenderTextureGroup};
 use xrf_visual::LightsDescription;
 
 use crate::scene::level::lights::level_lights::LevelLights;
+use crate::scene::streaming_pool::StreamingPool;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_source::EmptySource;
@@ -34,7 +35,11 @@ fn lists_every_texture_its_lights_and_their_shafts_sample() {
     &mut textures,
     &source,
   );
-  textures.retain(&lights.list_texture_slots().collect::<HashSet<u32>>());
+  textures.retain(
+    &lights.list_texture_slots().collect::<HashSet<u32>>(),
+    &mut StreamingPool::new("textures"),
+    true,
+  );
 
   let mut sampled: Vec<String> = textures
     .describe(

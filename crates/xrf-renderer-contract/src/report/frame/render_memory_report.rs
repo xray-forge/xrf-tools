@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::report::frame::render_memory_section::RenderMemorySection;
+use crate::report::frame::render_streaming_pool_report::RenderStreamingPoolReport;
 
 /// What the renderer holds on the GPU, and what the GPU's own memory holds and allows.
 ///
@@ -28,4 +29,7 @@ pub struct RenderMemoryReport {
   /// What it holds allocated by the names the resources were made under, the largest first; none listed in a frame
   /// report and where the backend reports none.
   pub sections: Vec<RenderMemorySection>,
+  /// What the streaming pools of the levels' textures and sectors hold; none before their first sweep.
+  pub texture_pool: Option<RenderStreamingPoolReport>,
+  pub geometry_pool: Option<RenderStreamingPoolReport>,
 }

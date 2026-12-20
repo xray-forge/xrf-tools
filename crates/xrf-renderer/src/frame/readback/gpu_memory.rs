@@ -71,6 +71,8 @@ impl GpuMemory {
       reserved: self.reserved,
       peak_allocated,
       sections: self.sections.clone(),
+      texture_pool: None,
+      geometry_pool: None,
     }
   }
 

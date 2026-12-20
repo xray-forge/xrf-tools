@@ -27,6 +27,9 @@ pub struct RenderSceneFrame {
   pub engine_time: Duration,
   /// The viewport whose camera stands for the actor: the first still showing the scene.
   pub driver: Option<RenderViewportId>,
+  /// Whether the world keeps the scene only for a level asked again, neither shown nor kept loaded, so the renderer may
+  /// let it go to keep its streaming pools (`RenderSceneFeedback::is_evicted`).
+  pub is_released: bool,
   pub updates: Vec<RenderSceneUpdate>,
   pub streaming: RenderStreamingProgress,
   /// Every skinned object's bones as segments in renderer space, child then parent, which the skeleton overlay draws;

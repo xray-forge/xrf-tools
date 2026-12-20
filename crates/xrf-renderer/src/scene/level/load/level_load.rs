@@ -121,7 +121,7 @@ impl LevelLoad {
   }
 
   /// Pack bytes of the sectors resident in the scene.
-  fn get_resident_bytes(&self) -> u64 {
+  pub(crate) fn get_resident_bytes(&self) -> u64 {
     self.progress.bytes.saturating_sub(self.backlog.bytes)
   }
 

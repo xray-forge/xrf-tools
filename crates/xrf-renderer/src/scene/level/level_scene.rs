@@ -67,6 +67,8 @@ pub(crate) struct LevelScene {
   sector_time: f32,
   /// What its load reports, from how far the world streamed it.
   load: LevelLoad,
+  /// Since when the world keeps it released, only for a level asked again; none while shown or kept loaded.
+  released: Option<Instant>,
   /// Every texture slot it samples, each once, as the last frame left them.
   texture_slots: Vec<u32>,
   /// The viewport driving what it simulates by its camera, as the world named it.
@@ -128,6 +130,7 @@ impl LevelScene {
       clock: LevelClock::new(opened),
       sector_time: 0.0,
       load: LevelLoad::new(made),
+      released: None,
       texture_slots: Vec::new(),
       driver: None,
       skeleton_segments: Arc::from([]),
@@ -170,6 +173,7 @@ impl LevelScene {
       level_time,
       engine_time,
       driver,
+      is_released,
       updates,
       streaming,
       skeleton_segments,
@@ -186,6 +190,7 @@ impl LevelScene {
 
     // The world moves a scene onto a next source of its level, which every read from now on goes through.
     self.source = source;
+    self.released = is_released.then(|| self.released.unwrap_or_else(Instant::now));
     // Set before the sectors are taken in, which it paces.
     self.is_covered = is_covered;
     // Set before the updates, which start effects at this time.
@@ -350,6 +355,7 @@ impl LevelScene {
       finished_effects: self.particles.take_finished(),
       has_been_ready: self.load.has_been_ready(),
       is_skeleton_drawn: false,
+      is_evicted: false,
     }
   }
 
@@ -413,6 +419,16 @@ impl LevelScene {
   /// A spawned object's bounding sphere in renderer space, once its model is in the scene.
   pub(crate) fn get_object_sphere(&self, object: u32) -> Option<Vec4> {
     self.statics.get_object_sphere(object)
+  }
+
+  /// Since when the world keeps it released, only for a level asked again; none while shown or kept loaded.
+  pub(crate) fn get_released(&self) -> Option<Instant> {
+    self.released
+  }
+
+  /// Pack bytes of its sectors resident, what it holds in the geometry pool.
+  pub(crate) fn get_sector_bytes(&self) -> u64 {
+    self.load.get_resident_bytes()
   }
 
   /// Every environment slot it samples, so the cubes no scene samples can be freed.

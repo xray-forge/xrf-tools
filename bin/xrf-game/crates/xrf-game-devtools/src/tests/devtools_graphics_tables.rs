@@ -1,7 +1,7 @@
 use xrf_renderer_contract::{
   RenderAntialiasing, RenderBackend, RenderDeviceReport, RenderDlssAvailability, RenderDrawableKind,
   RenderDrawableReport, RenderFramePhases, RenderFrameReport, RenderGraphReport, RenderGroupCost, RenderLightsReport,
-  RenderMemoryReport, RenderMemorySection, RenderPassCost, RenderPoolUse,
+  RenderMemoryReport, RenderMemorySection, RenderPassCost, RenderPoolUse, RenderStreamingPoolReport,
 };
 
 use crate::panel::graphics::devtools_graphics_tables::DevtoolsGraphicsTables;
@@ -244,6 +244,30 @@ fn reads_memory_in_mebibytes_and_a_dash_where_the_backend_says_nothing() {
     tables.get_memory_sections().get_rows(),
     [["Shadow atlas", "256.0", "3"]]
   );
+}
+
+// The pools read once the renderer sized them, the sectors' row left out where it is not reported.
+#[test]
+fn reads_the_streaming_pools_size_hold_and_release_in_mebibytes_once_sized() {
+  let mut report: RenderFrameReport = create_report();
+
+  assert!(
+    DevtoolsGraphicsTables::of(&report)
+      .get_streaming_pools()
+      .get_rows()
+      .is_empty()
+  );
+
+  report.memory.texture_pool = Some(RenderStreamingPoolReport {
+    size: 3 << 30,
+    held: 1536 << 20,
+    released: 512 << 20,
+  });
+
+  let pools: DevtoolsTable = DevtoolsGraphicsTables::of(&report).get_streaming_pools();
+
+  assert_eq!(pools.get_rows(), [["textures", "3072.0", "1536.0", "512.0"]]);
+  assert_eq!(get_number_columns(&pools), ["size MiB", "held MiB", "released MiB"]);
 }
 
 #[test]

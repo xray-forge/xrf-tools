@@ -10,7 +10,8 @@ use crate::world_viewport::WorldViewport;
 
 /// Level played for every viewport showing it, or kept resident with none: streaming, posing and effects. Holds the
 /// source key, viewports in start order (the first drives simulation with its camera as the actor), and the host's
-/// object provider, if any.
+/// object provider, if any. One neither shown nor kept is released: kept for a level asked again until the renderer
+/// evicts it to keep its streaming pools.
 pub(crate) struct WorldScene {
   pub level: WorldLevel,
   /// What another source of the same level names, none for one no other shares.
@@ -27,18 +28,30 @@ pub(crate) struct WorldScene {
 }
 
 impl WorldScene {
-  /// How soon its loads run now: the highest while a viewport shows it, else what its host set.
+  /// How soon its loads run now: the highest while a viewport shows it, what its host set while kept loaded, and the
+  /// lowest once released.
   pub(crate) fn get_priority(&self) -> StreamingPriority {
-    Self::choose_priority(&self.viewers, self.resident_priority)
+    Self::choose_priority(&self.viewers, self.is_resident, self.resident_priority)
   }
 
-  /// How soon a scene shown by `viewers` runs its loads: the highest while one shows it, else `resident`.
-  pub(crate) fn choose_priority(viewers: &[RenderViewportId], resident: StreamingPriority) -> StreamingPriority {
-    if viewers.is_empty() {
+  /// How soon a scene runs its loads, shown by `viewers`, kept loaded where `is_resident` at `resident`.
+  pub(crate) fn choose_priority(
+    viewers: &[RenderViewportId],
+    is_resident: bool,
+    resident: StreamingPriority,
+  ) -> StreamingPriority {
+    if !viewers.is_empty() {
+      StreamingPriority::Highest
+    } else if is_resident {
       resident
     } else {
-      StreamingPriority::Highest
+      StreamingPriority::Lowest
     }
+  }
+
+  /// Whether it is neither shown nor kept loaded, kept only for a level asked again.
+  pub(crate) fn is_released(&self) -> bool {
+    self.viewers.is_empty() && !self.is_resident
   }
 
   /// Runs its loads at its priority now, after its viewers or its host's priority changed.

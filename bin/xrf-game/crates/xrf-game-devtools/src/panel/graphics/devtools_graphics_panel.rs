@@ -133,6 +133,7 @@ impl DevtoolsPanel for DevtoolsGraphicsPanel {
         let tables: DevtoolsGraphicsTables<'_> = tables.with_memory(memory);
 
         DevtoolsTableView::show(ui, &tables.with_process(process).get_memory(), Self::NO_REPORT);
+        DevtoolsTableView::show(ui, &tables.get_streaming_pools(), "No streaming pool sized yet");
         DevtoolsTableView::show(ui, &tables.get_memory_sections(), "No section read yet");
       });
     });

@@ -30,6 +30,7 @@ export const RENDER_DEFAULT_SETTINGS: RenderSettings = {
   graph: { isCulling: true, isGrouping: true, isMerging: true, isPooling: true },
   isGpuTimed: false,
   lowLatency: "off",
+  streamingPools: { geometry: null, textures: null },
   textureFiltering: "anisotropic8",
   textureLod: 0,
   threadAffinity: "auto",
@@ -3605,6 +3606,9 @@ export type RenderMemoryReport = {
    * report and where the backend reports none.
    */
   sections: Array<RenderMemorySection>;
+  /** What the streaming pools of the levels' textures and sectors hold; none before their first sweep. */
+  texturePool: RenderStreamingPoolReport | null;
+  geometryPool: RenderStreamingPoolReport | null;
 };
 
 /** A share of what the GPU allocator holds allocated: the resources made under one name, their bytes and how many. */
@@ -4280,6 +4284,8 @@ export type RenderSettings = {
    * which every viewport shares but for a source saying its own (`RenderAssetSource::get_texture_lod`).
    */
   textureLod: number;
+  /** How much GPU memory the levels' textures and geometry may hold, what no level uses any more kept within it. */
+  streamingPools: RenderStreamingPools;
 };
 
 /**
@@ -4407,6 +4413,40 @@ export type RenderStaticReport = {
   /** Clusters the frustum kept and the depth hid, and their triangles. */
   occludedClusters: number;
   occludedTriangles: number;
+};
+
+/**
+ * What one of the renderer's streaming pools holds (`RenderStreamingPools`), as a texture streaming pool's stats tell
+ * it: its size, all it holds, and of that what no level uses any more, kept for a level asked again.
+ */
+export type RenderStreamingPoolReport = {
+  /** Bytes it may hold, as set or sized from the driver's budget. */
+  size: number;
+  /** Bytes it holds, in use and released. */
+  held: number;
+  /**
+   * Bytes of what it holds that no level uses: the textures no scene samples, the sectors of the scenes the world
+   * released.
+   */
+  released: number;
+};
+
+/**
+ * How much GPU memory the levels' streamed data may hold, as texture streaming pools size it: what no level uses any
+ * more is kept within it for a level asked again, the oldest let go first once it is passed or the GPU runs short.
+ * What a level shown or kept loaded uses is never let go, so the levels in use may hold more.
+ */
+export type RenderStreamingPools = {
+  /**
+   * Mebibytes the level textures may hold, or none to size it from the GPU: half the memory its driver
+   * budgets, at least `TEXTURES_FLOOR`.
+   */
+  textures: number | null;
+  /**
+   * Mebibytes the levels' sector geometry may hold, or none to size it from the GPU: a twelfth of the memory its
+   * driver budgets, at least `GEOMETRY_FLOOR`.
+   */
+  geometry: number | null;
 };
 
 /** How the sun's light shafts are drawn, beside the view's switch for them. */

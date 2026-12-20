@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
 
 use xrf_cache::DerivedDataCache;
-use xrf_collections::HashMap;
+use xrf_collections::{HashMap, HashSet};
 use xrf_renderer_contract::{
   LibraryLocator, RenderFrameRate, RenderRetainId, RenderSceneId, RenderSettings, RenderViewportId, RenderWindowHost,
   RenderWorld,
@@ -20,6 +20,7 @@ use crate::frame::timing::frame_clock::FrameClock;
 use crate::frame::timing::pacing::frame_pacer::FramePacer;
 use crate::frame::timing::pacing::undrawn_pacer::UndrawnPacer;
 use crate::scene::level::level_scene::LevelScene;
+use crate::scene::streaming_pool::StreamingPool;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::shader::shader_watcher::ShaderWatcher;
 use crate::thread::frame_failure_log::FrameFailureLog;
@@ -53,8 +54,8 @@ const PACING_POLL: Duration = Duration::from_millis(1);
 /// How long the GPU is kept once no viewport or retain is left, so a view shown again soon starts at once.
 const IDLE_STOP: Duration = Duration::from_secs(5);
 
-/// How often the textures no scene samples any more are freed.
-const TEXTURE_SWEEP: Duration = Duration::from_secs(2);
+/// How often the streaming pools let go of what no level uses any more and passes them.
+const POOL_SWEEP: Duration = Duration::from_secs(2);
 
 /// The render thread: owns the GPU and every viewport, and is the only place GPU work happens.
 pub(crate) struct RenderThread {
@@ -127,8 +128,14 @@ pub(crate) struct RenderThread {
   last_present: HashMap<u64, Instant>,
   /// Tells a debug build when a shader file was written, which it reads the shaders again for.
   shader_watcher: ShaderWatcher,
-  /// When the textures no scene samples were last freed.
-  textures_swept: Instant,
+  /// When the streaming pools were last swept.
+  pools_swept: Instant,
+  /// The pool the textures no scene samples any more are kept within.
+  texture_pool: StreamingPool,
+  /// The pool the scenes the world released are kept within, by their sectors' bytes.
+  geometry_pool: StreamingPool,
+  /// The released scenes the last sweep let go, which the world is told of with the next frame's feedback.
+  evicted_scenes: HashSet<RenderSceneId>,
   /// Who asked the thread to stop at once, answered once it stopped.
   stopping: Option<Sender<()>>,
   /// Per-frame repeating failures (frame, grid, composition), logged once until they change.
@@ -188,7 +195,10 @@ impl RenderThread {
       latency_frame: 0,
       last_present: HashMap::new(),
       shader_watcher: ShaderWatcher::new(&ShaderLibrary::get_source_root()),
-      textures_swept: now,
+      pools_swept: now,
+      texture_pool: StreamingPool::new("textures"),
+      geometry_pool: StreamingPool::new("level sectors"),
+      evicted_scenes: HashSet::new(),
       stopping: None,
       frame_failures: FrameFailureLog::default(),
     }

@@ -4,6 +4,7 @@ import { renderCommands } from "@xrf/ipc/commands/render";
 import {
   ERenderLowLatency,
   ERenderThreadAffinity,
+  RENDER_DEFAULT_SETTINGS,
   RENDER_DEFAULT_TIME_SLICE_BUDGET,
   RenderBackendAvailability,
   RenderGraphSettings,
@@ -197,6 +198,8 @@ export class RenderSettingsService {
       // The one texture cache every viewport samples is filtered and loaded alike for all of them.
       textureFiltering: this.rendererFeatures.textureFiltering,
       textureLod: this.rendererFeatures.textureLod,
+      // The editor's levels keep what they let go within pools sized from the GPU.
+      streamingPools: { ...RENDER_DEFAULT_SETTINGS.streamingPools },
     };
   }
 

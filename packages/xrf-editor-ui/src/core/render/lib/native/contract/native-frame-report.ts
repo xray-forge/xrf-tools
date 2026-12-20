@@ -85,10 +85,12 @@ export const EMPTY_RENDER_FRAME_REPORT: RenderFrameReport = {
   memory: {
     allocated: null,
     budget: null,
+    geometryPool: null,
     peakAllocated: null,
     reserved: null,
     resources: null,
     sections: [],
+    texturePool: null,
     total: null,
     used: null,
   },

@@ -218,6 +218,7 @@ pub use crate::report::frame::render_memory_report::RenderMemoryReport;
 pub use crate::report::frame::render_memory_section::RenderMemorySection;
 pub use crate::report::frame::render_pass_cost::RenderPassCost;
 pub use crate::report::frame::render_pool_use::RenderPoolUse;
+pub use crate::report::frame::render_streaming_pool_report::RenderStreamingPoolReport;
 pub use crate::report::frame::render_viewport_job::RenderViewportJob;
 pub use crate::report::graph::render_graph_pass::RenderGraphPass;
 pub use crate::report::graph::render_graph_pass_kind::RenderGraphPassKind;
@@ -247,6 +248,7 @@ pub use crate::settings::render_low_latency::RenderLowLatency;
 pub use crate::settings::render_settings::{
   RENDER_DEFAULT_TIME_SLICE_BUDGET, RENDER_TEXTURE_LOD_MOST, RENDER_TIME_SLICE_MOST, RenderSettings,
 };
+pub use crate::settings::render_streaming_pools::RenderStreamingPools;
 pub use crate::settings::render_thread_affinity::RenderThreadAffinity;
 pub use crate::ui_overlay::render_ui_overlay::RenderUiOverlay;
 pub use crate::ui_overlay::render_ui_overlay_mesh::RenderUiOverlayMesh;

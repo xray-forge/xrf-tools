@@ -74,6 +74,7 @@ describe("LevelRenderService", () => {
           graph: DEFAULT_RENDER_GRAPH_SETTINGS,
           isGpuTimed: false,
           lowLatency: ERenderLowLatency.OFF,
+          streamingPools: { geometry: null, textures: null },
           threadAffinity: ERenderThreadAffinity.AUTO,
           timeSliceBudget: RENDER_DEFAULT_TIME_SLICE_BUDGET,
           textureFiltering: ERenderTextureFiltering.ANISOTROPIC16,

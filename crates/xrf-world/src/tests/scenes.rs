@@ -5,7 +5,7 @@ use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 use xrf_collections::HashMap;
-use xrf_renderer_contract::{RenderSceneFrame, RenderSceneId, RenderViewportId, RenderWorld};
+use xrf_renderer_contract::{RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderViewportId, RenderWorld};
 
 use crate::host::world_level_source::WorldLevelSource;
 use crate::tests::fixtures::{SilentSink, TestLevelReads, TestLevelSource};
@@ -253,6 +253,71 @@ fn a_resident_level_streams_with_no_viewport_until_let_go() {
   world.unload_level(resident);
 
   assert!(list_drivers(&mut world).is_empty());
+}
+
+/// Tells the world that every scene it keeps was ready, and that `evicted` was let go, answering
+/// whether each scene it keeps is released.
+fn tell_ready(world: &mut World, evicted: Option<RenderSceneId>) -> HashMap<RenderSceneId, bool> {
+  let ids: Vec<RenderSceneId> = world
+    .advance_scenes(Instant::now(), HashMap::new())
+    .into_keys()
+    .collect();
+  let feedback: HashMap<RenderSceneId, RenderSceneFeedback> = ids
+    .into_iter()
+    .map(|id| {
+      let feedback: RenderSceneFeedback = RenderSceneFeedback {
+        has_been_ready: true,
+        is_evicted: Some(id) == evicted,
+        ..RenderSceneFeedback::default()
+      };
+
+      (id, feedback)
+    })
+    .collect();
+
+  world
+    .advance_scenes(Instant::now(), feedback)
+    .into_iter()
+    .map(|(id, frame)| (id, frame.is_released))
+    .collect()
+}
+
+// A level let go once ready is kept released for a viewport asking for it again, until the renderer evicts it.
+#[test]
+fn keeps_a_ready_level_let_go_released_until_evicted() {
+  let mut world: World = World::new(create_workers());
+  let viewport: RenderViewportId = RenderViewportId(1);
+
+  world.attach(viewport, Box::new(SilentSink));
+
+  let zaton: RenderSceneId = world
+    .show_level(viewport, Some(source(Some("zaton"))))
+    .expect("a scene");
+
+  assert_eq!(tell_ready(&mut world, None), HashMap::from_iter([(zaton, false)]));
+
+  world.show_level(viewport, None);
+
+  assert_eq!(
+    tell_ready(&mut world, None),
+    HashMap::from_iter([(zaton, true)]),
+    "released"
+  );
+  assert_eq!(
+    world.show_level(viewport, Some(source(Some("zaton")))),
+    Some(zaton),
+    "asked again"
+  );
+  assert_eq!(
+    tell_ready(&mut world, Some(zaton)),
+    HashMap::from_iter([(zaton, false)]),
+    "shown, never evicted"
+  );
+
+  world.show_level(viewport, None);
+  tell_ready(&mut world, Some(zaton));
+
+  assert!(list_drivers(&mut world).is_empty(), "evicted");
 }
 
 #[test]

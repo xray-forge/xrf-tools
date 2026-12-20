@@ -256,6 +256,26 @@ impl<'a> DevtoolsGraphicsTables<'a> {
     table
   }
 
+  /// Returns the streaming pools of the levels' textures and sectors: each one's size, all it holds, and what it keeps
+  /// that no level uses; empty before the renderer first sized them.
+  pub fn get_streaming_pools(&self) -> DevtoolsTable {
+    let mut table: DevtoolsTable = Self::create("streaming pool", &["size MiB", "held MiB", "released MiB"]);
+    let memory: &RenderMemoryReport = self.get_gpu_memory();
+
+    for (name, pool) in [("textures", memory.texture_pool), ("sectors", memory.geometry_pool)] {
+      if let Some(pool) = pool {
+        table.push(vec![
+          String::from(name),
+          Self::format_size(pool.size),
+          Self::format_size(pool.held),
+          Self::format_size(pool.released),
+        ]);
+      }
+    }
+
+    table
+  }
+
   /// Returns renderer allocator memory by resource name, largest first; empty until the memory is walked.
   pub fn get_memory_sections(&self) -> DevtoolsTable {
     let mut table: DevtoolsTable = Self::create("section", &["MiB", "count"]);

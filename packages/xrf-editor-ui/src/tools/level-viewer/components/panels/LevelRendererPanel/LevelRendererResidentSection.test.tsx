@@ -7,10 +7,12 @@ import { LevelRendererResidentSection } from "@/tools/level-viewer/components/pa
 const MEMORY: RenderMemoryReport = {
   allocated: 2 * 1024 ** 3,
   budget: 14 * 1024 ** 3,
+  geometryPool: null,
   peakAllocated: 3 * 1024 ** 3,
   reserved: 3 * 1024 ** 3,
   resources: 1_200,
   sections: [],
+  texturePool: null,
   total: 16 * 1024 ** 3,
   used: 4 * 1024 ** 3,
 };

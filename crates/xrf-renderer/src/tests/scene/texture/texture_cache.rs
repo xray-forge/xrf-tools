@@ -13,6 +13,7 @@ use xrf_renderer_contract::{RenderAssetSource, RenderTextureFiltering, RenderTex
 use xrf_streaming::{LoadPriority, LoadWorkers};
 
 use crate::context::gpu_context::GpuContext;
+use crate::scene::streaming_pool::StreamingPool;
 use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;
@@ -201,7 +202,7 @@ fn plays_a_sequence_into_its_slot_by_the_frames_clock() {
     assert_eq!(cache.get_sequence_frame(anim), Some(frame), "at {elapsed} ms");
   }
 
-  cache.retain(&HashSet::from([still]));
+  cache.retain(&HashSet::from([still]), &mut StreamingPool::new("textures"), true);
 
   assert_eq!(cache.get_sequence_frame(anim), None);
 }
@@ -269,7 +270,11 @@ fn a_slot_no_scene_samples_is_freed_and_taken_by_the_next_texture() {
     "a slot handed out is noted, none is not"
   );
 
-  cache.retain(&sampled.into_iter().collect::<HashSet<u32>>());
+  cache.retain(
+    &sampled.into_iter().collect::<HashSet<u32>>(),
+    &mut StreamingPool::new("textures"),
+    true,
+  );
 
   assert_eq!(
     cache.request("kept", TextureRole::Base, &source, &mut BTreeSet::new()),
@@ -294,7 +299,7 @@ fn a_load_landing_after_its_slot_was_freed_is_not_drawn_in_the_slots_next_textur
   let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
   let slow: u32 = cache.request("slow", TextureRole::Base, &source, &mut BTreeSet::new());
 
-  cache.retain(&HashSet::new());
+  cache.retain(&HashSet::new(), &mut StreamingPool::new("textures"), true);
 
   let fast: u32 = cache.request("fast", TextureRole::Base, &source, &mut BTreeSet::new());
 
@@ -623,7 +628,7 @@ fn reads_nothing_queued_for_a_slot_freed_before_its_load_started() {
     );
   }
 
-  cache.retain(&HashSet::default());
+  cache.retain(&HashSet::default(), &mut StreamingPool::new("textures"), true);
 
   // Takes one of the freed slots, and is read after everything queued before it.
   cache.request("open", TextureRole::Base, &asset_source, &mut BTreeSet::new());
@@ -695,7 +700,7 @@ fn loads_a_texture_apart_for_a_source_with_a_detail_of_its_own() {
 
   // Each is found again, and the one freed leaves the other be.
   assert_eq!(request(&mut cache, &full), icon);
-  cache.retain(&HashSet::from_iter([level]));
+  cache.retain(&HashSet::from_iter([level]), &mut StreamingPool::new("textures"), true);
   assert_eq!(request(&mut cache, &following), level);
 }
 
@@ -717,9 +722,41 @@ fn counts_the_bytes_an_uploaded_texture_holds() {
   // Sixteen, four and one DXT1 blocks of eight bytes.
   assert_eq!(cache.count_bytes([slot, TextureCache::MISSING_SLOT]), 21 * 8);
 
-  cache.retain(&HashSet::new());
+  cache.retain(&HashSet::new(), &mut StreamingPool::new("textures"), true);
 
   assert_eq!(cache.count_bytes([slot]), 0, "freed");
+}
+
+// A texture no scene samples stays uploaded while its pool holds it, and the same reference asked again takes it back.
+#[test]
+fn keeps_a_released_texture_within_its_pool_for_one_asked_again() {
+  let Some(context) = create_test_context("to upload to") else {
+    return;
+  };
+  let source: Arc<dyn RenderAssetSource> = Arc::new(DetailedSource { lod: Some(0) });
+  let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
+  let mut pool: StreamingPool = StreamingPool::new("textures");
+  let slot: u32 = cache.request("wpn", TextureRole::Base, &source, &mut BTreeSet::new());
+
+  settle(&mut cache, &context, slot);
+  pool.resize(21 * 8);
+  cache.retain(&HashSet::new(), &mut pool, false);
+
+  assert_eq!(cache.count_bytes([slot]), 21 * 8, "released, within the pool");
+  assert_eq!(
+    cache.request("wpn", TextureRole::Base, &source, &mut BTreeSet::new()),
+    slot,
+    "asked again"
+  );
+
+  pool.resize(21 * 8 - 1);
+  cache.retain(&HashSet::from([slot]), &mut pool, false);
+
+  assert_eq!(cache.count_bytes([slot]), 21 * 8, "sampled, past the pool");
+
+  cache.retain(&HashSet::new(), &mut pool, false);
+
+  assert_eq!(cache.count_bytes([slot]), 0, "released, past the pool");
 }
 
 #[test]

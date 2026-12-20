@@ -6,4 +6,5 @@ pub(crate) mod render_memory_report;
 pub(crate) mod render_memory_section;
 pub(crate) mod render_pass_cost;
 pub(crate) mod render_pool_use;
+pub(crate) mod render_streaming_pool_report;
 pub(crate) mod render_viewport_job;

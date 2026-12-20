@@ -219,7 +219,11 @@ impl RenderThread {
       }
     };
 
-    Some(Self::report_memory(&mut self.peak_allocated, &memory))
+    Some(Self::report_memory(
+      &mut self.peak_allocated,
+      &memory,
+      [&self.texture_pool, &self.geometry_pool],
+    ))
   }
 
   /// The scene a viewport asks to show now, as its world says it, ahead of the frame that catches up with it: so a poll

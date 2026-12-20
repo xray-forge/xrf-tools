@@ -54,11 +54,12 @@ impl RenderThread {
     }
   }
 
-  /// Keeps a retained thread with no viewport at just the GPU and its passes: frees the unshown scenes, their textures
-  /// and the frame caches, then polls the device, since wgpu frees dropped resources only on a poll.
+  /// Keeps a retained thread with no viewport at just the GPU and its passes: frees the unshown scenes and the frame
+  /// caches, their textures kept within the texture pool, then polls the device, since wgpu frees dropped resources
+  /// only on a poll.
   pub(super) fn keep_retained(&mut self, now: Instant) {
     self.retain_scenes(&HashSet::new());
-    self.sweep_textures(now);
+    self.sweep_pools(now);
 
     if let Some(RunningGpu { gpu, runtime, .. }) = &mut self.running {
       runtime.forget_frames();
