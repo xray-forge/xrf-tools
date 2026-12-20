@@ -5,8 +5,8 @@ use xrf_game_movement::MovementCamera;
 use xrf_game_state::GameLevelVisuals;
 use xrf_job::parallel::ThreadPool;
 use xrf_level_source::{
-  LevelEntry, LevelEnvironment, LevelEnvironmentPart, LevelSource, LevelStart, LevelStartPart, OpenedLevel,
-  SelectedLevel,
+  LevelCacheStore, LevelEntry, LevelEnvironment, LevelEnvironmentPart, LevelSource, LevelStart, LevelStartPart,
+  OpenedLevel, SelectedLevel,
 };
 use xrf_math::glam::Vec3;
 use xrf_session::{SessionDerived, SessionId, SessionSnapshot};
@@ -15,6 +15,7 @@ use xrf_visual::convert_vector;
 
 use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
+use crate::host::game_level_cache::GameLevelCache;
 use crate::level::game_visual_source::GameVisualSource;
 
 /// Opened game tree level: world data, player start and environment (weather configs and offered cycles), if readable.
@@ -82,7 +83,9 @@ impl GameLevel {
       ..SessionSnapshot::new(
         SessionId::generate(),
         SelectedLevel {
-          cache: host.get_collision_cache().cloned(),
+          cache: host
+            .get_collision_cache()
+            .map(|store| Arc::new(GameLevelCache::new(store.clone())) as Arc<dyn LevelCacheStore>),
           ..derived.value
         },
       )

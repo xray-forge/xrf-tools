@@ -10621,7 +10621,6 @@ dependencies = [
  "serde",
  "specta",
  "xrf-anm",
- "xrf-cache",
  "xrf-chunk",
  "xrf-collections",
  "xrf-dltx",

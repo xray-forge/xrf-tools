@@ -1,13 +1,12 @@
 use std::sync::Arc;
 
-use xrf_cache::AppCacheStore;
 use xrf_engine_target::XrayEngineResolution;
 use xrf_level::{LevelFile, LevelSector, LevelVisualsChunk};
 use xrf_ltx::LtxDialect;
 use xrf_vfs::XrayRoots;
 use xrf_visual::SectorOutline;
 
-use crate::level::{LevelSource, LevelSunDescription, SelectedLevelDescription};
+use crate::level::{LevelCacheStore, LevelSource, LevelSunDescription, SelectedLevelDescription};
 
 /// Open level: its address and `level` bundle, reused by later reads. Data from other files is kept as session parts
 /// (`crate::parts`), so a change to one of them updates only that part.
@@ -25,7 +24,7 @@ pub struct SelectedLevel {
   pub outlines: Vec<SectorOutline>,
   /// Where data derived from the level's files is kept between runs, named by those files' content; with none, it is
   /// derived again on each open.
-  pub cache: Option<AppCacheStore>,
+  pub cache: Option<Arc<dyn LevelCacheStore>>,
 }
 
 impl SelectedLevel {

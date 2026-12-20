@@ -13,7 +13,6 @@ log = { workspace = true }
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
 xrf-anm = { workspace = true }
-xrf-cache = { workspace = true }
 xrf-chunk = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-engine-target = { workspace = true }

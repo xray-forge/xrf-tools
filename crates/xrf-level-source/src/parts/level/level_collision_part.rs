@@ -1,7 +1,6 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xrf_cache::AppCacheStore;
 use xrf_chunk::ContentKey;
 use xrf_error::XrfResult;
 use xrf_geometry::{BvhTracer, Tracer};
@@ -9,7 +8,7 @@ use xrf_level::{LevelCformFile, LevelCformGeometry};
 use xrf_session::{SessionPart, SessionSnapshot};
 use xrf_vfs::XraySearch;
 
-use crate::level::{LevelSource, SelectedLevel};
+use crate::level::{LevelCacheStore, LevelSource, SelectedLevel};
 use crate::report::LevelReport;
 
 /// Change event name of the collision part.
@@ -65,7 +64,8 @@ impl LevelCollisionPart {
     let started: Instant = Instant::now();
     let source: &LevelSource = &level.source;
     let cform: Vec<u8> = source.read_file(search, LevelCformFile::FILE_NAME)?;
-    let kept: Option<(&AppCacheStore, String)> = level.cache.as_ref().map(|cache| (cache, Self::name_entry(&cform)));
+    let kept: Option<(&dyn LevelCacheStore, String)> =
+      level.cache.as_deref().map(|cache| (cache, Self::name_entry(&cform)));
     let geometry: LevelCformGeometry = Self::parse_geometry(source, cform)?;
     let read: Duration = started.elapsed();
     let (tracer, is_restored): (BvhTracer, bool) = match kept {
@@ -82,23 +82,21 @@ impl LevelCollisionPart {
   /// built and kept there, and false. A kept hierarchy that is refused is warned of, then built and replaced.
   fn read_kept(
     source: &LevelSource,
-    cache: &AppCacheStore,
+    cache: &dyn LevelCacheStore,
     entry: &str,
     geometry: &LevelCformGeometry,
   ) -> (BvhTracer, bool) {
-    match cache.read(entry) {
+    match cache.read_cached(entry) {
       Some(bytes) => match BvhTracer::restore_hierarchy(geometry.get_triangles(), &bytes) {
         Ok(tracer) => return (tracer, true),
         Err(error) => LevelReport::refused_collision(source, &error),
       },
-      None => LevelReport::unkept_collision(source, cache.get_name()),
+      None => LevelReport::unkept_collision(source),
     }
 
     let tracer: BvhTracer = geometry.build_tracer();
 
-    if let Err(error) = cache.write(entry, &tracer.save_hierarchy()) {
-      LevelReport::unwritten_collision(source, &error);
-    }
+    cache.write_cached(entry, &tracer.save_hierarchy());
 
     (tracer, false)
   }

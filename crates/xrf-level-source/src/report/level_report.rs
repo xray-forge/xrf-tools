@@ -291,10 +291,10 @@ impl LevelReport {
     );
   }
 
-  /// Logs that the collision form is built, as `cache` keeps no tracer of it.
-  pub(crate) fn unkept_collision(source: &LevelSource, cache: &str) {
+  /// Logs that the collision form is built, as the level's cache keeps no tracer of it.
+  pub(crate) fn unkept_collision(source: &LevelSource) {
     log::info!(
-      "The collision form of {} is built, as the {cache} cache keeps none of its form",
+      "The collision form of {} is built, as the level's cache keeps no tracer of its form",
       source.get_label()
     );
   }
@@ -303,14 +303,6 @@ impl LevelReport {
   pub(crate) fn refused_collision(source: &LevelSource, error: &impl Display) {
     log::warn!(
       "The collision form of {} is built again, as its kept tracer is refused: {error}",
-      source.get_label()
-    );
-  }
-
-  /// Logs that the collision form's tracer could not be kept, so the next open builds it again.
-  pub(crate) fn unwritten_collision(source: &LevelSource, error: &impl Display) {
-    log::warn!(
-      "The collision form of {}'s tracer was not kept, so the next open builds it again: {error}",
       source.get_label()
     );
   }
