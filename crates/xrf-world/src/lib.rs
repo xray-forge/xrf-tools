@@ -80,6 +80,7 @@ pub use crate::host::world_host_camera::WorldHostCamera;
 pub use crate::host::world_host_clock::WorldHostClock;
 pub use crate::host::world_host_pause::WorldHostPause;
 pub use crate::host::world_host_view::WorldHostView;
+pub use crate::host::world_level_read::WorldLevelRead;
 pub use crate::host::world_level_source::WorldLevelSource;
 pub use crate::host::world_level_weather::WorldLevelWeather;
 pub use crate::host::world_view_provider::WorldViewProvider;

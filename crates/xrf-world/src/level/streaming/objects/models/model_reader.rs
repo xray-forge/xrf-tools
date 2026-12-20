@@ -3,8 +3,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use xrf_renderer_contract::{LoadPriority, LoaderReceiver, RenderLoadFailure, RenderWorkers, StaticModel};
+use xrf_renderer_contract::{LoadNode, LoadPriority, LoaderReceiver, RenderLoadFailure, RenderWorkers, StaticModel};
 
+use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::streaming::objects::models::asked_visual::AskedVisual;
 use crate::level::streaming::objects::models::model_batch::ModelBatch;
@@ -131,64 +132,68 @@ impl ModelReader {
       let (source, sender, detail) = (Arc::clone(&self.source), self.sender.clone(), self.detail);
       let (is_cancelled, failures) = (Arc::clone(&self.is_cancelled), Arc::clone(&self.failures));
 
+      let inputs: Vec<LoadNode<()>> = self.source.launch_inputs(&self.workers, WorldLevelRead::Models);
+
       self.submitted += 1;
-      self.workers.submit(LoadPriority::Normal, move || {
-        if !is_cancelled.load(Ordering::Acquire) {
-          let names: Vec<String> = batch.iter().map(|visual| visual.name.visual.to_string()).collect();
+      self.workers.after(&[&inputs], move |workers| {
+        workers.submit(LoadPriority::Normal, move || {
+          if !is_cancelled.load(Ordering::Acquire) {
+            let names: Vec<String> = batch.iter().map(|visual| visual.name.visual.to_string()).collect();
 
-          let read = if is_animated {
-            source.read_skinned_models(&names)
-          } else {
-            source.read_spawn_models(&names, pose.as_deref())
-          };
+            let read = if is_animated {
+              source.read_skinned_models(&names)
+            } else {
+              source.read_spawn_models(&names, pose.as_deref())
+            };
 
-          let answer: ModelBatch = match read {
-            Ok(mut models) => {
-              failures
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .extend(std::mem::take(&mut models.failures));
+            let answer: ModelBatch = match read {
+              Ok(mut models) => {
+                failures
+                  .lock()
+                  .unwrap_or_else(PoisonError::into_inner)
+                  .extend(std::mem::take(&mut models.failures));
 
-              let loads: Vec<ModelLoad> = models
-                .models
-                .into_iter()
-                .filter_map(|model| {
-                  let visual: &AskedVisual = batch.iter().find(|visual| *visual.name.visual == *model.name)?;
+                let loads: Vec<ModelLoad> = models
+                  .models
+                  .into_iter()
+                  .filter_map(|model| {
+                    let visual: &AskedVisual = batch.iter().find(|visual| *visual.name.visual == *model.name)?;
 
-                  Some(ModelLoad {
-                    model: StaticModel::pack_at(&model.package, &model.surfaces, visual.color, detail),
-                    name: visual.name.clone(),
-                    skeleton: model.skeleton,
+                    Some(ModelLoad {
+                      model: StaticModel::pack_at(&model.package, &model.surfaces, visual.color, detail),
+                      name: visual.name.clone(),
+                      skeleton: model.skeleton,
+                    })
                   })
-                })
-                .collect();
+                  .collect();
 
-              ModelBatch {
-                asked: names.len() as u32,
-                models: loads,
+                ModelBatch {
+                  asked: names.len() as u32,
+                  models: loads,
+                }
               }
-            }
-            Err(error) => {
-              let asked: u32 = names.len() as u32;
+              Err(error) => {
+                let asked: u32 = names.len() as u32;
 
-              log::warn!("Spawned models cannot be drawn: {error}");
-              failures
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .extend(names.into_iter().map(|name| RenderLoadFailure {
-                  name,
-                  reason: error.to_string(),
-                }));
+                log::warn!("Spawned models cannot be drawn: {error}");
+                failures
+                  .lock()
+                  .unwrap_or_else(PoisonError::into_inner)
+                  .extend(names.into_iter().map(|name| RenderLoadFailure {
+                    name,
+                    reason: error.to_string(),
+                  }));
 
-              ModelBatch {
-                asked,
-                ..ModelBatch::default()
+                ModelBatch {
+                  asked,
+                  ..ModelBatch::default()
+                }
               }
-            }
-          };
+            };
 
-          let _ = sender.send(answer);
-        }
+            let _ = sender.send(answer);
+          }
+        });
       });
     }
   }

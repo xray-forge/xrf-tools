@@ -9,8 +9,9 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_material::XraySurfaceDescriptor;
 use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource,
-  RenderLevelSpawn, RenderLoadFailure, RenderSpawnModel, RenderSpawnModels, RenderWorkers, StaticObjectHemisphere,
+  LoadNode, RenderAssetSource, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles,
+  RenderLevelSource, RenderLevelSpawn, RenderLoadFailure, RenderSpawnModel, RenderSpawnModels, RenderWorkers,
+  StaticObjectHemisphere,
 };
 use xrf_visual::{
   AnimatedSkeleton, HemiEstimator, LightsDescription, SectorPackage, SectorSize, VisualBounds, VisualDescription,
@@ -23,6 +24,7 @@ use crate::host::sound::sink::world_sound_sink::WorldSoundSink;
 use crate::host::sound::world_sound::WorldSound;
 use crate::host::world_event_sink::WorldEventSink;
 use crate::host::world_host_view::WorldHostView;
+use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::host::world_level_weather::WorldLevelWeather;
 use crate::host::world_view_provider::WorldViewProvider;
@@ -83,6 +85,8 @@ pub(crate) struct TestLevelSource {
   pub models_delay: Duration,
   /// Whether a batch of models fails as a whole rather than visual by visual.
   pub is_models_failing: bool,
+  /// The nodes it answers as a read's inputs, by read; none by default.
+  pub inputs: HashMap<WorldLevelRead, Vec<LoadNode<()>>>,
 }
 
 impl Default for TestLevelSource {
@@ -107,6 +111,7 @@ impl Default for TestLevelSource {
       skeletons: HashMap::new(),
       models_delay: Duration::ZERO,
       is_models_failing: false,
+      inputs: HashMap::new(),
     }
   }
 }
@@ -178,6 +183,10 @@ impl RenderLevelSource for TestLevelSource {
 impl WorldLevelSource for TestLevelSource {
   fn get_scene_key(&self) -> Option<String> {
     self.key.clone()
+  }
+
+  fn launch_inputs(&self, _workers: &RenderWorkers, read: WorldLevelRead) -> Vec<LoadNode<()>> {
+    self.inputs.get(&read).cloned().unwrap_or_default()
   }
 
   fn pack_sector(&self, sector: u32) -> XrfResult<SectorPackage> {

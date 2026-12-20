@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use crate::loading::graph::load_cell::LoadCell;
 use crate::loading::graph::load_prerequisite::LoadPrerequisite;
+use crate::loading::graph::pending_load::PendingLoad;
 
 /// A load launched on the workers (`RenderWorkers::launch`): what it read once it settles, shared by every clone, the
 /// loads that take it as an input reading it as they run. It settles once, with a value, or with none where its work
@@ -54,5 +55,24 @@ impl<T> Clone for LoadNode<T> {
 impl<T: Send + Sync> LoadPrerequisite for LoadNode<T> {
   fn when_settled(&self, continuation: Box<dyn FnOnce() + Send>) {
     self.cell.when_settled(continuation);
+  }
+}
+
+/// Loads taken together as one input, settled once every one has; at once where there are none.
+impl<T: Send + Sync> LoadPrerequisite for Vec<LoadNode<T>> {
+  fn when_settled(&self, continuation: Box<dyn FnOnce() + Send>) {
+    if self.is_empty() {
+      continuation();
+
+      return;
+    }
+
+    let pending: Arc<PendingLoad> = Arc::new(PendingLoad::new(self.len(), continuation));
+
+    for node in self {
+      let pending: Arc<PendingLoad> = Arc::clone(&pending);
+
+      node.cell.when_settled(Box::new(move || pending.settle_one()));
+    }
   }
 }

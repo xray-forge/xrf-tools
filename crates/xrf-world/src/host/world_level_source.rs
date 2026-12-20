@@ -5,14 +5,15 @@ use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Aabb;
 use xrf_renderer_contract::{
-  RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
-  RenderSpawnModels, RenderWorkers, StaticObjectHemisphere,
+  LoadNode, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource,
+  RenderLevelSpawn, RenderSpawnModels, RenderWorkers, StaticObjectHemisphere,
 };
 use xrf_visual::{AnimatedSkeleton, HemiEstimator, LightsDescription, SectorPackage, SectorSize};
 
 use crate::host::sound::level::world_level_sounds::WorldLevelSounds;
 use crate::host::sound::sink::world_sound_sink::WorldSoundSink;
 use crate::host::sound::world_sound::WorldSound;
+use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_weather::WorldLevelWeather;
 use crate::host::zone::world_level_zones::WorldLevelZones;
 
@@ -23,6 +24,14 @@ pub trait WorldLevelSource: RenderLevelSource {
   /// scene and a next source moves onto it; none for a source no other shares, as a model posed for one viewport is.
   fn get_scene_key(&self) -> Option<String> {
     None
+  }
+
+  /// Launches on `workers` the shared reads `read` takes, each once while it is on its way, and returns their nodes,
+  /// called on the thread that starts a load: the load runs only once they settled, so it finds them built rather than
+  /// waiting on another load's build inside the pool. A shared read is one several loads, or the jobs of one, read
+  /// through the source; its failure is the load's to report, as it reads it again. None by default.
+  fn launch_inputs(&self, _workers: &RenderWorkers, _read: WorldLevelRead) -> Vec<LoadNode<()>> {
+    Vec::new()
   }
 
   /// One sector's geometry, packed, called from loader threads side by side.

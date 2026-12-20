@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 
-use xrf_renderer_contract::{LoadPriority, RenderLighting, RenderWorkers};
+use xrf_renderer_contract::{LoadNode, LoadPriority, RenderLighting, RenderWorkers};
 
 use crate::contract::weather::world_ambient_report::WorldAmbientReport;
 use crate::contract::weather::world_weather_control::WorldWeatherControl;
@@ -10,6 +10,7 @@ use crate::contract::weather::world_weather_play::WorldWeatherPlay;
 use crate::contract::weather::world_weather_report::WorldWeatherReport;
 use crate::contract::weather::world_weather_transition::WorldWeatherTransition;
 use crate::host::world_host_clock::WorldHostClock;
+use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::host::world_level_weather::WorldLevelWeather;
 use crate::weather::played_weather::PlayedWeather;
@@ -234,14 +235,18 @@ impl ViewportWeather {
         let (sender, source, name, transition) = (self.sender.clone(), Arc::clone(source), name.clone(), *transition);
         let (level, request) = (self.level_generation, self.request_generation);
 
-        self.workers.submit(LoadPriority::Normal, move || {
-          let read = source.read_weather_cycle(&name);
+        let inputs: Vec<LoadNode<()>> = source.launch_inputs(&self.workers, WorldLevelRead::Weather);
 
-          let _ = sender.send(WeatherLoad {
-            level,
-            request,
-            transition,
-            read,
+        self.workers.after(&[&inputs], move |workers| {
+          workers.submit(LoadPriority::Normal, move || {
+            let read = source.read_weather_cycle(&name);
+
+            let _ = sender.send(WeatherLoad {
+              level,
+              request,
+              transition,
+              read,
+            });
           });
         });
       }

@@ -1,4 +1,4 @@
-use xrf_renderer_contract::{LoadNode, LoadPriority, RenderWorkers};
+use xrf_renderer_contract::{LoadNode, LoadPrerequisite, LoadPriority, RenderWorkers};
 
 /// One thing read once on the workers and taken once: what its load read, none while it is on its way, once taken,
 /// where it read nothing, or where the load ended without answering. Its node is what later loads take as an input.
@@ -8,15 +8,16 @@ pub(crate) struct LoaderOnce<T> {
 }
 
 impl<T: Send + Sync + 'static> LoaderOnce<T> {
-  /// Starts reading it on the workers ahead of their other loads, since what reads once is what others wait for; `read`
-  /// answers none where there is nothing to read, a failure logged by it.
+  /// Starts reading it on the workers ahead of their other loads, since what reads once is what others wait for, once
+  /// `inputs` settled; `read` answers none where there is nothing to read, a failure logged by it.
   pub(crate) fn spawn(
     workers: &RenderWorkers,
     what: &'static str,
+    inputs: &dyn LoadPrerequisite,
     read: impl FnOnce() -> Option<T> + Send + 'static,
   ) -> Self {
     Self {
-      node: Some(workers.launch(LoadPriority::Critical, what, &[], read)),
+      node: Some(workers.launch(LoadPriority::Critical, what, &[inputs], read)),
     }
   }
 

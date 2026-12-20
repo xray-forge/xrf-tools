@@ -7,6 +7,7 @@ pub(crate) mod world_host_camera;
 pub(crate) mod world_host_clock;
 pub(crate) mod world_host_pause;
 pub(crate) mod world_host_view;
+pub(crate) mod world_level_read;
 pub(crate) mod world_level_source;
 pub(crate) mod world_level_weather;
 pub(crate) mod world_view_provider;

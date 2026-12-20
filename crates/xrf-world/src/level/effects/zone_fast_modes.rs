@@ -5,6 +5,7 @@ use xrf_engine_target::XrayEngine;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::RenderWorkers;
 
+use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::host::zone::world_level_zones::WorldLevelZones;
 use crate::host::zone::world_zone::WorldZone;
@@ -51,12 +52,17 @@ impl ZoneFastModes {
   fn read(source: &Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> LoaderOnce<WorldLevelZones> {
     let reader: Arc<dyn WorldLevelSource> = Arc::clone(source);
 
-    LoaderOnce::spawn(workers, "zones", move || {
-      reader
-        .read_zones()
-        .inspect_err(|error| log::error!("The level's zones cannot be switched: {error}"))
-        .ok()
-    })
+    LoaderOnce::spawn(
+      workers,
+      "zones",
+      &source.launch_inputs(workers, WorldLevelRead::Zones),
+      move || {
+        reader
+          .read_zones()
+          .inspect_err(|error| log::error!("The level's zones cannot be switched: {error}"))
+          .ok()
+      },
+    )
   }
 
   /// Switches each zone by where `eye`, the driving camera, stands in engine space, a zone a motion carries measured

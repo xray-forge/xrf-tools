@@ -146,6 +146,13 @@ impl SessionParts {
     drop(released);
   }
 
+  /// Whether part `K`'s value is held, without building or cloning it.
+  pub fn is_held<K: SessionPart>(&self) -> bool {
+    self
+      .find_slot::<K>()
+      .is_some_and(|slot| slot.get_state() == SessionPartState::Built)
+  }
+
   /// Returns part `K` if its value is held, without building it.
   pub fn get<K: SessionPart>(&self) -> Option<K::Value> {
     self.find_slot::<K>()?.get_cell::<K>().get().cloned()

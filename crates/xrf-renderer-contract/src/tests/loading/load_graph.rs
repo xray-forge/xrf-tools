@@ -123,3 +123,22 @@ fn never_runs_a_load_left_waiting_when_the_workers_go() {
   assert!(!waiting.is_pending());
   assert_eq!(waiting.get(), None);
 }
+
+#[test]
+fn takes_a_list_of_loads_as_one_input_settled_once_every_one_has() {
+  let workers: RenderWorkers = workers();
+  let (first_cell, first) = held("first");
+  let (second_cell, second) = held("second");
+  let inputs: Vec<LoadNode<u32>> = vec![first, second];
+  let none: Vec<LoadNode<u32>> = Vec::new();
+  let after: LoadNode<u32> = workers.launch(LoadPriority::Normal, "after", &[&inputs, &none], || 1);
+
+  first_cell.settle(Some(1));
+
+  assert!(after.is_pending(), "ran with one of the list on its way");
+
+  second_cell.settle(None);
+  wait_settled(&after);
+
+  assert_eq!(after.get(), Some(&1));
+}

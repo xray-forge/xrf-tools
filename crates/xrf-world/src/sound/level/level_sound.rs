@@ -16,6 +16,7 @@ use crate::contract::sound::world_sound_kind::WorldSoundKind;
 use crate::host::sound::level::world_level_sounds::WorldLevelSounds;
 use crate::host::sound::world_one_shot_sounds::WorldOneShotSounds;
 use crate::host::sound::world_sound::WorldSound;
+use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::host::world_level_weather::WorldLevelWeather;
 use crate::level::loading::loader_once::LoaderOnce;
@@ -310,12 +311,17 @@ impl LevelSound {
   fn read_sounds(source: &Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> LoaderOnce<WorldLevelSounds> {
     let reader: Arc<dyn WorldLevelSource> = Arc::clone(source);
 
-    LoaderOnce::spawn(workers, "sounds", move || {
-      reader
-        .read_sounds()
-        .inspect_err(|error| log::warn!("The level's sounds cannot be played: {error}"))
-        .ok()
-    })
+    LoaderOnce::spawn(
+      workers,
+      "sounds",
+      &source.launch_inputs(workers, WorldLevelRead::Sounds),
+      move || {
+        reader
+          .read_sounds()
+          .inspect_err(|error| log::warn!("The level's sounds cannot be played: {error}"))
+          .ok()
+      },
+    )
   }
 
   /// Takes the level's sounds once read; sounds read again on a reload start every schedule afresh at `now`.

@@ -7,6 +7,7 @@ use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::{EngineSpace, LoadPriority, LoaderReceiver, RenderWorkers, StaticObjectHemisphere};
 use xrf_visual::{HemiEstimate, HemiEstimator};
 
+use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::loading::loader_once::LoaderOnce;
 use crate::level::streaming::objects::lighting::estimate_request::EstimateRequest;
@@ -47,7 +48,12 @@ impl ObjectEstimates {
 
     Self {
       workers: workers.clone(),
-      reading: LoaderOnce::spawn(workers, "object lighting", move || reader.read_hemi()),
+      reading: LoaderOnce::spawn(
+        workers,
+        "object lighting",
+        &source.launch_inputs(workers, WorldLevelRead::Hemi),
+        move || reader.read_hemi(),
+      ),
       estimator: None,
       fallback: source.get_fallback_hemisphere(),
       requests: Vec::new(),

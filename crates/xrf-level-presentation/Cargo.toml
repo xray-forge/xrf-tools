@@ -43,6 +43,7 @@ xrf-world = { workspace = true }
 
 [dev-dependencies]
 xrf-bench = { workspace = true }
+xrf-job = { workspace = true, features = ["testing"] }
 xrf-level-source = { workspace = true, features = ["fixtures"] }
 xrf-material = { workspace = true, features = ["fixtures"] }
 

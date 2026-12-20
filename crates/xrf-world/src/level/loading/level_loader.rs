@@ -5,6 +5,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use xrf_renderer_contract::{LoadNode, LoadPriority, LoaderReceiver, RenderWorkers};
 use xrf_visual::SectorSize;
 
+use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::loading::loaded_sectors::LoadedSectors;
 use crate::level::loading::sector_load::SectorLoad;
@@ -13,7 +14,8 @@ use crate::level::loading::sector_packing::SectorPacking;
 /// Packs a level's sectors side by side on the loader threads, every one submitted at once and the largest first, the
 /// workers' one bound holding them with every other load (`RenderWorkers::submit`), and hands each to the render thread
 /// as it is done. It first sizes every sector from the level's headers (`WorldLevelSource::read_sector_sizes`), and the
-/// sizes load queues the sectors as it ends (`RenderWorkers::after`): the sizes order the packing, so the largest
+/// sectors are queued once the sizes and the shared reads packing takes are in (`RenderWorkers::after`,
+/// `WorldLevelSource::launch_inputs`), so no sector waits on another's read: the sizes order the packing, so the largest
 /// sector is not left to end the load, and size the scene's geometry before the first sector lands. Dropped, it has the
 /// sectors not packed yet skipped, and none queued where the sizes are still on their way, so a level closed mid open
 /// stops costing work. The last sector packed, it tells the source that packing finished.
@@ -43,6 +45,7 @@ impl LevelLoader {
           .ok()
           .flatten()
       });
+    let inputs: Vec<LoadNode<()>> = source.launch_inputs(workers, WorldLevelRead::Sectors);
     let packing: SectorPacking = SectorPacking {
       source,
       sender,
@@ -52,7 +55,7 @@ impl LevelLoader {
     };
     let ordered: LoadNode<Option<Vec<SectorSize>>> = sizes.clone();
 
-    workers.after(&[&sizes], move |workers| {
+    workers.after(&[&sizes, &inputs], move |workers| {
       let sizes: Option<&[SectorSize]> = ordered.get().and_then(Option::as_deref);
 
       packing.submit(workers, &Self::list_load_order(total, sizes));

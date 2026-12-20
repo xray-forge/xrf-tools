@@ -15,6 +15,7 @@ use crate::host::object::world_host_transform::WorldHostTransform;
 use crate::host::object::world_object_key::WorldObjectKey;
 use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::host::object::world_object_read::WorldObjectRead;
+use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::animation::level_animation::LevelAnimation;
 use crate::level::animation::skinned_object::SkinnedObject;
@@ -98,14 +99,19 @@ impl LevelObjects {
     let (sender, receiver) = LoaderReceiver::channel();
     let reader: Arc<dyn WorldLevelSource> = Arc::clone(source);
 
-    workers.submit(LoadPriority::Critical, move || {
-      let spawn: Option<RenderLevelSpawn> = reader
-        .read_spawn()
-        .inspect_err(|error| log::warn!("The level's spawned objects cannot be drawn: {error}"))
-        .ok();
+    workers.after(
+      &[&source.launch_inputs(workers, WorldLevelRead::Spawn)],
+      move |workers| {
+        workers.submit(LoadPriority::Critical, move || {
+          let spawn: Option<RenderLevelSpawn> = reader
+            .read_spawn()
+            .inspect_err(|error| log::warn!("The level's spawned objects cannot be drawn: {error}"))
+            .ok();
 
-      let _ = sender.send(spawn);
-    });
+          let _ = sender.send(spawn);
+        });
+      },
+    );
 
     ObjectOrigin::Spawn(Some(receiver))
   }

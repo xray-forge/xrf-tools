@@ -6,6 +6,7 @@ use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{LoadPriority, LoaderReceiver, RenderWorkers, take_answer};
 use xrf_visual::{HemiEstimate, HemiEstimator};
 
+use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::loading::loader_once::LoaderOnce;
 
@@ -52,7 +53,12 @@ impl CameraHemi {
     let reader: Arc<dyn WorldLevelSource> = Arc::clone(source);
 
     Self {
-      reading: LoaderOnce::spawn(workers, "camera hemi estimator", move || reader.read_hemi()),
+      reading: LoaderOnce::spawn(
+        workers,
+        "camera hemi estimator",
+        &source.launch_inputs(workers, WorldLevelRead::Hemi),
+        move || reader.read_hemi(),
+      ),
       estimator: None,
       pending: None,
       value: None,

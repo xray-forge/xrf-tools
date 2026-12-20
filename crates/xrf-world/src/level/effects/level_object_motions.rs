@@ -7,6 +7,7 @@ use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{LevelPart, LevelParts, RenderMotionPose, RenderWorkers};
 use xrf_visual::VisualTransform;
 
+use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::loading::loader_slot::LoaderSlot;
 use crate::level::loading::loader_slots::LoaderSlots;
@@ -92,12 +93,17 @@ impl LevelObjectMotions {
     self.motions.get(name, || {
       let (source, name) = (Arc::clone(source), name.to_owned());
 
-      LoaderSlot::spawn(workers, "object motion", move || {
-        source
-          .read_object_motion(&name)
-          .inspect_err(|error| log::warn!("Object motion '{name}' cannot be played: {error}"))
-          .ok()
-      })
+      LoaderSlot::spawn(
+        workers,
+        "object motion",
+        &source.launch_inputs(workers, WorldLevelRead::ObjectMotions),
+        move || {
+          source
+            .read_object_motion(&name)
+            .inspect_err(|error| log::warn!("Object motion '{name}' cannot be played: {error}"))
+            .ok()
+        },
+      )
     })
   }
 }

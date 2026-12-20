@@ -1,5 +1,6 @@
 mod ambients;
 mod lens_flares;
+mod level_inputs;
 mod level_objects;
 mod level_placements;
 mod level_sound_files;

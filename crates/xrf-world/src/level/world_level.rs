@@ -17,6 +17,7 @@ use crate::contract::weather::world_ambient_report::WorldAmbientReport;
 use crate::contract::world_toggles::WorldToggles;
 use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::host::sound::world_one_shot_sounds::WorldOneShotSounds;
+use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::host::world_level_weather::WorldLevelWeather;
 use crate::level::ambient::started_effect::StartedEffect;
@@ -82,13 +83,18 @@ impl WorldLevel {
   fn read_weather(source: &Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> LoaderSlot<Arc<WorldLevelWeather>> {
     let source: Arc<dyn WorldLevelSource> = Arc::clone(source);
 
-    LoaderSlot::spawn(workers, "weather", move || {
-      source
-        .read_weather()
-        .map(Arc::new)
-        .inspect_err(|error| log::warn!("The level's weather cannot be played: {error}"))
-        .ok()
-    })
+    LoaderSlot::spawn(
+      workers,
+      "weather",
+      &source.launch_inputs(workers, WorldLevelRead::Weather),
+      move || {
+        source
+          .read_weather()
+          .map(Arc::new)
+          .inspect_err(|error| log::warn!("The level's weather cannot be played: {error}"))
+          .ok()
+      },
+    )
   }
 
   pub(crate) fn get_source(&self) -> &Arc<dyn WorldLevelSource> {

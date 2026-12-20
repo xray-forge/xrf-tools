@@ -5,10 +5,12 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use xrf_collections::HashMap;
 use xrf_job::testing::create_test_pool;
-use xrf_renderer_contract::{LoadPriority, RenderWorkers};
+use xrf_renderer_contract::{LoadNode, LoadPriority, RenderWorkers};
 use xrf_visual::SectorSize;
 
+use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::loading::level_loader::LevelLoader;
 use crate::level::loading::loaded_sectors::LoadedSectors;
@@ -207,4 +209,41 @@ fn queues_no_sector_of_a_loader_let_go_before_its_sizes() {
   assert_eq!(probed.recv_timeout(WAIT), Ok(()));
   assert_eq!(finished.load(Ordering::Acquire), 0);
   assert_eq!(packed.load(Ordering::Acquire), 0);
+}
+
+// A sector reads the shared parts its source names as inputs, so none is packed before they are built.
+#[test]
+fn packs_no_sector_before_the_inputs_its_source_names() {
+  let (open, gate): (Sender<()>, Receiver<()>) = channel();
+  let gate: Mutex<Receiver<()>> = Mutex::new(gate);
+  let workers: RenderWorkers = create_workers();
+  let geometry: LoadNode<()> = workers.launch(LoadPriority::Critical, "geometry", &[], move || {
+    let _ = gate.lock().unwrap_or_else(PoisonError::into_inner).recv_timeout(WAIT);
+  });
+  let (source, packed) = counted_source(4, None);
+  let mut inputs: HashMap<WorldLevelRead, Vec<LoadNode<()>>> = HashMap::new();
+
+  inputs.insert(WorldLevelRead::Sectors, vec![geometry]);
+
+  let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
+    sectors: 4,
+    pack: Box::new(move |sector| source.pack_sector(sector)),
+    inputs,
+    ..TestLevelSource::default()
+  });
+  let mut loader: LevelLoader = LevelLoader::start(source, &workers);
+
+  std::thread::sleep(Duration::from_millis(50));
+
+  assert!(loader.poll().loads.is_empty());
+  assert_eq!(packed.load(Ordering::Acquire), 0);
+
+  let _ = open.send(());
+  let started: Instant = Instant::now();
+
+  while packed.load(Ordering::Acquire) < 4 && started.elapsed() < WAIT {
+    std::thread::sleep(Duration::from_millis(1));
+  }
+
+  assert_eq!(packed.load(Ordering::Acquire), 4);
 }

@@ -3,6 +3,7 @@ use std::sync::Arc;
 use xrf_renderer_contract::RenderWorkers;
 use xrf_visual::AnimatedSkeleton;
 
+use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::loading::loader_slot::LoaderSlot;
 use crate::level::loading::loader_slots::LoaderSlots;
@@ -35,12 +36,17 @@ impl ModelAnimations {
     self.skeletons.get(visual, || {
       let (source, visual) = (Arc::clone(source), visual.to_owned());
 
-      LoaderSlot::spawn(workers, "animations", move || {
-        source
-          .read_animations(&visual)
-          .inspect_err(|error| log::warn!("Visual '{visual}' cannot be animated: {error}"))
-          .ok()
-      })
+      LoaderSlot::spawn(
+        workers,
+        "animations",
+        &source.launch_inputs(workers, WorldLevelRead::Animations),
+        move || {
+          source
+            .read_animations(&visual)
+            .inspect_err(|error| log::warn!("Visual '{visual}' cannot be animated: {error}"))
+            .ok()
+        },
+      )
     })
   }
 }

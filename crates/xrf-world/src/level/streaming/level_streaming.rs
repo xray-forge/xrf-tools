@@ -13,6 +13,7 @@ use crate::contract::level::world_level_findings::WorldLevelFindings;
 use crate::contract::level::world_sector_skip::WorldSectorSkip;
 use crate::contract::level::world_surface_geometry::WorldSurfaceGeometry;
 use crate::host::object::world_object_provider::WorldObjectProvider;
+use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::animation::level_animation::LevelAnimation;
 use crate::level::loading::level_loader::LevelLoader;
@@ -74,48 +75,68 @@ impl LevelStreaming {
   fn read_lights(source: &Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> LoaderOnce<LightsDescription> {
     let source: Arc<dyn WorldLevelSource> = Arc::clone(source);
 
-    LoaderOnce::spawn(workers, "lights", move || {
-      source
-        .read_lights()
-        .inspect_err(|error| log::error!("The level's lights cannot be drawn: {error}"))
-        .ok()
-    })
+    LoaderOnce::spawn(
+      workers,
+      "lights",
+      &source.launch_inputs(workers, WorldLevelRead::Lights),
+      move || {
+        source
+          .read_lights()
+          .inspect_err(|error| log::error!("The level's lights cannot be drawn: {error}"))
+          .ok()
+      },
+    )
   }
 
   /// Reads the level's grass on the workers.
   fn read_grass(source: &Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> LoaderOnce<Option<RenderLevelDetails>> {
     let source: Arc<dyn WorldLevelSource> = Arc::clone(source);
 
-    LoaderOnce::spawn(workers, "grass", move || {
-      source
-        .read_details()
-        .inspect_err(|error| log::warn!("The level's grass cannot be drawn: {error}"))
-        .ok()
-    })
+    LoaderOnce::spawn(
+      workers,
+      "grass",
+      &source.launch_inputs(workers, WorldLevelRead::Details),
+      move || {
+        source
+          .read_details()
+          .inspect_err(|error| log::warn!("The level's grass cannot be drawn: {error}"))
+          .ok()
+      },
+    )
   }
 
   /// Reads the level objects the viewer draws helpers for on the workers.
   fn read_helpers(source: &Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> LoaderOnce<RenderLevelHelpers> {
     let source: Arc<dyn WorldLevelSource> = Arc::clone(source);
 
-    LoaderOnce::spawn(workers, "helpers", move || {
-      source
-        .read_helpers()
-        .inspect_err(|error| log::warn!("The level's helpers cannot be drawn: {error}"))
-        .ok()
-    })
+    LoaderOnce::spawn(
+      workers,
+      "helpers",
+      &source.launch_inputs(workers, WorldLevelRead::Helpers),
+      move || {
+        source
+          .read_helpers()
+          .inspect_err(|error| log::warn!("The level's helpers cannot be drawn: {error}"))
+          .ok()
+      },
+    )
   }
 
   /// Reads the level's AI map on the workers.
   fn read_ai_map(source: &Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> LoaderOnce<Option<RenderLevelAiMap>> {
     let source: Arc<dyn WorldLevelSource> = Arc::clone(source);
 
-    LoaderOnce::spawn(workers, "ai map", move || {
-      source
-        .read_ai_map()
-        .inspect_err(|error| log::warn!("The level's AI map cannot be shown: {error}"))
-        .ok()
-    })
+    LoaderOnce::spawn(
+      workers,
+      "ai map",
+      &source.launch_inputs(workers, WorldLevelRead::AiMap),
+      move || {
+        source
+          .read_ai_map()
+          .inspect_err(|error| log::warn!("The level's AI map cannot be shown: {error}"))
+          .ok()
+      },
+    )
   }
 
   pub(crate) fn get_source(&self) -> &Arc<dyn WorldLevelSource> {

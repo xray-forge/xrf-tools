@@ -1,4 +1,4 @@
-use xrf_renderer_contract::RenderWorkers;
+use xrf_renderer_contract::{LoadPrerequisite, RenderWorkers};
 
 use crate::level::loading::loader_once::LoaderOnce;
 
@@ -10,14 +10,15 @@ pub(crate) struct LoaderSlot<T> {
 }
 
 impl<T: Send + Sync + 'static> LoaderSlot<T> {
-  /// Starts reading it on the workers.
+  /// Starts reading it on the workers once `inputs` settled.
   pub(crate) fn spawn(
     workers: &RenderWorkers,
     what: &'static str,
+    inputs: &dyn LoadPrerequisite,
     read: impl FnOnce() -> Option<T> + Send + 'static,
   ) -> Self {
     Self {
-      loader: LoaderOnce::spawn(workers, what, read),
+      loader: LoaderOnce::spawn(workers, what, inputs, read),
       value: None,
     }
   }

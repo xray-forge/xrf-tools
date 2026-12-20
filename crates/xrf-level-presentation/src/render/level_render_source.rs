@@ -16,20 +16,24 @@ use xrf_material::{XrayReducedTextures, XraySurfaceDescriptor};
 use xrf_math::Aabb;
 use xrf_particles::{ParticleCollider, ParticleEngineProfile};
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource,
-  RenderLevelSpawn, RenderLoadFailure, RenderModelSkeleton, RenderSpawnModel, RenderSpawnModels, RenderWorkers,
+  LoadNode, LoadPrerequisite, RenderAssetSource, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers,
+  RenderLevelParticles, RenderLevelSource, RenderLevelSpawn, RenderLoadFailure, RenderModelSkeleton, RenderSpawnModel,
+  RenderSpawnModels, RenderWorkers,
 };
 use xrf_renderer_host::TextureResolver;
-use xrf_session::SessionSnapshot;
+use xrf_session::{SessionPart, SessionSnapshot};
 use xrf_vfs::{XraySearch, XrayVfsHost};
 use xrf_visual::{
   AnimatedSkeleton, HemiEstimator, LightsDescription, SectorAttributes, SectorPackage, SectorPacker, SectorSize,
   VisualPackage, VisualPoser,
 };
-use xrf_world::{WorldLevelSounds, WorldLevelSource, WorldLevelWeather, WorldLevelZones, WorldSound, WorldSoundSink};
+use xrf_world::{
+  WorldLevelRead, WorldLevelSounds, WorldLevelSource, WorldLevelWeather, WorldLevelZones, WorldSound, WorldSoundSink,
+};
 
 use crate::objects::LevelObjectsDescription;
 use crate::parts::{LevelAiMapPart, LevelHemiPart, LevelParticlesPart, NamedSpawnVisual, PackedLevelParticles};
+use crate::render::level_inputs::LevelInputs;
 use crate::render::spawn_model_pose::SpawnModelPose;
 use crate::render::{LevelAudio, LevelParticleCollider, LevelRenderParts, convert_texture_reference};
 use crate::report::LevelPresentationReport;
@@ -58,6 +62,8 @@ pub struct LevelRenderSource {
   /// Textures the game loads one step coarser, from the sections read at open.
   reduced: XrayReducedTextures,
   audio: LevelAudio,
+  /// The snapshot's parts built as its loads' inputs.
+  inputs: LevelInputs,
 }
 
 impl LevelRenderSource {
@@ -88,6 +94,7 @@ impl LevelRenderSource {
       host,
       textures: Arc::new(resolver),
       audio,
+      inputs: LevelInputs::new(),
     }
   }
 
@@ -132,6 +139,7 @@ impl LevelRenderSource {
       host: Arc::clone(&self.host),
       textures: Arc::clone(&self.textures),
       audio: self.audio.clone(),
+      inputs: LevelInputs::new(),
     }
   }
 
@@ -149,6 +157,63 @@ impl LevelRenderSource {
   /// Returns a search over the open's roots for renderer reads.
   fn search(&self) -> XrfResult<XraySearch> {
     self.host.search(&self.level.roots)
+  }
+
+  /// Launches the build of part `K` by `build` as a load's input once `inputs` settled; where the roots cannot be
+  /// searched it builds nothing, leaving the failure to the loads that read the part.
+  fn launch_part<K: SessionPart>(
+    &self,
+    workers: &RenderWorkers,
+    inputs: &[&dyn LoadPrerequisite],
+    build: fn(&SessionSnapshot<SelectedLevel>, &XraySearch),
+  ) -> LoadNode<()> {
+    let (level, host) = (Arc::clone(&self.level), Arc::clone(&self.host));
+
+    self.inputs.launch::<K>(workers, &self.level.parts, inputs, move || {
+      if let Ok(search) = host.search(&level.roots) {
+        build(&level, &search);
+      }
+    })
+  }
+
+  fn launch_spawn(&self, workers: &RenderWorkers) -> LoadNode<()> {
+    self.launch_part::<LevelSpawnPart>(workers, &[], |level, search| {
+      let _ = LevelSpawnPart::get(level, search);
+    })
+  }
+
+  fn launch_sections(&self, workers: &RenderWorkers) -> LoadNode<()> {
+    let spawn: LoadNode<()> = self.launch_spawn(workers);
+
+    self.launch_part::<LevelSectionsPart>(workers, &[&spawn], |level, search| {
+      let _ = LevelSectionsPart::get(level, search);
+    })
+  }
+
+  fn launch_spawn_visuals(&self, workers: &RenderWorkers) -> LoadNode<()> {
+    self.launch_part::<LevelSpawnVisualsPart>(workers, &[], |level, search| {
+      LevelSpawnVisualsPart::with_reader(level, search, |_| ());
+    })
+  }
+
+  fn launch_environment(&self, workers: &RenderWorkers) -> LoadNode<()> {
+    self.launch_part::<LevelEnvironmentPart>(workers, &[], |level, search| {
+      let _ = LevelEnvironmentPart::get(level, search);
+    })
+  }
+
+  fn launch_collision(&self, workers: &RenderWorkers) -> LoadNode<()> {
+    self.launch_part::<LevelCollisionPart>(workers, &[], |level, search| {
+      let _ = LevelCollisionPart::get(level, search);
+    })
+  }
+
+  fn launch_hemi(&self, workers: &RenderWorkers) -> LoadNode<()> {
+    let collision: LoadNode<()> = self.launch_collision(workers);
+
+    self.launch_part::<LevelHemiPart>(workers, &[&collision], |level, search| {
+      let _ = LevelHemiPart::get(level, search);
+    })
   }
 
   /// Reads the sections the level's spawned objects name; `None` when spawn or configs are unreadable.
@@ -199,6 +264,32 @@ impl WorldLevelSource for LevelRenderSource {
   /// Returns the session scene key: all sources of one opening share a scene, and reopening restreams it.
   fn get_scene_key(&self) -> Option<String> {
     Some(LevelRenderParts::format_scene_key(self.level.session_id))
+  }
+
+  /// The parts several loads, or the jobs of one, read: the geometry every sector packs from, the spawn and what it
+  /// names, its visuals, the environment, the collision form and the hemi estimator built on it.
+  fn launch_inputs(&self, workers: &RenderWorkers, read: WorldLevelRead) -> Vec<LoadNode<()>> {
+    match read {
+      WorldLevelRead::Sectors => vec![self.launch_part::<LevelGeometryPart>(workers, &[], |level, search| {
+        let _ = LevelGeometryPart::get(level, search);
+      })],
+      WorldLevelRead::Spawn | WorldLevelRead::Zones => vec![self.launch_spawn(workers)],
+      WorldLevelRead::Models | WorldLevelRead::Animations => vec![self.launch_spawn_visuals(workers)],
+      WorldLevelRead::Lights => vec![self.launch_sections(workers), self.launch_spawn_visuals(workers)],
+      WorldLevelRead::Particles => vec![
+        self.launch_sections(workers),
+        self.launch_spawn_visuals(workers),
+        self.launch_environment(workers),
+        self.launch_collision(workers),
+      ],
+      WorldLevelRead::Hemi => vec![self.launch_hemi(workers)],
+      WorldLevelRead::Weather => vec![self.launch_environment(workers)],
+      WorldLevelRead::Helpers
+      | WorldLevelRead::Details
+      | WorldLevelRead::AiMap
+      | WorldLevelRead::ObjectMotions
+      | WorldLevelRead::Sounds => Vec::new(),
+    }
   }
 
   fn pack_sector(&self, sector: u32) -> XrfResult<SectorPackage> {

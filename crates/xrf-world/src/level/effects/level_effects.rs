@@ -12,6 +12,7 @@ use xrf_renderer_contract::{
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 
 use crate::contract::weather::world_ambient_report::WorldAmbientReport;
+use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::ambient::ambient_systems::AmbientSystems;
 use crate::level::ambient::level_ambient_effects::LevelAmbientEffects;
@@ -86,12 +87,17 @@ impl LevelEffects {
   ) -> LoaderOnce<Option<RenderLevelParticles>> {
     let reader: Arc<dyn WorldLevelSource> = Arc::clone(source);
 
-    LoaderOnce::spawn(workers, "particles", move || {
-      reader
-        .read_particles()
-        .inspect_err(|error| log::error!("The level's particles cannot be played: {error}"))
-        .ok()
-    })
+    LoaderOnce::spawn(
+      workers,
+      "particles",
+      &source.launch_inputs(workers, WorldLevelRead::Particles),
+      move || {
+        reader
+          .read_particles()
+          .inspect_err(|error| log::error!("The level's particles cannot be played: {error}"))
+          .ok()
+      },
+    )
   }
 
   /// Reads the camera's hemi estimator again from `source`, a next source whose collision form changed.
