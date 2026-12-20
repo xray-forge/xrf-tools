@@ -8,6 +8,8 @@ pub(crate) struct History<T> {
   is_valid: bool,
   /// Frames swapped since it was made or restarted.
   frame: u32,
+  /// Frames swapped since it last held nothing: the frames the side this frame reads accumulates.
+  held: u32,
 }
 
 impl<T> History<T> {
@@ -18,6 +20,7 @@ impl<T> History<T> {
       index: 0,
       is_valid: false,
       frame: 0,
+      held: 0,
     }
   }
 
@@ -59,21 +62,30 @@ impl<T> History<T> {
     self.frame
   }
 
+  /// Frames a feature accumulating over `length` frames still owes after this one, which writes this side: none once
+  /// the side it read held `length - 1`.
+  pub(crate) fn count_warm_up_frames(&self, length: u32) -> u32 {
+    length.saturating_sub(self.held.saturating_add(1))
+  }
+
   /// The side written becomes the side the next frame reads.
   pub(crate) fn swap(&mut self) {
     self.index = 1 - self.index;
     self.is_valid = true;
     self.frame = self.frame.wrapping_add(1);
+    self.held = self.held.saturating_add(1);
   }
 
   /// Leaves the next frame nothing to read.
   pub(crate) fn invalidate(&mut self) {
     self.is_valid = false;
+    self.held = 0;
   }
 
   /// Leaves the next frame nothing to read and counts its frames from none again, as if just made.
   pub(crate) fn restart(&mut self) {
     self.is_valid = false;
     self.frame = 0;
+    self.held = 0;
   }
 }

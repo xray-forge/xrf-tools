@@ -262,4 +262,12 @@ impl ViewFeature for VolumetricFeature {
       }
     }
   }
+
+  /// What the froxels' history owes of the frames it weighs (`FroxelVolume::WARM_UP`), while they draw.
+  fn count_warm_up_frames(&self) -> u32 {
+    match (self.uniform, &self.froxels) {
+      (Some(_), Some(froxels)) => froxels.histories.count_warm_up_frames(FroxelVolume::WARM_UP),
+      _ => 0,
+    }
+  }
 }

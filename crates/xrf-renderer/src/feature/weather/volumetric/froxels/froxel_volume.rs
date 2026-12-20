@@ -11,6 +11,9 @@ impl FroxelVolume {
   pub(crate) const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
   /// Froxels across the screen, down it and along the view.
   pub(crate) const SIZE: [u32; 3] = [160, 90, 64];
+  /// The frames the history weighs: each froxel keeps 0.9 of it a frame (`FROXEL_HISTORY` in `froxel_inject.wgsl`),
+  /// and an average keeping `k` weighs `1 / (1 - k)` frames.
+  pub(crate) const WARM_UP: u32 = 10;
 
   pub(crate) fn new(device: &wgpu::Device) -> Self {
     let create = |label: &str| -> wgpu::TextureView {

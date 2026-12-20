@@ -268,10 +268,20 @@ impl SceneView {
     );
   }
 
-  /// Ends a frame that was submitted: what every unit copied out is asked for, every history it wrote becomes the one
-  /// the next frame keeps, and the cuts it drew after are drawn where its caches drew whole.
+  /// Ends a frame that was submitted: the cuts it drew after are drawn where its caches drew whole and its histories
+  /// owed no frames, then what every unit copied out is asked for and every history it wrote becomes the one the next
+  /// frame keeps.
   pub(crate) fn end_frame(&mut self) {
-    self.settle.land(self.features.shadow_culls.is_whole());
+    let warm_up_frames: u32 = self
+      .features
+      .list_mut()
+      .into_iter()
+      .chain(self.stages.list_mut())
+      .map(|unit| unit.count_warm_up_frames())
+      .max()
+      .unwrap_or(0);
+
+    self.settle.land(self.features.shadow_culls.is_whole(), warm_up_frames);
 
     let mut end: ViewFrameEnd<'_> = ViewFrameEnd {
       depth: self.targets.as_mut().map(|targets| &mut targets.depth),

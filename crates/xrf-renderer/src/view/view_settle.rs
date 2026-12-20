@@ -1,10 +1,13 @@
 /// How far a view has caught up with the cuts its camera's host numbered (`CameraJumps::declared`): the latest its
-/// frame draws after, and the latest a submitted frame drew every cache whole after, none owing work to a later frame
-/// (`ShadowCulls::is_whole`), of a scene that was ready as the frame was prepared.
+/// frame draws after, and the latest a submitted frame drew settled after: every cache whole, none owing work to a
+/// later frame (`ShadowCulls::is_whole`), every history warmed up (`ViewFeature::count_warm_up_frames`), of a scene
+/// that was ready as the frame was prepared.
 ///
-/// A cut makes every cache due that frame, so the frame drawing it whole is the first that shows nothing of the place
-/// before; a frame abandoned lands nothing, one whose shadow culls refused a claim waits for the frame its owed work
-/// draws in, and one prepared while a part of its scene was still on its way waits for one prepared without.
+/// A cut makes every cache due that frame and empties every history, so the frame drawing it whole with its histories
+/// warmed up is the first that shows nothing of the place before and none of the noise its histories average away. A
+/// frame abandoned lands nothing, one whose shadow culls refused a claim waits for the frame its owed work draws in,
+/// one whose histories owe frames waits for the frame they settle in, and one prepared while a part of its scene was
+/// still on its way waits for one prepared without.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(crate) struct ViewSettle {
   declared: u64,
@@ -24,15 +27,15 @@ impl ViewSettle {
     self.is_ready = is_ready;
   }
 
-  /// Lands a submitted frame: where it drew every cache whole (`is_whole`) of a scene ready as it was prepared, the
-  /// latest numbered cut it drew after is drawn.
-  pub(crate) fn land(&mut self, is_whole: bool) {
-    if is_whole && self.is_ready {
+  /// Lands a submitted frame: where it drew every cache whole (`is_whole`), its histories owing no frames
+  /// (`warm_up_frames`), of a scene ready as it was prepared, the latest numbered cut it drew after is drawn.
+  pub(crate) fn land(&mut self, is_whole: bool, warm_up_frames: u32) {
+    if is_whole && warm_up_frames == 0 && self.is_ready {
       self.drawn = self.declared;
     }
   }
 
-  /// The latest numbered cut a submitted frame drew every cache whole after; 0 before any.
+  /// The latest numbered cut a submitted frame drew settled after; 0 before any.
   pub(crate) fn get_drawn(&self) -> u64 {
     self.drawn
   }

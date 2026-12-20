@@ -22,7 +22,7 @@ fn settle(declared: u64, is_whole: bool) -> ViewSettle {
 
   settle.see(declared);
   settle.set_scene_ready(true);
-  settle.land(is_whole);
+  settle.land(is_whole, 0);
 
   settle
 }
@@ -35,12 +35,12 @@ fn lands_the_numbered_cut_a_whole_frame_drew_after() {
 
   settle.set_scene_ready(true);
   settle.see(2);
-  settle.land(false);
+  settle.land(false, 0);
 
   assert_eq!(settle.get_drawn(), 0, "a frame owing work");
 
   settle.see(3);
-  settle.land(true);
+  settle.land(true, 0);
 
   assert_eq!(settle.get_drawn(), 3);
 }
@@ -53,9 +53,25 @@ fn lands_nothing_of_a_frame_prepared_before_its_scene_stood_ready() {
 
   settle.see(1);
   settle.set_scene_ready(false);
-  settle.land(true);
+  settle.land(true, 0);
 
   assert_eq!(settle.get_drawn(), 0);
+}
+
+// A whole frame whose histories still owe frames lands nothing; the frame they warm up in lands the cut.
+#[test]
+fn lands_nothing_until_its_histories_warm_up() {
+  let mut settle: ViewSettle = ViewSettle::default();
+
+  settle.set_scene_ready(true);
+  settle.see(1);
+  settle.land(true, 2);
+
+  assert_eq!(settle.get_drawn(), 0, "histories owing frames");
+
+  settle.land(true, 0);
+
+  assert_eq!(settle.get_drawn(), 1);
 }
 
 // The page tells a cut settled once its view drew it whole of a scene ready as the frame was prepared, while the scene

@@ -37,6 +37,9 @@ pub(crate) struct BitmaskFeature {
   search: Option<BitmaskSearch>,
   indirect_light: RenderIndirectLightSettings,
   uniform: VbaoUniform,
+  /// Frames each pixel's occlusion and light are averaged over
+  /// (`RenderAmbientOcclusionVbaoSettings::get_accumulation`).
+  accumulation: u32,
   /// Visibility, distance along the view and frames gathered, while it accumulates.
   occlusion: Option<History<FrameTexture>>,
   /// The indirect light, while it accumulates and gathers light.
@@ -65,9 +68,10 @@ impl BitmaskFeature {
     self.search = BitmaskSearch::new(options, GpuTracing::of(device));
     self.written.set([false; 2]);
     self.indirect_light = options.features.indirect_light;
+    self.accumulation = settings.vbao.get_accumulation();
 
     let is_lit: bool = self.search.is_some_and(|search| search.is_lit);
-    let is_accumulated: bool = self.search.is_some() && settings.vbao.get_accumulation() > 1;
+    let is_accumulated: bool = self.search.is_some() && self.accumulation > 1;
     let make = |label: [&'static str; 2]| {
       move |side: usize| {
         FrameTexture::new(
@@ -408,5 +412,16 @@ impl ViewFeature for BitmaskFeature {
         ViewRestart::Cut => history.invalidate(),
       }
     }
+  }
+
+  /// The most any accumulation this frame writes owes of the frames it averages over.
+  fn count_warm_up_frames(&self) -> u32 {
+    [&self.occlusion, &self.light]
+      .into_iter()
+      .zip(self.written.get())
+      .filter_map(|(history, is_written)| history.as_ref().filter(|_| is_written))
+      .map(|history| history.count_warm_up_frames(self.accumulation))
+      .max()
+      .unwrap_or(0)
   }
 }

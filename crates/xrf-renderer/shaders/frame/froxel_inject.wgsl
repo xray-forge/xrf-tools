@@ -23,7 +23,7 @@ const FROXEL_FOG: f32 = 4.0;
 const FROXEL_LAMP: f32 = 0.1;
 // How thick a metre of the air is, beside what scatters the sun.
 const FROXEL_HAZE: f32 = 0.004;
-// How much of the history a froxel keeps.
+// How much of the history a froxel keeps; `FroxelVolume::WARM_UP` is the frames it weighs.
 const FROXEL_HISTORY: f32 = 0.9;
 
 @compute @workgroup_size(8, 8, 1)
