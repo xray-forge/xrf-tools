@@ -65,6 +65,9 @@ pub(crate) struct LevelObjects {
   blend: LightingBlend,
   /// Whether the host covers the picture (`LevelStreaming::set_covered`).
   is_covered: bool,
+  /// Whether a viewport shows its scene; a scene none shows reads nothing from its host, its objects standing as they
+  /// were.
+  is_shown: bool,
 }
 
 impl LevelObjects {
@@ -91,6 +94,7 @@ impl LevelObjects {
       is_unsettled: false,
       blend: LightingBlend::default(),
       is_covered: false,
+      is_shown: false,
       source,
     }
   }
@@ -117,15 +121,19 @@ impl LevelObjects {
     ObjectOrigin::Spawn(Some(receiver))
   }
 
-  /// Places what `provider` returns from the next frame instead of the current objects; every model is dropped and read
-  /// again as the provider names it.
+  /// Places what `provider` returns from the next frame instead of the current objects. Over the level's spawn every
+  /// model is dropped and read again as the provider names it; over another provider its first frame is merged as any,
+  /// so the objects it lists again keep their models and the rest go.
   pub(crate) fn set_provider(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
     animation: &mut LevelAnimation,
     provider: Arc<dyn WorldObjectProvider>,
   ) {
-    self.clear(updates, animation);
+    if matches!(self.origin, ObjectOrigin::Spawn(_)) {
+      self.clear(updates, animation);
+    }
+
     self.origin = ObjectOrigin::Host {
       provider,
       revision: None,
@@ -178,11 +186,12 @@ impl LevelObjects {
   }
 
   /// Returns whether the origin answered, every visual was read or failed, and every object's first lighting estimate
-  /// is in; a movable object estimated again keeps it done.
+  /// is in; a movable object estimated again keeps it done. A host unread while no viewport shows the scene owes
+  /// nothing, so a level kept loaded stands ready on what it holds.
   pub(crate) fn is_done(&self) -> bool {
     let is_read: bool = match &self.origin {
       ObjectOrigin::Spawn(reading) => reading.is_none(),
-      ObjectOrigin::Host { revision, .. } => revision.is_some(),
+      ObjectOrigin::Host { revision, .. } => revision.is_some() || !self.is_shown,
     };
 
     is_read
@@ -285,6 +294,7 @@ impl LevelObjects {
           self.want_spawn(spawn);
         }
       }
+      ObjectOrigin::Host { .. } if !self.is_shown => {}
       ObjectOrigin::Host {
         provider,
         revision,
@@ -518,6 +528,11 @@ impl LevelObjects {
   ) {
     Self::let_go(handles, animation, handle);
     updates.push(RenderSceneUpdate::RemoveObject(handle));
+  }
+
+  /// Says whether a viewport shows its scene, which alone reads its host's objects.
+  pub(crate) fn set_shown(&mut self, is_shown: bool) {
+    self.is_shown = is_shown;
   }
 
   /// Says whether the host covers the picture, which raises how many models a frame posts.

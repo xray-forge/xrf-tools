@@ -192,8 +192,9 @@ impl World {
   }
 
   /// Places the objects of a viewport's scene from the host's provider from the next frame, replacing the level's spawn
-  /// for every viewport showing it. The scene keeps the provider across reopens and renderer restarts; viewports
-  /// without a level are ignored. Host-only channel, not part of the page contract.
+  /// for every viewport showing it; over a provider before it, the objects it lists again keep their models. Only a
+  /// shown scene reads it. The scene keeps the provider across reopens and renderer restarts; viewports without a level
+  /// are ignored. Host-only channel, not part of the page contract.
   pub fn set_object_provider(&mut self, viewport: RenderViewportId, provider: Arc<dyn WorldObjectProvider>) {
     let scene: Option<RenderSceneId> = self.viewports.get(&viewport).and_then(|world| world.scene);
 

@@ -64,6 +64,8 @@ pub struct GameRunning {
   screens: GamePlayerScreens,
   /// How urgently the level kept loaded beside the one played streams in.
   streaming: GameLevelStreamingPolicy,
+  /// Objects provider of the level shown, which the next level's follows; `None` before the first is shown.
+  objects: Option<Arc<GameObjectProvider>>,
 }
 
 impl GameRunning {
@@ -115,6 +117,7 @@ impl GameRunning {
       hud_visibility: Arc::clone(hud_visibility),
       screens,
       streaming: GameLevelStreamingPolicy::new(graph),
+      objects: None,
     };
 
     running.show(view, simulation, Arc::new(level), environment.as_deref());
@@ -162,6 +165,20 @@ impl GameRunning {
   ) {
     // Shots fired while no level took them belong to no place of the new one.
     self.player_hud.forget_shots();
+
+    let mut objects: GameObjectProvider = GameObjectProvider::new(
+      Arc::clone(simulation.get_loop().get_snapshots()),
+      Arc::clone(&self.object_visuals),
+    )
+    .with_player_hud(Arc::clone(&self.player_hud));
+
+    if let Some(before) = &self.objects {
+      objects = objects.following(before);
+    }
+
+    let objects: Arc<GameObjectProvider> = Arc::new(objects);
+
+    self.objects = Some(Arc::clone(&objects));
     self.one_shots = view.show(
       source,
       Arc::new(
@@ -172,13 +189,7 @@ impl GameRunning {
         )
         .with_player_hud(Arc::clone(&self.player_hud), Arc::clone(&self.hud_visibility)),
       ),
-      Arc::new(
-        GameObjectProvider::new(
-          Arc::clone(simulation.get_loop().get_snapshots()),
-          Arc::clone(&self.object_visuals),
-        )
-        .with_player_hud(Arc::clone(&self.player_hud)),
-      ),
+      objects,
     );
     self.weather = GameWeather::new(environment.map(GameWeatherNames::read).unwrap_or_default());
     // The level's weather from its first frame on, so the game's day is seen; a request made now plays once the world

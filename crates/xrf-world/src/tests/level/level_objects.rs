@@ -714,6 +714,7 @@ impl Streamed {
       &mut animation,
       Arc::clone(&provider) as Arc<dyn WorldObjectProvider>,
     );
+    objects.set_shown(true);
     provider.set(1, hosted);
 
     Self {
@@ -983,5 +984,41 @@ fn takes_out_a_hosted_object_its_group_hides_and_stands_it_again_when_shown() {
       added: 1,
       removed: 0,
     }
+  );
+}
+
+// A scene no viewport shows reads nothing from its host, its objects standing as they were; a new host's first frame
+// keeps the models of the objects it lists again and lets the rest go.
+#[test]
+fn stands_its_host_objects_still_unshown_and_keeps_them_across_a_new_host() {
+  let crate_visual: Arc<str> = Arc::from("crate");
+  let mut streamed: Streamed = Streamed::start(vec![hosted(1, &crate_visual, -30.0), hosted(2, &crate_visual, -40.0)]);
+
+  streamed.stream_until(|streamed| streamed.is_settled(1) && streamed.is_settled(2));
+  streamed.objects.set_shown(false);
+  streamed.provider.set(2, Vec::new());
+  streamed.stream(Duration::ZERO);
+
+  assert!(streamed.find(2).standing.is_some(), "unshown, its host is not read");
+  assert!(streamed.objects.is_done(), "unshown, its host owes nothing");
+
+  let next: Arc<TestObjectProvider> = Arc::new(TestObjectProvider::default());
+
+  next.set(1, vec![hosted(1, &crate_visual, -30.0)]);
+  streamed.objects.set_provider(
+    &mut Vec::new(),
+    &mut streamed.animation,
+    Arc::clone(&next) as Arc<dyn WorldObjectProvider>,
+  );
+  streamed.objects.set_shown(true);
+
+  assert!(!streamed.objects.is_done(), "shown, it waits for its new host's answer");
+
+  streamed.stream(Duration::ZERO);
+
+  assert!(streamed.find(1).standing.is_some(), "listed again, it stands on");
+  assert!(
+    streamed.objects.find_object(WorldObjectKey::new(2)).is_none(),
+    "not listed, it goes"
   );
 }

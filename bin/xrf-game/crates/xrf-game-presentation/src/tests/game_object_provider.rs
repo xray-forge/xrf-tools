@@ -718,3 +718,51 @@ fn draws_movable_objects_at_the_latest_tick_while_the_loop_stands_still() {
   assert!(get_position(&transforms[0].transform).abs_diff_eq(Vec3::new(1.0, 0.0, 0.0), 1e-6));
   assert!(!transforms[0].is_teleport);
 }
+
+/// The test frame at `tick` on the level entered `entered`-th, after `restores` saves put in place, with one object.
+fn level_frame(tick: u64, entered: u32, restores: u64) -> LoopFrame<GameFrame> {
+  let framed: LoopFrame<GameFrame> = frame(tick, vec![pose(0, 0.0, None)]);
+
+  LoopFrame {
+    restores,
+    state: GameFrame {
+      level_entered: entered,
+      ..framed.state
+    },
+    ..framed
+  }
+}
+
+// A provider answers the level its first frame stands on, and one made for the next level answers that one alone, so
+// neither draws the other's objects while the view swaps them.
+#[test]
+fn answers_only_frames_of_its_own_level() {
+  let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
+  let left: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
+
+  frames.publish(Instant::now(), level_frame(1, 0, 0));
+
+  assert!(matches!(read(&left, None).answer, WorldObjectRead::Changed { .. }));
+
+  let entered: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals()).following(&left);
+
+  assert_eq!(read(&entered, None).answer, WorldObjectRead::Waiting, "the level left");
+
+  frames.publish(Instant::now(), level_frame(2, 1, 0));
+
+  assert_eq!(read(&left, None).answer, WorldObjectRead::Waiting, "the level entered");
+  assert_eq!(read(&entered, None).list_keys(), [WorldObjectKey::new(0)]);
+}
+
+// A save goes in place on the level shown, counting its own levels entered, which binds the level anew.
+#[test]
+fn takes_the_levels_entered_count_of_a_save_put_in_place() {
+  let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
+  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
+
+  frames.publish(Instant::now(), level_frame(1, 3, 0));
+  drop(read(&provider, None));
+  frames.publish(Instant::now(), level_frame(2, 1, 1));
+
+  assert_eq!(read(&provider, None).list_keys(), [WorldObjectKey::new(0)]);
+}

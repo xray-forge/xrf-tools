@@ -208,6 +208,11 @@ impl LevelStreaming {
     self.objects.set_provider(updates, animation, provider);
   }
 
+  /// Says whether a viewport shows its scene, which alone reads its host's objects (`LevelObjects`).
+  pub(crate) fn set_shown(&mut self, is_shown: bool) {
+    self.objects.set_shown(is_shown);
+  }
+
   /// Says whether its host covers the picture, so its objects' models come in at a load's pace (`LevelObjects`).
   pub(crate) fn set_covered(&mut self, is_covered: bool) {
     self.objects.set_covered(is_covered);

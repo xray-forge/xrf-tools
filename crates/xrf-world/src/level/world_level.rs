@@ -228,6 +228,7 @@ impl WorldLevel {
     let is_detector_hidden_lit: bool = context.toggles.is_spawned_detector_hidden;
     let is_covered: bool = context.is_covered;
 
+    self.streaming.set_shown(true);
     self.streaming.set_covered(is_covered);
     self.streaming.stream(
       &mut updates,
@@ -336,9 +337,10 @@ impl WorldLevel {
   }
 
   /// The frame of the level's scene `scene` at `now` while it is resident and no viewport shows it: its parts stream
-  /// in, its spawn filtered by `toggles`, and its particles are placed, so it stands loaded once shown; nothing in it
-  /// plays, a sound that played falls silent where it stands, and a level no viewport has shown opens no sound. Its
-  /// clock runs from its first frame either way, as its scene keeps the time it opened at.
+  /// in, its spawn filtered by `toggles`, and its particles are placed, so it stands loaded once shown; its host's
+  /// objects stand as they were and nothing in it plays, a sound that played falls silent where it stands, and a level
+  /// no viewport has shown opens no sound. Its clock runs from its first frame either way, as its scene keeps the time
+  /// it opened at.
   pub(crate) fn advance_resident(
     &mut self,
     now: Instant,
@@ -350,6 +352,7 @@ impl WorldLevel {
     let clock: Duration = now.saturating_duration_since(opened);
     let engine: Duration = self.engine_clock.advance(clock);
 
+    self.streaming.set_shown(false);
     self.streaming.set_covered(false);
     self.streaming.stream(
       &mut updates,

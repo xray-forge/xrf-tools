@@ -31,7 +31,9 @@ use crate::visual::game_player_hud::GamePlayerHud;
 /// plays the cycle the loop chose for it, held still while the game is paused. Given a player hud, the hands and the
 /// firearm drawn stand in first person over them, the weapon section counted in the revision, with what its shots leave
 /// at the muzzle. Living creatures that walk and the player's shots bend the grass. None of it reaches game state. One
-/// is made for each level shown, and declares each object's teleport since the frame it drew before.
+/// is made for each level shown, and declares each object's teleport since the frame it drew before. It answers only
+/// frames of its own level, so a scene let go keeps the objects it stood with, and the level left draws none of the
+/// next while the view swaps them.
 pub(crate) struct GameObjectProvider {
   snapshots: Arc<LoopSnapshots<GameFrame>>,
   object_visuals: Arc<GameObjectVisuals>,
@@ -44,10 +46,17 @@ pub(crate) struct GameObjectProvider {
   seen_revision: AtomicU64,
   /// The latest frame of the last read drawn, which a teleport is told since; `None` before the first.
   drawn: Mutex<Option<Arc<LoopFrame<GameFrame>>>>,
+  /// Levels entered (`GameFrame::level_entered`) when the level it shows was, as its first simulated frame said or the
+  /// provider of the level shown before plus one.
+  level: AtomicU64,
+  /// Saves put in place (`LoopFrame::restores`) as of the frame `level` was read by; `u64::MAX` before any. A save goes
+  /// in place on the level shown, counting the levels it entered as its game did, so a new count binds the level anew.
+  restores: AtomicU64,
 }
 
 impl GameObjectProvider {
-  /// Creates a provider of online objects from `snapshots`, drawn as `object_visuals` says.
+  /// Creates a provider of online objects from `snapshots`, drawn as `object_visuals` says, of the level its first
+  /// simulated frame stands on.
   pub(crate) fn new(snapshots: Arc<LoopSnapshots<GameFrame>>, object_visuals: Arc<GameObjectVisuals>) -> Self {
     Self {
       snapshots,
@@ -57,7 +66,24 @@ impl GameObjectProvider {
       seen_tick: AtomicU64::new(u64::MAX),
       seen_revision: AtomicU64::new(0),
       drawn: Mutex::new(None),
+      level: AtomicU64::new(0),
+      restores: AtomicU64::new(u64::MAX),
     }
+  }
+
+  /// The same provider of the level entered after the one `before` shows, answering the frames still published of that
+  /// level as waiting.
+  pub(crate) fn following(self, before: &Self) -> Self {
+    let restores: u64 = before.restores.load(Ordering::Acquire);
+
+    if restores != u64::MAX {
+      self
+        .level
+        .store(before.level.load(Ordering::Acquire) + 1, Ordering::Release);
+      self.restores.store(restores, Ordering::Release);
+    }
+
+    self
   }
 
   /// The same provider drawing the player's first-person hands and weapon as `player_hud` places them.
@@ -269,6 +295,18 @@ impl WorldObjectProvider for GameObjectProvider {
     if !read.latest.state.is_level_simulated {
       return WorldObjectRead::Waiting;
     }
+
+    let entered: u64 = u64::from(read.latest.state.level_entered);
+
+    if self.restores.swap(read.latest.restores, Ordering::AcqRel) != read.latest.restores {
+      self.level.store(entered, Ordering::Release);
+    }
+
+    // A frame of another level: one entered since, while the view swaps it in, or the one left, for a scene let go.
+    if self.level.load(Ordering::Acquire) != entered {
+      return WorldObjectRead::Waiting;
+    }
+
     let revision: u64 = self.get_revision(&read.latest);
     let answer: WorldObjectRead = if known == Some(revision) {
       WorldObjectRead::Unchanged
