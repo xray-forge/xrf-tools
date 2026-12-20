@@ -9,6 +9,8 @@ use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 pub(crate) struct TimeSliceTurn {
   /// This frame's offer, until what it was granted is taken.
   ticket: Option<TimeSliceTicket>,
+  /// The offer whose grant was taken last, which its owner may settle.
+  taken: Option<TimeSliceTicket>,
   /// The parts of it that end the wait.
   parts_least: u32,
   /// Frames it has waited for them.
@@ -59,6 +61,8 @@ impl TimeSliceTurn {
     };
     let granted: u32 = scheduler.get_granted_parts(ticket);
 
+    self.taken = Some(ticket);
+
     self.waited = if granted >= self.parts_least {
       0
     } else {
@@ -66,6 +70,14 @@ impl TimeSliceTurn {
     };
 
     granted
+  }
+
+  /// Counts the offer it took this frame as having drawn `units` (`TimeSliceScheduler::settle`); nothing where it took
+  /// none this frame.
+  pub(crate) fn settle(&self, scheduler: &mut TimeSliceScheduler, units: f32) {
+    if let Some(ticket) = self.taken {
+      scheduler.settle(ticket, units);
+    }
   }
 
   /// Frames it has waited.

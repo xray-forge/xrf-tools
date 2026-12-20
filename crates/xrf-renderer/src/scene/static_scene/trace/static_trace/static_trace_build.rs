@@ -73,6 +73,17 @@ impl StaticTrace {
     }
   }
 
+  /// The triangles of the queued structures not built yet, whose geometry is still in the scene.
+  pub(super) fn count_unbuilt_triangles(&self) -> u64 {
+    self
+      .unbuilt
+      .iter()
+      .filter_map(|structure| Self::find(&self.sectors, &self.models, *structure))
+      .filter(|blas| !blas.is_built)
+      .map(|blas| blas.triangles)
+      .sum()
+  }
+
   /// Takes the queued structures in the order their geometry came in, until the next would spend more than
   /// `triangles`, the first one whatever it holds, so the largest is never held back, and marks them built: the build
   /// that follows encodes them ahead of the top level that stands them. A queued structure whose geometry left, or that
@@ -107,9 +118,7 @@ impl StaticTrace {
       else {
         continue;
       };
-      let sizes: Vec<wgpu::BlasTriangleGeometrySizeDescriptor> =
-        geometries.iter().map(StaticTraceGeometry::get_size).collect();
-      let cost: u64 = sizes.iter().map(Self::count_triangles).sum();
+      let cost: u64 = blas.triangles;
 
       if !chosen.is_empty() && spent + cost > triangles {
         self.unbuilt.push_front(structure);
@@ -121,8 +130,9 @@ impl StaticTrace {
       spent += cost;
       chosen.push(TracePendingBuild {
         structure,
+        triangles: cost,
         geometries,
-        sizes,
+        sizes: geometries.iter().map(StaticTraceGeometry::get_size).collect(),
       });
     }
 
@@ -213,6 +223,10 @@ impl StaticTrace {
   /// A structure made over `geometries`, not built yet.
   fn create_blas(device: &wgpu::Device, geometries: &[StaticTraceGeometry]) -> TraceBlas {
     TraceBlas {
+      triangles: geometries
+        .iter()
+        .map(|geometry| Self::count_triangles(&geometry.get_size()))
+        .sum(),
       blas: device.create_blas(
         &wgpu::CreateBlasDescriptor {
           label: Some("static trace geometry"),

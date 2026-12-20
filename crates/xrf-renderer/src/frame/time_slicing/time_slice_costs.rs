@@ -85,6 +85,27 @@ impl TimeSliceCosts {
     }
   }
 
+  /// Corrects the units the frame `tag` noted `job` drawing by `change`, where it drew more or less than granted.
+  pub(crate) fn settle(&mut self, tag: u64, job: &TimeSliceJob, change: f32) {
+    let Some(key) = job.passes.first() else {
+      return;
+    };
+    let Some(frame) = self.granted.iter_mut().rev().find(|frame| frame.tag == tag) else {
+      return;
+    };
+
+    match frame.grants.iter_mut().find(|grant| grant.key == *key) {
+      Some(grant) => grant.units = (grant.units + change).max(0.0),
+      None if change > 0.0 => frame.grants.push(TimeSliceGrant {
+        key,
+        passes: job.passes,
+        units: change,
+        seed: job.seed,
+      }),
+      None => {}
+    }
+  }
+
   /// Moves each job's cost towards what its passes cost a unit in each frame the timer read back (`times`): a pass the
   /// graph merged with others counts where every one merged is the job's own.
   pub(crate) fn learn(&mut self, times: &[GraphTaggedTime]) {

@@ -19,6 +19,7 @@ use crate::feature::scene::ai_map::ai_map_level::AiMapLevel;
 use crate::frame::frame_upload::FrameUpload;
 use crate::frame::time_slicing::time_slice_queue::TimeSliceQueue;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
+use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
 use crate::scene::level::level_clock::LevelClock;
 use crate::scene::level::level_grass::LevelGrass;
 use crate::scene::level::level_time::LevelTime;
@@ -38,6 +39,7 @@ use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
 
 mod level_scene_sectors;
+mod level_scene_trace;
 mod level_scene_updates;
 
 /// A level as the renderer holds it, whatever views draw it: its static geometry, grass, lights and the effects and
@@ -95,6 +97,8 @@ pub(crate) struct LevelScene {
   /// staged.
   staging: LevelSectorStaging,
   pending: TimeSliceQueue<(ProxyHandle<RenderSector>, StaticStagedSector)>,
+  /// The wait of its acceleration structures' builds for their grant.
+  trace_turn: TimeSliceTurn,
   /// Whether its driving viewport's host covers the picture, as the last frame said (`RenderSceneFrame::is_covered`).
   is_covered: bool,
 }
@@ -141,6 +145,7 @@ impl LevelScene {
       model_failures: Vec::new(),
       staging: LevelSectorStaging::new(),
       pending: TimeSliceQueue::new(),
+      trace_turn: TimeSliceTurn::default(),
       is_covered: false,
       source,
     }
@@ -303,32 +308,6 @@ impl LevelScene {
     self.light_shadows.abandon_frame();
   }
 
-  /// Makes its acceleration structures where a view of it traces rays and its static scene is traced, and brings them
-  /// up to this frame's static scene, building more of them a frame while it loads (`LevelScene::is_loading`); let go
-  /// where the static scene is not traced.
-  pub(crate) fn update_trace(&mut self, upload: FrameUpload<'_>) {
-    if !self.statics.is_traced() {
-      self.drop_trace();
-
-      return;
-    }
-
-    let triangles: u64 = match self.is_loading() {
-      true => StaticTrace::LOADING_TRIANGLE_BUDGET,
-      false => StaticTrace::PLAYING_TRIANGLE_BUDGET,
-    };
-    let trace: &mut StaticTrace = self
-      .trace
-      .get_or_insert_with(|| StaticTrace::new(upload.device, upload.queue));
-
-    trace.update(upload, &self.statics, triangles);
-  }
-
-  /// Lets its acceleration structures go, where no view of it traces rays.
-  pub(crate) fn drop_trace(&mut self) {
-    self.trace = None;
-  }
-
   /// Moves it to the time this frame is drawn at on the frames' clock, which everything living in it moves by until
   /// the world's frame says how long its level has played (`LevelClock::set_played`).
   pub(crate) fn set_now(&mut self, now: Instant) {
@@ -379,8 +358,9 @@ impl LevelScene {
     self.load.is_opening()
   }
 
-  /// Whether it takes in what it is given at a load's pace, sectors and acceleration structures alike: while it opens,
-  /// or while its host covers the picture, as when a save is put in place under a loading view.
+  /// Whether it takes in what it is given at a load's pace: while it opens, or while its host covers the picture, as
+  /// when a save is put in place under a loading view. Its sectors then take the render thread's loading slice, and the
+  /// frame's budget is a load's (`TimeSliceBudget::LOADING`).
   pub(crate) fn is_loading(&self) -> bool {
     self.is_covered || self.is_opening()
   }

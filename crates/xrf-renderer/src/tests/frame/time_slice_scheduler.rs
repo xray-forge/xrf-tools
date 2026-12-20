@@ -383,3 +383,29 @@ fn forces_a_late_draw_while_late_uploads_fit_the_budget() {
 
   assert!(waits.iter().all(|waited| *waited <= 2), "{waits:?}");
 }
+
+#[test]
+fn settles_a_grant_to_the_units_drawn() {
+  let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
+  let job = || TimeSliceJob::new_waiting(&OTHER, 0.01, 16.0, 4).in_parts(16, 1);
+
+  scheduler.begin(0.04, &[], &[]);
+
+  let ticket: TimeSliceTicket = scheduler.offer(job());
+
+  scheduler.grant();
+  assert_eq!(scheduler.get_granted_parts(ticket), 4);
+
+  // Granted four units, it drew ten in 0.5 ms: its spend and the cost it learns follow the ten.
+  scheduler.settle(ticket, 10.0);
+  assert!((scheduler.get_spent().0 - 0.1).abs() < 1e-6);
+
+  let times: Vec<GraphTaggedTime> = vec![GraphTaggedTime {
+    tag: scheduler.get_frame(),
+    passes: vec!["other draw"],
+    gpu_time: 0.5,
+  }];
+
+  scheduler.begin(0.5, &times, &[]);
+  assert!((scheduler.get_cost(&job()) - 0.8).abs() < 1e-5);
+}

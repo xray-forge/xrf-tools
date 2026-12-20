@@ -215,6 +215,35 @@ impl TimeSliceScheduler {
     self.offers.get(ticket.index).map_or(0, |offer| offer.granted)
   }
 
+  /// Counts a job offered this frame as having drawn `units`, where its owner's work comes in pieces of their own size
+  /// and drew more or less than the parts it was granted: the frame's spend, and what the job's cost is learned from,
+  /// follow the work done rather than the grant.
+  pub(crate) fn settle(&mut self, ticket: TimeSliceTicket, units: f32) {
+    if ticket.frame != self.frame {
+      return;
+    }
+
+    let Some(offer) = self.offers.get(ticket.index) else {
+      return;
+    };
+    let job: TimeSliceJob = offer.job;
+    let granted: f32 = job.units * offer.granted as f32 / job.parts as f32;
+    let change: f32 = units - granted;
+
+    if change == 0.0 || job.units <= 0.0 {
+      return;
+    }
+
+    let cost: f32 = change * self.costs.get_cost(&job) / job.units;
+
+    match job.is_now() {
+      true => self.now_spent += cost,
+      false => self.spent += cost,
+    }
+
+    self.costs.settle(self.frame, &job, change);
+  }
+
   /// Parts of `parts`, each costing `cost` milliseconds, that fit what is left of the budget.
   fn count_fitting(&self, parts: u32, cost: f32) -> u32 {
     let left: f32 = self.budget - self.spent - self.now_spent;

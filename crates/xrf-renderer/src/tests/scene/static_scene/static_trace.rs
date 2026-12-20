@@ -193,7 +193,7 @@ fn traces_a_sector_through_its_records() {
       encoder: &mut encoder,
     },
     &scene,
-    StaticTrace::LOADING_TRIANGLE_BUDGET,
+    |_| u64::MAX,
   );
 
   let probes: [[f32; 8]; 3] = [
@@ -253,7 +253,7 @@ fn keeps_a_sector_s_structure_when_the_arenas_grow() {
         encoder: &mut encoder,
       },
       &scene,
-      StaticTrace::LOADING_TRIANGLE_BUDGET,
+      |_| u64::MAX,
     );
   }
 
@@ -323,7 +323,7 @@ fn builds_structures_a_budget_of_triangles_a_frame() {
         encoder: &mut encoder,
       },
       &scene,
-      1,
+      |_| 1,
     );
     frames.push((trace.get_structures_built(), trace.get_instance_count()));
   }
@@ -357,7 +357,7 @@ fn traces_nothing_in_an_empty_scene() {
       encoder: &mut encoder,
     },
     &scene,
-    StaticTrace::LOADING_TRIANGLE_BUDGET,
+    |_| u64::MAX,
   );
 
   let probes: [[f32; 8]; 2] = [
@@ -687,7 +687,7 @@ fn traces_spawned_objects_where_they_stand() {
       encoder: &mut encoder,
     },
     &scene,
-    StaticTrace::LOADING_TRIANGLE_BUDGET,
+    |_| u64::MAX,
   );
 
   let probes: [[f32; 8]; 2] = [
@@ -716,7 +716,7 @@ fn traces_spawned_objects_where_they_stand() {
       encoder: &mut encoder,
     },
     &scene,
-    StaticTrace::LOADING_TRIANGLE_BUDGET,
+    |_| u64::MAX,
   );
 
   let answers: Vec<Answer> = run_probes(device, queue, encoder, &scene, &trace, &probes);
@@ -818,7 +818,7 @@ fn traces_a_movable_object_through_a_view_s_own_top_level_where_it_stands_now() 
       encoder: &mut encoder,
     },
     &scene,
-    StaticTrace::LOADING_TRIANGLE_BUDGET,
+    |_| u64::MAX,
   );
 
   let probes: [[f32; 8]; 3] = [
@@ -873,7 +873,7 @@ fn traces_a_movable_object_through_a_view_s_own_top_level_where_it_stands_now() 
       encoder: &mut encoder,
     },
     &scene,
-    StaticTrace::LOADING_TRIANGLE_BUDGET,
+    |_| u64::MAX,
   );
 
   assert_eq!(

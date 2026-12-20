@@ -73,15 +73,6 @@ pub(crate) struct StaticTrace {
 }
 
 impl StaticTrace {
-  /// Triangles of structures built a frame while a level loads, opening or under its host's cover. On an M-series GPU
-  /// they build at about 4 million a second, so this holds a frame about 65 ms and builds Zaton's 1.5 million in 6
-  /// frames; a desktop GPU builds them faster.
-  pub(crate) const LOADING_TRIANGLE_BUDGET: u64 = 262_144;
-
-  /// Triangles of structures built a frame once a level plays, about 4 ms of an M-series GPU, as a spawned model or a
-  /// sector put in again comes in.
-  pub(crate) const PLAYING_TRIANGLE_BUDGET: u64 = 16_384;
-
   /// Instances the top-level structure holds at first; it is made again twice as large when outgrown.
   const INSTANCES: u32 = 64;
 
@@ -239,15 +230,23 @@ impl StaticTrace {
   }
 
   /// Brings it up to the scene into `encoder`: makes the structures of each sector come in or moved and each model
-  /// come in, builds queued ones up to `triangles` of them, at least one, and the top level over every built one where
-  /// that changed it.
-  pub(crate) fn update(&mut self, mut upload: FrameUpload<'_>, statics: &StaticScene, triangles: u64) {
+  /// come in, asks `allow` how many of the triangles queued unbuilt this frame builds, none where nothing waits, builds
+  /// queued ones up to that many, the first whatever it holds, and the top level over every built one where that
+  /// changed it. Answers the triangles it built.
+  pub(crate) fn update(
+    &mut self,
+    mut upload: FrameUpload<'_>,
+    statics: &StaticScene,
+    allow: impl FnOnce(u64) -> u64,
+  ) -> u64 {
     let contents: usize = statics.get_contents();
     let is_changed: bool = self.built_contents != Some(contents);
 
     // Nothing changed and nothing waits: what was built stands, and nothing need be listed to tell.
     if !is_changed && self.unbuilt.is_empty() {
-      return;
+      allow(0);
+
+      return 0;
     }
 
     let inputs: TraceInputs<'_> = TraceInputs::of(statics);
@@ -257,11 +256,19 @@ impl StaticTrace {
       self.refresh(upload.device, &inputs);
     }
 
-    let chosen: Vec<TracePendingBuild<'_>> = self.choose_structures(&inputs, triangles);
+    let triangles: u64 = allow(self.count_unbuilt_triangles());
+    let chosen: Vec<TracePendingBuild<'_>> = match triangles {
+      0 => Vec::new(),
+      _ => self.choose_structures(&inputs, triangles),
+    };
+
+    let built: u64 = chosen.iter().map(|build| build.triangles).sum();
 
     if is_changed || !chosen.is_empty() {
       self.build(&mut upload, &inputs, &chosen);
     }
+
+    built
   }
 
   /// A built bottom-level structure, of the sectors' or the models', which the top level names.

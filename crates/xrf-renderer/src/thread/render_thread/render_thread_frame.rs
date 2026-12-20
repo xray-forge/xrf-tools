@@ -214,10 +214,11 @@ impl RenderThread {
   }
 
   /// Opens the frame's encoder, which read its cameras at `now`, and grants its time-sliced work and streaming against
-  /// one budget, the streaming's rounds first, from the timers read back since; answers the encoder and the latest
-  /// frame's span read back. None without a GPU.
+  /// one budget, the streaming's rounds first, from the timers read back since, a load's own while any scene loads as
+  /// the last frame left it; answers the encoder and the latest frame's span read back. None without a GPU.
   fn begin_frame_work(&mut self, delta: Duration, now: Instant) -> Option<(FrameEncoder, Option<FrameSpan>)> {
     let frame_rate: RenderFrameRate = self.get_frame_rate();
+    let is_loading: bool = self.scenes.values().any(LevelScene::is_loading);
     let running: &mut RunningGpu = self.running.as_mut()?;
     let mut encoder: FrameEncoder = running.begin_encoder();
     let times: Vec<GraphTaggedTime> = running.runtime.timer.take_tagged();
@@ -228,6 +229,7 @@ impl RenderThread {
       span.map(|span| span.gpu),
       frame_rate,
       self.settings.time_slice_budget,
+      is_loading,
     );
 
     self.time_slicer.begin(budget, &times, &spans);
@@ -283,11 +285,14 @@ impl RenderThread {
 
       // Made when a view starts tracing, let go when none does.
       if traced.contains(&id) {
-        scene.update_trace(FrameUpload {
-          device: &gpu.context.device,
-          queue: &gpu.context.queue,
-          encoder: &mut *encoder,
-        });
+        scene.update_trace(
+          FrameUpload {
+            device: &gpu.context.device,
+            queue: &gpu.context.queue,
+            encoder: &mut *encoder,
+          },
+          &mut self.time_slicer,
+        );
       } else {
         scene.drop_trace();
       }

@@ -19,7 +19,15 @@ fn settle(budget: &mut TimeSliceBudget, frame_rate: RenderFrameRate, interval: f
   let frames: u32 = (1000.0 / interval) as u32;
 
   (0..frames)
-    .map(|_| budget.update(Duration::from_secs_f32(interval / 1000.0), gpu, frame_rate, FLOOR))
+    .map(|_| {
+      budget.update(
+        Duration::from_secs_f32(interval / 1000.0),
+        gpu,
+        frame_rate,
+        FLOOR,
+        false,
+      )
+    })
     .last()
     .unwrap_or(FLOOR)
 }
@@ -68,7 +76,7 @@ fn takes_the_vsync_interval_from_the_fastest_frames() {
   settle(&mut budget, vsync, 16.7, Some(12.0));
 
   // One frame missing its refresh neither makes the interval longer nor the budget larger.
-  let after_miss: f32 = budget.update(Duration::from_secs_f32(0.0334), Some(12.0), vsync, FLOOR);
+  let after_miss: f32 = budget.update(Duration::from_secs_f32(0.0334), Some(12.0), vsync, FLOOR, false);
 
   assert!((after_miss - 3.0).abs() < 0.3, "{after_miss}");
 }
@@ -79,4 +87,17 @@ fn holds_the_budget_through_small_changes() {
   let held: f32 = settle(&mut budget, capped(60), 16.7, Some(12.0));
 
   assert_eq!(settle(&mut budget, capped(60), 16.7, Some(12.1)), held);
+}
+
+#[test]
+fn gives_a_load_its_own_budget_and_the_played_one_back_after() {
+  let mut budget: TimeSliceBudget = TimeSliceBudget::default();
+  let played: f32 = settle(&mut budget, capped(60), 16.7, Some(12.0));
+  let interval: Duration = Duration::from_secs_f32(0.0167);
+
+  assert_eq!(
+    budget.update(interval, Some(60.0), capped(60), FLOOR, true),
+    TimeSliceBudget::LOADING
+  );
+  assert_eq!(budget.update(interval, Some(12.0), capped(60), FLOOR, false), played);
 }
