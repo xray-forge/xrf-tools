@@ -9,30 +9,31 @@ use xrf_session::{SessionPart, SessionSnapshot};
 use xrf_vfs::XraySearch;
 
 use crate::level::{LevelCacheStore, LevelSource, SelectedLevel};
+use crate::parts::LevelCollision;
 use crate::report::LevelReport;
 
 /// Change event name of the collision part.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const LEVEL_COLLISION_PART: &str = "collision";
 
-/// Level collision form for ray tracing, shared by object lighting, particle collision and the acoustics. It must stay
-/// pooled, since its tracer sorts triangles over Rayon when it is built rather than restored.
+/// Level collision form for ray tracing and each face's material, shared by object lighting, particle collision and the
+/// acoustics. It must stay pooled, since its tracer sorts triangles over Rayon when it is built rather than restored.
 pub struct LevelCollisionPart;
 
 impl SessionPart for LevelCollisionPart {
-  type Value = XrfResult<Arc<BvhTracer>>;
+  type Value = XrfResult<Arc<LevelCollision>>;
 
   const NAME: &'static str = LEVEL_COLLISION_PART;
 }
 
 impl LevelCollisionPart {
-  /// Returns the open level's collision tracer, built on first request and kept; with the level's cache, its hierarchy
-  /// is restored from there, or built and kept there for the next open.
+  /// Returns the open level's collision, its tracer built on first request and kept; with the level's cache, the
+  /// tracer's hierarchy is restored from there, or built and kept there for the next open.
   ///
   /// # Errors
   ///
   /// Returns the collision form read error, repeated on later requests.
-  pub fn get(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> XrfResult<Arc<BvhTracer>> {
+  pub fn get(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> XrfResult<Arc<LevelCollision>> {
     current
       .parts
       .get_or_record::<Self>(search, |search| Self::read(current, search))
@@ -60,7 +61,7 @@ impl LevelCollisionPart {
       .map_err(|error| source.create_read_error(LevelCformFile::FILE_NAME, &error))
   }
 
-  fn read(level: &SelectedLevel, search: &XraySearch) -> XrfResult<Arc<BvhTracer>> {
+  fn read(level: &SelectedLevel, search: &XraySearch) -> XrfResult<Arc<LevelCollision>> {
     let started: Instant = Instant::now();
     let source: &LevelSource = &level.source;
     let cform: Vec<u8> = source.read_file(search, LevelCformFile::FILE_NAME)?;
@@ -75,7 +76,10 @@ impl LevelCollisionPart {
 
     LevelReport::collision(source, tracer.get_face_count(), is_restored, read, started);
 
-    Ok(Arc::new(tracer))
+    Ok(Arc::new(LevelCollision {
+      tracer: Arc::new(tracer),
+      materials: geometry.get_faces().iter().map(|face| face.material).collect(),
+    }))
   }
 
   /// The tracer over `geometry`, with its hierarchy restored from `cache`'s `entry` where kept there, and true; else

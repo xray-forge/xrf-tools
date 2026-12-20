@@ -94,7 +94,7 @@ impl LevelHemiPart {
 
   fn read(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> XrfResult<Arc<HemiEstimator>> {
     let started: Instant = Instant::now();
-    let tracer: Arc<BvhTracer> = LevelCollisionPart::get(current, search)?;
+    let tracer: Arc<BvhTracer> = Arc::clone(&LevelCollisionPart::get(current, search)?.tracer);
     let estimator: HemiEstimator = HemiEstimator::new(tracer, &Self::read_lights(&current.source, search));
 
     LevelPresentationReport::hemi(&current.source, estimator.get_light_count(), started);

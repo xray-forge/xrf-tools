@@ -18,11 +18,11 @@ pub use crate::level::{
   SelectedLevelDescription,
 };
 pub use crate::parts::{
-  LevelCollisionPart, LevelConsolePart, LevelDetailsPart, LevelEnvironment, LevelEnvironmentPart, LevelGeometryPart,
-  LevelGraphPart, LevelLightsPart, LevelMapArea, LevelMapDescription, LevelMapPart, LevelObjectMotionsPart,
-  LevelPlacements, LevelPlacementsPart, LevelSectionsPart, LevelSpawn, LevelSpawnPart, LevelSpawnVisualsPart,
-  LevelStart, LevelStartOrigin, LevelStartPart, LevelSurfacesPart, LevelTextureReference, LevelTexturesPart,
-  LevelWeatherPart, PackedLevelDetails, PackedLevelLights,
+  LevelCollision, LevelCollisionPart, LevelConsolePart, LevelDetailsPart, LevelEnvironment, LevelEnvironmentPart,
+  LevelGeometryPart, LevelGraphPart, LevelLightsPart, LevelMapArea, LevelMapDescription, LevelMapPart,
+  LevelObjectMotionsPart, LevelPlacements, LevelPlacementsPart, LevelSectionsPart, LevelSpawn, LevelSpawnPart,
+  LevelSpawnVisualsPart, LevelStart, LevelStartOrigin, LevelStartPart, LevelSurfacesPart, LevelTextureReference,
+  LevelTexturesPart, LevelWeatherPart, PackedLevelDetails, PackedLevelLights,
 };
 pub use crate::report::LevelReport;
 pub use crate::spawn::{LevelSpawnObjectDetails, LevelSpawnRelease};

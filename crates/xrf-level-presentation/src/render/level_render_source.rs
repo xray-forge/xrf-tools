@@ -333,7 +333,9 @@ impl WorldLevelSource for LevelRenderSource {
       collider: collision
         .inspect_err(|error| LevelPresentationReport::missing_particle_collision(&level.source, error))
         .ok()
-        .map(|tracer| Arc::new(LevelParticleCollider::new(tracer)) as Arc<dyn ParticleCollider>),
+        .map(|collision| {
+          Arc::new(LevelParticleCollider::new(Arc::clone(&collision.tracer))) as Arc<dyn ParticleCollider>
+        }),
     }))
   }
 

@@ -4,9 +4,7 @@ use xrf_audio::{AudioMaterial, AudioSceneGeometry, AudioSceneMesh};
 use xrf_collections::HashMap;
 use xrf_error::XrfResult;
 use xrf_gamemtl::{GameMtlAcoustics, GameMtlFile, GameMtlMaterial};
-use xrf_geometry::BvhTracer;
-use xrf_level::LevelCformGeometry;
-use xrf_level_source::{LevelCollisionPart, LevelReport, SelectedLevel};
+use xrf_level_source::{LevelCollision, LevelCollisionPart, LevelReport, SelectedLevel};
 use xrf_renderer_contract::RenderWorkers;
 use xrf_session::SessionSnapshot;
 use xrf_vfs::{XraySearch, XrayVfsHost};
@@ -61,24 +59,23 @@ impl LevelSoundGeometry {
 impl AudioSceneGeometry for LevelSoundGeometry {
   fn read_mesh(&self) -> XrfResult<AudioSceneMesh> {
     let search: XraySearch = self.host.search(&self.level.roots)?;
-    let tracer: Arc<BvhTracer> = self.workers.install(|| LevelCollisionPart::get(&self.level, &search))?;
-    let geometry: LevelCformGeometry = LevelCollisionPart::read_geometry(&self.level.source, &search)?;
+    let collision: Arc<LevelCollision> = self.workers.install(|| LevelCollisionPart::get(&self.level, &search))?;
     let library: HashMap<u16, GameMtlMaterial> = Self::read_materials(&search);
     // Each game material id met, mapped to its mesh material index.
     let mut indices: HashMap<u16, u32> = HashMap::new();
     let mut materials: Vec<AudioMaterial> = Vec::new();
-    // The tracer names each face by its index in the form, so each face's material follows the form's order.
-    let face_materials: Vec<u32> = geometry
-      .get_faces()
+    // The tracer names each face by its index in the form, as the collision's materials follow it.
+    let face_materials: Vec<u32> = collision
+      .materials
       .iter()
-      .map(|face| {
-        let material: Option<&GameMtlMaterial> = library.get(&face.material);
+      .map(|id| {
+        let material: Option<&GameMtlMaterial> = library.get(id);
 
         if material.is_some_and(GameMtlMaterial::is_passable) {
           return AudioSceneMesh::OPEN;
         }
 
-        *indices.entry(face.material).or_insert_with(|| {
+        *indices.entry(*id).or_insert_with(|| {
           materials.push(material.map_or_else(AudioMaterial::default, |material| {
             Self::get_material(material.get_acoustics())
           }));
@@ -88,7 +85,7 @@ impl AudioSceneGeometry for LevelSoundGeometry {
       })
       .collect();
     let mesh: AudioSceneMesh = AudioSceneMesh {
-      tracer,
+      tracer: Arc::clone(&collision.tracer),
       face_materials,
       materials,
     };
@@ -96,7 +93,7 @@ impl AudioSceneGeometry for LevelSoundGeometry {
     log::info!(
       "The level's sound is shaped by {} of its collision form's {} triangles, in {} materials",
       mesh.get_wall_count(),
-      geometry.get_faces().len(),
+      collision.materials.len(),
       mesh.materials.len()
     );
 

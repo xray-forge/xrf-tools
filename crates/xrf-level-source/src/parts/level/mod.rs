@@ -1,3 +1,4 @@
+mod level_collision;
 mod level_collision_part;
 mod level_geometry_part;
 mod level_map_area;
@@ -8,6 +9,7 @@ mod level_surfaces_part;
 mod level_texture_reference;
 mod level_textures_part;
 
+pub use level_collision::LevelCollision;
 pub use level_collision_part::LevelCollisionPart;
 pub use level_geometry_part::LevelGeometryPart;
 pub use level_map_area::LevelMapArea;
