@@ -55,6 +55,7 @@ impl OpenedLevel {
 
     Ok(SessionDerived {
       value: SelectedLevel {
+        cache: None,
         dialect,
         engine,
         level: bundle.level,
@@ -68,19 +69,27 @@ impl OpenedLevel {
     })
   }
 
-  /// Re-reads the open level with its original source, roots, dialect and engine through `host`, mounting roots as
-  /// needed.
+  /// Re-reads the open level with its original source, roots, dialect, engine and cache through `host`, mounting roots
+  /// as needed.
   pub fn derive(
     current: &SessionSnapshot<SelectedLevel>,
     host: &XrayVfsHost,
   ) -> XrfResult<SessionDerived<SelectedLevel>> {
-    Self::read(
+    let derived: SessionDerived<SelectedLevel> = Self::read(
       host.search(&current.roots)?,
       current.source.clone(),
       current.roots.clone(),
       Arc::clone(&current.dialect),
       |_, _| current.engine.clone(),
-    )
+    )?;
+
+    Ok(SessionDerived {
+      value: SelectedLevel {
+        cache: current.cache.clone(),
+        ..derived.value
+      },
+      ..derived
+    })
   }
 
   /// Reads the level drawn and what stands in it in parallel, outlines its sectors, decides its start, and keeps each

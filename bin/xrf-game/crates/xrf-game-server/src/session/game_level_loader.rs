@@ -27,7 +27,7 @@ pub(crate) struct GameLevelLoader {
 }
 
 impl GameLevelLoader {
-  /// The cache levels' built collision is kept in.
+  /// The cache levels' built collision is kept in: the physics world's shapes, and the drawn level's tracer.
   pub(crate) const COLLISION_STORE: &'static str = "level-collision";
 
   pub(crate) fn new(host: Arc<GameHost>, graph: Arc<GameGraph>, ladders: Arc<GameLadders>) -> Self {

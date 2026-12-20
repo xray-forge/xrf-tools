@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use xrf_game_movement::MovementCamera;
+use xrf_gamemtl::GameMtlFile;
 use xrf_job::parallel::ThreadPool;
 use xrf_job::testing::create_test_pool;
 use xrf_level_source::{LevelSpawnVisualsPart, SpawnVisuals};
@@ -12,7 +13,9 @@ use xrf_math::glam::Vec3;
 use xrf_testing::GeneratedTree;
 
 use crate::fixtures::fixture_saves::test_build;
+use crate::host::game_configs::GameConfigs;
 use crate::host::game_file_system::GameFileSystem;
+use crate::host::game_host::GameHost;
 use crate::level::game_level::GameLevel;
 use crate::session::game_session_parts::GameSessionParts;
 use crate::tests::session::fixtures::{geometry_bytes, level_bytes};
@@ -23,49 +26,52 @@ const LEVEL_NAME: &str = "field";
 /// A visual the tree does not hold.
 const MISSING_VISUAL: &str = "dynamics\\missing";
 
-/// A tree holding the one level, under `name`, mounted as a run mounts one.
-fn mount_tree(name: &str) -> GameFileSystem {
+/// A host of a tree holding the one level, under `name`, mounted as a run mounts one, keeping no collision.
+fn mount_host(name: &str) -> GameHost {
   let root: PathBuf = GeneratedTree::fill(
     &format!("game/level-{name}/tree"),
     &[
+      ("configs/system.ltx", Vec::new()),
       (format!("levels\\{LEVEL_NAME}\\level").as_str(), level_bytes()),
       (format!("levels\\{LEVEL_NAME}\\level.geom").as_str(), geometry_bytes()),
     ],
   )
   .expect("the tree is written");
 
-  GameFileSystem::mount(&root).expect("the tree mounts")
+  let tree: GameFileSystem = GameFileSystem::mount(&root).expect("the tree mounts");
+  let configs: GameConfigs = tree.open_configs().expect("the configs open");
+
+  GameHost::new(tree, configs, GameMtlFile::new(Vec::new(), Vec::new()))
 }
 
 #[test]
 fn opens_a_level_with_no_start_above_the_origin() {
-  let tree: GameFileSystem = mount_tree("start");
+  let host: GameHost = mount_host("start");
+  let tree: &GameFileSystem = host.get_file_system();
   let pool: ThreadPool = create_test_pool(1);
 
-  assert_eq!(
-    GameLevel::list_levels(&tree).expect("the levels list"),
-    vec![LEVEL_NAME]
-  );
+  assert_eq!(GameLevel::list_levels(tree).expect("the levels list"), vec![LEVEL_NAME]);
 
-  let level: GameLevel = GameLevel::open(&tree, LEVEL_NAME, &pool).expect("the level opens");
-  let camera: MovementCamera = GameSessionParts::of_level(&level, &tree, test_build()).camera;
+  let level: GameLevel = GameLevel::open(&host, LEVEL_NAME, &pool).expect("the level opens");
+  let camera: MovementCamera = GameSessionParts::of_level(&level, tree, test_build()).camera;
 
   assert_eq!(
     camera,
     MovementCamera::looking_at(Vec3::Y * 2.0, Vec3::new(0.0, 2.0, 1.0))
   );
   assert!(
-    GameLevel::open(&tree, "elsewhere", &pool).is_err(),
+    GameLevel::open(&host, "elsewhere", &pool).is_err(),
     "a level the tree lacks does not open"
   );
 }
 
 #[test]
 fn reads_bodies_and_shells_through_the_levels_one_visuals_cache() {
-  let tree: GameFileSystem = mount_tree("visuals");
+  let host: GameHost = mount_host("visuals");
+  let tree: &GameFileSystem = host.get_file_system();
   let pool: ThreadPool = create_test_pool(1);
-  let level: GameLevel = GameLevel::open(&tree, LEVEL_NAME, &pool).expect("the level opens");
-  let parts: GameSessionParts = GameSessionParts::of_level(&level, &tree, test_build());
+  let level: GameLevel = GameLevel::open(&host, LEVEL_NAME, &pool).expect("the level opens");
+  let parts: GameSessionParts = GameSessionParts::of_level(&level, tree, test_build());
 
   assert!(level.get_snapshot().parts.get::<LevelSpawnVisualsPart>().is_none());
   assert!(parts.visuals.skeletons.read_skeleton(MISSING_VISUAL).is_err());

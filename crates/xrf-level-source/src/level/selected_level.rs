@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use xrf_cache::AppCacheStore;
 use xrf_engine_target::XrayEngineResolution;
 use xrf_level::{LevelFile, LevelSector, LevelVisualsChunk};
 use xrf_ltx::LtxDialect;
@@ -22,6 +23,9 @@ pub struct SelectedLevel {
   pub visuals: LevelVisualsChunk,
   /// Sector outlines from the visuals, so a viewer can plan streaming before reading geometry.
   pub outlines: Vec<SectorOutline>,
+  /// Where data derived from the level's files is kept between runs, named by those files' content; with none, it is
+  /// derived again on each open.
+  pub cache: Option<AppCacheStore>,
 }
 
 impl SelectedLevel {

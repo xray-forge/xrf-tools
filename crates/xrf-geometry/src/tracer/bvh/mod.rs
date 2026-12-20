@@ -9,4 +9,5 @@ pub(crate) mod bvh8_pending;
 pub(crate) mod bvh_packet_visit;
 pub(crate) mod bvh_tracer;
 pub(crate) mod bvh_tracer_packet;
+pub(crate) mod bvh_tracer_state;
 pub(crate) mod bvh_visit;

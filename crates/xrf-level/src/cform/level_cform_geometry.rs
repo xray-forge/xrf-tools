@@ -80,12 +80,15 @@ impl LevelCformGeometry {
 
   /// The form's faces in a tracer for the engine's ray and box queries, each named by its index here.
   pub fn build_tracer(&self) -> BvhTracer {
-    BvhTracer::of_triangles(
-      self
-        .faces
-        .iter()
-        .map(|face| Triangle::new(face.vertices.map(|index| Vec3::from(&self.vertices[index as usize]))))
-        .collect(),
-    )
+    BvhTracer::of_triangles(self.get_triangles())
+  }
+
+  /// The form's faces as triangles, in its order, as [`Self::build_tracer`] builds over them.
+  pub fn get_triangles(&self) -> Vec<Triangle> {
+    self
+      .faces
+      .iter()
+      .map(|face| Triangle::new(face.vertices.map(|index| Vec3::from(&self.vertices[index as usize]))))
+      .collect()
   }
 }

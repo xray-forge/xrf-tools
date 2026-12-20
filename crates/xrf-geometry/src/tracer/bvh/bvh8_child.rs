@@ -18,6 +18,15 @@ impl Bvh8Child {
     Self(place as u32 | Self::LEAF)
   }
 
+  /// The child as one number, as [`Self::from_bits`] takes it back.
+  pub(crate) fn to_bits(self) -> u32 {
+    self.0
+  }
+
+  pub(crate) fn from_bits(bits: u32) -> Self {
+    Self(bits)
+  }
+
   pub(crate) fn is_leaf(self) -> bool {
     self.0 & Self::LEAF != 0
   }

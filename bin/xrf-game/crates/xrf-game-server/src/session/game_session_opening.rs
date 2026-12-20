@@ -55,7 +55,7 @@ impl GameSessionOpening<'_> {
       || {
         GameSessionReadStage::Level.run(observer, || {
           xrf_profiler::scope!("load level");
-          GameLevel::open(tree, &level_name, pool)
+          GameLevel::open(&host, &level_name, pool)
         })
       },
     );

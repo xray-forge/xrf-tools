@@ -175,7 +175,7 @@ impl<P: GameLoadParts> GameTravel<P> {
       || {
         progress.run(GameLoadStage::Level, || {
           xrf_profiler::scope!("travel level");
-          GameLevel::open(tree, &name, pool)
+          GameLevel::open(levels.get_host(), &name, pool)
         })
       },
       || progress.run(GameLoadStage::Physics, || levels.read_state(&name)),

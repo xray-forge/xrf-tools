@@ -14,6 +14,7 @@ use xrf_vfs::{XrayRevision, XraySearch};
 use xrf_visual::convert_vector;
 
 use crate::host::game_file_system::GameFileSystem;
+use crate::host::game_host::GameHost;
 use crate::level::game_visual_source::GameVisualSource;
 
 /// Opened game tree level: world data, player start and environment (weather configs and offered cycles), if readable.
@@ -44,12 +45,14 @@ impl GameLevel {
     Ok(names)
   }
 
-  /// Opens level `name` of `tree`, fanning reads out on `pool`.
+  /// Opens level `name` of `host`'s tree, fanning reads out on `pool`, with data derived from its files kept in the
+  /// host's collision cache.
   ///
   /// # Errors
   ///
   /// Returns an error when the level is unknown or its files do not read.
-  pub(crate) fn open(tree: &GameFileSystem, name: &str, pool: &ThreadPool) -> XrfResult<Self> {
+  pub(crate) fn open(host: &GameHost, name: &str, pool: &ThreadPool) -> XrfResult<Self> {
+    let tree: &GameFileSystem = host.get_file_system();
     let levels: Vec<String> = Self::list_levels(tree)?;
 
     if !levels.iter().any(|level| level == name) {
@@ -76,7 +79,13 @@ impl GameLevel {
       revision,
       inputs: derived.inputs,
       parts: derived.parts,
-      ..SessionSnapshot::new(SessionId::generate(), derived.value)
+      ..SessionSnapshot::new(
+        SessionId::generate(),
+        SelectedLevel {
+          cache: host.get_collision_cache().cloned(),
+          ..derived.value
+        },
+      )
     });
     let start: Option<LevelStart> = LevelStartPart::get(&snapshot, &search);
     // Kept with the level's parts, so the world's own read of the level's weather takes it from there; one that does

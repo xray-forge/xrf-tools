@@ -8315,6 +8315,7 @@ dependencies = [
  "xrf-fs",
  "xrf-testing",
  "xrf-text",
+ "xxhash-rust",
 ]
 
 [[package]]
@@ -10620,6 +10621,7 @@ dependencies = [
  "serde",
  "specta",
  "xrf-anm",
+ "xrf-cache",
  "xrf-chunk",
  "xrf-collections",
  "xrf-dltx",

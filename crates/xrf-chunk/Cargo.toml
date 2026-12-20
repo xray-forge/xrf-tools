@@ -11,6 +11,7 @@ sha2 = "0.11.3"
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-text = { workspace = true }
+xxhash-rust = { version = "0.8.21", features = ["xxh3"] }
 
 [dev-dependencies]
 xrf-bench = { workspace = true }
