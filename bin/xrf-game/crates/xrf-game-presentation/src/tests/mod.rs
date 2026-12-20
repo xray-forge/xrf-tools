@@ -17,6 +17,7 @@ mod game_hud_commands;
 mod game_inventory_window;
 mod game_item_catalog;
 mod game_layers;
+mod game_level_streaming_policy;
 mod game_loading;
 mod game_main_menu;
 mod game_menu_commands;

@@ -589,6 +589,7 @@ impl<P: GameLoadParts> GameServer<P> {
       environment,
       heading: session.state.get_player_heading(),
       weapons: Arc::clone(&session.state.static_data.weapons),
+      graph: Arc::clone(&session.state.static_data.graph),
     };
 
     // The loop wakes its runner to each frame it publishes, rather than be looked at.

@@ -56,6 +56,10 @@ pub struct World {
 }
 
 impl World {
+  /// A resident level's priority before its host sets one ([`Self::set_level_priority`]): behind every level a viewport
+  /// shows.
+  pub const RESIDENT_PRIORITY: StreamingPriority = StreamingPriority::Low;
+
   pub fn new(workers: LoadWorkers) -> Self {
     Self {
       viewports: HashMap::new(),
@@ -260,7 +264,7 @@ impl World {
   ) -> RenderSceneId {
     let key: Option<String> = source.get_scene_key();
     let is_new: bool = key.as_deref().and_then(|key| self.find_scene(key)).is_none();
-    let id: RenderSceneId = self.find_or_open_scene(source, key, WorldScene::RESIDENT_PRIORITY);
+    let id: RenderSceneId = self.find_or_open_scene(source, key, Self::RESIDENT_PRIORITY);
 
     if let Some(scene) = self.scenes.get_mut(&id) {
       scene.is_resident = true;
@@ -482,7 +486,7 @@ impl World {
         viewers: Vec::new(),
         objects: None,
         is_resident: false,
-        resident_priority: WorldScene::RESIDENT_PRIORITY,
+        resident_priority: Self::RESIDENT_PRIORITY,
       },
     );
 

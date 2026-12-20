@@ -156,6 +156,35 @@ fn arrives_on_a_level_where_the_edges_lead_first_else_nearest_in_straight_line()
   assert_eq!(lone.find_level_arrival(GameVertexId(40), 1), None, "an unknown start");
 }
 
+// The path runs to the last vertex before the crossing, whatever the crossing's own length.
+#[test]
+fn measures_the_path_to_the_nearest_edge_into_a_level() {
+  let joined: GameGraph = GameGraph::of_spawn(&joined_graphs(500.0)).expect("the graph reads");
+
+  assert_eq!(joined.find_level_distance(GameVertexId(0), 2, 300.0), Some(73.5));
+  assert_eq!(joined.find_level_distance(GameVertexId(2), 2, 300.0), Some(0.0));
+  assert_eq!(
+    joined.find_level_distance(GameVertexId(4), 2, 300.0),
+    Some(0.0),
+    "on the level"
+  );
+  assert_eq!(
+    joined.find_level_distance(GameVertexId(0), 2, 50.0),
+    None,
+    "past the range"
+  );
+  assert_eq!(
+    joined.find_level_distance(GameVertexId(0), 9, 300.0),
+    None,
+    "a level of no vertex"
+  );
+  assert_eq!(
+    joined.find_level_distance(GameVertexId(40), 2, 300.0),
+    None,
+    "an unknown start"
+  );
+}
+
 #[test]
 fn finds_the_vertex_nearest_a_level_position_on_that_level_alone() {
   let graph: GameGraph = GameGraph::of_spawn(&graphs()).expect("the graph reads");

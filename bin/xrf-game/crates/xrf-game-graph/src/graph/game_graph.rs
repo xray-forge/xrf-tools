@@ -151,9 +151,36 @@ impl GameGraph {
     })
   }
 
+  /// Returns the path along the edges from vertex `from` to the nearest edge into graph level `level`, as far as a
+  /// level changer leading there, searched to `range` of path: zero where `from` stands on `level`, `None` past `range`
+  /// or where `from` is unknown.
+  pub fn find_level_distance(&self, from: GameVertexId, level: u8, range: f32) -> Option<f32> {
+    self.search_paths(from, range, |id, distance| {
+      let is_on_level = |id: GameVertexId| self.get_vertex(id).is_some_and(|vertex| vertex.level == level);
+
+      (is_on_level(id) || self.get_edges(id).iter().any(|edge| is_on_level(edge.to))).then_some(distance)
+    })
+  }
+
   /// Searches the edges outward from `from`, shortest path first (Dijkstra), for the first vertex on `level` within
   /// [`Self::ARRIVAL_RANGE`]; ties go to the lower id.
   fn find_nearest_by_path(&self, from: GameVertexId, level: u8) -> Option<GameVertexId> {
+    self.search_paths(from, Self::ARRIVAL_RANGE, |id, _| {
+      self
+        .get_vertex(id)
+        .is_some_and(|vertex| vertex.level == level)
+        .then_some(id)
+    })
+  }
+
+  /// Visits the vertices reached from `from` within `range` of path, shortest path first (Dijkstra), ties to the lower
+  /// id, and returns what `visit` first finds of a vertex and its path.
+  fn search_paths<T>(
+    &self,
+    from: GameVertexId,
+    range: f32,
+    mut visit: impl FnMut(GameVertexId, f32) -> Option<T>,
+  ) -> Option<T> {
     let mut distances: Vec<f32> = vec![f32::INFINITY; self.vertices.len()];
     // Distances are never negative, so their bit patterns order as the values do.
     let mut open: BinaryHeap<Reverse<(u32, u16)>> = BinaryHeap::new();
@@ -165,7 +192,7 @@ impl GameGraph {
       let distance: f32 = f32::from_bits(bits);
       let id: GameVertexId = GameVertexId(index);
 
-      if distance > Self::ARRIVAL_RANGE {
+      if distance > range {
         return None;
       }
 
@@ -173,8 +200,8 @@ impl GameGraph {
         continue;
       }
 
-      if self.get_vertex(id).is_some_and(|vertex| vertex.level == level) {
-        return Some(id);
+      if let Some(found) = visit(id, distance) {
+        return Some(found);
       }
 
       for edge in self.get_edges(id) {

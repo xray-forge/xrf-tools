@@ -9968,6 +9968,7 @@ dependencies = [
  "xrf-game-config",
  "xrf-game-console",
  "xrf-game-contract",
+ "xrf-game-graph",
  "xrf-game-hooks",
  "xrf-game-inventory",
  "xrf-game-loop",

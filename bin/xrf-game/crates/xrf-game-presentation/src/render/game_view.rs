@@ -21,7 +21,7 @@ use xrf_renderer_contract::{
   RenderWorld,
 };
 use xrf_renderer_host::{RENDERER_CACHE_CLIENT, RendererLibraries};
-use xrf_streaming::LoadWorkers;
+use xrf_streaming::{LoadWorkers, StreamingPriority};
 use xrf_world::{
   World, WorldLevelSource, WorldMusicCommand, WorldObjectProvider, WorldOneShotSounds, WorldSceneSound,
   WorldViewProvider, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition,
@@ -401,6 +401,15 @@ impl GameView {
 
     if let Some(before) = before.filter(|before| *before != scene) {
       world.unload_level(before);
+    }
+  }
+
+  /// Streams the level preloaded in at `priority`, until it is shown.
+  pub(crate) fn set_preload_priority(&self, priority: StreamingPriority) {
+    let preloaded: Option<RenderSceneId> = *self.preloaded.lock().unwrap_or_else(PoisonError::into_inner);
+
+    if let Some(scene) = preloaded {
+      self.lock_world().set_level_priority(scene, priority);
     }
   }
 

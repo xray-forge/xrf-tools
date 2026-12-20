@@ -3,6 +3,7 @@
 
 pub(crate) mod game_cursor;
 pub(crate) mod game_flow;
+pub(crate) mod game_level_streaming_policy;
 pub(crate) mod game_play;
 pub(crate) mod game_quit_reason;
 pub(crate) mod game_run_end;

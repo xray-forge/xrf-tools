@@ -95,7 +95,10 @@ impl GameFlow {
         }
         GameServerNotice::Preloaded(preloaded) => {
           log::info!("Keeping level '{}' loaded", preloaded.name);
-          view.preload(Arc::new(preloaded.level));
+
+          if let Some(running) = &mut self.running {
+            running.preload(view, &preloaded.name, Arc::new(preloaded.level));
+          }
         }
         GameServerNotice::Restored(heading) => {
           if let Some(running) = &self.running {
@@ -228,6 +231,10 @@ impl GameFlow {
       && let Some(loading) = self.loading.take()
     {
       server.release(loading.get_load());
+    }
+
+    if let (Some(running), Some(simulation)) = (&mut self.running, server.get_simulation()) {
+      running.follow_streaming(view, simulation);
     }
 
     // The drawn frames read the cover with their camera; here it lifts once its cut settled and goes once faded.

@@ -22,6 +22,7 @@ use crate::input::game_controls::GameControls;
 use crate::load::game_presentation_host::GamePresentationHost;
 use crate::load::game_presentation_load::GamePresentationLoad;
 use crate::load::game_presentation_start::GamePresentationStart;
+use crate::play::game_level_streaming_policy::GameLevelStreamingPolicy;
 use crate::render::game_view::GameView;
 use crate::screen::game_player_screens::GamePlayerScreens;
 use crate::sound::game_sound_cues::GameSoundCues;
@@ -61,6 +62,8 @@ pub struct GameRunning {
   hud_visibility: Arc<GameHudVisibility>,
   /// The player's HUD and the screen open over the game.
   screens: GamePlayerScreens,
+  /// How urgently the level kept loaded beside the one played streams in.
+  streaming: GameLevelStreamingPolicy,
 }
 
 impl GameRunning {
@@ -92,6 +95,7 @@ impl GameRunning {
       environment,
       heading,
       weapons,
+      graph,
     } = opened;
 
     camera_manager.get_control_rotation().face(heading);
@@ -110,6 +114,7 @@ impl GameRunning {
       player_hud: Arc::new(GamePlayerHud::new(weapons, hands)),
       hud_visibility: Arc::clone(hud_visibility),
       screens,
+      streaming: GameLevelStreamingPolicy::new(graph),
     };
 
     running.show(view, simulation, Arc::new(level), environment.as_deref());
@@ -179,6 +184,23 @@ impl GameRunning {
     // The level's weather from its first frame on, so the game's day is seen; a request made now plays once the world
     // has read the level's weather.
     self.weather.start(view);
+  }
+
+  /// Keeps level `name`, read beside the one played, loaded in `view`, streaming in as urgently as the player's way
+  /// there is short ([`Self::follow_streaming`]).
+  pub(crate) fn preload(&mut self, view: &GameView, name: &str, level: Arc<dyn WorldLevelSource>) {
+    view.preload(level);
+    self.streaming.set_level(name);
+  }
+
+  /// Sets in `view` how urgently the level kept loaded streams in, for where the latest frame of `simulation` stands
+  /// the player.
+  pub(crate) fn follow_streaming(&mut self, view: &GameView, simulation: &GameSimulation) {
+    if let Some(frame) = simulation.get_latest()
+      && let Some(priority) = self.streaming.choose(&frame.state)
+    {
+      view.set_preload_priority(priority);
+    }
   }
 
   /// Takes over from a save the loop put in place: the control rotation faces `heading`, where the loaded player faces,

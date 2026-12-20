@@ -27,9 +27,6 @@ pub(crate) struct WorldScene {
 }
 
 impl WorldScene {
-  /// A resident level's priority before its host sets one: behind every level a viewport shows.
-  pub(crate) const RESIDENT_PRIORITY: StreamingPriority = StreamingPriority::Low;
-
   /// How soon its loads run now: the highest while a viewport shows it, else what its host set.
   pub(crate) fn get_priority(&self) -> StreamingPriority {
     Self::choose_priority(&self.viewers, self.resident_priority)
