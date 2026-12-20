@@ -142,6 +142,11 @@ impl ShadowCulls {
     self.refused == 0
   }
 
+  /// Claims the frame refused, and views left without one, which the next frames draw.
+  pub(crate) fn get_refused(&self) -> u32 {
+    self.refused
+  }
+
   /// Culls a view by the frustum `planes` into `slot`, keeping what `kind` keeps, its draw arguments started from those
   /// every cull starts with (`scratch`).
   pub(crate) fn cull(

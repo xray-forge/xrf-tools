@@ -35,6 +35,11 @@ impl ViewSettle {
     }
   }
 
+  /// Whether the latest cut its frame drew after is drawn settled, none newer on its way.
+  pub(crate) fn is_caught_up(&self) -> bool {
+    self.drawn == self.declared
+  }
+
   /// The latest numbered cut a submitted frame drew settled after; 0 before any.
   pub(crate) fn get_drawn(&self) -> u64 {
     self.drawn

@@ -40,6 +40,7 @@ use crate::view::record::readied_frame::ReadiedFrame;
 use crate::view::record::scene_output::SceneOutput;
 use crate::view::record::scene_recorded::SceneRecorded;
 use crate::view::scene_features::SceneFeatures;
+use crate::view::view_audit::ViewAudit;
 use crate::view::view_pick::ViewPick;
 use crate::view::view_settle::ViewSettle;
 use crate::view::view_stages::ViewStages;
@@ -76,6 +77,8 @@ pub(crate) struct SceneView {
   held_time: Option<LevelTime>,
   /// How far it has caught up with its camera's cuts.
   settle: ViewSettle,
+  /// What it owed again after its latest cut settled.
+  audit: ViewAudit,
   /// How far this frame fades to black, as its camera's host covers a jump (`CameraFrame::fade`).
   fade: f32,
 }
@@ -93,6 +96,7 @@ impl SceneView {
       last_time: None,
       held_time: None,
       settle: ViewSettle::default(),
+      audit: ViewAudit::default(),
       fade: 0.0,
     }
   }
@@ -269,8 +273,8 @@ impl SceneView {
   }
 
   /// Ends a frame that was submitted: the cuts it drew after are drawn where its caches drew whole and its histories
-  /// owed no frames, then what every unit copied out is asked for and every history it wrote becomes the one the next
-  /// frame keeps.
+  /// owed no frames, what it owed after a settled cut audited, then what every unit copied out is asked for and every
+  /// history it wrote becomes the one the next frame keeps.
   pub(crate) fn end_frame(&mut self) {
     let warm_up_frames: u32 = self
       .features
@@ -282,6 +286,12 @@ impl SceneView {
       .unwrap_or(0);
 
     self.settle.land(self.features.shadow_culls.is_whole(), warm_up_frames);
+    self.audit.audit(
+      self.settle,
+      self.features.shadow_culls.get_refused(),
+      warm_up_frames,
+      Instant::now(),
+    );
 
     let mut end: ViewFrameEnd<'_> = ViewFrameEnd {
       depth: self.targets.as_mut().map(|targets| &mut targets.depth),
