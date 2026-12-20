@@ -2,4 +2,5 @@
 //! read through.
 
 pub(crate) mod game_level;
+pub(crate) mod game_level_registry;
 pub(crate) mod game_visual_source;

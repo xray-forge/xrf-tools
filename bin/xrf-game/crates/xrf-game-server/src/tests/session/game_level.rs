@@ -11,6 +11,7 @@ use xrf_job::testing::create_test_pool;
 use xrf_level_source::{LevelSpawnVisualsPart, SpawnVisuals};
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
+use xrf_session::SessionId;
 use xrf_testing::GeneratedTree;
 
 use crate::fixtures::fixture_saves::test_build;
@@ -102,4 +103,24 @@ fn reads_bodies_and_shells_through_the_levels_one_visuals_cache() {
       .get::<LevelSpawnVisualsPart>()
       .expect("the visuals are kept")
   ));
+}
+
+// A level opened again while something holds the first opening shares its session, as the world's scene of it does;
+// once nothing holds it, it reads afresh.
+#[test]
+fn shares_the_session_of_a_level_still_held() {
+  let host: GameHost = mount_host("shared");
+  let pool: ThreadPool = create_test_pool(1);
+  let first: GameLevel = GameLevel::open(&host, LEVEL_NAME, &pool).expect("the level opens");
+  let again: GameLevel = GameLevel::open(&host, LEVEL_NAME, &pool).expect("the level opens again");
+
+  assert!(Arc::ptr_eq(first.get_snapshot(), again.get_snapshot()));
+
+  let session: SessionId = first.get_snapshot().session_id;
+
+  drop((first, again));
+
+  let afresh: GameLevel = GameLevel::open(&host, LEVEL_NAME, &pool).expect("the level opens afresh");
+
+  assert_ne!(afresh.get_snapshot().session_id, session);
 }

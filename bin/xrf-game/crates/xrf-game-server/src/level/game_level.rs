@@ -46,7 +46,8 @@ impl GameLevel {
   }
 
   /// Opens level `name` of `host`'s tree, fanning reads out on `pool`, with data derived from its files kept in the
-  /// host's collision cache.
+  /// host's collision cache; one opened before that something still holds, as the world a scene of, is shared, its
+  /// session with it, unless the tree changed since (`GameLevelRegistry`).
   ///
   /// # Errors
   ///
@@ -64,6 +65,11 @@ impl GameLevel {
 
     let search: XraySearch = tree.search()?;
     let revision: XrayRevision = search.get_vfs().get_revision();
+
+    if let Some(snapshot) = host.get_levels().find(name, revision) {
+      return Ok(Self::new(snapshot, &search));
+    }
+
     let source: LevelSource = GameFileSystem::create_level_source(name);
     let engine = tree.get_engine().clone();
     let derived: SessionDerived<SelectedLevel> = pool.install(|| {
@@ -87,18 +93,26 @@ impl GameLevel {
         },
       )
     });
-    let start: Option<LevelStart> = LevelStartPart::get(&snapshot, &search);
+
+    host.get_levels().insert(name, &snapshot);
+
+    Ok(Self::new(snapshot, &search))
+  }
+
+  /// The level of `snapshot` with its start and weather, read through `search`.
+  fn new(snapshot: Arc<SessionSnapshot<SelectedLevel>>, search: &XraySearch) -> Self {
+    let start: Option<LevelStart> = LevelStartPart::get(&snapshot, search);
     // Kept with the level's parts, so the world's own read of the level's weather takes it from there; one that does
     // not read leaves the level unlit by any cycle, said once here.
-    let environment: Option<Arc<LevelEnvironment>> = LevelEnvironmentPart::get(&snapshot, &search)
+    let environment: Option<Arc<LevelEnvironment>> = LevelEnvironmentPart::get(&snapshot, search)
       .inspect_err(|error| log::warn!("The level's weather does not read, so it plays none: {error}"))
       .ok();
 
-    Ok(Self {
+    Self {
       snapshot,
       start,
       environment,
-    })
+    }
   }
 
   pub fn get_snapshot(&self) -> &Arc<SessionSnapshot<SelectedLevel>> {

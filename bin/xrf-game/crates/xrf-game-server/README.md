@@ -62,7 +62,9 @@ read's console lines are its own (`GameRead::describe`); the weapon report names
 
 `GameHost` holds what a run reads once and keeps for every game and level: the mounted tree (`GameFileSystem::mount`),
 its configs (`GameConfigs`, the `ConfigSource` every system reads by) and its materials. `GameLevel` opens one level of
-that tree as `xrf-level-source` reads it, with its player start and weather, for as long as the level is played;
+that tree as `xrf-level-source` reads it, with its player start and weather, for as long as the level is played. A
+level opened again while something still holds it, such as the world's scene of a level preloaded or left, shares its
+session and so that scene; the host's `GameLevelRegistry` finds it by name unless the tree changed since.
 `GameLevel::list_levels` names the tree's levels. `GameLevel::create_visuals` builds the state's `GameLevelVisuals`, one
 source for skeletons and shells that reads through the level's `LevelSpawnVisualsPart`, the cache the level's drawn
 source reads through too.
