@@ -4,7 +4,7 @@ use std::hint::black_box;
 use std::io::Write;
 
 use xrf_bench::{Criterion, Throughput, bench_main};
-use xrf_chunk::ContentGuid;
+use xrf_hash::ContentGuid;
 
 fn bench_content_guid(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("content_guid");

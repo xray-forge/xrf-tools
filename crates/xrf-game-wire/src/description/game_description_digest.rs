@@ -3,6 +3,7 @@ use std::fmt::{self, Display, Formatter};
 use serde::de::Error;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Map, Value};
+use xrf_hash::Fnv1a;
 
 use crate::description::game_description::GameDescription;
 
@@ -15,12 +16,6 @@ use crate::description::game_description::GameDescription;
 pub struct GameDescriptionDigest(u64);
 
 impl GameDescriptionDigest {
-  /// FNV-1a's 64-bit offset basis.
-  const OFFSET_BASIS: u64 = 0xcbf2_9ce4_8422_2325;
-
-  /// FNV-1a's 64-bit prime.
-  const PRIME: u64 = 0x0000_0100_0000_01b3;
-
   /// Hexadecimal digits the digest is written in.
   const DIGITS: usize = 16;
 
@@ -33,9 +28,7 @@ impl GameDescriptionDigest {
     let value: Value = serde_json::to_value(description).expect("a description writes as JSON");
     let canonical: Vec<u8> = serde_json::to_vec(&Self::sort_keys(value)).expect("a JSON value writes");
 
-    Self(canonical.iter().fold(Self::OFFSET_BASIS, |hash, byte| {
-      (hash ^ u64::from(*byte)).wrapping_mul(Self::PRIME)
-    }))
+    Self(Fnv1a::of(&canonical))
   }
 
   /// The digest as a number.

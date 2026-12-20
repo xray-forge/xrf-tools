@@ -1,6 +1,6 @@
 use serde::Serialize;
-use xrf_chunk::ContentHash;
 use xrf_error::{XrfError, XrfResult};
+use xrf_hash::{ContentHash, DigestHex};
 use xrf_item::ItemCells;
 use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
 use xrf_renderer_host::TextureResolver;
@@ -46,12 +46,7 @@ impl IconFingerprint {
       ));
     }
 
-    Ok(
-      ContentHash::of(&parts.concat())
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect(),
-    )
+    Ok(DigestHex(&ContentHash::of(&parts.concat())).to_string())
   }
 
   fn hash(value: &impl Serialize) -> XrfResult<[u8; 32]> {

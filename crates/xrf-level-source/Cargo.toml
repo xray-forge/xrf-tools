@@ -22,6 +22,7 @@ xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-gamemtl = { workspace = true }
 xrf-geometry = { workspace = true }
+xrf-hash = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
 xrf-job = { workspace = true }
 xrf-level = { workspace = true }

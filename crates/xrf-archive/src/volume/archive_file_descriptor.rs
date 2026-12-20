@@ -2,6 +2,7 @@ use std::borrow::Cow;
 use std::sync::Arc;
 
 use serde::Serialize;
+use xrf_hash::Crc32;
 
 use crate::volume::{ArchiveEntryCoding, ArchiveEntryNaming, ArchivePrecedence};
 
@@ -115,7 +116,7 @@ impl ArchiveFileDescriptor {
   /// The checksum a descriptor records for an unpacked payload, [`Self::crc`]: CRC32, as xrCompress writes it,
   /// in either volume format.
   pub fn crc_of(contents: &[u8]) -> u32 {
-    crc32fast::hash(contents)
+    Crc32::of(contents)
   }
 }
 

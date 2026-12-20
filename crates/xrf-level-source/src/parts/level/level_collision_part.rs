@@ -1,9 +1,9 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xrf_chunk::ContentKey;
 use xrf_error::XrfResult;
 use xrf_geometry::{BvhTracer, Tracer};
+use xrf_hash::{ContentKey, DigestHex};
 use xrf_level::{LevelCformFile, LevelCformGeometry};
 use xrf_session::{SessionPart, SessionSnapshot};
 use xrf_vfs::XraySearch;
@@ -51,9 +51,11 @@ impl LevelCollisionPart {
   /// What names the tracer of the form `cform`, a `level.cform`'s bytes, in a level's cache: the hierarchy's revision,
   /// which a change to how the form's faces are read raises too, and the form's key.
   fn name_entry(cform: &[u8]) -> String {
-    let key: String = ContentKey::of(cform).iter().map(|byte| format!("{byte:02x}")).collect();
-
-    format!("tracer-{}-{key}.bin", BvhTracer::HIERARCHY_REVISION)
+    format!(
+      "tracer-{}-{}.bin",
+      BvhTracer::HIERARCHY_REVISION,
+      DigestHex(&ContentKey::of(cform))
+    )
   }
 
   fn parse_geometry(source: &LevelSource, cform: Vec<u8>) -> XrfResult<LevelCformGeometry> {

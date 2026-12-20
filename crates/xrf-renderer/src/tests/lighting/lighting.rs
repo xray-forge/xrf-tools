@@ -1,3 +1,4 @@
+use xrf_hash::Fnv1a;
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderLightScales, RenderLighting, get_light_specular};
 
@@ -9,12 +10,6 @@ fn texel(data: &[u8], slice: u32, y: u32, x: u32) -> [u8; 2] {
   let at: usize = (((slice * MaterialTable::LUT_HEIGHT + y) * MaterialTable::LUT_WIDTH + x) * 2) as usize;
 
   [data[at], data[at + 1]]
-}
-
-fn fnv1a(data: &[u8]) -> u32 {
-  data.iter().fold(0x811c_9dc5, |hash: u32, byte: &u8| {
-    (hash ^ u32::from(*byte)).wrapping_mul(0x0100_0193)
-  })
 }
 
 #[test]
@@ -30,7 +25,7 @@ fn material_lut_holds_two_channels_a_texel() {
 
 #[test]
 fn material_lut_matches_the_web_viewer_byte_for_byte() {
-  assert_eq!(fnv1a(&MaterialTable::create_lut()), 0xd9aa_6130);
+  assert_eq!(Fnv1a::of(&MaterialTable::create_lut()), 0xc820_7989_fd09_d030);
 }
 
 #[test]

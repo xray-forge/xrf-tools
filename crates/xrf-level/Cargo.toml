@@ -17,6 +17,7 @@ xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-geometry = { workspace = true }
+xrf-hash = { workspace = true }
 xrf-job = { workspace = true }
 xrf-math = { workspace = true }
 xrf-ogf = { workspace = true }

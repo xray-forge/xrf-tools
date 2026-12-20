@@ -2,8 +2,9 @@ use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
 use uuid::Uuid;
-use xrf_chunk::{ContentGuid, FormatWidth};
+use xrf_chunk::FormatWidth;
 use xrf_error::{XrfError, XrfResult};
+use xrf_hash::ContentGuid;
 use xrf_report::Report;
 use xrf_spawn::{
   AlifeBuiltFields, AlifeObject, ArtefactSpawnPoint, Patrol, SpawnALifeSpawnsChunk, SpawnArtefactSpawnsChunk,

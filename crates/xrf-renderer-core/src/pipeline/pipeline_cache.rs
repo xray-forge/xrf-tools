@@ -9,6 +9,7 @@ use std::time::Instant;
 
 use xrf_collections::{HashMap, HashSet};
 use xrf_error::{XrfError, XrfResult};
+use xrf_hash::Crc32;
 
 use crate::pipeline::compute_pipeline_description::ComputePipelineDescription;
 use crate::pipeline::render_pipeline_description::RenderPipelineDescription;
@@ -102,7 +103,7 @@ impl PipelineCache {
   pub(crate) fn prepend_checksum(data: &[u8]) -> Vec<u8> {
     let mut checked: Vec<u8> = Vec::with_capacity(data.len() + 4);
 
-    checked.extend_from_slice(&crc32fast::hash(data).to_le_bytes());
+    checked.extend_from_slice(&Crc32::of(data).to_le_bytes());
     checked.extend_from_slice(data);
 
     checked
@@ -112,7 +113,7 @@ impl PipelineCache {
   pub(crate) fn read_checked(data: &[u8]) -> Option<&[u8]> {
     let (checksum, data): (&[u8; 4], &[u8]) = data.split_first_chunk::<4>()?;
 
-    (u32::from_le_bytes(*checksum) == crc32fast::hash(data)).then_some(data)
+    (u32::from_le_bytes(*checksum) == Crc32::of(data)).then_some(data)
   }
 
   /// How many invalidations the cache has had: a pipeline handed out before the latest may be stale.

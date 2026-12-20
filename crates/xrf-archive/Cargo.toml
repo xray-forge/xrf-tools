@@ -6,7 +6,6 @@ edition.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-crc32fast = { workspace = true }
 log = { workspace = true }
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
@@ -16,6 +15,7 @@ xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
+xrf-hash = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
 xrf-job = { workspace = true }
 xrf-lz4 = { workspace = true }

@@ -9,6 +9,7 @@ use xrf_game_graph::{GameGraph, GameGraphLevel};
 use xrf_game_navigation::NavigationGrid;
 use xrf_game_state::{GameLadders, GameLevelMap, GameLevelState};
 use xrf_gamemtl::GameMtlFile;
+use xrf_hash::DigestHex;
 use xrf_level::{LevelAiFile, LevelAiNodes, LevelCformFile, LevelCformGeometry};
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
 
@@ -133,10 +134,7 @@ impl GameLevelLoader {
     level_name: &str,
   ) -> XrfResult<PhysicsLevel> {
     let fingerprint: [u8; 32] = PhysicsLevel::fingerprint(&form, materials);
-    let entry: String = format!(
-      "{}.bin",
-      fingerprint.iter().map(|byte| format!("{byte:02x}")).collect::<String>()
-    );
+    let entry: String = format!("{}.bin", DigestHex(&fingerprint));
 
     match cache.read(&entry) {
       // SAFETY: the game's own cache holds only what this function wrote, or what came of it by accident; a file there

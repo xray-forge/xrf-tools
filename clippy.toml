@@ -5,4 +5,5 @@ avoid-breaking-exported-api = false
 disallowed-types = [
   { path = "std::collections::HashMap", reason = "use `xrf_collections::HashMap`, built with the workspace's hasher" },
   { path = "std::collections::HashSet", reason = "use `xrf_collections::HashSet`, built with the workspace's hasher" },
+  { path = "std::hash::DefaultHasher", reason = "use `xrf_hash::FxHasher` in memory, or an `xrf_hash` content hash for what is written" },
 ]

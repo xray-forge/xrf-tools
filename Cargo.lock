@@ -8129,7 +8129,6 @@ dependencies = [
 name = "xrf-archive"
 version = "0.1.0"
 dependencies = [
- "crc32fast",
  "log",
  "serde",
  "specta",
@@ -8140,6 +8139,7 @@ dependencies = [
  "xrf-error",
  "xrf-extension",
  "xrf-fs",
+ "xrf-hash",
  "xrf-ipc",
  "xrf-job",
  "xrf-lz4",
@@ -8202,6 +8202,7 @@ dependencies = [
  "xrf-extension",
  "xrf-fs",
  "xrf-gamemtl",
+ "xrf-hash",
  "xrf-job",
  "xrf-level",
  "xrf-level-compiler",
@@ -8309,13 +8310,11 @@ name = "xrf-chunk"
 version = "0.1.0"
 dependencies = [
  "fileslice",
- "sha2",
  "xrf-bench",
  "xrf-error",
  "xrf-fs",
  "xrf-testing",
  "xrf-text",
- "xxhash-rust",
 ]
 
 [[package]]
@@ -8730,10 +8729,10 @@ dependencies = [
  "hashbrown 0.17.2",
  "indexmap 2.14.2",
  "rtrb",
- "rustc-hash 2.1.4",
  "serde",
  "specta",
  "xrf-bench",
+ "xrf-hash",
 ]
 
 [[package]]
@@ -9975,6 +9974,7 @@ dependencies = [
  "xrf-game-state",
  "xrf-game-ui",
  "xrf-game-weapons",
+ "xrf-hash",
  "xrf-icon-renderer",
  "xrf-item",
  "xrf-level-presentation",
@@ -10066,6 +10066,7 @@ dependencies = [
  "xrf-game-weapons",
  "xrf-game-world",
  "xrf-gamemtl",
+ "xrf-hash",
  "xrf-job",
  "xrf-level",
  "xrf-level-source",
@@ -10283,6 +10284,7 @@ dependencies = [
  "serde",
  "serde_json",
  "xrf-bench",
+ "xrf-hash",
 ]
 
 [[package]]
@@ -10370,6 +10372,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-hash"
+version = "0.1.0"
+dependencies = [
+ "crc32fast",
+ "rustc-hash 2.1.4",
+ "sha2",
+ "xrf-bench",
+ "xxhash-rust",
+]
+
+[[package]]
 name = "xrf-icon-renderer"
 version = "0.1.0"
 dependencies = [
@@ -10385,6 +10398,7 @@ dependencies = [
  "xrf-error",
  "xrf-extension",
  "xrf-fs",
+ "xrf-hash",
  "xrf-ipc",
  "xrf-item",
  "xrf-job",
@@ -10506,6 +10520,7 @@ dependencies = [
  "xrf-error",
  "xrf-fs",
  "xrf-geometry",
+ "xrf-hash",
  "xrf-job",
  "xrf-level",
  "xrf-math",
@@ -10562,6 +10577,7 @@ dependencies = [
  "xrf-error",
  "xrf-gamemtl",
  "xrf-geometry",
+ "xrf-hash",
  "xrf-ipc",
  "xrf-level",
  "xrf-level-source",
@@ -10600,6 +10616,7 @@ dependencies = [
  "xrf-fs",
  "xrf-gamemtl",
  "xrf-geometry",
+ "xrf-hash",
  "xrf-ini",
  "xrf-job",
  "xrf-level",
@@ -10631,6 +10648,7 @@ dependencies = [
  "xrf-fs",
  "xrf-gamemtl",
  "xrf-geometry",
+ "xrf-hash",
  "xrf-ipc",
  "xrf-job",
  "xrf-level",
@@ -10762,6 +10780,7 @@ dependencies = [
  "xrf-collections",
  "xrf-error",
  "xrf-fs",
+ "xrf-hash",
  "xrf-lz77",
  "xrf-testing",
 ]
@@ -10815,7 +10834,6 @@ name = "xrf-object-rawdata"
 version = "0.1.0"
 dependencies = [
  "bevy_mikktspace",
- "crc32fast",
  "serde",
  "serde_json",
  "specta",
@@ -10828,6 +10846,7 @@ dependencies = [
  "xrf-extension",
  "xrf-fs",
  "xrf-geometry",
+ "xrf-hash",
  "xrf-level",
  "xrf-math",
  "xrf-object-rawdata",
@@ -10918,6 +10937,7 @@ dependencies = [
  "xrf-chunk",
  "xrf-error",
  "xrf-gamemtl",
+ "xrf-hash",
  "xrf-job",
  "xrf-level",
  "xrf-math",
@@ -10950,6 +10970,7 @@ name = "xrf-random"
 version = "0.1.0"
 dependencies = [
  "xrf-bench",
+ "xrf-hash",
 ]
 
 [[package]]
@@ -10987,6 +11008,7 @@ dependencies = [
  "xrf-env-flags",
  "xrf-error",
  "xrf-fs",
+ "xrf-hash",
  "xrf-job",
  "xrf-light-anim",
  "xrf-material",
@@ -11035,7 +11057,6 @@ name = "xrf-renderer-core"
 version = "0.1.0"
 dependencies = [
  "bytemuck",
- "crc32fast",
  "log",
  "naga",
  "offset-allocator",
@@ -11048,6 +11069,7 @@ dependencies = [
  "xrf-collections",
  "xrf-env-flags",
  "xrf-error",
+ "xrf-hash",
  "xrf-job",
  "xrf-math",
  "xrf-profiler",
@@ -11215,6 +11237,7 @@ dependencies = [
  "xrf-error",
  "xrf-fs",
  "xrf-geometry",
+ "xrf-hash",
  "xrf-job",
  "xrf-level",
  "xrf-ltx",

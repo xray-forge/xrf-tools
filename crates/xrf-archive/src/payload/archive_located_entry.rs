@@ -1,9 +1,9 @@
 use std::cmp::min;
 use std::io::Write;
 
-use crc32fast::Hasher;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{File, format_path, read_exact_at};
+use xrf_hash::Crc32Hasher;
 use xrf_job::parallel::current_thread_index;
 use xrf_job::parallel::prelude::*;
 use xrf_lzo::LzoDecoder;
@@ -153,7 +153,7 @@ impl ArchiveLocatedEntry<'_> {
       };
       let mut buffer: Vec<u8> = self.new_buffer(min(step as u64, size), "a part of an archive entry")?;
       let mut position: u64 = 0;
-      let mut hasher: Hasher = Hasher::new();
+      let mut hasher: Crc32Hasher = Crc32Hasher::new();
 
       while position < size {
         let part: &mut [u8] = &mut buffer[..min(step as u64, size - position) as usize];

@@ -252,6 +252,7 @@ impl DynamicHuffmanTree {
 #[cfg(test)]
 mod tests {
   use xrf_collections::HashSet;
+  use xrf_hash::Fnv1a;
 
   use super::DynamicHuffmanTree;
   use crate::bits::BitReader;
@@ -357,7 +358,7 @@ mod tests {
     let source: Vec<u8> = pseudo_random_source(64 * 1024);
     let mut reader: BitReader<'_> = BitReader::new(&source);
     let mut tree: DynamicHuffmanTree = DynamicHuffmanTree::new();
-    let mut digest: u64 = 0xcbf2_9ce4_8422_2325;
+    let mut symbols: Vec<u8> = Vec::with_capacity(CODE_COUNT * 2);
 
     assert!(
       CODE_COUNT > REBUILD_FREQUENCY_LIMIT as usize,
@@ -369,10 +370,10 @@ mod tests {
 
       assert!((value as usize) < LEAF_COUNT);
 
-      digest = (digest ^ u64::from(value)).wrapping_mul(0x0000_0100_0000_01b3);
+      symbols.extend_from_slice(&value.to_le_bytes());
     }
 
-    assert_eq!(digest, 0xf750_9dc2_6ba1_ed02);
+    assert_eq!(Fnv1a::of(&symbols), 0x1ab1_ba53_a403_9569);
     assert_tree_is_sound(&tree);
   }
 }

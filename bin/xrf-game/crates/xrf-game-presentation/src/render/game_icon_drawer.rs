@@ -3,9 +3,9 @@ use std::sync::{Mutex, PoisonError};
 
 use image::RgbaImage;
 use xrf_cache::AppCacheStore;
-use xrf_chunk::ContentHash;
 use xrf_error::XrfResult;
 use xrf_game_overlay::OverlayImage;
+use xrf_hash::ContentHash;
 use xrf_icon_renderer::{IconFingerprint, IconModel, IconPicture, IconRenderer, IconSettings};
 use xrf_item::ItemCells;
 use xrf_renderer::EmbeddedShaders;

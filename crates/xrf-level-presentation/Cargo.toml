@@ -21,6 +21,7 @@ xrf-environment = { workspace = true }
 xrf-error = { workspace = true }
 xrf-gamemtl = { workspace = true }
 xrf-geometry = { workspace = true }
+xrf-hash = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
 xrf-level = { workspace = true }
 xrf-level-source = { workspace = true }

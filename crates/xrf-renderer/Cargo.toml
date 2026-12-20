@@ -55,6 +55,7 @@ naga = { workspace = true }
 resvg = { workspace = true }
 serde_json = { workspace = true }
 xrf-bench = { workspace = true }
+xrf-hash = { workspace = true }
 xrf-job = { workspace = true, features = ["testing"] }
 # The engine's own light animation arithmetic, which the renderer's is held to.
 xrf-light-anim = { workspace = true }

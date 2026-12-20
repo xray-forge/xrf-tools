@@ -19,7 +19,6 @@ rust-version = "1.100.1"
 # Pictures alone, read and written as RGBA: the sprite editor copies and pastes them.
 arboard = { version = "3.7.0", default-features = false, features = ["image-data"] }
 ash = "0.38.0"
-crc32fast = "1.5.1"
 ddsfile = "0.5.2"
 # Its built-in fonts alone: without them every glyph draws as a box.
 egui = { version = "0.38.0", default-features = false, features = ["default_fonts"] }
@@ -166,6 +165,7 @@ xrf-game-world = { path = "bin/xrf-game/crates/xrf-game-world" }
 xrf-gamedata = { path = "crates/xrf-gamedata" }
 xrf-gamemtl = { path = "crates/xrf-gamemtl" }
 xrf-geometry = { path = "crates/xrf-geometry" }
+xrf-hash = { path = "crates/xrf-hash" }
 xrf-ini = { path = "crates/xrf-ini" }
 xrf-ipc = { path = "crates/xrf-ipc" }
 xrf-ipc-derive = { path = "crates/xrf-ipc-derive" }

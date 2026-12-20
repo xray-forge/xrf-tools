@@ -13,7 +13,7 @@ impl ContentHash {
 #[cfg(test)]
 mod tests {
   use super::ContentHash;
-  use crate::guid::content_guid::ContentGuid;
+  use crate::content::content_guid::ContentGuid;
 
   #[test]
   fn opens_with_the_guid_of_the_same_content() {

@@ -1,7 +1,7 @@
 # xrf-collections
 
-The maps, sets and queues every XRF crate uses, and the one hasher they all build with. It is the only crate that
-depends on `indexmap`, `rustc-hash`, `hashbrown` and `rtrb`; every other crate takes them from here.
+The maps, sets and queues every XRF crate uses, and the one hasher they all build with, `xrf-hash`'s Fx. It is the only
+crate that depends on `indexmap`, `hashbrown` and `rtrb`; every other crate takes them from here.
 
 **Start here.** Before reaching for a map, a set or a queue, pick it from this table rather than from `std` or a new
 dependency: a keyed collection is the workspace's, not the standard library's. Clippy refuses
@@ -14,7 +14,7 @@ standard library's; a `BTreeMap` is for keys that must come out sorted, not for 
 | `HashSet<T>`       | A set in no particular order                                                        |
 | `OrderedMap<K, V>` | A map keeping insertion order (`indexmap`), as a file lists its sections and fields |
 | `OrderedSet<T>`    | A set keeping insertion order                                                       |
-| `MapHasher`        | The hasher all four build with: `rustc-hash`'s Fx                                   |
+| `MapHasher`        | The hasher all four build with: `xrf-hash`'s Fx                                     |
 
 ```rust
 use xrf_collections::OrderedMap;

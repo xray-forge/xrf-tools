@@ -1,9 +1,10 @@
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use xrf_chunk::{ChunkReader, ContentGuid, InMemoryChunkDataSource};
+use xrf_chunk::{ChunkReader, InMemoryChunkDataSource};
 use xrf_editable_level::EditableLevelGuid;
 use xrf_error::XrfResult;
+use xrf_hash::ContentGuid;
 use xrf_level::LevelFile;
 use xrf_object_rawdata::ProvenanceSidecar;
 

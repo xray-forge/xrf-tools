@@ -1,3 +1,4 @@
+use std::hash::{Hash, Hasher};
 use std::iter::Peekable;
 use std::slice::Iter;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -7,6 +8,7 @@ use std::time::Instant;
 use xrf_game_animation::CreatureMotion;
 use xrf_game_loop::{LoopBlend, LoopFrame, LoopRead, LoopSnapshots};
 use xrf_game_state::{GameFrame, GamePose};
+use xrf_hash::FxHasher;
 use xrf_math::Vector3d;
 use xrf_math::glam::Mat4;
 use xrf_renderer_contract::EngineSpace;
@@ -45,10 +47,6 @@ pub(crate) struct GameObjectProvider {
 }
 
 impl GameObjectProvider {
-  /// FNV-1a 64-bit offset basis and prime.
-  const HASH_START: u64 = 0xcbf2_9ce4_8422_2325;
-  const HASH_PRIME: u64 = 0x0000_0100_0000_01b3;
-
   /// Creates a provider of online objects from `snapshots`, drawn as `object_visuals` says.
   pub(crate) fn new(snapshots: Arc<LoopSnapshots<GameFrame>>, object_visuals: Arc<GameObjectVisuals>) -> Self {
     Self {
@@ -77,35 +75,34 @@ impl GameObjectProvider {
       return self.seen_revision.load(Ordering::Relaxed);
     }
 
-    let revision: u64 = latest.state.poses.iter().fold(Self::HASH_START, |hash, pose| {
+    let mut hasher: FxHasher = FxHasher::default();
+
+    for pose in &latest.state.poses {
       let Some(object_visual) = self.object_visuals.get_drawn(pose, latest.state.player) else {
-        return hash;
+        continue;
       };
-      let hash: u64 = Self::hash_visual(hash, pose, &object_visual);
 
-      if object_visual.mobility == WorldObjectMobility::Movable {
-        return hash;
-      }
+      Self::hash_visual(&mut hasher, pose, &object_visual);
 
-      Self::hash_words(
-        hash,
-        [
+      if object_visual.mobility != WorldObjectMobility::Movable {
+        for value in [
           pose.position.x,
           pose.position.y,
           pose.position.z,
           pose.direction.x,
           pose.direction.y,
           pose.direction.z,
-        ]
-        .map(|value| u64::from(value.to_bits())),
-      )
-    });
-    let drawn: Option<&str> = self
-      .player_hud
-      .as_ref()
-      .and_then(|hud| hud.find_drawn(&latest.state))
-      .map(|(hand, _, _)| hand.section.as_str());
-    let revision: u64 = drawn.map_or(revision, |section| Self::hash_text(revision, section));
+        ] {
+          hasher.write_u32(value.to_bits());
+        }
+      }
+    }
+
+    if let Some((hand, _, _)) = self.player_hud.as_ref().and_then(|hud| hud.find_drawn(&latest.state)) {
+      hand.section.hash(&mut hasher);
+    }
+
+    let revision: u64 = hasher.finish();
 
     self.seen_revision.store(revision, Ordering::Relaxed);
     self.seen_tick.store(latest.tick, Ordering::Relaxed);
@@ -113,35 +110,14 @@ impl GameObjectProvider {
     revision
   }
 
-  /// Returns `hash` folded with what stands for `pose`: its id, visual, posing cycle, group, mobility and whether it
-  /// walks.
-  fn hash_visual(hash: u64, pose: &GamePose, object_visual: &GameObjectVisual) -> u64 {
-    let hash: u64 = Self::hash_words(
-      hash,
-      [
-        pose.id.get_raw(),
-        u64::from(object_visual.group.map_or(0, |group| group.get_index())),
-        u64::from(object_visual.mobility == WorldObjectMobility::Movable),
-        u64::from(pose.motion.is_some()),
-      ],
-    );
-    let hash: u64 = Self::hash_text(hash, &object_visual.visual);
-
-    Self::hash_text(hash, object_visual.pose.as_deref().unwrap_or_default())
-  }
-
-  /// Returns `hash` folded with `text`'s length and bytes.
-  fn hash_text(hash: u64, text: &str) -> u64 {
-    let hash: u64 = Self::hash_words(hash, [text.len() as u64]);
-
-    Self::hash_words(hash, text.bytes().map(u64::from))
-  }
-
-  /// Returns `hash` folded with each of `words`.
-  fn hash_words(hash: u64, words: impl IntoIterator<Item = u64>) -> u64 {
-    words
-      .into_iter()
-      .fold(hash, |hash, word| (hash ^ word).wrapping_mul(Self::HASH_PRIME))
+  /// Feeds `hasher` what stands for `pose`: its id, visual, posing cycle, group, mobility and whether it walks.
+  fn hash_visual(hasher: &mut FxHasher, pose: &GamePose, object_visual: &GameObjectVisual) {
+    hasher.write_u64(pose.id.get_raw());
+    object_visual.group.map(|group| group.get_index()).hash(hasher);
+    (object_visual.mobility == WorldObjectMobility::Movable).hash(hasher);
+    pose.motion.is_some().hash(hasher);
+    object_visual.visual.hash(hasher);
+    object_visual.pose.hash(hasher);
   }
 
   /// Returns the display transform where `pose` stands: `CGameObject::net_Spawn`'s `XFORM` in renderer space.

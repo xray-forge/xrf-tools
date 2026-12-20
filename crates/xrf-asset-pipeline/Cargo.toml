@@ -21,6 +21,7 @@ xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-gamemtl = { workspace = true }
+xrf-hash = { workspace = true }
 xrf-job = { workspace = true }
 xrf-level = { workspace = true }
 xrf-level-compiler = { workspace = true }

@@ -1,5 +1,6 @@
 use xrf_chunk::XrayWrite;
 use xrf_error::{XrfError, XrfResult};
+use xrf_hash::Crc32;
 use xrf_math::{Quaternion, Vector3d};
 
 use crate::object::compile::packing_method::PackingMethod;
@@ -178,7 +179,7 @@ impl MotionKeys {
 
   /// A stream led by its checksum, which the engine shares identical streams by.
   fn write_checked(output: &mut Vec<u8>, keys: &[u8]) -> XrfResult {
-    output.write_u32(crc32fast::hash(keys))?;
+    output.write_u32(Crc32::of(keys))?;
     output.extend_from_slice(keys);
 
     Ok(())

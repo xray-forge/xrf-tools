@@ -1,8 +1,9 @@
-use std::hash::{DefaultHasher, Hash, Hasher};
+use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
 use xrf_audio::AudioAssetSource;
 use xrf_error::XrfResult;
+use xrf_hash::FxHasher;
 use xrf_vfs::{XrayInputAnswer, XrayRoots, XraySearch, XrayVfsHost};
 
 use crate::sound::LevelSoundFiles;
@@ -35,7 +36,7 @@ impl AudioAssetSource for LevelSoundAssets {
       .inspect_err(|error| log::warn!("The sound '{reference}' cannot be versioned: {error}"))
       .ok()?;
     let answer: XrayInputAnswer = search.answer_file(&LevelSoundFiles::resolve_path(reference))?;
-    let mut hasher: DefaultHasher = DefaultHasher::new();
+    let mut hasher: FxHasher = FxHasher::default();
 
     answer.hash(&mut hasher);
 

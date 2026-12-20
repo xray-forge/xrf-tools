@@ -1,0 +1,25 @@
+[package]
+name = "xrf-hash"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+# This crate's alone: every other crate takes its hashes from `xrf_hash`, so each algorithm and its version have one
+# owner.
+[dependencies]
+crc32fast = "1.5.1"
+rustc-hash = "2.1.3"
+sha2 = "0.11.3"
+xxhash-rust = { version = "0.8.21", features = ["xxh3"] }
+
+[dev-dependencies]
+xrf-bench = { workspace = true }
+
+# The content GUID a build derives from what it wrote.
+[[bench]]
+name = "content_guid"
+harness = false
+
+[lints]
+workspace = true

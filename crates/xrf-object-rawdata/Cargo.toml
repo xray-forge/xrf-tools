@@ -10,7 +10,6 @@ path = "src/lib.rs"
 
 [dependencies]
 bevy_mikktspace = "1.0.0"
-crc32fast = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 specta = { workspace = true, optional = true }
@@ -22,6 +21,7 @@ xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-geometry = { workspace = true }
+xrf-hash = { workspace = true }
 xrf-level = { workspace = true }
 xrf-math = { workspace = true }
 xrf-ogf = { workspace = true }

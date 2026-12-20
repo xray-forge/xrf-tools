@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
-use xrf_chunk::ContentHash;
 use xrf_error::{XrfError, XrfResult};
+use xrf_hash::{ContentHash, DigestHex};
 
 /// The convention every provenance sidecar follows: JSON beside the file it describes, named after it
 /// with `.xrf.json` added, and sources named by their file name and SHA-256, never by a host path.
@@ -45,7 +45,7 @@ impl ProvenanceSidecar {
 
   /// Bytes as a sidecar keeps them, lowercase hex.
   pub fn format_hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+    DigestHex(bytes).to_string()
   }
 
   /// A sidecar's text.

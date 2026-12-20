@@ -2,8 +2,8 @@ use std::fmt::{Display, Formatter, Result as FmtResult};
 use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
-use xrf_chunk::ContentHash;
 use xrf_error::{XrfError, XrfResult};
+use xrf_hash::{ContentHash, DigestHex};
 
 /// The SHA-256 of a file's bytes, which records name its content by, in lowercase hex.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -18,7 +18,7 @@ impl FileDigest {
 
 impl Display for FileDigest {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
-    self.0.iter().try_for_each(|byte| write!(formatter, "{byte:02x}"))
+    DigestHex(&self.0).fmt(formatter)
   }
 }
 

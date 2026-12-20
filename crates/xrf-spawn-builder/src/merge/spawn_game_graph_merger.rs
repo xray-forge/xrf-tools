@@ -1,6 +1,7 @@
 use uuid::Uuid;
-use xrf_chunk::{ChunkReadWrite, ChunkWriter, ContentGuid, FormatWidth};
+use xrf_chunk::{ChunkReadWrite, ChunkWriter, FormatWidth};
 use xrf_error::{XrfError, XrfResult};
+use xrf_hash::ContentGuid;
 use xrf_spawn::{
   GraphCrossTable, GraphCrossTableCell, GraphEdge, GraphHeader, GraphLevel, GraphLevelPoint, GraphVertex,
   SpawnGraphsChunk,

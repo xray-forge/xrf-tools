@@ -8,6 +8,9 @@ rust-version.workspace = true
 [lib]
 path = "src/lib.rs"
 
+[dependencies]
+xrf-hash = { workspace = true }
+
 [dev-dependencies]
 xrf-bench = { workspace = true }
 

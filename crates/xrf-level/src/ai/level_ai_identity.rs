@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
-use xrf_chunk::ContentGuid;
+use xrf_hash::ContentGuid;
 use xrf_math::Vector3d;
 
 use crate::ai::level_ai_header::LevelAiHeader;

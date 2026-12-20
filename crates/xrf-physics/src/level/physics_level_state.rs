@@ -1,7 +1,7 @@
 use oxijolt::Shape;
-use xrf_chunk::ContentHash;
 use xrf_error::{XrfError, XrfResult};
 use xrf_gamemtl::GameMtlFile;
+use xrf_hash::ContentHash;
 use xrf_math::{Aabb, Vector3d};
 
 use crate::level::face_kind::FaceKind;

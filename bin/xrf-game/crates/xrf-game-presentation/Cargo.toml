@@ -59,6 +59,7 @@ xrf-game-settings = { workspace = true }
 xrf-game-state = { workspace = true }
 xrf-game-ui = { workspace = true }
 xrf-game-weapons = { workspace = true }
+xrf-hash = { workspace = true }
 xrf-icon-renderer = { workspace = true }
 xrf-item = { workspace = true }
 xrf-level-presentation = { workspace = true }

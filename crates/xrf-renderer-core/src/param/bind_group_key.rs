@@ -1,4 +1,6 @@
-use std::hash::{DefaultHasher, Hash, Hasher};
+use std::hash::{Hash, Hasher};
+
+use xrf_hash::FxHasher;
 
 use crate::param::binding_key::BindingKey;
 use crate::param::pass_binding::PassBinding;
@@ -24,7 +26,7 @@ impl BindGroupKey {
   /// The hash a group binding `bindings` by `layout` is cached under: each resource's identity, and a range's offset
   /// and size.
   pub(crate) fn hash_of(layout: &wgpu::BindGroupLayout, bindings: &[PassBinding<'_>]) -> u64 {
-    let mut hasher: DefaultHasher = DefaultHasher::new();
+    let mut hasher: FxHasher = FxHasher::default();
 
     layout.hash(&mut hasher);
 

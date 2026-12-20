@@ -19,6 +19,7 @@ log = { workspace = true }
 xrf-chunk = { workspace = true }
 xrf-error = { workspace = true }
 xrf-gamemtl = { workspace = true }
+xrf-hash = { workspace = true }
 xrf-job = { workspace = true }
 xrf-level = { workspace = true }
 xrf-math = { workspace = true }
