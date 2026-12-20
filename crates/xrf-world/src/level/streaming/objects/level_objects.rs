@@ -49,8 +49,8 @@ pub(crate) struct LevelObjects {
   merged: WantedObjects,
   /// Every model wanted and kept, by visual and pose.
   models: HashMap<WorldObjectModel, ObjectModel>,
-  /// Posted models no wanted object stands as, each with when it was found so, oldest first; one unused for
-  /// [`Self::UNUSED_MODEL_GRACE`] while a viewport shows the scene leaves it.
+  /// Posted models no wanted object stands as, each with when it was found so, oldest first; while a viewport shows
+  /// the scene, one unused for [`Self::UNUSED_MODEL_GRACE`], or the oldest past [`Self::MOST_UNUSED_MODELS`], leaves.
   unused: VecDeque<(WorldObjectModel, Instant)>,
   reader: ModelReader,
   estimates: ObjectEstimates,
@@ -79,7 +79,13 @@ impl LevelObjects {
   const LOADING_MODELS_PER_FRAME: usize = 128;
   /// How long a shown scene keeps a posted model no object stands as: an object a host takes out and puts back soon
   /// finds its model still read, and a model read ahead is claimed by the host's first frames.
-  const UNUSED_MODEL_GRACE: Duration = Duration::from_secs(30);
+  pub(crate) const UNUSED_MODEL_GRACE: Duration = Duration::from_secs(30);
+  /// Most unused models a shown scene keeps within their grace; past it the oldest leave at once, so a host whose
+  /// objects churn holds a bounded set of models it does not draw.
+  pub(crate) const MOST_UNUSED_MODELS: usize = 128;
+  /// Most models a shown scene takes out a frame, so a host emptying a scene frees its models over a few frames
+  /// rather than all in one.
+  pub(crate) const UNUSED_MODELS_PER_FRAME: usize = 16;
 
   /// Starts the objects of the level `source` reads, its spawn read from the first frame unless a host provides them
   /// before it.
@@ -316,13 +322,17 @@ impl LevelObjects {
     }
   }
 
-  /// Takes out of the scene each model unused for [`Self::UNUSED_MODEL_GRACE`] by `now`; an object wanting it later
-  /// reads it again.
+  /// Takes out of the scene, oldest first and at most [`Self::UNUSED_MODELS_PER_FRAME`], each model unused for
+  /// [`Self::UNUSED_MODEL_GRACE`] by `now` or past [`Self::MOST_UNUSED_MODELS`]; an object wanting it later reads it
+  /// again.
   fn let_go_unused(&mut self, updates: &mut Vec<RenderSceneUpdate>, now: Instant) {
-    while let Some((_, since)) = self.unused.front()
-      && now.saturating_duration_since(*since) >= Self::UNUSED_MODEL_GRACE
-    {
-      let Some((name, _)) = self.unused.pop_front() else {
+    for _ in 0..Self::UNUSED_MODELS_PER_FRAME {
+      let is_due: bool = self.unused.len() > Self::MOST_UNUSED_MODELS
+        || self
+          .unused
+          .front()
+          .is_some_and(|(_, since)| now.saturating_duration_since(*since) >= Self::UNUSED_MODEL_GRACE);
+      let Some((name, _)) = is_due.then(|| self.unused.pop_front()).flatten() else {
         break;
       };
 
@@ -594,8 +604,10 @@ impl LevelObjects {
     updates.push(RenderSceneUpdate::RemoveObject(handle));
   }
 
-  /// Says whether a viewport shows its scene, which alone reads its host's objects and lets go of unused models.
+  /// Says whether a viewport shows its scene, which alone reads its host's objects and lets go of unused models; one
+  /// becoming shown settles again, finding the models read ahead that no object took.
   pub(crate) fn set_shown(&mut self, is_shown: bool) {
+    self.is_unsettled |= is_shown && !self.is_shown;
     self.is_shown = is_shown;
   }
 

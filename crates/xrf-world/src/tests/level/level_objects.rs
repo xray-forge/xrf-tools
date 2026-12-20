@@ -1102,6 +1102,44 @@ fn lets_a_model_no_object_stands_as_go_after_a_grace() {
   );
 }
 
+// A shown scene keeps at most its cap of unused models within their grace, the oldest past it leaving at once, a few a
+// frame.
+#[test]
+fn lets_the_oldest_unused_models_past_the_cap_go_a_few_a_frame() {
+  let mut streamed: Streamed = Streamed::open(false);
+  let models: Vec<WorldObjectModel> = (0..LevelObjects::MOST_UNUSED_MODELS + 40)
+    .map(|index| WorldObjectModel {
+      pose: Some(Arc::from(format!("pose_{index}"))),
+      ..crate_model()
+    })
+    .collect();
+
+  streamed.objects.preload_models(&models);
+  streamed.stream_until(|streamed| streamed.objects.is_done());
+  streamed.objects.set_shown(true);
+
+  let now: Instant = Instant::now();
+  let removed: Vec<usize> = (0..5)
+    .map(|_| count_removed_models(&streamed.stream_at(now, Duration::ZERO)))
+    .collect();
+
+  assert_eq!(
+    removed,
+    [
+      LevelObjects::UNUSED_MODELS_PER_FRAME,
+      LevelObjects::UNUSED_MODELS_PER_FRAME,
+      8,
+      0,
+      0
+    ]
+  );
+  assert_eq!(
+    count_removed_models(&streamed.stream_at(now + LevelObjects::UNUSED_MODEL_GRACE, Duration::ZERO)),
+    LevelObjects::UNUSED_MODELS_PER_FRAME,
+    "the rest leave after their grace"
+  );
+}
+
 // An unshown scene keeps every model, the ones read ahead of any object above all.
 #[test]
 fn keeps_models_read_ahead_while_unshown() {
