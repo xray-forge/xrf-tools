@@ -223,6 +223,27 @@ fn asks_play_to_travel_to_a_level_of_its_graph_named_in_any_case() {
 }
 
 #[test]
+fn asks_play_to_preload_a_level_of_its_graph_only_while_a_game_plays() {
+  let mut played: ServerConsole = ServerConsole::running(LoopSession::default());
+  let preloaded: ConsoleAnswer = played.run("preload Jupiter");
+
+  assert_eq!(preloaded.lines, ["Preloading level 'jupiter'"]);
+  assert!(matches!(
+    played.take_effects().as_slice(),
+    [GameServerEffect::PreloadLevel { level }] if level == "jupiter"
+  ));
+  assert!(played.run("preload pripyat").is_failed);
+
+  let mut idle: ServerConsole = ServerConsole::default();
+
+  assert_eq!(
+    idle.run("preload jupiter").lines,
+    ["No game is played: preload reads a level once a game plays"]
+  );
+  assert!(idle.take_effects().is_empty());
+}
+
+#[test]
 fn shows_the_drawn_firearm_and_sends_its_verbs_suggesting_the_one_a_typo_nears() {
   let mut idle: ServerConsole = ServerConsole::default();
 

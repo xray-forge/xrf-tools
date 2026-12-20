@@ -222,3 +222,53 @@ fn starts_nothing_for_a_viewport_not_attached_or_detached_since() {
   assert_eq!(world.show_level(viewport, Some(source(Some("zaton")))), None);
   assert!(list_drivers(&mut world).is_empty());
 }
+
+#[test]
+fn a_resident_level_streams_with_no_viewport_until_let_go() {
+  let mut world: World = World::new(create_workers());
+  let viewport: RenderViewportId = RenderViewportId(1);
+
+  world.attach(viewport, Box::new(SilentSink));
+
+  // Loaded with no viewport showing it, it streams on, driven by none.
+  let resident: RenderSceneId = world.load_level(source(Some("jupiter")), None);
+
+  assert_eq!(list_drivers(&mut world), HashMap::from_iter([(resident, None)]));
+
+  // A viewport showing the level shows that scene, and leaving it keeps it loaded.
+  assert_eq!(
+    world.show_level(viewport, Some(source(Some("jupiter")))),
+    Some(resident)
+  );
+  assert_eq!(
+    list_drivers(&mut world),
+    HashMap::from_iter([(resident, Some(viewport))])
+  );
+
+  world.show_level(viewport, None);
+
+  assert_eq!(list_drivers(&mut world), HashMap::from_iter([(resident, None)]));
+
+  // Let go, it goes, as a shown scene goes with its last viewport.
+  world.unload_level(resident);
+
+  assert!(list_drivers(&mut world).is_empty());
+}
+
+#[test]
+fn a_shown_level_let_go_as_resident_stays_while_shown() {
+  let mut world: World = World::new(create_workers());
+  let viewport: RenderViewportId = RenderViewportId(1);
+
+  world.attach(viewport, Box::new(SilentSink));
+
+  let shown: RenderSceneId = world
+    .show_level(viewport, Some(source(Some("zaton"))))
+    .expect("a scene");
+
+  assert_eq!(world.load_level(source(Some("zaton")), None), shown);
+
+  world.unload_level(shown);
+
+  assert_eq!(list_drivers(&mut world), HashMap::from_iter([(shown, Some(viewport))]));
+}

@@ -14,6 +14,8 @@ pub enum GameServerEffect {
   Stop,
   /// Moves the game played to game graph level `level`, named as the graph names it.
   JumpToLevel { level: String },
+  /// Reads game graph level `level`, named as the graph names it, while the game plays on, and keeps it loaded.
+  PreloadLevel { level: String },
   /// Follows the command the line sent and was answered for before the loop took it, as while the game is paused, until
   /// its `outcome` comes: the runner, which knows the line, tells a refusal ([`GameFollowedLine`]).
   ///

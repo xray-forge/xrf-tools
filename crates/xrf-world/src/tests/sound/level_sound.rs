@@ -753,3 +753,76 @@ fn plays_the_sounds_read_again_on_a_reload() {
     named(frame) == ["ambient\\wind"] && frame.sound.emitters.iter().all(|emitter| emitter.start >= reloaded)
   });
 }
+
+#[test]
+fn falls_silent_once_left_resident_with_no_viewport() {
+  let sink: KeepingSink = KeepingSink::default();
+  let sent: Arc<Mutex<Vec<WorldSoundFrame>>> = Arc::clone(&sink.sent);
+  let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
+    key: Some(String::from("zaton")),
+    sounds: sounds(),
+    sound_sink: Mutex::new(Some(Box::new(sink))),
+    ..TestLevelSource::default()
+  });
+  let mut world: World = World::new(create_workers());
+  let viewport: RenderViewportId = RenderViewportId(1);
+
+  world.attach(viewport, Box::new(SilentSink));
+  world.set_listener(viewport);
+
+  let scene: RenderSceneId = world.load_level(Arc::clone(&source), None);
+
+  world.show_level(viewport, Some(source));
+
+  let start: Instant = Instant::now();
+  let options: RenderViewOptions = RenderViewOptions::default();
+  let mut frame: u32 = 0;
+  let mut play = |world: &mut World, seconds: u32| {
+    for _ in 0..seconds * 60 {
+      let now: Instant = start + Duration::from_secs(1) * frame / 60;
+
+      world.advance_view(
+        viewport,
+        RenderViewInput {
+          now,
+          delta: Duration::from_secs(1) / 60,
+          height: 600.0,
+          options: &options,
+          skies: &mut NoSkies,
+          sequence: None,
+        },
+      );
+      world.advance_scenes(
+        now,
+        HashMap::from([(
+          scene,
+          RenderSceneFeedback {
+            has_been_ready: true,
+            ..RenderSceneFeedback::default()
+          },
+        )]),
+      );
+      frame += 1;
+    }
+  };
+  let deadline: Instant = Instant::now() + Duration::from_secs(5);
+
+  while sent.lock().unwrap().iter().all(|frame| frame.sound.emitters.is_empty()) {
+    assert!(Instant::now() < deadline, "the level's sounds were never read");
+    play(&mut world, 1);
+  }
+
+  assert!(sent.lock().unwrap().last().expect("a frame was sent").sound.is_audible);
+
+  // Left with no viewport, it stays loaded: one frame goes unheard, and nothing more while none hears it.
+  let left_from: usize = sent.lock().unwrap().len();
+
+  world.show_level(viewport, None);
+  play(&mut world, 2);
+
+  let left: Vec<WorldSoundFrame> = sent.lock().unwrap()[left_from..].to_vec();
+
+  assert_eq!(left.len(), 1, "{} frames sent with no viewport", left.len());
+  assert!(!left[0].sound.is_audible);
+  assert!(!left[0].sound.emitters.is_empty(), "what plays holds where it stands");
+}

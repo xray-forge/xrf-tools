@@ -39,6 +39,7 @@ pub use crate::flow::game_server::GameServer;
 pub use crate::flow::game_server_entered::GameServerEntered;
 pub use crate::flow::game_server_notice::GameServerNotice;
 pub use crate::flow::game_server_opened::GameServerOpened;
+pub use crate::flow::game_server_preloaded::GameServerPreloaded;
 pub use crate::flow::game_simulation::GameSimulation;
 pub use crate::host::game_configs::GameConfigs;
 pub use crate::host::game_file_system::GameFileSystem;

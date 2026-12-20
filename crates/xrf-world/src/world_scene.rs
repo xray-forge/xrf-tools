@@ -7,8 +7,9 @@ use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::level::world_level::WorldLevel;
 use crate::world_viewport::WorldViewport;
 
-/// Level played for every viewport showing it: streaming, posing and effects. Holds the source key, viewports in start
-/// order (the first drives simulation with its camera as the actor), and the host's object provider, if any.
+/// Level played for every viewport showing it, or kept resident with none: streaming, posing and effects. Holds the
+/// source key, viewports in start order (the first drives simulation with its camera as the actor), and the host's
+/// object provider, if any.
 pub(crate) struct WorldScene {
   pub level: WorldLevel,
   /// What another source of the same level names, none for one no other shares.
@@ -16,6 +17,9 @@ pub(crate) struct WorldScene {
   pub viewers: Vec<RenderViewportId>,
   /// Object provider replacing the level's spawn, kept so a restarted level uses it too.
   pub objects: Option<Arc<dyn WorldObjectProvider>>,
+  /// Whether the host keeps it loaded with no viewport showing it ([`crate::World::load_level`]): it then streams on,
+  /// nothing in it playing, rather than going with its last viewer.
+  pub is_resident: bool,
 }
 
 impl WorldScene {

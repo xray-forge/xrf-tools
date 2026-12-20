@@ -5,6 +5,7 @@ use xrf_game_contract::MovementHeading;
 
 use crate::flow::game_server_entered::GameServerEntered;
 use crate::flow::game_server_opened::GameServerOpened;
+use crate::flow::game_server_preloaded::GameServerPreloaded;
 use crate::load::game_load_id::GameLoadId;
 use crate::load::game_load_kind::GameLoadKind;
 use crate::load::game_load_parts::GameLoadParts;
@@ -31,6 +32,8 @@ pub enum GameServerNotice<P: GameLoadParts> {
   Opened(Box<GameServerOpened<P>>),
   /// The running game's loop entered another level, in place of the level shown, a level change's or a replay's.
   Entered(Box<GameServerEntered<P>>),
+  /// A level read while the running game plays on, to keep loaded beside the level shown.
+  Preloaded(Box<GameServerPreloaded<P>>),
   /// The running game's loop put a save in place of its state, on the level shown, the player facing as told.
   Restored(MovementHeading),
   /// A load failed for `failure`, its hold ended, leaving what its kind says.

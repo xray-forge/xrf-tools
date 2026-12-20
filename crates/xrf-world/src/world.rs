@@ -37,8 +37,9 @@ use crate::world_scene::WorldScene;
 use crate::world_viewport::WorldViewport;
 
 /// What moves and plays in the levels the viewports show: each viewport's camera and its level's weather as it plays
-/// there, and each level's scene, streamed, posed and played once for every viewport showing it, driven by the first.
-/// The host steers it; the render thread runs it before each frame and draws what it answers.
+/// there, and each level's scene, streamed, posed and played once for every viewport showing it, driven by the first,
+/// or kept resident and streaming with none. The host steers it; the render thread runs it before each frame and draws
+/// what it answers.
 pub struct World {
   viewports: HashMap<RenderViewportId, WorldViewport>,
   scenes: HashMap<RenderSceneId, WorldScene>,
@@ -209,9 +210,9 @@ impl World {
   }
 
   /// Shows a level in a viewport, or none, and plays its weather there: the scene of the same level another viewport
-  /// shows where its source shares one, else a scene of its own streaming in from the next frame. A viewport already
-  /// showing the scene its source shares keeps it as it is drawn, its weather playing on. Answers the scene, which its
-  /// load reports name.
+  /// shows or the host keeps resident where its source shares one, else a scene of its own streaming in from the next
+  /// frame. A viewport already showing the scene its source shares keeps it as it is drawn, its weather playing on.
+  /// Answers the scene, which its load reports name.
   pub fn show_level(
     &mut self,
     viewport: RenderViewportId,
@@ -233,25 +234,7 @@ impl World {
     self.leave_scene(viewport);
     self.get_viewport(viewport).weather.show(source.clone());
 
-    let source: Arc<dyn WorldLevelSource> = source?;
-    let id: RenderSceneId = match key.as_deref().and_then(|key| self.find_scene(key)) {
-      Some(id) => id,
-      None => {
-        let id: RenderSceneId = self.take_scene_id();
-
-        self.scenes.insert(
-          id,
-          WorldScene {
-            level: WorldLevel::start(source, &self.workers),
-            key,
-            viewers: Vec::new(),
-            objects: None,
-          },
-        );
-
-        id
-      }
-    };
+    let id: RenderSceneId = self.find_or_open_scene(source?, key);
 
     if let Some(scene) = self.scenes.get_mut(&id) {
       scene.viewers.push(viewport);
@@ -262,6 +245,43 @@ impl World {
     self.last_shown = Some(viewport);
 
     Some(id)
+  }
+
+  /// Keeps a level loaded whether or not a viewport shows it: the scene sources share by its key, or one of its own
+  /// streaming in from the next frame, its objects from `objects` (none placing the level's spawn) where it is new. While
+  /// no viewport shows it, its parts stream in and nothing in it plays, so a viewport `show_level` gives it shows it
+  /// loaded. Answers the scene.
+  pub fn load_level(
+    &mut self,
+    source: Arc<dyn WorldLevelSource>,
+    objects: Option<Arc<dyn WorldObjectProvider>>,
+  ) -> RenderSceneId {
+    let key: Option<String> = source.get_scene_key();
+    let is_new: bool = key.as_deref().and_then(|key| self.find_scene(key)).is_none();
+    let id: RenderSceneId = self.find_or_open_scene(source, key);
+
+    if let Some(scene) = self.scenes.get_mut(&id) {
+      scene.is_resident = true;
+
+      if let Some(objects) = objects.filter(|_| is_new) {
+        scene.set_provider(objects);
+      }
+    }
+
+    id
+  }
+
+  /// Lets go of a level `load_level` kept: its scene goes once no viewport shows it.
+  pub fn unload_level(&mut self, scene: RenderSceneId) {
+    let Some(kept) = self.scenes.get_mut(&scene) else {
+      return;
+    };
+
+    kept.is_resident = false;
+
+    if kept.viewers.is_empty() {
+      self.scenes.remove(&scene);
+    }
   }
 
   /// Moves the scene sources share by `key` onto `source`, a next source of the same level, keeping its id and its
@@ -293,7 +313,11 @@ impl World {
   pub fn reopen_scene(&mut self, key: &str, source: Arc<dyn WorldLevelSource>) -> Option<RenderSceneId> {
     let before: RenderSceneId = self.find_scene(key)?;
     let WorldScene {
-      key, viewers, objects, ..
+      key,
+      viewers,
+      objects,
+      is_resident,
+      ..
     } = self.scenes.remove(&before)?;
     let id: RenderSceneId = self.take_scene_id();
     let mut scene: WorldScene = WorldScene {
@@ -301,6 +325,7 @@ impl World {
       key,
       viewers,
       objects,
+      is_resident,
     };
 
     scene.follow_provider();
@@ -418,6 +443,28 @@ impl World {
     (self.scenes.get(&id)?.key.as_deref() == Some(key)).then_some(id)
   }
 
+  /// The scene sources share by `key`, else one of its own for `source`, streaming in from the next frame.
+  fn find_or_open_scene(&mut self, source: Arc<dyn WorldLevelSource>, key: Option<String>) -> RenderSceneId {
+    if let Some(id) = key.as_deref().and_then(|key| self.find_scene(key)) {
+      return id;
+    }
+
+    let id: RenderSceneId = self.take_scene_id();
+
+    self.scenes.insert(
+      id,
+      WorldScene {
+        level: WorldLevel::start(source, &self.workers),
+        key,
+        viewers: Vec::new(),
+        objects: None,
+        is_resident: false,
+      },
+    );
+
+    id
+  }
+
   /// The id the next scene takes, which no scene took before.
   fn take_scene_id(&mut self) -> RenderSceneId {
     let id: RenderSceneId = RenderSceneId(self.next_scene);
@@ -427,8 +474,8 @@ impl World {
     id
   }
 
-  /// Takes a viewport out of the scene it shows, which goes once no viewport shows it; the next shows on drive it,
-  /// standing its skinned objects as that viewport asks.
+  /// Takes a viewport out of the scene it shows, which goes once no viewport shows it unless the host keeps it resident;
+  /// the next shows on drive it, standing its skinned objects as that viewport asks.
   fn leave_scene(&mut self, viewport: RenderViewportId) {
     let Some(id) = self.viewports.get_mut(&viewport).and_then(|world| world.scene.take()) else {
       return;
@@ -439,7 +486,7 @@ impl World {
 
       scene.viewers.retain(|it| *it != viewport);
 
-      if scene.viewers.is_empty() {
+      if scene.viewers.is_empty() && !scene.is_resident {
         self.scenes.remove(&id);
       } else if was_driving {
         scene.follow_driver(&self.viewports);
@@ -495,6 +542,9 @@ impl RenderWorld for World {
       }
     }));
 
+    // A resident scene no viewport shows streams by the toggles every viewport starts with, none of its own asking more.
+    let resident: WorldToggles = WorldToggles::default();
+
     for (id, scene) in &mut self.scenes {
       // The scene told it once, so it is taken even in a frame no viewport drives the scene.
       scene.level.take_feedback(feedback.remove(id).unwrap_or_default());
@@ -503,6 +553,10 @@ impl RenderWorld for World {
         .get_driver()
         .and_then(|driver| Some((driver, self.viewports.get(&driver)?)))
       else {
+        if scene.is_resident {
+          frames.insert(*id, scene.level.advance_resident(now, *id, &resident));
+        }
+
         continue;
       };
       // A viewport drawing a sequence of the scene hears it, at the sequence's times; else the listening viewport hears

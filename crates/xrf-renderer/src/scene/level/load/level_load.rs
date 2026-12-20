@@ -135,6 +135,17 @@ impl LevelLoad {
     self.durations.ready.is_some()
   }
 
+  /// How long the level took to stand ready and the sectors it holds, said for a log; none before it was ready.
+  pub(crate) fn describe_ready(&self) -> Option<String> {
+    let ready: Duration = self.durations.ready?;
+
+    Some(format!(
+      "after {ready:.2?}, holding {} sectors of {:.1} MiB",
+      self.get_resident_sectors(),
+      self.get_resident_bytes() as f64 / (1024.0 * 1024.0)
+    ))
+  }
+
   /// Whether the level is still opening: not yet ready once, within `OPENING_TIMEOUT` of its scene being made.
   pub(crate) fn is_opening(&self) -> bool {
     !self.has_been_ready() && self.started.elapsed() < Self::OPENING_TIMEOUT

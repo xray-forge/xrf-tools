@@ -34,6 +34,7 @@ use crate::render::game_pick_view::GamePickView;
 use crate::render::game_render_sink::GameRenderSink;
 use crate::render::game_world_sink::GameWorldSink;
 use crate::sound::game_sound_view::GameSoundView;
+use crate::visual::game_empty_object_provider::GameEmptyObjectProvider;
 use crate::weather::game_weather_view::GameWeatherView;
 
 /// Single game view of the world: render queue, drawn world and the viewport filling the window.
@@ -43,6 +44,8 @@ pub struct GameView {
   /// Scene of the shown level, as showing it answered; [`GameRenderSink::NO_SCENE`] while none is shown. Only its load
   /// reports count, so a level hidden reports nothing more.
   scene: Arc<AtomicU64>,
+  /// Scene of the level preloaded, which the world keeps loaded beside the level shown; `None` with none.
+  preloaded: Mutex<Option<RenderSceneId>>,
   /// Whether the shown level became ready, as the renderer reported.
   ready: Arc<AtomicBool>,
   /// Load progress of the shown level, as last reported.
@@ -112,6 +115,7 @@ impl GameView {
       queue,
       world,
       scene: Arc::new(AtomicU64::new(GameRenderSink::NO_SCENE)),
+      preloaded: Mutex::new(None),
       ready: Arc::new(AtomicBool::new(false)),
       load: Arc::new(Mutex::new(None)),
       settle: Arc::new(Mutex::new(RenderSettleReport::default())),
@@ -381,6 +385,31 @@ impl GameView {
     world.set_object_provider(Self::VIEWPORT, objects);
     world.set_covered(Self::VIEWPORT, self.is_covered.load(Ordering::Acquire));
     world.open_one_shot_sounds(Self::VIEWPORT)
+  }
+
+  /// Keeps `level` loaded beside the level shown, in place of any level preloaded before: the world streams it in with
+  /// nothing on it playing and no object placed, as the simulation has not entered it.
+  pub(crate) fn preload(&self, level: Arc<dyn WorldLevelSource>) {
+    let mut world: MutexGuard<'_, World> = self.lock_world();
+    let scene: RenderSceneId = world.load_level(level, Some(Arc::new(GameEmptyObjectProvider)));
+    let before: Option<RenderSceneId> = self
+      .preloaded
+      .lock()
+      .unwrap_or_else(PoisonError::into_inner)
+      .replace(scene);
+
+    if let Some(before) = before.filter(|before| *before != scene) {
+      world.unload_level(before);
+    }
+  }
+
+  /// Lets go of the level preloaded, which the world drops unless it is shown.
+  pub(crate) fn unload_preloaded(&self) {
+    let preloaded: Option<RenderSceneId> = self.preloaded.lock().unwrap_or_else(PoisonError::into_inner).take();
+
+    if let Some(scene) = preloaded {
+      self.lock_world().unload_level(scene);
+    }
   }
 
   /// Hides the shown level: the world lets go of its scene, with the objects provider, and of the view provider, and

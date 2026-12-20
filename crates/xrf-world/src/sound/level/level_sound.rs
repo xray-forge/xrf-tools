@@ -2,11 +2,11 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Duration;
 
-use xrf_audio_scene::{AudioEngineProfile, AudioListener, AudioSceneFrame};
+use xrf_audio_scene::{AudioBus, AudioEngineProfile, AudioListener, AudioSceneFrame};
 use xrf_collections::HashMap;
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::{CameraJumps, RenderViewSequenceCapture, RenderViewportId, RenderWorkers};
+use xrf_renderer_contract::{CameraJumps, RenderSceneId, RenderViewSequenceCapture, RenderViewportId, RenderWorkers};
 
 use crate::contract::sound::report::world_sound_finding::WorldSoundFinding;
 use crate::contract::sound::report::world_sound_report::WorldSoundReport;
@@ -25,6 +25,7 @@ use crate::sound::emitters::sound_play::SoundPlay;
 use crate::sound::level::effect_sound::EffectSound;
 use crate::sound::level::queued_one_shot_sound::QueuedOneShotSound;
 use crate::sound::level::sound_clock::SoundClock;
+use crate::sound::level::sound_frame_header::SoundFrameHeader;
 use crate::sound::level::sound_time::SoundTime;
 use crate::sound::level::sound_update_context::SoundUpdateContext;
 use crate::sound::schedule::level_music::LevelMusic;
@@ -160,11 +161,7 @@ impl LevelSound {
     self.is_audible = context.is_audible && !context.is_held;
     self.game_time = context.game_time;
 
-    let engine: XrayEngine = match (&self.level, weather) {
-      (Some(level), _) => level.engine,
-      (None, Some(weather)) => weather.engine,
-      (None, None) => XrayEngine::Vanilla,
-    };
+    let engine: XrayEngine = self.get_engine(weather);
 
     if let Some(level) = &mut self.level {
       level
@@ -198,7 +195,47 @@ impl LevelSound {
 
     self.play_one_shots(engine, now);
     self.emitters.retire(now);
-    self.send(context, engine);
+    self.send(
+      SoundFrameHeader {
+        scene: context.scene,
+        heard: context.toggles.get_heard_buses(),
+        is_room_heard: context.is_room_heard,
+        is_sequence: context.sequence.is_some(),
+      },
+      engine,
+    );
+  }
+
+  /// Falls silent where it stands while no viewport hears its scene, as a level kept resident with none showing it:
+  /// once a frame is due on the audio's clock, one goes unheard, and nothing more until a viewport hears it again. Its
+  /// schedules stand still meanwhile.
+  pub(crate) fn fall_silent(&mut self, clock: SoundClock, scene: RenderSceneId, weather: Option<&WorldLevelWeather>) {
+    if !self.is_audible {
+      return;
+    }
+
+    let engine: XrayEngine = self.get_engine(weather);
+
+    self.time.advance(clock);
+    self.is_audible = false;
+    self.is_audible = !self.send(
+      SoundFrameHeader {
+        scene,
+        heard: [true; AudioBus::COUNT],
+        is_room_heard: false,
+        is_sequence: false,
+      },
+      engine,
+    );
+  }
+
+  /// The engine its sounds play by: the level's, else its weather's, else vanilla's while neither is read.
+  fn get_engine(&self, weather: Option<&WorldLevelWeather>) -> XrayEngine {
+    match (&self.level, weather) {
+      (Some(level), _) => level.engine,
+      (None, Some(weather)) => weather.engine,
+      (None, None) => XrayEngine::Vanilla,
+    }
   }
 
   /// Whether the host opened a place for the scene's sound to play, so a sequence of it has sound to take.
@@ -417,14 +454,14 @@ impl LevelSound {
     }
   }
 
-  /// Sends the audio the scene's frame when one is due on the audio's clock, under the voice rules of `engine`: silent
-  /// while held, every emitter's times on the audio's clock.
-  fn send(&mut self, context: &SoundUpdateContext<'_>, engine: XrayEngine) {
+  /// Sends the audio the scene's frame under `header` when one is due on the audio's clock, under the voice rules of
+  /// `engine`: silent while held, every emitter's times on the audio's clock. Answers whether it went.
+  fn send(&mut self, header: SoundFrameHeader, engine: XrayEngine) -> bool {
     let time: SoundTime = self.time;
     let clock: Duration = time.get_audio();
     let is_audible: bool = self.is_audible;
     let Some(outlet) = self.outlet.as_mut().filter(|outlet| outlet.is_due(clock)) else {
-      return;
+      return false;
     };
     let emitters: &mut SoundEmitters = &mut self.emitters;
     let listener: AudioListener = self.listener;
@@ -432,24 +469,26 @@ impl LevelSound {
     outlet.send(clock, |frame| {
       let sound: &mut AudioSceneFrame = &mut frame.sound;
 
-      sound.scene = context.scene.0;
+      sound.scene = header.scene.0;
       sound.time = clock;
       sound.profile = match engine {
         XrayEngine::Vanilla => AudioEngineProfile::Vanilla,
         XrayEngine::Extended => AudioEngineProfile::Extended,
       };
       sound.is_audible = is_audible;
-      sound.is_room_heard = context.is_room_heard;
+      sound.is_room_heard = header.is_room_heard;
       sound.listener = listener;
-      sound.heard = context.toggles.get_heard_buses();
+      sound.heard = header.heard;
       emitters.fill(&mut sound.emitters, time.get_now());
 
       for emitter in &mut sound.emitters {
         time.place(emitter);
       }
 
-      frame.is_sequence = context.sequence.is_some();
+      frame.is_sequence = header.is_sequence;
     });
+
+    true
   }
 
   /// The sounds the scene would play whose files are missing: its static sounds, its music, its zones', the channels of

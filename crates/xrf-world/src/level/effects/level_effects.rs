@@ -298,7 +298,7 @@ impl LevelEffects {
   }
 
   /// Takes the particles once their loader read them: posts what they are made from and an emitter for each placement.
-  fn take_read(&mut self, updates: &mut Vec<RenderSceneUpdate>) {
+  pub(crate) fn take_read(&mut self, updates: &mut Vec<RenderSceneUpdate>) {
     let Some(Some(read)) = self.pending.take() else {
       return;
     };

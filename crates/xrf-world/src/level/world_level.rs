@@ -1,9 +1,11 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xrf_collections::{HashMap, HashSet};
 use xrf_renderer_contract::{
-  LevelPart, LevelParts, RenderGrassBender, RenderLevelSource, RenderSceneFeedback, RenderSceneFrame,
-  RenderSceneUpdate, RenderStreamingProgress, RenderViewSequenceCapture, RenderViewportId, RenderWorkers,
+  AmbientGust, LevelPart, LevelParts, RenderGrassBender, RenderLevelSource, RenderSceneFeedback, RenderSceneFrame,
+  RenderSceneId, RenderSceneUpdate, RenderStreamingProgress, RenderViewSequenceCapture, RenderViewportId,
+  RenderWorkers,
 };
 
 use crate::contract::level::world_level_findings::WorldLevelFindings;
@@ -12,6 +14,7 @@ use crate::contract::level::world_surface_geometry::WorldSurfaceGeometry;
 use crate::contract::sound::report::world_sound_report::WorldSoundReport;
 use crate::contract::sound::world_music_command::WorldMusicCommand;
 use crate::contract::weather::world_ambient_report::WorldAmbientReport;
+use crate::contract::world_toggles::WorldToggles;
 use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::host::sound::world_one_shot_sounds::WorldOneShotSounds;
 use crate::host::world_level_source::WorldLevelSource;
@@ -293,6 +296,63 @@ impl WorldLevel {
       sounding: self.sound.list_sounding(),
       grass_benders,
       is_covered,
+    }
+  }
+
+  /// The frame of the level's scene `scene` at `now` while it is resident and no viewport shows it: its parts stream in,
+  /// its spawn filtered by `toggles`, and its particles are placed, so it stands loaded once shown; nothing in it plays,
+  /// and a sound that played falls silent where it stands. Its clock runs from its first frame either way, as its scene
+  /// keeps the time it opened at.
+  pub(crate) fn advance_resident(
+    &mut self,
+    now: Instant,
+    scene: RenderSceneId,
+    toggles: &WorldToggles,
+  ) -> RenderSceneFrame {
+    let mut updates: Vec<RenderSceneUpdate> = std::mem::take(&mut self.queued);
+    let opened: Instant = *self.opened.get_or_insert(now);
+    let clock: Duration = now.saturating_duration_since(opened);
+    let engine: Duration = self.engine_clock.advance(clock);
+
+    self.streaming.set_covered(false);
+    self.streaming.stream(
+      &mut updates,
+      &mut self.animation,
+      now,
+      self.engine_clock.get_step(),
+      toggles.get_spawn_filter(),
+    );
+    self.effects.take_read(&mut updates);
+
+    let weather: Option<Arc<WorldLevelWeather>> = self.weather.poll().cloned();
+
+    self.sound.fall_silent(
+      SoundClock {
+        level: clock,
+        behind: Duration::ZERO,
+      },
+      scene,
+      weather.as_deref(),
+    );
+
+    RenderSceneFrame {
+      source: Arc::clone(self.streaming.get_source()) as Arc<dyn RenderLevelSource>,
+      opened,
+      level_time: clock,
+      engine_time: engine,
+      driver: None,
+      updates,
+      streaming: self.get_progress(),
+      skeleton_segments: self.animation.list_segments(),
+      gust: AmbientGust::default(),
+      campfire_shares: HashMap::new(),
+      slow_zones: HashSet::new(),
+      is_detector_hidden_lit: toggles.is_spawned_detector_hidden,
+      motions: HashMap::new(),
+      camera_hemi: None,
+      sounding: Vec::new(),
+      grass_benders: Vec::new(),
+      is_covered: false,
     }
   }
 

@@ -49,6 +49,7 @@ use crate::console::commands::pace::game_step_command::{GameStepArguments, GameS
 use crate::console::commands::patrol::game_patrol_list_command::{GamePatrolListArguments, GamePatrolListCommand};
 use crate::console::commands::patrol::game_patrol_walk_command::{GamePatrolWalkArguments, GamePatrolWalkCommand};
 use crate::console::commands::play::game_hooks_command::GameHooksCommand;
+use crate::console::commands::play::game_preload_command::{GamePreloadArguments, GamePreloadCommand};
 use crate::console::commands::play::game_quit_command::GameQuitCommand;
 use crate::console::commands::play::game_start_command::{GameStartArguments, GameStartCommand};
 use crate::console::commands::play::game_status_command::GameStatusCommand;
@@ -242,6 +243,9 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
     section: String::from("bloodsucker_normal"),
   });
   read_back::<GameTravelCommand>(&GameTravelArguments {
+    level: String::from("jupiter"),
+  });
+  read_back::<GamePreloadCommand>(&GamePreloadArguments {
     level: String::from("jupiter"),
   });
   read_back::<GameWeaponCommand>(&CommandNoArguments {});

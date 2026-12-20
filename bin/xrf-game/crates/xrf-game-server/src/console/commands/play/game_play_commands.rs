@@ -1,6 +1,7 @@
 use xrf_game_console::{ConsoleCommand, ConsoleRegistry};
 
 use crate::console::commands::play::game_hooks_command::GameHooksCommand;
+use crate::console::commands::play::game_preload_command::GamePreloadCommand;
 use crate::console::commands::play::game_quit_command::GameQuitCommand;
 use crate::console::commands::play::game_start_command::GameStartCommand;
 use crate::console::commands::play::game_status_command::GameStatusCommand;
@@ -17,6 +18,7 @@ impl GamePlayCommands {
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameServerFamily>) {
     registry.register(ConsoleCommand::of::<GameStartCommand>());
     registry.register(ConsoleCommand::of::<GameTravelCommand>());
+    registry.register(ConsoleCommand::of::<GamePreloadCommand>());
     registry.register(ConsoleCommand::of::<GameStopCommand>());
     registry.register(ConsoleCommand::of::<GameQuitCommand>());
     registry.register(ConsoleCommand::of::<GameStatusCommand>());

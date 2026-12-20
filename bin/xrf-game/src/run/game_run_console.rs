@@ -154,8 +154,13 @@ impl GameRunConsole {
         Some(GameServerEffect::Quit) => is_quit = true,
         Some(GameServerEffect::Follow { outcome }) => self.followed.push(GameFollowedLine::new(text, outcome)),
         // The server's own, applied by it.
-        Some(GameServerEffect::Start { .. } | GameServerEffect::Stop | GameServerEffect::JumpToLevel { .. }) | None => {
-        }
+        Some(
+          GameServerEffect::Start { .. }
+          | GameServerEffect::Stop
+          | GameServerEffect::JumpToLevel { .. }
+          | GameServerEffect::PreloadLevel { .. },
+        )
+        | None => {}
       }
     }
 

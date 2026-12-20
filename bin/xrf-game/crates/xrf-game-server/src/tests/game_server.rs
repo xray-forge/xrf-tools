@@ -191,6 +191,30 @@ fn refuses_to_travel_unless_the_game_is_settled() {
 }
 
 #[test]
+fn preloads_a_level_beside_the_game_played_holding_neither_the_game_nor_its_loop() {
+  let mut idle: GameServer<()> = server();
+
+  assert!(
+    idle
+      .preload("jupiter")
+      .expect_err("refused")
+      .to_string()
+      .contains("no game runs to preload a level for")
+  );
+
+  let mut server: GameServer<ShownParts> = create_played_server("preload");
+
+  server.preload("jupiter").expect("a played game preloads");
+
+  assert!(server.take_notices().is_empty(), "a preload is no load");
+  assert_eq!(server.get_stage(), GameFlowStage::Playing);
+  assert!(!simulation(&server).get_pace().is_held_by(GamePauseReason::LOAD));
+
+  // A travel is not refused for it.
+  server.travel("jupiter").expect("a game preloading travels");
+}
+
+#[test]
 fn holds_a_travel_and_its_loop_until_it_settles_or_fails() {
   let mut server: GameServer<ShownParts> = create_played_server("travel-hold");
 

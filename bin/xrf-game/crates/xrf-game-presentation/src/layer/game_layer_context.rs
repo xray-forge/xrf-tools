@@ -193,7 +193,10 @@ impl<'a> GameLayerContext<'a> {
             .follow(GameFollowedLine::new(text, outcome), source);
         }
         // The server's own, applied by it.
-        GameServerEffect::Start { .. } | GameServerEffect::Stop | GameServerEffect::JumpToLevel { .. } => {}
+        GameServerEffect::Start { .. }
+        | GameServerEffect::Stop
+        | GameServerEffect::JumpToLevel { .. }
+        | GameServerEffect::PreloadLevel { .. } => {}
       }
     }
 

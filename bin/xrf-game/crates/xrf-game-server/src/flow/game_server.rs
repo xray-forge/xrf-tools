@@ -30,6 +30,7 @@ use crate::load::opening::game_opened_session::GameOpenedSession;
 use crate::load::opening::game_opening::GameOpening;
 use crate::load::opening::game_opening_request::GameOpeningRequest;
 use crate::load::opening::game_run_host::GameRunHost;
+use crate::load::preload::game_preload::GamePreload;
 use crate::load::restore::game_restore::GameRestore;
 use crate::load::travel::game_travel::GameTravel;
 use crate::load::travel::game_travel_request::GameTravelRequest;
@@ -42,7 +43,7 @@ use crate::session::game_load_source::GameLoadSource;
 
 /// The game's flow with no window, pumped on its owner's thread: it opens games on their own threads, with the parts
 /// `P` a run showing the game reads beside each load, runs the simulation of the one opened, moves it between levels,
-/// following a replay's too, puts the saves loads read in place or opens them from their spawns, holds each load
+/// following a replay's too, reads levels to preload beside it, puts the saves loads read in place or opens them from their spawns, holds each load
 /// unsettled until its view released it (`release`), stops games, joining their loops, and tells its owner what
 /// happened in notices. The run's host, built by the first load, is kept for every later game, and so are the run's
 /// saves, if it keeps any.
@@ -51,6 +52,8 @@ pub struct GameServer<P: GameLoadParts> {
   simulation: Option<GameSimulation>,
   /// The load holding the game; `None` once it settled or failed, or with no load.
   load: Option<GameLoad<P>>,
+  /// Level read while the running game plays on; `None` once told, or with none asked.
+  preload: Option<GamePreload<P>>,
   /// Run's host: the mounted tree, configs, materials and the parts' host, kept from the first load that built it.
   host: Option<GameRunHost<P>>,
   /// Run's saves, which its save commands list, read and delete; `None` for a run that keeps none.
@@ -84,6 +87,7 @@ impl<P: GameLoadParts> GameServer<P> {
     Self {
       simulation: None,
       load: None,
+      preload: None,
       host: None,
       saves: None,
       collision_cache: None,
@@ -225,6 +229,7 @@ impl<P: GameLoadParts> GameServer<P> {
     let load: Option<GameLoad<P>> = self.load.take();
     let is_loading: bool = load.is_some();
 
+    self.preload = None;
     self.events.clear();
 
     if let Some(GameLoadWork::Restore(restore)) = load.and_then(|load| load.work) {
@@ -271,8 +276,33 @@ impl<P: GameLoadParts> GameServer<P> {
     self.begin_travel(level.to_owned())
   }
 
-  /// Applies `effect` when it is the server's own (a start, a stop or a level change, a refused one logged), handing
-  /// back a quit and a command to follow for its runner.
+  /// Reads game graph level `level` on its own thread while the running game plays on, unheld, and tells it
+  /// `Preloaded`, for a run showing the game to keep loaded beside the level played. A preload asked before replaces
+  /// the one reading. A level that does not read is logged.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error with no game running, or when the reading thread cannot start.
+  pub(crate) fn preload(&mut self, level: &str) -> XrfResult<()> {
+    let (Some(simulation), Some(host)) = (&self.simulation, &self.host) else {
+      return Err(XrfError::invalid("no game runs to preload a level for"));
+    };
+
+    log::info!("Preloading level '{level}'");
+
+    self.preload = Some(GamePreload::start(
+      simulation.get_levels().clone(),
+      Arc::clone(&host.parts),
+      level.to_owned(),
+      Arc::clone(&self.pool),
+      self.create_waker(),
+    )?);
+
+    Ok(())
+  }
+
+  /// Applies `effect` when it is the server's own (a start, a stop, a level change or a preload, a refused one logged),
+  /// handing back a quit and a command to follow for its runner.
   pub fn apply(&mut self, effect: GameServerEffect) -> Option<GameServerEffect> {
     match effect {
       GameServerEffect::Start { spawn, game } => self.start_spawn(&spawn, game),
@@ -280,6 +310,11 @@ impl<P: GameLoadParts> GameServer<P> {
       GameServerEffect::JumpToLevel { level } => {
         if let Err(error) = self.travel(&level) {
           log::error!("The game did not move to level '{level}': {error}");
+        }
+      }
+      GameServerEffect::PreloadLevel { level } => {
+        if let Err(error) = self.preload(&level) {
+          log::error!("The level '{level}' was not preloaded: {error}");
         }
       }
       GameServerEffect::Quit | GameServerEffect::Follow { .. } => return Some(effect),
@@ -359,6 +394,7 @@ impl<P: GameLoadParts> GameServer<P> {
     }
 
     self.advance_load();
+    self.advance_preload();
     self.follow_replay();
 
     Ok(())
@@ -396,6 +432,23 @@ impl<P: GameLoadParts> GameServer<P> {
     self.begin_load(GameLoadWork::Travel(travel), name, progress);
 
     Ok(())
+  }
+
+  /// Tells the level preloaded once read, a failure logged.
+  fn advance_preload(&mut self) {
+    let Some(ended) = self
+      .preload
+      .as_ref()
+      .and_then(|preload| preload.advance(&mut self.notices))
+    else {
+      return;
+    };
+
+    self.preload = None;
+
+    if let Err(failure) = ended {
+      log::error!("The level was not preloaded: {failure}");
+    }
   }
 
   /// Follows the load's work in the running game, its level change or the save put in place: work done ends, and a

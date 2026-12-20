@@ -243,7 +243,18 @@ impl LevelScene {
         .map_or(0, |trace| trace.count_unbuilt(&self.statics)),
     };
 
+    let was_ready: bool = self.load.has_been_ready();
+
     self.load.advance(streaming, backlog, &self.texture_slots, textures);
+
+    // No view reports a level loaded with none showing it, so the scene tells it once.
+    if driver.is_none()
+      && !was_ready
+      && let Some(ready) = self.load.describe_ready()
+    {
+      log::info!("Level loaded with no viewport stands ready {ready}");
+    }
+
     self.driver = driver;
     self.skeleton_segments = skeleton_segments;
     self.gust = gust;
@@ -364,11 +375,12 @@ impl LevelScene {
     self.is_covered
   }
 
-  /// Whether it takes in what it is given at a load's pace: while it opens, or while its host covers the picture, as
-  /// when a save is put in place under a loading view. Its sectors then take the render thread's loading slice, and the
-  /// frame's budget is a load's (`TimeSliceBudget::LOADING`).
+  /// Whether it takes in what it is given at a load's pace: while it opens for a viewport driving it, or while its host
+  /// covers the picture, as when a save is put in place under a loading view. Its sectors then take the render thread's
+  /// loading slice, and the frame's budget is a load's (`TimeSliceBudget::LOADING`). A level opening resident with no
+  /// viewport driving it loads at play's pace, beside the frames drawn of another.
   pub(crate) fn is_loading(&self) -> bool {
-    self.is_covered || self.is_opening()
+    self.is_covered || (self.is_opening() && self.driver.is_some())
   }
 
   /// Whether its views go undrawn: it opens under its host's cover, so nothing drawn of it would be seen, and its

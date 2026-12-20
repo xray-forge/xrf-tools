@@ -93,6 +93,10 @@ impl GameFlow {
             running.show_level(view, simulation, *entered);
           }
         }
+        GameServerNotice::Preloaded(preloaded) => {
+          log::info!("Keeping level '{}' loaded", preloaded.name);
+          view.preload(Arc::new(preloaded.level));
+        }
         GameServerNotice::Restored(heading) => {
           if let Some(running) = &self.running {
             running.take_restored(heading);
@@ -103,6 +107,7 @@ impl GameFlow {
           // The world's providers hold the stopped loop's frames, never the loop, so it lets them go here whatever
           // stopped the game.
           view.hide();
+          view.unload_preloaded();
           self.let_go();
         }
         GameServerNotice::Replayed(verdict) => self.replayed = Some(verdict),
