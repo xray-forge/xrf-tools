@@ -86,7 +86,8 @@ What xrAI lets through is reported, one warning per finding:
 
 The separator check finds the map's parts once, floods each part a border touches into pieces, and reports the nodes
 outside every piece but the largest, with the first one's position. GSC's own check also fires on nodes it counts
-twice, and blames whichever side its first node falls on.
+twice, and blames whichever side its first node falls on. `SpawnSeparatorCheck` also runs on one level's map and
+objects alone, as `xrf-cli level verify` uses it, and `SpawnSeparatorCut::describe` gives a cut's message.
 
 ## How it builds
 

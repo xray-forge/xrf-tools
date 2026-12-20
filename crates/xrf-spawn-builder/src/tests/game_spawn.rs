@@ -446,7 +446,7 @@ fn reports_a_connection_left_out_and_a_restrictor_cutting_the_map() -> XrfResult
     findings("spawn.separators"),
     [(
       String::from("b"),
-      String::from("Restrictor b_wall cuts 4 AI map nodes off, the first node 0 at (0.0, 0.0, 0.0)")
+      String::from("Restrictor b_wall cuts off 4 AI map nodes, the first node 0 at (0.0, 0.0, 0.0)")
     )]
   );
 
@@ -460,7 +460,7 @@ fn reports_a_connection_left_out_and_a_restrictor_cutting_the_map() -> XrfResult
     .unwrap_or_default();
 
   assert!(
-    error.contains("on level b: Restrictor b_wall cuts 4"),
+    error.contains("on level b: Restrictor b_wall cuts off 4"),
     "Unexpected error: {error}"
   );
 

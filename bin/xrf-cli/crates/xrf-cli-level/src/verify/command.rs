@@ -8,6 +8,7 @@ use xrf_report::{CheckReport, Report};
 
 use crate::level_assets::LevelAssets;
 use crate::level_selection::LevelSelection;
+use crate::verify::level_separator_verifier::LevelSeparatorVerifier;
 use crate::verify::report::LevelVerifyReport;
 
 #[derive(Default)]
@@ -24,8 +25,8 @@ impl GenericCommand for VerifyCommand {
 
   fn declare(&self, command: Command) -> Command {
     LevelSelection::declare(command.about(
-      "Verify that a compiled level's geometry can be drawn the way the renderer addresses it, and that its AI map is \
-       a graph the engine can walk",
+      "Verify that a compiled level's geometry can be drawn the way the renderer addresses it, that its AI map is a \
+       graph the engine can walk, and that no space restrictor cuts that map apart",
     ))
   }
 
@@ -40,12 +41,14 @@ impl GenericCommand for VerifyCommand {
 
     let result: LevelGeometryVerifyResult = LevelGeometryVerifier::new(&assets).run();
     let ai: LevelAiGraphVerifyResult = LevelAiGraphVerifier::verify_source(&assets);
+    let separators: CheckReport = LevelSeparatorVerifier::verify(&assets);
     let report: Report = Report::new(
       result
         .report
         .checks()
         .iter()
         .chain(ai.report.checks())
+        .chain([&separators])
         .cloned()
         .collect::<Vec<CheckReport>>(),
     );

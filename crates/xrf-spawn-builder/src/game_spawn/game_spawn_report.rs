@@ -81,18 +81,8 @@ impl GameSpawnReport {
       Some(took),
       cuts
         .iter()
-        .map(|cut| Self::new_finding("spawn.separator.cut", &cut.level, Self::describe(cut)))
+        .map(|cut| Self::new_finding("spawn.separator.cut", &cut.level, cut.describe()))
         .collect(),
-    )
-  }
-
-  /// A cut's message, for a finding or a refusal.
-  pub(crate) fn describe(cut: &SpawnSeparatorCut) -> String {
-    let position = &cut.first_position;
-
-    format!(
-      "Restrictor {} cuts {} AI map nodes off, the first node {} at ({:.1}, {:.1}, {:.1})",
-      cut.restrictor, cut.nodes, cut.first_node, position.x, position.y, position.z
     )
   }
 

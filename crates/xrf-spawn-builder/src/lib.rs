@@ -36,5 +36,7 @@ pub use crate::merge::spawn_merge_level::SpawnMergeLevel;
 pub use crate::merge::spawn_random::SpawnRandom;
 pub use crate::output::spawn_disk_writer::SpawnDiskWriter;
 pub use crate::output::spawn_file_writer::SpawnFileWriter;
+pub use crate::separator::spawn_separator_check::SpawnSeparatorCheck;
+pub use crate::separator::spawn_separator_cut::SpawnSeparatorCut;
 pub use crate::verify::game_spawn_difference::GameSpawnDifference;
 pub use crate::verify::game_spawn_verifier::GameSpawnVerifier;

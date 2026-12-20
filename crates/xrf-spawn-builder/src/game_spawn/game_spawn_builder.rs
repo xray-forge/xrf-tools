@@ -176,7 +176,7 @@ impl GameSpawnBuilder {
         "Restrictors cut an AI map apart, {} in all; on level {}: {}",
         cuts.len(),
         cut.level,
-        GameSpawnReport::describe(cut)
+        cut.describe()
       ))),
       None => Ok(()),
     }
