@@ -182,8 +182,8 @@ impl WorldLevel {
 
   /// The level's scene frame at `now` on the frames' clock, as its driving viewport gives it: its host's objects are
   /// read at `now`, and everything living in it runs by `played`, the time its driver's world plays at, which its
-  /// host's pause holds. Its sound plays on as `sound` gives it, once the scene stands ready or a sequence draws it,
-  /// its schedules by `played` and its audio by `now`.
+  /// host's pause holds. The first such frame opens the place its sound plays; the sound plays on as `sound` gives it,
+  /// once the scene stands ready or a sequence draws it, its schedules by `played` and its audio by `now`.
   pub(crate) fn advance(
     &mut self,
     now: Instant,
@@ -194,6 +194,9 @@ impl WorldLevel {
     let mut updates: Vec<RenderSceneUpdate> = std::mem::take(&mut self.queued);
     let opened: Instant = *self.opened.get_or_insert(played);
     let clock: Duration = played.saturating_duration_since(opened);
+
+    self.sound.open_outlet(self.streaming.get_source());
+
     let engine: Duration = self.engine_clock.advance(clock);
     let driver: RenderViewportId = context.viewport;
     let is_detector_hidden_lit: bool = context.toggles.is_spawned_detector_hidden;
@@ -305,10 +308,10 @@ impl WorldLevel {
     }
   }
 
-  /// The frame of the level's scene `scene` at `now` while it is resident and no viewport shows it: its parts stream in,
-  /// its spawn filtered by `toggles`, and its particles are placed, so it stands loaded once shown; nothing in it plays,
-  /// and a sound that played falls silent where it stands. Its clock runs from its first frame either way, as its scene
-  /// keeps the time it opened at.
+  /// The frame of the level's scene `scene` at `now` while it is resident and no viewport shows it: its parts stream
+  /// in, its spawn filtered by `toggles`, and its particles are placed, so it stands loaded once shown; nothing in it
+  /// plays, a sound that played falls silent where it stands, and a level no viewport has shown opens no sound. Its
+  /// clock runs from its first frame either way, as its scene keeps the time it opened at.
   pub(crate) fn advance_resident(
     &mut self,
     now: Instant,

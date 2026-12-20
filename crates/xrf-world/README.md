@@ -95,7 +95,8 @@ One viewport is heard at a time, from its camera; every other scene plays on sil
 `pin_listener` pins, else the one `set_listener` names, else the last to show a level.
 
 - The source's `read_sounds` gives the level's static sounds and music tracks, and `open_sound` the `WorldSoundSink`
-  the scene's sound frames go to; a source that opens none is not heard.
+  the scene's sound frames go to, asked the first time a viewport shows the level, so a resident level builds no
+  acoustics; a source that opens none is not heard.
 - `open_one_shot_sounds(viewport)` returns a `WorldOneShotSounds` for one-off host sounds in the viewport's scene, such
   as the player's footsteps. Open it once per level and play from the host's thread without the world. `play(cue)` takes
   a `WorldOneShotSound` (reference for the source's `read_sound`, kind, position, 2D flag and volume), reads the sound

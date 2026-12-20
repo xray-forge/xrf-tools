@@ -222,7 +222,8 @@ pub trait WorldLevelSource: RenderLevelSource {
     WorldSound::new(reference, None)
   }
 
-  /// Where the scene's sound frames go, asked once as its level starts playing; none for a source that is not heard.
+  /// Where the scene's sound frames go, asked once, the first time a viewport shows its level; none for a source that
+  /// is not heard.
   /// What the sound reads in parallel runs on the pool given.
   fn open_sound(&self, _workers: &LoadWorkers) -> Option<Box<dyn WorldSoundSink>> {
     None

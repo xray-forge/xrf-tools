@@ -97,8 +97,8 @@ impl World {
     })
   }
 
-  /// Whether the scene a viewport shows plays sound, so a sequence of it has sound to take: false for no level, or a
-  /// level whose host opened no sound outlet.
+  /// Whether the scene a viewport shows plays sound, so a sequence of it has sound to take: false for no level, a level
+  /// whose host opened no sound outlet, or one no viewport has drawn a frame of yet.
   pub fn has_sound(&self, viewport: RenderViewportId) -> bool {
     self
       .viewports

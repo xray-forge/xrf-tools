@@ -22,9 +22,9 @@ use crate::host::world_level_source::WorldLevelSource;
 use crate::host::world_level_weather::WorldLevelWeather;
 use crate::level::loading::loader_once::LoaderOnce;
 use crate::sound::emitters::sound_emitters::SoundEmitters;
-use crate::sound::emitters::sound_outlet::SoundOutlet;
 use crate::sound::emitters::sound_play::SoundPlay;
 use crate::sound::level::effect_sound::EffectSound;
+use crate::sound::level::level_sound_outlet::LevelSoundOutlet;
 use crate::sound::level::queued_one_shot_sound::QueuedOneShotSound;
 use crate::sound::level::sound_clock::SoundClock;
 use crate::sound::level::sound_frame_header::SoundFrameHeader;
@@ -60,7 +60,7 @@ pub(crate) struct LevelSound {
   /// Each ambient effect's sound last played, which the same effect started again plays over.
   effects: HashMap<String, u64>,
   emitters: SoundEmitters,
-  outlet: Option<SoundOutlet>,
+  outlet: LevelSoundOutlet,
   /// The time it plays in, and the listener, as of the last frame.
   time: SoundTime,
   listener: AudioListener,
@@ -107,7 +107,7 @@ impl LevelSound {
       rain: RainSound::default(),
       effects: HashMap::new(),
       emitters: SoundEmitters::default(),
-      outlet: source.open_sound(workers).map(SoundOutlet::new),
+      outlet: LevelSoundOutlet::Unopened(workers.clone()),
       time: SoundTime::default(),
       listener: AudioListener::default(),
       heard: None,
@@ -117,6 +117,12 @@ impl LevelSound {
       one_shots,
       one_shot_queue,
     }
+  }
+
+  /// Opens the place the level's sound plays from `source`, the level's current source, the first time a viewport
+  /// shows the level.
+  pub(crate) fn open_outlet(&mut self, source: &Arc<dyn WorldLevelSource>) {
+    self.outlet.open(source);
   }
 
   /// Opens a host one-shot sound player whose sounds start the frame after playing, with sounds read from `source`.
@@ -240,9 +246,10 @@ impl LevelSound {
     }
   }
 
-  /// Whether the host opened a place for the scene's sound to play, so a sequence of it has sound to take.
+  /// Whether the host opened a place for the scene's sound to play, so a sequence of it has sound to take; none before
+  /// a viewport first shows the level.
   pub(crate) fn has_outlet(&self) -> bool {
-    self.outlet.is_some()
+    self.outlet.is_open()
   }
 
   /// What the scene plays as the world schedules it; the host's audio fills how each is heard.
@@ -362,7 +369,7 @@ impl LevelSound {
     self.effects.clear();
     self.emitters = SoundEmitters::default();
 
-    if let Some(outlet) = &mut self.outlet {
+    if let Some(outlet) = self.outlet.get_mut() {
       outlet.restart();
     }
 
@@ -467,7 +474,7 @@ impl LevelSound {
     let time: SoundTime = self.time;
     let clock: Duration = time.get_audio();
     let is_audible: bool = self.is_audible;
-    let Some(outlet) = self.outlet.as_mut().filter(|outlet| outlet.is_due(clock)) else {
+    let Some(outlet) = self.outlet.get_mut().filter(|outlet| outlet.is_due(clock)) else {
       return false;
     };
     let emitters: &mut SoundEmitters = &mut self.emitters;

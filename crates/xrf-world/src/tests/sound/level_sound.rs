@@ -166,9 +166,13 @@ impl Heard {
       ..TestLevelSource::default()
     });
     let workers: LoadWorkers = create_workers();
+    let mut sound: LevelSound = LevelSound::start(&source, &workers);
+
+    // As the first frame a viewport draws of the level opens it.
+    sound.open_outlet(&source);
 
     Self {
-      sound: LevelSound::start(&source, &workers),
+      sound,
       sent,
       opened: Instant::now(),
       eye: Vec3::ZERO,
@@ -826,4 +830,44 @@ fn falls_silent_once_left_resident_with_no_viewport() {
   assert_eq!(left.len(), 1, "{} frames sent with no viewport", left.len());
   assert!(!left[0].sound.is_audible);
   assert!(!left[0].sound.emitters.is_empty(), "what plays holds where it stands");
+}
+
+/// A level kept resident opens no sound while no viewport shows it, so its host builds no audio scene for it; the first
+/// frame a viewport draws of it opens its sound.
+#[test]
+fn opens_no_sound_for_a_resident_level_until_a_viewport_shows_it() {
+  let source: Arc<TestLevelSource> = Arc::new(TestLevelSource {
+    key: Some(String::from("jupiter")),
+    sound_sink: Mutex::new(Some(Box::new(KeepingSink::default()))),
+    ..TestLevelSource::default()
+  });
+  let shared: Arc<dyn WorldLevelSource> = Arc::<TestLevelSource>::clone(&source);
+  let mut world: World = World::new(create_workers());
+  let viewport: RenderViewportId = RenderViewportId(1);
+  let options: RenderViewOptions = RenderViewOptions::default();
+  let is_unopened = |source: &TestLevelSource| source.sound_sink.lock().unwrap().is_some();
+
+  world.attach(viewport, Box::new(SilentSink));
+
+  let scene: RenderSceneId = world.load_level(Arc::clone(&shared), None);
+
+  world.advance_scenes(Instant::now(), HashMap::new());
+
+  assert!(is_unopened(&source), "a resident level's sound opened with no viewport");
+
+  world.show_level(viewport, Some(shared));
+  world.advance_view(
+    viewport,
+    RenderViewInput {
+      now: Instant::now(),
+      delta: Duration::from_secs(1) / 60,
+      height: 600.0,
+      options: &options,
+      skies: &mut NoSkies,
+      sequence: None,
+    },
+  );
+  world.advance_scenes(Instant::now(), HashMap::from([(scene, RenderSceneFeedback::default())]));
+
+  assert!(!is_unopened(&source) && world.has_sound(viewport));
 }

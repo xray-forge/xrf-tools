@@ -138,6 +138,9 @@ fn plays_a_hosts_one_shot_sound_once_from_the_listener_on_the_world_bus() {
   });
   let workers: LoadWorkers = create_workers();
   let mut sound: LevelSound = LevelSound::start(&source, &workers);
+
+  sound.open_outlet(&source);
+
   let mut zones: NoZones = NoZones(LevelCampfires::default());
   let opened: Instant = Instant::now();
 
@@ -192,6 +195,9 @@ fn holds_a_sound_silent_where_it_stands_while_the_host_holds_it_and_plays_on_fro
   });
   let workers: LoadWorkers = create_workers();
   let mut sound: LevelSound = LevelSound::start(&source, &workers);
+
+  sound.open_outlet(&source);
+
   let mut zones: NoZones = NoZones(LevelCampfires::default());
   let opened: Instant = Instant::now();
   let mut one_shots: WorldOneShotSounds = sound.open_one_shot_sounds(&source);
