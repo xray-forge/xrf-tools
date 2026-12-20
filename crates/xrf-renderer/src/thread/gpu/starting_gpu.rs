@@ -73,7 +73,7 @@ impl StartingGpu {
           GpuSources {
             shaders: &shaders,
             workers: &workers,
-            store: store.as_deref(),
+            store: store.as_ref(),
           },
         );
 

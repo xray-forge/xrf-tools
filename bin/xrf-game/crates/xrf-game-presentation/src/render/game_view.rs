@@ -95,7 +95,7 @@ impl GameView {
   /// Wait per attempt for the render thread when stopping.
   const STOP_WAIT: Duration = Duration::from_secs(5);
 
-  /// Starts the renderer and world on `workers` with `settings`, keeping the pipeline cache in `cache`.
+  /// Starts the renderer and world on `workers` with `settings`, the renderer keeping what it learns in `cache`.
   pub fn start(workers: LoadWorkers, settings: &GameSettings, cache: Option<&AppCache>) -> Self {
     let world: Arc<Mutex<World>> = Arc::new(Mutex::new(World::new(workers.clone())));
     let mut queue: RenderQueue = RenderQueue::new(

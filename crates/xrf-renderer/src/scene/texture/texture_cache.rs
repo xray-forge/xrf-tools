@@ -7,7 +7,8 @@ use std::time::Instant;
 
 use xrf_collections::{HashMap, HashSet};
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderTextureFiltering, RenderTextureGroup, RenderTextureReport, RenderTextureState,
+  RenderAssetSource, RenderCacheStore, RenderTextureFiltering, RenderTextureGroup, RenderTextureReport,
+  RenderTextureState,
 };
 use xrf_streaming::{LoadWorkers, LoaderReceiver};
 
@@ -80,6 +81,8 @@ pub(crate) struct TextureCache {
   workers: LoadWorkers,
   /// What the loader threads make textures and their staging buffers on.
   device: wgpu::Device,
+  /// Where the loader threads keep the textures they derive for the next run, if anywhere.
+  store: Option<Arc<dyn RenderCacheStore>>,
 }
 
 impl TextureCache {
@@ -143,15 +146,22 @@ impl TextureCache {
       environments: EnvironmentSlots::default(),
       workers: workers.clone(),
       device: device.clone(),
+      store: None,
     }
   }
 
-  /// The cubes the scenes' surfaces name as their environment.
+  /// The cache with the textures its loader threads derive kept in `store` for the next run, a terrain's heights
+  /// integrated from its bump among them; with none, each is derived again every run.
+  pub(crate) fn with_cache_store(self, store: Option<Arc<dyn RenderCacheStore>>) -> Self {
+    Self { store, ..self }
+  }
+
   /// The loader threads its reads run on, which the scene's other loads share.
   pub(crate) fn get_workers(&self) -> &LoadWorkers {
     &self.workers
   }
 
+  /// The cubes the scenes' surfaces name as their environment.
   pub(crate) fn get_environments(&self) -> &EnvironmentSlots {
     &self.environments
   }

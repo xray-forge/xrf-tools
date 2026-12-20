@@ -1,5 +1,6 @@
 use xrf_dds::{DdsFile, DdsMetadata};
 use xrf_error::{XrfError, XrfResult};
+use xrf_hash::{ContentKey, DigestHex};
 
 use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::height_field::HeightField;
@@ -8,7 +9,60 @@ use crate::scene::texture::height_field::HeightField;
 /// a fraction of a second on one rather than seconds.
 const DERIVED_HEIGHT_MOST: u32 = 2048;
 
+/// Bytes ahead of a cached height's levels: its width and its height, each four little-endian bytes.
+const CACHED_HEIGHT_HEADER: usize = 8;
+
 impl DecodedTexture {
+  /// The revision of the derivation, part of every cached height's name: raised with any change to what a bump
+  /// integrates to, so no height cached from an older one is read.
+  pub(crate) const DERIVED_HEIGHT_REVISION: u32 = 1;
+
+  /// The name the renderer's cache keeps the heights a bump file integrates to under, `dropped` levels below the
+  /// largest: by the derivation's revision and the file's content, so an edited bump is integrated again.
+  pub(crate) fn get_cached_height_name(bump: &[u8], dropped: u32) -> String {
+    format!(
+      "height-{}-{}-{dropped}.bin",
+      Self::DERIVED_HEIGHT_REVISION,
+      DigestHex(&ContentKey::of(bump))
+    )
+  }
+
+  /// Derived heights as the renderer's cache keeps them: their width and height, then every level, largest first.
+  pub(crate) fn to_cached_height(&self) -> Vec<u8> {
+    let mut bytes: Vec<u8> = Vec::with_capacity(CACHED_HEIGHT_HEADER + self.levels.iter().map(Vec::len).sum::<usize>());
+
+    bytes.extend_from_slice(&self.width.to_le_bytes());
+    bytes.extend_from_slice(&self.height.to_le_bytes());
+    self.levels.iter().for_each(|level| bytes.extend_from_slice(level));
+
+    bytes
+  }
+
+  /// Heights the renderer's cache kept (`to_cached_height`); none for bytes that do not hold a whole chain of one
+  /// channel at sides a derivation gives, which is integrated again instead.
+  pub(crate) fn from_cached_height(bytes: &[u8]) -> Option<Self> {
+    let (header, mut rest) = bytes.split_first_chunk::<CACHED_HEIGHT_HEADER>()?;
+    let (width, height): (u32, u32) = (
+      u32::from_le_bytes([header[0], header[1], header[2], header[3]]),
+      u32::from_le_bytes([header[4], header[5], header[6], header[7]]),
+    );
+
+    if !width.is_power_of_two() || !height.is_power_of_two() || width.max(height) > DERIVED_HEIGHT_MOST {
+      return None;
+    }
+
+    let mut levels: Vec<Vec<u8>> = Vec::with_capacity(Self::get_chain_length(width, height) as usize);
+
+    for level in 0..Self::get_chain_length(width, height) {
+      let (taken, left) = rest.split_at_checked(((width >> level).max(1) * (height >> level).max(1)) as usize)?;
+
+      levels.push(taken.to_vec());
+      rest = left;
+    }
+
+    rest.is_empty().then(|| Self::from_height_levels(width, height, levels))
+  }
+
   /// The heights a tiling bump's normals integrate to (`height_field`), as a texture of one channel from nought to one
   /// about a half, its mips averaged down to a texel: read at the bump's largest level within `DERIVED_HEIGHT_MOST`
   /// texels a side, `dropped` levels below that, as a texture quality drops them. The normal is a bump's `.wzy`.
@@ -89,6 +143,11 @@ impl DecodedTexture {
       (level_width, level_height) = (next_width, next_height);
     }
 
+    Self::from_height_levels(width, height, levels)
+  }
+
+  /// Heights of one channel from their levels, largest first.
+  fn from_height_levels(width: u32, height: u32, levels: Vec<Vec<u8>>) -> Self {
     Self {
       format: wgpu::TextureFormat::R8Unorm,
       width,

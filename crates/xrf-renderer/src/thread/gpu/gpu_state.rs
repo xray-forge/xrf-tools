@@ -88,7 +88,7 @@ impl GpuState {
     } = kept;
     let device: &wgpu::Device = &context.device;
     let view_layout: wgpu::BindGroupLayout = ViewBinding::create_layout(device);
-    let textures: TextureCache = TextureCache::new(device, &context.queue, workers);
+    let textures: TextureCache = TextureCache::new(device, &context.queue, workers).with_cache_store(store.cloned());
     let sky: SkyBindings = SkyBindings::new(device);
     let stand_ins: StandIns = StandIns::new(device);
     // What every static draw binds its clusters by, made from the same parameters the draws bind.
@@ -158,7 +158,7 @@ impl GpuState {
 
     state.driver_cache_key = cache_key;
     state.driver_cache_kept = kept;
-    state.save_driver_cache(store);
+    state.save_driver_cache(store.map(Arc::as_ref));
 
     Ok(state)
   }

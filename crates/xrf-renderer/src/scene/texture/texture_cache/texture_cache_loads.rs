@@ -143,6 +143,7 @@ impl TextureCache {
       reference: reference.clone(),
       role: *role,
       lod: held.get_own_lod().unwrap_or(self.lod),
+      store: self.store.clone(),
     };
     let (sender, generation) = (self.sender.clone(), held.get_generation());
     let current: Arc<AtomicU32> = Arc::clone(&held.generation);

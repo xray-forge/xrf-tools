@@ -5,13 +5,16 @@ use std::sync::{Arc, Barrier, Mutex};
 use std::time::{Duration, Instant};
 
 use ddsfile::{Caps2, D3DFormat, Dds, NewD3dParams};
-use xrf_collections::HashSet;
+use xrf_collections::{HashMap, HashSet};
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::testing::{TEST_WORKER_NAME, create_test_pool};
-use xrf_renderer_contract::{RenderAssetSource, RenderTextureFiltering, RenderTextureGroup, RenderTextureState};
+use xrf_renderer_contract::{
+  RenderAssetSource, RenderCacheStore, RenderTextureFiltering, RenderTextureGroup, RenderTextureState,
+};
 use xrf_streaming::{LoadPriority, LoadWorkers};
 
 use crate::context::gpu_context::GpuContext;
+use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;
 use crate::tests::support::test_context::create_test_context;
@@ -783,4 +786,97 @@ fn shares_a_slot_between_levels_reading_the_same_file() {
     request(&zaton, "sand_height", TextureRole::TerrainHeight),
     request(&jupiter, "sand_height", TextureRole::TerrainHeight)
   );
+}
+
+/// Answers `rock_bump` with a flat 8 by 8 bump of four bytes a texel, and nothing else.
+struct BumpSource;
+
+impl BumpSource {
+  fn create_bump() -> Vec<u8> {
+    let mut bump: Dds = Dds::new_d3d(NewD3dParams {
+      width: 8,
+      height: 8,
+      depth: None,
+      format: D3DFormat::A8R8G8B8,
+      mipmap_levels: Some(1),
+      caps2: None,
+    })
+    .expect("an 8 by 8 bump");
+    let mut bytes: Vec<u8> = Vec::new();
+
+    bump.data = [128, 255, 128, 128].repeat(64);
+    bump.write(&mut bytes).expect("a written bump");
+
+    bytes
+  }
+}
+
+impl RenderAssetSource for BumpSource {
+  fn get_texture_scope(&self, _reference: &str) -> &str {
+    "test"
+  }
+
+  fn read_texture(&self, reference: &str) -> XrfResult<Option<Vec<u8>>> {
+    Ok((reference == "rock_bump").then(Self::create_bump))
+  }
+}
+
+/// A store held in memory, as the application keeps the renderer's entries on disk.
+#[derive(Default)]
+struct MemoryStore {
+  entries: Mutex<HashMap<String, Vec<u8>>>,
+}
+
+impl RenderCacheStore for MemoryStore {
+  fn read_cached(&self, name: &str) -> Option<Vec<u8>> {
+    self.entries.lock().unwrap().get(name).cloned()
+  }
+
+  fn write_cached(&self, name: &str, bytes: &[u8]) {
+    self.entries.lock().unwrap().insert(name.to_owned(), bytes.to_vec());
+  }
+}
+
+// A terrain's heights integrated from its bump are kept for the next run under the bump's content: what the store holds
+// there is read in place of the integration, and what it cannot read is integrated again and kept over.
+#[test]
+fn keeps_a_terrains_integrated_heights_for_the_next_run() {
+  let Some(context) = create_test_context("to upload to") else {
+    return;
+  };
+  let store: Arc<MemoryStore> = Arc::default();
+  let source: Arc<dyn RenderAssetSource> = Arc::new(BumpSource);
+  let name: String = DecodedTexture::get_cached_height_name(&BumpSource::create_bump(), 0);
+  let load = || -> (u32, u32) {
+    let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers())
+      .with_cache_store(Some(Arc::clone(&store) as Arc<dyn RenderCacheStore>));
+
+    cache.want_heights();
+
+    let slot: u32 = cache.request("rock_height", TextureRole::TerrainHeight, &source, &mut BTreeSet::new());
+
+    match settle(&mut cache, &context, slot) {
+      RenderTextureState::Loaded { width, levels, .. } => (width, levels),
+      other => panic!("heights not loaded: {other:?}"),
+    }
+  };
+  let kept_width = |store: &MemoryStore| {
+    store
+      .read_cached(&name)
+      .and_then(|bytes| DecodedTexture::from_cached_height(&bytes))
+      .map(|kept| kept.width)
+  };
+
+  assert_eq!(load(), (8, 4));
+  assert_eq!(kept_width(&store), Some(8));
+
+  store.write_cached(
+    &name,
+    &DecodedTexture::from_heights(2, 2, vec![0.5; 4]).to_cached_height(),
+  );
+  assert_eq!(load(), (2, 2), "the kept heights, not integrated again");
+
+  store.write_cached(&name, &[0; 3]);
+  assert_eq!(load(), (8, 4));
+  assert_eq!(kept_width(&store), Some(8));
 }

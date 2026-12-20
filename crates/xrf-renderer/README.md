@@ -23,7 +23,7 @@ the editor implements, and the thread pool it hands in.
 | `RenderWindowHost`  | A window to draw into: its surface target, if any, client size, and whether it is hidden     |
 | `RenderEventSink`   | Where one viewport's `RenderViewportEvent`s go; in the editor, the channel its page attached |
 | `RenderWorld`       | What moves and plays, run on the render thread before each frame (`xrf-world`'s `World`)     |
-| `RenderCacheStore`  | Bytes kept between runs: the driver's compiled pipelines                                     |
+| `RenderCacheStore`  | Bytes kept between runs: the driver's compiled pipelines, the terrain heights it integrates  |
 | `LibraryLocator`    | Where the application ships the native libraries the renderer loads: DXC, the DLSS runtimes  |
 | `LoadWorkers`       | The application's pool and load queue ([xrf-streaming](../xrf-streaming/README.md))          |
 

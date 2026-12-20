@@ -7,7 +7,7 @@ pub struct DiskCacheStore {
 }
 
 impl DiskCacheStore {
-  /// Client name and folder for the driver's compiled pipelines.
+  /// Client name and folder for the driver's compiled pipelines and the textures the renderer derives.
   pub const CLIENT: &'static str = "renderer";
 
   /// Creates the renderer cache within `cache`.

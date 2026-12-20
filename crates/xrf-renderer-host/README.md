@@ -50,11 +50,11 @@ and texture scope. References are resolved up front (`ResolvedTexture`, as a lev
 `read`, `read_sequence` and `get_stamp` take the [xrf-vfs](../xrf-vfs/README.md) host to search; `forget` makes the
 next read resolve a file again.
 
-## Pipeline cache
+## Renderer cache
 
-`DiskCacheStore::new(&cache)` stores the driver's compiled pipelines as the renderer's `RenderCacheStore`, in the
-`DiskCacheStore::CLIENT` (`renderer`) folder of an [xrf-cache](../xrf-cache/README.md) `AppCache`. All hosts use the
-same folder.
+`DiskCacheStore::new(&cache)` is the renderer's `RenderCacheStore`: it keeps the driver's compiled pipelines and the
+terrain heights the renderer integrates from bumps in the `DiskCacheStore::CLIENT` (`renderer`) folder of an
+[xrf-cache](../xrf-cache/README.md) `AppCache`. All hosts use the same folder.
 
 ## Checks
 

@@ -241,3 +241,29 @@ fn holds_a_texture_to_the_layers_a_device_makes() {
     "a sequence of more frames than the device's layers"
   );
 }
+
+// Heights read back from the renderer's cache are the heights that were kept, and bytes holding anything but a whole
+// chain at sides a derivation gives are refused, so they are integrated again.
+#[test]
+fn reads_back_only_whole_cached_heights() {
+  let kept: DecodedTexture = DecodedTexture::from_heights(4, 2, vec![0.0, 0.25, 0.5, 1.0, 1.0, 0.5, 0.25, 0.0]);
+  let bytes: Vec<u8> = kept.to_cached_height();
+  let read: DecodedTexture = DecodedTexture::from_cached_height(&bytes).expect("whole heights");
+
+  assert_eq!(
+    (read.format, read.width, read.height),
+    (wgpu::TextureFormat::R8Unorm, 4, 2)
+  );
+  assert_eq!(read.levels, kept.levels);
+
+  assert!(
+    DecodedTexture::from_cached_height(&bytes[..bytes.len() - 1]).is_none(),
+    "a chain cut short"
+  );
+  assert!(
+    DecodedTexture::from_cached_height(&[bytes.as_slice(), &[0]].concat()).is_none(),
+    "bytes past it"
+  );
+  assert!(DecodedTexture::from_cached_height(&[3, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]).is_none());
+  assert!(DecodedTexture::from_cached_height(&[]).is_none());
+}
