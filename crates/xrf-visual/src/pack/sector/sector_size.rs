@@ -14,7 +14,7 @@ use crate::pack::sector::gathering::sector_vertex_range::SectorVertexRange;
 /// sector, and every drawable's indices. A drawable that fails to read packs nothing, and a progressive mesh packs one
 /// window of its indices, so the packed sectors take this or less.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct SectorMeasure {
+pub struct SectorSize {
   /// Vertices of the sections baked into the sectors.
   pub baked_vertices: u64,
   /// Vertices of the meshes the sectors place as instances, each once a sector.
@@ -23,12 +23,12 @@ pub struct SectorMeasure {
   pub indices: u64,
 }
 
-impl SectorMeasure {
+impl SectorSize {
   /// What packing the sector `composition` describes yields at most.
   pub fn of(visuals: &LevelVisualsChunk, composition: &LevelSectorComposition) -> Self {
     let mut ranges: BTreeSet<SectorVertexRange> = BTreeSet::new();
     let mut meshes: BTreeSet<SectorInstanceKey> = BTreeSet::new();
-    let mut measure: Self = Self::default();
+    let mut size: Self = Self::default();
 
     for drawable in &composition.drawables {
       let Some(visual) = visuals.visuals.get(*drawable as usize) else {
@@ -40,23 +40,23 @@ impl SectorMeasure {
 
       if visual.tree.is_some() {
         if meshes.insert(SectorInstanceKey::of(container, visual.header.shader_id)) {
-          measure.instance_vertices += u64::from(container.vertex_count);
-          measure.indices += u64::from(container.index_count);
+          size.instance_vertices += u64::from(container.vertex_count);
+          size.indices += u64::from(container.index_count);
         }
       } else {
         if ranges.insert(SectorVertexRange::of(container)) {
-          measure.baked_vertices += u64::from(container.vertex_count);
+          size.baked_vertices += u64::from(container.vertex_count);
         }
 
-        measure.indices += u64::from(container.index_count);
+        size.indices += u64::from(container.index_count);
       }
     }
 
-    measure
+    size
   }
 }
 
-impl Add for SectorMeasure {
+impl Add for SectorSize {
   type Output = Self;
 
   fn add(self, other: Self) -> Self {
@@ -68,7 +68,7 @@ impl Add for SectorMeasure {
   }
 }
 
-impl Sum for SectorMeasure {
+impl Sum for SectorSize {
   fn sum<I: Iterator<Item = Self>>(iter: I) -> Self {
     iter.fold(Self::default(), Add::add)
   }

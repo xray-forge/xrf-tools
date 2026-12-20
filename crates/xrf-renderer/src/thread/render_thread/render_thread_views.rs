@@ -340,9 +340,9 @@ impl RenderThread {
     )
   }
 
-  /// Has each viewport whose level opens unseen (`LevelScene::is_drawn_unseen`) ask for the textures its view would
+  /// Has each viewport whose level opens with drawing skipped (`LevelScene::is_drawing_skipped`) ask for the textures its view would
   /// when drawn, so the level waits for them rather than asking once it shows.
-  pub(super) fn ask_unseen_views(&mut self) {
+  pub(super) fn prefetch_skipped_view_textures(&mut self) {
     let Some(RunningGpu { gpu, .. }) = &mut self.running else {
       return;
     };
@@ -351,7 +351,7 @@ impl RenderThread {
       let Some(scene) = viewport
         .get_shown_scene()
         .and_then(|scene| self.scenes.get(&scene))
-        .filter(|scene| scene.is_drawn_unseen())
+        .filter(|scene| scene.is_drawing_skipped())
       else {
         continue;
       };
@@ -741,7 +741,7 @@ impl RenderThread {
     let first_person: Option<FirstPersonLens> = FirstPersonLens::of(&view, first_person);
     let motion: ViewMotion = view_state.next_motion(&view, drawn.get_view_projection(), jumps);
 
-    view_state.see_ready(scene.is_ready(&gpu.textures));
+    view_state.set_scene_ready(scene.is_ready(&gpu.textures));
 
     view_state.set_fade(fade);
     let selected: Option<StaticSelection> = view_state.resolve_selection(scene, selection).cloned();

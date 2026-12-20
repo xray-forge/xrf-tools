@@ -13,7 +13,7 @@ pub struct RenderSceneFeedback {
   pub model_failures: Vec<RenderModelFailure>,
   pub finished_effects: Vec<(ProxyHandle<RenderEmitter>, PlacedEffect)>,
   /// Whether everything the level opens with has been resident at least once since its scene was made.
-  pub has_stood_ready: bool,
+  pub has_been_ready: bool,
   /// Whether a viewport showing it or asking for it draws its skeletons this frame, which alone need their segments
   /// (`RenderSceneFrame::skeleton_segments`).
   pub is_skeleton_drawn: bool,

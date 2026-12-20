@@ -3,9 +3,9 @@
 use xrf_level::{LevelSectorComposition, LevelVisualsChunk};
 
 use crate::data::sector::sector_attributes::SectorAttributes;
-use crate::pack::sector::sector_measure::SectorMeasure;
 use crate::pack::sector::sector_package::SectorPackage;
 use crate::pack::sector::sector_packer::SectorPacker;
+use crate::pack::sector::sector_size::SectorSize;
 use crate::pack::tests::sector::level_fixtures::{
   GeomBuffer, new_drawable, new_geometry_fixture, new_hierarchy, new_lightmapped_declaration, new_lightmapped_vertex,
   new_open_geometry, new_tree, new_visuals,
@@ -23,9 +23,9 @@ fn new_run() -> LevelVisualsChunk {
   ])
 }
 
-// The measure follows the packer's own rules, so where every drawable reads and none is progressive it is exact.
+// The size follows the packer's own rules, so where every drawable reads and none is progressive it is exact.
 #[test]
-fn test_measures_what_a_fully_read_sector_packs_into() {
+fn test_sizes_what_a_fully_read_sector_packs_into() {
   let run: LevelVisualsChunk = new_run();
   let composition: LevelSectorComposition = LevelSectorComposition::of(&run, 0);
   let source = new_open_geometry(new_geometry_fixture(
@@ -38,7 +38,7 @@ fn test_measures_what_a_fully_read_sector_packs_into() {
     &[0, 1, 0, 1, 1, 0],
   ));
   let package: SectorPackage = SectorPacker::new(&run, None, &source).pack(0, &composition, SectorAttributes::all());
-  let measure: SectorMeasure = SectorMeasure::of(&run, &composition);
+  let size: SectorSize = SectorSize::of(&run, &composition);
   let instance_vertices: u32 = package
     .description
     .instances
@@ -53,25 +53,25 @@ fn test_measures_what_a_fully_read_sector_packs_into() {
     .sum();
 
   assert_eq!(
-    measure,
-    SectorMeasure {
+    size,
+    SectorSize {
       baked_vertices: u64::from(package.description.geometry.vertex_count),
       instance_vertices: u64::from(instance_vertices),
       indices: u64::from(package.description.geometry.index_count + instance_indices),
     }
   );
   assert_eq!(
-    (measure.baked_vertices, measure.instance_vertices, measure.indices),
+    (size.baked_vertices, size.instance_vertices, size.indices),
     (4, 2, 12),
     "a shared range and a placed mesh counted once"
   );
 }
 
 #[test]
-fn test_sums_sectors_measured_apart() {
+fn test_sums_sectors_sized_apart() {
   let run: LevelVisualsChunk = new_run();
-  let one: SectorMeasure = SectorMeasure::of(&run, &LevelSectorComposition::of(&run, 0));
+  let one: SectorSize = SectorSize::of(&run, &LevelSectorComposition::of(&run, 0));
 
-  assert_eq!([one, one].into_iter().sum::<SectorMeasure>(), one + one);
+  assert_eq!([one, one].into_iter().sum::<SectorSize>(), one + one);
   assert_eq!((one + one).indices, 2 * one.indices);
 }

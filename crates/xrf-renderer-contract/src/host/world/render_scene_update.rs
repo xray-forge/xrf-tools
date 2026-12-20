@@ -1,6 +1,6 @@
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_core::ProxyHandle;
-use xrf_visual::{LightDescription, SectorMeasure};
+use xrf_visual::{LightDescription, SectorSize};
 
 use crate::host::level::part::render_level_part::RenderLevelPart;
 use crate::host::level::particles::placed_effect::PlacedEffect;
@@ -19,7 +19,7 @@ use crate::model::static_sector::StaticSector;
 /// the handle the world allocated for it, which its later updates and its remove name; a part replaces the one it is.
 pub enum RenderSceneUpdate {
   /// Sizes the scene's geometry once for the sectors it is about to take in, posted before the first of them.
-  ReserveSectors(SectorMeasure),
+  ReserveGeometry(SectorSize),
   AddSector {
     handle: ProxyHandle<RenderSector>,
     sector: Box<StaticSector>,

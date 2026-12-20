@@ -133,7 +133,7 @@ impl ShadowCulls {
 
   /// Notes `count` views an owner left for a later frame without a claim, the frame's slots spent before it could ask,
   /// so the frame is not whole while they wait.
-  pub(crate) fn owe(&mut self, count: usize) {
+  pub(crate) fn defer(&mut self, count: usize) {
     self.refused += count as u32;
   }
 

@@ -12,13 +12,13 @@ impl LevelScene {
   pub(super) fn apply(&mut self, context: &mut StaticItemContext<'_>, updates: Vec<RenderSceneUpdate>) {
     for update in updates {
       match update {
-        RenderSceneUpdate::ReserveSectors(measure) => {
-          match self.statics.geometry.reserve(context.device, context.queue, &measure) {
+        RenderSceneUpdate::ReserveGeometry(size) => {
+          match self.statics.geometry.reserve(context.device, context.queue, &size) {
             Ok(()) => log::info!(
               "Native viewport geometry sized for the level: {} baked and {} instanced vertices, {} indices",
-              measure.baked_vertices,
-              measure.instance_vertices,
-              measure.indices
+              size.baked_vertices,
+              size.instance_vertices,
+              size.indices
             ),
             Err(error) => {
               log::warn!(
@@ -30,7 +30,7 @@ impl LevelScene {
         RenderSceneUpdate::AddSector { handle, sector } => {
           self
             .staging
-            .stage(context.textures.get_workers(), context.device, handle, *sector);
+            .submit(context.textures.get_workers(), context.device, handle, *sector);
         }
         RenderSceneUpdate::AddModel { handle, model } => {
           if let Err(error) = self.statics.add_model(context, handle, &model) {

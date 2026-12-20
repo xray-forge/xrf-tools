@@ -69,7 +69,7 @@ impl LevelObjects {
   /// Most models posted a frame, and most while the host covers the picture, when the scene's cost of taking them in
   /// shows nowhere.
   const MODELS_PER_FRAME: usize = 16;
-  const COVERED_MODELS_PER_FRAME: usize = 128;
+  const LOADING_MODELS_PER_FRAME: usize = 128;
 
   /// Starts reading the level's spawn from `source` on the workers.
   pub(crate) fn start(source: Arc<dyn WorldLevelSource>, workers: &RenderWorkers) -> Self {
@@ -521,7 +521,7 @@ impl LevelObjects {
   /// Posts a few finished models per frame.
   fn take_models(&mut self, updates: &mut Vec<RenderSceneUpdate>) {
     let limit: usize = match self.is_covered {
-      true => Self::COVERED_MODELS_PER_FRAME,
+      true => Self::LOADING_MODELS_PER_FRAME,
       false => Self::MODELS_PER_FRAME,
     };
     let loads: Vec<ModelLoad> = self.reader.take(limit);

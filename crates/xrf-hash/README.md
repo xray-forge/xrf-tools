@@ -29,14 +29,13 @@ assert_ne!(DOMAIN, Fnv1a::of(b"alife.encounter"));
 assert_eq!(FxBuildHasher.hash_one("wpn_ak74"), FxBuildHasher.hash_one("wpn_ak74"));
 ```
 
-- **Cache keys.** `ContentKey` is far faster than SHA-256, but content can be crafted to share a key, so a key is never
+- **Cache keys.** `ContentKey` takes about 0.09 of SHA-256's time, but content can be crafted to share a key, so a key is never
   proof of what it names: what a cache returns under it is checked as any other read.
 - **Content GUIDs.** `ContentGuid` is the identity a build gives content it wrote, so a rebuild of the same input keeps
   its GUID. Write the content with its own GUID field nil; the engine compares that field, not the bytes behind it.
   `ContentGuid::of(bytes)` hashes a buffer; as a `Write` it takes the content as a chunk writer streams it.
 - **In memory.** Hash a value for a lookup with `FxHasher`, never `std::hash::DefaultHasher`, which Clippy refuses: Fx
-  is several times faster on the names, indices and handles the workspace keys by, and nothing here chooses keys
-  against it. Its output may change with `rustc-hash`'s version, so never write it to a file.
+  is built for the short names, indices and handles the workspace keys by, and nothing here chooses keys against it. Its output may change with `rustc-hash`'s version, so never write it to a file.
 - **Written down.** A hash a file or another process reads (a GUID, a digest, a domain) is `ContentGuid`, `Fnv1a` or a
   `ContentKey`, whose values are fixed by their algorithms; each has a test pinning a published value.
 

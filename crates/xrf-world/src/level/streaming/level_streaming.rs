@@ -16,9 +16,9 @@ use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::animation::level_animation::LevelAnimation;
 use crate::level::loading::level_loader::LevelLoader;
+use crate::level::loading::loaded_sectors::LoadedSectors;
 use crate::level::loading::loader_once::LoaderOnce;
 use crate::level::loading::packed_sector::PackedSector;
-use crate::level::loading::sector_intake::SectorIntake;
 use crate::level::loading::sector_load::SectorLoad;
 use crate::level::streaming::objects::level_objects::LevelObjects;
 use crate::level::streaming::posted_sector::PostedSector;
@@ -186,13 +186,13 @@ impl LevelStreaming {
     self.objects.set_provider(updates, animation, provider);
   }
 
-  /// Posts this frame's changes at `now`, `step` after the last on the engine's clock: objects placed, removed and lit
-  /// per origin and `hidden`, lights and grass once read, and some finished sectors.
   /// Says whether its host covers the picture, so its objects' models come in at a load's pace (`LevelObjects`).
   pub(crate) fn set_covered(&mut self, is_covered: bool) {
     self.objects.set_covered(is_covered);
   }
 
+  /// Posts this frame's changes at `now`, `step` after the last on the engine's clock: objects placed, removed and lit
+  /// per origin and `hidden`, lights and grass once read, and some finished sectors.
   pub(crate) fn stream(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
@@ -227,10 +227,10 @@ impl LevelStreaming {
       updates.push(RenderSceneUpdate::SetPart(RenderLevelPart::Lights(lights)));
     }
 
-    let SectorIntake { measure, loads } = self.sectors.take();
+    let LoadedSectors { size, loads } = self.sectors.poll();
 
-    if let Some(measure) = measure {
-      updates.push(RenderSceneUpdate::ReserveSectors(measure));
+    if let Some(size) = size {
+      updates.push(RenderSceneUpdate::ReserveGeometry(size));
     }
 
     for SectorLoad { sector, pack } in loads {

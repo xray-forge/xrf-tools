@@ -1,6 +1,6 @@
 /// How far a view has caught up with the cuts its camera's host numbered (`CameraJumps::declared`): the latest its
 /// frame draws after, and the latest a submitted frame drew every cache whole after, none owing work to a later frame
-/// (`ShadowCulls::is_whole`), of a scene that stood ready as the frame was prepared.
+/// (`ShadowCulls::is_whole`), of a scene that was ready as the frame was prepared.
 ///
 /// A cut makes every cache due that frame, so the frame drawing it whole is the first that shows nothing of the place
 /// before; a frame abandoned lands nothing, one whose shadow culls refused a claim waits for the frame its owed work
@@ -8,7 +8,7 @@
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(crate) struct ViewSettle {
   declared: u64,
-  /// Whether its scene stood ready as this frame was prepared.
+  /// Whether its scene was ready as this frame was prepared.
   is_ready: bool,
   drawn: u64,
 }
@@ -19,8 +19,8 @@ impl ViewSettle {
     self.declared = declared;
   }
 
-  /// Notes whether its scene stood ready as this frame was prepared.
-  pub(crate) fn see_ready(&mut self, is_ready: bool) {
+  /// Notes whether its scene was ready as this frame was prepared.
+  pub(crate) fn set_scene_ready(&mut self, is_ready: bool) {
     self.is_ready = is_ready;
   }
 

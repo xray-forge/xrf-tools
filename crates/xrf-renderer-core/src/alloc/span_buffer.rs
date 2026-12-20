@@ -237,8 +237,8 @@ impl SpanBuffer {
     lane.copies.push(SpanCopy {
       source: source.clone(),
       source_offset,
-      offset: (u64::from(span.offset) + u64::from(first)) * lane.lane.stride,
-      bytes,
+      destination_offset: (u64::from(span.offset) + u64::from(first)) * lane.lane.stride,
+      size: bytes,
     });
   }
 
@@ -271,7 +271,13 @@ impl SpanBuffer {
 
     for lane in &mut self.lanes {
       for copy in lane.copies.drain(..) {
-        encoder.copy_buffer_to_buffer(&copy.source, copy.source_offset, &lane.buffer, copy.offset, copy.bytes);
+        encoder.copy_buffer_to_buffer(
+          &copy.source,
+          copy.source_offset,
+          &lane.buffer,
+          copy.destination_offset,
+          copy.size,
+        );
       }
     }
 

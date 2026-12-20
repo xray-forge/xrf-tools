@@ -50,7 +50,7 @@ impl LevelCollisionPart {
 
   /// What names the tracer of the form `cform`, a `level.cform`'s bytes, in a level's cache: the hierarchy's revision,
   /// which a change to how the form's faces are read raises too, and the form's key.
-  fn name_entry(cform: &[u8]) -> String {
+  fn format_cache_entry(cform: &[u8]) -> String {
     format!(
       "tracer-{}-{}.bin",
       BvhTracer::HIERARCHY_REVISION,
@@ -67,13 +67,15 @@ impl LevelCollisionPart {
     let started: Instant = Instant::now();
     let source: &LevelSource = &level.source;
     let cform: Vec<u8> = source.read_file(search, LevelCformFile::FILE_NAME)?;
-    let kept: Option<(&dyn LevelCacheStore, String)> =
-      level.cache.as_deref().map(|cache| (cache, Self::name_entry(&cform)));
+    let entry: Option<String> = level.cache.is_some().then(|| Self::format_cache_entry(&cform));
     let geometry: LevelCformGeometry = Self::parse_geometry(source, cform)?;
     let read: Duration = started.elapsed();
-    let (tracer, is_restored): (BvhTracer, bool) = match kept {
-      Some((cache, entry)) => Self::read_kept(source, cache, &entry, &geometry),
-      None => (geometry.build_tracer(), false),
+    let TracerRead { tracer, is_restored } = match (level.cache.as_deref(), entry) {
+      (Some(cache), Some(entry)) => Self::read_cached_tracer(source, cache, &entry, &geometry),
+      _ => TracerRead {
+        tracer: geometry.build_tracer(),
+        is_restored: false,
+      },
     };
 
     LevelReport::collision(source, tracer.get_face_count(), is_restored, read, started);
@@ -84,26 +86,40 @@ impl LevelCollisionPart {
     }))
   }
 
-  /// The tracer over `geometry`, with its hierarchy restored from `cache`'s `entry` where kept there, and true; else
-  /// built and kept there, and false. A kept hierarchy that is refused is warned of, then built and replaced.
-  fn read_kept(
+  /// The tracer over `geometry`, its hierarchy restored from `cache`'s `entry` on a hit; on a miss built and written
+  /// there. A cached hierarchy that is rejected is warned of, then built and replaced.
+  fn read_cached_tracer(
     source: &LevelSource,
     cache: &dyn LevelCacheStore,
     entry: &str,
     geometry: &LevelCformGeometry,
-  ) -> (BvhTracer, bool) {
+  ) -> TracerRead {
     match cache.read_cached(entry) {
       Some(bytes) => match geometry.restore_tracer(&bytes) {
-        Ok(tracer) => return (tracer, true),
-        Err(error) => LevelReport::refused_collision(source, &error),
+        Ok(tracer) => {
+          return TracerRead {
+            tracer,
+            is_restored: true,
+          };
+        }
+        Err(error) => LevelReport::collision_cache_rejected(source, &error),
       },
-      None => LevelReport::unkept_collision(source),
+      None => LevelReport::collision_cache_miss(source),
     }
 
     let tracer: BvhTracer = geometry.build_tracer();
 
     cache.write_cached(entry, &tracer.save_hierarchy());
 
-    (tracer, false)
+    TracerRead {
+      tracer,
+      is_restored: false,
+    }
   }
+}
+
+/// A level's collision tracer, and whether its hierarchy came from the cache rather than being built.
+struct TracerRead {
+  tracer: BvhTracer,
+  is_restored: bool,
 }

@@ -2,9 +2,9 @@ use std::fmt;
 
 use xrf_renderer_contract::LevelPart;
 
-/// One thing that holds a level from standing ready, with what it waits for, said in the log while it opens.
+/// One thing that keeps a level from being ready, with what it waits for, said in the log while it opens.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum LevelHold {
+pub(crate) enum LevelLoadBlocker {
   /// A part the load waits for not finished yet (`LevelPart::LOADED`).
   Part(LevelPart),
   /// Sectors the world posted that the scene has not taken in.
@@ -17,8 +17,8 @@ pub(crate) enum LevelHold {
   Textures(u32),
 }
 
-impl LevelHold {
-  /// How many of its thing hold the level; one for a part.
+impl LevelLoadBlocker {
+  /// How many of its thing block the level; one for a part.
   pub(crate) fn count(&self) -> u32 {
     match self {
       Self::Part(_) => 1,
@@ -26,7 +26,7 @@ impl LevelHold {
     }
   }
 
-  /// Whether it holds for the same thing as `other`, however many of it.
+  /// Whether it blocks on the same thing as `other`, however many of it.
   pub(crate) fn is_like(&self, other: &Self) -> bool {
     match (self, other) {
       (Self::Part(part), Self::Part(other)) => part == other,
@@ -35,7 +35,7 @@ impl LevelHold {
   }
 }
 
-impl fmt::Display for LevelHold {
+impl fmt::Display for LevelLoadBlocker {
   fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
     match self {
       Self::Part(part) => formatter.write_str(part.get_name()),

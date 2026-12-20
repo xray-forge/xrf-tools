@@ -223,15 +223,15 @@ impl LevelScene {
     slots.dedup();
     self.texture_slots = slots;
 
-    let (staging, staging_bytes): (u32, u64) = self.staging.get_backlog();
+    let staging: LevelBacklog = self.staging.get_backlog();
     let backlog: LevelBacklog = LevelBacklog {
-      sectors: self.pending.iter().count() as u32 + staging,
+      sectors: self.pending.iter().count() as u32 + staging.sectors,
       bytes: self
         .pending
         .iter()
         .map(|(_, staged)| staged.sector.package.buffer.len() as u64)
         .sum::<u64>()
-        + staging_bytes,
+        + staging.bytes,
       structures: self
         .trace
         .as_ref()
@@ -314,8 +314,8 @@ impl LevelScene {
     }
 
     let triangles: u64 = match self.is_loading() {
-      true => StaticTrace::LOADING_TRIANGLES,
-      false => StaticTrace::PLAYING_TRIANGLES,
+      true => StaticTrace::LOADING_TRIANGLE_BUDGET,
+      false => StaticTrace::PLAYING_TRIANGLE_BUDGET,
     };
     let trace: &mut StaticTrace = self
       .trace
@@ -358,7 +358,7 @@ impl LevelScene {
       sector_failures: std::mem::take(&mut self.sector_failures),
       model_failures: std::mem::take(&mut self.model_failures),
       finished_effects: self.particles.take_finished(),
-      has_stood_ready: self.load.has_stood_ready(),
+      has_been_ready: self.load.has_been_ready(),
       is_skeleton_drawn: false,
     }
   }
@@ -388,7 +388,7 @@ impl LevelScene {
   /// Whether its views go undrawn: it opens under its host's cover, so nothing drawn of it would be seen, and its
   /// frames then cost only its intake, with none of the GPU's time on a picture. Once it stands ready its views draw
   /// again under the cover, which warms them before the host lifts it.
-  pub(crate) fn is_drawn_unseen(&self) -> bool {
+  pub(crate) fn is_drawing_skipped(&self) -> bool {
     self.is_covered && self.is_opening()
   }
 

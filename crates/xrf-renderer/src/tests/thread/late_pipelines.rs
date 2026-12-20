@@ -84,7 +84,7 @@ impl SectorWorld {
     vec![
       RenderSceneUpdate::AddSector {
         handle: ProxyAllocator::new().allocate(),
-        sector: Box::new(StaticSector::pack(create_sector(0))),
+        sector: Box::new(StaticSector::from(create_sector(0))),
       },
       RenderSceneUpdate::SetPart(RenderLevelPart::Helpers(RenderLevelHelpers {
         objects: vec![RenderHelperObject {

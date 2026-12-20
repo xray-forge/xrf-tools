@@ -23,7 +23,7 @@ impl ModelAnimations {
   }
 
   /// How many skeletons asked for are still being read.
-  pub(crate) fn count_reading(&self) -> u32 {
+  pub(crate) fn count_pending(&self) -> u32 {
     self.skeletons.count_pending()
   }
 

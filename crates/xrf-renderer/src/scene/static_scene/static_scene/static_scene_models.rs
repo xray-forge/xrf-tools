@@ -45,7 +45,7 @@ impl StaticScene {
     let mut writer: StaticSceneWriter<'_> = StaticSceneWriter::default();
     let base: StaticGeometryBase = writer.put_geometry(
       StaticLayout::Model,
-      StaticGeometrySource::Words {
+      StaticGeometrySource::Host {
         words: &model.words,
         indices: &model.indices,
       },

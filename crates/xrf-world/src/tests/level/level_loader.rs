@@ -5,11 +5,11 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use xrf_visual::SectorMeasure;
+use xrf_visual::SectorSize;
 
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::loading::level_loader::LevelLoader;
-use crate::level::loading::sector_intake::SectorIntake;
+use crate::level::loading::loaded_sectors::LoadedSectors;
 use crate::level::loading::sector_load::SectorLoad;
 use crate::tests::fixtures::TestLevelSource;
 use crate::tests::test_workers::create_workers;
@@ -48,7 +48,7 @@ fn packs_every_sector_once_as_they_are_taken() {
   let started: Instant = Instant::now();
 
   while taken.len() < 10 && started.elapsed() < WAIT {
-    taken.extend(loader.take().loads);
+    taken.extend(loader.poll().loads);
     std::thread::sleep(Duration::from_millis(1));
   }
 
@@ -60,35 +60,35 @@ fn packs_every_sector_once_as_they_are_taken() {
   assert_eq!(packed.load(Ordering::Acquire), 10);
 }
 
-/// What taking every sector of a 10-sector level handed over: the measures, the sectors, and the sectors that came
-/// while no measure had come yet.
+/// What taking every sector of a 10-sector level handed over: the sizes, the sectors, and the sectors that came
+/// while no size had come yet.
 fn take_all(source: TestLevelSource) -> [usize; 3] {
   let mut loader: LevelLoader = LevelLoader::start(Arc::new(source), &create_workers());
-  let [mut measures, mut taken, mut unmeasured]: [usize; 3] = [0; 3];
+  let [mut sizes, mut taken, mut early]: [usize; 3] = [0; 3];
   let started: Instant = Instant::now();
 
   while taken < 10 && started.elapsed() < WAIT {
-    let intake: SectorIntake = loader.take();
+    let loaded: LoadedSectors = loader.poll();
 
-    measures += usize::from(intake.measure.is_some());
-    unmeasured += if measures == 0 { intake.loads.len() } else { 0 };
-    taken += intake.loads.len();
+    sizes += usize::from(loaded.size.is_some());
+    early += if sizes == 0 { loaded.loads.len() } else { 0 };
+    taken += loaded.loads.len();
     std::thread::sleep(Duration::from_millis(1));
   }
 
-  [measures, taken, unmeasured]
+  [sizes, taken, early]
 }
 
-// The scene sizes its geometry by the measure before it takes in a sector, so no sector comes ahead of it.
+// The scene sizes its geometry by the size before it takes in a sector, so no sector comes ahead of it.
 #[test]
-fn hands_over_the_sectors_measure_once_before_any_sector() {
+fn hands_over_the_sectors_size_once_before_any_sector() {
   let source: TestLevelSource = TestLevelSource {
     sectors: 10,
     pack: Box::new(|_| Err(TestLevelSource::none())),
-    measure: Some(vec![
-      SectorMeasure {
+    size: Some(vec![
+      SectorSize {
         baked_vertices: 1,
-        ..SectorMeasure::default()
+        ..SectorSize::default()
       };
       10
     ]),
@@ -98,9 +98,9 @@ fn hands_over_the_sectors_measure_once_before_any_sector() {
   assert_eq!(take_all(source), [1, 10, 0]);
 }
 
-// A source that cannot measure its sectors hands none over, and its sectors still come.
+// A source that cannot size its sectors hands none over, and its sectors still come.
 #[test]
-fn hands_over_the_sectors_of_a_source_without_a_measure() {
+fn hands_over_the_sectors_of_a_source_without_sizes() {
   let source: TestLevelSource = TestLevelSource {
     sectors: 10,
     pack: Box::new(|_| Err(TestLevelSource::none())),
@@ -134,7 +134,7 @@ fn tells_the_source_once_that_its_last_sector_was_packed() {
   let started: Instant = Instant::now();
 
   while taken < 10 && started.elapsed() < WAIT {
-    taken += loader.take().loads.len();
+    taken += loader.poll().loads.len();
     std::thread::sleep(Duration::from_millis(1));
   }
 
@@ -156,21 +156,21 @@ fn opens_a_level_of_no_sectors() {
   let mut loader: LevelLoader = LevelLoader::start(source, &create_workers());
 
   assert_eq!(loader.get_total(), 0);
-  assert!(loader.take().loads.is_empty());
+  assert!(loader.poll().loads.is_empty());
   assert_eq!(packed.load(Ordering::Acquire), 0);
 }
 
-// The largest sectors pack first, so none is left to end the load; sectors alike, or a source that cannot measure them,
+// The largest sectors pack first, so none is left to end the load; sectors alike, or a source that cannot size them,
 // keep their own order.
 #[test]
-fn orders_the_sectors_largest_first_by_their_measures() {
-  let measure = |vertices: u64, indices: u64| SectorMeasure {
+fn orders_the_sectors_largest_first_by_their_sizes() {
+  let size = |vertices: u64, indices: u64| SectorSize {
     baked_vertices: vertices,
     indices,
-    ..SectorMeasure::default()
+    ..SectorSize::default()
   };
-  let measures: [SectorMeasure; 4] = [measure(10, 0), measure(5, 40), measure(10, 0), measure(1, 1)];
+  let sizes: [SectorSize; 4] = [size(10, 0), size(5, 40), size(10, 0), size(1, 1)];
 
-  assert_eq!(LevelLoader::order(4, Some(&measures)), [1, 0, 2, 3]);
-  assert_eq!(LevelLoader::order(4, None), [0, 1, 2, 3]);
+  assert_eq!(LevelLoader::list_load_order(4, Some(&sizes)), [1, 0, 2, 3]);
+  assert_eq!(LevelLoader::list_load_order(4, None), [0, 1, 2, 3]);
 }

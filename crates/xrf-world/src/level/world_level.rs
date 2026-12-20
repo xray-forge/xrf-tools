@@ -53,8 +53,8 @@ pub(crate) struct WorldLevel {
   opened: Option<Instant>,
   /// The engine's clock its effects and its scene's particles step by, which never jumps as the level's clock may.
   engine_clock: EngineClock,
-  /// Whether the level's scene has stood ready, as it told the world.
-  has_stood_ready: bool,
+  /// Whether the level's scene has been ready, as it told the world.
+  has_been_ready: bool,
   /// What a reload took out of the scene, posted ahead of the next frame's own.
   queued: Vec<RenderSceneUpdate>,
 }
@@ -70,7 +70,7 @@ impl WorldLevel {
       grass_benders: LevelGrassBenders::new(),
       opened: None,
       engine_clock: EngineClock::default(),
-      has_stood_ready: false,
+      has_been_ready: false,
       queued: Vec::new(),
     }
   }
@@ -151,7 +151,7 @@ impl WorldLevel {
   }
 
   /// Takes what the level's scene told of the last frame, whether or not a viewport drives it now: the sectors and the
-  /// spawned models it could not take in of the posts before, the effects it finished, whether it stood ready, and
+  /// spawned models it could not take in of the posts before, the effects it finished, whether it was ready, and
   /// whether its skeletons are drawn.
   pub(crate) fn take_feedback(
     &mut self,
@@ -159,7 +159,7 @@ impl WorldLevel {
       sector_failures,
       model_failures,
       finished_effects,
-      has_stood_ready,
+      has_been_ready,
       is_skeleton_drawn,
     }: RenderSceneFeedback,
   ) {
@@ -167,7 +167,7 @@ impl WorldLevel {
       .streaming
       .take_failures(&mut self.animation, sector_failures, model_failures);
     self.effects.note_finished(finished_effects);
-    self.has_stood_ready |= has_stood_ready;
+    self.has_been_ready |= has_been_ready;
     self.animation.set_skeleton_drawn(is_skeleton_drawn);
   }
 
@@ -264,7 +264,7 @@ impl WorldLevel {
       behind: now.saturating_duration_since(played),
     };
 
-    if self.has_stood_ready || sound_context.sequence.is_some() {
+    if self.has_been_ready || sound_context.sequence.is_some() {
       self.sound.advance(
         sound_clock,
         weather.as_deref(),
@@ -324,7 +324,7 @@ impl WorldLevel {
 
     RenderStreamingProgress {
       done: streamed.done.with_if(LevelPart::Particles, self.effects.is_read()),
-      skeletons: self.animation.count_reading_skeletons(),
+      skeletons: self.animation.count_pending_skeletons(),
       ..streamed
     }
   }

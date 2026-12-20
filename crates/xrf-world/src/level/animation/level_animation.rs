@@ -50,8 +50,8 @@ impl LevelAnimation {
   }
 
   /// How many skeletons its objects asked for are still being read, each object standing in its bind pose meanwhile.
-  pub(crate) fn count_reading_skeletons(&self) -> u32 {
-    self.animations.count_reading()
+  pub(crate) fn count_pending_skeletons(&self) -> u32 {
+    self.animations.count_pending()
   }
 
   /// Stands every skinned object its host does not animate as asked from the next frame on.

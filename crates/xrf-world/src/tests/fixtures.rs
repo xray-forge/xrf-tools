@@ -13,7 +13,7 @@ use xrf_renderer_contract::{
   RenderLevelSpawn, RenderLoadFailure, RenderSpawnModel, RenderSpawnModels, RenderWorkers, StaticObjectHemisphere,
 };
 use xrf_visual::{
-  AnimatedSkeleton, HemiEstimator, LightsDescription, SectorMeasure, SectorPackage, VisualBounds, VisualDescription,
+  AnimatedSkeleton, HemiEstimator, LightsDescription, SectorPackage, SectorSize, VisualBounds, VisualDescription,
   VisualPackage,
 };
 
@@ -57,8 +57,8 @@ pub(crate) struct TestLevelSource {
   pub pack: TestSectorPack,
   /// Called as a load's packing finishes; nothing by default.
   pub finish_packing: Box<dyn Fn() + Send + Sync>,
-  /// The sectors' measure it answers, none by default.
-  pub measure: Option<Vec<SectorMeasure>>,
+  /// The sectors' size it answers, none by default.
+  pub size: Option<Vec<SectorSize>>,
   pub motions: HashMap<String, AnmFile>,
   pub sounds: WorldLevelSounds,
   pub zones: WorldLevelZones,
@@ -92,7 +92,7 @@ impl Default for TestLevelSource {
       sectors: 0,
       pack: Box::new(|_| Err(Self::none())),
       finish_packing: Box::new(|| {}),
-      measure: None,
+      size: None,
       motions: HashMap::new(),
       sounds: WorldLevelSounds::default(),
       zones: WorldLevelZones::default(),
@@ -188,8 +188,8 @@ impl WorldLevelSource for TestLevelSource {
     (self.finish_packing)();
   }
 
-  fn measure_sectors(&self) -> XrfResult<Option<Vec<SectorMeasure>>> {
-    Ok(self.measure.clone())
+  fn read_sector_sizes(&self) -> XrfResult<Option<Vec<SectorSize>>> {
+    Ok(self.size.clone())
   }
 
   fn read_lights(&self) -> XrfResult<LightsDescription> {

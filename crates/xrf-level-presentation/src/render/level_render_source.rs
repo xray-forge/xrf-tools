@@ -23,7 +23,7 @@ use xrf_renderer_host::TextureResolver;
 use xrf_session::SessionSnapshot;
 use xrf_vfs::{XraySearch, XrayVfsHost};
 use xrf_visual::{
-  AnimatedSkeleton, HemiEstimator, LightsDescription, SectorAttributes, SectorMeasure, SectorPackage, SectorPacker,
+  AnimatedSkeleton, HemiEstimator, LightsDescription, SectorAttributes, SectorPackage, SectorPacker, SectorSize,
   VisualPackage, VisualPoser,
 };
 use xrf_world::{WorldLevelSounds, WorldLevelSource, WorldLevelWeather, WorldLevelZones, WorldSound, WorldSoundSink};
@@ -217,7 +217,7 @@ impl WorldLevelSource for LevelRenderSource {
     Ok(package)
   }
 
-  fn measure_sectors(&self) -> XrfResult<Option<Vec<SectorMeasure>>> {
+  fn read_sector_sizes(&self) -> XrfResult<Option<Vec<SectorSize>>> {
     let visuals: &LevelVisualsChunk = &self.level.visuals;
 
     Ok(Some(
@@ -225,7 +225,7 @@ impl WorldLevelSource for LevelRenderSource {
         .level
         .get_sectors()
         .iter()
-        .map(|sector| SectorMeasure::of(visuals, &LevelSectorComposition::of(visuals, sector.root)))
+        .map(|sector| SectorSize::of(visuals, &LevelSectorComposition::of(visuals, sector.root)))
         .collect(),
     ))
   }

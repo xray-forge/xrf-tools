@@ -2,7 +2,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::Vec4;
 use xrf_renderer_contract::{RenderPoolUse, RenderStaticReport, StaticLayout};
 use xrf_renderer_core::{ProxyHandle, ProxyStore, Span, SpanBuffer, SpanLane, StoreMirror};
-use xrf_visual::{SectorMeasure, VisualClusters};
+use xrf_visual::{SectorSize, VisualClusters};
 
 use crate::context::gpu_requirements::can_trace;
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
@@ -186,36 +186,31 @@ impl StaticGeometry {
     self.row_records.get_mut(row)
   }
 
-  /// Grows its vertex and index arenas once to hold the sectors `measure` describes besides what they hold, so the
+  /// Grows its vertex and index arenas once to hold the sectors `size` describes besides what they hold, so the
   /// sectors coming land without doubling and copying them. The rest grows as it fills: it is small beside these.
   ///
   /// # Errors
   ///
-  /// Returns an error when an arena would outgrow what the device allows, or the measure does not fit one.
-  pub(crate) fn reserve(
-    &mut self,
-    device: &wgpu::Device,
-    queue: &wgpu::Queue,
-    measure: &SectorMeasure,
-  ) -> XrfResult<()> {
+  /// Returns an error when an arena would outgrow what the device allows, or the size does not fit one.
+  pub(crate) fn reserve(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, size: &SectorSize) -> XrfResult<()> {
     let vertices: [(StaticLayout, u64); 2] = [
-      (StaticLayout::Baked, measure.baked_vertices),
-      (StaticLayout::Tree, measure.instance_vertices),
+      (StaticLayout::Baked, size.baked_vertices),
+      (StaticLayout::Tree, size.instance_vertices),
     ];
 
     for (layout, count) in vertices {
       self.words[layout.get_index()].reserve(device, queue, Self::fit_count(count)?)?;
     }
 
-    self.indices.reserve(device, queue, Self::fit_count(measure.indices)?)?;
+    self.indices.reserve(device, queue, Self::fit_count(size.indices)?)?;
 
     Ok(())
   }
 
-  /// A measured count as an arena counts its elements.
+  /// A sized count as an arena counts its elements.
   fn fit_count(count: u64) -> XrfResult<u32> {
     u32::try_from(count)
-      .map_err(|_| XrfError::invalid(format!("The level measures {count} elements, past an arena's reach")))
+      .map_err(|_| XrfError::invalid(format!("The level sizes {count} elements, past an arena's reach")))
   }
 
   /// Takes a row out of the dense rows, the last moving into its place.
@@ -283,7 +278,7 @@ impl StaticGeometry {
         let vertices: &mut SpanBuffer = &mut self.words[layout.get_index()];
 
         match *source {
-          StaticGeometrySource::Words {
+          StaticGeometrySource::Host {
             words: vertex_words,
             indices: index_words,
           } => {
@@ -294,15 +289,15 @@ impl StaticGeometry {
           }
           StaticGeometrySource::Staged {
             buffer,
-            words: words_at,
-            indices: indices_at,
+            vertex_offset,
+            index_offset,
             vertex_count,
             index_count,
           } => {
-            vertices.copy(words, base.vertex_start, buffer, words_at, vertex_count);
+            vertices.copy(words, base.vertex_start, buffer, vertex_offset, vertex_count);
             self
               .indices
-              .copy(indices, base.index_start, buffer, indices_at, index_count);
+              .copy(indices, base.index_start, buffer, index_offset, index_count);
           }
         }
       }

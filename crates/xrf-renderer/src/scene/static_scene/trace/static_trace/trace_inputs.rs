@@ -19,7 +19,7 @@ pub(super) struct TraceInputs<'s> {
 }
 
 impl<'s> TraceInputs<'s> {
-  pub(super) fn list(statics: &'s StaticScene) -> Self {
+  pub(super) fn of(statics: &'s StaticScene) -> Self {
     let objects: Vec<(ProxyHandle<RenderModel>, u32, &Mat4)> = statics.list_trace_objects().collect();
     let movable: Vec<(ProxyHandle<RenderModel>, u32, &Mat4)> = statics.list_traced_movable().collect();
     let standing: HashSet<ProxyHandle<RenderModel>> =

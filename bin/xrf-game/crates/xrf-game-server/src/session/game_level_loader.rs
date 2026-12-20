@@ -104,7 +104,7 @@ impl GameLevelLoader {
     let started: Instant = Instant::now();
     let form: Vec<u8> = host.get_file_system().read_collision(level_name)?;
     let level: PhysicsLevel = match host.get_collision_cache() {
-      Some(cache) => Self::read_kept_level(cache, form, host.get_materials(), level_name)?,
+      Some(cache) => Self::read_cached_level(cache, form, host.get_materials(), level_name)?,
       None => {
         log::info!("Physics: '{level_name}' is built, as this run keeps no collision cache");
 
@@ -123,11 +123,11 @@ impl GameLevelLoader {
     Ok(world)
   }
 
-  /// The level built from `form` with `materials`, restored from `cache` when kept there, else built and kept. A level
-  /// not kept is told as news; a kept one that does not restore, being of another build of the engine or damaged, is
+  /// The level built from `form` with `materials`, restored from `cache` on a hit, else built and written there. A miss
+  /// is told as news; a cached level that does not restore, being of another build of the engine or damaged, is
   /// warned of, then built and replaced.
-  #[expect(unsafe_code, reason = "a kept level is restored through the engine's unsafe call")]
-  fn read_kept_level(
+  #[expect(unsafe_code, reason = "a cached level is restored through the engine's unsafe call")]
+  fn read_cached_level(
     cache: &AppCacheStore,
     form: Vec<u8>,
     materials: &GameMtlFile,
@@ -141,9 +141,11 @@ impl GameLevelLoader {
       // can be crafted only by someone who can already change the game's own files.
       Some(bytes) => match unsafe { PhysicsLevel::restore_state(&bytes, &fingerprint) } {
         Ok(level) => return Ok(level),
-        Err(error) => log::warn!("Physics: '{level_name}' is built again, as its kept collision is refused: {error}"),
+        Err(error) => {
+          log::warn!("Physics: '{level_name}' is built again, as its cached collision is rejected: {error}");
+        }
       },
-      None => log::info!("Physics: '{level_name}' is built, as no collision is kept for its form and materials"),
+      None => log::info!("Physics: '{level_name}' is built, as no collision is cached for its form and materials"),
     }
 
     let level: PhysicsLevel = Self::build_level(form, materials, level_name)?;
@@ -152,7 +154,7 @@ impl GameLevelLoader {
       .save_state(&fingerprint)
       .and_then(|bytes| Ok(cache.write(&entry, &bytes)?))
     {
-      log::warn!("Physics: '{level_name}''s collision was not kept, so the next load builds it again: {error}");
+      log::warn!("Physics: '{level_name}''s collision was not cached, so the next load builds it again: {error}");
     }
 
     Ok(level)

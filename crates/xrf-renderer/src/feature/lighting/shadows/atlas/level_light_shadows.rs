@@ -144,7 +144,7 @@ pub(crate) struct LevelLightShadows {
   /// The faces offered this frame.
   queue: Vec<FaceKey>,
   /// Pressing faces this frame had no slots left to offer, owed the next frame, which leave its shadow culls not whole.
-  unoffered: usize,
+  deferred: usize,
   /// The faces this frame draws, as `prepare` readied them.
   due: Vec<FaceDue>,
   /// The lights whose faces this frame draws, by their light and square.
@@ -177,7 +177,7 @@ impl LevelLightShadows {
       frame: 0,
       candidates: Vec::new(),
       queue: Vec::new(),
-      unoffered: 0,
+      deferred: 0,
       due: Vec::new(),
       drawn: Vec::new(),
       views: (0..ShadowCulls::MOST_SLOTS)

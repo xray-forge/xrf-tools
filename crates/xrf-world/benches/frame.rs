@@ -427,7 +427,7 @@ impl Shown {
       assert!(started.elapsed() < WAIT, "the level never opened");
 
       let ready: RenderSceneFeedback = RenderSceneFeedback {
-        has_stood_ready: true,
+        has_been_ready: true,
         ..RenderSceneFeedback::default()
       };
       let frame: RenderSceneFrame = shown.advance(HashMap::from_iter([(scene, ready)]));

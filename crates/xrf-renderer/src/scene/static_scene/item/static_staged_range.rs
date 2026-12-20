@@ -1,7 +1,6 @@
-/// Where one geometry of a staged sector sits in its staging buffer: the bytes its vertex words and its indices start
-/// at.
+/// Where one geometry of a staged sector sits in its staging buffer: the byte offsets of its vertex words and indices.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct StaticStagedRange {
-  pub words: u64,
-  pub indices: u64,
+  pub vertex_offset: u64,
+  pub index_offset: u64,
 }

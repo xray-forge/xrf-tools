@@ -57,8 +57,8 @@ pub(crate) struct StaticTrace {
   /// The structures made and not built yet, in the order their geometry came in. One made again, as a sector moved in
   /// its arena, may stand twice; one whose geometry left stays until it is reached, and is passed over then.
   unbuilt: VecDeque<TraceStructure>,
-  /// The scene's contents as last listed.
-  built: Option<usize>,
+  /// The scene's contents revision as last listed.
+  built_contents: Option<usize>,
   /// Every top-level instance as last built, its structure and transform, by its index.
   built_instances: Vec<(TraceStructure, [f32; 12])>,
   /// Instance table entry of each movable object's place as last built, after all instances. The top level skips them;
@@ -75,12 +75,12 @@ pub(crate) struct StaticTrace {
 impl StaticTrace {
   /// Triangles of structures built a frame while a level loads, opening or under its host's cover. On an M-series GPU
   /// they build at about 4 million a second, so this holds a frame about 65 ms and builds Zaton's 1.5 million in 6
-  /// frames; a desktop GPU builds several times faster.
-  pub(crate) const LOADING_TRIANGLES: u64 = 262_144;
+  /// frames; a desktop GPU builds them faster.
+  pub(crate) const LOADING_TRIANGLE_BUDGET: u64 = 262_144;
 
   /// Triangles of structures built a frame once a level plays, about 4 ms of an M-series GPU, as a spawned model or a
   /// sector put in again comes in.
-  pub(crate) const PLAYING_TRIANGLES: u64 = 16_384;
+  pub(crate) const PLAYING_TRIANGLE_BUDGET: u64 = 16_384;
 
   /// Instances the top-level structure holds at first; it is made again twice as large when outgrown.
   const INSTANCES: u32 = 64;
@@ -148,7 +148,7 @@ impl StaticTrace {
       sectors: HashMap::new(),
       models: HashMap::new(),
       unbuilt: VecDeque::new(),
-      built: None,
+      built_contents: None,
       built_instances: Vec::new(),
       movable_instances: HashMap::new(),
       swaying: Vec::new(),
@@ -233,7 +233,7 @@ impl StaticTrace {
   /// About how many structures of `statics` are not built yet: those queued, some of whose geometry may have left, or
   /// at least one where the scene changed since they were last made.
   pub(crate) fn count_unbuilt(&self, statics: &StaticScene) -> u32 {
-    let is_changed: bool = self.built != Some(statics.get_contents());
+    let is_changed: bool = self.built_contents != Some(statics.get_contents());
 
     (self.unbuilt.len() as u32).max(u32::from(is_changed))
   }
@@ -243,17 +243,17 @@ impl StaticTrace {
   /// that changed it.
   pub(crate) fn update(&mut self, mut upload: FrameUpload<'_>, statics: &StaticScene, triangles: u64) {
     let contents: usize = statics.get_contents();
-    let is_changed: bool = self.built != Some(contents);
+    let is_changed: bool = self.built_contents != Some(contents);
 
     // Nothing changed and nothing waits: what was built stands, and nothing need be listed to tell.
     if !is_changed && self.unbuilt.is_empty() {
       return;
     }
 
-    let inputs: TraceInputs<'_> = TraceInputs::list(statics);
+    let inputs: TraceInputs<'_> = TraceInputs::of(statics);
 
     if is_changed {
-      self.built = Some(contents);
+      self.built_contents = Some(contents);
       self.refresh(upload.device, &inputs);
     }
 

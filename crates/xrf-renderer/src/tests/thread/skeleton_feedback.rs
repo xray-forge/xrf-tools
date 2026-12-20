@@ -49,7 +49,7 @@ fn marks_a_scene_one_of_its_viewports_draws_the_skeletons_of() {
   let mut feedback: HashMap<RenderSceneId, RenderSceneFeedback> = HashMap::from_iter([(
     OTHER,
     RenderSceneFeedback {
-      has_stood_ready: true,
+      has_been_ready: true,
       ..RenderSceneFeedback::default()
     },
   )]);
@@ -61,5 +61,5 @@ fn marks_a_scene_one_of_its_viewports_draws_the_skeletons_of() {
     "one viewport of two is enough, its scene not made yet"
   );
   assert!(!feedback[&OTHER].is_skeleton_drawn);
-  assert!(feedback[&OTHER].has_stood_ready, "what the scene told is kept");
+  assert!(feedback[&OTHER].has_been_ready, "what the scene told is kept");
 }

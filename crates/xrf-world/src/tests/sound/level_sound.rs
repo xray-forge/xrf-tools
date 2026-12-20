@@ -305,9 +305,9 @@ fn starts_the_level_sound_once_its_scene_stands_ready_on_the_scenes_clock() {
 
   let scene: RenderSceneId = world.show_level(viewport, Some(source)).expect("the level is shown");
   let first: Instant = Instant::now() + Duration::from_secs(2);
-  let play = |world: &mut World, frame: u32, has_stood_ready: bool| -> Instant {
+  let play = |world: &mut World, frame: u32, has_been_ready: bool| -> Instant {
     let feedback: RenderSceneFeedback = RenderSceneFeedback {
-      has_stood_ready,
+      has_been_ready,
       ..RenderSceneFeedback::default()
     };
     let frames: HashMap<RenderSceneId, RenderSceneFrame> = world.advance_scenes(
@@ -405,7 +405,7 @@ fn silences_the_level_sound_while_its_host_pauses_and_goes_on_from_where_it_held
         HashMap::from([(
           scene,
           RenderSceneFeedback {
-            has_stood_ready: true,
+            has_been_ready: true,
             ..RenderSceneFeedback::default()
           },
         )]),

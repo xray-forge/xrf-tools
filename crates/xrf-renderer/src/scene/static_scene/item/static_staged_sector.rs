@@ -27,10 +27,13 @@ impl StaticStagedSector {
     let mut bytes: u64 = 0;
 
     for geometry in &geometries {
-      let words: u64 = bytes;
+      let vertex_offset: u64 = bytes;
 
       bytes += size_of_val(geometry.words.as_slice()) as u64;
-      ranges.push(StaticStagedRange { words, indices: bytes });
+      ranges.push(StaticStagedRange {
+        vertex_offset,
+        index_offset: bytes,
+      });
       bytes += size_of_val(geometry.indices.as_slice()) as u64;
     }
 
@@ -61,10 +64,10 @@ impl StaticStagedSector {
           let indices: &[u8] = bytemuck::cast_slice(&geometry.indices);
 
           mapped
-            .slice(range.words as usize..range.indices as usize)
+            .slice(range.vertex_offset as usize..range.index_offset as usize)
             .copy_from_slice(words);
           mapped
-            .slice(range.indices as usize..range.indices as usize + indices.len())
+            .slice(range.index_offset as usize..range.index_offset as usize + indices.len())
             .copy_from_slice(indices);
         }
       }
@@ -97,12 +100,12 @@ impl StaticStagedSector {
     match &self.staging {
       Some(buffer) => StaticGeometrySource::Staged {
         buffer,
-        words: range.words,
-        indices: range.indices,
+        vertex_offset: range.vertex_offset,
+        index_offset: range.index_offset,
         vertex_count: (geometry.words.len() / StaticLayout::STRIDE as usize) as u32,
         index_count: geometry.indices.len() as u32,
       },
-      None => StaticGeometrySource::Words {
+      None => StaticGeometrySource::Host {
         words: &geometry.words,
         indices: &geometry.indices,
       },

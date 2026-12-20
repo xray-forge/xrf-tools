@@ -4,6 +4,7 @@ use xrf_error::XrfResult;
 use xrf_renderer_contract::{LoadPriority, LoaderReceiver, RenderSector, RenderWorkers, StaticSector};
 use xrf_renderer_core::ProxyHandle;
 
+use crate::scene::level::load::level_backlog::LevelBacklog;
 use crate::scene::static_scene::item::static_staged_sector::StaticStagedSector;
 
 /// The sectors a level's scene was posted that loader threads are staging (`StaticStagedSector`), and those staged,
@@ -30,7 +31,7 @@ impl LevelSectorStaging {
   }
 
   /// Sends `sector` to be staged on `workers`, at the priority of the loads a level shows.
-  pub(crate) fn stage(
+  pub(crate) fn submit(
     &mut self,
     workers: &RenderWorkers,
     device: &wgpu::Device,
@@ -61,8 +62,12 @@ impl LevelSectorStaging {
       .collect()
   }
 
-  /// Sectors still being staged, and their pack bytes.
-  pub(crate) fn get_backlog(&self) -> (u32, u64) {
-    (self.sectors, self.bytes)
+  /// Sectors still being staged and their pack bytes; it builds no structures.
+  pub(crate) fn get_backlog(&self) -> LevelBacklog {
+    LevelBacklog {
+      sectors: self.sectors,
+      bytes: self.bytes,
+      structures: 0,
+    }
   }
 }

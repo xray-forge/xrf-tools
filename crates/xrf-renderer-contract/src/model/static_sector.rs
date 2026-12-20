@@ -17,9 +17,9 @@ pub struct StaticSector {
   pub instances: Vec<StaticGeometryWords>,
 }
 
-impl StaticSector {
+impl From<SectorPackage> for StaticSector {
   /// Converts `package`'s geometries: a geometry of no indices, which draws nothing, is left empty.
-  pub fn pack(package: SectorPackage) -> Self {
+  fn from(package: SectorPackage) -> Self {
     let convert = |layout: StaticLayout, geometry: &SectorGeometry| -> StaticGeometryWords {
       if geometry.index_count == 0 {
         return StaticGeometryWords::default();
@@ -44,7 +44,9 @@ impl StaticSector {
       instances,
     }
   }
+}
 
+impl StaticSector {
   /// The layout an instanced mesh's vertices take: a tree's carry a second texture coordinate pair, which only the tree
   /// layout holds.
   pub fn get_instance_layout(geometry: &SectorGeometry) -> StaticLayout {

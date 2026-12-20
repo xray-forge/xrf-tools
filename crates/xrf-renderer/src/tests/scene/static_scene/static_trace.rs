@@ -179,7 +179,7 @@ fn traces_a_sector_through_its_records() {
       },
       &[],
       handle,
-      &StaticStagedSector::stage(device, StaticSector::pack(create_sector(0))).unwrap(),
+      &StaticStagedSector::stage(device, StaticSector::from(create_sector(0))).unwrap(),
     )
     .unwrap();
   scene.prepare_draws(device, queue, &mut encoder);
@@ -193,7 +193,7 @@ fn traces_a_sector_through_its_records() {
       encoder: &mut encoder,
     },
     &scene,
-    StaticTrace::LOADING_TRIANGLES,
+    StaticTrace::LOADING_TRIANGLE_BUDGET,
   );
 
   let probes: [[f32; 8]; 3] = [
@@ -242,7 +242,7 @@ fn keeps_a_sector_s_structure_when_the_arenas_grow() {
         },
         &[],
         sectors.allocate(),
-        &StaticStagedSector::stage(device, StaticSector::pack(package)).unwrap(),
+        &StaticStagedSector::stage(device, StaticSector::from(package)).unwrap(),
       )
       .unwrap();
     scene.prepare_draws(device, queue, &mut encoder);
@@ -253,7 +253,7 @@ fn keeps_a_sector_s_structure_when_the_arenas_grow() {
         encoder: &mut encoder,
       },
       &scene,
-      StaticTrace::LOADING_TRIANGLES,
+      StaticTrace::LOADING_TRIANGLE_BUDGET,
     );
   }
 
@@ -306,7 +306,7 @@ fn builds_structures_a_budget_of_triangles_a_frame() {
         },
         &[],
         sectors.allocate(),
-        &StaticStagedSector::stage(device, StaticSector::pack(package)).unwrap(),
+        &StaticStagedSector::stage(device, StaticSector::from(package)).unwrap(),
       )
       .unwrap();
   }
@@ -357,7 +357,7 @@ fn traces_nothing_in_an_empty_scene() {
       encoder: &mut encoder,
     },
     &scene,
-    StaticTrace::LOADING_TRIANGLES,
+    StaticTrace::LOADING_TRIANGLE_BUDGET,
   );
 
   let probes: [[f32; 8]; 2] = [
@@ -647,7 +647,7 @@ fn traces_spawned_objects_where_they_stand() {
       },
       &[],
       sectors.allocate(),
-      &StaticStagedSector::stage(device, StaticSector::pack(create_sector(0))).unwrap(),
+      &StaticStagedSector::stage(device, StaticSector::from(create_sector(0))).unwrap(),
     )
     .unwrap();
   scene
@@ -687,7 +687,7 @@ fn traces_spawned_objects_where_they_stand() {
       encoder: &mut encoder,
     },
     &scene,
-    StaticTrace::LOADING_TRIANGLES,
+    StaticTrace::LOADING_TRIANGLE_BUDGET,
   );
 
   let probes: [[f32; 8]; 2] = [
@@ -716,7 +716,7 @@ fn traces_spawned_objects_where_they_stand() {
       encoder: &mut encoder,
     },
     &scene,
-    StaticTrace::LOADING_TRIANGLES,
+    StaticTrace::LOADING_TRIANGLE_BUDGET,
   );
 
   let answers: Vec<Answer> = run_probes(device, queue, encoder, &scene, &trace, &probes);
@@ -818,7 +818,7 @@ fn traces_a_movable_object_through_a_view_s_own_top_level_where_it_stands_now() 
       encoder: &mut encoder,
     },
     &scene,
-    StaticTrace::LOADING_TRIANGLES,
+    StaticTrace::LOADING_TRIANGLE_BUDGET,
   );
 
   let probes: [[f32; 8]; 3] = [
@@ -873,7 +873,7 @@ fn traces_a_movable_object_through_a_view_s_own_top_level_where_it_stands_now() 
       encoder: &mut encoder,
     },
     &scene,
-    StaticTrace::LOADING_TRIANGLES,
+    StaticTrace::LOADING_TRIANGLE_BUDGET,
   );
 
   assert_eq!(
