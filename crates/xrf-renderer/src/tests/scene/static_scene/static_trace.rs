@@ -899,3 +899,71 @@ fn traces_a_movable_object_through_a_view_s_own_top_level_where_it_stands_now() 
   assert!((answers[2].distance - 7.0).abs() < 1e-3, "{:?}", answers[2]);
   assert!(answers[2].error < 1e-3, "{:?}", answers[2]);
 }
+
+// A model's structure is built as it comes into the scene, before any object stands as it, so its objects stand built.
+#[test]
+fn builds_a_models_structure_ahead_of_its_objects() {
+  let Some(context) = create_tracing_context() else {
+    return;
+  };
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
+  let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
+  let mut scene: StaticScene = StaticScene::new(device, queue);
+  let mut models: ProxyAllocator<RenderModel> = ProxyAllocator::new();
+  let mut objects: ProxyAllocator<RenderObject> = ProxyAllocator::new();
+  let model: ProxyHandle<RenderModel> = models.allocate();
+  let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+  let mut trace: StaticTrace = StaticTrace::new(device, queue);
+
+  scene
+    .add_model(
+      &mut StaticItemContext {
+        device,
+        queue,
+        encoder: &mut encoder,
+        textures: &mut textures,
+        source: &source,
+      },
+      model,
+      &create_model(),
+    )
+    .unwrap();
+  scene.prepare_draws(device, queue, &mut encoder);
+  trace.update(
+    FrameUpload {
+      device,
+      queue,
+      encoder: &mut encoder,
+    },
+    &scene,
+    |_| u64::MAX,
+  );
+
+  assert_eq!(trace.get_structures_built(), 1, "built with no object standing as it");
+
+  let place: StaticModelPlace = StaticModelPlace {
+    object: 0,
+    transform: Mat4::IDENTITY,
+    lighting: None,
+    group: 0,
+    mobility: StaticModelMobility::Static,
+  };
+
+  scene
+    .add_object(device, queue, objects.allocate(), model, &place)
+    .unwrap();
+  scene.prepare_draws(device, queue, &mut encoder);
+  trace.update(
+    FrameUpload {
+      device,
+      queue,
+      encoder: &mut encoder,
+    },
+    &scene,
+    |_| u64::MAX,
+  );
+
+  assert_eq!(trace.get_structures_built(), 1, "its object builds none");
+  assert_eq!(trace.get_instance_count(), 1);
+}

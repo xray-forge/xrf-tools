@@ -68,6 +68,9 @@ pub(crate) struct LevelObjects {
   /// Whether a viewport shows its scene; a scene none shows reads nothing from its host, its objects standing as they
   /// were.
   is_shown: bool,
+  /// The level's spawn, still read once a host provides the objects, whose models are read ahead while no viewport
+  /// shows the scene; `None` once taken, or once shown.
+  warming: Option<LoaderReceiver<Option<RenderLevelSpawn>>>,
 }
 
 impl LevelObjects {
@@ -95,6 +98,7 @@ impl LevelObjects {
       blend: LightingBlend::default(),
       is_covered: false,
       is_shown: false,
+      warming: None,
       source,
     }
   }
@@ -122,15 +126,17 @@ impl LevelObjects {
   }
 
   /// Places what `provider` returns from the next frame instead of the current objects. Over the level's spawn every
-  /// model is dropped and read again as the provider names it; over another provider its first frame is merged as any,
-  /// so the objects it lists again keep their models and the rest go.
+  /// model is dropped and read again as the provider names it, and a spawn still being read warms the scene's models
+  /// while no viewport shows it; over another provider its first frame is merged as any, so the objects it lists again
+  /// keep their models and the rest go.
   pub(crate) fn set_provider(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
     animation: &mut LevelAnimation,
     provider: Arc<dyn WorldObjectProvider>,
   ) {
-    if matches!(self.origin, ObjectOrigin::Spawn(_)) {
+    if let ObjectOrigin::Spawn(reading) = &mut self.origin {
+      self.warming = reading.take();
       self.clear(updates, animation);
     }
 
@@ -187,11 +193,11 @@ impl LevelObjects {
 
   /// Returns whether the origin answered, every visual was read or failed, and every object's first lighting estimate
   /// is in; a movable object estimated again keeps it done. A host unread while no viewport shows the scene owes
-  /// nothing, so a level kept loaded stands ready on what it holds.
+  /// nothing but the models its spawn warms, so a level kept loaded stands ready on what it holds.
   pub(crate) fn is_done(&self) -> bool {
     let is_read: bool = match &self.origin {
       ObjectOrigin::Spawn(reading) => reading.is_none(),
-      ObjectOrigin::Host { revision, .. } => revision.is_some() || !self.is_shown,
+      ObjectOrigin::Host { revision, .. } => revision.is_some() || (!self.is_shown && self.warming.is_none()),
     };
 
     is_read
@@ -294,7 +300,7 @@ impl LevelObjects {
           self.want_spawn(spawn);
         }
       }
-      ObjectOrigin::Host { .. } if !self.is_shown => {}
+      ObjectOrigin::Host { .. } if !self.is_shown => self.warm(),
       ObjectOrigin::Host {
         provider,
         revision,
@@ -397,25 +403,10 @@ impl LevelObjects {
 
   /// Wants every spawn object, keyed by index, and reads its visuals in order.
   fn want_spawn(&mut self, spawn: RenderLevelSpawn) {
-    // A spawned object poses by its visual's own `idle`.
-    let names: Vec<ModelName> = spawn
-      .visuals
-      .iter()
-      .map(|name| ModelName {
-        visual: Arc::from(name.as_str()),
-        pose: None,
-        is_animated: false,
-      })
-      .collect();
+    let names: Vec<ModelName> = Self::name_spawn_models(&spawn);
 
     self.reader.set_detail(spawn.detail);
-
-    for name in &names {
-      if !self.models.contains_key(name) {
-        self.models.insert(name.clone(), ObjectModel::Reading);
-        self.reader.ask(name.clone());
-      }
-    }
+    self.ask_models(&names);
 
     self.wanted = spawn
       .objects
@@ -428,6 +419,40 @@ impl LevelObjects {
       .collect::<Vec<WantedObject>>()
       .into();
     self.is_unsettled = true;
+  }
+
+  /// Reads the models of the level's spawn once it answers, ahead of the host naming the objects that stand as them:
+  /// a host's static object stands in its visual's `idle` as a spawned one does. The host's detail stays, so a model
+  /// read now is the one it would read.
+  fn warm(&mut self) {
+    if let Some(spawn) = take_answer(&mut self.warming, "spawn").flatten() {
+      let names: Vec<ModelName> = Self::name_spawn_models(&spawn);
+
+      self.ask_models(&names);
+    }
+  }
+
+  /// The model of each of the spawn's visuals, in its order: a spawned object poses by its visual's own `idle`.
+  fn name_spawn_models(spawn: &RenderLevelSpawn) -> Vec<ModelName> {
+    spawn
+      .visuals
+      .iter()
+      .map(|name| ModelName {
+        visual: Arc::from(name.as_str()),
+        pose: None,
+        is_animated: false,
+      })
+      .collect()
+  }
+
+  /// Asks the reader for each of `names` not wanted before.
+  fn ask_models(&mut self, names: &[ModelName]) {
+    for name in names {
+      if !self.models.contains_key(name) {
+        self.models.insert(name.clone(), ObjectModel::Reading);
+        self.reader.ask(name.clone());
+      }
+    }
   }
 
   /// Merges the provider's objects into the wanted list in one ascending walk: missing keys are removed, new ones
@@ -530,9 +555,14 @@ impl LevelObjects {
     updates.push(RenderSceneUpdate::RemoveObject(handle));
   }
 
-  /// Says whether a viewport shows its scene, which alone reads its host's objects.
+  /// Says whether a viewport shows its scene, which alone reads its host's objects; a shown scene warms no more models,
+  /// as its host names those it stands.
   pub(crate) fn set_shown(&mut self, is_shown: bool) {
     self.is_shown = is_shown;
+
+    if is_shown {
+      self.warming = None;
+    }
   }
 
   /// Says whether the host covers the picture, which raises how many models a frame posts.

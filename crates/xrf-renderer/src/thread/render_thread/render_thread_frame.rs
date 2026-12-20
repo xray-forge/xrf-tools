@@ -249,13 +249,19 @@ impl RenderThread {
   /// Feeds each scene what the world posted, making new ones (`RenderSceneFrame::opened`); returns the scenes the world
   /// still holds.
   ///
-  /// A scene keeps its acceleration structures only while a viewport traces it (`RenderViewOptions::is_scene_traced`).
+  /// A scene keeps its acceleration structures while a viewport traces it (`RenderViewOptions::is_scene_traced`); one no
+  /// viewport shows keeps them while any viewport traces, so a level held loaded stands built once shown.
   fn ingest_scenes(
     &mut self,
     mut scene_frames: HashMap<RenderSceneId, RenderSceneFrame>,
     encoder: &mut FrameEncoder,
   ) -> HashSet<RenderSceneId> {
     let live: HashSet<RenderSceneId> = scene_frames.keys().copied().collect();
+    let shown: HashSet<RenderSceneId> = self
+      .viewports
+      .values()
+      .filter_map(|viewport| viewport.get_world().scene)
+      .collect();
     let traced: HashSet<RenderSceneId> = self
       .viewports
       .values()
@@ -290,7 +296,7 @@ impl RenderThread {
       );
 
       // Made when a view starts tracing, let go when none does.
-      if traced.contains(&id) {
+      if traced.contains(&id) || (!traced.is_empty() && !shown.contains(&id)) {
         scene.update_trace(
           FrameUpload {
             device: &gpu.context.device,

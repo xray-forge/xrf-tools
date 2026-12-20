@@ -255,9 +255,9 @@ impl World {
   }
 
   /// Keeps a level loaded whether or not a viewport shows it: the scene sources share by its key, or one of its own
-  /// streaming in from the next frame, its objects from `objects` (none placing the level's spawn) where it is new. While
-  /// no viewport shows it, its parts stream in and nothing in it plays, so a viewport `show_level` gives it shows it
-  /// loaded. Answers the scene.
+  /// streaming in from the next frame, its objects from `objects` (none placing the level's spawn) where it is new.
+  /// While no viewport shows it, its parts stream in, the models of its spawn are read ahead of the objects `objects`
+  /// names, and nothing in it plays, so a viewport `show_level` gives it shows it loaded. Answers the scene.
   pub fn load_level(
     &mut self,
     source: Arc<dyn WorldLevelSource>,

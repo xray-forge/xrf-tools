@@ -691,6 +691,14 @@ pub(super) struct Streamed {
 impl Streamed {
   /// Streams `hosted` over a level whose sky a roof three metres up covers beyond five metres along `x`.
   pub(super) fn start(hosted: Vec<WorldHostObject>) -> Self {
+    let streamed: Self = Self::open(None, true);
+
+    streamed.provider.set(1, hosted);
+    streamed
+  }
+
+  /// Opens that level with `spawn`, its host listing nothing yet, shown when `is_shown`.
+  fn open(spawn: Option<RenderLevelSpawn>, is_shown: bool) -> Self {
     let workers: LoadWorkers = create_workers();
     let corners: [Vec3; 4] = [
       Vec3::new(5.0, 3.0, -500.0),
@@ -703,6 +711,7 @@ impl Streamed {
     let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
       visuals: vec![String::from("crate")],
       hemi: Some(Arc::new(HemiEstimator::new(Arc::new(roof), &[]))),
+      spawn,
       ..TestLevelSource::default()
     });
     let mut objects: LevelObjects = LevelObjects::start(source, &workers);
@@ -714,8 +723,7 @@ impl Streamed {
       &mut animation,
       Arc::clone(&provider) as Arc<dyn WorldObjectProvider>,
     );
-    objects.set_shown(true);
-    provider.set(1, hosted);
+    objects.set_shown(is_shown);
 
     Self {
       objects,
@@ -1021,4 +1029,51 @@ fn stands_its_host_objects_still_unshown_and_keeps_them_across_a_new_host() {
     streamed.objects.find_object(WorldObjectKey::new(2)).is_none(),
     "not listed, it goes"
   );
+}
+
+/// A spawn of one crate, standing as visual `crate`.
+fn crate_spawn() -> RenderLevelSpawn {
+  RenderLevelSpawn {
+    visuals: vec![String::from("crate")],
+    objects: vec![RenderSpawnObject {
+      index: 0,
+      group: PROP,
+      visual: 0,
+      transform: Mat4::IDENTITY.to_cols_array(),
+    }],
+    detail: 0.0,
+  }
+}
+
+// A scene kept loaded unshown reads its spawn's models ahead of its host, placing nothing, and stands ready once they
+// are in; the host's objects shown later stand on them without a read.
+#[test]
+fn reads_its_spawns_models_ahead_unshown_so_its_hosts_objects_stand_on_them() {
+  let crate_visual: Arc<str> = Arc::from("crate");
+  let mut streamed: Streamed = Streamed::open(Some(crate_spawn()), false);
+
+  streamed.stream_until(|streamed| streamed.objects.is_done());
+
+  assert_eq!(streamed.objects.count_models(), (1, 1), "the spawn's one model, read");
+  assert!(
+    streamed.objects.find_object(WorldObjectKey::new(1)).is_none(),
+    "nothing placed"
+  );
+
+  streamed.objects.set_shown(true);
+  streamed.provider.set(1, vec![hosted(1, &crate_visual, -30.0)]);
+  streamed.stream_until(|streamed| streamed.is_settled(1));
+
+  assert_eq!(streamed.objects.count_models(), (1, 1), "no model read again");
+}
+
+// A shown scene warms nothing: its host names the models it stands.
+#[test]
+fn warms_no_model_once_shown() {
+  let mut streamed: Streamed = Streamed::open(Some(crate_spawn()), true);
+
+  streamed.provider.set(1, Vec::new());
+  streamed.stream_until(|streamed| streamed.objects.is_done());
+
+  assert_eq!(streamed.objects.count_models(), (0, 0));
 }

@@ -20,10 +20,10 @@ impl StaticTrace {
   /// model new, queued to be built.
   pub(super) fn refresh(&mut self, device: &wgpu::Device, inputs: &TraceInputs<'_>) {
     let present: HashSet<u32> = inputs.sectors.iter().map(|(sector, ..)| *sector).collect();
-    let standing: HashSet<ProxyHandle<RenderModel>> = inputs.models.iter().map(|(model, _)| *model).collect();
+    let posted: HashSet<ProxyHandle<RenderModel>> = inputs.models.iter().map(|(model, _)| *model).collect();
 
     self.sectors.retain(|sector, _| present.contains(sector));
-    self.models.retain(|model, _| standing.contains(model));
+    self.models.retain(|model, _| posted.contains(model));
 
     for (sector, sections, groups) in &inputs.sectors {
       let first_index: u32 = sections

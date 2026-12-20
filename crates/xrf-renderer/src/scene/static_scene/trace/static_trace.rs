@@ -52,7 +52,7 @@ pub(crate) struct StaticTrace {
   placeholder: wgpu::Blas,
   /// Each sector's structures, by its index in the level.
   sectors: HashMap<u32, TraceSector>,
-  /// Each traced model's structure, of those objects stand as.
+  /// Each traced model's structure, from when the model comes into the scene until it leaves.
   models: HashMap<ProxyHandle<RenderModel>, TraceBlas>,
   /// The structures made and not built yet, in the order their geometry came in. One made again, as a sector moved in
   /// its arena, may stand twice; one whose geometry left stays until it is reached, and is passed over then.
