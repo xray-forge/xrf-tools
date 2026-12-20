@@ -29,6 +29,11 @@ impl DerivedDataKey {
   pub fn get_digest(&self) -> &[u8; 16] {
     &self.digest
   }
+
+  /// The name of the file a directory of derived data keeps it in, `<bucket>-<digest>.bin`.
+  pub(crate) fn format_entry(&self) -> String {
+    format!("{self}.bin")
+  }
 }
 
 impl Display for DerivedDataKey {

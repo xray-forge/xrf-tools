@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use std::thread;
 
 use xrf_cache::{AppCache, AppCachePolicy};
-use xrf_directories::{DataCache, DataDirectories};
+use xrf_directories::{DataCache, DataDirectories, InstallLayout};
 
 /// Game write locations: its files in `appdata` beside the executable when writable, else local data, as X-Ray keeps
 /// its own there, crash reports among them. It shares `appdata` with the desktop app: the logs in `appdata/logs/` are
@@ -61,10 +61,16 @@ impl GameDirectories {
       .map(|directory| directory.join(DataCache::Game.get_path()))
   }
 
-  /// Returns caches over [`Self::get_cache_root`] only, since pruning removes files there; `None` without an own
-  /// directory.
+  /// Returns caches over [`Self::get_cache_root`] only, since pruning removes files there, reading the derived data
+  /// packaged in the install beneath them where it holds any; `None` without an own directory.
   pub fn get_cache(&self) -> Option<AppCache> {
-    self.get_cache_root().map(AppCache::new)
+    let packaged: Option<PathBuf> =
+      InstallLayout::locate_executable().and_then(|install| install.locate_derived_data());
+
+    self.get_cache_root().map(|root| match packaged {
+      Some(packaged) => AppCache::new(root).with_packaged(packaged),
+      None => AppCache::new(root),
+    })
   }
 
   /// Removes what went unused from the game's caches, once a day, on a thread of its own: every entry is listed, which

@@ -29,10 +29,20 @@ read once it is an hour old, so prunes need no shared index.
 
 ## Derived data
 
-`DerivedDataCache` is the contract every client reads and writes through, by `get` and `put`; `AppCacheStore` implements
-it, and a host hands each system that derives data the store of its own client. A `DerivedDataKey` is a bucket, such as `tracer`, and one digest of every
-input the data was derived from, the deriving code's revision among them (`DerivedDataKey::of(bucket, inputs)`); its
-entry is `<bucket>-<digest>.bin`. A host that hands no cache has every run derive its data again.
+`DerivedDataCache` is the contract every client reads and writes through, by `get` and `put`. A host hands each system
+that derives data `AppCache::open_derived_data(client)`. A `DerivedDataKey` is a bucket, such as `tracer`, and one
+digest of every input the data was derived from, the deriving code's revision among them
+(`DerivedDataKey::of(bucket, inputs)`); its entry is `<bucket>-<digest>.bin`. A host that hands no cache has every run
+derive its data again.
+
+Derived data is read through layers, the first that keeps a key answering:
+
+1. The client's `AppCacheStore`, which keeps everything the client derives.
+2. Derived data packaged with the application (`AppCache::with_packaged(directory)`), one directory per client named
+   as its cache is, read and never written or pruned, so a first run reads what a build derived ahead of play.
+
+A layer that misses is not filled from a later one, since both are on the local disk. An entry's name covers every input,
+so a packaged entry derived from other files is never asked for, and each client checks what it reads as any read.
 
 ## Checks
 

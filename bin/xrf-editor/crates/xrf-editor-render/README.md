@@ -8,8 +8,8 @@ these units.
 ## Layout
 
 - `renderer/`: `Renderer`, each call a command on the render thread's queue and each viewport question answered through
-  `RenderAnswer` on a blocking thread of its own; and `RenderPickRequest`, the request a pick takes. The renderer bundle
-  and pipeline cache directory are `xrf-renderer-host`'s `PackagedRenderResources` and `RENDERER_CACHE_CLIENT`.
+  `RenderAnswer` on a blocking thread of its own; and `RenderPickRequest`, the request a pick takes. The renderer's
+  native libraries and its derived data are `xrf-renderer-host`'s `RendererLibraries` and `RENDERER_CACHE_CLIENT`.
 - `world/`: `WorldState`, the drawn world, steered by the camera, weather and show commands.
 - `viewport/`: the viewports in each window (`RenderViewports`), what each was last asked to show (`ViewportShows`),
   the window each draws into and the events a viewport sends its page. Native window hosts (Win32 and macOS) come from

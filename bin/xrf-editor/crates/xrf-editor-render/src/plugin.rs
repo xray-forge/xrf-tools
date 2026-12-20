@@ -3,7 +3,7 @@ use std::sync::Arc;
 use tauri::plugin::TauriPlugin;
 use tauri::webview::{PageLoadEvent, PageLoadPayload, WebviewWindow};
 use tauri::{AppHandle, Manager, RunEvent, Runtime, Webview, WindowEvent};
-use xrf_cache::{AppCache, AppCacheStore};
+use xrf_cache::{AppCache, DerivedDataCache};
 use xrf_directories::InstallLayout;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::window::{WindowCloseApprovals, WindowHandles};
@@ -37,16 +37,16 @@ impl RenderPlugin {
         let libraries: RendererLibraries =
           RendererLibraries::new(application.path().resource_dir().ok().map(InstallLayout::new));
         // What the renderer derives, kept between runs: the driver's compiled pipelines and the terrain heights.
-        let store: Option<AppCacheStore> = application
+        let derived_data: Option<Arc<dyn DerivedDataCache>> = application
           .try_state::<AppCache>()
-          .map(|cache| cache.get_store(RENDERER_CACHE_CLIENT));
+          .map(|cache| cache.open_derived_data(RENDERER_CACHE_CLIENT));
 
         let world: WorldState = WorldState::new(workers.clone());
         let watchers: RenderDeviceWatchers = RenderDeviceWatchers::default();
         let queue: RenderQueue = RenderQueue::new(workers, Arc::new(libraries), world.as_render_world())
           .with_device_sink(Arc::new(watchers.clone()));
-        let renderer: Renderer = Renderer::new(match store {
-          Some(store) => queue.with_derived_data_cache(Arc::new(store)),
+        let renderer: Renderer = Renderer::new(match derived_data {
+          Some(derived_data) => queue.with_derived_data_cache(derived_data),
           None => queue,
         });
         let shows: ViewportShows = ViewportShows::new(world.clone());

@@ -93,11 +93,11 @@ impl AppCacheStore {
 /// Keeps each key's data as the entry `<key>.bin`.
 impl DerivedDataCache for AppCacheStore {
   fn get(&self, key: DerivedDataKey) -> Option<Vec<u8>> {
-    self.read(&format!("{key}.bin"))
+    self.read(&key.format_entry())
   }
 
   fn put(&self, key: DerivedDataKey, bytes: &[u8]) {
-    let entry: String = format!("{key}.bin");
+    let entry: String = key.format_entry();
 
     if let Err(error) = self.write(&entry, bytes) {
       log::warn!(

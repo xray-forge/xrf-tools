@@ -111,7 +111,7 @@ impl<P: GameLoadParts> GameServer<P> {
 
   /// Keeps levels' built collision in `cache`, so a level loaded before is restored rather than built.
   pub fn with_cache(mut self, cache: &AppCache) -> Self {
-    self.collision_cache = Some(Arc::new(cache.get_store(GameLevelLoader::COLLISION_STORE)));
+    self.collision_cache = Some(cache.open_derived_data(GameLevelLoader::COLLISION_STORE));
     self
   }
 

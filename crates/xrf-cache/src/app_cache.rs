@@ -1,5 +1,6 @@
 use std::io::Result as IoResult;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use xrf_fs::{File, OpenOptions, StagedFile, TryLockError};
@@ -7,13 +8,18 @@ use xrf_fs::{File, OpenOptions, StagedFile, TryLockError};
 use crate::app_cache_eviction::AppCacheEviction;
 use crate::app_cache_policy::AppCachePolicy;
 use crate::app_cache_store::AppCacheStore;
+use crate::derived_data_cache::DerivedDataCache;
+use crate::derived_data_hierarchy::DerivedDataHierarchy;
+use crate::packaged_derived_data::PackagedDerivedData;
 
 /// Application caches, one directory per client, pruned together. A prune removes entries unused past the policy's age,
 /// then the least recently used until all caches fit the size limit. It runs only while no other instance holds the
-/// caches.
+/// caches. Derived data packaged with the application, where it is, is read beneath what the caches keep.
 #[derive(Clone, Debug)]
 pub struct AppCache {
   root: PathBuf,
+  /// The directory holding derived data packaged with the application, one directory per client.
+  packaged: Option<PathBuf>,
 }
 
 /// Cache entry found by a prune, with its size and last use.
@@ -43,7 +49,28 @@ impl AppCache {
   /// Creates the caches in `root`, made on the first write. A prune deletes files in `root`'s client directories, so
   /// `root` must hold caches only.
   pub fn new(root: PathBuf) -> Self {
-    Self { root }
+    Self { root, packaged: None }
+  }
+
+  /// Reads derived data packaged with the application in `directory`, one directory per client, beneath what each
+  /// client's cache keeps ([`Self::open_derived_data`]).
+  pub fn with_packaged(mut self, directory: PathBuf) -> Self {
+    self.packaged = Some(directory);
+    self
+  }
+
+  /// The derived data of client `name`: its cache, over what was packaged for it where the application packages any,
+  /// which a host hands each system that derives data.
+  pub fn open_derived_data(&self, name: &str) -> Arc<dyn DerivedDataCache> {
+    let store: Arc<dyn DerivedDataCache> = Arc::new(self.get_store(name));
+
+    match &self.packaged {
+      Some(packaged) => Arc::new(DerivedDataHierarchy::new(vec![
+        store,
+        Arc::new(PackagedDerivedData::new(packaged.join(name))),
+      ])),
+      None => store,
+    }
   }
 
   /// Returns the cache of client `name`.

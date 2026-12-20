@@ -105,7 +105,7 @@ impl GameView {
     );
 
     if let Some(cache) = cache {
-      queue = queue.with_derived_data_cache(Arc::new(cache.get_store(RENDERER_CACHE_CLIENT)));
+      queue = queue.with_derived_data_cache(cache.open_derived_data(RENDERER_CACHE_CLIENT));
     }
 
     queue.send(RenderCommand::Settings {
@@ -130,7 +130,7 @@ impl GameView {
       is_drawn_hidden: AtomicBool::new(false),
       is_covered: AtomicBool::new(false),
       icon_drawer: OnceLock::new(),
-      icon_store: cache.map(|cache| Arc::new(cache.get_store(GameIconDrawer::STORE)) as Arc<dyn DerivedDataCache>),
+      icon_store: cache.map(|cache| cache.open_derived_data(GameIconDrawer::STORE)),
     }
   }
 
