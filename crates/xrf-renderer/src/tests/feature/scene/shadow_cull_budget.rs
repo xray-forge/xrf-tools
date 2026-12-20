@@ -260,3 +260,96 @@ fn draws_a_cut_frame_within_the_slots_its_faces_last() {
     "the faces the cut frame had no room for draw the next, owed: {lit} then {later} lit"
   );
 }
+
+// Ten point lights come into view with no cut and no time to spare, as a level shown anew or one walked into: their
+// sixty faces, all holding nothing, draw at once as far as the frame's slots go, and the frame is not whole while the
+// rest wait; the next draws them and is whole, every light lit, where the time slice alone lit a face a frame.
+#[test]
+fn lights_unlit_lights_in_view_at_once_without_a_cut() {
+  let Some(context) = create_test_context("to hold the lights' faces") else {
+    return;
+  };
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let layout: wgpu::BindGroupLayout = ViewBinding::create_layout(device);
+  let statics: StaticScene = StaticScene::new(device, queue);
+  let settings: RenderShadowSettings = RenderShadowSettings::default();
+  let mut culls: ShadowCulls = ShadowCulls::new(device);
+  let mut shadows: LevelLightShadows = LevelLightShadows::new(device, &layout);
+  let mut handles: ProxyAllocator<LightDescription> = ProxyAllocator::new();
+  let lights: Vec<(ProxyHandle<LightDescription>, LightDescription)> = (0..10)
+    .map(|index| (handles.allocate(), point(index as f32 * 1.5)))
+    .collect();
+  let sway: ShadowSway<'_> = ShadowSway {
+    amplitude: 0.0,
+    reach: 0.0,
+    time: at(1.0),
+    places: &[],
+  };
+  let camera: CameraView = camera(Vec3::ZERO);
+  // A frame with no time to spare: answers the lights lit by their faces and whether the frame drew all it owed.
+  let mut frame = |shadows: &mut LevelLightShadows| -> (usize, bool) {
+    let shadow: ShadowFrame<'_> = ShadowFrame {
+      scene: &statics,
+      camera: &camera,
+      settings: &settings,
+      sun_direction: Vec3::NEG_Y,
+      is_sunlit: true,
+      switches: Vec4::ONE,
+      sway,
+      casters: &[],
+    };
+    let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
+    let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+
+    scheduler.begin(0.0, &[], &[]);
+    shadows.begin();
+    shadows.cast();
+
+    // Every light in view is seen before any asks, as the scene settles them, so none makes room from another.
+    lights.iter().for_each(|(handle, _)| shadows.see(*handle));
+
+    for (handle, light) in &lights {
+      let basis: LightBasis = LightBasis::of(light);
+
+      shadows.ask(&LightShadowAsk {
+        handle: *handle,
+        light,
+        basis: &basis,
+        eye: Vec3::ZERO,
+        forward: Vec3::Z,
+        is_in_view: true,
+        is_driving: true,
+        is_cut: false,
+        statics: &statics,
+        sway: &sway,
+        casters: &[],
+      });
+    }
+
+    shadows.offer(&mut scheduler);
+    scheduler.grant();
+    culls.begin(statics.cull.get_list_bytes());
+    shadows.prepare(device, &mut encoder, &shadow, (&scheduler, &mut culls));
+
+    let lit: usize = lights
+      .iter()
+      .filter(|(handle, _)| shadows.get_set(*handle).is_some())
+      .count();
+
+    (lit, culls.is_whole())
+  };
+
+  let (first, is_first_whole): (usize, bool) = frame(&mut shadows);
+
+  assert_eq!(
+    first,
+    ShadowCulls::MOST_SLOTS / 6,
+    "every slot's faces drawn, a light lit for each six"
+  );
+  assert!(!is_first_whole, "owing the faces past its slots");
+
+  let (second, is_second_whole): (usize, bool) = frame(&mut shadows);
+
+  assert_eq!(second, lights.len(), "the rest drawn the next frame");
+  assert!(is_second_whole);
+}

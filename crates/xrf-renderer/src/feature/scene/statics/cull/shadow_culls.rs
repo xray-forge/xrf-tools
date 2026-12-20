@@ -131,6 +131,12 @@ impl ShadowCulls {
     Some(first..end)
   }
 
+  /// Notes `count` views an owner left for a later frame without a claim, the frame's slots spent before it could ask,
+  /// so the frame is not whole while they wait.
+  pub(crate) fn owe(&mut self, count: usize) {
+    self.refused += count as u32;
+  }
+
   /// Whether the frame claimed every slot asked for, so no owner owes the next frame work it could not draw.
   pub(crate) fn is_whole(&self) -> bool {
     self.refused == 0

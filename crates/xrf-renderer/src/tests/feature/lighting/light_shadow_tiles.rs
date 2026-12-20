@@ -323,10 +323,10 @@ fn takes_the_face_drawn_longest_ago_first_a_year_into_the_level() {
   );
 }
 
-// On a frame with no time to spare a face in view holding nothing yet waits its turn, its light unlit; in view of a
-// camera that just cut away it is drawn that frame, its light lit.
+// On a frame with no time to spare a light in view holding no faces yet, unlit, has them drawn that frame and is lit,
+// whether or not the camera just cut away.
 #[test]
-fn draws_the_faces_in_view_at_once_after_a_cut() {
+fn draws_an_unlit_lights_faces_in_view_at_once() {
   let Some(context) = create_test_context("to hold the lights' shadow atlas") else {
     return;
   };
@@ -394,10 +394,9 @@ fn draws_the_faces_in_view_at_once_after_a_cut() {
     );
 
     // A light shows its faces once every one is drawn.
-    assert_eq!(
+    assert!(
       shadows.get_set(spot.0).is_some(),
-      is_cut,
-      "lit by its shadow this frame only after a cut"
+      "lit by its shadow this frame, cut {is_cut}"
     );
   }
 }

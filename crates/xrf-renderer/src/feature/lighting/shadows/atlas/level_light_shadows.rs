@@ -60,8 +60,8 @@ struct FaceCandidate {
   order: FaceOrder,
   key: FaceKey,
   wait_most: u32,
-  /// Whether it is drawn this frame past `FACE_BUDGET`: stale in view of a view that cut away, or owed by a frame
-  /// whose shadow culls had no slot left for it.
+  /// Whether it is drawn this frame past `FACE_BUDGET`: stale in view of a view that cut away, holding nothing of a
+  /// light in view it leaves unlit, or owed by a frame whose shadow culls had no slot left for it.
   is_pressing: bool,
 }
 
@@ -104,9 +104,10 @@ enum FaceDraw {
 /// Milliseconds a texel of a face costs before the timer measured one.
 const FACE_SEED: f32 = 7.6e-7;
 
-/// Frames a face waits at most where it holds nothing yet or the scene changed under it, which leaves its light unlit
-/// or wrong; and where it is drawn again only for what sways in it. A face whose light moved waits none: its shadow
-/// would trail the light.
+/// Frames a face waits at most where the scene changed under it, which leaves its light wrong, or where it holds
+/// nothing yet beside a set its light is lit by; and where it is drawn again only for what sways in it. A face whose
+/// light moved waits none, as its shadow would trail the light, nor one holding nothing of a light in view it leaves
+/// unlit.
 const STALE_WAIT_MOST: u32 = 2;
 const SWAY_WAIT_MOST: u32 = 8;
 
@@ -142,6 +143,8 @@ pub(crate) struct LevelLightShadows {
   candidates: Vec<FaceCandidate>,
   /// The faces offered this frame.
   queue: Vec<FaceKey>,
+  /// Pressing faces this frame had no slots left to offer, owed the next frame, which leave its shadow culls not whole.
+  unoffered: usize,
   /// The faces this frame draws, as `prepare` readied them.
   due: Vec<FaceDue>,
   /// The lights whose faces this frame draws, by their light and square.
@@ -174,6 +177,7 @@ impl LevelLightShadows {
       frame: 0,
       candidates: Vec::new(),
       queue: Vec::new(),
+      unoffered: 0,
       due: Vec::new(),
       drawn: Vec::new(),
       views: (0..ShadowCulls::MOST_SLOTS)

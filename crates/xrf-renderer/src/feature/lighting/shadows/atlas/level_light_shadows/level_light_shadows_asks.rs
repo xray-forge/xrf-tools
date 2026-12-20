@@ -198,6 +198,9 @@ impl LevelLightShadows {
 
     let casting: DrawableKinds = entry.casting;
     let swaying: f32 = entry.swaying.max(entry.casting_lean / near);
+    // A light in view with no faces drawn yet stands unlit, as the engine never lights one without its map: its faces
+    // holding nothing draw at once, as a cut's do, rather than light it a face a frame over the time slice.
+    let is_unlit: bool = is_in_view && entry.shown.is_none();
 
     self.is_swaying |= sway.amplitude * swaying > 0.0;
     // How wide a face's texels are, for each metre from the light, times the square's side.
@@ -221,9 +224,10 @@ impl LevelLightShadows {
           }
 
           // Out of view, nothing it holds shows: it waits as long as a swaying face. In view of a camera that just cut
-          // away, it waits none.
+          // away, or of an unlit light holding nothing yet, it waits none.
+          let is_urgent: bool = is_cut || (is_unlit && state.drawn.is_none());
           let (is_away, stale_wait, moved_wait): (bool, u32, u32) = if is_in_view {
-            (false, if is_cut { 0 } else { STALE_WAIT_MOST }, 0)
+            (false, if is_urgent { 0 } else { STALE_WAIT_MOST }, 0)
           } else {
             (true, SWAY_WAIT_MOST, SWAY_WAIT_MOST)
           };
@@ -237,7 +241,7 @@ impl LevelLightShadows {
             },
             key,
             wait_most,
-            is_pressing: (is_cut && is_in_view && !is_current) || is_owed,
+            is_pressing: (is_urgent && is_in_view && !is_current) || is_owed,
           };
 
           if state.drawn.is_none_or(|drawn| statics.is_changed_since(drawn, touches)) || state.casting != casting {

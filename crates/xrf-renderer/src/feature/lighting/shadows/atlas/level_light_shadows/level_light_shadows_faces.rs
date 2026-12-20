@@ -19,9 +19,10 @@ use crate::pass::view::camera_uniform::CameraUniform;
 
 impl LevelLightShadows {
   /// Offers `scheduler` the faces wanting a draw this frame, the nearest lights' first, each once however many views
-  /// asked for it, by their texels: one holding nothing yet or changed under within `STALE_WAIT_MOST` frames, one
-  /// swaying within `SWAY_WAIT_MOST`, one its light carried at once. `FACE_BUDGET` of them, and past it every face a
-  /// view that cut away sees stale and every face a full frame owes, as many as the culls have slots.
+  /// asked for it, by their texels: one holding nothing yet or changed under within `STALE_WAIT_MOST` frames, at once
+  /// where it leaves a light in view unlit or its view cut away, one swaying within `SWAY_WAIT_MOST`, one its light
+  /// carried at once. `FACE_BUDGET` of them, and past it every such face due at once and every face a full frame owes,
+  /// as many as the culls have slots; those left over make the frame owe them (`ShadowCulls::owe`).
   pub(crate) fn offer(&mut self, scheduler: &mut TimeSliceScheduler) {
     self.candidates.sort_by(|a, b| {
       (a.order.is_away, a.order.is_current)
@@ -45,6 +46,19 @@ impl LevelLightShadows {
       .take(ShadowCulls::MOST_SLOTS)
       .collect();
 
+    let offered: HashSet<FaceKey> = faces.iter().map(|candidate| candidate.key).collect();
+    let mut unoffered: usize = 0;
+
+    // A pressing face past the slots is owed, drawn at once the next frame as one refused a slot is, and this frame
+    // owes it: a cut's faces left over would otherwise wait their turn over the time slice.
+    for key in pressing.difference(&offered) {
+      if let Some(state) = self.get_face_mut(*key) {
+        state.turn.defer();
+        unoffered += 1;
+      }
+    }
+
+    self.unoffered = unoffered;
     self.queue.clear();
 
     for FaceCandidate { key, wait_most, .. } in faces {
@@ -93,6 +107,7 @@ impl LevelLightShadows {
     self.drawn.clear();
     self.hold_atlas(device);
     self.hold_statics(device);
+    culls.owe(std::mem::take(&mut self.unoffered));
 
     if self.queue.is_empty() {
       return;
