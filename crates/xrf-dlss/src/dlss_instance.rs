@@ -160,13 +160,15 @@ impl DlssInstance {
     let hal = unsafe { adapter.as_hal::<wgpu::hal::api::Vulkan>() }
       .ok_or_else(|| failed("the adapter is not a Vulkan one".to_string()))?;
     let mut is_supported: xrf_error::XrfResult<bool> = Ok(false);
-    // SAFETY: the features, limits and hints are the descriptor's, which the adapter was asked to meet, and the
+    // SAFETY: the features, limits and hints are the descriptor's, which the adapter was asked to meet; the queue
+    // family is the first, which draws on every adapter wgpu exposes and which wgpu opens its own devices on; and the
     // callback only adds extension names it supports.
     let opened = unsafe {
       hal.open_with_callback(
         descriptor.required_features,
         &descriptor.required_limits,
         &descriptor.memory_hints,
+        0,
         Some(Box::new(|mut args| {
           is_supported = NgxVulkanExtensions::add_to_device(application, &mut args, &hal);
         })),
