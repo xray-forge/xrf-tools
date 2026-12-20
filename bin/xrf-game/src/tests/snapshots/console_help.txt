@@ -39,6 +39,7 @@ patrol - lists its commands: list, walk
   patrol list [count] - lists the spawn patrols of the actor's level, the nearest first, with their points: 50 unless counted, 200 at most
   patrol walk <id> [patrol] [continue|stop] - walks an online creature of the level along a spawn patrol from its nearest point, at a dead end turning back (continue, unless said) or stopping; a squad's first member walks it and the others follow in a file behind; with an id alone, stops its walk where it stands
 pause [on|off] - pauses the game's ticks, drawing on, or runs them again; switches with none, as Escape and Pause do, a step running stopped where it stands
+preload <level> - reads a level of the game graph while the game plays on and keeps it loaded beside the level played, in place of any level preloaded before
 quit - quits the game
 rules - lists the rules the running game plays by, which its saves keep
   rules difficulty [difficulty] - shows or sets the running game's difficulty, which its saves keep, as X-Ray's g_game_difficulty: the hit power of the player's shots and the counts of a dead stalker's drops
@@ -234,6 +235,10 @@ route: stop, continue
 pause [on|off] - pauses the game's ticks, drawing on, or runs them again; switches with none, as Escape and Pause do, a step running stopped where it stands
 switch: on, off
 
+> help preload
+preload <level> - reads a level of the game graph while the game plays on and keeps it loaded beside the level played, in place of any level preloaded before
+level: one of the levels, none listed now
+
 > help quit
 quit - quits the game
 
@@ -393,7 +398,7 @@ input. is a group of 70 variables; `settings list input.` lists them
 interface. is a group of 4 variables; `settings list interface.` lists them
 
 > help render
-render. is a group of 15 variables; `settings list render.` lists them
+render. is a group of 17 variables; `settings list render.` lists them
 
 > help upscaling
 upscaling. is a group of 5 variables; `settings list upscaling.` lists them

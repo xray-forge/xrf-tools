@@ -1844,6 +1844,29 @@
         "answer": null
       },
       {
+        "name": "preload",
+        "about": "reads a level of the game graph while the game plays on and keeps it loaded beside the level played, in place of any level preloaded before",
+        "availability": "development",
+        "usage": "<level>",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "level": {
+              "description": "A level of the game graph of the game played, by its name in any case",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "level"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "quit",
         "about": "quits the game",
         "availability": "release",
