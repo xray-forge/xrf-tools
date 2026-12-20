@@ -107,6 +107,7 @@ fn frame() -> LoopFrame<GameFrame> {
       time_factor: 1.0,
       poses: vec![pose(3, None), pose(4, Some(3))],
       level_entered: 0,
+      is_level_simulated: true,
       graph_level: None,
       player: ObjectId::of_index(99),
       hand: None,

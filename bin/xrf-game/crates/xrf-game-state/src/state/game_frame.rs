@@ -57,6 +57,10 @@ pub struct GameFrame {
   /// Levels the game entered before the played one (`GameLevelState::entered`): a change between two frames means the
   /// loop entered a level, which presentation then shows.
   pub level_entered: u32,
+  /// Whether A-Life updated on the played level since entering it, which puts what stands near the arrival online
+  /// (`AlifeState::enter_level`): not in a frame published between entering and the step after, which lists none of
+  /// them yet.
+  pub is_level_simulated: bool,
   /// Game graph level played; `None` when the graph has no vertices on it.
   pub graph_level: Option<u8>,
   /// Player object, the creature presentation's keys and windows act for.

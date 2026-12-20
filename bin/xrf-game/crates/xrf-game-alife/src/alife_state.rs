@@ -35,6 +35,12 @@ impl AlifeState {
     self.until_update = Duration::ZERO;
   }
 
+  /// Whether its update runs at the next step: only between entering a level and that step, as every update waits its
+  /// interval, at least 20 ms, after it.
+  pub fn is_update_due(&self) -> bool {
+    self.until_update.is_zero()
+  }
+
   /// Forgets nothing: A-Life keeps no row per object. Every field is named, so a new field does not build until it is
   /// forgotten here or skipped with a reason.
   pub fn forget(&mut self, _: &ObjectLifecycle) {

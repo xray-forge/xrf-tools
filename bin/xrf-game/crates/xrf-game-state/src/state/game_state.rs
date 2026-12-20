@@ -569,6 +569,7 @@ impl LoopState for GameState {
         })
         .collect(),
       level_entered: self.level.entered,
+      is_level_simulated: !self.world.stores.alife.is_update_due(),
       graph_level: self.level.graph_level,
       player: self.world.player,
       hand: self.get_hand_frame(),

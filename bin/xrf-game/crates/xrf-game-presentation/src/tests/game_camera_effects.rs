@@ -218,6 +218,7 @@ fn walk_frame(tick: u64, held: &[MovementAction], control: f32) -> LoopFrame<Gam
       time_factor: 1.0,
       poses: Vec::new(),
       level_entered: 0,
+      is_level_simulated: true,
       graph_level: None,
       player: ObjectId::of_index(0),
       hand: None,
