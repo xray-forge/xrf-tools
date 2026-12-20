@@ -93,6 +93,7 @@ impl RenderThread {
 
     self.show_asked_scenes();
     self.retain_scenes(&live);
+    self.ask_unseen_views();
     self.keep_textures(now, &mut encoder);
 
     let is_presented: bool = self.draw_windows(now.elapsed(), span, encoder);

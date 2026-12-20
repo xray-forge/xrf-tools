@@ -255,12 +255,19 @@ impl RenderThread {
     windows
   }
 
-  /// The viewports laid out in window `key` at its `width` and `height`.
+  /// The viewports laid out in window `key` at its `width` and `height`, but those whose level opens under its host's
+  /// cover (`LevelScene::is_drawn_unseen`): the window shows only its UI overlays over them.
   fn list_drawn_viewports(&self, key: u64, (width, height): (u32, u32)) -> Vec<WindowViewport> {
     self
       .viewports
       .values()
       .filter(|viewport| viewport.get_window() == key)
+      .filter(|viewport| {
+        viewport
+          .get_shown_scene()
+          .and_then(|scene| self.scenes.get(&scene))
+          .is_none_or(|scene| !scene.is_drawn_unseen())
+      })
       .filter_map(|viewport| {
         Some(WindowViewport {
           id: viewport.get_id(),

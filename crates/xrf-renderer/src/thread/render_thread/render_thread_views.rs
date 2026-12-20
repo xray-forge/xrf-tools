@@ -28,8 +28,10 @@ use crate::scene::level::page::helpers::view::helper_sources::HelperSources;
 use crate::scene::level::scene_asks::SceneAsks;
 use crate::scene::static_scene::draw::static_selection::StaticSelection;
 use crate::scene::texture::texture_cache::TextureCache;
+use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::thread::gpu::gpu_state::GpuState;
+use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::thread::views::prepared_view::PreparedView;
 use crate::thread::views::readied_view::ReadiedView;
 use crate::thread::views::readied_views::ReadiedViews;
@@ -336,6 +338,61 @@ impl RenderThread {
         ..*rect
       },
     )
+  }
+
+  /// Has each viewport whose level opens unseen (`LevelScene::is_drawn_unseen`) ask for the textures its view would
+  /// when drawn, so the level waits for them rather than asking once it shows.
+  pub(super) fn ask_unseen_views(&mut self) {
+    let Some(RunningGpu { gpu, .. }) = &mut self.running else {
+      return;
+    };
+
+    for viewport in self.viewports.values_mut() {
+      let Some(scene) = viewport
+        .get_shown_scene()
+        .and_then(|scene| self.scenes.get(&scene))
+        .filter(|scene| scene.is_drawn_unseen())
+      else {
+        continue;
+      };
+      let Some(rect) = viewport.get_layout().map(|layout| layout.rect) else {
+        continue;
+      };
+      let view: CameraView = Self::get_camera_view(viewport, &rect);
+      let ViewportParts {
+        options,
+        world,
+        view: Some(view_state),
+        ..
+      } = viewport.split()
+      else {
+        continue;
+      };
+      let options: Cow<'_, RenderViewOptions> = ViewLens::fit(options, &view);
+      let (lighting, weather): (Cow<'_, RenderLighting>, Option<&Arc<RenderLevelWeather>>) =
+        Self::get_view_lighting(&options, world);
+
+      Self::ask_view_textures(
+        (&mut gpu.textures, &mut gpu.weather_textures),
+        scene,
+        view_state,
+        &options,
+        (&lighting, weather),
+      );
+    }
+  }
+
+  /// Has a view ask for the textures it samples besides its level's own: its weather's, and the terrains' heights where
+  /// its parallax occlusion or the heights' debug view reads them.
+  fn ask_view_textures(
+    (textures, weather_textures): (&mut TextureCache, &mut WeatherTextureCache),
+    scene: &LevelScene,
+    view_state: &mut SceneView,
+    options: &RenderViewOptions,
+    (lighting, weather): (&RenderLighting, Option<&Arc<RenderLevelWeather>>),
+  ) {
+    view_state.request_textures(scene, weather_textures, lighting, weather, options);
+    Self::ask_heights(textures, options);
   }
 
   /// Asks for the heights where a view's parallax occlusion or the heights' debug view reads them.
@@ -726,8 +783,13 @@ impl RenderThread {
         },
       );
 
-      view_state.request_textures(scene, &mut gpu.weather_textures, lighting, weather, options);
-      Self::ask_heights(&mut gpu.textures, options);
+      Self::ask_view_textures(
+        (&mut gpu.textures, &mut gpu.weather_textures),
+        scene,
+        view_state,
+        options,
+        (lighting, weather),
+      );
     }
     phases.load += loading.elapsed();
 

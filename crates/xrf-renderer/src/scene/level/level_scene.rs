@@ -378,6 +378,13 @@ impl LevelScene {
     self.is_covered || self.is_opening()
   }
 
+  /// Whether its views go undrawn: it opens under its host's cover, so nothing drawn of it would be seen, and its
+  /// frames then cost only its intake, with none of the GPU's time on a picture. Once it stands ready its views draw
+  /// again under the cover, which warms them before the host lifts it.
+  pub(crate) fn is_drawn_unseen(&self) -> bool {
+    self.is_covered && self.is_opening()
+  }
+
   /// What the level still waits for before it is ready, said for a log.
   pub(crate) fn describe_pending(&self, textures: &TextureCache) -> String {
     self.load.describe_pending(&self.texture_slots, textures)
