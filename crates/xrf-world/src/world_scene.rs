@@ -4,6 +4,7 @@ use xrf_collections::HashMap;
 use xrf_renderer_contract::RenderViewportId;
 use xrf_streaming::StreamingPriority;
 
+use crate::host::object::world_object_model::WorldObjectModel;
 use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::level::world_level::WorldLevel;
 use crate::world_viewport::WorldViewport;
@@ -75,6 +76,11 @@ impl WorldScene {
   pub(crate) fn set_provider(&mut self, provider: Arc<dyn WorldObjectProvider>) {
     self.level.set_provider(Arc::clone(&provider));
     self.objects = Some(provider);
+  }
+
+  /// Reads `models` ahead of the objects that will stand as them (`World::preload_models`).
+  pub(crate) fn preload_models(&mut self, models: &[WorldObjectModel]) {
+    self.level.preload_models(models);
   }
 
   /// Reapplies the kept provider, if any, after the level restarted.

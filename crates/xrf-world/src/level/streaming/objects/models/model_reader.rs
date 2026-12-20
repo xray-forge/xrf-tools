@@ -5,12 +5,12 @@ use std::sync::{Arc, Mutex, PoisonError};
 use xrf_renderer_contract::{RenderLoadFailure, StaticModel};
 use xrf_streaming::{LoadHandle, LoadNode, LoadPriority, LoadWorkers, LoaderReceiver};
 
+use crate::host::object::world_object_model::WorldObjectModel;
 use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::streaming::objects::models::asked_visual::AskedVisual;
 use crate::level::streaming::objects::models::model_batch::ModelBatch;
 use crate::level::streaming::objects::models::model_load::ModelLoad;
-use crate::level::streaming::objects::models::model_name::ModelName;
 
 /// Reads scene object visuals on loader threads by name and pose, in single-pose batches in request order, submitted as
 /// the render thread takes models each frame, the workers' one bound holding them with every other load
@@ -72,7 +72,7 @@ impl ModelReader {
   }
 
   /// Requests one more visual and pose; callers request each once.
-  pub(crate) fn ask(&mut self, name: ModelName) {
+  pub(crate) fn ask(&mut self, name: WorldObjectModel) {
     self.asked.push_back(AskedVisual {
       name,
       color: self.count as u16,

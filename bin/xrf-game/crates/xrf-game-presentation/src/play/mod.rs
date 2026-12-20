@@ -2,6 +2,7 @@
 //! the window's first show, the cursor, the frame loop over the layers and its timing, and how play ended.
 
 pub(crate) mod game_cursor;
+pub(crate) mod game_arrival_preload;
 pub(crate) mod game_flow;
 pub(crate) mod game_level_streaming_policy;
 pub(crate) mod game_play;

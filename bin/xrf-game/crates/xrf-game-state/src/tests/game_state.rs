@@ -1,11 +1,17 @@
+use std::collections::BTreeMap;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xrf_game_animation::{AnimationConfig, CreatureGait, CreatureGaits};
 use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind, MovementInputState, ViewState};
-use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopOutcome, LoopSession, LoopSpans, LoopState, LoopStepper};
+use xrf_game_loop::{
+  GameLoop, LoopClock, LoopFrame, LoopModelRead, LoopOutcome, LoopSession, LoopSpans, LoopState, LoopStepper,
+};
 use xrf_game_movement::{MovementCamera, MovementError, MovementInput, MovementMode, WalkMode, WalkStance};
 use xrf_game_navigation::NavigationGrid;
 use xrf_game_objects::{
-  ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports, TeleportCause, TeleportKind,
+  ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports, ObjectVisual, TeleportCause,
+  TeleportKind,
 };
 use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
@@ -13,8 +19,11 @@ use xrf_spawn::ClsId;
 
 use crate::fixtures::fixture_states::{
   ARRIVAL, ARRIVAL_NODE, LEVEL, NEXT_LEVEL, SPAWN_LEVEL, assert_near, holds_player, navigation_grid, next_level,
-  player_control, player_id, press, record, state, stepper, travel_state, walking_state,
+  player_control, player_id, press, record, state, static_data_mut, stepper, travel_state, walking_state,
 };
+use crate::model::arrival::game_arrival_model::GameArrivalModel;
+use crate::model::arrival::game_arrival_model_read::GameArrivalModelRead;
+use crate::model::arrival::game_arrival_object::GameArrivalObject;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
 use crate::state::game_error::GameError;
@@ -558,6 +567,81 @@ fn takes_the_left_level_offline_and_the_entered_one_online_in_the_step_that_ente
     .expect("a step");
 
   assert_eq!(list_online(&stepper), [player_id(), carried, near_arrival]);
+}
+
+// The arrival read lists what comes online where a jump to the next level arrives: near it, wearing a visual and held
+// by none, a creature that walks animated.
+#[test]
+fn reads_the_objects_that_come_online_where_a_jump_arrives() {
+  let mut game: GameState = travel_state();
+
+  static_data_mut(&mut game).animation = AnimationConfig {
+    gaits: Arc::new(CreatureGaits::new(BTreeMap::from([(
+      String::from("stalker"),
+      CreatureGait {
+        walk_speed: 1.1,
+        run_speed: 3.0,
+      },
+    )]))),
+    deaths: Arc::default(),
+  };
+
+  let objects: &mut ObjectRegistry = &mut game.world.objects;
+  let mut place = |name: &str, position: Vec3, level: u8, visual: Option<&str>| {
+    let class: ClsId = if name == "box" { ClsId::SInvBox } else { ClsId::AiStlS };
+    let id: ObjectId = objects
+      .create(record(String::from(name), class, position, 0), Some(level))
+      .expect("a free slot");
+
+    if let Some(visual) = visual {
+      assert!(objects.set_visual(id, ObjectVisual::of_name(visual).expect("a visual")));
+    }
+
+    id
+  };
+  let near: ObjectId = place("near", ARRIVAL, NEXT_LEVEL, Some("actors\\stalker"));
+  let held: ObjectId = place("held", ARRIVAL, NEXT_LEVEL, Some("weapons\\ak74"));
+  let still: ObjectId = place("box", ARRIVAL, NEXT_LEVEL, Some("equipments\\box"));
+
+  place(
+    "far",
+    ARRIVAL + Vec3::new(500.0, 0.0, 0.0),
+    NEXT_LEVEL,
+    Some("actors\\stalker"),
+  );
+  place("unseen", ARRIVAL, NEXT_LEVEL, None);
+  place("left", ARRIVAL, LEVEL, Some("actors\\stalker"));
+  objects.transfer(held, Some(near), 0);
+
+  let arrival: GameArrivalModel = GameArrivalModelRead {
+    level: String::from("jupiter"),
+  }
+  .build(&game);
+
+  assert_eq!(
+    arrival.objects,
+    [
+      GameArrivalObject {
+        id: near,
+        visual: Arc::from("actors\\stalker"),
+        class: ClsId::AiStlS,
+        is_animated: true,
+      },
+      GameArrivalObject {
+        id: still,
+        visual: Arc::from("equipments\\box"),
+        class: ClsId::SInvBox,
+        is_animated: false,
+      },
+    ]
+  );
+  assert_eq!(
+    GameArrivalModelRead {
+      level: String::from("nowhere"),
+    }
+    .build(&game),
+    GameArrivalModel::default()
+  );
 }
 
 /// A pose standing the walker past the physics world's frame is refused, the walker left where it walks, and the

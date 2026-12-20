@@ -60,6 +60,7 @@ pub use crate::host::object::world_host_transform::WorldHostTransform;
 pub use crate::host::object::world_object_frame::WorldObjectFrame;
 pub use crate::host::object::world_object_key::WorldObjectKey;
 pub use crate::host::object::world_object_mobility::WorldObjectMobility;
+pub use crate::host::object::world_object_model::WorldObjectModel;
 pub use crate::host::object::world_object_provider::WorldObjectProvider;
 pub use crate::host::object::world_object_read::WorldObjectRead;
 pub use crate::host::sound::level::world_level_sounds::WorldLevelSounds;

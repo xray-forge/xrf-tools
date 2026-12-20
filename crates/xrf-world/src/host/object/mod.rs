@@ -12,5 +12,6 @@ pub(crate) mod world_host_transform;
 pub(crate) mod world_object_frame;
 pub(crate) mod world_object_key;
 pub(crate) mod world_object_mobility;
+pub(crate) mod world_object_model;
 pub(crate) mod world_object_provider;
 pub(crate) mod world_object_read;

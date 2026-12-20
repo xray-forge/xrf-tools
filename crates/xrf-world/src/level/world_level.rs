@@ -15,6 +15,7 @@ use crate::contract::sound::report::world_sound_report::WorldSoundReport;
 use crate::contract::sound::world_music_command::WorldMusicCommand;
 use crate::contract::weather::world_ambient_report::WorldAmbientReport;
 use crate::contract::world_toggles::WorldToggles;
+use crate::host::object::world_object_model::WorldObjectModel;
 use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::host::sound::world_one_shot_sounds::WorldOneShotSounds;
 use crate::host::world_level_read::WorldLevelRead;
@@ -163,6 +164,18 @@ impl WorldLevel {
     self
       .streaming
       .set_provider(&mut self.queued, &mut self.animation, provider);
+  }
+
+  /// Reads `models` ahead of the objects that will stand as them, an animated one's skeleton too
+  /// (`World::preload_models`).
+  pub(crate) fn preload_models(&mut self, models: &[WorldObjectModel]) {
+    self.streaming.preload_models(models);
+
+    for model in models.iter().filter(|model| model.is_animated) {
+      self
+        .animation
+        .preload_skeleton(self.streaming.get_source(), &model.visual);
+    }
   }
 
   pub(crate) fn set_pose(&mut self, pose: &WorldModelPose) {
@@ -361,6 +374,7 @@ impl WorldLevel {
       self.engine_clock.get_step(),
       toggles.get_spawn_filter(),
     );
+    self.animation.take_skeletons();
     self.effects.take_read(&mut updates);
 
     let weather: Option<Arc<WorldLevelWeather>> = self.weather.poll().cloned();

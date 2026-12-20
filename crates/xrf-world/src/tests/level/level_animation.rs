@@ -1,5 +1,5 @@
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{RenderModelSkeleton, RenderObject, RenderSceneUpdate};
@@ -122,4 +122,20 @@ fn stands_an_animated_object_without_a_skeleton_in_its_bind_pose_once() {
   });
 
   assert_eq!(count_posed(&mut animation, &source), 0, "nothing plays on it");
+}
+
+// A skeleton read ahead of any object counts as read once its read answers, though nothing poses on it.
+#[test]
+fn takes_in_a_skeleton_read_ahead_though_nothing_poses_on_it() {
+  let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource::default());
+  let mut animation: LevelAnimation = LevelAnimation::new(&create_workers());
+  let started: Instant = Instant::now();
+
+  animation.preload_skeleton(&source, "dog");
+
+  while animation.count_pending_skeletons() > 0 && started.elapsed() < Duration::from_secs(5) {
+    animation.take_skeletons();
+  }
+
+  assert_eq!(animation.count_pending_skeletons(), 0);
 }

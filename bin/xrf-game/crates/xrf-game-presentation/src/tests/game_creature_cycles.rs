@@ -11,13 +11,16 @@ use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopSnapshots, 
 use xrf_game_movement::{MovementCamera, MovementMode, WalkStance};
 use xrf_game_objects::{ObjectId, ObjectTeleports};
 use xrf_game_state::fixtures::fixture_states;
-use xrf_game_state::{GameFrame, GamePauseReason, GamePose, GameState};
+use xrf_game_state::{GameArrivalObject, GameFrame, GamePauseReason, GamePose, GameState};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
-use xrf_world::{WorldHostCycle, WorldObjectFrame, WorldObjectKey, WorldObjectProvider, WorldObjectRead};
+use xrf_world::{
+  WorldHostCycle, WorldObjectFrame, WorldObjectKey, WorldObjectModel, WorldObjectProvider, WorldObjectRead,
+};
 
 use crate::visual::game_creature_cycles::GameCreatureCycles;
 use crate::visual::game_object_provider::GameObjectProvider;
+use crate::visual::game_object_visuals::GameObjectVisuals;
 
 /// Loop tick length, as the game runs it.
 const TICK: Duration = Duration::from_millis(10);
@@ -117,7 +120,32 @@ fn places_a_creature_that_walks_animated() {
     provider.read(Instant::now(), None, &mut read),
     WorldObjectRead::Changed { .. }
   ));
-  assert!(read.objects[0].is_animated);
+  assert!(read.objects[0].model.is_animated);
+}
+
+// A creature read ahead where a jump arrives is named the model it stands as once online, so it finds that model read.
+#[test]
+fn names_a_creature_coming_online_the_model_it_walks_as() {
+  let frames: Arc<LoopSnapshots<GameFrame>> = Arc::new(LoopSnapshots::default());
+  let visuals: Arc<GameObjectVisuals> = Arc::default();
+  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), Arc::clone(&visuals));
+  let mut read: WorldObjectFrame = WorldObjectFrame::default();
+
+  frames.publish(
+    Instant::now(),
+    frame(1, motion(CreatureKind::Monster, CreatureCycle::Walk, 1.0), CREATURE),
+  );
+  provider.read(Instant::now(), None, &mut read);
+
+  let online: WorldObjectModel = read.objects[0].model.clone();
+  let arriving: GameArrivalObject = GameArrivalObject {
+    id: ObjectId::of_index(0),
+    visual: Arc::from("creature"),
+    class: ClsId::SmDogS,
+    is_animated: true,
+  };
+
+  assert_eq!(visuals.name_arrival(&arriving), Some(online));
 }
 
 #[test]

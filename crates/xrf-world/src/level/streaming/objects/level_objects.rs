@@ -1,9 +1,10 @@
+use std::collections::VecDeque;
 use std::iter::Peekable;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use std::vec::Drain;
 
-use xrf_collections::HashMap;
+use xrf_collections::{HashMap, HashSet};
 use xrf_renderer_contract::{
   RenderLevelSpawn, RenderLoadFailure, RenderModel, RenderModelFailure, RenderObject, RenderSceneUpdate,
   StaticObjectTransform,
@@ -14,6 +15,7 @@ use xrf_visual::AnimationMixer;
 
 use crate::host::object::world_host_transform::WorldHostTransform;
 use crate::host::object::world_object_key::WorldObjectKey;
+use crate::host::object::world_object_model::WorldObjectModel;
 use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::host::object::world_object_read::WorldObjectRead;
 use crate::host::world_level_read::WorldLevelRead;
@@ -27,7 +29,6 @@ use crate::level::streaming::objects::lighting::lighting_blend::LightingBlend;
 use crate::level::streaming::objects::lighting::object_estimates::ObjectEstimates;
 use crate::level::streaming::objects::lighting::object_lighting::ObjectLighting;
 use crate::level::streaming::objects::models::model_load::ModelLoad;
-use crate::level::streaming::objects::models::model_name::ModelName;
 use crate::level::streaming::objects::models::model_reader::ModelReader;
 use crate::level::streaming::objects::models::object_model::ObjectModel;
 use crate::level::streaming::objects::object_origin::ObjectOrigin;
@@ -46,10 +47,11 @@ pub(crate) struct LevelObjects {
   wanted: WantedObjects,
   /// Buffer the next wanted list is merged into and swapped with, so merges stop allocating once grown.
   merged: WantedObjects,
-  /// Every model wanted so far, by visual and pose.
-  // todo: let a model go once no wanted object stands as it; it stays posted until the scene clears, so a provider
-  // whose objects come and go only grows it.
-  models: HashMap<ModelName, ObjectModel>,
+  /// Every model wanted and kept, by visual and pose.
+  models: HashMap<WorldObjectModel, ObjectModel>,
+  /// Posted models no wanted object stands as, each with when it was found so, oldest first; one unused for
+  /// [`Self::UNUSED_MODEL_GRACE`] while a viewport shows the scene leaves it.
+  unused: VecDeque<(WorldObjectModel, Instant)>,
   reader: ModelReader,
   estimates: ObjectEstimates,
   model_handles: ProxyAllocator<RenderModel>,
@@ -68,9 +70,6 @@ pub(crate) struct LevelObjects {
   /// Whether a viewport shows its scene; a scene none shows reads nothing from its host, its objects standing as they
   /// were.
   is_shown: bool,
-  /// The level's spawn, still read once a host provides the objects, whose models are read ahead while no viewport
-  /// shows the scene; `None` once taken, or once shown.
-  warming: Option<LoaderReceiver<Option<RenderLevelSpawn>>>,
 }
 
 impl LevelObjects {
@@ -78,11 +77,15 @@ impl LevelObjects {
   /// shows nowhere.
   const MODELS_PER_FRAME: usize = 16;
   const LOADING_MODELS_PER_FRAME: usize = 128;
+  /// How long a shown scene keeps a posted model no object stands as: an object a host takes out and puts back soon
+  /// finds its model still read, and a model read ahead is claimed by the host's first frames.
+  const UNUSED_MODEL_GRACE: Duration = Duration::from_secs(30);
 
-  /// Starts reading the level's spawn from `source` on the workers.
+  /// Starts the objects of the level `source` reads, its spawn read from the first frame unless a host provides them
+  /// before it.
   pub(crate) fn start(source: Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
     Self {
-      origin: Self::read_spawn(&source, workers),
+      origin: ObjectOrigin::Unread,
       reader: ModelReader::new(Arc::clone(&source), workers),
       estimates: ObjectEstimates::start(&source, workers),
       workers: workers.clone(),
@@ -98,7 +101,7 @@ impl LevelObjects {
       blend: LightingBlend::default(),
       is_covered: false,
       is_shown: false,
-      warming: None,
+      unused: VecDeque::new(),
       source,
     }
   }
@@ -126,17 +129,15 @@ impl LevelObjects {
   }
 
   /// Places what `provider` returns from the next frame instead of the current objects. Over the level's spawn every
-  /// model is dropped and read again as the provider names it, and a spawn still being read warms the scene's models
-  /// while no viewport shows it; over another provider its first frame is merged as any, so the objects it lists again
-  /// keep their models and the rest go.
+  /// model is dropped and read again as the provider names it; over another provider its first frame is merged as any,
+  /// so the objects it lists again keep their models and the rest go.
   pub(crate) fn set_provider(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,
     animation: &mut LevelAnimation,
     provider: Arc<dyn WorldObjectProvider>,
   ) {
-    if let ObjectOrigin::Spawn(reading) = &mut self.origin {
-      self.warming = reading.take();
+    if matches!(self.origin, ObjectOrigin::Spawn(_)) {
       self.clear(updates, animation);
     }
 
@@ -159,6 +160,7 @@ impl LevelObjects {
     self.clear(updates, animation);
     self.estimates = ObjectEstimates::start(&self.source, &self.workers);
     self.origin = match std::mem::replace(&mut self.origin, ObjectOrigin::Spawn(None)) {
+      ObjectOrigin::Unread => ObjectOrigin::Unread,
       ObjectOrigin::Spawn(_) => Self::read_spawn(&self.source, &self.workers),
       ObjectOrigin::Host { provider, frame, .. } => ObjectOrigin::Host {
         provider,
@@ -187,17 +189,19 @@ impl LevelObjects {
     self.blend.clear();
     self.estimates.clear();
     self.models.clear();
+    self.unused.clear();
     self.failed_models.clear();
     self.reader = ModelReader::new(Arc::clone(&self.source), &self.workers);
   }
 
   /// Returns whether the origin answered, every visual was read or failed, and every object's first lighting estimate
   /// is in; a movable object estimated again keeps it done. A host unread while no viewport shows the scene owes
-  /// nothing but the models its spawn warms, so a level kept loaded stands ready on what it holds.
+  /// nothing but the models read ahead of it, so a level kept loaded stands ready on what it holds.
   pub(crate) fn is_done(&self) -> bool {
     let is_read: bool = match &self.origin {
+      ObjectOrigin::Unread => false,
       ObjectOrigin::Spawn(reading) => reading.is_none(),
-      ObjectOrigin::Host { revision, .. } => revision.is_some() || (!self.is_shown && self.warming.is_none()),
+      ObjectOrigin::Host { revision, .. } => revision.is_some() || !self.is_shown,
     };
 
     is_read
@@ -284,9 +288,49 @@ impl LevelObjects {
 
     if std::mem::take(&mut self.is_unsettled) {
       self.settle(updates, animation);
+
+      if self.is_shown {
+        self.find_unused(now);
+      }
+    }
+
+    if self.is_shown {
+      self.let_go_unused(updates, now);
     }
 
     self.attach_objects(animation);
+  }
+
+  /// Notes at `now` each posted model no wanted object stands as any more, and forgets those wanted again.
+  fn find_unused(&mut self, now: Instant) {
+    let used: HashSet<&WorldObjectModel> = self.wanted.iter().map(|object| &object.model).collect();
+
+    self.unused.retain(|(name, _)| !used.contains(name));
+
+    let noted: HashSet<WorldObjectModel> = self.unused.iter().map(|(name, _)| name.clone()).collect();
+
+    for (name, model) in &self.models {
+      if matches!(model, ObjectModel::Posted { .. }) && !used.contains(name) && !noted.contains(name) {
+        self.unused.push_back((name.clone(), now));
+      }
+    }
+  }
+
+  /// Takes out of the scene each model unused for [`Self::UNUSED_MODEL_GRACE`] by `now`; an object wanting it later
+  /// reads it again.
+  fn let_go_unused(&mut self, updates: &mut Vec<RenderSceneUpdate>, now: Instant) {
+    while let Some((_, since)) = self.unused.front()
+      && now.saturating_duration_since(*since) >= Self::UNUSED_MODEL_GRACE
+    {
+      let Some((name, _)) = self.unused.pop_front() else {
+        break;
+      };
+
+      if let Some(ObjectModel::Posted { handle, .. }) = self.models.remove(&name) {
+        updates.push(RenderSceneUpdate::RemoveModel(handle));
+        self.model_handles.free(handle);
+      }
+    }
   }
 
   /// Takes the spawn once read, or reads the provider's frame once, merging changed objects, then applies its movable
@@ -295,12 +339,13 @@ impl LevelObjects {
     let mut updated: Vec<StaticObjectTransform> = Vec::new();
 
     match &mut self.origin {
+      ObjectOrigin::Unread => self.origin = Self::read_spawn(&self.source, &self.workers),
       ObjectOrigin::Spawn(reading) => {
         if let Some(spawn) = take_answer(reading, "spawn").flatten() {
           self.want_spawn(spawn);
         }
       }
-      ObjectOrigin::Host { .. } if !self.is_shown => self.warm(),
+      ObjectOrigin::Host { .. } if !self.is_shown => {}
       ObjectOrigin::Host {
         provider,
         revision,
@@ -350,7 +395,7 @@ impl LevelObjects {
         benders: &frame.grass_benders,
         shots: &frame.grass_shots,
       },
-      ObjectOrigin::Spawn(_) => HostedGrass::default(),
+      ObjectOrigin::Unread | ObjectOrigin::Spawn(_) => HostedGrass::default(),
     }
   }
 
@@ -361,7 +406,7 @@ impl LevelObjects {
         effects: &frame.effects,
         lights: &frame.lights,
       },
-      ObjectOrigin::Spawn(_) => HostedSockets::default(),
+      ObjectOrigin::Unread | ObjectOrigin::Spawn(_) => HostedSockets::default(),
     }
   }
 
@@ -403,7 +448,7 @@ impl LevelObjects {
 
   /// Wants every spawn object, keyed by index, and reads its visuals in order.
   fn want_spawn(&mut self, spawn: RenderLevelSpawn) {
-    let names: Vec<ModelName> = Self::name_spawn_models(&spawn);
+    let names: Vec<WorldObjectModel> = Self::name_spawn_models(&spawn);
 
     self.reader.set_detail(spawn.detail);
     self.ask_models(&names);
@@ -412,7 +457,7 @@ impl LevelObjects {
       .objects
       .iter()
       .filter_map(|object| {
-        let model: ModelName = names.get(object.visual as usize)?.clone();
+        let model: WorldObjectModel = names.get(object.visual as usize)?.clone();
 
         Some(WantedObject::from_spawn(object, model))
       })
@@ -421,23 +466,17 @@ impl LevelObjects {
     self.is_unsettled = true;
   }
 
-  /// Reads the models of the level's spawn once it answers, ahead of the host naming the objects that stand as them:
-  /// a host's static object stands in its visual's `idle` as a spawned one does. The host's detail stays, so a model
-  /// read now is the one it would read.
-  fn warm(&mut self) {
-    if let Some(spawn) = take_answer(&mut self.warming, "spawn").flatten() {
-      let names: Vec<ModelName> = Self::name_spawn_models(&spawn);
-
-      self.ask_models(&names);
-    }
+  /// Reads `models` ahead of the host naming the objects that stand as them, at the detail the host's own read takes.
+  pub(crate) fn preload_models(&mut self, models: &[WorldObjectModel]) {
+    self.ask_models(models);
   }
 
   /// The model of each of the spawn's visuals, in its order: a spawned object poses by its visual's own `idle`.
-  fn name_spawn_models(spawn: &RenderLevelSpawn) -> Vec<ModelName> {
+  fn name_spawn_models(spawn: &RenderLevelSpawn) -> Vec<WorldObjectModel> {
     spawn
       .visuals
       .iter()
-      .map(|name| ModelName {
+      .map(|name| WorldObjectModel {
         visual: Arc::from(name.as_str()),
         pose: None,
         is_animated: false,
@@ -446,7 +485,7 @@ impl LevelObjects {
   }
 
   /// Asks the reader for each of `names` not wanted before.
-  fn ask_models(&mut self, names: &[ModelName]) {
+  fn ask_models(&mut self, names: &[WorldObjectModel]) {
     for name in names {
       if !self.models.contains_key(name) {
         self.models.insert(name.clone(), ObjectModel::Reading);
@@ -555,14 +594,9 @@ impl LevelObjects {
     updates.push(RenderSceneUpdate::RemoveObject(handle));
   }
 
-  /// Says whether a viewport shows its scene, which alone reads its host's objects; a shown scene warms no more models,
-  /// as its host names those it stands.
+  /// Says whether a viewport shows its scene, which alone reads its host's objects and lets go of unused models.
   pub(crate) fn set_shown(&mut self, is_shown: bool) {
     self.is_shown = is_shown;
-
-    if is_shown {
-      self.warming = None;
-    }
   }
 
   /// Says whether the host covers the picture, which raises how many models a frame posts.

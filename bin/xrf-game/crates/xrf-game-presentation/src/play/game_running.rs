@@ -22,6 +22,7 @@ use crate::input::game_controls::GameControls;
 use crate::load::game_presentation_host::GamePresentationHost;
 use crate::load::game_presentation_load::GamePresentationLoad;
 use crate::load::game_presentation_start::GamePresentationStart;
+use crate::play::game_arrival_preload::GameArrivalPreload;
 use crate::play::game_level_streaming_policy::GameLevelStreamingPolicy;
 use crate::render::game_view::GameView;
 use crate::screen::game_player_screens::GamePlayerScreens;
@@ -66,6 +67,8 @@ pub struct GameRunning {
   streaming: GameLevelStreamingPolicy,
   /// Objects provider of the level shown, which the next level's follows; `None` before the first is shown.
   objects: Option<Arc<GameObjectProvider>>,
+  /// The models read ahead into the level kept loaded beside the one played.
+  arrival: GameArrivalPreload,
 }
 
 impl GameRunning {
@@ -118,6 +121,7 @@ impl GameRunning {
       screens,
       streaming: GameLevelStreamingPolicy::new(graph),
       objects: None,
+      arrival: GameArrivalPreload::new(),
     };
 
     running.show(view, simulation, Arc::new(level), environment.as_deref());
@@ -179,6 +183,7 @@ impl GameRunning {
     let objects: Arc<GameObjectProvider> = Arc::new(objects);
 
     self.objects = Some(Arc::clone(&objects));
+    self.arrival.set_level(None);
     self.one_shots = view.show(
       source,
       Arc::new(
@@ -202,16 +207,19 @@ impl GameRunning {
   pub(crate) fn preload(&mut self, view: &GameView, name: &str, level: Arc<dyn WorldLevelSource>) {
     view.preload(level);
     self.streaming.set_level(name);
+    self.arrival.set_level(Some(name));
   }
 
   /// Sets in `view` how urgently the level kept loaded streams in, for where the latest frame of `simulation` stands
-  /// the player.
+  /// the player, and reads into it the models of the objects where a jump there arrives.
   pub(crate) fn follow_streaming(&mut self, view: &GameView, simulation: &GameSimulation) {
     if let Some(frame) = simulation.get_latest()
       && let Some(priority) = self.streaming.choose(&frame.state)
     {
       view.set_preload_priority(priority);
     }
+
+    self.arrival.follow(view, simulation, &self.object_visuals);
   }
 
   /// Takes over from a save the loop put in place: the control rotation faces `heading`, where the loaded player faces,

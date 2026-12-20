@@ -23,6 +23,11 @@ impl ModelAnimations {
     }
   }
 
+  /// Takes in the skeletons read, those asked for ahead of any object posing included.
+  pub(crate) fn take_read(&mut self) {
+    self.skeletons.take_settled();
+  }
+
   /// How many skeletons asked for are still being read.
   pub(crate) fn count_pending(&self) -> u32 {
     self.skeletons.count_pending()

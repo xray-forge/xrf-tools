@@ -23,8 +23,8 @@ use xrf_renderer_contract::{
 use xrf_renderer_host::{RENDERER_CACHE_CLIENT, RendererLibraries};
 use xrf_streaming::{LoadWorkers, StreamingPriority};
 use xrf_world::{
-  World, WorldLevelSource, WorldMusicCommand, WorldObjectProvider, WorldOneShotSounds, WorldSceneSound,
-  WorldViewProvider, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition,
+  World, WorldLevelSource, WorldMusicCommand, WorldObjectModel, WorldObjectProvider, WorldOneShotSounds,
+  WorldSceneSound, WorldViewProvider, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition,
 };
 
 use crate::render::game_draw_view::GameDrawView;
@@ -401,6 +401,15 @@ impl GameView {
 
     if let Some(before) = before.filter(|before| *before != scene) {
       world.unload_level(before);
+    }
+  }
+
+  /// Reads `models` into the level preloaded ahead of the objects that will stand as them (`World::preload_models`).
+  pub(crate) fn preload_models(&self, models: &[WorldObjectModel]) {
+    let preloaded: Option<RenderSceneId> = *self.preloaded.lock().unwrap_or_else(PoisonError::into_inner);
+
+    if let Some(scene) = preloaded {
+      self.lock_world().preload_models(scene, models);
     }
   }
 

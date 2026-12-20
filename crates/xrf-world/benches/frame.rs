@@ -35,9 +35,9 @@ use xrf_visual::{
 };
 use xrf_world::{
   World, WorldEventSink, WorldHostAttachment, WorldHostCycle, WorldHostObject, WorldHostTransform, WorldLevelSounds,
-  WorldLevelSource, WorldLevelWeather, WorldObjectFrame, WorldObjectKey, WorldObjectMobility, WorldObjectProvider,
-  WorldObjectRead, WorldSound, WorldSoundFrame, WorldSoundInfo, WorldSoundSink, WorldStaticSound, WorldViewportEvent,
-  WorldZoneSound,
+  WorldLevelSource, WorldLevelWeather, WorldObjectFrame, WorldObjectKey, WorldObjectMobility, WorldObjectModel,
+  WorldObjectProvider, WorldObjectRead, WorldSound, WorldSoundFrame, WorldSoundInfo, WorldSoundSink, WorldStaticSound,
+  WorldViewportEvent, WorldZoneSound,
 };
 
 /// Creatures posed, and the motions they play.
@@ -281,7 +281,7 @@ impl WorldObjectProvider for Host {
     let read: u64 = self.reads.fetch_add(1, Ordering::Relaxed);
     let sway: Mat4 = Mat4::from_translation(Vec3::new((read as f32 * 0.01).sin(), 0.0, 0.0));
 
-    for object in self.objects.iter().filter(|object| object.is_animated) {
+    for object in self.objects.iter().filter(|object| object.model.is_animated) {
       frame.transforms.push(WorldHostTransform {
         key: object.key,
         transform: sway * object.transform,
@@ -316,9 +316,11 @@ fn hosted(key: u64, visual: &Arc<str>) -> WorldHostObject {
   WorldHostObject {
     key: WorldObjectKey::new(key),
     pick: key as u32,
-    visual: Arc::clone(visual),
-    pose: None,
-    is_animated: false,
+    model: WorldObjectModel {
+      visual: Arc::clone(visual),
+      pose: None,
+      is_animated: false,
+    },
     transform: Mat4::from_translation(Vec3::new((key % 64) as f32 * 2.0, 0.0, (key / 64) as f32 * 2.0)),
     attachment: None,
     bone_visibility: Vec::new(),
@@ -332,10 +334,13 @@ fn creatures() -> Vec<WorldHostObject> {
   let stalker: Arc<str> = Arc::from(STALKER);
   let weapon: Arc<str> = Arc::from(WEAPON);
   let hand: Arc<str> = Arc::from(HAND);
-  let bodies = (0..CREATURES).map(|key| WorldHostObject {
-    is_animated: true,
-    mobility: WorldObjectMobility::Movable,
-    ..hosted(key, &stalker)
+  let bodies = (0..CREATURES).map(|key| {
+    let mut body: WorldHostObject = WorldHostObject {
+      mobility: WorldObjectMobility::Movable,
+      ..hosted(key, &stalker)
+    };
+    body.model.is_animated = true;
+    body
   });
   let held = (0..CREATURES).map(|key| WorldHostObject {
     mobility: WorldObjectMobility::Movable,

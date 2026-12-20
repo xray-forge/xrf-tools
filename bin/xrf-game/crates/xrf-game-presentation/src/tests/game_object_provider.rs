@@ -180,7 +180,7 @@ fn feeds_each_online_object_with_a_look_and_no_holder_by_its_id() {
   assert_eq!(read.list_keys(), [WorldObjectKey::new(0), WorldObjectKey::new(1)]);
   assert_eq!(read.objects[1].pick, 1);
   assert_eq!(read.objects[1].transform.w_axis.x, 1.0);
-  assert_eq!(&*read.objects[1].visual, "crate");
+  assert_eq!(&*read.objects[1].model.visual, "crate");
 }
 
 #[test]
@@ -250,8 +250,8 @@ fn draws_a_creature_created_in_play_in_the_visual_its_pose_wears() {
 
   assert_ne!(after.get_revision(), revision);
   assert_eq!(after.list_keys(), [WorldObjectKey::new(0), WorldObjectKey::new(5)]);
-  assert_eq!(&*after.objects[1].visual, "monsters\\dog\\dog_weak");
-  assert_eq!(after.objects[1].pose.as_deref(), Some("stand_idle_0"));
+  assert_eq!(&*after.objects[1].model.visual, "monsters\\dog\\dog_weak");
+  assert_eq!(after.objects[1].model.pose.as_deref(), Some("stand_idle_0"));
   assert_eq!(after.objects[1].mobility, WorldObjectMobility::Movable);
 }
 
@@ -271,8 +271,8 @@ fn draws_an_item_made_in_play_static_where_it_lies_in_its_classs_group() {
   let lying: ProviderRead = read(&provider, None);
 
   assert_eq!(lying.list_keys(), [WorldObjectKey::new(5)]);
-  assert_eq!(&*lying.objects[0].visual, "dynamics\\weapons\\wpn_ak74\\wpn_ak74");
-  assert_eq!(lying.objects[0].pose, None);
+  assert_eq!(&*lying.objects[0].model.visual, "dynamics\\weapons\\wpn_ak74\\wpn_ak74");
+  assert_eq!(lying.objects[0].model.pose, None);
   assert_eq!(lying.objects[0].mobility, WorldObjectMobility::Static);
   assert_eq!(
     lying.objects[0].group.map(|group| group.category),
@@ -313,7 +313,7 @@ fn draws_an_object_where_its_pose_stands_with_its_looks_cycle() {
   // Engine `x` stays `x`, engine `z` turns to renderer `-z`; nothing sets a creature off its record's place.
   assert_eq!(at, Vec3::new(1.0, 0.0, -3.0));
   // The cycle its kind idles in goes to the world with its visual.
-  assert_eq!(read.objects[0].pose.as_deref(), Some("stand_idle_0"));
+  assert_eq!(read.objects[0].model.pose.as_deref(), Some("stand_idle_0"));
   assert_eq!(
     frames.get_latest().expect("a frame").state.poses[0].position,
     Vec3::new(1.0, 0.0, 3.0)

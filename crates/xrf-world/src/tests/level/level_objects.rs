@@ -23,6 +23,7 @@ use crate::host::object::world_host_transform::WorldHostTransform;
 use crate::host::object::world_object_frame::WorldObjectFrame;
 use crate::host::object::world_object_key::WorldObjectKey;
 use crate::host::object::world_object_mobility::WorldObjectMobility;
+use crate::host::object::world_object_model::WorldObjectModel;
 use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::host::object::world_object_read::WorldObjectRead;
 use crate::host::world_level_source::WorldLevelSource;
@@ -32,7 +33,7 @@ use crate::level::streaming::objects::level_objects::LevelObjects;
 use crate::level::streaming::objects::lighting::object_lighting::ObjectLighting;
 use crate::level::streaming::objects::wanted_object::WantedObject;
 use crate::level::streaming::spawn_filter::SpawnFilter;
-use crate::tests::fixtures::{SilentSink, TestLevelSource};
+use crate::tests::fixtures::{SilentSink, TestLevelReads, TestLevelSource};
 use crate::tests::test_workers::create_workers;
 use crate::world::World;
 
@@ -183,14 +184,22 @@ fn advance(world: &mut World, count: usize) -> Vec<RenderSceneFrame> {
     .collect()
 }
 
+/// `object` standing in the first frame of cycle `pose`.
+fn posed(mut object: WorldHostObject, pose: Option<Arc<str>>) -> WorldHostObject {
+  object.model.pose = pose;
+  object
+}
+
 /// Creates hosted prop `key`, picked by the same number, using `visual` at `x` metres.
 fn hosted(key: u64, visual: &Arc<str>, x: f32) -> WorldHostObject {
   WorldHostObject {
     key: WorldObjectKey::new(key),
     pick: key as u32,
-    visual: Arc::clone(visual),
-    pose: None,
-    is_animated: false,
+    model: WorldObjectModel {
+      visual: Arc::clone(visual),
+      pose: None,
+      is_animated: false,
+    },
     transform: Mat4::from_translation(Vec3::new(x, 0.0, 0.0)),
     group: Some(PROP),
     mobility: WorldObjectMobility::Static,
@@ -213,14 +222,8 @@ fn stands_one_visual_posed_by_two_cycles_as_two_models_and_by_one_as_one() {
   provider.set(
     1,
     vec![
-      WorldHostObject {
-        pose: stand.clone(),
-        ..hosted(1, &dog, 0.0)
-      },
-      WorldHostObject {
-        pose: stand,
-        ..hosted(2, &dog, 2.0)
-      },
+      posed(hosted(1, &dog, 0.0), stand.clone()),
+      posed(hosted(2, &dog, 2.0), stand),
       hosted(3, &dog, 4.0),
     ],
   );
@@ -691,14 +694,14 @@ pub(super) struct Streamed {
 impl Streamed {
   /// Streams `hosted` over a level whose sky a roof three metres up covers beyond five metres along `x`.
   pub(super) fn start(hosted: Vec<WorldHostObject>) -> Self {
-    let streamed: Self = Self::open(None, true);
+    let streamed: Self = Self::open(true);
 
     streamed.provider.set(1, hosted);
     streamed
   }
 
-  /// Opens that level with `spawn`, its host listing nothing yet, shown when `is_shown`.
-  fn open(spawn: Option<RenderLevelSpawn>, is_shown: bool) -> Self {
+  /// Opens that level, its host listing nothing yet, shown when `is_shown`.
+  fn open(is_shown: bool) -> Self {
     let workers: LoadWorkers = create_workers();
     let corners: [Vec3; 4] = [
       Vec3::new(5.0, 3.0, -500.0),
@@ -711,7 +714,6 @@ impl Streamed {
     let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
       visuals: vec![String::from("crate")],
       hemi: Some(Arc::new(HemiEstimator::new(Arc::new(roof), &[]))),
-      spawn,
       ..TestLevelSource::default()
     });
     let mut objects: LevelObjects = LevelObjects::start(source, &workers);
@@ -734,6 +736,11 @@ impl Streamed {
 
   /// Streams one frame `step` after the last, returning its updates.
   fn stream(&mut self, step: Duration) -> Vec<RenderSceneUpdate> {
+    self.stream_at(Instant::now(), step)
+  }
+
+  /// Streams one frame at `now`, `step` after the last, returning its updates.
+  fn stream_at(&mut self, now: Instant, step: Duration) -> Vec<RenderSceneUpdate> {
     let mut updates: Vec<RenderSceneUpdate> = Vec::new();
     let hidden: SpawnFilter<'_> = SpawnFilter {
       groups: HiddenSpawnGroups::default(),
@@ -742,7 +749,7 @@ impl Streamed {
 
     self
       .objects
-      .stream(&mut updates, &mut self.animation, Instant::now(), step, hidden);
+      .stream(&mut updates, &mut self.animation, now, step, hidden);
 
     updates
   }
@@ -1031,30 +1038,26 @@ fn stands_its_host_objects_still_unshown_and_keeps_them_across_a_new_host() {
   );
 }
 
-/// A spawn of one crate, standing as visual `crate`.
-fn crate_spawn() -> RenderLevelSpawn {
-  RenderLevelSpawn {
-    visuals: vec![String::from("crate")],
-    objects: vec![RenderSpawnObject {
-      index: 0,
-      group: PROP,
-      visual: 0,
-      transform: Mat4::IDENTITY.to_cols_array(),
-    }],
-    detail: 0.0,
+/// The model a still crate stands as.
+fn crate_model() -> WorldObjectModel {
+  WorldObjectModel {
+    visual: Arc::from("crate"),
+    pose: None,
+    is_animated: false,
   }
 }
 
-// A scene kept loaded unshown reads its spawn's models ahead of its host, placing nothing, and stands ready once they
-// are in; the host's objects shown later stand on them without a read.
+// A scene kept loaded unshown reads the models it is given ahead of its host, placing nothing, and stands ready once
+// they are in; the host's objects shown later stand on them without a read.
 #[test]
-fn reads_its_spawns_models_ahead_unshown_so_its_hosts_objects_stand_on_them() {
+fn reads_models_given_ahead_unshown_so_its_hosts_objects_stand_on_them() {
   let crate_visual: Arc<str> = Arc::from("crate");
-  let mut streamed: Streamed = Streamed::open(Some(crate_spawn()), false);
+  let mut streamed: Streamed = Streamed::open(false);
 
+  streamed.objects.preload_models(&[crate_model()]);
   streamed.stream_until(|streamed| streamed.objects.is_done());
 
-  assert_eq!(streamed.objects.count_models(), (1, 1), "the spawn's one model, read");
+  assert_eq!(streamed.objects.count_models(), (1, 1), "the model given, read");
   assert!(
     streamed.objects.find_object(WorldObjectKey::new(1)).is_none(),
     "nothing placed"
@@ -1067,13 +1070,72 @@ fn reads_its_spawns_models_ahead_unshown_so_its_hosts_objects_stand_on_them() {
   assert_eq!(streamed.objects.count_models(), (1, 1), "no model read again");
 }
 
-// A shown scene warms nothing: its host names the models it stands.
-#[test]
-fn warms_no_model_once_shown() {
-  let mut streamed: Streamed = Streamed::open(Some(crate_spawn()), true);
+/// Counts the models `updates` take out of the scene.
+fn count_removed_models(updates: &[RenderSceneUpdate]) -> usize {
+  updates
+    .iter()
+    .filter(|update| matches!(update, RenderSceneUpdate::RemoveModel(_)))
+    .count()
+}
 
-  streamed.provider.set(1, Vec::new());
+// A shown scene keeps a model its objects all left for a grace, so one coming back finds it, then takes it out.
+#[test]
+fn lets_a_model_no_object_stands_as_go_after_a_grace() {
+  let crate_visual: Arc<str> = Arc::from("crate");
+  let mut streamed: Streamed = Streamed::start(vec![hosted(1, &crate_visual, -30.0)]);
+
+  streamed.stream_until(|streamed| streamed.is_settled(1));
+  streamed.provider.set(2, Vec::new());
+
+  let left: Instant = Instant::now();
+
+  assert_eq!(count_removed_models(&streamed.stream_at(left, Duration::ZERO)), 0);
+  assert_eq!(
+    count_removed_models(&streamed.stream_at(left + Duration::from_secs(29), Duration::ZERO)),
+    0,
+    "kept within the grace"
+  );
+  assert_eq!(
+    count_removed_models(&streamed.stream_at(left + Duration::from_secs(30), Duration::ZERO)),
+    1,
+    "taken out after it"
+  );
+}
+
+// An unshown scene keeps every model, the ones read ahead of any object above all.
+#[test]
+fn keeps_models_read_ahead_while_unshown() {
+  let mut streamed: Streamed = Streamed::open(false);
+
+  streamed.objects.preload_models(&[crate_model()]);
   streamed.stream_until(|streamed| streamed.objects.is_done());
 
-  assert_eq!(streamed.objects.count_models(), (0, 0));
+  assert_eq!(
+    count_removed_models(&streamed.stream_at(Instant::now() + Duration::from_secs(600), Duration::ZERO)),
+    0
+  );
+}
+
+// A host providing the objects before the scene's first frame spares the level's spawn its read.
+#[test]
+fn reads_no_spawn_where_a_host_provides_the_objects_from_the_first_frame() {
+  let workers: LoadWorkers = create_workers();
+  let source: TestLevelSource = TestLevelSource::default();
+  let reads: Arc<TestLevelReads> = Arc::clone(&source.reads);
+  let mut objects: LevelObjects = LevelObjects::start(Arc::new(source), &workers);
+  let mut animation: LevelAnimation = LevelAnimation::new(&workers);
+  let hidden: SpawnFilter<'_> = SpawnFilter {
+    groups: HiddenSpawnGroups::default(),
+    objects: &[],
+  };
+
+  objects.set_provider(
+    &mut Vec::new(),
+    &mut animation,
+    Arc::new(TestObjectProvider::default()) as Arc<dyn WorldObjectProvider>,
+  );
+  objects.set_shown(true);
+  objects.stream(&mut Vec::new(), &mut animation, Instant::now(), Duration::ZERO, hidden);
+
+  assert_eq!(reads.spawn.load(Ordering::SeqCst), 0);
 }

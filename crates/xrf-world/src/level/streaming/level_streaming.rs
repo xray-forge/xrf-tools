@@ -13,6 +13,7 @@ use xrf_visual::LightsDescription;
 use crate::contract::level::world_level_findings::WorldLevelFindings;
 use crate::contract::level::world_sector_skip::WorldSectorSkip;
 use crate::contract::level::world_surface_geometry::WorldSurfaceGeometry;
+use crate::host::object::world_object_model::WorldObjectModel;
 use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
@@ -206,6 +207,11 @@ impl LevelStreaming {
     provider: Arc<dyn WorldObjectProvider>,
   ) {
     self.objects.set_provider(updates, animation, provider);
+  }
+
+  /// Reads `models` ahead of the objects that will stand as them (`LevelObjects`).
+  pub(crate) fn preload_models(&mut self, models: &[WorldObjectModel]) {
+    self.objects.preload_models(models);
   }
 
   /// Says whether a viewport shows its scene, which alone reads its host's objects (`LevelObjects`).

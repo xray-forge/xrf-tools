@@ -15,7 +15,7 @@ use xrf_renderer_contract::EngineSpace;
 use xrf_visual::VisualTransform;
 use xrf_world::{
   WorldHostCycle, WorldHostGrassBender, WorldHostObject, WorldHostTransform, WorldObjectFrame, WorldObjectKey,
-  WorldObjectMobility, WorldObjectProvider, WorldObjectRead,
+  WorldObjectMobility, WorldObjectModel, WorldObjectProvider, WorldObjectRead,
 };
 
 use crate::visual::game_creature_cycles::GameCreatureCycles;
@@ -162,9 +162,11 @@ impl GameObjectProvider {
       Some(WorldHostObject {
         key: WorldObjectKey::new(pose.id.get_raw()),
         pick: pose.id.get_index(),
-        visual: object_visual.visual,
-        pose: object_visual.pose,
-        is_animated: pose.motion.is_some(),
+        model: WorldObjectModel {
+          visual: object_visual.visual,
+          pose: object_visual.pose,
+          is_animated: pose.motion.is_some(),
+        },
         transform: Self::get_transform(pose),
         attachment: None,
         bone_visibility: Vec::new(),

@@ -24,6 +24,13 @@ impl<T: Send + Sync + 'static> LoaderSlots<T> {
     self.slots.get_mut(name).and_then(LoaderSlot::poll)
   }
 
+  /// Takes in each one whose read answered, whether or not anything asks for it again.
+  pub(crate) fn take_settled(&mut self) {
+    for slot in self.slots.values_mut() {
+      slot.poll();
+    }
+  }
+
   /// How many asked for are still on their way.
   pub(crate) fn count_pending(&self) -> u32 {
     self.slots.values().filter(|slot| slot.is_pending()).count() as u32

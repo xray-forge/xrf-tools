@@ -23,6 +23,7 @@ use crate::contract::weather::world_weather_control::WorldWeatherControl;
 use crate::contract::weather::world_weather_play::WorldWeatherPlay;
 use crate::contract::weather::world_weather_transition::WorldWeatherTransition;
 use crate::contract::world_toggles::WorldToggles;
+use crate::host::object::world_object_model::WorldObjectModel;
 use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::host::sound::world_one_shot_sounds::WorldOneShotSounds;
 use crate::host::world_event_sink::WorldEventSink;
@@ -256,8 +257,8 @@ impl World {
 
   /// Keeps a level loaded whether or not a viewport shows it: the scene sources share by its key, or one of its own
   /// streaming in from the next frame, its objects from `objects` (none placing the level's spawn) where it is new.
-  /// While no viewport shows it, its parts stream in, the models of its spawn are read ahead of the objects `objects`
-  /// names, and nothing in it plays, so a viewport `show_level` gives it shows it loaded. Answers the scene.
+  /// While no viewport shows it, its parts stream in and nothing in it plays, so a viewport `show_level` gives it shows
+  /// it loaded. Answers the scene.
   pub fn load_level(
     &mut self,
     source: Arc<dyn WorldLevelSource>,
@@ -285,6 +286,16 @@ impl World {
     if let Some(kept) = self.scenes.get_mut(&scene) {
       kept.resident_priority = priority;
       kept.follow_priority();
+    }
+  }
+
+  /// Reads `models` into a kept level's scene from the next frame, ahead of the objects that will stand as them, an
+  /// animated one's skeleton too, so they stand drawn, traced and posed once shown (Unreal's preloading of a level's
+  /// assets); the scene keeps them like any it read, and a shown scene lets those no object takes go after a while.
+  /// Unknown scenes are ignored.
+  pub fn preload_models(&mut self, scene: RenderSceneId, models: &[WorldObjectModel]) {
+    if let Some(kept) = self.scenes.get_mut(&scene) {
+      kept.preload_models(models);
     }
   }
 

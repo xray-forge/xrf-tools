@@ -5,13 +5,13 @@ use xrf_game_animation::CreatureKind;
 use xrf_game_config::ConfigSource;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_game_server::GameConfigs;
-use xrf_game_state::{GamePose, SpawnIdIndex};
+use xrf_game_state::{GameArrivalObject, GamePose, SpawnIdIndex};
 use xrf_level_presentation::LevelSpawnCategory;
 use xrf_level_source::LevelSpawnRelease;
 use xrf_ltx::Ltx;
 use xrf_renderer_contract::RenderSpawnGroup;
-use xrf_spawn::{AlifeClass, AlifeObject, SpawnPlacedObjects};
-use xrf_world::WorldObjectMobility;
+use xrf_spawn::{AlifeClass, AlifeObject, ClsId, SpawnPlacedObjects};
+use xrf_world::{WorldObjectMobility, WorldObjectModel};
 
 use crate::visual::game_drawn_stand::GameDrawnStand;
 use crate::visual::game_idle_poses::GameIdlePoses;
@@ -103,17 +103,23 @@ impl GameObjectVisuals {
       return None;
     }
 
-    let class: AlifeClass = AlifeClass::from_cls_id(&pose.class);
+    self.find_class_stand(pose.id, &pose.class)
+  }
+
+  /// Returns how object `id` of class `cls_id` stands drawn once online and unheld; `None` for a class the viewer does
+  /// not draw.
+  fn find_class_stand(&self, id: ObjectId, cls_id: &ClsId) -> Option<GameDrawnStand> {
+    let class: AlifeClass = AlifeClass::from_cls_id(cls_id);
 
     if class.is_creature() {
       return Some(GameDrawnStand {
-        idle: CreatureKind::of_class(&pose.class),
+        idle: CreatureKind::of_class(cls_id),
         group: None,
         mobility: WorldObjectMobility::Movable,
       });
     }
 
-    let group: RenderSpawnGroup = match self.get_mark(pose.id) {
+    let group: RenderSpawnGroup = match self.get_mark(id) {
       Some(mark) => mark.group,
       None => GameSpawnMark::get_plain_group(&class)?,
     };
@@ -122,6 +128,18 @@ impl GameObjectVisuals {
       idle: None,
       group: Some(group),
       mobility: WorldObjectMobility::Static,
+    })
+  }
+
+  /// Returns the model an object coming online where a jump arrives will be drawn as, as the objects provider names
+  /// it; `None` for one not drawn.
+  pub(crate) fn name_arrival(&self, object: &GameArrivalObject) -> Option<WorldObjectModel> {
+    let stand: GameDrawnStand = self.find_class_stand(object.id, &object.class)?;
+
+    Some(WorldObjectModel {
+      visual: Arc::clone(&object.visual),
+      pose: stand.idle.map(|kind| self.idle_poses.get(kind)),
+      is_animated: object.is_animated,
     })
   }
 

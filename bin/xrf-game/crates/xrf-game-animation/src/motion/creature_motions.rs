@@ -55,7 +55,7 @@ impl CreatureMotions {
       let Some(record) = objects.get_records().get(id) else {
         continue;
       };
-      let Some((kind, gait)) = CreatureKind::of_class(&record.class).zip(config.gaits.get(&record.section)) else {
+      let Some((kind, gait)) = config.find_gait(&record.class, &record.section) else {
         continue;
       };
       let stride: CreatureStride = CreatureStride {

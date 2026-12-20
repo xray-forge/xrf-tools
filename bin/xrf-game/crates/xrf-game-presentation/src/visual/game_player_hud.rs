@@ -12,7 +12,7 @@ use xrf_renderer_contract::EngineSpace;
 use xrf_visual::BoneVisibility;
 use xrf_world::{
   WorldHostAttachment, WorldHostCycle, WorldHostEffect, WorldHostGrassShot, WorldHostLight, WorldHostObject,
-  WorldHostSocket, WorldHostTransform, WorldObjectKey, WorldObjectMobility,
+  WorldHostSocket, WorldHostTransform, WorldObjectKey, WorldObjectMobility, WorldObjectModel,
 };
 
 use crate::visual::game_hands::GameHands;
@@ -212,9 +212,11 @@ impl GamePlayerHud {
     objects.push(WorldHostObject {
       key: WorldObjectKey::new(Self::HANDS_KEY),
       pick: Self::HANDS_PICK,
-      visual: Arc::clone(hands),
-      pose: None,
-      is_animated: true,
+      model: WorldObjectModel {
+        visual: Arc::clone(hands),
+        pose: None,
+        is_animated: true,
+      },
       transform: Self::get_hands_transform(placement, &self.get_offset()),
       attachment: None,
       bone_visibility: Vec::new(),
@@ -233,9 +235,11 @@ impl GamePlayerHud {
     objects.push(WorldHostObject {
       key: WorldObjectKey::new(Self::ITEM_KEY),
       pick: Self::ITEM_PICK,
-      visual: Arc::from(item),
-      pose: None,
-      is_animated: true,
+      model: WorldObjectModel {
+        visual: Arc::from(item),
+        pose: None,
+        is_animated: true,
+      },
       transform: Self::mirror(&Self::place(placement.item_orientation, placement.item_position)),
       attachment: Some(WorldHostAttachment {
         parent: WorldObjectKey::new(Self::HANDS_KEY),

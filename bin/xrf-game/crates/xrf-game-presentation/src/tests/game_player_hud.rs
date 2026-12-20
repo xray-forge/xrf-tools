@@ -169,7 +169,7 @@ fn stands_the_hands_before_the_eye_and_hangs_the_weapon_from_their_anchor() {
   player_hud().append_objects(&drawn(0, false), &mut objects);
 
   assert_eq!(objects.len(), 2, "{objects:?}");
-  assert_eq!(&*objects[0].visual, "hands\\wpn_hand");
+  assert_eq!(&*objects[0].model.visual, "hands\\wpn_hand");
   assert_eq!(objects[0].mobility, WorldObjectMobility::FirstPerson);
   assert_near(
     objects[0].transform,
@@ -180,7 +180,7 @@ fn stands_the_hands_before_the_eye_and_hangs_the_weapon_from_their_anchor() {
       Vec3::new(0.1, -0.2, -0.3).extend(1.0),
     ),
   );
-  assert_eq!(&*objects[1].visual, "weapons\\wpn_ak74_hud");
+  assert_eq!(&*objects[1].model.visual, "weapons\\wpn_ak74_hud");
   assert_eq!(
     objects[1].attachment,
     Some(WorldHostAttachment {

@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{
   RenderObject, RenderSpawnObject, StaticModelMobility, StaticModelPlace, StaticObjectHemisphere, StaticObjectTransform,
@@ -11,14 +9,14 @@ use crate::host::object::world_host_attachment::WorldHostAttachment;
 use crate::host::object::world_host_object::WorldHostObject;
 use crate::host::object::world_host_transform::WorldHostTransform;
 use crate::host::object::world_object_key::WorldObjectKey;
+use crate::host::object::world_object_model::WorldObjectModel;
 use crate::level::streaming::objects::lighting::object_lighting::ObjectLighting;
-use crate::level::streaming::objects::models::model_name::ModelName;
 
 /// Object its origin wants in the scene: key, model, placement, lighting progress, and handle while placed.
 #[derive(Debug)]
 pub(crate) struct WantedObject {
   pub key: WorldObjectKey,
-  pub model: ModelName,
+  pub model: WorldObjectModel,
   /// Transform, drawn lighting and group; `object` is the pick and hiding name.
   pub place: StaticModelPlace,
   pub lighting: ObjectLighting,
@@ -36,7 +34,7 @@ pub(crate) struct WantedObject {
 
 impl WantedObject {
   /// A level's spawned object as `model`, keyed by its index.
-  pub(crate) fn from_spawn(object: &RenderSpawnObject, model: ModelName) -> Self {
+  pub(crate) fn from_spawn(object: &RenderSpawnObject, model: WorldObjectModel) -> Self {
     Self::new(
       WorldObjectKey::new(u64::from(object.index)),
       model,
@@ -59,20 +57,15 @@ impl WantedObject {
       group: Self::get_group_index(&hosted),
       mobility: hosted.mobility.into(),
     };
-    let model: ModelName = ModelName {
-      visual: hosted.visual,
-      pose: hosted.pose,
-      is_animated: hosted.is_animated,
-    };
 
     Self {
       attachment: hosted.attachment,
       bone_visibility: hosted.bone_visibility,
-      ..Self::new(hosted.key, model, place)
+      ..Self::new(hosted.key, hosted.model, place)
     }
   }
 
-  fn new(key: WorldObjectKey, model: ModelName, place: StaticModelPlace) -> Self {
+  fn new(key: WorldObjectKey, model: WorldObjectModel, place: StaticModelPlace) -> Self {
     Self {
       key,
       model,
@@ -124,9 +117,7 @@ impl WantedObject {
   }
 
   fn is_same_but_place(&self, hosted: &WorldHostObject) -> bool {
-    (Arc::ptr_eq(&self.model.visual, &hosted.visual) || self.model.visual == hosted.visual)
-      && self.model.pose == hosted.pose
-      && self.model.is_animated == hosted.is_animated
+    self.model == hosted.model
       && self.place.object == hosted.pick
       && self.place.group == Self::get_group_index(hosted)
       && self.place.mobility == StaticModelMobility::from(hosted.mobility)

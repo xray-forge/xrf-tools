@@ -117,6 +117,19 @@ impl GameState {
     )
   }
 
+  /// Returns the game vertex a jump to another level departs from: the player's own, else the nearest on its level;
+  /// `None` while the player stands off the graph.
+  pub(crate) fn find_departure(&self) -> Option<GameVertexId> {
+    let place: ObjectPlace = self.world.objects.get_place(self.world.player)?;
+
+    place.game_vertex.map(GameVertexId).or_else(|| {
+      self
+        .static_data
+        .graph
+        .find_nearest_on_level(place.level?, place.position)
+    })
+  }
+
   /// Enters `entry`'s level where xray16's `jump_to_level` arrives: on the vertex the game graph finds from the one the
   /// player stands on (`GameGraph::find_level_arrival`), standing at its level point, facing `ARRIVAL_HEADING`, on its
   /// game and level vertices, the caches reading through its visuals, with nothing online but the player and what it
@@ -128,16 +141,8 @@ impl GameState {
     let target: u8 = level
       .graph_level
       .ok_or_else(|| GameLevelError::LevelOffGraph { level: name.clone() })?;
-    let player: Option<ObjectPlace> = self.world.objects.get_place(self.world.player);
     let graph: &GameGraph = &self.static_data.graph;
-    let departure: GameVertexId = player
-      .and_then(|place| {
-        place
-          .game_vertex
-          .map(GameVertexId)
-          .or_else(|| graph.find_nearest_on_level(place.level?, place.position))
-      })
-      .ok_or(GameLevelError::PlayerOffGraph)?;
+    let departure: GameVertexId = self.find_departure().ok_or(GameLevelError::PlayerOffGraph)?;
     let (arrival, vertex): (GameVertexId, &GameVertex) = graph
       .find_level_arrival(departure, target)
       .and_then(|arrival| Some((arrival, graph.get_vertex(arrival)?)))
