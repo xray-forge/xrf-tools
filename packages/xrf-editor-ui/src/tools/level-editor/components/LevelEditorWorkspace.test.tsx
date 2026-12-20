@@ -50,6 +50,7 @@ describe("LevelEditorWorkspace", () => {
           isReady: false,
           textures: 3,
           texturesTotal: 40,
+          textureBytes: 0,
         })
       )
     );
@@ -68,6 +69,7 @@ describe("LevelEditorWorkspace", () => {
           modelsTotal: 949,
           textures: 3,
           texturesTotal: 40,
+          textureBytes: 0,
         })
       )
     );

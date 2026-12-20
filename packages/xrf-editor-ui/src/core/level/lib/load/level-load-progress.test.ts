@@ -24,6 +24,7 @@ function mockLoad(load: Partial<RenderLoadReport>, durations: Partial<RenderLoad
     sectorsTotal: 118,
     textures: 1062,
     texturesTotal: 1062,
+    textureBytes: 0,
     ...load,
   });
 }

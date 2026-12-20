@@ -26,6 +26,8 @@ pub(super) struct TextureSlot {
   pub(super) generation: Arc<AtomicU32>,
   /// The stamp of the file it was last read from, none where it has none.
   pub(super) stamp: Option<u64>,
+  /// Bytes its texture holds on the GPU; none while something stands in for it.
+  pub(super) bytes: u64,
 }
 
 impl TextureSlot {
@@ -41,6 +43,7 @@ impl TextureSlot {
       source: None,
       generation,
       stamp: None,
+      bytes: 0,
     }
   }
 
@@ -63,6 +66,7 @@ impl TextureSlot {
       source: Some(Arc::clone(source)),
       generation,
       stamp: None,
+      bytes: 0,
     }
   }
 

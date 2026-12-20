@@ -44,6 +44,7 @@ export function mockRenderLoadReport(overrides: Partial<RenderLoadReport> = {}):
     sectorsTotal: 0,
     textures: 0,
     texturesTotal: 0,
+    textureBytes: 0,
     ...overrides,
   };
 }

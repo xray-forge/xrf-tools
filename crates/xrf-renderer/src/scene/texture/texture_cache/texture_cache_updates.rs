@@ -57,6 +57,7 @@ impl TextureCache {
       sequence,
       state,
       is_blue_free,
+      bytes,
     } = texture;
     let held: &mut TextureSlot = &mut self.slots[slot as usize];
 
@@ -67,6 +68,7 @@ impl TextureCache {
     held.view = view;
     held.is_blue_free = is_blue_free;
     held.state = state;
+    held.bytes = bytes;
     self.is_dirty = true;
 
     match sequence {
@@ -89,6 +91,7 @@ impl TextureCache {
     };
     held.is_blue_free = false;
     held.state = state;
+    held.bytes = 0;
     self.is_dirty = true;
   }
 }

@@ -699,6 +699,29 @@ fn loads_a_texture_apart_for_a_source_with_a_detail_of_its_own() {
   assert_eq!(request(&mut cache, &following), level);
 }
 
+// A texture counts the bytes its levels hold on the GPU in whole blocks, once up, and nothing once its slot is freed.
+#[test]
+fn counts_the_bytes_an_uploaded_texture_holds() {
+  let Some(context) = create_test_context("to upload to") else {
+    return;
+  };
+  let source: Arc<dyn RenderAssetSource> = Arc::new(DetailedSource { lod: Some(0) });
+  let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
+  let slot: u32 = cache.request("wpn", TextureRole::Base, &source, &mut BTreeSet::new());
+
+  assert_eq!(cache.count_bytes([slot]), 0, "loading");
+  assert!(matches!(
+    settle(&mut cache, &context, slot),
+    RenderTextureState::Loaded { .. }
+  ));
+  // Sixteen, four and one DXT1 blocks of eight bytes.
+  assert_eq!(cache.count_bytes([slot, TextureCache::MISSING_SLOT]), 21 * 8);
+
+  cache.retain(&HashSet::new());
+
+  assert_eq!(cache.count_bytes([slot]), 0, "freed");
+}
+
 #[test]
 fn binds_its_textures_with_each_filtering_asked_for() {
   use RenderTextureFiltering::{Anisotropic2, Anisotropic8, Anisotropic16};

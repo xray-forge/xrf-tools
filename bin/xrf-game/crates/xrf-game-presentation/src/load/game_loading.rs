@@ -249,11 +249,12 @@ impl GameLoading {
     .join(", ");
 
     format!(
-      "{parts}; {} sectors of {:.1} MB, {} models, {} textures",
+      "{parts}; {} sectors of {:.1} MB, {} models, {} textures of {:.1} MB",
       load.sectors_total,
       load.bytes as f64 / 1_048_576.0,
       load.models_total,
-      load.textures_total
+      load.textures_total,
+      load.texture_bytes as f64 / 1_048_576.0
     )
   }
 }

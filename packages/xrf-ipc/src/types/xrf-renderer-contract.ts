@@ -3500,9 +3500,11 @@ export type RenderLoadReport = {
   textures: number;
   /** Textures the level samples: its scene's, its lights' projectors and its particles'. It grows as they are read. */
   texturesTotal: number;
+  /** Bytes on the GPU of the textures it samples that are uploaded, one sampled by several levels counted in each. */
+  textureBytes: number;
   /**
-   * Whether everything is resident, so the level draws as it will: every sector, the spawn, grass, lights and
-   * particles read, and every texture settled.
+   * Whether everything is resident, so the level draws as it will: every sector taken in, the spawn, grass, lights and
+   * particles read, every skeleton asked for read, every acceleration structure built, and every texture settled.
    */
   isReady: boolean;
   /** How long each part took to finish, timed from when the level began opening. */

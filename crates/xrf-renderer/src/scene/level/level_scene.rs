@@ -250,7 +250,7 @@ impl LevelScene {
     // No view reports a level loaded with none showing it, so the scene tells it once.
     if driver.is_none()
       && !was_ready
-      && let Some(ready) = self.load.describe_ready()
+      && let Some(ready) = self.load.describe_ready(&self.texture_slots, textures)
     {
       log::info!("Level loaded with no viewport stands ready {ready}");
     }

@@ -24,6 +24,24 @@ impl StagedTexture {
     &self.texture
   }
 
+  /// Bytes its texture holds on the GPU: every level of every layer, in whole blocks of its format.
+  pub(crate) fn get_bytes(&self) -> u64 {
+    let format: wgpu::TextureFormat = self.texture.format();
+    let (block_width, block_height) = format.block_dimensions();
+    let block_bytes: u64 = u64::from(format.block_copy_size(None).unwrap_or(0));
+
+    (0..self.texture.mip_level_count())
+      .map(|level| {
+        let extent: wgpu::Extent3d = self.texture.size().mip_level_size(level, self.texture.dimension());
+
+        u64::from(extent.width.div_ceil(block_width))
+          * u64::from(extent.height.div_ceil(block_height))
+          * u64::from(extent.depth_or_array_layers)
+          * block_bytes
+      })
+      .sum()
+  }
+
   /// Records copying every staged level into its texture on `encoder`, which must be submitted before a draw samples
   /// it; the staging buffer is let go once the GPU is done with it.
   pub(crate) fn record(self, encoder: &mut wgpu::CommandEncoder) {

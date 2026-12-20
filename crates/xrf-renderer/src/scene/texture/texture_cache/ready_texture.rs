@@ -18,6 +18,8 @@ pub(super) struct ReadyTexture {
   pub(super) state: RenderTextureState,
   /// Whether it is a distortion map with no blue, which never blurs the frame.
   pub(super) is_blue_free: bool,
+  /// Bytes its textures hold on the GPU, a sequence's frames with its shown texture.
+  pub(super) bytes: u64,
 }
 
 impl ReadyTexture {
@@ -68,12 +70,15 @@ impl ReadyTexture {
       }
     };
 
+    let bytes: u64 = staged.iter().map(StagedTexture::get_bytes).sum();
+
     Ok(Self {
       view,
       staged,
       sequence,
       state,
       is_blue_free,
+      bytes,
     })
   }
 }

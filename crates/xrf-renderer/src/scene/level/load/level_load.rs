@@ -109,6 +109,7 @@ impl LevelLoad {
       models_total: self.progress.models_total,
       textures: settled,
       textures_total: total,
+      texture_bytes: textures.count_bytes(slots.iter().copied()),
       is_ready: settled == total && self.is_unblocked(),
       durations: self.durations,
     }
@@ -135,14 +136,18 @@ impl LevelLoad {
     self.durations.ready.is_some()
   }
 
-  /// How long the level took to stand ready and the sectors it holds, said for a log; none before it was ready.
-  pub(crate) fn describe_ready(&self) -> Option<String> {
+  /// How long the level took to stand ready, the sectors it holds and the textures it samples (`slots`), said for a
+  /// log; none before it was ready.
+  pub(crate) fn describe_ready(&self, slots: &[u32], textures: &TextureCache) -> Option<String> {
     let ready: Duration = self.durations.ready?;
+    let mebibytes = |bytes: u64| bytes as f64 / (1024.0 * 1024.0);
 
     Some(format!(
-      "after {ready:.2?}, holding {} sectors of {:.1} MiB",
+      "after {ready:.2?}, holding {} sectors of {:.1} MiB and {} textures of {:.1} MiB",
       self.get_resident_sectors(),
-      self.get_resident_bytes() as f64 / (1024.0 * 1024.0)
+      mebibytes(self.get_resident_bytes()),
+      slots.len(),
+      mebibytes(textures.count_bytes(slots.iter().copied()))
     ))
   }
 

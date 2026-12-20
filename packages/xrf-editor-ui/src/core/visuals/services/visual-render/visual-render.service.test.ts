@@ -303,6 +303,7 @@ describe("VisualRenderService", () => {
         sectorsTotal: 0,
         textures: 1,
         texturesTotal: 1,
+        textureBytes: 0,
       }),
     });
     await flush();

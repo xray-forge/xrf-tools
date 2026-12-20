@@ -91,6 +91,7 @@ function toLoad(sectors: number, textures: number = 0): RenderLoadReport {
     sectorsTotal: 24,
     textures,
     texturesTotal: 40,
+    textureBytes: 0,
   });
 }
 

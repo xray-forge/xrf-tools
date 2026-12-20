@@ -110,6 +110,7 @@ describe("LevelRenderService", () => {
         sectorsTotal: 2,
         textures: 0,
         texturesTotal: 3,
+        textureBytes: 0,
       }),
     });
     expect(residencyService.isRevealed).toBe(false);
@@ -142,6 +143,7 @@ describe("LevelRenderService", () => {
         sectorsTotal: 2,
         textures: 3,
         texturesTotal: 3,
+        textureBytes: 0,
       }),
     });
     expect(residencyService.isRevealed).toBe(true);

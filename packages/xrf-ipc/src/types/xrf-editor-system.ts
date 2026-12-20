@@ -15,7 +15,7 @@ export type EditorStorageArea = {
   files: number;
   /**
    * Milliseconds since the Unix epoch at the newest of its files' modification times, which a cache moves on as it is
-   * read (`AppCacheStore::read`); none where it holds nothing.
+   * read; none where it holds nothing.
    */
   lastUsed: number | null;
 };

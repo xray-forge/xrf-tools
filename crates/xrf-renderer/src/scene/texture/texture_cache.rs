@@ -288,6 +288,15 @@ impl TextureCache {
       .count() as u32
   }
 
+  /// Of some slots, the bytes their textures hold on the GPU, uploaded ones alone.
+  pub(crate) fn count_bytes(&self, slots: impl IntoIterator<Item = impl Borrow<u32>>) -> u64 {
+    slots
+      .into_iter()
+      .filter_map(|slot| self.slots.get(*slot.borrow() as usize))
+      .map(|slot| slot.bytes)
+      .sum()
+  }
+
   fn is_slot_settled(&self, slot: u32) -> bool {
     self
       .slots
