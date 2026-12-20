@@ -1,7 +1,7 @@
 # xrf-cache
 
-On-disk application caches for data that can be rebuilt, such as the renderer's compiled pipelines. Each client gets
-its own directory, and all directories are pruned together by age and size. The editor uses it, and any native host can
+On-disk application caches for data that can be rebuilt, read and written through one contract for derived data. Each
+client gets its own directory, and all directories are pruned together by age and size. The editor uses it, and any native host can
 build the same caches over its own directory.
 
 ## Caches
@@ -23,9 +23,16 @@ exported to the editor's page as a generated constant.
 
 ## Client cache
 
-An `AppCacheStore` is a directory of entries, each written atomically by `write`. `read` returns an entry's bytes, or
-`None` when it is missing or unreadable. An entry's modification time is its last use: set on write and refreshed on
+An `AppCacheStore` is a directory of entries, each written atomically, with a missing or unreadable one read as
+none. An entry's modification time is its last use: set on write and refreshed on
 read once it is an hour old, so prunes need no shared index.
+
+## Derived data
+
+`DerivedDataCache` is the contract every client reads and writes through, by `get` and `put`; `AppCacheStore` implements
+it, and a host hands each system that derives data the store of its own client. A `DerivedDataKey` is a bucket, such as `tracer`, and one digest of every
+input the data was derived from, the deriving code's revision among them (`DerivedDataKey::of(bucket, inputs)`); its
+entry is `<bucket>-<digest>.bin`. A host that hands no cache has every run derive its data again.
 
 ## Checks
 

@@ -1,6 +1,7 @@
 use std::sync::{Arc, Mutex};
 
-use xrf_renderer_contract::{LibraryLocator, RenderCacheStore, RenderWorld};
+use xrf_cache::DerivedDataCache;
+use xrf_renderer_contract::{LibraryLocator, RenderWorld};
 
 use crate::thread::queue::render_device_state::RenderDeviceState;
 
@@ -10,6 +11,6 @@ use crate::thread::queue::render_device_state::RenderDeviceState;
 pub(crate) struct RenderHosts {
   pub libraries: Arc<dyn LibraryLocator>,
   pub world: Arc<Mutex<dyn RenderWorld>>,
-  pub store: Option<Arc<dyn RenderCacheStore>>,
+  pub derived_data: Option<Arc<dyn DerivedDataCache>>,
   pub device: Arc<RenderDeviceState>,
 }

@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use image::RgbaImage;
-use xrf_cache::AppCacheStore;
+use xrf_cache::{DerivedDataCache, DerivedDataKey};
 use xrf_error::XrfResult;
 use xrf_game_overlay::OverlayImage;
 use xrf_hash::ContentKey;
@@ -15,14 +15,17 @@ use xrf_renderer::EmbeddedShaders;
 pub(crate) struct GameIconDrawer {
   renderer: Mutex<IconRenderer>,
   /// Where pictures are kept between runs; `None` draws each anew.
-  store: Option<AppCacheStore>,
+  store: Option<Arc<dyn DerivedDataCache>>,
 }
 
 impl GameIconDrawer {
   /// The cache pictures are kept in.
   pub(crate) const STORE: &'static str = "item-icons";
 
-  pub(crate) fn new(renderer: IconRenderer, store: Option<AppCacheStore>) -> Self {
+  /// The bucket a picture is kept in, as a PNG, by its fingerprint (`IconFingerprint`).
+  const BUCKET: &'static str = "icon";
+
+  pub(crate) fn new(renderer: IconRenderer, store: Option<Arc<dyn DerivedDataCache>>) -> Self {
     Self {
       renderer: Mutex::new(renderer),
       store,
@@ -56,20 +59,18 @@ impl GameIconDrawer {
     let Some(store) = &self.store else {
       return self.render(model, settings, cells).map(Self::to_image);
     };
-    let entry: String = format!("{}.png", IconFingerprint::of(model, settings, cells, shaders)?);
+    let key: DerivedDataKey = DerivedDataKey::new(Self::BUCKET, IconFingerprint::of(model, settings, cells, shaders)?);
 
     // An entry that does not decode is drawn again and replaced.
-    if let Some(icon) = store
-      .read(&entry)
-      .and_then(|bytes| IconPicture::decode_png(&bytes).ok())
-    {
+    if let Some(icon) = store.get(key).and_then(|bytes| IconPicture::decode_png(&bytes).ok()) {
       return Ok(Self::to_image(icon));
     }
 
     let icon: RgbaImage = self.render(model, settings, cells)?;
 
-    if let Err(error) = IconPicture::encode_png(&icon).and_then(|bytes| Ok(store.write(&entry, &bytes)?)) {
-      log::warn!("An item's picture was not kept, so the next run draws it again: {error}");
+    match IconPicture::encode_png(&icon) {
+      Ok(bytes) => store.put(key, &bytes),
+      Err(error) => log::warn!("An item's picture was not kept, so the next run draws it again: {error}"),
     }
 
     Ok(Self::to_image(icon))

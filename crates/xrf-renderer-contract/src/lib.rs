@@ -133,7 +133,6 @@ pub use crate::host::level::spawn::render_spawn_models::RenderSpawnModels;
 pub use crate::host::level::spawn::render_spawn_object::RenderSpawnObject;
 pub use crate::host::library_locator::LibraryLocator;
 pub use crate::host::render_asset_source::{RenderAssetSource, get_texture_name};
-pub use crate::host::render_cache_store::RenderCacheStore;
 pub use crate::host::render_device_sink::RenderDeviceSink;
 pub use crate::host::render_event_sink::RenderEventSink;
 pub use crate::host::render_shader_file::RenderShaderFile;

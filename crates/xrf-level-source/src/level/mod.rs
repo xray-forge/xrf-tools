@@ -2,7 +2,6 @@
 
 mod drawn_reads;
 mod level_bundle;
-mod level_cache_store;
 mod level_configs;
 mod level_entry;
 mod level_source;
@@ -14,7 +13,6 @@ mod selected_level_description;
 mod spawned_reads;
 
 pub use level_bundle::LevelBundle;
-pub use level_cache_store::LevelCacheStore;
 pub use level_configs::LevelConfigs;
 pub use level_entry::LevelEntry;
 pub use level_source::LevelSource;

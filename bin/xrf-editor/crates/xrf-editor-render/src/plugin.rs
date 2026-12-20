@@ -3,12 +3,12 @@ use std::sync::Arc;
 use tauri::plugin::TauriPlugin;
 use tauri::webview::{PageLoadEvent, PageLoadPayload, WebviewWindow};
 use tauri::{AppHandle, Manager, RunEvent, Runtime, Webview, WindowEvent};
-use xrf_cache::AppCache;
+use xrf_cache::{AppCache, AppCacheStore};
 use xrf_directories::InstallLayout;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::window::{WindowCloseApprovals, WindowHandles};
 use xrf_renderer::RenderQueue;
-use xrf_renderer_host::{DiskCacheStore, RendererLibraries};
+use xrf_renderer_host::{RENDERER_CACHE_CLIENT, RendererLibraries};
 use xrf_streaming::LoadWorkers;
 
 use crate::device::RenderDeviceWatchers;
@@ -36,17 +36,17 @@ impl RenderPlugin {
         // Tauri resolves its resources to the install's root, the executable's directory on Windows.
         let libraries: RendererLibraries =
           RendererLibraries::new(application.path().resource_dir().ok().map(InstallLayout::new));
-        // The driver's compiled pipelines, kept between runs where the backend keeps them.
-        let store: Option<DiskCacheStore> = application
+        // What the renderer derives, kept between runs: the driver's compiled pipelines and the terrain heights.
+        let store: Option<AppCacheStore> = application
           .try_state::<AppCache>()
-          .map(|cache| DiskCacheStore::new(&cache));
+          .map(|cache| cache.get_store(RENDERER_CACHE_CLIENT));
 
         let world: WorldState = WorldState::new(workers.clone());
         let watchers: RenderDeviceWatchers = RenderDeviceWatchers::default();
         let queue: RenderQueue = RenderQueue::new(workers, Arc::new(libraries), world.as_render_world())
           .with_device_sink(Arc::new(watchers.clone()));
         let renderer: Renderer = Renderer::new(match store {
-          Some(store) => queue.with_cache_store(Arc::new(store)),
+          Some(store) => queue.with_derived_data_cache(Arc::new(store)),
           None => queue,
         });
         let shows: ViewportShows = ViewportShows::new(world.clone());

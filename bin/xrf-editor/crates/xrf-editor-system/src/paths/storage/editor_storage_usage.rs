@@ -14,7 +14,7 @@ pub(crate) struct EditorStorageArea {
   pub bytes: u64,
   pub files: u64,
   /// Milliseconds since the Unix epoch at the newest of its files' modification times, which a cache moves on as it is
-  /// read (`AppCacheStore::read`); none where it holds nothing.
+  /// read; none where it holds nothing.
   pub last_used: Option<u64>,
 }
 

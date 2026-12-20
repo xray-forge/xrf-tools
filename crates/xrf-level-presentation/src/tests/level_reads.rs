@@ -63,7 +63,7 @@ fn open_level() -> LevelRenderSource {
     level,
     visuals: LevelVisualsChunk { visuals: Vec::new() },
     outlines: Vec::new(),
-    cache: None,
+    derived_data: None,
   };
   let mut snapshot: SessionSnapshot<SelectedLevel> = SessionSnapshot::new(SessionId::generate(), selected);
 

@@ -4,7 +4,7 @@ use std::task::Waker;
 use std::time::{Duration, Instant};
 
 use xrf_build_info::BuildInfo;
-use xrf_cache::{AppCache, AppCacheStore};
+use xrf_cache::{AppCache, DerivedDataCache};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_loop::{LoopEvent, LoopStatus};
 use xrf_game_movement::MovementMode;
@@ -59,7 +59,7 @@ pub struct GameServer<P: GameLoadParts> {
   /// Run's saves, which its save commands list, read and delete; `None` for a run that keeps none.
   saves: Option<GameServerSaves>,
   /// Where the host keeps levels' built collision between runs; `None` for a run that keeps none.
-  collision_cache: Option<AppCacheStore>,
+  collision_cache: Option<Arc<dyn DerivedDataCache>>,
   /// Loads begun this run, numbering the next.
   loads: u64,
   /// Whether a game that does not open ends the run, as for a bridge's own start, rather than leaving no game.
@@ -111,7 +111,7 @@ impl<P: GameLoadParts> GameServer<P> {
 
   /// Keeps levels' built collision in `cache`, so a level loaded before is restored rather than built.
   pub fn with_cache(mut self, cache: &AppCache) -> Self {
-    self.collision_cache = Some(cache.get_store(GameLevelLoader::COLLISION_STORE));
+    self.collision_cache = Some(Arc::new(cache.get_store(GameLevelLoader::COLLISION_STORE)));
     self
   }
 

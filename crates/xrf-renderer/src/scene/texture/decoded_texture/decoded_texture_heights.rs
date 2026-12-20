@@ -1,6 +1,6 @@
+use xrf_cache::DerivedDataKey;
 use xrf_dds::{DdsFile, DdsMetadata};
 use xrf_error::{XrfError, XrfResult};
-use xrf_hash::{ContentKey, DigestHex};
 
 use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::height_field::HeightField;
@@ -13,17 +13,23 @@ const DERIVED_HEIGHT_MOST: u32 = 2048;
 const CACHED_HEIGHT_HEADER: usize = 8;
 
 impl DecodedTexture {
-  /// The revision of the derivation, part of every cached height's name: raised with any change to what a bump
+  /// The bucket derived heights are kept in.
+  pub(crate) const DERIVED_HEIGHT_BUCKET: &'static str = "height";
+
+  /// The revision of the derivation, among every cached height's inputs: raised with any change to what a bump
   /// integrates to, so no height cached from an older one is read.
   pub(crate) const DERIVED_HEIGHT_REVISION: u32 = 1;
 
-  /// The name the renderer's cache keeps the heights a bump file integrates to under, `dropped` levels below the
-  /// largest: by the derivation's revision and the file's content, so an edited bump is integrated again.
-  pub(crate) fn get_cached_height_name(bump: &[u8], dropped: u32) -> String {
-    format!(
-      "height-{}-{}-{dropped}.bin",
-      Self::DERIVED_HEIGHT_REVISION,
-      DigestHex(&ContentKey::of(bump))
+  /// What the renderer's cache keeps the heights a bump file integrates to under, `dropped` levels below the largest:
+  /// the derivation's revision, the levels dropped and the file's content, so an edited bump is integrated again.
+  pub(crate) fn get_cached_height_key(bump: &[u8], dropped: u32) -> DerivedDataKey {
+    DerivedDataKey::of(
+      Self::DERIVED_HEIGHT_BUCKET,
+      &[
+        &Self::DERIVED_HEIGHT_REVISION.to_le_bytes(),
+        &dropped.to_le_bytes(),
+        bump,
+      ],
     )
   }
 

@@ -3,8 +3,8 @@ use std::thread::JoinHandle;
 use std::time::Instant;
 
 use wgpu::util::StagingBelt;
+use xrf_cache::DerivedDataCache;
 use xrf_error::{XrfError, XrfResult};
-use xrf_renderer_contract::RenderCacheStore;
 use xrf_renderer_core::{GraphRuntime, PipelineCache};
 use xrf_streaming::LoadWorkers;
 
@@ -49,9 +49,9 @@ impl StartingGpu {
     context: GpuContext,
     shaders: &ShaderLibrary,
     workers: &LoadWorkers,
-    store: Option<&Arc<dyn RenderCacheStore>>,
+    derived_data: Option<&Arc<dyn DerivedDataCache>>,
   ) -> XrfResult<Self> {
-    let kept: KeptPipelines = KeptPipelines::open(&context, store.map(Arc::as_ref));
+    let kept: KeptPipelines = KeptPipelines::open(&context, derived_data.map(Arc::as_ref));
     let pipelines: Arc<PipelineCache> = Arc::clone(&kept.cache);
     let surfaces: WindowSurfaces = WindowSurfaces::new(PipelineSource {
       cache: &pipelines,
@@ -62,7 +62,7 @@ impl StartingGpu {
     let built: GpuContext = context.clone();
     let shaders: ShaderLibrary = shaders.clone();
     let workers: LoadWorkers = workers.clone();
-    let store: Option<Arc<dyn RenderCacheStore>> = store.cloned();
+    let derived_data: Option<Arc<dyn DerivedDataCache>> = derived_data.cloned();
     let build: JoinHandle<XrfResult<GpuState>> = std::thread::Builder::new()
       .name("xrf-render-passes".into())
       .spawn(move || {
@@ -73,7 +73,7 @@ impl StartingGpu {
           GpuSources {
             shaders: &shaders,
             workers: &workers,
-            store: store.as_ref(),
+            derived_data: derived_data.as_ref(),
           },
         );
 

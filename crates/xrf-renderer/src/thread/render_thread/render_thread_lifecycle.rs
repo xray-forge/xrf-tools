@@ -95,7 +95,7 @@ impl RenderThread {
   /// Releases the GPU, running or starting, with everything on its device; a start waits for its pass thread.
   fn let_gpu_go(&mut self) {
     if let Some(running) = self.running.take() {
-      running.release(self.store.as_deref());
+      running.release(self.derived_data.as_deref());
     }
 
     if let Some(starting) = self.starting.take() {
@@ -192,7 +192,7 @@ impl RenderThread {
         dlss: dlss.as_deref(),
       },
     )
-    .and_then(|context| StartingGpu::begin(context, &self.shaders, &self.workers, self.store.as_ref()));
+    .and_then(|context| StartingGpu::begin(context, &self.shaders, &self.workers, self.derived_data.as_ref()));
 
     match started {
       Ok(starting) => self.starting = Some(starting),

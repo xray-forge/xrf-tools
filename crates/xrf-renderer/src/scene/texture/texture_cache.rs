@@ -5,10 +5,10 @@ use std::sync::Arc;
 use std::sync::mpsc::Sender;
 use std::time::Instant;
 
+use xrf_cache::DerivedDataCache;
 use xrf_collections::{HashMap, HashSet};
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderCacheStore, RenderTextureFiltering, RenderTextureGroup, RenderTextureReport,
-  RenderTextureState,
+  RenderAssetSource, RenderTextureFiltering, RenderTextureGroup, RenderTextureReport, RenderTextureState,
 };
 use xrf_streaming::{LoadWorkers, LoaderReceiver};
 
@@ -82,7 +82,7 @@ pub(crate) struct TextureCache {
   /// What the loader threads make textures and their staging buffers on.
   device: wgpu::Device,
   /// Where the loader threads keep the textures they derive for the next run, if anywhere.
-  store: Option<Arc<dyn RenderCacheStore>>,
+  derived_data: Option<Arc<dyn DerivedDataCache>>,
 }
 
 impl TextureCache {
@@ -146,14 +146,14 @@ impl TextureCache {
       environments: EnvironmentSlots::default(),
       workers: workers.clone(),
       device: device.clone(),
-      store: None,
+      derived_data: None,
     }
   }
 
-  /// The cache with the textures its loader threads derive kept in `store` for the next run, a terrain's heights
+  /// The cache with the textures its loader threads derive kept in `derived_data` for the next run, a terrain's heights
   /// integrated from its bump among them; with none, each is derived again every run.
-  pub(crate) fn with_cache_store(self, store: Option<Arc<dyn RenderCacheStore>>) -> Self {
-    Self { store, ..self }
+  pub(crate) fn with_derived_data_cache(self, derived_data: Option<Arc<dyn DerivedDataCache>>) -> Self {
+    Self { derived_data, ..self }
   }
 
   /// The loader threads its reads run on, which the scene's other loads share.

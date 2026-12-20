@@ -52,9 +52,9 @@ next read resolve a file again.
 
 ## Renderer cache
 
-`DiskCacheStore::new(&cache)` is the renderer's `RenderCacheStore`: it keeps the driver's compiled pipelines and the
-terrain heights the renderer integrates from bumps in the `DiskCacheStore::CLIENT` (`renderer`) folder of an
-[xrf-cache](../xrf-cache/README.md) `AppCache`. All hosts use the same folder.
+Every host hands the renderer the [xrf-cache](../xrf-cache/README.md) `AppCacheStore` named `RENDERER_CACHE_CLIENT`
+(`renderer`) as its `DerivedDataCache`: it keeps the driver's compiled pipelines and the terrain heights the renderer
+integrates from bumps.
 
 ## Checks
 

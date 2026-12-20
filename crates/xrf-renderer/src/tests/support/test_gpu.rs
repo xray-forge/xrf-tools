@@ -17,7 +17,7 @@ pub(crate) fn build_test_gpu(context: GpuContext, shaders: &ShaderLibrary) -> Xr
     GpuSources {
       shaders,
       workers: &create_workers(),
-      store: None,
+      derived_data: None,
     },
   )
 }

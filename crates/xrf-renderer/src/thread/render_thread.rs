@@ -3,10 +3,11 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, TryRecvError};
 use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
 
+use xrf_cache::DerivedDataCache;
 use xrf_collections::HashMap;
 use xrf_renderer_contract::{
-  LibraryLocator, RenderCacheStore, RenderFrameRate, RenderRetainId, RenderSceneId, RenderSettings, RenderViewportId,
-  RenderWindowHost, RenderWorld,
+  LibraryLocator, RenderFrameRate, RenderRetainId, RenderSceneId, RenderSettings, RenderViewportId, RenderWindowHost,
+  RenderWorld,
 };
 use xrf_renderer_core::GraphReport;
 use xrf_streaming::LoadWorkers;
@@ -73,7 +74,7 @@ pub(crate) struct RenderThread {
   /// Where the application ships the native libraries the GPU loads when it starts.
   libraries: Arc<dyn LibraryLocator>,
   /// Where the driver's compiled pipelines are kept between runs, none where nothing keeps them.
-  store: Option<Arc<dyn RenderCacheStore>>,
+  derived_data: Option<Arc<dyn DerivedDataCache>>,
   /// Where the device it draws on is recorded, kept by its queue across threads.
   device: Arc<RenderDeviceState>,
   /// The world it draws, asked for each viewport's frame.
@@ -144,7 +145,7 @@ impl RenderThread {
     RenderHosts {
       libraries,
       world,
-      store,
+      derived_data,
       device,
     }: RenderHosts,
   ) -> Self {
@@ -160,7 +161,7 @@ impl RenderThread {
       workers,
       libraries,
       world,
-      store,
+      derived_data,
       device,
       shaders,
       shader_overrides: None,

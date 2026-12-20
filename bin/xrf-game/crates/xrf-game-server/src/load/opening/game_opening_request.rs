@@ -1,5 +1,7 @@
+use std::sync::Arc;
+
 use xrf_build_info::BuildInfo;
-use xrf_cache::AppCacheStore;
+use xrf_cache::DerivedDataCache;
 
 use crate::load::game_load_parts::GameLoadParts;
 use crate::load::opening::game_run_host::GameRunHost;
@@ -12,5 +14,5 @@ pub(crate) struct GameOpeningRequest<P: GameLoadParts> {
   /// The run's host; `None` until the first load built it.
   pub(crate) host: Option<GameRunHost<P>>,
   pub(crate) build: BuildInfo,
-  pub(crate) collision_cache: Option<AppCacheStore>,
+  pub(crate) collision_cache: Option<Arc<dyn DerivedDataCache>>,
 }

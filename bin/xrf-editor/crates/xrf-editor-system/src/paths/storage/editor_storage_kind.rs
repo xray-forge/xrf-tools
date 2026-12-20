@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use xrf_cache::AppCache;
 use xrf_directories::DataCache;
 use xrf_editor_core::directories::EditorDirectories;
-use xrf_renderer_host::DiskCacheStore;
+use xrf_renderer_host::RENDERER_CACHE_CLIENT;
 
 /// What a file the application keeps of its own is for, by where it lies in its data directory.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -44,7 +44,7 @@ impl EditorStorageKind {
     if let Some((cache, within)) = DataCache::find(relative) {
       return match (cache, Self::split(within).as_slice()) {
         (_, [name]) if AppCache::is_own_file(name) => None,
-        (DataCache::Editor, [DiskCacheStore::CLIENT, _, ..]) => Some(Self::RendererCache),
+        (DataCache::Editor, [RENDERER_CACHE_CLIENT, _, ..]) => Some(Self::RendererCache),
         _ => Some(Self::OtherCaches),
       };
     }
@@ -61,7 +61,7 @@ impl EditorStorageKind {
   /// renderer's cache, which it rebuilds as it starts.
   pub(crate) fn get_clearable_directory(self) -> Option<PathBuf> {
     match self {
-      Self::RendererCache => Some(DataCache::Editor.get_path().join(DiskCacheStore::CLIENT)),
+      Self::RendererCache => Some(DataCache::Editor.get_path().join(RENDERER_CACHE_CLIENT)),
       _ => None,
     }
   }

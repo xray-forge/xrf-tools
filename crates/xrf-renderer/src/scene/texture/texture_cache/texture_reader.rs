@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
+use xrf_cache::{DerivedDataCache, DerivedDataKey};
 use xrf_error::XrfResult;
-use xrf_renderer_contract::{RenderAssetSource, RenderCacheStore};
+use xrf_renderer_contract::RenderAssetSource;
 
 use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::loaded_texture::LoadedTexture;
@@ -13,13 +14,13 @@ use crate::scene::texture::texture_role::TextureRole;
 
 /// How a slot's texture is read and decoded, taken to a loader thread: by its reference, as its role takes it, its
 /// levels cut as the engine cuts them at `texture_lod`, its source's own or the renderer's, and what it derives kept in
-/// the renderer's store, if there is one.
+/// the renderer's derived data cache, if there is one.
 pub(super) struct TextureReader {
   pub(super) source: Arc<dyn RenderAssetSource>,
   pub(super) reference: String,
   pub(super) role: TextureRole,
   pub(super) lod: u32,
-  pub(super) store: Option<Arc<dyn RenderCacheStore>>,
+  pub(super) derived_data: Option<Arc<dyn DerivedDataCache>>,
 }
 
 impl TextureReader {
@@ -55,7 +56,7 @@ impl TextureReader {
       .transpose()
   }
 
-  /// A detail's height where the installation brings one, else integrated from its bump: what the store kept from an
+  /// A detail's height where the installation brings one, else integrated from its bump: what the cache kept from an
   /// earlier run for the bump's content where it holds it, integrated and kept for the next run where it does not.
   fn read_heights(&self) -> XrfResult<Option<DecodedTexture>> {
     if let Some(own) = self.read_still()? {
@@ -69,13 +70,13 @@ impl TextureReader {
       return Ok(None);
     };
     let dropped: u32 = self.get_dropped_levels(&self.reference);
-    let Some(store) = &self.store else {
+    let Some(derived_data) = &self.derived_data else {
       return DecodedTexture::from_bump_heights(&bump, dropped).map(Some);
     };
-    let name: String = DecodedTexture::get_cached_height_name(&bump, dropped);
+    let key: DerivedDataKey = DecodedTexture::get_cached_height_key(&bump, dropped);
 
-    if let Some(cached) = store
-      .read_cached(&name)
+    if let Some(cached) = derived_data
+      .get(key)
       .as_deref()
       .and_then(DecodedTexture::from_cached_height)
     {
@@ -84,7 +85,7 @@ impl TextureReader {
 
     let derived: DecodedTexture = DecodedTexture::from_bump_heights(&bump, dropped)?;
 
-    store.write_cached(&name, &derived.to_cached_height());
+    derived_data.put(key, &derived.to_cached_height());
 
     Ok(Some(derived))
   }

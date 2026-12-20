@@ -1,14 +1,14 @@
 use std::sync::Arc;
 use std::time::Instant;
 
+use xrf_cache::{DerivedDataCache, DerivedDataKey};
 use xrf_error::XrfResult;
 use xrf_geometry::{BvhTracer, Tracer};
-use xrf_hash::DigestHex;
 use xrf_level::LevelCformGeometry;
 use xrf_session::{SessionPart, SessionPartId, SessionSnapshot};
 use xrf_vfs::XraySearch;
 
-use crate::level::{LevelCacheStore, LevelSource, SelectedLevel};
+use crate::level::{LevelSource, SelectedLevel};
 use crate::parts::{LevelCollision, LevelCollisionForm, LevelCollisionFormPart};
 use crate::report::LevelReport;
 
@@ -42,10 +42,13 @@ impl LevelCollisionPart {
       .get_or_record::<Self>(search, |search| Self::read(current, search))
   }
 
-  /// What names the tracer of a form keyed `key` in a level's cache: the hierarchy's revision, which a change to how
-  /// the form's faces are read raises too, and the form's key.
-  fn format_cache_entry(key: &[u8; 16]) -> String {
-    format!("tracer-{}-{}.bin", BvhTracer::HIERARCHY_REVISION, DigestHex(key))
+  /// The bucket a level's tracer hierarchies are kept in.
+  const CACHE_BUCKET: &'static str = "tracer";
+
+  /// What names the tracer of a form keyed `key` in the derived data cache: the hierarchy's revision, which a change to
+  /// how the form's faces are read raises too, and the form's key.
+  fn get_cache_key(key: &[u8; 16]) -> DerivedDataKey {
+    DerivedDataKey::of(Self::CACHE_BUCKET, &[&BvhTracer::HIERARCHY_REVISION.to_le_bytes(), key])
   }
 
   fn read(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> XrfResult<Arc<LevelCollision>> {
@@ -53,8 +56,8 @@ impl LevelCollisionPart {
     let form: Arc<LevelCollisionForm> = LevelCollisionFormPart::get(current, search)?;
     let geometry: &LevelCformGeometry = &form.geometry;
     let started: Instant = Instant::now();
-    let TracerRead { tracer, is_restored } = match current.cache.as_deref() {
-      Some(cache) => Self::read_cached_tracer(source, cache, &Self::format_cache_entry(&form.key), geometry),
+    let TracerRead { tracer, is_restored } = match current.derived_data.as_deref() {
+      Some(cache) => Self::read_cached_tracer(source, cache, Self::get_cache_key(&form.key), geometry),
       None => TracerRead {
         tracer: geometry.build_tracer(),
         is_restored: false,
@@ -69,15 +72,15 @@ impl LevelCollisionPart {
     }))
   }
 
-  /// The tracer over `geometry`, its hierarchy restored from `cache`'s `entry` on a hit; on a miss built and written
-  /// there. A cached hierarchy that is rejected is warned of, then built and replaced.
+  /// The tracer over `geometry`, its hierarchy restored from what `cache` keeps under `key` on a hit; on a miss built
+  /// and kept there. A cached hierarchy that is rejected is warned of, then built and replaced.
   fn read_cached_tracer(
     source: &LevelSource,
-    cache: &dyn LevelCacheStore,
-    entry: &str,
+    cache: &dyn DerivedDataCache,
+    key: DerivedDataKey,
     geometry: &LevelCformGeometry,
   ) -> TracerRead {
-    match cache.read_cached(entry) {
+    match cache.get(key) {
       Some(bytes) => match geometry.restore_tracer(&bytes) {
         Ok(tracer) => {
           return TracerRead {
@@ -92,7 +95,7 @@ impl LevelCollisionPart {
 
     let tracer: BvhTracer = geometry.build_tracer();
 
-    cache.write_cached(entry, &tracer.save_hierarchy());
+    cache.put(key, &tracer.save_hierarchy());
 
     TracerRead {
       tracer,

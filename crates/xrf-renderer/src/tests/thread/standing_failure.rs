@@ -57,7 +57,7 @@ fn create_thread() -> RenderThread {
     RenderHosts {
       libraries: Arc::new(NoLibraries),
       world: Arc::new(Mutex::new(UndrawnWorld)),
-      store: None,
+      derived_data: None,
       device: Arc::default(),
     },
   )

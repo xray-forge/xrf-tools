@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::task::Waker;
 use std::time::Duration;
 
-use xrf_cache::{AppCache, AppCacheStore};
+use xrf_cache::{AppCache, DerivedDataCache};
 use xrf_directories::InstallLayout;
 use xrf_error::XrfResult;
 use xrf_game_overlay::{OverlayFrame, OverlayViewClick};
@@ -20,7 +20,7 @@ use xrf_renderer_contract::{
   RenderSelection, RenderSettleReport, RenderViewOptions, RenderViewportId, RenderViewportLayout, RenderWindowHost,
   RenderWorld,
 };
-use xrf_renderer_host::{DiskCacheStore, RendererLibraries};
+use xrf_renderer_host::{RENDERER_CACHE_CLIENT, RendererLibraries};
 use xrf_streaming::LoadWorkers;
 use xrf_world::{
   World, WorldLevelSource, WorldMusicCommand, WorldObjectProvider, WorldOneShotSounds, WorldSceneSound,
@@ -74,7 +74,7 @@ pub struct GameView {
   /// Draws items' pictures beside the view, made as first asked for.
   icon_drawer: OnceLock<Arc<GameIconDrawer>>,
   /// Where those pictures are kept between runs; `None` without a cache.
-  icon_store: Option<AppCacheStore>,
+  icon_store: Option<Arc<dyn DerivedDataCache>>,
 }
 
 impl GameView {
@@ -105,7 +105,7 @@ impl GameView {
     );
 
     if let Some(cache) = cache {
-      queue = queue.with_cache_store(Arc::new(DiskCacheStore::new(cache)));
+      queue = queue.with_derived_data_cache(Arc::new(cache.get_store(RENDERER_CACHE_CLIENT)));
     }
 
     queue.send(RenderCommand::Settings {
@@ -130,7 +130,7 @@ impl GameView {
       is_drawn_hidden: AtomicBool::new(false),
       is_covered: AtomicBool::new(false),
       icon_drawer: OnceLock::new(),
-      icon_store: cache.map(|cache| cache.get_store(GameIconDrawer::STORE)),
+      icon_store: cache.map(|cache| Arc::new(cache.get_store(GameIconDrawer::STORE)) as Arc<dyn DerivedDataCache>),
     }
   }
 

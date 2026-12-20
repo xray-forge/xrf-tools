@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
+use xrf_cache::{DerivedDataCache, DerivedDataKey};
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
-use xrf_renderer_contract::RenderCacheStore;
 use xrf_renderer_core::{PassParameters, PipelineCache};
 
 use crate::context::gpu_context::GpuContext;
@@ -64,7 +64,7 @@ pub(crate) struct GpuState {
   /// Grid pass build failures per format, retried only after a shader reload.
   grid_failures: HashMap<wgpu::TextureFormat, String>,
   /// Driver pipeline cache key for this adapter and driver; `None` when the backend keeps none.
-  driver_cache_key: Option<String>,
+  driver_cache_key: Option<DerivedDataKey>,
   /// Bytes currently kept; a save must exceed it to be written.
   driver_cache_kept: usize,
 }
@@ -79,7 +79,7 @@ impl GpuState {
     let GpuSources {
       shaders,
       workers,
-      store,
+      derived_data,
     } = sources;
     let KeptPipelines {
       cache: pipelines,
@@ -88,7 +88,8 @@ impl GpuState {
     } = kept;
     let device: &wgpu::Device = &context.device;
     let view_layout: wgpu::BindGroupLayout = ViewBinding::create_layout(device);
-    let textures: TextureCache = TextureCache::new(device, &context.queue, workers).with_cache_store(store.cloned());
+    let textures: TextureCache =
+      TextureCache::new(device, &context.queue, workers).with_derived_data_cache(derived_data.cloned());
     let sky: SkyBindings = SkyBindings::new(device);
     let stand_ins: StandIns = StandIns::new(device);
     // What every static draw binds its clusters by, made from the same parameters the draws bind.
@@ -158,15 +159,15 @@ impl GpuState {
 
     state.driver_cache_key = cache_key;
     state.driver_cache_kept = kept;
-    state.save_driver_cache(store.map(Arc::as_ref));
+    state.save_driver_cache(derived_data.map(Arc::as_ref));
 
     Ok(state)
   }
 
   /// Saves the driver pipelines for the next start when it holds more than are kept. Composition, grids and feature
   /// units create pipelines on demand, so the cache grows long after start.
-  pub(crate) fn save_driver_cache(&mut self, store: Option<&dyn RenderCacheStore>) {
-    let (Some(store), Some(key)) = (store, self.driver_cache_key.as_deref()) else {
+  pub(crate) fn save_driver_cache(&mut self, derived_data: Option<&dyn DerivedDataCache>) {
+    let (Some(derived_data), Some(key)) = (derived_data, self.driver_cache_key) else {
       return;
     };
     let Some(data) = self.pipelines.get_driver_data() else {
@@ -174,7 +175,7 @@ impl GpuState {
     };
 
     if data.len() > self.driver_cache_kept {
-      store.write_cached(key, &data);
+      derived_data.put(key, &data);
       self.driver_cache_kept = data.len();
     }
   }

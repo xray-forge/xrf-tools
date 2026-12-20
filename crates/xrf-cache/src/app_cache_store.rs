@@ -4,6 +4,9 @@ use std::time::{Duration, SystemTime};
 
 use xrf_fs::{OpenOptions, StagedFile};
 
+use crate::derived_data_cache::DerivedDataCache;
+use crate::derived_data_key::DerivedDataKey;
+
 /// One client's cache: a directory of entries, each written atomically. An entry's modification time is its last use,
 /// set on write and refreshed on read, so prunes need no shared index.
 #[derive(Clone, Debug)]
@@ -30,7 +33,7 @@ impl AppCacheStore {
   }
 
   /// Reads `entry` and marks it used; `None` when it is missing or unreadable.
-  pub fn read(&self, entry: &str) -> Option<Vec<u8>> {
+  pub(crate) fn read(&self, entry: &str) -> Option<Vec<u8>> {
     let path: PathBuf = self.directory.join(entry);
     let bytes: Vec<u8> = xrf_fs::read(&path).ok()?;
     let last_used: Option<SystemTime> = xrf_fs::metadata(&path).and_then(|metadata| metadata.modified()).ok();
@@ -56,7 +59,7 @@ impl AppCacheStore {
   /// # Errors
   ///
   /// Returns an IO error when the entry cannot be written whole.
-  pub fn write(&self, entry: &str, bytes: &[u8]) -> IoResult<()> {
+  pub(crate) fn write(&self, entry: &str, bytes: &[u8]) -> IoResult<()> {
     StagedFile::write_creating_directories(&self.directory.join(entry), bytes)?;
 
     log::info!("Wrote the {} cache's '{entry}' ({} bytes)", self.name, bytes.len());
@@ -83,6 +86,24 @@ impl AppCacheStore {
       0 => String::from("within the hour"),
       1..24 => format!("{hours} h ago"),
       _ => format!("{} days ago", hours / 24),
+    }
+  }
+}
+
+/// Keeps each key's data as the entry `<key>.bin`.
+impl DerivedDataCache for AppCacheStore {
+  fn get(&self, key: DerivedDataKey) -> Option<Vec<u8>> {
+    self.read(&format!("{key}.bin"))
+  }
+
+  fn put(&self, key: DerivedDataKey, bytes: &[u8]) {
+    let entry: String = format!("{key}.bin");
+
+    if let Err(error) = self.write(&entry, bytes) {
+      log::warn!(
+        "The {} cache's '{entry}' was not kept, so a later run derives it again: {error}",
+        self.name
+      );
     }
   }
 }

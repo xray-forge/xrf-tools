@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_cache::AppCacheStore;
+use xrf_cache::DerivedDataCache;
 use xrf_gamemtl::GameMtlFile;
 
 use crate::host::game_configs::GameConfigs;
@@ -13,7 +13,7 @@ pub struct GameHost {
   configs: Arc<GameConfigs>,
   materials: Arc<GameMtlFile>,
   /// Where levels' built collision is kept between runs; `None` builds each level anew.
-  collision_cache: Option<AppCacheStore>,
+  collision_cache: Option<Arc<dyn DerivedDataCache>>,
 }
 
 impl GameHost {
@@ -28,7 +28,7 @@ impl GameHost {
   }
 
   /// Keeps levels' built collision in `cache`, `None` for none.
-  pub(crate) fn with_collision_cache(mut self, cache: Option<AppCacheStore>) -> Self {
+  pub(crate) fn with_collision_cache(mut self, cache: Option<Arc<dyn DerivedDataCache>>) -> Self {
     self.collision_cache = cache;
     self
   }
@@ -45,7 +45,7 @@ impl GameHost {
     &self.materials
   }
 
-  pub(crate) fn get_collision_cache(&self) -> Option<&AppCacheStore> {
+  pub(crate) fn get_collision_cache(&self) -> Option<&Arc<dyn DerivedDataCache>> {
     self.collision_cache.as_ref()
   }
 }

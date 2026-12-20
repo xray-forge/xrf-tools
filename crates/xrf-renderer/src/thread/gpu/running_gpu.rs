@@ -1,5 +1,5 @@
 use wgpu::util::StagingBelt;
-use xrf_renderer_contract::RenderCacheStore;
+use xrf_cache::DerivedDataCache;
 use xrf_renderer_core::GraphRuntime;
 
 use crate::frame::frame_encoder::FrameEncoder;
@@ -41,10 +41,10 @@ impl RunningGpu {
 
   /// Releases the GPU: waits for device work and saves driver pipelines unless lost, and releases swapchains before the
   /// device so the next backend finds windows free.
-  pub(crate) fn release(mut self, store: Option<&dyn RenderCacheStore>) {
+  pub(crate) fn release(mut self, derived_data: Option<&dyn DerivedDataCache>) {
     if !self.gpu.context.is_lost() {
       let _ = self.gpu.context.device.poll(wgpu::PollType::wait_indefinitely());
-      self.gpu.save_driver_cache(store);
+      self.gpu.save_driver_cache(derived_data);
     }
 
     self.surfaces.swapchains.clear();

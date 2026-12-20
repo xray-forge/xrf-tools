@@ -55,7 +55,7 @@ impl OpenedLevel {
 
     Ok(SessionDerived {
       value: SelectedLevel {
-        cache: None,
+        derived_data: None,
         dialect,
         engine,
         level: bundle.level,
@@ -85,7 +85,7 @@ impl OpenedLevel {
 
     Ok(SessionDerived {
       value: SelectedLevel {
-        cache: current.cache.clone(),
+        derived_data: current.derived_data.clone(),
         ..derived.value
       },
       ..derived

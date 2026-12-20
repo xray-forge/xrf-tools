@@ -7,7 +7,7 @@ Every hash the workspace computes, and the one crate that depends on `sha2`, `xx
 
 | Type                        | Is                                                                                      |
 | --------------------------- | --------------------------------------------------------------------------------------- |
-| `ContentKey`                | XXH3-128 of content, the key a cache names data derived from it by                      |
+| `ContentKey`                | XXH3-128 of content, or of several inputs (`of_parts`), naming data derived from it     |
 | `ContentGuid`               | The first 16 bytes of the SHA-256 of what a build wrote, the GUID it gives that content |
 | `ContentHash`               | The whole SHA-256 of content, which a build names its sources by                        |
 | `Crc32`, `Crc32Hasher`      | The CRC-32 the engine's formats record beside the bytes they check                      |

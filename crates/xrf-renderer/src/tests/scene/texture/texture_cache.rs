@@ -5,12 +5,11 @@ use std::sync::{Arc, Barrier, Mutex};
 use std::time::{Duration, Instant};
 
 use ddsfile::{Caps2, D3DFormat, Dds, NewD3dParams};
+use xrf_cache::{DerivedDataCache, DerivedDataKey};
 use xrf_collections::{HashMap, HashSet};
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::testing::{TEST_WORKER_NAME, create_test_pool};
-use xrf_renderer_contract::{
-  RenderAssetSource, RenderCacheStore, RenderTextureFiltering, RenderTextureGroup, RenderTextureState,
-};
+use xrf_renderer_contract::{RenderAssetSource, RenderTextureFiltering, RenderTextureGroup, RenderTextureState};
 use xrf_streaming::{LoadPriority, LoadWorkers};
 
 use crate::context::gpu_context::GpuContext;
@@ -821,19 +820,19 @@ impl RenderAssetSource for BumpSource {
   }
 }
 
-/// A store held in memory, as the application keeps the renderer's entries on disk.
+/// A cache held in memory, as the application keeps the renderer's entries on disk.
 #[derive(Default)]
-struct MemoryStore {
-  entries: Mutex<HashMap<String, Vec<u8>>>,
+struct MemoryCache {
+  entries: Mutex<HashMap<DerivedDataKey, Vec<u8>>>,
 }
 
-impl RenderCacheStore for MemoryStore {
-  fn read_cached(&self, name: &str) -> Option<Vec<u8>> {
-    self.entries.lock().unwrap().get(name).cloned()
+impl DerivedDataCache for MemoryCache {
+  fn get(&self, key: DerivedDataKey) -> Option<Vec<u8>> {
+    self.entries.lock().unwrap().get(&key).cloned()
   }
 
-  fn write_cached(&self, name: &str, bytes: &[u8]) {
-    self.entries.lock().unwrap().insert(name.to_owned(), bytes.to_vec());
+  fn put(&self, key: DerivedDataKey, bytes: &[u8]) {
+    self.entries.lock().unwrap().insert(key, bytes.to_vec());
   }
 }
 
@@ -844,12 +843,12 @@ fn keeps_a_terrains_integrated_heights_for_the_next_run() {
   let Some(context) = create_test_context("to upload to") else {
     return;
   };
-  let store: Arc<MemoryStore> = Arc::default();
+  let cache: Arc<MemoryCache> = Arc::default();
   let source: Arc<dyn RenderAssetSource> = Arc::new(BumpSource);
-  let name: String = DecodedTexture::get_cached_height_name(&BumpSource::create_bump(), 0);
+  let key: DerivedDataKey = DecodedTexture::get_cached_height_key(&BumpSource::create_bump(), 0);
   let load = || -> (u32, u32) {
     let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers())
-      .with_cache_store(Some(Arc::clone(&store) as Arc<dyn RenderCacheStore>));
+      .with_derived_data_cache(Some(Arc::clone(&cache) as Arc<dyn DerivedDataCache>));
 
     cache.want_heights();
 
@@ -860,23 +859,23 @@ fn keeps_a_terrains_integrated_heights_for_the_next_run() {
       other => panic!("heights not loaded: {other:?}"),
     }
   };
-  let kept_width = |store: &MemoryStore| {
-    store
-      .read_cached(&name)
+  let kept_width = |cache: &MemoryCache| {
+    cache
+      .get(key)
       .and_then(|bytes| DecodedTexture::from_cached_height(&bytes))
       .map(|kept| kept.width)
   };
 
   assert_eq!(load(), (8, 4));
-  assert_eq!(kept_width(&store), Some(8));
+  assert_eq!(kept_width(&cache), Some(8));
 
-  store.write_cached(
-    &name,
+  cache.put(
+    key,
     &DecodedTexture::from_heights(2, 2, vec![0.5; 4]).to_cached_height(),
   );
   assert_eq!(load(), (2, 2), "the kept heights, not integrated again");
 
-  store.write_cached(&name, &[0; 3]);
+  cache.put(key, &[0; 3]);
   assert_eq!(load(), (8, 4));
-  assert_eq!(kept_width(&store), Some(8));
+  assert_eq!(kept_width(&cache), Some(8));
 }

@@ -1,7 +1,6 @@
 pub(crate) mod level;
 pub(crate) mod library_locator;
 pub(crate) mod render_asset_source;
-pub(crate) mod render_cache_store;
 pub(crate) mod render_device_sink;
 pub(crate) mod render_event_sink;
 pub(crate) mod render_shader_file;

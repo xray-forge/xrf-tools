@@ -4,8 +4,9 @@ use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
+use xrf_cache::DerivedDataCache;
 use xrf_renderer_contract::{
-  LibraryLocator, RenderCacheStore, RenderDeviceReport, RenderDeviceSink, RenderLibraries, RenderSettings, RenderWorld,
+  LibraryLocator, RenderDeviceReport, RenderDeviceSink, RenderLibraries, RenderSettings, RenderWorld,
 };
 use xrf_streaming::LoadWorkers;
 
@@ -32,7 +33,7 @@ pub struct RenderQueue {
   /// The world it draws, run on its thread before each frame.
   world: Arc<Mutex<dyn RenderWorld>>,
   /// Where the driver's compiled pipelines are kept between runs, none where nothing keeps them.
-  store: Option<Arc<dyn RenderCacheStore>>,
+  derived_data: Option<Arc<dyn DerivedDataCache>>,
   /// The device every thread it starts draws on, kept across them.
   device: Arc<RenderDeviceState>,
 }
@@ -44,7 +45,7 @@ impl RenderQueue {
       workers,
       libraries,
       world,
-      store: None,
+      derived_data: None,
       device: Arc::default(),
     }
   }
@@ -66,9 +67,10 @@ impl RenderQueue {
     (queue, receiver)
   }
 
-  /// The same, keeping the driver's compiled pipelines in `store` between runs.
-  pub fn with_cache_store(mut self, store: Arc<dyn RenderCacheStore>) -> Self {
-    self.store = Some(store);
+  /// The same, keeping what the renderer derives in `derived_data` between runs: the driver's compiled pipelines and the
+  /// terrain heights it integrates.
+  pub fn with_derived_data_cache(mut self, derived_data: Arc<dyn DerivedDataCache>) -> Self {
+    self.derived_data = Some(derived_data);
     self
   }
 
@@ -186,7 +188,7 @@ impl RenderQueue {
     let workers: LoadWorkers = self.workers.clone();
     let libraries: Arc<dyn LibraryLocator> = Arc::clone(&self.libraries);
     let world: Arc<Mutex<dyn RenderWorld>> = Arc::clone(&self.world);
-    let store: Option<Arc<dyn RenderCacheStore>> = self.store.clone();
+    let derived_data: Option<Arc<dyn DerivedDataCache>> = self.derived_data.clone();
     let device: Arc<RenderDeviceState> = Arc::clone(&self.device);
     let previous: Option<JoinHandle<()>> = link.thread.take();
     let started: std::io::Result<JoinHandle<()>> =
@@ -207,7 +209,7 @@ impl RenderQueue {
           RenderHosts {
             libraries,
             world,
-            store,
+            derived_data,
             device,
           },
         )

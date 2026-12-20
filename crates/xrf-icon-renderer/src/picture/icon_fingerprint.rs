@@ -1,6 +1,6 @@
 use serde::Serialize;
 use xrf_error::{XrfError, XrfResult};
-use xrf_hash::{ContentKey, DigestHex};
+use xrf_hash::ContentKey;
 use xrf_item::ItemCells;
 use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
 use xrf_renderer_host::TextureResolver;
@@ -17,15 +17,15 @@ impl IconFingerprint {
   /// kept from before go on showing.
   const REVISION: u32 = 1;
 
-  /// The name of the icon of `model` over `cells`, as hexadecimal digits; `renderer` is the hash of what else the host
-  /// draws it by, as its shaders.
+  /// The digest of the icon of `model` over `cells`, which names it in a cache; `renderer` is the hash of what else
+  /// the host draws it by, as its shaders.
   ///
   /// Textures are hashed by their bytes, so one changed in place or moved into an archive is told as what it holds.
   ///
   /// # Errors
   ///
   /// Returns an error when a texture the tree holds cannot be read.
-  pub fn of(model: &IconModel, settings: &IconSettings, cells: ItemCells, renderer: [u8; 16]) -> XrfResult<String> {
+  pub fn of(model: &IconModel, settings: &IconSettings, cells: ItemCells, renderer: [u8; 16]) -> XrfResult<[u8; 16]> {
     let scene: &SceneModel = model.get_scene();
     let textures: TextureResolver = TextureResolver::new(scene.roots.clone(), XrayTextureScope::shared(), []);
     let mut parts: Vec<[u8; 16]> = vec![
@@ -46,7 +46,7 @@ impl IconFingerprint {
       ));
     }
 
-    Ok(DigestHex(&ContentKey::of(&parts.concat())).to_string())
+    Ok(ContentKey::of(&parts.concat()))
   }
 
   fn hash(value: &impl Serialize) -> XrfResult<[u8; 16]> {

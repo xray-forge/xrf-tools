@@ -238,7 +238,7 @@ fn hears_commands_while_its_undrawn_frames_outlast_their_interval() {
       RenderHosts {
         libraries: Arc::new(NoLibraries),
         world: Arc::new(Mutex::new(SlowWorld(began))),
-        store: None,
+        derived_data: None,
         device: Arc::default(),
       },
     );

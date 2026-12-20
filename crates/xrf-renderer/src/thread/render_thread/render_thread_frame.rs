@@ -140,7 +140,7 @@ impl RenderThread {
       return;
     }
 
-    running.gpu.save_driver_cache(self.store.as_deref());
+    running.gpu.save_driver_cache(self.derived_data.as_deref());
     running.is_level_cache_saved = true;
   }
 
