@@ -1,3 +1,5 @@
+use crate::session_part_id::SessionPartId;
+
 /// Lazily built part kept with a session snapshot and dropped with it, so a value carries derived data without a field
 /// for each.
 pub trait SessionPart: 'static {
@@ -10,6 +12,11 @@ pub trait SessionPart: 'static {
   /// Whether the part builds on a pool of its own as [`xrf_job::PoolOnceLock`] does, so pool workers can wait on a Rayon
   /// build without deadlock.
   const IS_POOLED: bool = true;
+
+  /// The parts its build reads, each named by [`SessionPartId::of`], and for a part that records later reads
+  /// ([`crate::SessionParts::record`]), the parts those read. A host can build them ahead of a reader of this part; a
+  /// debug build panics where the build reads a part it does not name.
+  const DEPENDENCIES: &'static [SessionPartId] = &[];
 
   /// Returns the value the next snapshot keeps in place of `value`, sharing nothing a reader of the old one still fills.
   ///

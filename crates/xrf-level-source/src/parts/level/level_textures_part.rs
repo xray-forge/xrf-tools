@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use xrf_level::LevelFile;
 use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
-use xrf_session::{SessionPart, SessionParts, SessionSnapshot};
+use xrf_session::{SessionPart, SessionPartId, SessionParts, SessionSnapshot};
 use xrf_vfs::{XrayInputRecord, XraySearch};
 
 use crate::level::SelectedLevel;
@@ -21,6 +21,8 @@ impl SessionPart for LevelTexturesPart {
   type Value = Arc<Vec<LevelTextureReference>>;
 
   const NAME: &'static str = LEVEL_TEXTURES_PART;
+
+  const DEPENDENCIES: &'static [SessionPartId] = &[SessionPartId::of::<LevelSurfacesPart>()];
 }
 
 impl LevelTexturesPart {

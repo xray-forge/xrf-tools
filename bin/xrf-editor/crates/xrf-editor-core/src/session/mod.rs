@@ -15,7 +15,7 @@ pub use opening::SessionRestore;
 pub(crate) use scopes::SessionBindings;
 pub use scopes::{SessionScope, SessionScopes};
 pub(crate) use xrf_session::SessionCarriedParts;
-pub use xrf_session::{SessionDerived, SessionId, SessionPart, SessionParts, SessionSnapshot};
+pub use xrf_session::{SessionDerived, SessionId, SessionPart, SessionPartId, SessionParts, SessionSnapshot};
 
 #[cfg(test)]
 mod tests;

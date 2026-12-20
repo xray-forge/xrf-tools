@@ -5,7 +5,7 @@ use std::time::Instant;
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{Ltx, LtxResolution};
 use xrf_material::XrayReducedTextures;
-use xrf_session::{SessionPart, SessionParts, SessionSnapshot};
+use xrf_session::{SessionPart, SessionPartId, SessionParts, SessionSnapshot};
 use xrf_vfs::{XrayInputRecord, XraySearch};
 
 use crate::level::{LevelConfigs, LevelSource, SelectedLevel};
@@ -23,6 +23,8 @@ impl SessionPart for LevelSectionsPart {
   type Value = XrfResult<Arc<Ltx>>;
 
   const NAME: &'static str = LEVEL_SECTIONS_PART;
+
+  const DEPENDENCIES: &'static [SessionPartId] = &[SessionPartId::of::<LevelSpawnPart>()];
 }
 
 impl LevelSectionsPart {

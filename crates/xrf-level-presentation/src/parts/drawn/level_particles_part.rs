@@ -13,7 +13,7 @@ use xrf_material::{XraySurfaceDescriptor, XraySurfaceResolver, XrayTextureScope}
 use xrf_math::Vector3d;
 use xrf_particles::{ParticleLibrary, ParticlesFile};
 use xrf_renderer_contract::{RenderParticlePlacement, RenderParticleSource};
-use xrf_session::{SessionPart, SessionSnapshot};
+use xrf_session::{SessionPart, SessionPartId, SessionSnapshot};
 use xrf_spawn::{AlifeObject, AlifeObjectInherited, AlifeObjectItemArtefact, AlifeObjectMotion, ClsId};
 use xrf_vfs::XraySearch;
 use xrf_visual::{VisualRestPose, VisualTransform};
@@ -36,6 +36,12 @@ impl SessionPart for LevelParticlesPart {
   const NAME: &'static str = LEVEL_PARTICLES_PART;
 
   const IS_POOLED: bool = false;
+
+  const DEPENDENCIES: &'static [SessionPartId] = &[
+    SessionPartId::of::<LevelEnvironmentPart>(),
+    SessionPartId::of::<LevelSpawnPart>(),
+    SessionPartId::of::<LevelSpawnVisualsPart>(),
+  ];
 }
 
 impl LevelParticlesPart {

@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_editor_core::session::{SessionPart, SessionSnapshot};
+use xrf_editor_core::session::{SessionPart, SessionPartId, SessionSnapshot};
 use xrf_vfs::XraySearch;
 
 use crate::scene::{SceneSpawnModels, SceneSpawnVisualsPart, SelectedScene};
@@ -18,6 +18,8 @@ impl SessionPart for SceneSpawnModelsPart {
   type Value = Arc<SceneSpawnModels>;
 
   const NAME: &'static str = SCENE_SPAWN_MODELS_PART;
+
+  const DEPENDENCIES: &'static [SessionPartId] = &[SessionPartId::of::<SceneSpawnVisualsPart>()];
 }
 
 impl SceneSpawnModelsPart {

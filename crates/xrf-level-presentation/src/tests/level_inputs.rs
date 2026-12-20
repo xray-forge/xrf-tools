@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use xrf_job::testing::create_test_pool;
-use xrf_session::{SessionPart, SessionParts};
+use xrf_session::{SessionPart, SessionPartId, SessionParts};
 use xrf_streaming::{LoadNode, LoadWorkers};
 
 use crate::render::level_inputs::LevelInputs;
@@ -48,14 +48,14 @@ fn shares_a_part_build_reused_while_held_and_launches_another_once_released() {
     }
   };
 
-  let first: LoadNode<()> = inputs.launch::<BuiltPart>(&workers, &parts, &[], build());
-  let second: LoadNode<()> = inputs.launch::<BuiltPart>(&workers, &parts, &[], build());
+  let first: LoadNode<()> = inputs.launch(&workers, &parts, SessionPartId::of::<BuiltPart>(), &[], build());
+  let second: LoadNode<()> = inputs.launch(&workers, &parts, SessionPartId::of::<BuiltPart>(), &[], build());
 
   let _ = open.send(());
   wait_settled(&first);
   wait_settled(&second);
 
-  let held: LoadNode<()> = inputs.launch::<BuiltPart>(&workers, &parts, &[], build());
+  let held: LoadNode<()> = inputs.launch(&workers, &parts, SessionPartId::of::<BuiltPart>(), &[], build());
 
   assert!(!held.is_pending(), "a held part's settled node is reused");
   assert_eq!(builds.load(Ordering::Acquire), 1);
@@ -63,7 +63,7 @@ fn shares_a_part_build_reused_while_held_and_launches_another_once_released() {
   parts.release::<BuiltPart>();
 
   let _ = open.send(());
-  let rebuilt: LoadNode<()> = inputs.launch::<BuiltPart>(&workers, &parts, &[], build());
+  let rebuilt: LoadNode<()> = inputs.launch(&workers, &parts, SessionPartId::of::<BuiltPart>(), &[], build());
 
   wait_settled(&rebuilt);
 

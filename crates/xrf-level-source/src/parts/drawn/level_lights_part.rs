@@ -3,7 +3,7 @@ use std::time::Instant;
 use xrf_light_anim::LightAnimFile;
 use xrf_ltx::Ltx;
 use xrf_material::XrayTextureScope;
-use xrf_session::{SessionPart, SessionSnapshot};
+use xrf_session::{SessionPart, SessionPartId, SessionSnapshot};
 use xrf_vfs::XraySearch;
 use xrf_visual::{LightsDescription, LightsPacker};
 
@@ -24,6 +24,11 @@ impl SessionPart for LevelLightsPart {
   const NAME: &'static str = LEVEL_LIGHTS_PART;
 
   const IS_POOLED: bool = false;
+
+  const DEPENDENCIES: &'static [SessionPartId] = &[
+    SessionPartId::of::<LevelSpawnPart>(),
+    SessionPartId::of::<LevelSpawnVisualsPart>(),
+  ];
 }
 
 impl LevelLightsPart {

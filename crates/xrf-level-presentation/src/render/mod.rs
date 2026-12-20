@@ -1,6 +1,7 @@
 //! Level rendering and world play: source, session parts, audio and the texture conversion.
 
 mod level_audio;
+pub(crate) mod level_input_build;
 pub(crate) mod level_inputs;
 mod level_particle_collider;
 mod level_render_parts;

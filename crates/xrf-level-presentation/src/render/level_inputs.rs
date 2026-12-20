@@ -2,7 +2,7 @@ use std::any::TypeId;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use xrf_collections::HashMap;
-use xrf_session::{SessionPart, SessionParts};
+use xrf_session::{SessionPartId, SessionParts};
 use xrf_streaming::{LoadNode, LoadPrerequisite, LoadPriority, LoadWorkers};
 
 /// The session parts of one snapshot built as loads' inputs, one node per part: loads asking for a part while its build
@@ -20,27 +20,28 @@ impl LevelInputs {
     }
   }
 
-  /// The node building part `K` of `parts` by `build` once `inputs` settled, ahead of the loads that read it: the one
-  /// on its way or settled with the part still held, else a new one.
-  pub(crate) fn launch<K: SessionPart>(
+  /// The node building `part` of `parts` by `build` once `inputs` settled, ahead of the loads that read it: the one on
+  /// its way or settled with the part still held, else a new one.
+  pub(crate) fn launch(
     &self,
     workers: &LoadWorkers,
     parts: &SessionParts,
+    part: SessionPartId,
     inputs: &[&dyn LoadPrerequisite],
     build: impl FnOnce() + Send + 'static,
   ) -> LoadNode<()> {
     let mut nodes: MutexGuard<'_, HashMap<TypeId, LoadNode<()>>> = self.lock();
     let reused: Option<&LoadNode<()>> = nodes
-      .get(&TypeId::of::<K>())
-      .filter(|node| node.is_pending() || parts.is_held::<K>());
+      .get(&part.get_type_id())
+      .filter(|node| node.is_pending() || parts.is_held(part));
 
     if let Some(node) = reused {
       return node.clone();
     }
 
-    let node: LoadNode<()> = workers.launch(LoadPriority::Critical, K::NAME, inputs, build);
+    let node: LoadNode<()> = workers.launch(LoadPriority::Critical, part.get_name(), inputs, build);
 
-    nodes.insert(TypeId::of::<K>(), node.clone());
+    nodes.insert(part.get_type_id(), node.clone());
 
     node
   }

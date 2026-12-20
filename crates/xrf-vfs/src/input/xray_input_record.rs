@@ -28,9 +28,14 @@ impl XrayInputRecord {
     self.lock().entry(input).or_insert(answer);
   }
 
+  /// Whether `other` is a handle to this same record, rather than one holding equal inputs.
+  pub fn ptr_eq(&self, other: &Self) -> bool {
+    Arc::ptr_eq(&self.inputs, &other.inputs)
+  }
+
   /// Adds what another record holds, keeping the answers this one has already.
   pub fn extend_from(&self, other: &Self) {
-    if Arc::ptr_eq(&self.inputs, &other.inputs) {
+    if self.ptr_eq(other) {
       return;
     }
 

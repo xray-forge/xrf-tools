@@ -1,6 +1,6 @@
 use xrf_level::LevelCformFile;
 use xrf_math::Vector3d;
-use xrf_session::{SessionPart, SessionParts, SessionSnapshot};
+use xrf_session::{SessionPart, SessionPartId, SessionParts, SessionSnapshot};
 use xrf_spawn::AlifeObjectInherited;
 use xrf_vfs::{XrayInputRecord, XraySearch};
 use xrf_visual::{SectorOutline, VisualBounds, convert_vector};
@@ -21,6 +21,8 @@ impl SessionPart for LevelStartPart {
   type Value = Option<LevelStart>;
 
   const NAME: &'static str = LEVEL_START_PART;
+
+  const DEPENDENCIES: &'static [SessionPartId] = &[SessionPartId::of::<LevelSpawnPart>()];
 }
 
 impl LevelStartPart {

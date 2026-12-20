@@ -6,21 +6,36 @@ use xrf_collections::HashMap;
 use xrf_vfs::{XrayInputRecord, XraySearch, XrayVfs};
 
 use crate::session_carried_parts::SessionCarriedParts;
+#[cfg(debug_assertions)]
+use crate::session_declared_read::SessionDeclaredRead;
 use crate::session_part::SessionPart;
 use crate::session_part_cell::SessionPartCell;
+use crate::session_part_id::SessionPartId;
 use crate::session_part_slot::SessionPartSlot;
 use crate::session_part_state::SessionPartState;
 
 /// Parts a snapshot keeps, each built on first request and kept with the inputs its build read.
+///
+/// A debug build checks that each build, and each read declared through [`Self::read_declared`], reads only the parts
+/// it names as dependencies ([`SessionPart::DEPENDENCIES`]): it knows the reader by the record its search adds to.
 pub struct SessionParts {
   slots: Mutex<HashMap<TypeId, SessionPartSlot>>,
+  /// The declared reads under way, checked as builds are. One that panicked stays, its record named by no search again.
+  #[cfg(debug_assertions)]
+  reads: Mutex<Vec<SessionDeclaredRead>>,
 }
 
 impl SessionParts {
   /// Creates an empty store.
   pub fn new() -> Self {
+    Self::of(HashMap::new())
+  }
+
+  fn of(slots: HashMap<TypeId, SessionPartSlot>) -> Self {
     Self {
-      slots: Mutex::new(HashMap::new()),
+      slots: Mutex::new(slots),
+      #[cfg(debug_assertions)]
+      reads: Mutex::new(Vec::new()),
     }
   }
 
@@ -48,16 +63,14 @@ impl SessionParts {
         Some(detached) if detached.inputs.is_current_in(vfs) => {
           carried.insert(key, detached);
         }
-        _ => stale.push(slot.name),
+        _ => stale.push(slot.id.get_name()),
       }
     }
 
     stale.sort_unstable();
 
     SessionCarriedParts {
-      parts: Self {
-        slots: Mutex::new(carried),
-      },
+      parts: Self::of(carried),
       stale,
     }
   }
@@ -69,7 +82,7 @@ impl SessionParts {
       .lock()
       .values()
       .filter(|slot| slot.get_state() != SessionPartState::Unbuilt)
-      .map(|slot| slot.name)
+      .map(|slot| slot.id.get_name())
       .collect();
 
     built.sort_unstable();
@@ -89,12 +102,16 @@ impl SessionParts {
   ///
   /// # Panics
   ///
-  /// Panics when `build` panics, leaving the part unbuilt.
+  /// Panics when `build` panics, leaving the part unbuilt, and in a debug build where `search` reads for a build or a
+  /// declared read that does not name `K` among its dependencies.
   pub fn get_or_record<K: SessionPart>(
     &self,
     search: &XraySearch,
     build: impl FnOnce(&XraySearch) -> K::Value + Send,
   ) -> K::Value {
+    #[cfg(debug_assertions)]
+    self.check_dependency(search, SessionPartId::of::<K>());
+
     let slot: SessionPartSlot = self.get_slot::<K>();
     let value: K::Value = slot
       .get_cell::<K>()
@@ -107,7 +124,15 @@ impl SessionParts {
 
   /// Runs `read` through a search recording into part `K`'s inputs, for parts read one key at a time after building.
   /// The inputs also join the caller's when `search` records.
+  ///
+  /// # Panics
+  ///
+  /// Panics in a debug build where `search` reads for a build or a declared read that does not name `K` among its
+  /// dependencies.
   pub fn record<K: SessionPart, T>(&self, search: &XraySearch, read: impl FnOnce(&XraySearch) -> T) -> T {
+    #[cfg(debug_assertions)]
+    self.check_dependency(search, SessionPartId::of::<K>());
+
     let inputs: XrayInputRecord = self.get_slot::<K>().inputs;
     let read: T = read(&search.clone().with_recording(&inputs));
 
@@ -146,10 +171,43 @@ impl SessionParts {
     drop(released);
   }
 
-  /// Whether part `K`'s value is held, without building or cloning it.
-  pub fn is_held<K: SessionPart>(&self) -> bool {
+  /// Runs `read` as a reader named `reader` that reads only the parts `dependencies` names, as a part's build reads its
+  /// own: a debug build hands `read` a search that panics where it reads another part. A release build, or a `search`
+  /// that already records, hands `read` the search as it is.
+  pub fn read_declared<T>(
+    &self,
+    reader: &'static str,
+    dependencies: &'static [SessionPartId],
+    search: &XraySearch,
+    read: impl FnOnce(&XraySearch) -> T,
+  ) -> T {
+    #[cfg(debug_assertions)]
+    if search.get_record().is_none() {
+      let record: XrayInputRecord = XrayInputRecord::new();
+
+      self.lock_reads().push(SessionDeclaredRead {
+        record: record.clone(),
+        name: reader,
+        dependencies,
+      });
+
+      let value: T = read(&search.clone().with_recording(&record));
+
+      self.lock_reads().retain(|declared| !declared.record.ptr_eq(&record));
+
+      return value;
+    }
+
+    let _ = (reader, dependencies);
+
+    read(search)
+  }
+
+  /// Whether `part`'s value is held, without building or cloning it.
+  pub fn is_held(&self, part: SessionPartId) -> bool {
     self
-      .find_slot::<K>()
+      .lock()
+      .get(&part.get_type_id())
       .is_some_and(|slot| slot.get_state() == SessionPartState::Built)
   }
 
@@ -170,7 +228,7 @@ impl SessionParts {
     self
       .lock()
       .values()
-      .map(|slot| (slot.name, slot.inputs.clone()))
+      .map(|slot| (slot.id.get_name(), slot.inputs.clone()))
       .collect()
   }
 
@@ -184,6 +242,48 @@ impl SessionParts {
 
   fn find_slot<K: SessionPart>(&self) -> Option<SessionPartSlot> {
     self.lock().get(&TypeId::of::<K>()).cloned()
+  }
+
+  /// Panics where `search` reads for a part's build or a declared read that does not name `part` among its
+  /// dependencies; a part may read itself, as one recorded a key at a time does.
+  #[cfg(debug_assertions)]
+  fn check_dependency(&self, search: &XraySearch, part: SessionPartId) {
+    let Some(record) = search.get_record() else {
+      return;
+    };
+    let building: Option<SessionPartId> = self
+      .lock()
+      .values()
+      .find(|slot| slot.inputs.ptr_eq(record))
+      .map(|slot| slot.id);
+
+    if let Some(reader) = building {
+      assert!(
+        reader == part || reader.get_dependencies().contains(&part),
+        "The part '{}' reads the part '{}' without naming it among its dependencies",
+        reader.get_name(),
+        part.get_name()
+      );
+
+      return;
+    }
+
+    let reads: MutexGuard<'_, Vec<SessionDeclaredRead>> = self.lock_reads();
+
+    if let Some(read) = reads.iter().find(|read| read.record.ptr_eq(record)) {
+      assert!(
+        read.dependencies.contains(&part),
+        "The read '{}' reads the part '{}' without naming it among its dependencies",
+        read.name,
+        part.get_name()
+      );
+    }
+  }
+
+  /// Locks the declared reads, ignoring poisoning since each is only pushed or removed whole.
+  #[cfg(debug_assertions)]
+  fn lock_reads(&self) -> MutexGuard<'_, Vec<SessionDeclaredRead>> {
+    self.reads.lock().unwrap_or_else(PoisonError::into_inner)
   }
 
   /// Locks the slots, ignoring poisoning since slots are only added and replaced whole.
@@ -200,7 +300,7 @@ impl Default for SessionParts {
 
 impl fmt::Debug for SessionParts {
   fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-    let names: Vec<&'static str> = self.lock().values().map(|slot| slot.name).collect();
+    let names: Vec<&'static str> = self.lock().values().map(|slot| slot.id.get_name()).collect();
 
     formatter.debug_struct("SessionParts").field("parts", &names).finish()
   }

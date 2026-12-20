@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xrf_collections::HashMap;
 use xrf_editable_object::EditableObjectFile;
-use xrf_editor_core::session::{SessionPart, SessionSnapshot};
+use xrf_editor_core::session::{SessionPart, SessionPartId, SessionSnapshot};
 use xrf_error::XrfResult;
 use xrf_math::{Aabb, Sphere};
 use xrf_vfs::XraySearch;
@@ -25,6 +25,8 @@ impl SessionPart for SceneDrawPart {
   type Value = Arc<SceneDraw>;
 
   const NAME: &'static str = SCENE_DRAW_PART;
+
+  const DEPENDENCIES: &'static [SessionPartId] = &[SessionPartId::of::<SceneDrawnObjectsPart>()];
 }
 
 impl SceneDrawPart {

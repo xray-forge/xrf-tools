@@ -10,7 +10,7 @@ use xrf_session::SessionSnapshot;
 use xrf_vfs::XraySearch;
 use xrf_world::{WorldLevelWeather, WorldSound};
 
-use crate::sound::{LevelSoundFiles, LevelSoundFilesPart};
+use crate::sound::LevelSoundFiles;
 use crate::weather::LevelWorldAmbients;
 use crate::weather::render::{LevelLensFlares, LevelRain, LevelThunderbolts, LevelWetSurfaces};
 
@@ -21,18 +21,9 @@ impl LevelWorldWeather {
   /// Rain loop sound (`CEffect_Rain::snd_Ambient`).
   const RAIN_SOUND: &'static str = "ambient\\rain";
 
-  /// Reads the level's weather for the world, using the read catalog and reading the rest through `search`.
+  /// Reads the level's weather for the world, using the read catalog, the thunder's sounds from `files`, and reading
+  /// the rest through `search`.
   pub(crate) fn read(
-    level: &SessionSnapshot<SelectedLevel>,
-    environment: &LevelEnvironment,
-    search: &XraySearch,
-  ) -> WorldLevelWeather {
-    LevelSoundFilesPart::with_files(level, search, |files| {
-      Self::read_with(level, environment, search, files)
-    })
-  }
-
-  fn read_with(
     level: &SessionSnapshot<SelectedLevel>,
     environment: &LevelEnvironment,
     search: &XraySearch,

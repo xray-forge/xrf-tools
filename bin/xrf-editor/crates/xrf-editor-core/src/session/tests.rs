@@ -16,8 +16,8 @@ use xrf_vfs::{
 
 use crate::assets::{AssetChangeEvent, AssetChangeSubscriber, AssetMountState};
 use crate::session::{
-  Session, SessionChange, SessionDerived, SessionId, SessionPart, SessionParts, SessionRootChange, SessionScope,
-  SessionScopes, SessionSnapshot, Sessions,
+  Session, SessionChange, SessionDerived, SessionId, SessionPart, SessionPartId, SessionParts, SessionRootChange,
+  SessionScope, SessionScopes, SessionSnapshot, Sessions,
 };
 
 #[test]
@@ -138,6 +138,8 @@ impl SessionPart for DependentPart {
   type Value = u32;
 
   const NAME: &'static str = "dependent";
+
+  const DEPENDENCIES: &'static [SessionPartId] = &[SessionPartId::of::<CountedPart>()];
 }
 
 /// A part built over Rayon while the pool's workers wait on it, pooled as parts are by default.

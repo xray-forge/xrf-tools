@@ -20,19 +20,27 @@ a host publishes after deriving the value again from a `SessionDerived`.
 
 ## Parts
 
-A part is a type implementing `SessionPart`: its `Value`, the `NAME` change events use, and `IS_POOLED`, which builds
-it on a pool of its own, as wide as the caller's, so pool workers can wait on it.
+A part is a type implementing `SessionPart`: its `Value`, the `NAME` change events use, `IS_POOLED`, which builds it on
+a pool of its own, as wide as the caller's, so pool workers can wait on it, and `DEPENDENCIES`, the parts its build
+reads. `SessionPartId::of::<K>()` names a part as a value; `SessionPartId::list_transitive` lists parts with everything
+they depend on, which a host uses to build a load's parts ahead of it or to find what a stale part affects. A cycle among
+dependencies fails to compile.
 
 `SessionParts` builds each part on first request and keeps it with the snapshot:
 
 - `get_or_init` builds a part that reads nothing; `get_or_record` builds one through a search that records its reads.
 - `record` and `record_read` record later reads into a part's inputs.
-- `get` returns a part only if its value is held.
+- `get` returns a part only if its value is held, and `is_held` says whether it is, without cloning it.
+- `read_declared` runs a read that is not a part's build, such as a host's load, as one naming the parts it reads.
 - `release` drops a built part's value and keeps its inputs. The part still counts as built, is carried and goes stale
   as before, and is built again when next requested.
 - `with` keeps a part the opening already read.
 - `to_current(vfs)` creates the next snapshot's store with every built part whose inputs are current in `vfs`, and
   names the parts not carried. A released part is carried released.
+
+A debug build checks every build and declared read: one that reads a part it does not name panics, naming both. It
+knows the reader by the input record its search adds to, so the check follows the search wherever the build hands it,
+across threads included. A release build checks nothing.
 
 A carried part shares its value with the old snapshot. One filled after its build, a key at a time, must override
 `SessionPart::to_detached` with a copy: a reader left on the old snapshot would otherwise file old answers in the new one.

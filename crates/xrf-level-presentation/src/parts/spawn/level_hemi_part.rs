@@ -5,7 +5,7 @@ use xrf_error::XrfResult;
 use xrf_geometry::BvhTracer;
 use xrf_level::{LevelLight, LevelLightsChunk, LevelLightsFile};
 use xrf_level_source::{LevelCollisionPart, LevelSource, SelectedLevel};
-use xrf_session::{SessionPart, SessionSnapshot};
+use xrf_session::{SessionPart, SessionPartId, SessionSnapshot};
 use xrf_vfs::XraySearch;
 use xrf_visual::HemiEstimator;
 
@@ -22,6 +22,8 @@ impl SessionPart for LevelHemiPart {
   type Value = XrfResult<Arc<HemiEstimator>>;
 
   const NAME: &'static str = LEVEL_HEMI_PART;
+
+  const DEPENDENCIES: &'static [SessionPartId] = &[SessionPartId::of::<LevelCollisionPart>()];
 }
 
 impl LevelHemiPart {

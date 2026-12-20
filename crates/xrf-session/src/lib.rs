@@ -1,10 +1,13 @@
 #![doc = include_str!("../README.md")]
 
 pub(crate) mod session_carried_parts;
+#[cfg(debug_assertions)]
+pub(crate) mod session_declared_read;
 pub(crate) mod session_derived;
 pub(crate) mod session_id;
 pub(crate) mod session_part;
 pub(crate) mod session_part_cell;
+pub(crate) mod session_part_id;
 pub(crate) mod session_part_slot;
 pub(crate) mod session_part_state;
 pub(crate) mod session_parts;
@@ -17,5 +20,6 @@ pub use crate::session_carried_parts::SessionCarriedParts;
 pub use crate::session_derived::SessionDerived;
 pub use crate::session_id::SessionId;
 pub use crate::session_part::SessionPart;
+pub use crate::session_part_id::SessionPartId;
 pub use crate::session_parts::SessionParts;
 pub use crate::session_snapshot::SessionSnapshot;

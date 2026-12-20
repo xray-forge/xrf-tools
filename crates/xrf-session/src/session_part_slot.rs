@@ -5,6 +5,7 @@ use xrf_vfs::XrayInputRecord;
 
 use crate::session_part::SessionPart;
 use crate::session_part_cell::SessionPartCell;
+use crate::session_part_id::SessionPartId;
 use crate::session_part_state::SessionPartState;
 
 /// One part's cell, its type erased, and its recorded inputs.
@@ -12,8 +13,8 @@ use crate::session_part_state::SessionPartState;
 pub(crate) struct SessionPartSlot {
   cell: Arc<dyn Any + Send + Sync>,
   pub(crate) inputs: XrayInputRecord,
-  /// Part's [`SessionPart::NAME`], used by reports and change events.
-  pub(crate) name: &'static str,
+  /// The part, whose name reports and change events use.
+  pub(crate) id: SessionPartId,
   /// Returns the cell's state.
   get_state: fn(&Self) -> SessionPartState,
   /// Returns the slot the next snapshot keeps, or `None` for a part not built.
@@ -26,7 +27,7 @@ impl SessionPartSlot {
     Self {
       cell: Arc::new(cell),
       inputs,
-      name: K::NAME,
+      id: SessionPartId::of::<K>(),
       get_state: |slot| slot.get_cell::<K>().get_state(),
       to_detached: Self::to_detached_as::<K>,
     }
