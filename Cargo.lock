@@ -10603,6 +10603,7 @@ dependencies = [
  "xrf-sound",
  "xrf-spawn",
  "xrf-streaming",
+ "xrf-testing",
  "xrf-units",
  "xrf-vfs",
  "xrf-visual",

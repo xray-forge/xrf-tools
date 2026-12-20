@@ -44,6 +44,7 @@ xrf-visual = { workspace = true }
 xrf-dltx = { workspace = true }
 xrf-level-source = { workspace = true, features = ["fixtures"] }
 xrf-material = { workspace = true, features = ["fixtures"] }
+xrf-session = { workspace = true, features = ["fixtures"] }
 xrf-shaders = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
 xrf-thm = { workspace = true }

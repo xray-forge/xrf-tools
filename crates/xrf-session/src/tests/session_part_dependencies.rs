@@ -82,7 +82,6 @@ fn builds_a_part_that_reads_the_parts_it_names() {
 }
 
 #[test]
-#[cfg(debug_assertions)]
 #[should_panic(expected = "The part 'undeclared' reads the part 'derived' without naming it among its dependencies")]
 fn panics_where_a_build_reads_a_part_it_does_not_name() {
   let parts: SessionParts = SessionParts::new();
@@ -102,7 +101,6 @@ fn runs_a_declared_read_of_the_parts_it_names() {
 }
 
 #[test]
-#[cfg(debug_assertions)]
 #[should_panic(expected = "The read 'read' reads the part 'source' without naming it among its dependencies")]
 fn panics_where_a_declared_read_reads_a_part_it_does_not_name() {
   let parts: SessionParts = SessionParts::new();

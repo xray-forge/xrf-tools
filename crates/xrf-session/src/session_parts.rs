@@ -6,7 +6,7 @@ use xrf_collections::HashMap;
 use xrf_vfs::{XrayInputRecord, XraySearch, XrayVfs};
 
 use crate::session_carried_parts::SessionCarriedParts;
-#[cfg(debug_assertions)]
+#[cfg(any(test, feature = "fixtures"))]
 use crate::session_declared_read::SessionDeclaredRead;
 use crate::session_part::SessionPart;
 use crate::session_part_cell::SessionPartCell;
@@ -16,13 +16,17 @@ use crate::session_part_state::SessionPartState;
 
 /// Parts a snapshot keeps, each built on first request and kept with the inputs its build read.
 ///
-/// A debug build checks that each build, and each read declared through [`Self::read_declared`], reads only the parts
-/// it names as dependencies ([`SessionPart::DEPENDENCIES`]): it knows the reader by the record its search adds to.
+/// Tests check that each build, and each read declared through [`Self::read_declared`], reads only the parts it names
+/// as dependencies ([`SessionPart::DEPENDENCIES`]): this crate's own, and a host's through the `fixtures` feature. The
+/// check knows the reader by the record its search adds to. Other builds check nothing.
 pub struct SessionParts {
   slots: Mutex<HashMap<TypeId, SessionPartSlot>>,
   /// The declared reads under way, checked as builds are. One that panicked stays, its record named by no search again.
-  #[cfg(debug_assertions)]
+  #[cfg(any(test, feature = "fixtures"))]
   reads: Mutex<Vec<SessionDeclaredRead>>,
+  /// Each part a declared read asked for, by the read's name, until a test takes them.
+  #[cfg(any(test, feature = "fixtures"))]
+  requested: Mutex<Vec<(&'static str, SessionPartId)>>,
 }
 
 impl SessionParts {
@@ -34,8 +38,10 @@ impl SessionParts {
   fn of(slots: HashMap<TypeId, SessionPartSlot>) -> Self {
     Self {
       slots: Mutex::new(slots),
-      #[cfg(debug_assertions)]
+      #[cfg(any(test, feature = "fixtures"))]
       reads: Mutex::new(Vec::new()),
+      #[cfg(any(test, feature = "fixtures"))]
+      requested: Mutex::new(Vec::new()),
     }
   }
 
@@ -102,14 +108,14 @@ impl SessionParts {
   ///
   /// # Panics
   ///
-  /// Panics when `build` panics, leaving the part unbuilt, and in a debug build where `search` reads for a build or a
-  /// declared read that does not name `K` among its dependencies.
+  /// Panics when `build` panics, leaving the part unbuilt, and in a test where `search` reads for a build or a declared
+  /// read that does not name `K` among its dependencies.
   pub fn get_or_record<K: SessionPart>(
     &self,
     search: &XraySearch,
     build: impl FnOnce(&XraySearch) -> K::Value + Send,
   ) -> K::Value {
-    #[cfg(debug_assertions)]
+    #[cfg(any(test, feature = "fixtures"))]
     self.check_dependency(search, SessionPartId::of::<K>());
 
     let slot: SessionPartSlot = self.get_slot::<K>();
@@ -127,10 +133,10 @@ impl SessionParts {
   ///
   /// # Panics
   ///
-  /// Panics in a debug build where `search` reads for a build or a declared read that does not name `K` among its
+  /// Panics in a test where `search` reads for a build or a declared read that does not name `K` among its
   /// dependencies.
   pub fn record<K: SessionPart, T>(&self, search: &XraySearch, read: impl FnOnce(&XraySearch) -> T) -> T {
-    #[cfg(debug_assertions)]
+    #[cfg(any(test, feature = "fixtures"))]
     self.check_dependency(search, SessionPartId::of::<K>());
 
     let inputs: XrayInputRecord = self.get_slot::<K>().inputs;
@@ -172,8 +178,8 @@ impl SessionParts {
   }
 
   /// Runs `read` as a reader named `reader` that reads only the parts `dependencies` names, as a part's build reads its
-  /// own: a debug build hands `read` a search that panics where it reads another part. A release build, or a `search`
-  /// that already records, hands `read` the search as it is.
+  /// own: a test hands `read` a search that panics where it reads another part. Other builds, and a `search` that
+  /// already records, hand `read` the search as it is.
   pub fn read_declared<T>(
     &self,
     reader: &'static str,
@@ -181,7 +187,7 @@ impl SessionParts {
     search: &XraySearch,
     read: impl FnOnce(&XraySearch) -> T,
   ) -> T {
-    #[cfg(debug_assertions)]
+    #[cfg(any(test, feature = "fixtures"))]
     if search.get_record().is_none() {
       let record: XrayInputRecord = XrayInputRecord::new();
 
@@ -246,7 +252,7 @@ impl SessionParts {
 
   /// Panics where `search` reads for a part's build or a declared read that does not name `part` among its
   /// dependencies; a part may read itself, as one recorded a key at a time does.
-  #[cfg(debug_assertions)]
+  #[cfg(any(test, feature = "fixtures"))]
   fn check_dependency(&self, search: &XraySearch, part: SessionPartId) {
     let Some(record) = search.get_record() else {
       return;
@@ -277,11 +283,24 @@ impl SessionParts {
         read.name,
         part.get_name()
       );
+
+      self
+        .requested
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .push((read.name, part));
     }
   }
 
+  /// Takes the parts declared reads asked for since the last take, each with the read's name, so a test can show a
+  /// read reaches every part it names.
+  #[cfg(any(test, feature = "fixtures"))]
+  pub fn take_requested(&self) -> Vec<(&'static str, SessionPartId)> {
+    std::mem::take(&mut *self.requested.lock().unwrap_or_else(PoisonError::into_inner))
+  }
+
   /// Locks the declared reads, ignoring poisoning since each is only pushed or removed whole.
-  #[cfg(debug_assertions)]
+  #[cfg(any(test, feature = "fixtures"))]
   fn lock_reads(&self) -> MutexGuard<'_, Vec<SessionDeclaredRead>> {
     self.reads.lock().unwrap_or_else(PoisonError::into_inner)
   }

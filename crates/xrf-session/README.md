@@ -38,9 +38,11 @@ dependencies fails to compile.
 - `to_current(vfs)` creates the next snapshot's store with every built part whose inputs are current in `vfs`, and
   names the parts not carried. A released part is carried released.
 
-A debug build checks every build and declared read: one that reads a part it does not name panics, naming both. It
-knows the reader by the input record its search adds to, so the check follows the search wherever the build hands it,
-across threads included. A release build checks nothing.
+Tests check every build and declared read: one that reads a part it does not name panics, naming both. This crate's
+tests check always; a host's tests check through the `fixtures` feature, which they enable as a dev-dependency, and
+`take_requested` lists the parts each declared read asked for, so a test can show a read reaches all it names. The check
+knows the reader by the input record its search adds to, so it follows the search wherever the build hands it, across
+threads included. Other builds check nothing.
 
 A carried part shares its value with the old snapshot. One filled after its build, a key at a time, must override
 `SessionPart::to_detached` with a copy: a reader left on the old snapshot would otherwise file old answers in the new one.

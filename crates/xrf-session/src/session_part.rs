@@ -15,7 +15,7 @@ pub trait SessionPart: 'static {
 
   /// The parts its build reads, each named by [`SessionPartId::of`], and for a part that records later reads
   /// ([`crate::SessionParts::record`]), the parts those read. A host can build them ahead of a reader of this part; a
-  /// debug build panics where the build reads a part it does not name.
+  /// test panics where the build reads a part it does not name.
   const DEPENDENCIES: &'static [SessionPartId] = &[];
 
   /// Returns the value the next snapshot keeps in place of `value`, sharing nothing a reader of the old one still fills.

@@ -1,7 +1,7 @@
 #![doc = include_str!("../README.md")]
 
 pub(crate) mod session_carried_parts;
-#[cfg(debug_assertions)]
+#[cfg(any(test, feature = "fixtures"))]
 pub(crate) mod session_declared_read;
 pub(crate) mod session_derived;
 pub(crate) mod session_id;

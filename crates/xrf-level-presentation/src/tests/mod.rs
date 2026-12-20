@@ -4,6 +4,7 @@ mod level_input_builds;
 mod level_inputs;
 mod level_objects;
 mod level_placements;
+mod level_reads;
 mod level_sound_files;
 mod level_spawn_render;
 mod level_spawn_zones;

@@ -19,7 +19,8 @@ xrf-vfs = { workspace = true }
 [features]
 # Emits TypeScript mirrors of the serialized types. Nothing in a normal build turns this on.
 typescript-bindings = ["specta", "xrf-vfs/typescript-bindings"]
-# Test helpers a host's tests build on: the inputs a part was built from.
+# Test helpers and checks a host's tests build on: the inputs a part was built from, and the check that each build and
+# declared read reads only the parts it names.
 fixtures = []
 
 [dev-dependencies]

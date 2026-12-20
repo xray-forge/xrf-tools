@@ -163,7 +163,7 @@ impl LevelRenderSource {
 
   /// The parts each read names as dependencies, those its loads read: a load waits for the pooled ones, each built
   /// ahead of it as its input (`launch_inputs`), a reload runs again the reads naming a stale part
-  /// (`LevelRenderParts::select_reload`), and a debug build panics where a read reads a part it does not name.
+  /// (`LevelRenderParts::select_reload`), and a test panics where a read reads a part it does not name.
   pub(crate) fn list_dependencies(read: WorldLevelRead) -> &'static [SessionPartId] {
     match read {
       WorldLevelRead::Sectors => &const { [SessionPartId::of::<LevelGeometryPart>()] },
