@@ -147,6 +147,11 @@ impl TextureCache {
   }
 
   /// The cubes the scenes' surfaces name as their environment.
+  /// The loader threads its reads run on, which the scene's other loads share.
+  pub(crate) fn get_workers(&self) -> &RenderWorkers {
+    &self.workers
+  }
+
   pub(crate) fn get_environments(&self) -> &EnvironmentSlots {
     &self.environments
   }

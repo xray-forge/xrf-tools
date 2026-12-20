@@ -47,7 +47,7 @@ fn measures_a_model_triangle_s_density_and_its_cross() {
     [Vec3::ZERO, Vec3::new(2.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 1.0)],
     [uv(0.0, 0.0), uv(1.0, 0.0), uv(0.0, 0.5)],
   );
-  let measured: Vec<u32> = StaticTraceDensity::measure(StaticLayout::Model, &words, 0, &[0, 1, 2]);
+  let measured: Vec<u32> = StaticTraceDensity::measure(StaticLayout::Model, &words, &[0, 1, 2]);
   let (logarithm, across): (f32, Vec2) = read(measured[0]);
 
   assert_eq!(measured.len(), 1);
@@ -81,8 +81,8 @@ fn reads_a_sector_s_and_a_tree_s_base_coordinates_as_the_trace_does() {
     ],
   );
   let expected = |side: f32| 0.5 * (side * side).log2();
-  let (sector, _): (f32, Vec2) = read(StaticTraceDensity::measure(StaticLayout::Baked, &baked, 0, &[0, 1, 2])[0]);
-  let (leaf, _): (f32, Vec2) = read(StaticTraceDensity::measure(StaticLayout::Tree, &tree, 0, &[0, 1, 2])[0]);
+  let (sector, _): (f32, Vec2) = read(StaticTraceDensity::measure(StaticLayout::Baked, &baked, &[0, 1, 2])[0]);
+  let (leaf, _): (f32, Vec2) = read(StaticTraceDensity::measure(StaticLayout::Tree, &tree, &[0, 1, 2])[0]);
   let fraction: f32 = 128.0 / 255.0;
 
   assert!(
@@ -105,11 +105,11 @@ fn stores_a_triangle_of_no_area_densest_and_one_of_no_coordinates_sparsest() {
   );
 
   assert_eq!(
-    StaticTraceDensity::measure(StaticLayout::Model, &flat, 0, &[0, 1, 2])[0] & 0xffff,
+    StaticTraceDensity::measure(StaticLayout::Model, &flat, &[0, 1, 2])[0] & 0xffff,
     0xffff
   );
   assert_eq!(
-    StaticTraceDensity::measure(StaticLayout::Model, &bare, 0, &[0, 1, 2])[0] & 0xffff,
+    StaticTraceDensity::measure(StaticLayout::Model, &bare, &[0, 1, 2])[0] & 0xffff,
     0
   );
 }
@@ -117,13 +117,11 @@ fn stores_a_triangle_of_no_area_densest_and_one_of_no_coordinates_sparsest() {
 #[test]
 fn puts_the_density_words_of_cut_out_geometry_alone() {
   let uv = |x: f32, y: f32| [x.to_bits(), y.to_bits(), 0, 0];
-  let mut writer: StaticSceneWriter = StaticSceneWriter::default();
+  let mut writer: StaticSceneWriter<'_> = StaticSceneWriter::default();
   let words: Vec<u32> = create_words(
     [Vec3::ZERO, Vec3::X, Vec3::Y],
     [uv(0.0, 0.0), uv(1.0, 0.0), uv(0.0, 1.0)],
   );
-
-  writer.put_words(StaticLayout::Model, &words, &[0, 1, 2, 0, 2, 1]);
 
   let geometry = |is_cut_out: bool, first_index: u32| StaticTraceGeometry {
     layout: StaticLayout::Model,
@@ -135,9 +133,9 @@ fn puts_the_density_words_of_cut_out_geometry_alone() {
     is_cut_out,
     first_density: 7,
   };
-  let opaque: StaticTraceGeometry = writer.put_densities(geometry(false, 0));
-  let first: StaticTraceGeometry = writer.put_densities(geometry(true, 0));
-  let second: StaticTraceGeometry = writer.put_densities(geometry(true, 3));
+  let opaque: StaticTraceGeometry = writer.put_densities(geometry(false, 0), &words, &[0, 1, 2]);
+  let first: StaticTraceGeometry = writer.put_densities(geometry(true, 0), &words, &[0, 1, 2]);
+  let second: StaticTraceGeometry = writer.put_densities(geometry(true, 3), &words, &[0, 2, 1]);
 
   assert_eq!(
     (opaque.first_density, first.first_density, second.first_density),

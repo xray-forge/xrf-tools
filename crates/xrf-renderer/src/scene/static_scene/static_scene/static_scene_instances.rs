@@ -13,6 +13,7 @@ use crate::scene::static_scene::geometry::geometry_clusters::GeometryClusters;
 use crate::scene::static_scene::geometry::static_geometry_base::StaticGeometryBase;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::item::static_scene_writer::StaticSceneWriter;
+use crate::scene::static_scene::item::static_staged_sector::StaticStagedSector;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::static_scene::static_scene::static_instanced_mesh::StaticInstancedMesh;
 use crate::scene::static_scene::surface::static_surface_use::StaticSurfaceUse;
@@ -22,18 +23,18 @@ use crate::scene::static_scene::trace::static_trace_group::StaticTraceGroup;
 impl StaticScene {
   /// Puts a sector's instanced group, its `mesh`: its geometry once, a slot per progressive band, a place per instance
   /// and a row per instance and band, each place's sway noted into `swaying`.
-  pub(super) fn put_instances(
+  pub(super) fn put_instances<'a>(
     &mut self,
-    writer: &mut StaticSceneWriter,
+    writer: &mut StaticSceneWriter<'a>,
     swaying: &mut Vec<(Vec4, f32)>,
-    sector: &StaticSector,
+    staged: &'a StaticStagedSector,
     mesh: u32,
     descriptors: &[XraySurfaceDescriptor],
     context: &mut StaticItemContext<'_>,
   ) {
-    let package: &SectorPackage = &sector.package;
+    let package: &SectorPackage = &staged.sector.package;
     let group: &SectorInstanceGroup = &package.description.instances[mesh as usize];
-    let words: &StaticGeometryWords = &sector.instances[mesh as usize];
+    let words: &StaticGeometryWords = &staged.sector.instances[mesh as usize];
     let (sector, buffer): (u32, &[u8]) = (package.description.sector, &package.buffer);
     let geometry: &SectorGeometry = &group.geometry;
 
@@ -57,7 +58,7 @@ impl StaticScene {
     };
     let layout: StaticLayout = StaticSector::get_instance_layout(geometry);
     let batch: StaticBatch = StaticBatch::new(layout, class, material_type);
-    let base: StaticGeometryBase = writer.put_words(layout, &words.words, &words.indices);
+    let base: StaticGeometryBase = writer.put_geometry(layout, staged.get_instance(mesh));
     let info: StaticSlotInfo = StaticSlotInfo {
       sector,
       shader_id: group.surface.shader_id,
@@ -95,16 +96,23 @@ impl StaticScene {
     let instances: usize = (group.instance_count as usize).min(transforms.len() / 16);
     // Traced at its whole detail, unswayed: a reflection shows neither the coarser bands nor the sway's centimetres.
     let mut traced: Option<StaticTraceGroup> = class.is_deferred().then(|| StaticTraceGroup {
-      geometry: writer.put_densities(StaticTraceGeometry {
-        layout,
-        first_index: base.index_start + bands[0].0,
-        index_count: bands[0].1,
-        vertex_start: base.vertex_start,
-        vertex_count: geometry.vertex_count,
-        surface,
-        is_cut_out: class == StaticClass::CutOut,
-        first_density: 0,
-      }),
+      geometry: writer.put_densities(
+        StaticTraceGeometry {
+          layout,
+          first_index: base.index_start + bands[0].0,
+          index_count: bands[0].1,
+          vertex_start: base.vertex_start,
+          vertex_count: geometry.vertex_count,
+          surface,
+          is_cut_out: class == StaticClass::CutOut,
+          first_density: 0,
+        },
+        &words.words,
+        words
+          .indices
+          .get(bands[0].0 as usize..(bands[0].0 + bands[0].1) as usize)
+          .unwrap_or_default(),
+      ),
       first_place: writer.places.len() as u32,
       transforms: Vec::with_capacity(instances),
     });

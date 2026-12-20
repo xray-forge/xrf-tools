@@ -3,6 +3,7 @@
 mod span;
 mod span_allocator;
 mod span_buffer;
+mod span_copy;
 mod span_lane;
 mod span_region;
 mod span_writes;

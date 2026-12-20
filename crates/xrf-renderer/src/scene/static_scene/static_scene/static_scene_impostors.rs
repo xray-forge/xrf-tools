@@ -11,7 +11,7 @@ impl StaticScene {
   /// Puts a sector's impostors in its own order, each with its run's surface; one no run dresses is never drawn.
   pub(super) fn put_impostors(
     &mut self,
-    writer: &mut StaticSceneWriter,
+    writer: &mut StaticSceneWriter<'_>,
     impostors: &SectorImpostors,
     buffer: &[u8],
     context: &mut StaticItemContext<'_>,

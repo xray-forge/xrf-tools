@@ -28,7 +28,7 @@ fn grows_a_span_buffer_keeping_what_it_held() {
   let held: Span = buffer.allocate(&device, &queue, 4).unwrap();
 
   buffer.write(&held, 0, bytemuck::cast_slice(&[1u32, 2, 3, 4]));
-  buffer.flush(&queue);
+  buffer.flush(&device, &queue);
 
   let added: Span = buffer.allocate(&device, &queue, 4).unwrap();
 
@@ -37,11 +37,45 @@ fn grows_a_span_buffer_keeping_what_it_held() {
 
   buffer.write(&added, 0, bytemuck::cast_slice(&[5u32, 6, 7, 8]));
   buffer.write(&held, 3, bytemuck::cast_slice(&[40u32]));
-  buffer.flush(&queue);
+  buffer.flush(&device, &queue);
 
   let words: Vec<u32> = bytemuck::cast_slice(&read_back(&device, &queue, buffer.get_buffer())).to_vec();
 
   assert_eq!(words[..8], [1, 2, 3, 40, 5, 6, 7, 8]);
+}
+
+/// A copy from a staging buffer lands after the writes flushed with it, at the span's elements, in a grown buffer too.
+#[test]
+fn copies_a_staging_buffer_into_a_span_after_its_writes() {
+  let Some((device, queue)) = create_device() else {
+    return;
+  };
+  let mut buffer: SpanBuffer = SpanBuffer::new(&device, "test", 4, wgpu::BufferUsages::STORAGE, 4);
+  let held: Span = buffer.allocate(&device, &queue, 4).unwrap();
+  let staging: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
+    label: Some("staging"),
+    size: 16,
+    usage: wgpu::BufferUsages::MAP_WRITE | wgpu::BufferUsages::COPY_SRC,
+    mapped_at_creation: true,
+  });
+
+  staging
+    .slice(..)
+    .get_mapped_range_mut()
+    .unwrap()
+    .copy_from_slice(bytemuck::cast_slice(&[9u32, 10, 11, 12]));
+  staging.unmap();
+  buffer.write(&held, 0, bytemuck::cast_slice(&[1u32, 2, 3, 4]));
+  buffer.copy(&held, 1, &staging, 4, 2);
+
+  let added: Span = buffer.allocate(&device, &queue, 4).unwrap();
+
+  buffer.copy(&added, 0, &staging, 0, 4);
+  buffer.flush(&device, &queue);
+
+  let words: Vec<u32> = bytemuck::cast_slice(&read_back(&device, &queue, buffer.get_buffer())).to_vec();
+
+  assert_eq!(words[..8], [1, 10, 11, 4, 9, 10, 11, 12]);
 }
 
 /// Reserved ahead, a buffer grows once to what is coming, and what comes then lands without growing it again.
@@ -54,7 +88,7 @@ fn reserves_a_span_buffer_once_for_what_is_coming() {
   let held: Span = buffer.allocate(&device, &queue, 3).unwrap();
 
   buffer.write(&held, 0, bytemuck::cast_slice(&[1u32, 2, 3]));
-  buffer.flush(&queue);
+  buffer.flush(&device, &queue);
   buffer.reserve(&device, &queue, 20).unwrap();
 
   assert_eq!(buffer.get_capacity(), 24, "a region of the 20 coming beside the first");
@@ -94,7 +128,7 @@ fn keeps_a_span_buffers_lanes_parallel_through_growth_and_clears() {
   let second: Span = buffer.allocate(&device, &queue, 2).unwrap();
 
   buffer.write_lane(&second, 1, 1, bytemuck::cast_slice(&[40u32, 41]));
-  buffer.flush(&queue);
+  buffer.flush(&device, &queue);
 
   let words: Vec<u32> = bytemuck::cast_slice(&read_back(&device, &queue, buffer.get_lane(0))).to_vec();
   let pairs: Vec<u32> = bytemuck::cast_slice(&read_back(&device, &queue, buffer.get_lane(1))).to_vec();
@@ -107,7 +141,7 @@ fn keeps_a_span_buffers_lanes_parallel_through_growth_and_clears() {
 
   buffer.clear(&first);
   buffer.free(first);
-  buffer.flush(&queue);
+  buffer.flush(&device, &queue);
 
   let pairs: Vec<u32> = bytemuck::cast_slice(&read_back(&device, &queue, buffer.get_lane(1))).to_vec();
 

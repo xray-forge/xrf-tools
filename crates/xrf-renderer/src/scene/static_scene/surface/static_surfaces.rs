@@ -64,7 +64,7 @@ impl StaticSurfaces {
     device: &wgpu::Device,
     queue: &wgpu::Queue,
     encoder: &mut wgpu::CommandEncoder,
-    writer: &StaticSceneWriter,
+    writer: &StaticSceneWriter<'_>,
   ) {
     self
       .buffer
@@ -75,7 +75,7 @@ impl StaticSurfaces {
   /// first time it is asked for (`ask`); none for a surface no static draw draws.
   pub(crate) fn resolve(
     &mut self,
-    writer: &mut StaticSceneWriter,
+    writer: &mut StaticSceneWriter<'_>,
     StaticSurfaceAsk {
       key,
       surface,
@@ -113,7 +113,7 @@ impl StaticSurfaces {
   /// An impostor surface's row, made into `writer` the first time its shader table entry is asked for.
   pub(crate) fn resolve_impostor(
     &mut self,
-    writer: &mut StaticSceneWriter,
+    writer: &mut StaticSceneWriter<'_>,
     surface: &SectorSurface,
     textures: &mut TextureCache,
     source: &Arc<dyn RenderAssetSource>,
@@ -138,7 +138,7 @@ impl StaticSurfaces {
   }
 
   /// Adds a row to `writer`, noting its environment cube's slot and its distortion map's; answers its index.
-  fn push(&mut self, writer: &mut StaticSceneWriter, surface: StaticSurface) -> u32 {
+  fn push(&mut self, writer: &mut StaticSceneWriter<'_>, surface: StaticSurface) -> u32 {
     let environment: u32 = surface.textures[StaticSurface::ENVIRONMENT];
 
     if environment != 0 {

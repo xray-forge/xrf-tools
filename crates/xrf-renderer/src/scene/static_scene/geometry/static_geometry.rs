@@ -8,6 +8,8 @@ use crate::context::gpu_requirements::can_trace;
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
 use crate::scene::static_scene::draw::slot::static_slot::StaticSlot;
 use crate::scene::static_scene::geometry::static_cluster::StaticCluster;
+use crate::scene::static_scene::geometry::static_geometry_run::StaticGeometryRun;
+use crate::scene::static_scene::geometry::static_geometry_source::StaticGeometrySource;
 use crate::scene::static_scene::geometry::static_impostor::StaticImpostor;
 use crate::scene::static_scene::geometry::static_spans::StaticSpans;
 use crate::scene::static_scene::item::static_place::StaticPlace;
@@ -168,7 +170,7 @@ impl StaticGeometry {
   /// Uploads what was added, changed and removed since the last frame.
   pub(crate) fn flush(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) {
     for buffer in self.list_spans_mut() {
-      buffer.flush(queue);
+      buffer.flush(device, queue);
     }
 
     self.rows.sync(device, queue, &mut self.row_records, |row| *row);
@@ -227,11 +229,11 @@ impl StaticGeometry {
     &mut self,
     device: &wgpu::Device,
     queue: &wgpu::Queue,
-    writer: &StaticSceneWriter,
+    writer: &StaticSceneWriter<'_>,
   ) -> XrfResult<StaticSpans> {
     let mut spans: StaticSpans = StaticSpans::default();
     let counts: [usize; 7] = [
-      writer.indices.len(),
+      writer.index_count as usize,
       writer.clusters.len(),
       writer.slots.len(),
       writer.places.len(),
@@ -241,15 +243,10 @@ impl StaticGeometry {
     ];
     let mut result: XrfResult<()> = Ok(());
 
-    for (layout, words) in writer.words.iter().enumerate() {
+    for (layout, count) in writer.vertex_counts.iter().enumerate() {
       if result.is_ok() {
-        result = Self::allocate_span(
-          &mut self.words[layout],
-          device,
-          queue,
-          words.len() / StaticLayout::STRIDE as usize,
-        )
-        .map(|span| spans.words[layout] = span);
+        result = Self::allocate_span(&mut self.words[layout], device, queue, *count as usize)
+          .map(|span| spans.words[layout] = span);
       }
     }
 
@@ -279,16 +276,36 @@ impl StaticGeometry {
     }
   }
 
-  /// Queues a writer's records for the ranges taken for them.
-  pub(crate) fn write(&mut self, spans: &StaticSpans, writer: &StaticSceneWriter) {
-    for (layout, words) in writer.words.iter().enumerate() {
-      if let Some(span) = &spans.words[layout] {
-        self.words[layout].write(span, 0, bytemuck::cast_slice(words));
-      }
-    }
+  /// Queues a writer's records for the ranges taken for them, its staged geometry as copies on the GPU.
+  pub(crate) fn write(&mut self, spans: &StaticSpans, writer: &StaticSceneWriter<'_>) {
+    for StaticGeometryRun { layout, base, source } in &writer.geometry {
+      if let (Some(words), Some(indices)) = (&spans.words[layout.get_index()], &spans.indices) {
+        let vertices: &mut SpanBuffer = &mut self.words[layout.get_index()];
 
-    if let Some(span) = &spans.indices {
-      self.indices.write(span, 0, bytemuck::cast_slice(&writer.indices));
+        match *source {
+          StaticGeometrySource::Words {
+            words: vertex_words,
+            indices: index_words,
+          } => {
+            vertices.write(words, base.vertex_start, bytemuck::cast_slice(vertex_words));
+            self
+              .indices
+              .write(indices, base.index_start, bytemuck::cast_slice(index_words));
+          }
+          StaticGeometrySource::Staged {
+            buffer,
+            words: words_at,
+            indices: indices_at,
+            vertex_count,
+            index_count,
+          } => {
+            vertices.copy(words, base.vertex_start, buffer, words_at, vertex_count);
+            self
+              .indices
+              .copy(indices, base.index_start, buffer, indices_at, index_count);
+          }
+        }
+      }
     }
 
     if let Some(span) = &spans.clusters {

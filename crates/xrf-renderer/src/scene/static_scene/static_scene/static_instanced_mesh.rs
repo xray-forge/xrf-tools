@@ -29,7 +29,7 @@ impl StaticInstancedMesh {
   /// band, under the impostor `lod` names; its sway is noted into `swaying`.
   pub(super) fn put_place(
     &self,
-    writer: &mut StaticSceneWriter,
+    writer: &mut StaticSceneWriter<'_>,
     swaying: &mut Vec<(Vec4, f32)>,
     matrix: Mat4,
     (hemi_scale, hemi_bias): (f32, f32),

@@ -6,7 +6,8 @@ use crate::model::static_layout::StaticLayout;
 use crate::model::static_vertex_words::StaticVertexWords;
 
 /// A sector packed on a loader thread for the static scene: its package, and its baked geometry and each instanced
-/// mesh's as the scene's arenas hold them, converted beside the package so taking the sector in only copies them.
+/// mesh's as the scene's arenas hold them, converted beside the package so the renderer stages them for the GPU to copy
+/// as they are.
 #[derive(Debug)]
 pub struct StaticSector {
   pub package: SectorPackage,

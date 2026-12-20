@@ -10,6 +10,7 @@ use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::draw::static_class::StaticClass;
 use crate::scene::static_scene::draw::static_sight::StaticSight;
 use crate::scene::static_scene::geometry::static_geometry_base::StaticGeometryBase;
+use crate::scene::static_scene::geometry::static_geometry_source::StaticGeometrySource;
 use crate::scene::static_scene::geometry::static_spans::StaticSpans;
 use crate::scene::static_scene::item::model::static_model_proxy::StaticModelProxy;
 use crate::scene::static_scene::item::model::static_model_slot::StaticModelSlot;
@@ -41,8 +42,14 @@ impl StaticScene {
       )));
     }
 
-    let mut writer: StaticSceneWriter = StaticSceneWriter::default();
-    let base: StaticGeometryBase = writer.put_words(StaticLayout::Model, &model.words, &model.indices);
+    let mut writer: StaticSceneWriter<'_> = StaticSceneWriter::default();
+    let base: StaticGeometryBase = writer.put_geometry(
+      StaticLayout::Model,
+      StaticGeometrySource::Words {
+        words: &model.words,
+        indices: &model.indices,
+      },
+    );
     let vertex_count: u32 = (model.words.len() / StaticLayout::STRIDE as usize) as u32;
     let mut slots: Vec<StaticModelSlot> = Vec::new();
     // The translucent parts' clusters, strictly sorted or not, which each object lists to be drawn sorted.
@@ -75,16 +82,20 @@ impl StaticScene {
       let batch: StaticBatch = StaticBatch::new(StaticLayout::Model, class, material_type);
 
       if class.is_deferred() && model.skin.is_none() {
-        let traced: StaticTraceGeometry = writer.put_densities(StaticTraceGeometry {
-          layout: StaticLayout::Model,
-          first_index: base.index_start + part.indices.start,
-          index_count: part.indices.len() as u32,
-          vertex_start: base.vertex_start,
-          vertex_count,
-          surface,
-          is_cut_out: class == StaticClass::CutOut,
-          first_density: 0,
-        });
+        let traced: StaticTraceGeometry = writer.put_densities(
+          StaticTraceGeometry {
+            layout: StaticLayout::Model,
+            first_index: base.index_start + part.indices.start,
+            index_count: part.indices.len() as u32,
+            vertex_start: base.vertex_start,
+            vertex_count,
+            surface,
+            is_cut_out: class == StaticClass::CutOut,
+            first_density: 0,
+          },
+          &model.words,
+          &model.indices[part.indices.start as usize..part.indices.end as usize],
+        );
 
         writer.trace_geometries.push(traced);
       }

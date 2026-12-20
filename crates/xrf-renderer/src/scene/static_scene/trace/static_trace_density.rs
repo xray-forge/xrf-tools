@@ -14,12 +14,12 @@ impl StaticTraceDensity {
   pub(crate) const STEPS: f32 = 256.0;
   pub(crate) const BIAS: f32 = 128.0;
 
-  /// Density words of a geometry's triangles, `indices` relative to `vertex_start` in the layout's `words`.
+  /// Density words of a geometry's triangles, `indices` naming vertices of the layout's `words`.
   ///
   /// A zero-area triangle stores densest and a zero-UV-area one sparsest; a corner past `words` reads as zero.
-  pub(crate) fn measure(layout: StaticLayout, words: &[u32], vertex_start: u32, indices: &[u32]) -> Vec<u32> {
+  pub(crate) fn measure(layout: StaticLayout, words: &[u32], indices: &[u32]) -> Vec<u32> {
     let corner = |index: u32| -> (Vec3, Vec2) {
-      let at: usize = (vertex_start + index) as usize * StaticLayout::STRIDE as usize;
+      let at: usize = index as usize * StaticLayout::STRIDE as usize;
 
       words
         .get(at..at + StaticLayout::STRIDE as usize)

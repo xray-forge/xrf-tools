@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
-use xrf_renderer_contract::{RenderSector, RenderSectorFailure, StaticSector};
+use xrf_renderer_contract::{RenderSector, RenderSectorFailure};
 use xrf_renderer_core::ProxyHandle;
 
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
@@ -9,6 +9,7 @@ use crate::frame::time_slicing::time_slice_queue::TimeSliceQueue;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
+use crate::scene::static_scene::item::static_staged_sector::StaticStagedSector;
 
 /// What taking a sector in is named as a job: nothing the timer measures, so its cost stays its seed.
 static SECTOR_PASSES: [&str; 1] = ["sector add"];
@@ -27,8 +28,22 @@ impl LevelScene {
   /// frame. Otherwise `scheduler` grants the first `SECTORS_OFFERED` by their bytes in a round of their
   /// own, and each waits at most `SECTOR_WAIT_MOST` frames. Sectors that fail are kept for the world to be told of.
   pub(super) fn add_sectors(&mut self, context: &mut StaticItemContext<'_>, scheduler: &mut TimeSliceScheduler) {
+    for (handle, staged) in self.staging.take_staged() {
+      match staged {
+        Ok(staged) => self.pending.push((handle, staged)),
+        Err(error) => {
+          log::warn!("Native viewport could not stage a sector: {error}");
+
+          self.sector_failures.push(RenderSectorFailure {
+            handle,
+            reason: error.to_string(),
+          });
+        }
+      }
+    }
+
     if self.is_loading() {
-      let mut pending: TimeSliceQueue<(ProxyHandle<RenderSector>, StaticSector)> =
+      let mut pending: TimeSliceQueue<(ProxyHandle<RenderSector>, StaticStagedSector)> =
         std::mem::replace(&mut self.pending, TimeSliceQueue::new());
 
       pending.take_within(Self::LOADING_SLICE, |(handle, sector)| {
@@ -39,14 +54,14 @@ impl LevelScene {
       return;
     }
 
-    let granted: Vec<(ProxyHandle<RenderSector>, StaticSector)> =
+    let granted: Vec<(ProxyHandle<RenderSector>, StaticStagedSector)> =
       self
         .pending
-        .take_granted(scheduler, Self::SECTORS_OFFERED, |(_, sector)| {
+        .take_granted(scheduler, Self::SECTORS_OFFERED, |(_, staged)| {
           TimeSliceJob::new_waiting(
             &SECTOR_PASSES,
             Self::SECTOR_SEED,
-            sector.package.buffer.len() as f32,
+            staged.sector.package.buffer.len() as f32,
             Self::SECTOR_WAIT_MOST,
           )
         });
@@ -61,7 +76,7 @@ impl LevelScene {
     &mut self,
     context: &mut StaticItemContext<'_>,
     handle: ProxyHandle<RenderSector>,
-    sector: &StaticSector,
+    sector: &StaticStagedSector,
   ) {
     let started: Instant = Instant::now();
     let added: XrfResult = self

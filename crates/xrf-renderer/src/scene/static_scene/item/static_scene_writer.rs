@@ -9,6 +9,8 @@ use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::draw::static_sight::StaticSight;
 use crate::scene::static_scene::geometry::static_cluster::StaticCluster;
 use crate::scene::static_scene::geometry::static_geometry_base::StaticGeometryBase;
+use crate::scene::static_scene::geometry::static_geometry_run::StaticGeometryRun;
+use crate::scene::static_scene::geometry::static_geometry_source::StaticGeometrySource;
 use crate::scene::static_scene::geometry::static_impostor::StaticImpostor;
 use crate::scene::static_scene::geometry::static_spans::StaticSpans;
 use crate::scene::static_scene::item::static_place::StaticPlace;
@@ -19,11 +21,14 @@ use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometr
 use crate::scene::static_scene::trace::static_trace_group::StaticTraceGroup;
 
 /// What one scene item adds, gathered before its ranges are taken: its records name each other by their indices in
-/// here, and `relocate` moves them to where its ranges put them, so each buffer gets one range an item.
+/// here, and `relocate` moves them to where its ranges put them, so each buffer gets one range an item. Its geometry is
+/// borrowed where it lies, never copied in here.
 #[derive(Default)]
-pub(crate) struct StaticSceneWriter {
-  pub words: [Vec<u32>; StaticLayout::COUNT],
-  pub indices: Vec<u32>,
+pub(crate) struct StaticSceneWriter<'a> {
+  /// Its vertices in each layout and its indices, counted over `geometry`.
+  pub vertex_counts: [u32; StaticLayout::COUNT],
+  pub index_count: u32,
+  pub geometry: Vec<StaticGeometryRun<'a>>,
   pub clusters: Vec<StaticCluster>,
   /// Each cluster's layout, whose words its vertices are counted in.
   cluster_layouts: Vec<StaticLayout>,
@@ -53,38 +58,36 @@ pub(crate) struct StaticSceneWriter {
   pub capacities: [u32; StaticBatch::LIST_COUNT],
 }
 
-impl StaticSceneWriter {
-  /// Appends a geometry's vertex words to its layout's and its indices to the shared ones.
-  pub(crate) fn put_words(&mut self, layout: StaticLayout, words: &[u32], indices: &[u32]) -> StaticGeometryBase {
+impl<'a> StaticSceneWriter<'a> {
+  /// Puts a geometry after those of its layout and the item's indices, read from `source` when the item is written.
+  pub(crate) fn put_geometry(&mut self, layout: StaticLayout, source: StaticGeometrySource<'a>) -> StaticGeometryBase {
     let base: StaticGeometryBase = StaticGeometryBase {
-      vertex_start: (self.words[layout.get_index()].len() / StaticLayout::STRIDE as usize) as u32,
-      index_start: self.indices.len() as u32,
+      vertex_start: self.vertex_counts[layout.get_index()],
+      index_start: self.index_count,
     };
 
-    self.words[layout.get_index()].extend_from_slice(words);
-    self.indices.extend_from_slice(indices);
+    self.vertex_counts[layout.get_index()] += source.count_vertices();
+    self.index_count += source.count_indices();
+    self.geometry.push(StaticGeometryRun { layout, base, source });
 
     base
   }
 
-  /// Appends a cut-out geometry's triangle density words and points `first_density` at them; zero otherwise.
-  pub(crate) fn put_densities(&mut self, mut geometry: StaticTraceGeometry) -> StaticTraceGeometry {
+  /// Appends a cut-out geometry's triangle density words and points `first_density` at them; zero otherwise. `words`
+  /// are its geometry's vertices from its first, and `indices` the triangles it draws, counted from them.
+  pub(crate) fn put_densities(
+    &mut self,
+    mut geometry: StaticTraceGeometry,
+    words: &[u32],
+    indices: &[u32],
+  ) -> StaticTraceGeometry {
     geometry.first_density = 0;
 
     if geometry.is_cut_out {
-      let first: usize = geometry.first_index as usize;
-      let indices: &[u32] = self
-        .indices
-        .get(first..first + geometry.index_count as usize)
-        .unwrap_or_default();
-
       geometry.first_density = self.trace_densities.len() as u32;
-      self.trace_densities.extend(StaticTraceDensity::measure(
-        geometry.layout,
-        &self.words[geometry.layout.get_index()],
-        geometry.vertex_start,
-        indices,
-      ));
+      self
+        .trace_densities
+        .extend(StaticTraceDensity::measure(geometry.layout, words, indices));
     }
 
     geometry

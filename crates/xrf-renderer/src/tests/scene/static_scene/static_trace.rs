@@ -21,6 +21,7 @@ use crate::feature::tracing::view_tlas::trace_parameters::TraceParameters;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::frame_upload::FrameUpload;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
+use crate::scene::static_scene::item::static_staged_sector::StaticStagedSector;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
 use crate::scene::texture::texture_cache::TextureCache;
@@ -178,7 +179,7 @@ fn traces_a_sector_through_its_records() {
       },
       &[],
       handle,
-      &StaticSector::pack(create_sector(0)),
+      &StaticStagedSector::stage(device, StaticSector::pack(create_sector(0))).unwrap(),
     )
     .unwrap();
   scene.prepare_draws(device, queue, &mut encoder);
@@ -241,7 +242,7 @@ fn keeps_a_sector_s_structure_when_the_arenas_grow() {
         },
         &[],
         sectors.allocate(),
-        &StaticSector::pack(package),
+        &StaticStagedSector::stage(device, StaticSector::pack(package)).unwrap(),
       )
       .unwrap();
     scene.prepare_draws(device, queue, &mut encoder);
@@ -305,7 +306,7 @@ fn builds_structures_a_budget_of_triangles_a_frame() {
         },
         &[],
         sectors.allocate(),
-        &StaticSector::pack(package),
+        &StaticStagedSector::stage(device, StaticSector::pack(package)).unwrap(),
       )
       .unwrap();
   }
@@ -646,7 +647,7 @@ fn traces_spawned_objects_where_they_stand() {
       },
       &[],
       sectors.allocate(),
-      &StaticSector::pack(create_sector(0)),
+      &StaticStagedSector::stage(device, StaticSector::pack(create_sector(0))).unwrap(),
     )
     .unwrap();
   scene

@@ -8,7 +8,7 @@ use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::{
   AmbientGust, CameraFrustum, CameraView, RenderAssetSource, RenderGrassBender, RenderLevelSource, RenderLighting,
   RenderLoadReport, RenderModelFailure, RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderSector,
-  RenderSectorFailure, RenderTextureGroup, RenderTextureReport, RenderViewOptions, RenderViewportId, StaticSector,
+  RenderSectorFailure, RenderTextureGroup, RenderTextureReport, RenderViewOptions, RenderViewportId,
   WeatherTextureKind,
 };
 use xrf_renderer_core::ProxyHandle;
@@ -25,11 +25,13 @@ use crate::scene::level::level_time::LevelTime;
 use crate::scene::level::lights::level_lights::LevelLights;
 use crate::scene::level::load::level_backlog::LevelBacklog;
 use crate::scene::level::load::level_load::LevelLoad;
+use crate::scene::level::load::level_sector_staging::LevelSectorStaging;
 use crate::scene::level::page::helpers::level_helpers::LevelHelpers;
 use crate::scene::level::particles::level_particles::LevelParticles;
 use crate::scene::level::scene_asks::SceneAsks;
 use crate::scene::level::wetness::level_wetness::LevelWetness;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
+use crate::scene::static_scene::item::static_staged_sector::StaticStagedSector;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
 use crate::scene::texture::texture_cache::TextureCache;
@@ -89,8 +91,10 @@ pub(crate) struct LevelScene {
   /// The sectors and the spawned models it could not take in since the world was last told.
   sector_failures: Vec<RenderSectorFailure>,
   model_failures: Vec<RenderModelFailure>,
-  /// The sectors the world posted that wait to be taken in, in the order posted.
-  pending: TimeSliceQueue<(ProxyHandle<RenderSector>, StaticSector)>,
+  /// The sectors the world posted that loader threads stage, and those staged that wait to be taken in, in the order
+  /// staged.
+  staging: LevelSectorStaging,
+  pending: TimeSliceQueue<(ProxyHandle<RenderSector>, StaticStagedSector)>,
   /// Whether its driving viewport's host covers the picture, as the last frame said (`RenderSceneFrame::is_covered`).
   is_covered: bool,
 }
@@ -135,6 +139,7 @@ impl LevelScene {
       engine_time: Duration::ZERO,
       sector_failures: Vec::new(),
       model_failures: Vec::new(),
+      staging: LevelSectorStaging::new(),
       pending: TimeSliceQueue::new(),
       is_covered: false,
       source,
@@ -218,13 +223,15 @@ impl LevelScene {
     slots.dedup();
     self.texture_slots = slots;
 
+    let (staging, staging_bytes): (u32, u64) = self.staging.get_backlog();
     let backlog: LevelBacklog = LevelBacklog {
-      sectors: self.pending.iter().count() as u32,
+      sectors: self.pending.iter().count() as u32 + staging,
       bytes: self
         .pending
         .iter()
-        .map(|(_, sector)| sector.package.buffer.len() as u64)
-        .sum(),
+        .map(|(_, staged)| staged.sector.package.buffer.len() as u64)
+        .sum::<u64>()
+        + staging_bytes,
       structures: self
         .trace
         .as_ref()

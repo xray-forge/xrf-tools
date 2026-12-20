@@ -6,6 +6,7 @@ use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::scene::static_scene::draw::slot::static_slot_info::StaticSlotInfo;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
+use crate::scene::static_scene::item::static_staged_sector::StaticStagedSector;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::tests::scene::static_scene::sector_fixture::create_sector;
@@ -54,7 +55,7 @@ fn picks_each_sector_through_where_it_was_put() {
         },
         &[],
         handle,
-        &StaticSector::pack(create_sector(sector)),
+        &StaticStagedSector::stage(device, StaticSector::pack(create_sector(sector))).unwrap(),
       )
       .unwrap();
   }

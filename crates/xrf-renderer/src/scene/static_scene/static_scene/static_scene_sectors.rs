@@ -1,7 +1,7 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_material::XraySurfaceDescriptor;
 use xrf_math::glam::{Vec3, Vec4};
-use xrf_renderer_contract::{RenderSector, StaticLayout, StaticMeshCluster, StaticSector};
+use xrf_renderer_contract::{RenderSector, StaticLayout, StaticMeshCluster};
 use xrf_renderer_core::ProxyHandle;
 use xrf_visual::{SectorPackage, SectorSurface};
 
@@ -18,6 +18,7 @@ use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::item::static_scene_writer::StaticSceneWriter;
 use crate::scene::static_scene::item::static_sector_proxy::StaticSectorProxy;
 use crate::scene::static_scene::item::static_sorted_run::StaticSortedRun;
+use crate::scene::static_scene::item::static_staged_sector::StaticStagedSector;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::scene::static_scene::surface::build::static_surface_ask::StaticSurfaceAsk;
 use crate::scene::static_scene::surface::static_surface_key::StaticSurfaceKey;
@@ -25,8 +26,8 @@ use crate::scene::static_scene::surface::static_surface_use::StaticSurfaceUse;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
 
 impl StaticScene {
-  /// Puts one packed sector into the scene at the handle its poster allocated: its baked sections as single draws, its
-  /// tree groups as rows, their geometry copied as it was converted on the loader thread.
+  /// Puts one staged sector into the scene at the handle its poster allocated: its baked sections as single draws, its
+  /// tree groups as rows, their geometry copied on the GPU from where a loader thread staged it.
   ///
   /// # Errors
   ///
@@ -37,7 +38,7 @@ impl StaticScene {
     context: &mut StaticItemContext<'_>,
     descriptors: &[XraySurfaceDescriptor],
     handle: ProxyHandle<RenderSector>,
-    sector: &StaticSector,
+    staged: &StaticStagedSector,
   ) -> XrfResult {
     if self.sectors.is_held(handle) {
       return Err(XrfError::invalid(format!(
@@ -45,19 +46,19 @@ impl StaticScene {
       )));
     }
 
-    let package: &SectorPackage = &sector.package;
-    let mut writer: StaticSceneWriter = StaticSceneWriter::default();
+    let package: &SectorPackage = &staged.sector.package;
+    let mut writer: StaticSceneWriter<'_> = StaticSceneWriter::default();
     let mut swaying: Vec<(Vec4, f32)> = Vec::new();
     let description = &package.description;
     let buffer: &[u8] = &package.buffer;
-    let sections: Vec<Vec4> = self.put_sections(&mut writer, context, descriptors, sector);
+    let sections: Vec<Vec4> = self.put_sections(&mut writer, context, descriptors, staged);
 
     if let Some(impostors) = &description.impostors {
       self.put_impostors(&mut writer, impostors, buffer, context);
     }
 
     for mesh in 0..description.instances.len() as u32 {
-      self.put_instances(&mut writer, &mut swaying, sector, mesh, descriptors, context);
+      self.put_instances(&mut writer, &mut swaying, staged, mesh, descriptors, context);
     }
 
     self
@@ -119,19 +120,19 @@ impl StaticScene {
   }
 
   /// Puts a sector's baked sections, each a single draw cut in clusters, answering the sphere each holds in the world.
-  fn put_sections(
+  fn put_sections<'a>(
     &mut self,
-    writer: &mut StaticSceneWriter,
+    writer: &mut StaticSceneWriter<'a>,
     context: &mut StaticItemContext<'_>,
     descriptors: &[XraySurfaceDescriptor],
-    sector: &StaticSector,
+    staged: &'a StaticStagedSector,
   ) -> Vec<Vec4> {
-    let description = &sector.package.description;
-    let buffer: &[u8] = &sector.package.buffer;
+    let description = &staged.sector.package.description;
+    let buffer: &[u8] = &staged.sector.package.buffer;
     let mut sections: Vec<Vec4> = Vec::new();
 
     if !description.sections.is_empty() && description.geometry.index_count > 0 {
-      let base: StaticGeometryBase = writer.put_words(StaticLayout::Baked, &sector.baked.words, &sector.baked.indices);
+      let base: StaticGeometryBase = writer.put_geometry(StaticLayout::Baked, staged.get_baked());
       let clusters: GeometryClusters<'_> = GeometryClusters::new(&description.geometry, buffer);
 
       for section in &description.sections {
@@ -213,16 +214,26 @@ impl StaticScene {
         }
 
         if class.is_deferred() {
-          let traced: StaticTraceGeometry = writer.put_densities(StaticTraceGeometry {
-            layout: StaticLayout::Baked,
-            first_index: base.index_start + section.draw.start,
-            index_count: section.draw.count,
-            vertex_start: base.vertex_start,
-            vertex_count: description.geometry.vertex_count,
-            surface,
-            is_cut_out: class == StaticClass::CutOut,
-            first_density: 0,
-          });
+          let drawn: usize = section.draw.start as usize;
+          let traced: StaticTraceGeometry = writer.put_densities(
+            StaticTraceGeometry {
+              layout: StaticLayout::Baked,
+              first_index: base.index_start + section.draw.start,
+              index_count: section.draw.count,
+              vertex_start: base.vertex_start,
+              vertex_count: description.geometry.vertex_count,
+              surface,
+              is_cut_out: class == StaticClass::CutOut,
+              first_density: 0,
+            },
+            &staged.sector.baked.words,
+            staged
+              .sector
+              .baked
+              .indices
+              .get(drawn..drawn + section.draw.count as usize)
+              .unwrap_or_default(),
+          );
 
           writer.trace_geometries.push(traced);
         }
@@ -235,7 +246,7 @@ impl StaticScene {
   /// Puts a slot per band (`bands`, each a first index and a count) of an instanced group's geometry, each drawn as
   /// `draw` asks. Answers the band slots with their clusters, and the bands' bounding sphere in the mesh's own space.
   pub(super) fn put_bands(
-    writer: &mut StaticSceneWriter,
+    writer: &mut StaticSceneWriter<'_>,
     base: &StaticGeometryBase,
     clusters: &GeometryClusters<'_>,
     bands: &[(u32, u32)],
