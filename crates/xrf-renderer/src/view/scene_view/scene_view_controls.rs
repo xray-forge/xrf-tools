@@ -43,6 +43,11 @@ impl SceneView {
     self.features.resolve.set_reference(reference);
   }
 
+  /// Notes whether its scene stood ready as this frame was prepared: only such a frame lands its cut (`ViewSettle`).
+  pub(crate) fn see_ready(&mut self, is_ready: bool) {
+    self.settle.see_ready(is_ready);
+  }
+
   /// This frame's motion for reprojection after the camera's `jumps`, none across one; on a camera cut the units drop
   /// their histories (`ViewRestart::Cut`).
   pub(crate) fn next_motion(&mut self, view: &CameraView, jittered: Mat4, jumps: CameraJumps) -> ViewMotion {

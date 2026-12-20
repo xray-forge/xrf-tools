@@ -16,11 +16,12 @@ impl RenderEventSink for KeptEvents {
   }
 }
 
-/// A view whose frame drew after the host's cut `declared`, whole or not, then landed.
+/// A view whose frame drew after the host's cut `declared`, whole or not, of a ready scene, then landed.
 fn settle(declared: u64, is_whole: bool) -> ViewSettle {
   let mut settle: ViewSettle = ViewSettle::default();
 
   settle.see(declared);
+  settle.see_ready(true);
   settle.land(is_whole);
 
   settle
@@ -32,6 +33,7 @@ fn settle(declared: u64, is_whole: bool) -> ViewSettle {
 fn lands_the_numbered_cut_a_whole_frame_drew_after() {
   let mut settle: ViewSettle = ViewSettle::default();
 
+  settle.see_ready(true);
   settle.see(2);
   settle.land(false);
 
@@ -43,8 +45,21 @@ fn lands_the_numbered_cut_a_whole_frame_drew_after() {
   assert_eq!(settle.get_drawn(), 3);
 }
 
-// The page tells a cut settled once its view drew it whole after the scene already stood ready, so no part arrived
-// during the frame, keeps what settled while the scene is not ready, tells nothing unchanged, and starts a scene newly
+// A frame prepared while a part of its scene was on its way lands nothing, whole or not, so a cover lifted on its cut
+// never shows the place unfinished.
+#[test]
+fn lands_nothing_of_a_frame_prepared_before_its_scene_stood_ready() {
+  let mut settle: ViewSettle = ViewSettle::default();
+
+  settle.see(1);
+  settle.see_ready(false);
+  settle.land(true);
+
+  assert_eq!(settle.get_drawn(), 0);
+}
+
+// The page tells a cut settled once its view drew it whole of a scene ready as the frame was prepared, while the scene
+// is still ready, keeps what settled while the scene is not ready, tells nothing unchanged, and starts a scene newly
 // shown with none settled.
 #[test]
 fn tells_a_cut_settled_while_its_scene_is_ready() {
@@ -72,8 +87,8 @@ fn tells_a_cut_settled_while_its_scene_is_ready() {
 
   assert_eq!(
     *events.lock().expect("the events"),
-    vec![told(1, 0), told(1, 2), told(2, 0), told(2, 4)],
-    "the first ready frame of each scene waits a frame"
+    vec![told(1, 2), told(2, 4)],
+    "the first ready frame of each scene settles it"
   );
 }
 
