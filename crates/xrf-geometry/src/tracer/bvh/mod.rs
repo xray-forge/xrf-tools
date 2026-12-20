@@ -1,9 +1,9 @@
 //! The exact tracer over a hierarchy eight boxes wide, and its walks.
 
+pub(crate) mod bvh4_block;
+pub(crate) mod bvh4_crossings;
 pub(crate) mod bvh8_child;
-pub(crate) mod bvh8_crossings;
 pub(crate) mod bvh8_hierarchy;
-pub(crate) mod bvh8_leaf;
 pub(crate) mod bvh8_node;
 pub(crate) mod bvh8_pending;
 pub(crate) mod bvh_packet_visit;

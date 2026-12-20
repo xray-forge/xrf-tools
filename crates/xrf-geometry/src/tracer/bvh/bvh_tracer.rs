@@ -13,9 +13,9 @@ use crate::ray::ray::Ray;
 use crate::ray::slab_entries::SlabEntries;
 use crate::ray::slab_ray::SlabRay;
 use crate::tracer::bvh::bvh_visit::BvhVisit;
+use crate::tracer::bvh::bvh4_block::Bvh4Block;
 use crate::tracer::bvh::bvh8_child::Bvh8Child;
 use crate::tracer::bvh::bvh8_hierarchy::Bvh8Hierarchy;
-use crate::tracer::bvh::bvh8_leaf::Bvh8Leaf;
 use crate::tracer::bvh::bvh8_node::Bvh8Node;
 use crate::tracer::face_walk::FaceWalk;
 use crate::tracer::trace_hit::TraceHit;
@@ -27,11 +27,12 @@ use crate::triangle::triangle::Triangle;
 /// boxes a node and walked by its own traversal, eight boxes a step. `obvhs`' own traversals take a zero direction
 /// component's inverse as a large finite number and miss faces on such rays, where `SlabRay` takes it as infinite.
 pub struct BvhTracer {
-  /// Each face, in the order given.
-  pub(crate) triangles: Vec<Triangle>,
   /// The root first.
   pub(crate) nodes: Vec<Bvh8Node>,
-  pub(crate) leaves: Vec<Bvh8Leaf>,
+  /// The faces, four a block, each leaf's in a run: the tracer's one copy of them.
+  pub(crate) blocks: Vec<Bvh4Block>,
+  /// Each face's place among the blocks' lanes, in the order the faces were given.
+  pub(crate) slots: Vec<u32>,
 }
 
 impl BvhTracer {
@@ -59,11 +60,11 @@ impl BvhTracer {
   ///
   /// # Panics
   ///
-  /// Panics when the triangles are more than a `u32` face index names.
+  /// Panics when the triangles are more than a tree's places name, 2³⁰.
   pub fn of_triangles(triangles: Vec<Triangle>) -> Self {
     assert!(
-      u32::try_from(triangles.len()).is_ok(),
-      "a tracer names its faces by u32, and {} triangles are more",
+      triangles.len() <= Bvh8Child::PLACES,
+      "a tracer names its faces' places in 30 bits, and {} triangles are more",
       triangles.len()
     );
 
@@ -75,20 +76,31 @@ impl BvhTracer {
         v2: triangle.corners[2],
       })
       .collect();
-    // A leaf's faces fill a `Bvh8Leaf`'s lanes, so no leaf may hold more.
+    // A leaf is a run of at most two blocks, which a child names.
     let params: BvhBuildParams = BvhBuildParams {
-      max_prims_per_leaf: Bvh8Leaf::WIDTH as u32,
+      max_prims_per_leaf: 2 * Bvh4Block::WIDTH as u32,
       ..BvhBuildParams::medium_build()
     };
     let bvh: Bvh2 = build_bvh2_from_tris(&shapes, params, &mut Duration::default());
 
-    let Bvh8Hierarchy { nodes, leaves } = Bvh8Node::collapse(&bvh, &triangles);
+    let Bvh8Hierarchy { nodes, blocks } = Bvh8Node::collapse(&bvh, &triangles);
+    let mut slots: Vec<u32> = vec![0; triangles.len()];
 
-    Self {
-      triangles,
-      nodes,
-      leaves,
+    for (place, face) in Self::iter_lanes(&blocks) {
+      slots[face as usize] = place;
     }
+
+    Self { nodes, blocks, slots }
+  }
+
+  /// Each face the blocks hold with its place among their lanes, in the blocks' order.
+  pub(crate) fn iter_lanes(blocks: &[Bvh4Block]) -> impl Iterator<Item = (u32, u32)> {
+    blocks.iter().zip(0u32..).flat_map(|(block, index)| {
+      block
+        .iter_faces()
+        .zip(0u32..)
+        .map(move |(face, lane)| (index * Bvh4Block::WIDTH as u32 + lane, face))
+    })
   }
 
   /// [`FaceWalk::walk`] on the processor's vectors.
@@ -126,14 +138,15 @@ impl BvhTracer {
         continue;
       }
 
-      let leaf: &Bvh8Leaf = &self.leaves[child.get_place()];
-      let Some(mut crossings) = leaf.cross(simd, ray, facing) else {
-        continue;
-      };
+      for block in &self.blocks[child.get_blocks()] {
+        let Some(mut crossings) = block.cross(simd, ray, facing) else {
+          continue;
+        };
 
-      while let Some(hit) = crossings.pop() {
-        if visit(hit, &mut reach) {
-          return;
+        while let Some(hit) = crossings.pop() {
+          if visit(hit, &mut reach) {
+            return;
+          }
         }
       }
     }
@@ -157,8 +170,11 @@ impl BvhTracer {
           stack.push(node.children[slot]);
         }
       } else {
-        for face in self.leaves[child.get_place()].iter_faces() {
-          if self.triangles[face as usize].overlaps_box(center, half) {
+        for (face, triangle) in self.blocks[child.get_blocks()]
+          .iter()
+          .flat_map(Bvh4Block::iter_triangles)
+        {
+          if triangle.overlaps_box(center, half) {
             visit(face);
           }
         }
@@ -177,11 +193,13 @@ impl FaceWalk for BvhTracer {
 
 impl Tracer for BvhTracer {
   fn get_face_count(&self) -> usize {
-    self.triangles.len()
+    self.slots.len()
   }
 
   fn get_triangle(&self, face: u32) -> Triangle {
-    self.triangles[face as usize]
+    let slot: usize = self.slots[face as usize] as usize;
+
+    self.blocks[slot / Bvh4Block::WIDTH].get_triangle(slot % Bvh4Block::WIDTH)
   }
 
   fn try_for_each_hit_facing(&self, ray: &Ray, facing: Facing, visit: impl FnMut(TraceHit) -> ControlFlow<()>) {

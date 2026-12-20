@@ -1,20 +1,20 @@
 use crate::ray::ray_crossing::RayCrossing;
-use crate::tracer::bvh::bvh8_leaf::Bvh8Leaf;
+use crate::tracer::bvh::bvh4_block::Bvh4Block;
 use crate::tracer::trace_hit::TraceHit;
 
-/// Where a ray crosses a leaf's faces.
+/// Where a ray crosses a block's faces.
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct Bvh8Crossings {
+pub(crate) struct Bvh4Crossings {
   /// The lanes of the faces crossed, a bit each from the lowest.
   pub(crate) crossed: u8,
   /// Each lane's face.
-  pub(crate) faces: [u32; Bvh8Leaf::WIDTH],
-  pub(crate) distances: [f32; Bvh8Leaf::WIDTH],
-  pub(crate) us: [f32; Bvh8Leaf::WIDTH],
-  pub(crate) vs: [f32; Bvh8Leaf::WIDTH],
+  pub(crate) faces: [u32; Bvh4Block::WIDTH],
+  pub(crate) distances: [f32; Bvh4Block::WIDTH],
+  pub(crate) us: [f32; Bvh4Block::WIDTH],
+  pub(crate) vs: [f32; Bvh4Block::WIDTH],
 }
 
-impl Bvh8Crossings {
+impl Bvh4Crossings {
   /// The next face crossed and not taken yet, from the lowest lane.
   pub(crate) fn pop(&mut self) -> Option<TraceHit> {
     if self.crossed == 0 {

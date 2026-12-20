@@ -87,7 +87,7 @@ impl LevelCollisionPart {
     geometry: &LevelCformGeometry,
   ) -> (BvhTracer, bool) {
     match cache.read_cached(entry) {
-      Some(bytes) => match BvhTracer::restore_hierarchy(geometry.get_triangles(), &bytes) {
+      Some(bytes) => match geometry.restore_tracer(&bytes) {
         Ok(tracer) => return (tracer, true),
         Err(error) => LevelReport::refused_collision(source, &error),
       },

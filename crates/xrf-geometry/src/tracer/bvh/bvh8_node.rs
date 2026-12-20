@@ -8,9 +8,9 @@ use xrf_math::glam::Vec3A;
 use xrf_math::simd::f32x8;
 use xrf_math::simd::prelude::*;
 
+use crate::tracer::bvh::bvh4_block::Bvh4Block;
 use crate::tracer::bvh::bvh8_child::Bvh8Child;
 use crate::tracer::bvh::bvh8_hierarchy::Bvh8Hierarchy;
-use crate::tracer::bvh::bvh8_leaf::Bvh8Leaf;
 use crate::tracer::bvh::bvh8_pending::Bvh8Pending;
 use crate::triangle::triangle::Triangle;
 
@@ -44,11 +44,12 @@ impl Bvh8Node {
     let mut wide: Vec<Self> = Vec::new();
     // Each leaf's run of the binary hierarchy's faces.
     let mut runs: Vec<Range<usize>> = Vec::new();
+    let mut block_count: usize = 0;
 
     if nodes.is_empty() {
       return Bvh8Hierarchy {
         nodes: wide,
-        leaves: Vec::new(),
+        blocks: Vec::new(),
       };
     }
 
@@ -63,11 +64,13 @@ impl Bvh8Node {
       for (slot, child) in children.iter().enumerate() {
         let node: &Bvh2Node = &nodes[*child as usize];
         let held: Bvh8Child = if node.is_leaf() {
-          let start: usize = node.first_index as usize;
+          let (start, count): (usize, usize) = (node.first_index as usize, node.prim_count as usize);
+          let held: Bvh8Child = Bvh8Child::leaf(block_count, count > Bvh4Block::WIDTH);
 
-          runs.push(start..start + node.prim_count as usize);
+          runs.push(start..start + count);
+          block_count += count.div_ceil(Bvh4Block::WIDTH);
 
-          Bvh8Child::leaf(runs.len() - 1)
+          held
         } else {
           pending.push(Bvh8Pending {
             binary: *child,
@@ -82,12 +85,16 @@ impl Bvh8Node {
       }
     }
 
-    let leaves: Vec<Bvh8Leaf> = runs
+    let blocks: Vec<Bvh4Block> = runs
       .into_par_iter()
-      .map(|run| Bvh8Leaf::new(triangles, &bvh.primitive_indices[run]))
+      .flat_map_iter(|run| {
+        bvh.primitive_indices[run]
+          .chunks(Bvh4Block::WIDTH)
+          .map(|faces| Bvh4Block::new(faces, |face| triangles[face as usize]))
+      })
       .collect();
 
-    Bvh8Hierarchy { nodes: wide, leaves }
+    Bvh8Hierarchy { nodes: wide, blocks }
   }
 
   /// The binary nodes standing for the children of `root`, left in `children`: itself alone where it is a leaf.

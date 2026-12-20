@@ -80,15 +80,28 @@ impl LevelCformGeometry {
 
   /// The form's faces in a tracer for the engine's ray and box queries, each named by its index here.
   pub fn build_tracer(&self) -> BvhTracer {
-    BvhTracer::of_triangles(self.get_triangles())
+    BvhTracer::of_triangles(
+      (0..self.faces.len() as u32)
+        .map(|face| self.get_face_triangle(face))
+        .collect(),
+    )
   }
 
-  /// The form's faces as triangles, in its order, as [`Self::build_tracer`] builds over them.
-  pub fn get_triangles(&self) -> Vec<Triangle> {
-    self
-      .faces
-      .iter()
-      .map(|face| Triangle::new(face.vertices.map(|index| Vec3::from(&self.vertices[index as usize]))))
-      .collect()
+  /// The tracer [`Self::build_tracer`] builds, with the hierarchy it saved (`BvhTracer::save_hierarchy`) taken back,
+  /// each face's corners read from the form as the hierarchy names it.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the hierarchy is refused, as `BvhTracer::restore_hierarchy` refuses one.
+  pub fn restore_tracer(&self, hierarchy: &[u8]) -> XrfResult<BvhTracer> {
+    BvhTracer::restore_hierarchy(self.faces.len(), |face| self.get_face_triangle(face), hierarchy)
+  }
+
+  fn get_face_triangle(&self, face: u32) -> Triangle {
+    Triangle::new(
+      self.faces[face as usize]
+        .vertices
+        .map(|index| Vec3::from(&self.vertices[index as usize])),
+    )
   }
 }

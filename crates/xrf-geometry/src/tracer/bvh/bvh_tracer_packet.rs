@@ -6,8 +6,8 @@ use crate::ray::ray::Ray;
 use crate::ray::slab_ray::SlabRay;
 use crate::tracer::bvh::bvh_packet_visit::BvhPacketVisit;
 use crate::tracer::bvh::bvh_tracer::BvhTracer;
+use crate::tracer::bvh::bvh4_block::Bvh4Block;
 use crate::tracer::bvh::bvh8_child::Bvh8Child;
-use crate::tracer::bvh::bvh8_leaf::Bvh8Leaf;
 use crate::tracer::bvh::bvh8_node::Bvh8Node;
 use crate::tracer::trace_hit::TraceHit;
 
@@ -43,15 +43,17 @@ impl BvhTracer {
 
     while let Some(packet) = stack.pop() {
       if packet.child.is_leaf() {
-        let leaf: &Bvh8Leaf = &self.leaves[packet.child.get_place()];
+        let blocks: &[Bvh4Block] = &self.blocks[packet.child.get_blocks()];
 
         for index in packet.iter_rays() {
-          let Some(mut crossings) = leaf.cross(simd, &rays[index], Facing::Front) else {
-            continue;
-          };
+          for block in blocks {
+            let Some(mut crossings) = block.cross(simd, &rays[index], Facing::Front) else {
+              continue;
+            };
 
-          while let Some(hit) = crossings.pop() {
-            visit(index, hit);
+            while let Some(hit) = crossings.pop() {
+              visit(index, hit);
+            }
           }
         }
 
