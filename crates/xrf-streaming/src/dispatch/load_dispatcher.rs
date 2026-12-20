@@ -5,6 +5,7 @@ use xrf_job::parallel::ThreadPool;
 
 use crate::dispatch::load_priority::LoadPriority;
 use crate::dispatch::load_queue::LoadQueue;
+use crate::handle::load_handle_state::LoadHandleState;
 
 /// The thread that hands the workers' queued loads to their pool by priority, two rounds of the pool's width in flight
 /// at most: one running, one waiting in the pool's own queue, so a worker that finishes a load takes the next at once,
@@ -12,8 +13,9 @@ use crate::dispatch::load_queue::LoadQueue;
 ///
 /// It hands them over from outside the pool on purpose: a job spawned from one of the pool's threads goes to that
 /// thread's own queue, which the pool runs before anything queued from outside, so loads that started their followers
-/// would hold every other job on the pool back until the queue ran dry. Dropped, it lets go of the loads not handed
-/// over yet and ends its thread.
+/// would hold every other job on the pool back until the queue ran dry. A load whose handle's release drops it is dropped
+/// as it starts where it was handed over before the release. Dropped, it lets go of the loads not handed over yet and
+/// ends its thread.
 pub(crate) struct LoadDispatcher {
   queue: Arc<LoadQueue>,
   thread: Option<JoinHandle<()>>,
@@ -27,11 +29,14 @@ impl LoadDispatcher {
     let thread: Option<JoinHandle<()>> = std::thread::Builder::new()
       .name("xrf-load-dispatch".into())
       .spawn(move || {
-        while let Some(work) = dispatched.wait_next(bound) {
+        while let Some(load) = dispatched.wait_next(bound) {
           let finished: Arc<LoadQueue> = Arc::clone(&dispatched);
 
           pool.spawn(move || {
-            work();
+            if !load.is_dropped() {
+              (load.work)();
+            }
+
             finished.finish();
           });
         }
@@ -42,8 +47,18 @@ impl LoadDispatcher {
     Self { queue, thread }
   }
 
-  pub(crate) fn submit(&self, priority: LoadPriority, work: Box<dyn FnOnce() + Send>) {
-    self.queue.submit(priority, work);
+  pub(crate) fn submit(
+    &self,
+    handle: &Arc<LoadHandleState>,
+    priority: LoadPriority,
+    is_droppable: bool,
+    work: Box<dyn FnOnce() + Send>,
+  ) {
+    self.queue.submit(Arc::clone(handle), priority, is_droppable, work);
+  }
+
+  pub(crate) fn get_queue(&self) -> &Arc<LoadQueue> {
+    &self.queue
   }
 }
 

@@ -1,6 +1,6 @@
 use std::cmp::Reverse;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::AtomicU32;
 
 use xrf_streaming::{LoadNode, LoadPriority, LoadWorkers, LoaderReceiver};
 use xrf_visual::SectorSize;
@@ -16,9 +16,9 @@ use crate::level::loading::sector_packing::SectorPacking;
 /// as it is done. It first sizes every sector from the level's headers (`WorldLevelSource::read_sector_sizes`), and the
 /// sectors are queued once the sizes and the shared reads packing takes are in (`LoadWorkers::after`,
 /// `WorldLevelSource::launch_inputs`), so no sector waits on another's read: the sizes order the packing, so the largest
-/// sector is not left to end the load, and size the scene's geometry before the first sector lands. Dropped, it has the
-/// sectors not packed yet skipped, and none queued where the sizes are still on their way, so a level closed mid open
-/// stops costing work. The last sector packed, it tells the source that packing finished.
+/// sector is not left to end the load, and size the scene's geometry before the first sector lands. Its loads go under
+/// its level's handle, so a level closed mid open has the sectors not packed yet dropped unrun. The last sector packed,
+/// it tells the source that packing finished.
 pub(crate) struct LevelLoader {
   receiver: LoaderReceiver<SectorLoad>,
   total: u32,
@@ -26,7 +26,6 @@ pub(crate) struct LevelLoader {
   sizes: LoadNode<Option<Vec<SectorSize>>>,
   /// Whether the sizes' sum was handed over, on the call they came in.
   is_sized: bool,
-  is_cancelled: Arc<AtomicBool>,
 }
 
 impl LevelLoader {
@@ -34,7 +33,6 @@ impl LevelLoader {
     let (sender, receiver) = LoaderReceiver::channel();
     let reader: Arc<dyn WorldLevelSource> = Arc::clone(&source);
     let total: u32 = source.get_sector_count();
-    let is_cancelled: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let sizes: LoadNode<Option<Vec<SectorSize>>> =
       workers.launch(LoadPriority::Critical, "the level's sector sizes", &[], move || {
         reader
@@ -51,7 +49,6 @@ impl LevelLoader {
       sender,
       total,
       finished: Arc::new(AtomicU32::new(0)),
-      is_cancelled: Arc::clone(&is_cancelled),
     };
     let ordered: LoadNode<Option<Vec<SectorSize>>> = sizes.clone();
 
@@ -66,7 +63,6 @@ impl LevelLoader {
       total,
       sizes,
       is_sized: false,
-      is_cancelled,
     }
   }
 
@@ -115,11 +111,5 @@ impl LevelLoader {
     }
 
     order
-  }
-}
-
-impl Drop for LevelLoader {
-  fn drop(&mut self) {
-    self.is_cancelled.store(true, Ordering::Release);
   }
 }

@@ -9,19 +9,25 @@ use crate::graph::load_node::LoadNode;
 use crate::graph::load_prerequisite::LoadPrerequisite;
 use crate::graph::load_producer::LoadProducer;
 use crate::graph::pending_load::PendingLoad;
+use crate::handle::load_handle::LoadHandle;
+use crate::handle::load_handle_state::LoadHandleState;
 
 /// The pool every loader reads and decodes on, the renderer's, the world's and the level source's alike: the
 /// application's own, handed in, so a level opening beside other work shares one width rather than adding a pool the
 /// size of the machine.
 ///
-/// Every loader submits its loads through it, with a class (`LoadPriority`), into one queue its clones share: a level's
-/// longest loads start ahead of the hundreds queued before them, and one bound holds every loader together, so other
-/// work on the pool waits behind two rounds of loads at most (`LoadDispatcher`). A load that takes others as inputs is
-/// queued only once they settled (`launch`), so none waits for another inside the pool.
+/// Every loader submits its loads through it, under a handle (`LoadHandle`) and with a class (`LoadPriority`), into one
+/// queue its clones share: the loads of a level shown run ahead of those of a level kept loaded, a level's longest loads
+/// start ahead of the hundreds queued before them, and one bound holds every loader together, so other work on the pool
+/// waits behind two rounds of loads at most (`LoadDispatcher`). A load that takes others as inputs is queued only once
+/// they settled (`launch`), so none waits for another inside the pool. Loads submitted under no handle take the
+/// workers' own, at the highest priority, as a level shown has, and never released.
 #[derive(Clone)]
 pub struct LoadWorkers {
   pool: Arc<ThreadPool>,
   dispatcher: Arc<LoadDispatcher>,
+  /// The handle its loads go under.
+  handle: Arc<LoadHandleState>,
 }
 
 impl LoadWorkers {
@@ -29,6 +35,26 @@ impl LoadWorkers {
     Self {
       dispatcher: Arc::new(LoadDispatcher::start(Arc::clone(&pool))),
       pool,
+      handle: Arc::new(LoadHandleState::root()),
+    }
+  }
+
+  /// A handle within the one these workers' loads go under, following its priority until it sets its own and released
+  /// with it; loads go under it through [`Self::with_handle`].
+  pub fn create_handle(&self) -> LoadHandle {
+    LoadHandle::new(Arc::new(LoadHandleState::within(
+      Arc::clone(&self.handle),
+      Arc::downgrade(self.dispatcher.get_queue()),
+    )))
+  }
+
+  /// These workers submitting and launching under `handle`, one these workers or their clones made, as do the loads
+  /// queued from what runs after their loads (`after`).
+  pub fn with_handle(&self, handle: &LoadHandle) -> Self {
+    Self {
+      pool: Arc::clone(&self.pool),
+      dispatcher: Arc::clone(&self.dispatcher),
+      handle: Arc::clone(handle.get_state()),
     }
   }
 
@@ -37,15 +63,18 @@ impl LoadWorkers {
     self.pool.current_num_threads()
   }
 
-  /// Queues `work` to run on the pool by its `priority`, returning at once; whatever parallel work it does runs on the
-  /// same pool. Loads still queued when the last clone goes never run.
+  /// Queues `work` to run on the pool by its handle's priority and its own, returning at once; whatever parallel work it
+  /// does runs on the same pool. It is the submitter's alone: once its handle is released it is dropped unrun where it
+  /// has not started, as are loads still queued when the last clone goes. A load whose result loads of other handles
+  /// may read is launched instead.
   pub fn submit(&self, priority: LoadPriority, work: impl FnOnce() + Send + 'static) {
-    self.dispatcher.submit(priority, Box::new(work));
+    self.dispatcher.submit(&self.handle, priority, true, Box::new(work));
   }
 
-  /// Launches `work` to run on the pool by its `priority` once every load in `prerequisites` settled, returning its
-  /// node at once: the work reads its inputs from the nodes it captured, each read or settled with nothing. A load
-  /// still waiting when the last clone of the workers goes never runs, settling with nothing.
+  /// Launches `work` to run on the pool by its handle's priority and its own once every load in `prerequisites`
+  /// settled, returning its node at once: the work reads its inputs from the nodes it captured, each read or settled
+  /// with nothing. It runs whatever becomes of its handle, as other handles' loads may read its node; one still waiting
+  /// when the last clone of the workers goes never runs, settling with nothing.
   pub fn launch<T: Send + Sync + 'static>(
     &self,
     priority: LoadPriority,
@@ -57,7 +86,9 @@ impl LoadWorkers {
     let producer: LoadProducer<T> = LoadProducer::new(Arc::clone(&cell));
 
     self.after(prerequisites, move |workers| {
-      workers.submit(priority, move || producer.settle(work()));
+      let settle: Box<dyn FnOnce() + Send> = Box::new(move || producer.settle(work()));
+
+      workers.dispatcher.submit(&workers.handle, priority, false, settle);
     });
 
     LoadNode::new(cell)
@@ -65,13 +96,19 @@ impl LoadWorkers {
 
   /// Runs `then` once every load in `prerequisites` settled, at once where none waits, else on the thread that settles
   /// the last, handing it the workers to queue loads on. It only queues, never reads or waits, as it runs inside a
-  /// load. It holds the workers weakly, so a step waiting keeps no queue alive; once they are gone it never runs.
+  /// load. The workers it hands submit under these workers' handle. It holds the workers weakly, so a step waiting
+  /// keeps no queue alive; once they are gone it never runs.
   pub fn after(&self, prerequisites: &[&dyn LoadPrerequisite], then: impl FnOnce(&Self) + Send + 'static) {
     let pool: Weak<ThreadPool> = Arc::downgrade(&self.pool);
     let dispatcher: Weak<LoadDispatcher> = Arc::downgrade(&self.dispatcher);
+    let handle: Arc<LoadHandleState> = Arc::clone(&self.handle);
     let step = move || {
       if let (Some(pool), Some(dispatcher)) = (pool.upgrade(), dispatcher.upgrade()) {
-        then(&Self { pool, dispatcher });
+        then(&Self {
+          pool,
+          dispatcher,
+          handle,
+        });
       }
     };
 

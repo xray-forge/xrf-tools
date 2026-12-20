@@ -8,7 +8,7 @@ use xrf_renderer_contract::{
   RenderWorld,
 };
 use xrf_setting_schema::SettingSchema;
-use xrf_streaming::LoadWorkers;
+use xrf_streaming::{LoadWorkers, StreamingPriority};
 
 use crate::contract::camera::world_camera::WorldCamera;
 use crate::contract::camera::world_camera_command::WorldCameraCommand;
@@ -235,11 +235,12 @@ impl World {
     self.leave_scene(viewport);
     self.get_viewport(viewport).weather.show(source.clone());
 
-    let id: RenderSceneId = self.find_or_open_scene(source?, key);
+    let id: RenderSceneId = self.find_or_open_scene(source?, key, StreamingPriority::Highest);
 
     if let Some(scene) = self.scenes.get_mut(&id) {
       scene.viewers.push(viewport);
       scene.follow_driver(&self.viewports);
+      scene.follow_priority();
     }
 
     self.get_viewport(viewport).scene = Some(id);
@@ -259,7 +260,7 @@ impl World {
   ) -> RenderSceneId {
     let key: Option<String> = source.get_scene_key();
     let is_new: bool = key.as_deref().and_then(|key| self.find_scene(key)).is_none();
-    let id: RenderSceneId = self.find_or_open_scene(source, key);
+    let id: RenderSceneId = self.find_or_open_scene(source, key, WorldScene::RESIDENT_PRIORITY);
 
     if let Some(scene) = self.scenes.get_mut(&id) {
       scene.is_resident = true;
@@ -272,7 +273,16 @@ impl World {
     id
   }
 
-  /// Lets go of a level `load_level` kept: its scene goes once no viewport shows it.
+  /// Runs the loads of a level `load_level` kept at `priority` while no viewport shows it, from the next frame on; a
+  /// level shown streams at the highest. A kept level starts low, behind every level shown.
+  pub fn set_level_priority(&mut self, scene: RenderSceneId, priority: StreamingPriority) {
+    if let Some(kept) = self.scenes.get_mut(&scene) {
+      kept.resident_priority = priority;
+      kept.follow_priority();
+    }
+  }
+
+  /// Lets go of a level `load_level` kept: its scene goes once no viewport shows it, its loads not started with it.
   pub fn unload_level(&mut self, scene: RenderSceneId) {
     let Some(kept) = self.scenes.get_mut(&scene) else {
       return;
@@ -297,7 +307,7 @@ impl World {
     let id: RenderSceneId = self.find_scene(key)?;
     let scene: &mut WorldScene = self.scenes.get_mut(&id)?;
 
-    scene.level.reload(Arc::clone(&source), reload, &self.workers);
+    scene.level.reload(Arc::clone(&source), reload);
 
     for viewer in &scene.viewers {
       if let Some(world) = self.viewports.get_mut(viewer) {
@@ -318,15 +328,21 @@ impl World {
       viewers,
       objects,
       is_resident,
+      resident_priority,
       ..
     } = self.scenes.remove(&before)?;
     let id: RenderSceneId = self.take_scene_id();
     let mut scene: WorldScene = WorldScene {
-      level: WorldLevel::start(Arc::clone(&source), &self.workers),
+      level: WorldLevel::start(
+        Arc::clone(&source),
+        &self.workers,
+        WorldScene::choose_priority(&viewers, resident_priority),
+      ),
       key,
       viewers,
       objects,
       is_resident,
+      resident_priority,
     };
 
     scene.follow_provider();
@@ -444,8 +460,14 @@ impl World {
     (self.scenes.get(&id)?.key.as_deref() == Some(key)).then_some(id)
   }
 
-  /// The scene sources share by `key`, else one of its own for `source`, streaming in from the next frame.
-  fn find_or_open_scene(&mut self, source: Arc<dyn WorldLevelSource>, key: Option<String>) -> RenderSceneId {
+  /// The scene sources share by `key`, else one of its own for `source`, streaming in from the next frame, its loads at
+  /// `priority` from the first.
+  fn find_or_open_scene(
+    &mut self,
+    source: Arc<dyn WorldLevelSource>,
+    key: Option<String>,
+    priority: StreamingPriority,
+  ) -> RenderSceneId {
     if let Some(id) = key.as_deref().and_then(|key| self.find_scene(key)) {
       return id;
     }
@@ -455,11 +477,12 @@ impl World {
     self.scenes.insert(
       id,
       WorldScene {
-        level: WorldLevel::start(source, &self.workers),
+        level: WorldLevel::start(source, &self.workers, priority),
         key,
         viewers: Vec::new(),
         objects: None,
         is_resident: false,
+        resident_priority: WorldScene::RESIDENT_PRIORITY,
       },
     );
 
@@ -486,6 +509,7 @@ impl World {
       let was_driving: bool = scene.get_driver() == Some(viewport);
 
       scene.viewers.retain(|it| *it != viewport);
+      scene.follow_priority();
 
       if scene.viewers.is_empty() && !scene.is_resident {
         self.scenes.remove(&id);
@@ -625,7 +649,7 @@ impl RenderWorld for World {
     for scene in self.scenes.values_mut() {
       let source: Arc<dyn WorldLevelSource> = Arc::clone(scene.level.get_source());
 
-      scene.level = WorldLevel::start(source, &self.workers);
+      scene.level = WorldLevel::start(source, &self.workers, scene.get_priority());
       scene.follow_provider();
       scene.follow_driver(&self.viewports);
     }

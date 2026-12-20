@@ -2,13 +2,19 @@ use std::sync::{Arc, Mutex};
 
 use crate::LoadPriority;
 use crate::dispatch::queued_loads::QueuedLoads;
+use crate::handle::load_handle_state::LoadHandleState;
 
 /// Queues one load per name, each recording its name in `ran` when run.
 fn queue(loads: &mut QueuedLoads, ran: &Arc<Mutex<Vec<&'static str>>>, queued: &[(&'static str, LoadPriority)]) {
   for &(name, priority) in queued {
     let ran: Arc<Mutex<Vec<&'static str>>> = Arc::clone(ran);
 
-    loads.push(priority, Box::new(move || ran.lock().unwrap().push(name)));
+    loads.push(
+      Arc::new(LoadHandleState::root()),
+      priority,
+      true,
+      Box::new(move || ran.lock().unwrap().push(name)),
+    );
   }
 }
 
@@ -28,8 +34,8 @@ fn hands_over_a_higher_class_first_and_one_class_in_the_order_submitted() {
     ],
   );
 
-  while let Some(work) = loads.pop(usize::MAX) {
-    work();
+  while let Some(load) = loads.pop(usize::MAX) {
+    (load.work)();
   }
 
   assert_eq!(
@@ -66,8 +72,8 @@ fn lets_go_of_the_loads_waiting_once_closed() {
   let (mut loads, ran) = (QueuedLoads::default(), Arc::new(Mutex::new(Vec::new())));
 
   queue(&mut loads, &ran, &[("a", LoadPriority::Normal)]);
-  loads.close();
 
+  assert_eq!(loads.close().len(), 1);
   assert!(loads.is_closed());
   assert!(loads.pop(usize::MAX).is_none());
 }

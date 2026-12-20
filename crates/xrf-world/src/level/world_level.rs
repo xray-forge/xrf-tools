@@ -6,7 +6,7 @@ use xrf_renderer_contract::{
   AmbientGust, LevelPart, LevelParts, RenderGrassBender, RenderLevelSource, RenderSceneFeedback, RenderSceneFrame,
   RenderSceneId, RenderSceneUpdate, RenderStreamingProgress, RenderViewSequenceCapture, RenderViewportId,
 };
-use xrf_streaming::LoadWorkers;
+use xrf_streaming::{LoadHandle, LoadWorkers, StreamingPriority};
 
 use crate::contract::level::world_level_findings::WorldLevelFindings;
 use crate::contract::level::world_model_pose::WorldModelPose;
@@ -39,7 +39,8 @@ use crate::sound::level::sound_update_context::SoundUpdateContext;
 use crate::sound::weather::rain_frame::RainFrame;
 
 /// A level as the world plays it, shared by every viewport showing it: its streaming, animation, effects, weather,
-/// sound, and what bends its grass.
+/// sound, and what bends its grass. Every load it reads goes under its own handle, which sets how soon they run and
+/// drops those not started once the level goes.
 ///
 /// It owns the level's clock, begun at its first frame (`RenderSceneFrame::opened`) and run by its driver's play time
 /// (`RenderSceneFrame::level_time`) so effects, sound and picture keep one time, held together while its host pauses,
@@ -61,22 +62,39 @@ pub(crate) struct WorldLevel {
   has_been_ready: bool,
   /// What a reload took out of the scene, posted ahead of the next frame's own.
   queued: Vec<RenderSceneUpdate>,
+  /// The workers its loads go under its handle through.
+  workers: LoadWorkers,
+  handle: LoadHandle,
 }
 
 impl WorldLevel {
-  pub(crate) fn start(source: Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
+  /// Starts reading the level from `source` under a handle of its own within `workers`' one, its loads at `priority`
+  /// from the first.
+  pub(crate) fn start(source: Arc<dyn WorldLevelSource>, workers: &LoadWorkers, priority: StreamingPriority) -> Self {
+    let handle: LoadHandle = workers.create_handle();
+    let workers: LoadWorkers = workers.with_handle(&handle);
+
+    handle.set_priority(priority);
+
     Self {
-      effects: LevelEffects::start(&source, workers),
-      weather: Self::read_weather(&source, workers),
-      sound: LevelSound::start(&source, workers),
-      streaming: LevelStreaming::start(source, workers),
-      animation: LevelAnimation::new(workers),
+      effects: LevelEffects::start(&source, &workers),
+      weather: Self::read_weather(&source, &workers),
+      sound: LevelSound::start(&source, &workers),
+      streaming: LevelStreaming::start(source, &workers),
+      animation: LevelAnimation::new(&workers),
       grass_benders: LevelGrassBenders::new(),
       opened: None,
       engine_clock: EngineClock::default(),
       has_been_ready: false,
       queued: Vec::new(),
+      workers,
+      handle,
     }
+  }
+
+  /// Runs its loads at `priority` against other levels' from the next one handed to the pool.
+  pub(crate) fn set_priority(&self, priority: StreamingPriority) {
+    self.handle.set_priority(priority);
   }
 
   /// Reads what every weather of the level plays with on the workers.
@@ -110,7 +128,9 @@ impl WorldLevel {
   /// Plays on from `source`, a next source of the same level, reading again what `reload` names from it: what that
   /// replaces leaves the scene with the next frame's posts, and everything else stays as it is drawn. The clock runs
   /// on.
-  pub(crate) fn reload(&mut self, source: Arc<dyn WorldLevelSource>, reload: LevelParts, workers: &LoadWorkers) {
+  pub(crate) fn reload(&mut self, source: Arc<dyn WorldLevelSource>, reload: LevelParts) {
+    let workers: &LoadWorkers = &self.workers;
+
     // The camera's hemi estimator traces the collision form the particles collide with, so it is read again with them.
     if reload.contains(LevelPart::Particles) {
       self.effects.reload(&mut self.queued, &source, workers);

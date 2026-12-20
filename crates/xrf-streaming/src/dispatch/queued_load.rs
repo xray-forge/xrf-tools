@@ -1,19 +1,32 @@
 use std::cmp::{Ordering, Reverse};
+use std::sync::Arc;
 
 use crate::dispatch::load_priority::LoadPriority;
+use crate::handle::load_handle_state::LoadHandleState;
+use crate::handle::streaming_priority::StreamingPriority;
 
-/// One load waiting in the workers' queue, ordered to come out of a max-heap first when its class is higher, or within
-/// one class when it was submitted earlier.
+/// One load waiting in the workers' queue, ordered to come out of a max-heap first by its handle's priority as last
+/// keyed, then its class, then the order it was submitted in.
 pub(crate) struct QueuedLoad {
+  pub handle: Arc<LoadHandleState>,
+  /// Its handle's priority when the queue last keyed it.
+  pub streaming: StreamingPriority,
   pub priority: LoadPriority,
+  /// Whether its handle's release drops it: a submitted load's, never a launched one's, whose node others may read.
+  pub is_droppable: bool,
   /// Its place among every load submitted.
   pub sequence: u64,
   pub work: Box<dyn FnOnce() + Send>,
 }
 
 impl QueuedLoad {
-  fn get_key(&self) -> (Reverse<LoadPriority>, Reverse<u64>) {
-    (Reverse(self.priority), Reverse(self.sequence))
+  /// Whether it is dropped unrun: its own handle's alone, and that handle released.
+  pub(crate) fn is_dropped(&self) -> bool {
+    self.is_droppable && self.handle.is_released()
+  }
+
+  fn get_key(&self) -> (Reverse<StreamingPriority>, Reverse<LoadPriority>, Reverse<u64>) {
+    (Reverse(self.streaming), Reverse(self.priority), Reverse(self.sequence))
   }
 }
 

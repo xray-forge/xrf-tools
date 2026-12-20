@@ -1,19 +1,22 @@
 # xrf-streaming
 
 How the tools load in the background: one worker pool shared by every loader, one queue that hands loads to it by
-priority, and loads that wait on other loads without holding a worker. The renderer, the world, the level presentation,
+priority, handles that set how soon a set of loads runs and release them, and loads that wait on other loads without
+holding a worker. The renderer, the world, the level presentation,
 the editor, the CLI and the game all load through it.
 
 **Start here.**
 
-| Type               | Is                                                                                              |
-| ------------------ | ----------------------------------------------------------------------------------------------- |
-| `LoadWorkers`      | The application's worker pool and its load queue; cloned by every loader                        |
-| `LoadPriority`     | The class a load is queued by: critical reads others wait on, what a level shows, rechecks      |
-| `LoadNode`         | A launched load: what it read once it settles, which later loads take as an input               |
-| `LoadPrerequisite` | Anything a load can wait on: a node, or a list of nodes settled together                        |
-| `LoaderReceiver`   | The receiving end of a loader's channel, `Sync` so state shared by a frame's passes can hold it |
-| `take_answer`      | Takes a loader's channel answer once, ending the wait where the loader stopped without one      |
+| Type                | Is                                                                                              |
+| ------------------- | ----------------------------------------------------------------------------------------------- |
+| `LoadWorkers`       | The application's worker pool and its load queue; cloned by every loader                        |
+| `LoadHandle`        | The owner's end of a set of loads, a level's or a loader's: their priority, released on drop    |
+| `StreamingPriority` | How soon a handle's loads run against other handles', Highest to Lowest                         |
+| `LoadPriority`      | The class a load is queued by within its handle: critical reads, what a level shows, rechecks   |
+| `LoadNode`          | A launched load: what it read once it settles, which later loads take as an input               |
+| `LoadPrerequisite`  | Anything a load can wait on: a node, or a list of nodes settled together                        |
+| `LoaderReceiver`    | The receiving end of a loader's channel, `Sync` so state shared by a frame's passes can hold it |
+| `take_answer`       | Takes a loader's channel answer once, ending the wait where the loader stopped without one      |
 
 A load that reads others names them when it is launched, and is queued only once they settled, so no load waits for
 another inside the pool:
@@ -44,6 +47,13 @@ assert_eq!(total.get(), Some(&6));
   queue, ahead of everything queued from outside, so loads that queued their followers from inside would hold every
   other job back. At most two rounds of the pool's width are in flight, so other work on the pool waits behind two
   rounds of loads at most.
+- **Loads run by their handle's priority, then their class, then the order they came in.** The queue keys them again
+  only when a handle's priority changed. A handle made from scoped workers sits within theirs, following its priority
+  until it sets its own. Loads under no handle run at the highest, as a level shown does: the renderer's serve the
+  levels shown.
+- **A released handle drops its submitted loads unrun**, those still queued and those handed to the pool but not
+  started, as a level or a loader let go of stops costing work. Its launched loads run, since another handle's loads
+  may read their nodes. Nothing is dropped under the queue's lock: dropping a load can queue another.
 - **A node settles once**, with what its load read, or with nothing where the load never ran (the workers went first)
   or ended without answering. Loads that take it as an input run either way and read what it holds.
 - **A continuation only queues.** What runs as a node settles (`LoadWorkers::after`) runs inside the load that settled

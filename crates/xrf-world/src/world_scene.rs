@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use xrf_collections::HashMap;
 use xrf_renderer_contract::RenderViewportId;
+use xrf_streaming::StreamingPriority;
 
 use crate::host::object::world_object_provider::WorldObjectProvider;
 use crate::level::world_level::WorldLevel;
@@ -20,9 +21,34 @@ pub(crate) struct WorldScene {
   /// Whether the host keeps it loaded with no viewport showing it ([`crate::World::load_level`]): it then streams on,
   /// nothing in it playing, rather than going with its last viewer.
   pub is_resident: bool,
+  /// How soon its loads run while no viewport shows it ([`crate::World::set_level_priority`]); a level shown streams at
+  /// the highest.
+  pub resident_priority: StreamingPriority,
 }
 
 impl WorldScene {
+  /// A resident level's priority before its host sets one: behind every level a viewport shows.
+  pub(crate) const RESIDENT_PRIORITY: StreamingPriority = StreamingPriority::Low;
+
+  /// How soon its loads run now: the highest while a viewport shows it, else what its host set.
+  pub(crate) fn get_priority(&self) -> StreamingPriority {
+    Self::choose_priority(&self.viewers, self.resident_priority)
+  }
+
+  /// How soon a scene shown by `viewers` runs its loads: the highest while one shows it, else `resident`.
+  pub(crate) fn choose_priority(viewers: &[RenderViewportId], resident: StreamingPriority) -> StreamingPriority {
+    if viewers.is_empty() {
+      resident
+    } else {
+      StreamingPriority::Highest
+    }
+  }
+
+  /// Runs its loads at its priority now, after its viewers or its host's priority changed.
+  pub(crate) fn follow_priority(&self) {
+    self.level.set_priority(self.get_priority());
+  }
+
   /// The viewport driving what it simulates: the first still showing it.
   pub(crate) fn get_driver(&self) -> Option<RenderViewportId> {
     self.viewers.first().copied()
