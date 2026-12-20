@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use crate::line::arguments::wait::game_wait_flow::GameWaitFlow;
 
 /// Wait goal, named by `goal`: a tick, a tick count, game seconds, a log record containing a text logged after the
-/// request, or the game's flow reaching a stage.
+/// request, the game's flow reaching a stage, or a level the view holds standing loaded or active.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "goal", rename_all = "snake_case")]
 pub enum GameWaitUntil {
@@ -17,6 +17,11 @@ pub enum GameWaitUntil {
   GameSeconds { seconds: f64 },
   /// Record whose message or target contains `text`, among levels the logger takes.
   Log { text: String },
+  /// Level `level`, named in any case, standing loaded: kept loaded beside the level shown, or shown, with every part
+  /// of it resident and settled.
+  LevelLoaded { level: String },
+  /// Level `level`, named in any case, shown with every part of it resident and settled.
+  LevelActive { level: String },
 }
 
 impl GameWaitUntil {
@@ -36,6 +41,16 @@ impl GameWaitUntil {
         text.chars().count(),
         Self::LONGEST_TEXT
       )),
+      Self::LevelLoaded { level } | Self::LevelActive { level } if level.is_empty() => {
+        Some(String::from("a level wait needs the level's name"))
+      }
+      Self::LevelLoaded { level } | Self::LevelActive { level } if level.chars().count() > Self::LONGEST_TEXT => {
+        Some(format!(
+          "a level wait's name is {} characters long, past the {} it may be",
+          level.chars().count(),
+          Self::LONGEST_TEXT
+        ))
+      }
       _ => None,
     }
   }

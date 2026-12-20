@@ -422,6 +422,17 @@ impl GameView {
     }
   }
 
+  /// Asks the renderer how far the level preloaded has loaded, answered on the render thread's next frame; `None` with
+  /// no level preloaded.
+  pub(crate) fn describe_preloaded_load(&self) -> Option<Receiver<Option<RenderLoadReport>>> {
+    let scene: RenderSceneId = (*self.preloaded.lock().unwrap_or_else(PoisonError::into_inner))?;
+    let (reply, answer) = mpsc::channel();
+
+    self.queue.send(RenderCommand::DescribeSceneLoad { id: scene, reply });
+
+    Some(answer)
+  }
+
   /// Lets go of the level preloaded, which the world drops unless it is shown.
   pub(crate) fn unload_preloaded(&self) {
     let preloaded: Option<RenderSceneId> = self.preloaded.lock().unwrap_or_else(PoisonError::into_inner).take();

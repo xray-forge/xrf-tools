@@ -12,7 +12,7 @@ use xrf_game_loop::GameLoop;
 use xrf_game_platform::PlatformEvent;
 use xrf_game_presentation::{
   GameConsoleRequestId, GameConsoleSource, GameLayer, GameLayerContext, GameQuitReason, GameScreenshotAnswer,
-  GameScreenshotAsk, GameScreenshotKind, GameScreenshotPlace, GameSoundRead,
+  GameScreenshotAsk, GameScreenshotKind, GameScreenshotPlace, GameSoundRead, GameStreamedLevel,
 };
 use xrf_game_server::{GameFlowStage, GameSimulation};
 use xrf_game_state::GameState;
@@ -334,8 +334,14 @@ impl GameControlLayer {
         }
 
         let game_loop: Option<&GameLoop<GameState>> = context.server.get_simulation().map(GameSimulation::get_loop);
+        let levels: Vec<GameStreamedLevel> = context
+          .flow
+          .get_running()
+          .zip(context.server.get_simulation())
+          .map(|(running, simulation)| running.list_levels(context.view, simulation.get_level()))
+          .unwrap_or_default();
 
-        Some(match wait.check(context.server.get_stage(), game_loop, now)? {
+        Some(match wait.check(context.server.get_stage(), &levels, game_loop, now)? {
           Ok(result) => GameResponse::succeed(&wait.id, result),
           Err(reason) => GameResponse::fail(&wait.id, reason),
         })

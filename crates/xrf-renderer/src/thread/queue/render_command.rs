@@ -97,6 +97,12 @@ pub enum RenderCommand {
     id: RenderViewportId,
     reply: Sender<Option<RenderLoadReport>>,
   },
+  /// Says how far a scene's level has loaded, shown by a viewport or kept by none; none for a scene not made yet, gone,
+  /// or while no GPU runs.
+  DescribeSceneLoad {
+    id: RenderSceneId,
+    reply: Sender<Option<RenderLoadReport>>,
+  },
   /// Says what a viewport's frames cost when it last reported them; none before its first report.
   DescribeFrame {
     id: RenderViewportId,

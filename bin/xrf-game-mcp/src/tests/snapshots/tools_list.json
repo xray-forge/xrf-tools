@@ -326,7 +326,7 @@
       "name": "game_console"
     },
     {
-      "description": "Wait in the game for exactly one goal: `tick` (the loop's latest frame at that tick), `ticks` (that many past the latest as the game takes the request), `game_seconds` (that much game time past the latest frame's), `log` (a record whose message or target holds the text, case and all, logged after the game took the request) or `flow` (the game's flow standing at `menu`, `loading` or `playing`, as game_read `status` gives it: pass `console` `start all` with `flow` `playing` to wait for a game started late, or `stop` with `menu`). Answers `met`, the `flow`, the tick, time of day and simulation state (`simState`) it stood at (null with no game), and the record met. A tick or time goal fails at once while the game is paused short of it (`pause`; a `step` that ends short fails as it ends) or its loop stopped, and every goal fails at `timeout_ms` naming where it stood. A log wait sees only the records the logger takes at the levels standing (`log level`), and never a console line's own echo (`xrf_game::console::line`), its own `console` line's or another's: only what the game logs otherwise meets it. The bridge takes one request at a time, so pass `console` to run a line once the wait is armed, as `game_console` runs it (`step 10` with `ticks` 10, `pause` with `log` `Game loop paused`); its answer comes with the wait's.",
+      "description": "Wait in the game for exactly one goal: `tick` (the loop's latest frame at that tick), `ticks` (that many past the latest as the game takes the request), `game_seconds` (that much game time past the latest frame's), `log` (a record whose message or target holds the text, case and all, logged after the game took the request) or `flow` (the game's flow standing at `menu`, `loading` or `playing`, as game_read `status` gives it: pass `console` `start all` with `flow` `playing` to wait for a game started late, or `stop` with `menu`), `level_loaded` (the level named, in any case, kept loaded beside the level shown or shown, every part of it resident and settled: pass `console` `preload <level>` to wait for a preload) or `level_active` (that level shown, every part of it resident and settled), as game_read `status` `levels` gives them. Answers `met`, the `flow`, the tick, time of day and simulation state (`simState`) it stood at (null with no game), and the record met. A tick or time goal fails at once while the game is paused short of it (`pause`; a `step` that ends short fails as it ends) or its loop stopped, and every goal fails at `timeout_ms` naming where it stood. A log wait sees only the records the logger takes at the levels standing (`log level`), and never a console line's own echo (`xrf_game::console::line`), its own `console` line's or another's: only what the game logs otherwise meets it. The bridge takes one request at a time, so pass `console` to run a line once the wait is armed, as `game_console` runs it (`step 10` with `ticks` 10, `pause` with `log` `Game loop paused`); its answer comes with the wait's.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -348,6 +348,18 @@
             "description": "Game seconds past the latest frame",
             "minimum": 0,
             "type": "number"
+          },
+          "level_active": {
+            "description": "A level, in any case, shown and settled",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "level_loaded": {
+            "description": "A level, in any case, standing loaded: kept loaded or shown, resident and settled",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
           },
           "log": {
             "description": "Text a record's message or target holds, as written",

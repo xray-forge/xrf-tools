@@ -8,6 +8,7 @@ use crate::read::presentation_status::game_presentation_status_game::GamePresent
 use crate::read::presentation_status::game_recording_reading::GameRecordingReading;
 use crate::read::presentation_status::game_sim_state_reading::GameSimStateReading;
 use crate::read::presentation_status::game_tools_reading::GameToolsReading;
+use crate::read::status::game_level_reading::GameLevelReading;
 use crate::read::status::game_memory_reading::GameMemoryReading;
 use crate::read::status::game_status_flow_reading::GameStatusFlowReading;
 use crate::read::status::game_status_shown::GameStatusShown;
@@ -25,6 +26,8 @@ pub(crate) struct GameStatusReading<'a> {
   pub(crate) flow: GameStatusFlowReading,
   /// Level shown.
   pub(crate) level: &'a str,
+  /// Levels the view holds: the one shown, then any kept loaded beside it, each with how far it has streamed.
+  pub(crate) levels: Vec<GameLevelReading<'a>>,
   /// Loop tick at the read.
   pub(crate) tick: u64,
   /// Time of day as a clock shows it.
@@ -92,6 +95,7 @@ impl<'a> GameStatusReading<'a> {
     Some(Self {
       flow: GameStatusFlowReading::of(presentation),
       level: &game.level,
+      levels: game.levels.iter().map(GameLevelReading::of).collect(),
       tick: status.tick,
       time_of_day: status.format_time_of_day(),
       time_of_day_s: status.time_of_day,

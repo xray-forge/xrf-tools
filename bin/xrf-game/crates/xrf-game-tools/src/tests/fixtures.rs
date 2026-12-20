@@ -24,8 +24,8 @@ pub(crate) use xrf_game_presentation::fixtures::fixture_presentation::{
   StubView, micros, names, screenshot_frame, silent_audio, temporary_directory,
 };
 use xrf_game_presentation::{
-  GameConsole, GameFrameTimes, GameOverlayContent, GameScreenshotAnswer, GameScreenshotKind, GameScreenshotPlace,
-  GameSoundRead, GameViewTarget,
+  GameConsole, GameFrameTimes, GameLevelStreamingState, GameOverlayContent, GameScreenshotAnswer, GameScreenshotKind,
+  GameScreenshotPlace, GameSoundRead, GameStreamedLevel, GameViewTarget,
 };
 use xrf_game_server::GameFlowStage;
 pub(crate) use xrf_game_server::fixtures::fixture_server::{WAIT, wait_line};
@@ -92,6 +92,10 @@ pub(crate) fn create_lent<'a>(
 pub(crate) fn presentation_status_game() -> GamePresentationStatusGame {
   GamePresentationStatusGame {
     level: String::from("zaton"),
+    levels: vec![GameStreamedLevel {
+      name: String::from("zaton"),
+      state: GameLevelStreamingState::Active,
+    }],
     seed: 7,
     sim_state: LoopPace::Running,
     weather_cycle: Some(String::from("w_clear1")),

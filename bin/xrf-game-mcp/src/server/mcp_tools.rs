@@ -45,7 +45,7 @@ impl McpTools {
   pub(crate) const MOST_REPLAY_WAIT_S: u64 = 3_600;
 
   /// The goals `game_wait` takes, exactly one per call: each argument's name and the wire's field for its value.
-  const WAIT_GOALS: [WaitGoal; 5] = [
+  const WAIT_GOALS: [WaitGoal; 7] = [
     WaitGoal {
       argument: "tick",
       field: "tick",
@@ -65,6 +65,14 @@ impl McpTools {
     WaitGoal {
       argument: "flow",
       field: "flow",
+    },
+    WaitGoal {
+      argument: "level_loaded",
+      field: "level",
+    },
+    WaitGoal {
+      argument: "level_active",
+      field: "level",
     },
   ];
 
@@ -556,7 +564,10 @@ impl McpTools {
           latest frame's), `log` (a record whose message or target holds the text, case and all, logged after the \
           game took the request) or `flow` (the game's flow standing at `menu`, `loading` or `playing`, as game_read \
           `status` gives it: pass `console` `start all` with `flow` `playing` to wait for a game started late, or \
-          `stop` with `menu`). Answers `met`, the `flow`, the tick, time of day and simulation state (`simState`) it \
+          `stop` with `menu`), `level_loaded` (the level named, in any case, kept loaded beside the level shown or \
+          shown, every part of it resident and settled: pass `console` `preload <level>` to wait for a preload) or \
+          `level_active` (that level shown, every part of it resident and settled), as game_read `status` `levels` \
+          gives them. Answers `met`, the `flow`, the tick, time of day and simulation state (`simState`) it \
           stood at (null with no game), and the record met. A tick or time goal fails at once while the game is \
           paused short of it (`pause`; a `step` that ends short fails as it ends) or its loop stopped, and every goal \
           fails at `timeout_ms` naming where it stood. A log wait sees only the records the logger takes at the \
@@ -580,6 +591,18 @@ impl McpTools {
               "type": "string",
               "enum": ["menu", "loading", "playing"],
               "description": "Where the game's flow stands: the menu with no game, a load, or a game played"
+            },
+            "level_loaded": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": GameWaitUntil::LONGEST_TEXT,
+              "description": "A level, in any case, standing loaded: kept loaded or shown, resident and settled"
+            },
+            "level_active": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": GameWaitUntil::LONGEST_TEXT,
+              "description": "A level, in any case, shown and settled"
             },
             "timeout_ms": {
               "type": "integer",
@@ -800,7 +823,8 @@ impl McpTools {
       .collect();
     let [WaitGoal { argument, field }] = <[WaitGoal; 1]>::try_from(named).map_err(|named| {
       GameFailure::refused(format!(
-        "name exactly one of 'tick', 'ticks', 'game_seconds', 'log' or 'flow' to wait for, not {}",
+        "name exactly one of 'tick', 'ticks', 'game_seconds', 'log', 'flow', 'level_loaded' or 'level_active' to \
+         wait for, not {}",
         named.len()
       ))
     })?;

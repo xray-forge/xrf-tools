@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 use serde_json::{Map, Value, json};
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::{GameLoop, LoopFrame, LoopPace, LoopStatus};
-use xrf_game_presentation::GameConsoleRequestId;
+use xrf_game_presentation::{GameConsoleRequestId, GameStreamedLevel};
 use xrf_game_server::GameFlowStage;
 use xrf_game_state::{GameClock, GameFrame, GameState};
 use xrf_logging::LogEntry;
@@ -63,12 +63,14 @@ impl GameWait {
     None
   }
 
-  /// Returns the answer at `now` against the flow at `stage` and `game_loop` (`None` without a game). Met: flow, tick,
-  /// time of day, simulation state, matched record and console answer, once the line answered. Failed: loop stopped or
+  /// Returns the answer at `now` against the flow at `stage`, the `levels` the view holds and `game_loop` (`None`
+  /// without a game). Met: flow, tick, time of day, simulation state, matched record and console answer, once the line
+  /// answered. Failed: loop stopped or
   /// faulted, stands still short of a tick or time goal, or timeout; `None` while waiting.
   pub(crate) fn check(
     &mut self,
     stage: GameFlowStage,
+    levels: &[GameStreamedLevel],
     game_loop: Option<&GameLoop<GameState>>,
     now: Instant,
   ) -> Option<Result<Value, String>> {
@@ -89,6 +91,9 @@ impl GameWait {
       }
       // Met only once the line run with it answered, as a `start` is taken before its game opens.
       GameWaitGoal::Flow(goal) => self.is_met |= self.console.is_none() && stage == *goal,
+      GameWaitGoal::Level { name, state } => {
+        self.is_met |= self.console.is_none() && GameWaitGoal::is_level_reached(name, *state, levels);
+      }
       goal => {
         let Some(game_loop) = game_loop else {
           return Some(Err(String::from(GameReadLine::NO_LOOP)));

@@ -91,6 +91,9 @@ impl RenderThread {
       RenderCommand::DescribeLoad { id, reply } => {
         let _ = reply.send(self.describe_load(id));
       }
+      RenderCommand::DescribeSceneLoad { id, reply } => {
+        let _ = reply.send(self.describe_scene_load(id));
+      }
       RenderCommand::DescribeFrame { id, reply } => {
         let described: Option<RenderFrameReport> = self
           .viewports
@@ -199,10 +202,14 @@ impl RenderThread {
 
   /// How far the scene a viewport asks to show has loaded, none before it is made.
   fn describe_load(&self, viewport: RenderViewportId) -> Option<RenderLoadReport> {
-    let running: &RunningGpu = self.running.as_ref()?;
-    let asked: RenderSceneId = self.get_asked_scene(viewport)?;
+    self.describe_scene_load(self.get_asked_scene(viewport)?)
+  }
 
-    Some(self.scenes.get(&asked)?.describe_load(asked, &running.gpu.textures))
+  /// How far scene `id` has loaded, shown or not; none before it is made or while no GPU runs.
+  fn describe_scene_load(&self, id: RenderSceneId) -> Option<RenderLoadReport> {
+    let running: &RunningGpu = self.running.as_ref()?;
+
+    Some(self.scenes.get(&id)?.describe_load(id, &running.gpu.textures))
   }
 
   /// What the running GPU holds, read to `detail`; none while no GPU runs.

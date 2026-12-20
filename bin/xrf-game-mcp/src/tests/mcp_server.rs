@@ -663,7 +663,8 @@ fn refuses_a_wait_naming_no_goal_or_two_or_out_of_bounds_before_a_game_is_asked(
   for (arguments, refusal) in [
     (
       "{}",
-      "name exactly one of 'tick', 'ticks', 'game_seconds', 'log' or 'flow' to wait for, not 0",
+      "name exactly one of 'tick', 'ticks', 'game_seconds', 'log', 'flow', 'level_loaded' or 'level_active' to wait \
+       for, not 0",
     ),
     (r#"{"tick":5,"log":"paused"}"#, "not 2"),
     (r#"{"tick":5,"flow":"menu"}"#, "not 2"),
@@ -1098,6 +1099,18 @@ fn states_in_each_schema_every_bound_the_wire_refuses_past_as_the_wires_own_cons
     (
       "game_wait",
       "/properties/log",
+      "maxLength",
+      GameWaitUntil::LONGEST_TEXT as f64,
+    ),
+    (
+      "game_wait",
+      "/properties/level_loaded",
+      "maxLength",
+      GameWaitUntil::LONGEST_TEXT as f64,
+    ),
+    (
+      "game_wait",
+      "/properties/level_active",
       "maxLength",
       GameWaitUntil::LONGEST_TEXT as f64,
     ),

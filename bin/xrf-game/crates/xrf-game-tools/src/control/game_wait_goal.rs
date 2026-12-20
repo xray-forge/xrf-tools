@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use xrf_game_loop::{GameLoop, LoopFrame};
+use xrf_game_presentation::{GameLevelStreamingState, GameStreamedLevel};
 use xrf_game_server::GameFlowStage;
 use xrf_game_state::{GameFrame, GameState};
 use xrf_game_wire::{GameWaitFlow, GameWaitUntil};
@@ -21,6 +22,11 @@ pub(crate) enum GameWaitGoal {
   Log(LogWatch),
   /// Flow stage the main thread reaches, with or without a game.
   Flow(GameFlowStage),
+  /// Level the view holds, by name in any case, standing at `state` or past it.
+  Level {
+    name: String,
+    state: GameLevelStreamingState,
+  },
 }
 
 impl GameWaitGoal {
@@ -39,6 +45,14 @@ impl GameWaitGoal {
     match until {
       GameWaitUntil::Log { text } => Ok(Self::Log(log.arm(&text))),
       GameWaitUntil::Flow { flow } => Ok(Self::Flow(Self::read_flow(flow))),
+      GameWaitUntil::LevelLoaded { level } => Ok(Self::Level {
+        name: level,
+        state: GameLevelStreamingState::Loaded,
+      }),
+      GameWaitUntil::LevelActive { level } => Ok(Self::Level {
+        name: level,
+        state: GameLevelStreamingState::Active,
+      }),
       GameWaitUntil::Tick { tick } => latest().map(|_| Self::Tick(tick)),
       GameWaitUntil::Ticks { ticks } => {
         latest().map(|frame| Self::Tick(frame.map_or(0, |frame| frame.tick).saturating_add(ticks)))
@@ -63,22 +77,31 @@ impl GameWaitGoal {
     }
   }
 
-  /// Returns whether the latest `frame` meets the goal; never for log and flow goals.
+  /// Returns whether one of `levels` meets a level goal: named alike, in any case, at its state or past it.
+  pub(crate) fn is_level_reached(name: &str, state: GameLevelStreamingState, levels: &[GameStreamedLevel]) -> bool {
+    levels
+      .iter()
+      .any(|level| level.name.eq_ignore_ascii_case(name) && level.state >= state)
+  }
+
+  /// Returns whether the latest `frame` meets the goal; never for log, flow and level goals.
   pub(crate) fn is_reached(&self, frame: &LoopFrame<GameFrame>) -> bool {
     match self {
       Self::Tick(tick) => frame.tick >= *tick,
       Self::Elapsed(elapsed) => frame.state.elapsed >= *elapsed,
-      Self::Log(_) | Self::Flow(_) => false,
+      Self::Log(_) | Self::Flow(_) | Self::Level { .. } => false,
     }
   }
 
-  /// Describes the goal for failures: `tick 4210`, `game time 3600.0 s`, the log watch, or `the flow playing`.
+  /// Describes the goal for failures: `tick 4210`, `game time 3600.0 s`, the log watch, `the flow playing`, or `the
+  /// level jupiter loaded`.
   pub(crate) fn describe(&self) -> String {
     match self {
       Self::Tick(tick) => format!("tick {tick}"),
       Self::Elapsed(elapsed) => format!("game time {:.1} s", *elapsed as f64 / 1000.0),
       Self::Log(_) => String::from("the log record"),
       Self::Flow(stage) => format!("the flow {}", stage.get_name()),
+      Self::Level { name, state } => format!("the level {name} {}", state.get_name()),
     }
   }
 }

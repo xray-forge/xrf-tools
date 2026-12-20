@@ -3,16 +3,19 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use xrf_game_loop::{LoopFrame, LoopPace, LoopRead};
-use xrf_game_presentation::GameRunning;
+use xrf_game_presentation::{GameRunning, GameStreamedLevel, GameView};
 use xrf_game_server::{GameRecordingRequest, GameSimulation};
 use xrf_game_state::GameFrame;
 
 /// Running game state as presentation holds it, copied from main thread state and the loop snapshots without asking the
-/// loop: level, seed, simulation state, weather cycle, latest frames, and recording or replay.
+/// loop: level, the levels the view holds, seed, simulation state, weather cycle, latest frames, and recording or
+/// replay.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GamePresentationStatusGame {
   /// Level shown, as the load named it.
   pub(crate) level: String,
+  /// Levels the view holds: the one shown, then any kept loaded beside it.
+  pub(crate) levels: Vec<GameStreamedLevel>,
   /// Seed the game was created with.
   pub(crate) seed: u64,
   /// Simulation state last published by the loop snapshots: running, paused with its reasons, or stepping to a tick.
@@ -34,14 +37,15 @@ pub(crate) struct GamePresentationStatusGame {
 }
 
 impl GamePresentationStatusGame {
-  /// Reads the state of `running` and its `simulation` at `now`.
-  pub(crate) fn read(running: &GameRunning, simulation: &GameSimulation, now: Instant) -> Self {
+  /// Reads the state of `running`, its `simulation` and the levels `view` holds at `now`.
+  pub(crate) fn read(running: &GameRunning, simulation: &GameSimulation, view: &GameView, now: Instant) -> Self {
     let recording: Option<&GameRecordingRequest> = simulation.get_recording();
     // Both frames under the snapshots' one lock, so a tick published between two reads cannot part them.
     let frames: Option<LoopRead<GameFrame>> = simulation.get_loop().get_snapshots().read(now);
 
     Self {
       level: simulation.get_level().to_owned(),
+      levels: running.list_levels(view, simulation.get_level()),
       seed: simulation.get_seed(),
       sim_state: simulation.get_pace(),
       weather_cycle: running.get_weather().get_cycle().map(str::to_owned),

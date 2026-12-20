@@ -175,6 +175,20 @@ fn reads_a_wait_of_each_goal() {
     None,
     "a flow the game has no stage of"
   );
+  assert_eq!(
+    wait(r#"{"id":"10","kind":"wait","goal":"level_loaded","level":"jupiter","console":"preload jupiter"}"#),
+    Some(GameRequestKind::Wait(GameWaitRequest {
+      until: GameWaitUntil::LevelLoaded {
+        level: String::from("jupiter")
+      },
+      timeout_ms: None,
+      console: Some(String::from("preload jupiter")),
+    }))
+  );
+  assert_eq!(
+    GameWaitUntil::LevelActive { level: String::new() }.check(),
+    Some(String::from("a level wait needs the level's name"))
+  );
   assert_eq!(wait(r#"{"id":"5","kind":"wait","goal":"dawn"}"#), None);
   assert_eq!(
     wait(r#"{"id":"6","kind":"wait","goal":"tick"}"#),

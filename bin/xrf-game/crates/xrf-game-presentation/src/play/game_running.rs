@@ -23,7 +23,10 @@ use crate::load::game_presentation_host::GamePresentationHost;
 use crate::load::game_presentation_load::GamePresentationLoad;
 use crate::load::game_presentation_start::GamePresentationStart;
 use crate::play::game_arrival_preload::GameArrivalPreload;
+use crate::play::game_kept_level::GameKeptLevel;
 use crate::play::game_level_streaming_policy::GameLevelStreamingPolicy;
+use crate::play::game_level_streaming_state::GameLevelStreamingState;
+use crate::play::game_streamed_level::GameStreamedLevel;
 use crate::render::game_view::GameView;
 use crate::screen::game_player_screens::GamePlayerScreens;
 use crate::sound::game_sound_cues::GameSoundCues;
@@ -69,6 +72,8 @@ pub struct GameRunning {
   objects: Option<Arc<GameObjectProvider>>,
   /// The models read ahead into the level kept loaded beside the one played.
   arrival: GameArrivalPreload,
+  /// The level kept loaded beside the one shown; `None` while none is.
+  kept: Option<GameKeptLevel>,
 }
 
 impl GameRunning {
@@ -122,6 +127,7 @@ impl GameRunning {
       streaming: GameLevelStreamingPolicy::new(graph),
       objects: None,
       arrival: GameArrivalPreload::new(),
+      kept: None,
     };
 
     running.show(view, simulation, Arc::new(level), environment.as_deref());
@@ -208,10 +214,37 @@ impl GameRunning {
     view.preload(level);
     self.streaming.set_level(name);
     self.arrival.set_level(Some(name));
+    self.kept = Some(GameKeptLevel::new(name));
+  }
+
+  /// Lists the levels `view` holds: level `shown`, active once it stands ready, then the level kept loaded beside it,
+  /// loaded once it stands ready, unless it is the one shown.
+  pub fn list_levels(&self, view: &GameView, shown: &str) -> Vec<GameStreamedLevel> {
+    let shown_level: GameStreamedLevel = GameStreamedLevel {
+      name: shown.to_owned(),
+      state: match view.is_ready() {
+        true => GameLevelStreamingState::Active,
+        false => GameLevelStreamingState::Loading,
+      },
+    };
+    let kept: Option<GameStreamedLevel> = self
+      .kept
+      .as_ref()
+      .filter(|kept| !kept.get_name().eq_ignore_ascii_case(shown))
+      .map(|kept| GameStreamedLevel {
+        name: kept.get_name().to_owned(),
+        state: match kept.is_ready() {
+          true => GameLevelStreamingState::Loaded,
+          false => GameLevelStreamingState::Loading,
+        },
+      });
+
+    std::iter::once(shown_level).chain(kept).collect()
   }
 
   /// Sets in `view` how urgently the level kept loaded streams in, for where the latest frame of `simulation` stands
-  /// the player, and reads into it the models of the objects where a jump there arrives.
+  /// the player, reads into it the models of the objects where a jump there arrives, and follows whether it stands
+  /// ready.
   pub(crate) fn follow_streaming(&mut self, view: &GameView, simulation: &GameSimulation) {
     if let Some(frame) = simulation.get_latest()
       && let Some(priority) = self.streaming.choose(&frame.state)
@@ -220,6 +253,10 @@ impl GameRunning {
     }
 
     self.arrival.follow(view, simulation, &self.object_visuals);
+
+    if let Some(kept) = &mut self.kept {
+      kept.follow(view);
+    }
   }
 
   /// Takes over from a save the loop put in place: the control rotation faces `heading`, where the loaded player faces,

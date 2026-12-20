@@ -106,13 +106,14 @@ line the console takes whole crosses the wire; the game's tests, which link both
 - **`console`** runs a line as the drawer does and answers with the console's lines, and a command's typed answer
   where it declares one (`GameConsoleResult`).
 - **`wait`** (`GameWaitRequest`) waits for one `goal` (`GameWaitUntil`): `tick`, `ticks` past the latest frame,
-  `game_seconds` past the latest frame, `log` (`text` in a later record's message or target), or `flow` (`menu`,
-  `loading` or `playing`, `GameWaitFlow`, met once its `console` line answered):
-  `{"id":"9","kind":"wait","goal":"ticks","ticks":10,"timeout_ms":5000,"console":"step 10"}`. The optional `console`
-  line runs once the wait is armed, so the line that meets the goal goes in the same request. A met goal answers `met`,
-  `flow`, `tick`, `timeOfDay`, `simState`, `line` and `console`. It fails at `timeout_ms` (30,000 by default) naming
-  where it stood, or at once when the loop is stopped or paused short of a tick or time goal. Log waits see only records
-  the logger takes, never a console line's own echo.
+  `game_seconds` past the latest frame, `log` (`text` in a later record's message or target), `flow` (`menu`, `loading`
+  or `playing`, `GameWaitFlow`), or a `level` named in any case standing `level_loaded` (kept loaded or shown, settled)
+  or `level_active` (shown, settled), a later state meeting an earlier goal; flow and level goals are met once their
+  `console` line answered: `{"id":"9","kind":"wait","goal":"ticks","ticks":10,"timeout_ms":5000,"console":"step 10"}`.
+  The optional `console` line runs once the wait is armed, so the line that meets the goal goes in the same request. A
+  met goal answers `met`, `flow`, `tick`, `timeOfDay`, `simState`, `line` and `console`. It fails at `timeout_ms`
+  (30,000 by default) naming where it stood, or at once when the loop is stopped or paused short of a tick or time goal.
+  Log waits see only records the logger takes, never a console line's own echo.
 - **`capture`** writes the next frame as a PNG in `mode` (`GameCaptureMode`): `tools` (the presented frame, default)
   or `clean` (the world alone). It answers, once written off the main thread, with `path`, `widthPx`, `heightPx`,
   `sizeBytes` and the `metadata` in its `xrf-game` text chunk.

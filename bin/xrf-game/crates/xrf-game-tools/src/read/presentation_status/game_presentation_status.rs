@@ -51,7 +51,7 @@ impl GamePresentationStatus {
         .flow
         .get_running()
         .zip(context.server.get_simulation())
-        .map(|(running, simulation)| GamePresentationStatusGame::read(running, simulation, now)),
+        .map(|(running, simulation)| GamePresentationStatusGame::read(running, simulation, context.view, now)),
       view: GamePresentationStatusView::read(context, &tools.panels, now),
       tools: GamePresentationStatusTools::of(&tools.panels),
       is_window_input: context.window_input.is_playing(),
