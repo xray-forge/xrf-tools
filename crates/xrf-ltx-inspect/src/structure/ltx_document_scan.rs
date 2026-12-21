@@ -1,10 +1,13 @@
+use std::borrow::Cow;
+
 use xrf_collections::HashMap;
-use xrf_ltx::{LtxDocument, LtxItemKind};
+use xrf_ltx::{LtxDocument, LtxItemKind, fold_section_name};
 
 /// Where a statement sits inside one document.
 ///
 /// The only definition of a section's body a document has: statements carry no section of their own, so a body is
-/// everything between one header and the next.
+/// everything between one header and the next. Section names compare without regard to case, since a caller names a
+/// section as it resolved and a header is as it was written.
 pub(crate) struct LtxDocumentScan {}
 
 impl LtxDocumentScan {
@@ -35,7 +38,7 @@ impl LtxDocumentScan {
     None
   }
 
-  /// Every section this document declares, with the parents its header named.
+  /// Every section this document declares, by folded name, with the parents its header named.
   ///
   /// Built for a whole document at once because the caller asking is filling a resolved index, where one file commonly
   /// declares hundreds of the sections being listed and scanning per section would be quadratic.
@@ -50,7 +53,7 @@ impl LtxDocumentScan {
       } = &item.kind
       {
         parents.insert(
-          String::from(&**name),
+          fold_section_name(name).into_owned(),
           declared.iter().map(|parent| String::from(&**parent)).collect(),
         );
       }
@@ -61,8 +64,10 @@ impl LtxDocumentScan {
 
   /// The index among the document's statements of the first header naming `section`.
   fn find_section_header(document: &LtxDocument, section: &str) -> Option<usize> {
+    let section: Cow<'_, str> = fold_section_name(section);
+
     document.get_items().iter().position(|item| match &item.kind {
-      LtxItemKind::Section { name, .. } => &**name == section,
+      LtxItemKind::Section { name, .. } => fold_section_name(name) == section,
       _ => false,
     })
   }

@@ -213,3 +213,32 @@ fn a_resolution_that_was_not_asked_records_nothing() -> XrfResult {
 
   Ok(())
 }
+
+#[test]
+fn a_section_is_explained_however_its_name_is_cased() -> XrfResult {
+  let root: PathBuf = GeneratedResources::path("field_provenance/cased");
+  let entry: PathBuf = root.join("system.ltx");
+
+  xrf_fs::create_dir_all(&root)?;
+  xrf_fs::write(&entry, "[Base]\nicon = a\n\n[Child]:Base\ncost = 1\n")?;
+
+  let resolved: LtxResolution = LtxStandardDialect.resolve(
+    &entry.to_string_lossy().replace('\\', "/"),
+    &LtxFilesystemSource,
+    LtxResolveRequest::with_provenance(),
+  )?;
+
+  for name in ["child", "Child"] {
+    assert_eq!(
+      resolved
+        .get_origin(name, "icon")
+        .and_then(LtxFieldOrigin::get_inherited_from),
+      Some("base"),
+      "{name}"
+    );
+    assert_eq!(resolved.provenance.iter_section(name).count(), 2, "{name}");
+    assert_eq!(resolved.provenance.list_lineage(name, "icon"), [name, "base"]);
+  }
+
+  Ok(())
+}

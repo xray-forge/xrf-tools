@@ -1,8 +1,10 @@
+use std::borrow::Cow;
 use std::sync::Arc;
 
 use xrf_collections::HashMap;
 
 use crate::dialect::LtxFieldOrigin;
+use crate::syntax::fold_section_name;
 
 /// Where every resolved field came from, grouped by the section holding it.
 ///
@@ -11,7 +13,8 @@ use crate::dialect::LtxFieldOrigin;
 /// asks is "explain this section", which a flat map answers only by scanning. Both levels key on `Arc<str>`, which
 /// borrows as `str`, so a lookup allocates nothing.
 ///
-/// Storage is private: this is a record with two questions, not a map that happens to hold origins.
+/// Storage is private: this is a record with a few questions, not a map that happens to hold origins. Each finds a
+/// section however its name is cased, as [`crate::Ltx::section`] finds it.
 ///
 /// One known limitation, pinned by `ltx::tests::field_provenance`: the root section is the only section that merges
 /// across files instead of colliding, so when two files of one tree both write root fields, every root field reports
@@ -46,7 +49,7 @@ impl LtxProvenance {
 
   /// Where one field came from.
   pub fn get(&self, section: &str, key: &str) -> Option<&LtxFieldOrigin> {
-    self.sections.get(section)?.get(key)
+    Self::find(&self.sections, section)?.get(key)
   }
 
   /// Every recorded field of one section, in no particular order.
@@ -54,9 +57,7 @@ impl LtxProvenance {
   /// Answers an empty iterator both for a section nothing recorded and for a section that does not exist, because a
   /// caller holding the resolved section already knows which it is looking at.
   pub fn iter_section(&self, section: &str) -> impl Iterator<Item = (&str, &LtxFieldOrigin)> {
-    self
-      .sections
-      .get(section)
+    Self::find(&self.sections, section)
       .into_iter()
       .flat_map(|fields| fields.iter().map(|(key, origin)| (&**key, origin)))
   }
@@ -92,6 +93,14 @@ impl LtxProvenance {
     self.parents.insert(section, parents);
   }
 
+  /// What `held` keeps for `section`: under the name as given, else under its lowercase form.
+  fn find<'m, T>(held: &'m HashMap<Arc<str>, T>, section: &str) -> Option<&'m T> {
+    held.get(section).or_else(|| match fold_section_name(section) {
+      Cow::Owned(folded) => held.get(&*folded),
+      Cow::Borrowed(_) => None,
+    })
+  }
+
   /// Adds `section` and those asked after it to `lineage`; answers whether one of them writes `key`.
   fn extend_lineage<'a>(&'a self, section: &'a str, key: &str, lineage: &mut Vec<&'a str>) -> bool {
     // Reached by another way already, and it had no answer then.
@@ -102,7 +111,7 @@ impl LtxProvenance {
     lineage.push(section);
 
     self.get(section, key).is_some_and(|origin| !origin.is_inherited())
-      || self.parents.get(section).is_some_and(|parents| {
+      || Self::find(&self.parents, section).is_some_and(|parents| {
         parents
           .iter()
           .rev()

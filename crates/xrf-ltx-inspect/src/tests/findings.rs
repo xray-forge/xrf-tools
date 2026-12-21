@@ -265,3 +265,21 @@ fn a_list_config_is_not_judged_for_declaring_no_section() -> XrfResult {
 
   Ok(())
 }
+
+#[test]
+fn a_finding_about_a_section_written_in_capitals_anchors_to_its_lines() -> XrfResult {
+  let source: LtxMapSource = LtxMapSource::new(&[("system.ltx", "[Wpn_A]\n$scheme = weapon\ncost = 100\n")]);
+  let resolution: LtxResolution = source.resolve("system.ltx")?;
+
+  // As the verification names it, by the resolved section.
+  let findings: Vec<LtxAnchoredFinding> =
+    LtxRootReader::new("system.ltx", "ltx", &resolution, &source).read_findings(&[
+      scheme_finding(&resolution, "wpn_a", None),
+      scheme_finding(&resolution, "wpn_a", Some("cost")),
+    ])?;
+
+  assert_eq!(findings[0].line, Some(1));
+  assert_eq!(findings[1].line, Some(3));
+
+  Ok(())
+}

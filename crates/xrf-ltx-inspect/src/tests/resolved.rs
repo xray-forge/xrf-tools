@@ -167,3 +167,28 @@ fn one_reader_reads_each_declaring_config_once_however_many_questions_it_answers
 
   Ok(())
 }
+
+#[test]
+fn a_section_written_in_capitals_keeps_its_parents_and_origins_however_it_is_asked_for() -> XrfResult {
+  let source: LtxMapSource = LtxMapSource::new(&[("system.ltx", "[base]\nmass = 1\n\n[bottle_3L]:base\nvisual = a\n")]);
+  let resolution: LtxResolution = source.resolve("system.ltx")?;
+  let reader: LtxRootReader<'_> = LtxRootReader::new("system.ltx", "ltx", &resolution, &source);
+  let index: LtxResolvedIndex = reader.read_index()?;
+
+  assert_eq!(index.sections[1].name, "bottle_3l");
+  assert_eq!(index.sections[1].parents, ["base"]);
+
+  for section in reader.read_sections(&["bottle_3l", "bottle_3L"])? {
+    assert_eq!(section.parents, ["base"], "{}", section.name);
+    assert_eq!(
+      origin_of(&section, "visual"),
+      &LtxResolvedFieldOrigin::Declared {
+        file: Some(String::from("system.ltx")),
+      },
+      "{}",
+      section.name
+    );
+  }
+
+  Ok(())
+}

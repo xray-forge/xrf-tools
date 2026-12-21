@@ -1,6 +1,6 @@
 use xrf_collections::HashMap;
 use xrf_error::XrfResult;
-use xrf_ltx::LtxDocumentSource;
+use xrf_ltx::{LtxDocumentSource, fold_section_name};
 
 use crate::structure::LtxDocumentScan;
 
@@ -41,7 +41,7 @@ impl LtxDeclaredParents {
       self
         .by_config
         .get(origin)
-        .and_then(|headers| headers.get(section))
+        .and_then(|headers| headers.get(&*fold_section_name(section)))
         .cloned()
         .unwrap_or_default(),
     )
