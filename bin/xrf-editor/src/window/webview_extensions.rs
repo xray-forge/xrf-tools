@@ -31,7 +31,7 @@ impl WebviewExtensions {
   /// The directory unpacked extensions are installed from, when it holds only valid ones.
   #[cfg(all(debug_assertions, windows))]
   fn resolve_directory() -> Option<PathBuf> {
-    let directory: PathBuf = xrf_env_flags::EnvFlags::EDITOR_EXTENSIONS_DIRECTORY
+    let directory: PathBuf = xrf_env_flags::EnvFlags::EDITOR_EXTENSIONS_DIR
       .read_path()
       .unwrap_or_else(|| {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))

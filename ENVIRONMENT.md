@@ -24,7 +24,7 @@ Set it off to stop the renderer using hardware ray queries. Traced effects then 
 - Default: on when the GPU supports ray queries.
 - Read by: `xrf-editor`, `xrf-game`.
 
-### `XRF_EDITOR_EXTENSIONS_DIRECTORY`
+### `XRF_EDITOR_EXTENSIONS_DIR`
 
 Directory to load unpacked browser extensions into the webview from. Each entry must be a directory with a `manifest.json`.
 

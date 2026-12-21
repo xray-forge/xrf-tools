@@ -34,8 +34,8 @@ impl EnvFlags {
                   versions.",
   });
 
-  pub const EDITOR_EXTENSIONS_DIRECTORY: PathFlag = PathFlag::new(EnvFlag {
-    name: "XRF_EDITOR_EXTENSIONS_DIRECTORY",
+  pub const EDITOR_EXTENSIONS_DIR: PathFlag = PathFlag::new(EnvFlag {
+    name: "XRF_EDITOR_EXTENSIONS_DIR",
     kind: EnvFlagKind::Runtime,
     value: EnvFlagValue::Path,
     default: "`bin/xrf-editor/extensions/unpacked` in the checkout",
@@ -195,7 +195,7 @@ impl EnvFlags {
   pub const ALL: &'static [EnvFlag] = &[
     *Self::RENDER_BACKEND.get_flag(),
     *Self::RENDER_RAY_QUERY.get_flag(),
-    *Self::EDITOR_EXTENSIONS_DIRECTORY.get_flag(),
+    *Self::EDITOR_EXTENSIONS_DIR.get_flag(),
     *Self::RUST_LOG.get_flag(),
     *Self::WGPU_VALIDATION.get_flag(),
     *Self::WGPU_DEBUG.get_flag(),

@@ -21,7 +21,7 @@ mklink /J extensions\unpacked\wirestate-devtools C:\path\to\wirestate\extension\
 Restart the application to pick up a change. WebView2 keeps an installed extension in its profile, so one whose
 directory is removed stays installed until it is removed on the browser's own extensions page.
 
-Set `XRF_EDITOR_EXTENSIONS_DIRECTORY` to load from another directory instead of `unpacked/`, laid out the same way.
+Set `XRF_EDITOR_EXTENSIONS_DIR` to load from another directory instead of `unpacked/`, laid out the same way.
 
 ## Constraints
 
