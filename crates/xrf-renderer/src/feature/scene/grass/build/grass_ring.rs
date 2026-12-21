@@ -9,6 +9,9 @@ pub(crate) enum GrassRing {
 }
 
 impl GrassRing {
+  /// Metres a detail slot spans, `dm_slot_size`.
+  pub(crate) const SLOT_METERS: f32 = 2.0;
+
   /// The ring `camera` plants.
   pub(crate) fn of(camera: &CameraView) -> Self {
     if camera.is_orthographic() {

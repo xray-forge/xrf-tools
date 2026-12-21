@@ -7,7 +7,9 @@ use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
 use crate::feature::scene::drawable::casters::light_casters::LightCasters;
 use crate::feature::scene::drawable::drawable_trace_instance::DrawableTraceInstance;
 use crate::feature::scene::grass::build::grass_planting::GrassPlanting;
+use crate::feature::scene::grass::cards::grass_card_dispatch::GrassCardDispatch;
 use crate::feature::scene::grass::cards::grass_card_handles::GrassCardHandles;
+use crate::feature::scene::grass::cards::grass_card_layout::GrassCardLayout;
 use crate::feature::scene::grass::cards::grass_card_shadow_parameters::GrassCardShadowParameters;
 use crate::feature::scene::grass::cards::grass_cards::GrassCards;
 use crate::feature::scene::grass::cards::grass_cards_parameters::GrassCardsParameters;
@@ -50,10 +52,38 @@ impl GrassView {
     if self.is_card_standing() {
       if self.cards.as_ref().is_none_or(|cards| cards.capacity != capacity) {
         self.cards = Some(GrassCards::new(device, capacity));
+        self.card_build.forget();
       }
     } else if !is_reflection_held {
       self.cards = None;
     }
+  }
+
+  /// Sizes the cards' window to the cells within their reach this frame and decides whether they are laid out and their
+  /// structure built anew or refit (`GrassCardBuild`).
+  pub(super) fn lay_out_cards(&mut self, device: &wgpu::Device) {
+    let (is_standing, is_traced): (bool, bool) = (self.is_card_standing(), self.is_card_traced);
+    let Some(cards) = self.cards.as_mut().filter(|_| is_standing) else {
+      self.card_build.forget();
+
+      return;
+    };
+    let cells: u32 = GrassCards::get_window_cells(self.values.card_slots.cast_unsigned());
+    let line: u32 = self.values.reach.cast_unsigned() * 2 + 1;
+    let layout: GrassCardLayout = GrassCardLayout {
+      slot: GrassCardLayout::get_slot(self.values.eye.truncate()),
+      generation: self.values.generation,
+      ring_reach: self.values.reach,
+      reach: self.values.card_reach,
+    };
+
+    let is_refit: bool = is_traced && cards.blas.is_some();
+
+    cards.fit_window(device, cells, cells * self.values.per_cell);
+    self
+      .card_build
+      .advance(layout, is_refit, (line * line).div_ceil(self.values.budget));
+    self.values.card_lead = if is_refit { GrassCardLayout::get_lead() } else { 0.0 };
   }
 
   /// The cards as an instance of the view's own top level, where the view traces them this frame: for the grass's
@@ -148,6 +178,8 @@ impl GrassView {
       wind: planting.draw.wind,
       card_vertices: StorageArrayMut::new(vertices),
       card_triangles: StorageArrayMut::new(triangles),
+      card_cells: StorageArrayMut::new(bindings.import_buffer(graph, "grass card cells", &cards.cells)),
+      card_firsts: StorageArrayMut::new(bindings.import_buffer(graph, "grass card firsts", &cards.firsts)),
       card_count: StorageValueMut::new(count),
       card_draw: StorageValueMut::new(draw),
     };
@@ -165,8 +197,12 @@ impl GrassView {
           &planting.build,
           &parameters,
           // Only the structure built over them reads the unused triangles, marked as none; the cascades draw the count.
-          if self.is_card_traced { cards.capacity } else { 0 },
-          tufts,
+          GrassCardDispatch {
+            is_laid_out: self.card_build.is_rebuilt(),
+            cells: GrassCards::get_window_cells(self.values.card_slots.cast_unsigned()),
+            triangles: if self.is_card_traced { cards.capacity } else { 0 },
+            tufts,
+          },
         );
       });
 
@@ -179,7 +215,12 @@ impl GrassView {
     };
 
     if let Some(blas) = cards.blas.as_ref().filter(|_| self.is_card_traced) {
-      Self::add_cards_build(graph, blas, vertices, cards.capacity);
+      Self::add_cards_build(
+        graph,
+        blas,
+        vertices,
+        self.card_build.get_built_triangles(cards.capacity),
+      );
     }
 
     Some(handles)
@@ -200,14 +241,14 @@ impl GrassView {
       });
   }
 
-  /// Builds the structure of the cards stood this frame, `capacity` triangles of them.
-  fn add_cards_build<'a>(graph: &mut FrameGraph<'a>, blas: &'a wgpu::Blas, vertices: GraphBuffer, capacity: u32) {
+  /// Builds or refits the structure of the cards stood this frame over their first `triangles`.
+  fn add_cards_build<'a>(graph: &mut FrameGraph<'a>, blas: &'a wgpu::Blas, vertices: GraphBuffer, triangles: u32) {
     graph
       .add_encoder_pass("grass cards build")
       .buffer(vertices, GraphBufferAccess::StorageRead)
       .keep()
       .record(move |context| {
-        let size: wgpu::BlasTriangleGeometrySizeDescriptor = GrassCards::get_size(capacity);
+        let size: wgpu::BlasTriangleGeometrySizeDescriptor = GrassCards::get_size(triangles);
         let geometry: wgpu::BlasTriangleGeometry<'_> = wgpu::BlasTriangleGeometry {
           size: &size,
           vertex_buffer: context.get_buffer(vertices),

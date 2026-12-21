@@ -41,12 +41,30 @@ use crate::tests::support::test_source::EmptySource;
 use crate::tests::support::test_time::frame_at;
 use crate::tests::support::test_workers::create_workers;
 
-/// A level's grass of `models` models, each the same triangle, over a grid of one cell.
+/// Slots each way the grass is planted over, about the world's middle: past any radius the tests ask.
+const GRID_SIDE: u32 = 128;
+
+/// A level's grass of `models` models, each the same triangle, the first planted whole over flat ground at no height:
+/// every cell of the grid the same slot, over the same two triangles, one facing each way.
 fn create_details(models: usize) -> RenderLevelDetails {
+  /// `DetailSlot`'s stored words, then its bin: its base at no height and a metre over it, the first model at full
+  /// density in each corner, no other, and full light.
+  const SLOT: [u32; 6] = [1000 | (10 << 12) | (0x3f << 26), 0xffff_ffff, 0xffff, 0, 0, 2];
+  const EDGE: f32 = 1000.0;
+
   let positions: [f32; 9] = [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0];
   let uvs: [f32; 6] = [0.0, 0.0, 1.0, 0.0, 0.0, 1.0];
   let indices: [u16; 3] = [0, 1, 2];
-  let grid: [u32; 1] = [0];
+  let grid: Vec<u32> = vec![1; (GRID_SIDE * GRID_SIDE) as usize];
+  let bins: [u32; 2] = [0, 1];
+  let ground: [[f32; 3]; 6] = [
+    [-EDGE, 0.0, -EDGE],
+    [EDGE, 0.0, -EDGE],
+    [0.0, 0.0, EDGE],
+    [-EDGE, 0.0, -EDGE],
+    [0.0, 0.0, EDGE],
+    [EDGE, 0.0, -EDGE],
+  ];
   let mut buffer: Vec<u8> = Vec::new();
   let mut section = |bytes: &[u8]| -> VisualSection {
     let byte_offset: u32 = buffer.len() as u32;
@@ -61,6 +79,9 @@ fn create_details(models: usize) -> RenderLevelDetails {
   let positions: VisualSection = section(bytemuck::cast_slice(&positions));
   let uvs: VisualSection = section(bytemuck::cast_slice(&uvs));
   let grid: VisualSection = section(bytemuck::cast_slice(&grid));
+  let slots: VisualSection = section(bytemuck::cast_slice(&SLOT));
+  let bins: VisualSection = section(bytemuck::cast_slice(&bins));
+  let triangles: VisualSection = section(bytemuck::cast_slice(&ground));
   let model: DetailsModel = DetailsModel {
     texture: String::from("detail\\grass"),
     is_waving: true,
@@ -72,25 +93,21 @@ fn create_details(models: usize) -> RenderLevelDetails {
     uvs,
     indices: section(bytemuck::cast_slice(&indices)),
   };
-  let empty: VisualSection = VisualSection {
-    byte_offset: buffer.len() as u32,
-    byte_length: 0,
-  };
   let buffer_length: u32 = buffer.len() as u32;
 
   RenderLevelDetails {
     package: DetailsPackage {
       description: DetailsDescription {
-        size_x: 1,
-        size_z: 1,
-        offset_x: 0,
-        offset_z: 0,
+        size_x: GRID_SIDE,
+        size_z: GRID_SIDE,
+        offset_x: (GRID_SIDE / 2).cast_signed(),
+        offset_z: (GRID_SIDE / 2).cast_signed(),
         models: vec![model; models],
         grid,
-        slots: empty,
-        slot_count: 0,
-        bins: empty,
-        triangles: empty,
+        slots,
+        slot_count: 1,
+        bins,
+        triangles,
         buffer_length,
       },
       buffer,
@@ -161,7 +178,7 @@ impl GrassFrames {
         ..RenderGrassSettings::default()
       },
       is_reflection_held: false,
-      camera: CameraView::new(Vec3::new(0.0, 1.0, 0.0), Mat4::IDENTITY, 60.0, 4.0 / 3.0, 0.2, 1000.0),
+      camera: Self::create_camera(Vec3::new(0.0, 1.0, 0.0)),
       runtime: GraphRuntime::new(device, &context.queue),
     }
   }
@@ -192,10 +209,11 @@ impl GrassFrames {
     );
   }
 
-  fn draw(&mut self, context: &GpuContext, grass: &mut GrassView, level: &GrassLevel, frame: u32) {
+  /// Draws `frame` of the grass, its cards traced by the water where `is_reflected`.
+  fn draw(&mut self, context: &GpuContext, grass: &mut GrassView, level: &GrassLevel, frame: u32, is_reflected: bool) {
     let device: &wgpu::Device = &context.device;
 
-    self.prepare(context, grass, level, frame, (false, false));
+    self.prepare(context, grass, level, frame, (false, is_reflected));
 
     {
       let (pass, textures): (&GrassPass, &TextureCache) = (&self.pass, &self.textures);
@@ -276,6 +294,72 @@ impl GrassFrames {
 
     grass.end_frame(&mut ViewFrameEnd { depth: None });
   }
+
+  /// Draws traced frames at `eye` until the cards are refit rather than laid out, as they are once the ring is planted.
+  fn settle(&mut self, context: &GpuContext, grass: &mut GrassView, level: &GrassLevel, eye: Vec3) {
+    const MOST_FRAMES: u32 = 32;
+
+    self.camera = Self::create_camera(eye);
+
+    for frame in 0..MOST_FRAMES {
+      self.draw(context, grass, level, frame, true);
+      // The cards' room follows what they asked, read back once the frame is done.
+      context.device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
+
+      if !grass.is_card_rebuilt() {
+        return;
+      }
+    }
+
+    panic!("still laid out anew after {MOST_FRAMES} frames");
+  }
+
+  fn create_camera(eye: Vec3) -> CameraView {
+    CameraView::new(eye, Mat4::IDENTITY, 60.0, 4.0 / 3.0, 0.2, 1000.0)
+  }
+}
+
+/// A view's cards read back: which triangles the layout holds, by their corners being numbers, and how many of them
+/// stand, not collapsed onto their tuft's foot.
+#[derive(Debug, PartialEq)]
+struct StoodCards {
+  laid_out: Vec<bool>,
+  standing: usize,
+}
+
+impl StoodCards {
+  fn read(context: &GpuContext, grass: &GrassView) -> Self {
+    let vertices: &wgpu::Buffer = &grass.get_cards().expect("cards stand").vertices;
+    let bytes: Vec<u8> = read_buffer(context, vertices);
+    let triangles: Vec<[[f32; 3]; 3]> = bytemuck::pod_collect_to_vec(&bytes);
+    let laid_out: Vec<bool> = triangles.iter().map(|[first, ..]| !first[0].is_nan()).collect();
+    let standing: usize = triangles
+      .iter()
+      .filter(|[first, second, third]| !first[0].is_nan() && (first != second || first != third))
+      .count();
+
+    Self { laid_out, standing }
+  }
+}
+
+/// All of `buffer`, once the work queued finishes.
+fn read_buffer(context: &GpuContext, buffer: &wgpu::Buffer) -> Vec<u8> {
+  let readback: wgpu::Buffer = context.device.create_buffer(&wgpu::BufferDescriptor {
+    label: Some("grass test readback"),
+    size: buffer.size(),
+    usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+    mapped_at_creation: false,
+  });
+  let mut encoder: wgpu::CommandEncoder = context.device.create_command_encoder(&Default::default());
+
+  encoder.copy_buffer_to_buffer(buffer, 0, &readback, 0, buffer.size());
+  context.queue.submit([encoder.finish()]);
+  readback.slice(..).map_async(wgpu::MapMode::Read, |_| ());
+  context.device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
+
+  let bytes: Vec<u8> = readback.slice(..).get_mapped_range().unwrap().to_vec();
+
+  bytes
 }
 
 /// Plants, culls, stands the cards of, draws and casts into a sun cascade a level's grass for two frames through the
@@ -297,11 +381,79 @@ fn plants_draws_and_casts_the_grass_without_a_validation_error() {
   let mut grass: GrassView = GrassView::new(&context.device);
 
   for frame in 0..2 {
-    frames.draw(&context, &mut grass, &level, frame);
+    frames.draw(&context, &mut grass, &level, frame, false);
   }
 
   context.device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
 
+  assert!(pollster::block_on(scope.pop()).is_none());
+}
+
+// A refit can neither add nor drop a triangle of its build: while the layout is kept the cards hold the same ones
+// wherever the eye goes within its slot, and among them every tuft a view first planted there would stand; so again at
+// a smaller radius, whose ring keeps every slot in another cell of the same buffers.
+#[test]
+fn a_kept_layout_holds_the_same_triangles_and_every_tuft_that_comes_to_stand() {
+  let Some(context) = create_test_context("to trace with") else {
+    return;
+  };
+
+  if !can_trace(&context.device) {
+    TestSkip::report("the adapter traces no rays");
+
+    return;
+  }
+
+  let scope: wgpu::ErrorScopeGuard = context.device.push_error_scope(wgpu::ErrorFilter::Validation);
+  let mut frames: GrassFrames = GrassFrames::new(&context);
+  let level: GrassLevel = GrassLevel::new(
+    &context.device,
+    &create_details(1),
+    &mut frames.textures,
+    &frames.assets,
+  );
+  let mut grass: GrassView = GrassView::new(&context.device);
+
+  // Past the slots a frame plants, so a ring planted again stands its cards over several, and short of where the cards
+  // of the half planted ring ask for less room, which alone would lay them out anew.
+  frames.settings.shadow_radius = 47.0;
+
+  for radius in [120.0, 110.0] {
+    frames.settings.radius = radius;
+    frames.settle(&context, &mut grass, &level, Vec3::new(-0.9, 1.0, -0.9));
+
+    let first: StoodCards = StoodCards::read(&context, &grass);
+
+    assert!(first.standing > 0, "tufts stand at a radius of {radius}");
+
+    for eye in [Vec3::new(0.9, 1.0, 0.9), Vec3::new(-0.9, 1.0, 0.9)] {
+      let mut fresh: GrassView = GrassView::new(&context.device);
+
+      frames.camera = GrassFrames::create_camera(eye);
+      frames.draw(&context, &mut grass, &level, 1, true);
+
+      assert!(!grass.is_card_rebuilt(), "within the slot at {eye}");
+
+      let kept: StoodCards = StoodCards::read(&context, &grass);
+
+      frames.settle(&context, &mut fresh, &level, eye);
+
+      assert!(
+        kept.laid_out == first.laid_out,
+        "the same triangles at {eye}, radius {radius}"
+      );
+      assert_eq!(
+        kept.standing,
+        StoodCards::read(&context, &fresh).standing,
+        "every tuft stands at {eye}, radius {radius}"
+      );
+    }
+  }
+
+  // Whether the structure took a frame never submitted is not known, so the cards are made again.
+  grass.abandon_frame();
+
+  assert!(grass.get_cards().is_none());
   assert!(pollster::block_on(scope.pop()).is_none());
 }
 
@@ -382,21 +534,25 @@ fn the_cards_keep_their_room_while_the_water_sees_none_of_itself() {
   frames.settings.is_shadowed = false;
   frames.prepare(&context, &mut grass, &level, 0, (true, true));
 
-  let traced: Option<u32> = grass.get_card_capacity();
+  let traced: Option<u32> = grass.get_cards().map(|cards| cards.capacity);
 
   assert!(traced.is_some(), "the water's trace stands the cards");
 
   frames.is_reflection_held = true;
   frames.prepare(&context, &mut grass, &level, 1, (true, false));
 
-  assert_eq!(grass.get_card_capacity(), traced, "held, the cards keep their room");
+  assert_eq!(
+    grass.get_cards().map(|cards| cards.capacity),
+    traced,
+    "held, the cards keep their room"
+  );
   assert!(grass.get_trace_instance().is_none(), "held, the cards are not traced");
   assert_eq!(grass.get_trace_uniform().card_reach, 0.0);
 
   frames.is_reflection_held = false;
   frames.prepare(&context, &mut grass, &level, 2, (true, false));
 
-  assert_eq!(grass.get_card_capacity(), None);
+  assert_eq!(grass.get_cards().map(|cards| cards.capacity), None);
 }
 
 /// A scene's grass replaced by another read is planted again whole by a view drawing it, every pass binding the new
@@ -426,7 +582,7 @@ fn a_replaced_grass_is_planted_again_and_drawn_without_a_validation_error() {
     let level: &GrassLevel = scene.get_level().expect("the grass is posted");
 
     assert_eq!(level.model_count, models as u32);
-    frames.draw(&context, &mut grass, level, frame as u32);
+    frames.draw(&context, &mut grass, level, frame as u32, false);
     assert_eq!(grass.get_trace_uniform().model_count, models as u32);
     generations.push(grass.get_generation());
   }

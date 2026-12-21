@@ -1,6 +1,8 @@
-use xrf_math::glam::Vec4;
+use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::{RenderGrassSettings, RenderShadowSettings};
 
+use crate::feature::scene::grass::cards::grass_card_build::GrassCardBuild;
+use crate::feature::scene::grass::cards::grass_card_layout::GrassCardLayout;
 use crate::feature::scene::grass::cards::grass_cards::GrassCards;
 use crate::tests::shader::wgsl_probe::run_wgsl_probe;
 
@@ -92,6 +94,83 @@ fn thins_the_tufts_smoothly_past_where_the_thinning_starts() {
       );
     }
   }
+}
+
+// A refit holds only over the layout it was built in: the eye within its slot, the planting and the reach as they
+// were. Each build anew spans other triangles than the last, so wgpu builds rather than refits it.
+#[test]
+fn refits_the_cards_while_their_layout_stands() {
+  const CAPACITY: u32 = 65_536;
+  const PLANTING_FRAMES: u32 = 3;
+  let at = |x: f32, generation: u32| GrassCardLayout {
+    slot: GrassCardLayout::get_slot(Vec3::new(x, 1.0, 5.0)),
+    generation,
+    ring_reach: 124,
+    reach: 75.0,
+  };
+  let mut build: GrassCardBuild = GrassCardBuild::default();
+  let advance = |build: &mut GrassCardBuild, layout: GrassCardLayout| {
+    build.advance(layout, true, PLANTING_FRAMES);
+
+    build.is_rebuilt()
+  };
+
+  // The first layout stands over a ring still planting: laid out anew until every slot is.
+  for frame in 0..=PLANTING_FRAMES {
+    assert!(advance(&mut build, at(4.0, 1)), "frame {frame}");
+  }
+
+  let built: u32 = build.get_built_triangles(CAPACITY);
+
+  assert!(!advance(&mut build, at(4.9, 1)), "within the slot");
+  assert_eq!(
+    build.get_built_triangles(CAPACITY),
+    built,
+    "a refit spans its build's triangles"
+  );
+
+  assert!(advance(&mut build, at(5.1, 1)), "the next slot");
+  assert_ne!(
+    build.get_built_triangles(CAPACITY),
+    built,
+    "spanning other triangles than the last build"
+  );
+  assert!(
+    !advance(&mut build, at(5.2, 1)),
+    "a step's row is planted the same frame"
+  );
+
+  for frame in 0..=PLANTING_FRAMES {
+    assert!(advance(&mut build, at(5.2, 2)), "planted again, frame {frame}");
+  }
+
+  assert!(!advance(&mut build, at(5.2, 2)), "planted whole");
+
+  // Another radius keeps each slot in another cell, so the ring plants every one again.
+  let widened: GrassCardLayout = GrassCardLayout {
+    ring_reach: 150,
+    ..at(5.2, 2)
+  };
+
+  for frame in 0..=PLANTING_FRAMES {
+    assert!(advance(&mut build, widened), "another radius, frame {frame}");
+  }
+
+  assert!(!advance(&mut build, widened), "planted whole at another radius");
+
+  build.advance(at(5.2, 2), false, PLANTING_FRAMES);
+  assert!(build.is_rebuilt(), "untraced, laid out every frame");
+  assert!(advance(&mut build, at(5.2, 2)), "traced again");
+}
+
+// A layout holds what comes within reach before the next: the eye moves its lead at most within a slot.
+#[test]
+fn leads_the_eye_across_its_slot() {
+  let corner: Vec3 = Vec3::new(1.0, 1.0, 1.0);
+  let across: Vec3 = Vec3::splat(2.999);
+
+  assert_eq!(GrassCardLayout::get_slot(corner), GrassCardLayout::get_slot(across));
+  assert!(corner.distance(across) <= GrassCardLayout::get_lead());
 }
 
 // The cards hold more than their tufts asked, as a power of two: grown at once, kept while what is asked moves a

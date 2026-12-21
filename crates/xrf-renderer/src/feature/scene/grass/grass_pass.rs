@@ -7,6 +7,7 @@ use xrf_renderer_core::{
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
 use crate::feature::scene::grass::build::grass_build_parameters::GrassBuildParameters;
 use crate::feature::scene::grass::build::grass_sort_parameters::GrassSortParameters;
+use crate::feature::scene::grass::cards::grass_card_dispatch::GrassCardDispatch;
 use crate::feature::scene::grass::cards::grass_card_shadow_parameters::GrassCardShadowParameters;
 use crate::feature::scene::grass::cards::grass_cards_parameters::GrassCardsParameters;
 use crate::feature::scene::grass::draw::grass_compute_pipelines::GrassComputePipelines;
@@ -25,8 +26,18 @@ use crate::pass::view::view_binding::ViewBinding;
 /// planted, before the frame's depth; then, against that depth, every current cell culled and what it keeps sorted.
 const PLANTING_ENTRIES: [&str; 4] = ["cs_clear_schedule", "cs_rank", "cs_select_band", "cs_decompress"];
 const CULLING_ENTRIES: [&str; 2] = ["cs_clear_counts", "cs_cull"];
-/// The cards' entry points: every card cleared, the near tufts' stood, then the cascades' draw of them sized.
-const CARDS_ENTRIES: [&str; 3] = ["cs_clear_cards", "cs_grass_cards", "cs_card_draw"];
+/// The cards' entry points: laying them out, the window's tufts' triangles counted and summed into each one's first,
+/// every card cleared and the cascades' draw of them sized; then the tufts stood in the layout.
+const CARDS_ENTRIES: [&str; 5] = [
+  "cs_count_cards",
+  "cs_sum_cards",
+  "cs_clear_cards",
+  "cs_card_draw",
+  "cs_grass_cards",
+];
+
+/// How many of the cards' entry points lay them out.
+const CARDS_LAYOUT_ENTRIES: usize = 4;
 
 /// Items the lists hold past which the sort is dispatched over the items kept, read off the GPU, rather than over every
 /// item the lists hold. The indirect dispatch costs ~0.02 ms on D3D12, which patches its arguments in a pass of its
@@ -172,18 +183,25 @@ impl GrassPass {
     pass.draw_indirect(draw, 0);
   }
 
-  /// Stands the cards: their count reset and `triangles` of them cleared, each of the `tufts` invocations' tuft stood
-  /// where it is near the eye, then the cascades' draw of them sized.
+  /// Stands the cards, laid out anew first where `dispatch` lays them out: each tuft of the window stood where it is
+  /// near the eye.
   pub(crate) fn record_cards(
     &self,
     context: &mut ComputeContext<'_>,
     level: &GrassLevelParameters,
     build: &GrassBuildParameters,
     cards: &GrassCardsParameters,
-    triangles: u32,
-    tufts: u32,
+    dispatch: GrassCardDispatch,
   ) {
     let groups = |count: u32| count.max(1).div_ceil(Self::WORKGROUP);
+    let sizes: [u32; 5] = [
+      groups(dispatch.cells),
+      1,
+      groups(dispatch.triangles),
+      1,
+      groups(dispatch.tufts),
+    ];
+    let kept: usize = if dispatch.is_laid_out { 0 } else { CARDS_LAYOUT_ENTRIES };
 
     context.bind(level);
     context.bind(build);
@@ -191,7 +209,7 @@ impl GrassPass {
 
     let pass: &mut wgpu::ComputePass<'static> = context.get_pass();
 
-    for (pipeline, size) in self.compute.cards.iter().zip([groups(triangles), groups(tufts), 1]) {
+    for (pipeline, size) in self.compute.cards.iter().zip(sizes).skip(kept) {
       pass.set_pipeline(pipeline);
       self.grid.dispatch(pass, size);
     }

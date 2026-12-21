@@ -170,6 +170,7 @@ struct GrassParams {
   card_slots: i32,
   card_thin_from: f32,
   budget: u32,
+  card_lead: f32,
 }
 
 struct GrassWind {

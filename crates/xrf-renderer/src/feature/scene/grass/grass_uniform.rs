@@ -49,4 +49,8 @@ pub(crate) struct GrassUniform {
   pub card_thin_from: f32,
   /// Stale slots this frame plants at most, the nearest first (`GrassView::get_budget`).
   pub budget: u32,
+  /// Metres nearer the eye may come before the cards are laid out again (`GrassCardLayout::get_lead`), nought where
+  /// they are every frame.
+  pub card_lead: f32,
+  pub _pad: [u32; 3],
 }

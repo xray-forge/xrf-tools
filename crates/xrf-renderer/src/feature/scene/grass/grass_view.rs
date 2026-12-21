@@ -9,6 +9,7 @@ use xrf_renderer_contract::{
 use crate::feature::scene::grass::build::grass_build::GrassBuild;
 use crate::feature::scene::grass::build::grass_build_size::GrassBuildSize;
 use crate::feature::scene::grass::build::grass_ring::GrassRing;
+use crate::feature::scene::grass::cards::grass_card_build::GrassCardBuild;
 use crate::feature::scene::grass::cards::grass_cards::GrassCards;
 use crate::feature::scene::grass::draw::grass_wind_uniform::GrassWindUniform;
 use crate::feature::scene::grass::grass_uniform::GrassUniform;
@@ -23,9 +24,6 @@ use crate::feature::weather::wet::puddles::grass_puddles_uniform::GrassPuddlesUn
 use crate::frame::readback::stats_readback::StatsReadback;
 use crate::lighting::wind::foliage_motion::FoliageMotion;
 use crate::lighting::wind::grass_wind::GrassWind;
-
-/// Metres a detail slot spans, `dm_slot_size`.
-const SLOT_METERS: f32 = 2.0;
 
 /// Slots a frame plants at most: `dm_max_decompress`, the engine's own seven on the CPU, grown for a GPU that plants
 /// them side by side. A step of the camera stales a row of the ring, well within it.
@@ -59,6 +57,8 @@ pub(crate) struct GrassView {
   /// `GrassCards::REFLECTION_MASK`).
   is_card_traced: bool,
   card_mask: u8,
+  /// Whether the cards are laid out and their structure built anew this frame, or refit in place.
+  card_build: GrassCardBuild,
   /// Metres from the eye the sun cascades draw the cards to this frame, none where they draw none; traced cards may
   /// stand further out.
   card_cascade_reach: Option<f32>,
@@ -93,6 +93,7 @@ impl GrassView {
       cards: None,
       is_card_traced: false,
       card_mask: 0,
+      card_build: GrassCardBuild::default(),
       card_cascade_reach: None,
       trace: TraceGrassUniform::default(),
       stats: StatsReadback::new(device),
@@ -184,7 +185,7 @@ impl GrassView {
       GrassRing::of(camera),
       device.limits().max_storage_buffer_binding_size,
     );
-    let steps: i32 = (SLOT_METERS / density).ceil() as i32;
+    let steps: i32 = (GrassRing::SLOT_METERS / density).ceil() as i32;
     let jitter: f32 = density / 1.7;
     let wanted: GrassBuildSize = GrassBuildSize::wanted(
       reach.cast_unsigned(),
@@ -226,8 +227,8 @@ impl GrassView {
       eye: eye.extend(if camera.is_orthographic() { 0.0 } else { 1.0 }),
       planes: camera.get_planes(),
       center: IVec2::new(
-        (eye.x / SLOT_METERS + 0.5).floor() as i32,
-        (eye.z / SLOT_METERS + 0.5).floor() as i32,
+        (eye.x / GrassRing::SLOT_METERS + 0.5).floor() as i32,
+        (eye.z / GrassRing::SLOT_METERS + 0.5).floor() as i32,
       ),
       reach,
       steps,
@@ -249,6 +250,7 @@ impl GrassView {
       budget: self.take_budget(camera.is_orthographic()),
       ..self.values
     };
+    self.lay_out_cards(device);
     self.sway = wind;
     self.puddles = Some((puddles.0.clone(), puddles.1));
     self.is_drawn = true;
@@ -281,7 +283,7 @@ impl GrassView {
     // A slot's candidates stand `steps + 1` a side, so the most that fit stand the root of the room less one apart.
     let steps: f32 = ((room as f32).sqrt().floor() - 1.0).max(1.0);
 
-    density.max(SLOT_METERS / steps).min(0.99)
+    density.max(GrassRing::SLOT_METERS / steps).min(0.99)
   }
 
   /// The planting as a traced hit reads it this frame.
@@ -295,10 +297,16 @@ impl GrassView {
     self.values.generation
   }
 
-  /// Triangles the cards hold at most, none where none are kept.
+  /// The cards, none where none are kept.
   #[cfg(test)]
-  pub(crate) fn get_card_capacity(&self) -> Option<u32> {
-    self.cards.as_ref().map(|cards| cards.capacity)
+  pub(crate) fn get_cards(&self) -> Option<&GrassCards> {
+    self.cards.as_ref()
+  }
+
+  /// Whether this frame laid its cards out anew rather than refit them.
+  #[cfg(test)]
+  pub(crate) fn is_card_rebuilt(&self) -> bool {
+    self.card_build.is_rebuilt()
   }
 
   /// Writes into `applied` the grass as planted by `settings`, none where none is.
@@ -313,7 +321,7 @@ impl GrassView {
     let candidates: u32 = ((self.values.steps + 1) * (self.values.steps + 1)).cast_unsigned();
 
     Some(RenderAppliedGrass {
-      radius: self.values.reach as f32 * SLOT_METERS,
+      radius: self.values.reach as f32 * GrassRing::SLOT_METERS,
       density: settings.density.clamp(0.1, 0.99),
       height: settings.height,
       tufts: build.size.capacity.min(cells.saturating_mul(build.size.per_cell)),
@@ -356,6 +364,8 @@ impl ViewFeature for GrassView {
   fn abandon_frame(&mut self) {
     self.stats.abandon();
     self.card_demand.abandon();
+    // Whether the cards' structure took the frame's build is not known: made again, the next builds it whole.
+    self.cards = None;
     // A cut's frame that was not submitted planted nothing: the next plants the whole ring.
     self.is_cut |= std::mem::take(&mut self.is_planting_cut);
   }

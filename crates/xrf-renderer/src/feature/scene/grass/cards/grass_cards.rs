@@ -1,6 +1,7 @@
 use xrf_renderer_contract::RenderGrassSettings;
 
 use crate::context::gpu_requirements::can_trace;
+use crate::feature::scene::grass::build::grass_ring::GrassRing;
 
 /// The grass that casts a view's shadows (`shaders/grass/cards.wgsl`): the tufts near its eye stood and swayed as the
 /// frame draws them each frame, their triangles' corners and records and how many stand; the structure built over them,
@@ -9,6 +10,11 @@ use crate::context::gpu_requirements::can_trace;
 pub(crate) struct GrassCards {
   pub vertices: wgpu::Buffer,
   pub triangles: wgpu::Buffer,
+  /// Each window cell's triangles and then the first of them, and each of its tufts' first within it, which lay the
+  /// triangles out in the window's order (`fit_window`).
+  pub cells: wgpu::Buffer,
+  pub firsts: wgpu::Buffer,
+  /// The triangles the last layout asked for, past the room too.
   pub count: wgpu::Buffer,
   /// The cascades' indirect draw of the corners that stand.
   pub draw: wgpu::Buffer,
@@ -46,54 +52,65 @@ impl GrassCards {
   /// nought.
   const NEVER_THINNED: f32 = 1.0e6;
 
-  /// Cards holding `capacity` triangles at most, and the structure over them where the device traces rays.
+  /// Cards holding `capacity` triangles at most, and the structure over them where the device traces rays, refit in
+  /// place while their tufts stand as at its last build (`GrassCardBuild`).
   pub(crate) fn new(device: &wgpu::Device, capacity: u32) -> Self {
     let is_traceable: bool = can_trace(device);
-    let buffer = |label: &str, size: u64, usage: wgpu::BufferUsages| -> wgpu::Buffer {
-      device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some(label),
-        size,
-        usage: wgpu::BufferUsages::STORAGE | usage,
-        mapped_at_creation: false,
-      })
-    };
     let triangles_most: u64 = u64::from(capacity);
+    let buffer = |label: &str, size: u64, usage: wgpu::BufferUsages| Self::create_buffer(device, label, size, usage);
+    let mut vertices_usage: wgpu::BufferUsages = wgpu::BufferUsages::empty();
+
+    vertices_usage.set(wgpu::BufferUsages::BLAS_INPUT, is_traceable);
+    // The tests alone read the corners back.
+    vertices_usage.set(wgpu::BufferUsages::COPY_SRC, cfg!(test));
+
     let vertices: wgpu::Buffer = buffer(
       "grass card vertices",
       triangles_most * Self::VERTEX_BYTES,
-      if is_traceable {
-        wgpu::BufferUsages::BLAS_INPUT
-      } else {
-        wgpu::BufferUsages::empty()
-      },
+      vertices_usage,
     );
     let triangles: wgpu::Buffer = buffer(
       "grass card triangles",
       triangles_most * Self::TRIANGLE_BYTES,
       wgpu::BufferUsages::empty(),
     );
-    // Four words, as a stats readback copies them, the first counted.
+    // Four words, as a stats readback copies them.
     let count: wgpu::Buffer = buffer("grass card count", 16, wgpu::BufferUsages::COPY_SRC);
     let draw: wgpu::Buffer = buffer("grass card draw", 16, wgpu::BufferUsages::INDIRECT);
     let blas: Option<wgpu::Blas> = is_traceable.then(|| {
       device.create_blas(
         &wgpu::CreateBlasDescriptor {
           label: Some("grass cards"),
-          flags: wgpu::AccelerationStructureFlags::PREFER_FAST_BUILD,
-          update_mode: wgpu::AccelerationStructureUpdateMode::Build,
+          flags: wgpu::AccelerationStructureFlags::PREFER_FAST_BUILD | wgpu::AccelerationStructureFlags::ALLOW_UPDATE,
+          update_mode: wgpu::AccelerationStructureUpdateMode::PreferUpdate,
         },
         wgpu::BlasGeometrySizeDescriptors::Triangles {
           descriptors: vec![Self::get_size(capacity)],
         },
       )
     });
+
     Self {
       vertices,
       triangles,
+      cells: Self::create_window_buffer(device, "grass card cells", 1),
+      firsts: Self::create_window_buffer(device, "grass card firsts", 1),
       count,
       draw,
       capacity,
       blas,
+    }
+  }
+
+  /// Sizes the window's counts to `cells` cells of the ring about the eye's and `tufts` tufts in them, made again
+  /// where they hold another number.
+  pub(crate) fn fit_window(&mut self, device: &wgpu::Device, cells: u32, tufts: u32) {
+    if Self::get_words(&self.cells) != cells {
+      self.cells = Self::create_window_buffer(device, "grass card cells", cells);
+    }
+
+    if Self::get_words(&self.firsts) != tufts {
+      self.firsts = Self::create_window_buffer(device, "grass card firsts", tufts);
     }
   }
 
@@ -141,7 +158,7 @@ impl GrassCards {
 
   /// Slots each way from the eye's that `reach` spans: the eye stands up to half a slot off its slot's middle.
   pub(crate) fn get_slots(reach: f32) -> u32 {
-    (reach / 2.0) as u32 + 2
+    (reach / GrassRing::SLOT_METERS) as u32 + 2
   }
 
   /// Ring cells about the eye's whose tufts may stand within `slots` of it.
@@ -149,11 +166,29 @@ impl GrassCards {
     (slots * 2 + 1) * (slots * 2 + 1)
   }
 
-  /// Every triangle of `capacity` the cards hold, those not standing this frame marked as none by their corners.
-  pub(crate) fn get_size(capacity: u32) -> wgpu::BlasTriangleGeometrySizeDescriptor {
+  /// A word for each of `words`, one at least, as a binding holds.
+  fn create_window_buffer(device: &wgpu::Device, label: &str, words: u32) -> wgpu::Buffer {
+    Self::create_buffer(device, label, u64::from(words.max(1)) * 4, wgpu::BufferUsages::empty())
+  }
+
+  fn create_buffer(device: &wgpu::Device, label: &str, size: u64, usage: wgpu::BufferUsages) -> wgpu::Buffer {
+    device.create_buffer(&wgpu::BufferDescriptor {
+      label: Some(label),
+      size,
+      usage: wgpu::BufferUsages::STORAGE | usage,
+      mapped_at_creation: false,
+    })
+  }
+
+  fn get_words(buffer: &wgpu::Buffer) -> u32 {
+    (buffer.size() / 4) as u32
+  }
+
+  /// The first `triangles` of the cards, those not laid out marked as none by their corners.
+  pub(crate) fn get_size(triangles: u32) -> wgpu::BlasTriangleGeometrySizeDescriptor {
     wgpu::BlasTriangleGeometrySizeDescriptor {
       vertex_format: wgpu::VertexFormat::Float32x3,
-      vertex_count: capacity * 3,
+      vertex_count: triangles * 3,
       index_format: None,
       index_count: None,
       flags: wgpu::AccelerationStructureGeometryFlags::empty(),
