@@ -1,6 +1,6 @@
-//! The bridge's standard output carries the MCP protocol alone. Run from a folder of its own, with no game beside it,
-//! it answers `initialize` and `tools/list` there, and says it lists its own tools alone, and why, on standard error
-//! and in its own log file.
+//! The bridge's standard output carries the MCP protocol alone. Run from a directory of its own, with no game beside
+//! it, it answers `initialize` and `tools/list` there, and says it lists its own tools alone, and why, on standard
+//! error and in its own log file.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -37,11 +37,11 @@ fn serve(bridge: &Path) -> Output {
 #[test]
 fn writes_the_protocol_alone_on_standard_output_and_its_warning_on_standard_error_and_its_own_log() {
   let built: &Path = Path::new(env!("CARGO_BIN_EXE_xrf-game-mcp"));
-  let folder: PathBuf = std::env::temp_dir().join(format!("xrf-game-mcp-streams-{}", std::process::id()));
-  let bridge: PathBuf = folder.join(built.file_name().expect("named"));
+  let directory: PathBuf = std::env::temp_dir().join(format!("xrf-game-mcp-streams-{}", std::process::id()));
+  let bridge: PathBuf = directory.join(built.file_name().expect("named"));
 
-  let _ = xrf_fs::remove_dir_all(&folder);
-  xrf_fs::create_dir_all(&folder).expect("the folder");
+  let _ = xrf_fs::remove_dir_all(&directory);
+  xrf_fs::create_dir_all(&directory).expect("the directory");
   xrf_fs::copy(built, &bridge).expect("copied");
 
   let output: Output = serve(&bridge);
@@ -59,7 +59,7 @@ fn writes_the_protocol_alone_on_standard_output_and_its_warning_on_standard_erro
     assert_eq!(answer["id"], id);
   }
 
-  let game: String = folder
+  let game: String = directory
     .join(format!("xrf-game{}", std::env::consts::EXE_SUFFIX))
     .display()
     .to_string();
@@ -69,7 +69,7 @@ fn writes_the_protocol_alone_on_standard_output_and_its_warning_on_standard_erro
   assert!(errors.contains(&warning), "{errors}");
   assert!(errors.contains("cargo make build-game"), "{errors}");
 
-  let logs: Vec<PathBuf> = xrf_fs::read_dir(folder.join("appdata").join("logs"))
+  let logs: Vec<PathBuf> = xrf_fs::read_dir(directory.join("appdata").join("logs"))
     .expect("the logs")
     .map(|entry| entry.expect("an entry").path())
     .collect();
@@ -85,5 +85,5 @@ fn writes_the_protocol_alone_on_standard_output_and_its_warning_on_standard_erro
   );
   assert!(xrf_fs::read_to_string(&logs[0]).expect("read").contains(&warning));
 
-  let _ = xrf_fs::remove_dir_all(&folder);
+  let _ = xrf_fs::remove_dir_all(&directory);
 }

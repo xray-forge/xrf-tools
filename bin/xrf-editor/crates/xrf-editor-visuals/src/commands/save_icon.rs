@@ -12,8 +12,8 @@ use xrf_renderer_contract::{RenderObjectCapture, RenderViewportId};
 use crate::icon::VisualIcon;
 
 /// Take an icon of the model a viewport shows and write it to a file, a texture where the file is named as one, else a
-/// PNG; one landing in an open folder is there for its next read. It is the picture `capture_icon` answers: one request
-/// draws one picture.
+/// PNG; one landing in an open directory is there for its next read. It is the picture `capture_icon` answers: one
+/// request draws one picture.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "save_icon")]
 pub(crate) async fn visuals_save_icon(

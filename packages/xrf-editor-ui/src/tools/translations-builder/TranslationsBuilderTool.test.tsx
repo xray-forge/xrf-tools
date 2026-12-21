@@ -66,7 +66,7 @@ describe("TranslationsBuilderTool", () => {
         roots: { asset: null, roots: [{ path: SOURCES, mode: "auto" }] },
         prefix: null,
         language: ETranslationLanguage.ALL,
-        outputDir: OUTPUT,
+        outputDirectory: OUTPUT,
         isSorted: true,
       },
       jobId: expect.any(String),

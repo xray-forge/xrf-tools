@@ -30,23 +30,23 @@ export class TranslationsBuilderService {
    *
    * @param sources - Source tree to compile.
    * @param language - Language to build, or `all`.
-   * @param outputDir - Directory the string tables are written into.
+   * @param outputDirectory - Directory the string tables are written into.
    * @param isSorted - Whether to sort entries within each table.
    */
   @LeadingFlow("operation")
-  public *build(sources: string, language: ETranslationLanguage, outputDir: string, isSorted: boolean): TFlow {
-    this.log.info("Building translations:", sources, language, outputDir);
+  public *build(sources: string, language: ETranslationLanguage, outputDirectory: string, isSorted: boolean): TFlow {
+    this.log.info("Building translations:", sources, language, outputDirectory);
 
     yield* this.operation.run({
       kind: TRANSLATIONS_JOB_BUILD,
       invoke: (id: string, progress) =>
         translationsCommands.buildProject(
-          { roots: createRoots([sources]), prefix: null, language, outputDir, isSorted },
+          { roots: createRoots([sources]), prefix: null, language, outputDirectory, isSorted },
           id,
           progress
         ),
       describe: (outcome: IJobOutcome<TranslationBuildResult>): IJobNotice =>
-        describeTranslationBuildOutcome(outputDir, outcome),
+        describeTranslationBuildOutcome(outputDirectory, outcome),
     });
   }
 }

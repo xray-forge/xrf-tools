@@ -15,7 +15,7 @@ fn names_an_icon_by_all_it_is_drawn_from() {
   let directory: PathBuf = GeneratedResources::create_dir("icon-fingerprint").expect("the directory is made");
   let texture: PathBuf = directory.join("textures/test/board.dds");
 
-  xrf_fs::create_dir_all(texture.parent().expect("a folder")).expect("the folder is made");
+  xrf_fs::create_dir_all(texture.parent().expect("a directory")).expect("the directory is made");
   xrf_fs::write(&texture, b"one picture").expect("the texture is written");
 
   // Each opens the tree anew, as another run does.

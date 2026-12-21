@@ -127,7 +127,7 @@ impl SequenceWriter {
 
         if let Err(removal) = xrf_fs::remove_dir_all(&self.directory) {
           log::warn!(
-            "Could not remove the failed sequence's folder '{}': {removal}",
+            "Could not remove the failed sequence's directory '{}': {removal}",
             self.directory.display()
           );
         }

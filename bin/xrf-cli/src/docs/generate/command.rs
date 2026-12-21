@@ -56,7 +56,7 @@ impl GenericCommand for GenerateCommand {
   }
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
-    let output_dir: &PathBuf = matches
+    let output_directory: &PathBuf = matches
       .get_one::<PathBuf>("dest")
       .expect("Expected valid output directory to be provided");
 
@@ -70,9 +70,9 @@ impl GenericCommand for GenerateCommand {
     let pages: Vec<(String, String)> = ReferenceMarkdownRenderer::render_pages(&groups);
 
     if matches.get_flag("check") {
-      Self::check_pages(context, output_dir, &pages, &output)
+      Self::check_pages(context, output_directory, &pages, &output)
     } else {
-      Self::write_pages(context, output_dir, &pages, matches.get_flag("force"), &output)
+      Self::write_pages(context, output_directory, &pages, matches.get_flag("force"), &output)
     }
   }
 }

@@ -52,7 +52,9 @@ impl TranslationRunPrinter {
         (true, true) => xrf_output::info!(output, "Not formatted: {}", format_path(path)),
         (true, false) => xrf_output::info!(output, "Formatted: {}", format_path(path)),
       },
-      TranslationEvent::InitializeStarted { dir } => xrf_output::info!(output, "Initializing dir {}", format_path(dir)),
+      TranslationEvent::InitializeStarted { directory } => {
+        xrf_output::info!(output, "Initializing directory {}", format_path(directory));
+      }
       TranslationEvent::KeyInitialized { id, language } => {
         xrf_output::info!(output, "Initializing missing key: {id} - {language}");
       }

@@ -48,7 +48,7 @@ describe("TranslationsParserService", () => {
         roots: { asset: null, roots: [{ path: "C:\\game\\gamedata", mode: "containingInstallation" }] },
         language: ETranslationLanguage.RUSSIAN,
         prefix: null,
-        outputDir: "C:\\out",
+        outputDirectory: "C:\\out",
         file: null,
         isOverwrite: true,
         isDryRun,

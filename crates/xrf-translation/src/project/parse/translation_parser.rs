@@ -86,7 +86,7 @@ impl TranslationParser {
       )));
     }
 
-    let destination: HostDestination = HostDestination::new(&options.output_dir, options.link_policy);
+    let destination: HostDestination = HostDestination::new(&options.output_directory, options.link_policy);
 
     let parsing: xrf_job::JobScope = options.job.enter(Self::PHASE, Some(assets.len() as u64));
 

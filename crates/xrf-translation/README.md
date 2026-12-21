@@ -86,7 +86,7 @@ fn main() -> xrf_error::XrfResult {
     job: Default::default(),
     listener: None,
     is_sorted: true,
-    output_dir: "output/text".into(),
+    output_directory: "output/text".into(),
     language: TranslationLanguage::English,
     link_policy: Default::default(),
   };

@@ -16,7 +16,7 @@ pub(crate) struct TranslationsParseRequest {
   /// Where inside those roots to look, or nothing to let the run resolve it.
   pub prefix: Option<String>,
   /// Directory the JSON sources are written to, which may already hold some.
-  pub output_dir: PathBuf,
+  pub output_directory: PathBuf,
   /// Restrict the run to one table, by the file name it has in the scope.
   pub file: Option<String>,
   /// Let incoming text replace existing text that differs, instead of keeping what is there.

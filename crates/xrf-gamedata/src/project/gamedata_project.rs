@@ -62,7 +62,7 @@ impl GamedataProject {
   /// Returns an error when the path is not a directory, when the mode cannot plan it, or when the unfiltered project
   /// holds no `configs\system.ltx`.
   pub fn open_with_mode(mode: XrayMountMode, options: &GamedataProjectReadOptions) -> XrfResult<Self> {
-    if !Self::is_valid_gamedata_dir(&options.root) {
+    if !Self::is_valid_gamedata_directory(&options.root) {
       return Err(
         io::Error::new(
           ErrorKind::NotFound,
@@ -428,7 +428,7 @@ impl GamedataProject {
 }
 
 impl GamedataProject {
-  pub fn is_valid_gamedata_dir<P: AsRef<Path>>(path: P) -> bool {
+  pub fn is_valid_gamedata_directory<P: AsRef<Path>>(path: P) -> bool {
     path.as_ref().exists() && path.as_ref().is_dir()
   }
 }

@@ -35,7 +35,7 @@ impl TranslationBuilder {
     prefix: Option<&str>,
     options: &TranslationBuildOptions,
   ) -> XrfResult<TranslationBuildResult> {
-    TranslationBuildTargets::ensure_output_outside_roots(roots, &options.output_dir)?;
+    TranslationBuildTargets::ensure_output_outside_roots(roots, &options.output_directory)?;
 
     Self::build_roots_in(&roots.to_search_plan()?.open()?, prefix, options)
   }
@@ -69,7 +69,7 @@ impl TranslationBuilder {
 
     TranslationBuildTargets::validate(&names, options)?;
 
-    let destination: HostDestination = HostDestination::new(&options.output_dir, options.link_policy);
+    let destination: HostDestination = HostDestination::new(&options.output_directory, options.link_policy);
 
     TranslationEmitter::of(options.listener.as_ref()).emit(TranslationEvent::BuildStarted { sources: assets.len() });
 
@@ -143,7 +143,7 @@ impl TranslationBuilder {
       TranslationBuildTargets::validate(&[name.to_owned()], options)?;
 
       let parsed: TranslationJson = TranslationJsonReader::read(path.as_ref())?;
-      let destination: HostDestination = HostDestination::new(&options.output_dir, options.link_policy);
+      let destination: HostDestination = HostDestination::new(&options.output_directory, options.link_policy);
 
       result.sources += 1;
 

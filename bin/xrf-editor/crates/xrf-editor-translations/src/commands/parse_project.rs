@@ -26,14 +26,14 @@ pub(crate) async fn translations_parse_project(
   let start: JobStart = JobStart::new(job_id, TRANSLATIONS_JOB_PARSE)
     .with_request(&request)
     .with_kind_exclusion()
-    .with_resources(vec![JobResource::tree(&request.output_dir)])
+    .with_resources(vec![JobResource::tree(&request.output_directory)])
     .with_progress(progress);
 
   let TranslationsParseRequest {
     roots,
     language,
     prefix,
-    output_dir,
+    output_directory,
     file,
     is_overwrite,
     is_dry_run,
@@ -43,7 +43,7 @@ pub(crate) async fn translations_parse_project(
   log::info!(
     "Parsing translations: {} root(s), '{language}', into {}{}",
     roots.roots.len(),
-    format_path(&output_dir),
+    format_path(&output_directory),
     if is_dry_run { " (dry run)" } else { "" }
   );
 
@@ -58,7 +58,7 @@ pub(crate) async fn translations_parse_project(
           roots,
           prefix,
           language,
-          output_dir,
+          output_directory,
           file,
           is_overwrite,
           is_dry_run,

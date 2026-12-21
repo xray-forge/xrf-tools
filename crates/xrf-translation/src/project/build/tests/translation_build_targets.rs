@@ -12,13 +12,13 @@ use crate::project::build::translation_builder::TranslationBuilder;
 /// The one source every target test builds from; what it contains is never the point.
 const SOURCE_JSON: &str = r#"{"st_test":{"eng":"text"}}"#;
 
-fn options(output_dir: PathBuf) -> TranslationBuildOptions {
+fn options(output_directory: PathBuf) -> TranslationBuildOptions {
   TranslationBuildOptions {
     job: Default::default(),
     is_sorted: false,
     listener: None,
     language: TranslationLanguage::English,
-    output_dir,
+    output_directory,
     link_policy: Default::default(),
   }
 }

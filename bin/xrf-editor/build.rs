@@ -205,14 +205,14 @@ fn clear_stale_inline_plugin_permissions() -> io::Result<()> {
   let out_dir: PathBuf = env::var_os("OUT_DIR")
     .map(PathBuf::from)
     .ok_or_else(|| io::Error::other("Cargo did not provide OUT_DIR"))?;
-  let plugins_dir: PathBuf = out_dir.join("plugins");
+  let plugins_directory: PathBuf = out_dir.join("plugins");
 
-  match fs::remove_dir_all(&plugins_dir) {
+  match fs::remove_dir_all(&plugins_directory) {
     Ok(()) => Ok(()),
     Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
     Err(error) => Err(io::Error::new(
       error.kind(),
-      format!("Failed to remove {}: {error}", plugins_dir.display()),
+      format!("Failed to remove {}: {error}", plugins_directory.display()),
     )),
   }
 }

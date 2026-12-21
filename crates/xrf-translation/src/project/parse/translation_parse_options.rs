@@ -19,13 +19,13 @@ pub struct TranslationParseOptions {
   /// The language every entry this run reads is filed under. Never `All`.
   pub language: TranslationLanguage,
   /// Directory the JSON sources are written to, which may already hold some.
-  pub output_dir: PathBuf,
+  pub output_directory: PathBuf,
   /// Restrict the run to one table, by the file name it has in the scope.
   pub file: Option<String>,
   /// Let incoming text replace existing text that differs, instead of keeping what is there.
   pub is_overwrite: bool,
   /// Do everything except write, so a caller can see what a run would change.
   pub is_dry_run: bool,
-  /// What to do with a link already below `output_dir`.
+  /// What to do with a link already below `output_directory`.
   pub link_policy: HostLinkPolicy,
 }

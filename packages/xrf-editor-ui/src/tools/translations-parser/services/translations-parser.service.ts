@@ -26,7 +26,7 @@ export class TranslationsParserService {
    *
    * @param sources - Tree holding the raw tables.
    * @param language - Language every entry read is filed under.
-   * @param outputDir - Directory the JSON sources are written into.
+   * @param outputDirectory - Directory the JSON sources are written into.
    * @param isOverwrite - Whether incoming text may replace existing text that differs.
    * @param isDryRun - Whether to compute the answer without writing it.
    */
@@ -34,11 +34,11 @@ export class TranslationsParserService {
   public *parse(
     sources: string,
     language: ETranslationLanguage,
-    outputDir: string,
+    outputDirectory: string,
     isOverwrite: boolean,
     isDryRun: boolean
   ): TFlow {
-    this.log.info("Importing translations:", sources, language, outputDir);
+    this.log.info("Importing translations:", sources, language, outputDirectory);
 
     yield* this.operation.run({
       kind: TRANSLATIONS_JOB_PARSE,
@@ -50,7 +50,7 @@ export class TranslationsParserService {
             roots: { asset: null, roots: [{ path: sources, mode: "containingInstallation" }] },
             language,
             prefix: null,
-            outputDir,
+            outputDirectory,
             file: null,
             isOverwrite,
             isDryRun,
@@ -59,7 +59,7 @@ export class TranslationsParserService {
           progress
         ),
       describe: (outcome: IJobOutcome<TranslationParseResult>): IJobNotice =>
-        describeTranslationParseOutcome(outputDir, outcome),
+        describeTranslationParseOutcome(outputDirectory, outcome),
     });
   }
 }

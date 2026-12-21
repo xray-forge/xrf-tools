@@ -48,7 +48,7 @@ describe("TranslationsBuilderService", () => {
         roots: { asset: null, roots: [{ path: "C:\\translations", mode: "auto" }] },
         prefix: null,
         language: ETranslationLanguage.UKRAINIAN,
-        outputDir: "C:\\out",
+        outputDirectory: "C:\\out",
         isSorted: false,
       },
       jobId: expect.any(String),

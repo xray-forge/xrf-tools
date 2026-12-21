@@ -25,7 +25,7 @@ pub enum TranslationEvent<'e> {
     is_check: bool,
   },
   /// An initialization is walking a directory.
-  InitializeStarted { dir: &'e Path },
+  InitializeStarted { directory: &'e Path },
   /// An initialization gave an id an explicit empty entry for a language.
   KeyInitialized { id: &'e str, language: &'e str },
   /// An import resolved where it reads from, described as the run names it.

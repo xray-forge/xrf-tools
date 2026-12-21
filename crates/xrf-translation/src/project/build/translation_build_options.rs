@@ -12,8 +12,8 @@ pub struct TranslationBuildOptions {
   pub listener: Option<TranslationListener>,
   pub is_sorted: bool,
   /// Where the string tables are written, which is always a host directory.
-  pub output_dir: PathBuf,
+  pub output_directory: PathBuf,
   pub language: TranslationLanguage,
-  /// What to do with a link already below `output_dir`.
+  /// What to do with a link already below `output_directory`.
   pub link_policy: HostLinkPolicy,
 }

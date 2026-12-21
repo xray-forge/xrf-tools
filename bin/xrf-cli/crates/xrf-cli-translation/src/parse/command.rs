@@ -90,7 +90,7 @@ impl GenericCommand for ParseCommand {
           .get_one::<String>("language")
           .expect("Expected valid language for translation"),
       )?,
-      output_dir: matches
+      output_directory: matches
         .get_one::<PathBuf>("dest")
         .expect("Expected valid output directory path to be provided")
         .clone(),

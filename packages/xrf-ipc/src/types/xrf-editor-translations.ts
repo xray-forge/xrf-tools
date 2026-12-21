@@ -43,7 +43,7 @@ export type TranslationsBuildRequest = {
   /** The language to build, or `all`. */
   language: TranslationLanguage;
   /** Directory the string tables are written into, which is always a host path. */
-  outputDir: string;
+  outputDirectory: string;
   /** Whether to sort entries within each table. */
   isSorted: boolean;
 };
@@ -73,7 +73,7 @@ export type TranslationsParseRequest = {
   /** Where inside those roots to look, or nothing to let the run resolve it. */
   prefix: string | null;
   /** Directory the JSON sources are written to, which may already hold some. */
-  outputDir: string;
+  outputDirectory: string;
   /** Restrict the run to one table, by the file name it has in the scope. */
   file: string | null;
   /** Let incoming text replace existing text that differs, instead of keeping what is there. */

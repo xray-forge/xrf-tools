@@ -165,7 +165,7 @@ impl SpriteRunPrinter {
     if options.description.is_dir() {
       xrf_output::info!(
         output,
-        "Check texture descriptions from dir: {}",
+        "Check texture descriptions from directory: {}",
         format_path(&options.description)
       );
     }

@@ -54,7 +54,7 @@ impl TranslationBuildTargets {
         target,
       }) => Err(XrfError::invalid(format!(
         "Translation sources '{existing}' and '{source}' both build to '{}', which the game loads by name alone",
-        format_path(&options.output_dir.join(target.as_path())),
+        format_path(&options.output_directory.join(target.as_path())),
       ))),
       None => Ok(()),
     }

@@ -26,7 +26,7 @@ pub(crate) async fn translations_build_project(
   let start: JobStart = JobStart::new(job_id, TRANSLATIONS_JOB_BUILD)
     .with_request(&request)
     .with_kind_exclusion()
-    .with_resources(vec![JobResource::tree(&request.output_dir)])
+    .with_resources(vec![JobResource::tree(&request.output_directory)])
     .with_progress(progress);
 
   // `all` is accepted: compiling every language at once is the ordinary build.
@@ -34,14 +34,14 @@ pub(crate) async fn translations_build_project(
     roots,
     prefix,
     language,
-    output_dir,
+    output_directory,
     is_sorted,
   } = request;
 
   log::info!(
     "Building translations: {} root(s), '{language}', into {}",
     roots.roots.len(),
-    format_path(&output_dir)
+    format_path(&output_directory)
   );
 
   let result: TranslationBuildResult = registry
@@ -56,7 +56,7 @@ pub(crate) async fn translations_build_project(
             job,
             is_sorted,
             listener: None,
-            output_dir,
+            output_directory,
             language,
             link_policy: Default::default(),
           },

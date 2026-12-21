@@ -60,7 +60,7 @@ impl GenericCommand for BuildCommand {
   }
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
-    let output_dir: &PathBuf = matches
+    let output_directory: &PathBuf = matches
       .get_one::<PathBuf>("dest")
       .expect("Expected valid output directory path to be provided");
 
@@ -75,7 +75,7 @@ impl GenericCommand for BuildCommand {
       job: CliJob::for_output(&output),
       is_sorted,
       listener: TranslationRunPrinter::new_listener(&output),
-      output_dir: output_dir.clone(),
+      output_directory: output_directory.clone(),
       language: TranslationLanguage::from_str(language).map_err(XrfError::invalid)?,
       link_policy: LinkPolicyArgument::of(matches),
     };

@@ -4,7 +4,7 @@ use serde::Serialize;
 
 use crate::render_items::skipped_item::SkippedItem;
 
-/// What `icon render-items` drew into its folder, and what it could not.
+/// What `icon render-items` drew into its directory, and what it could not.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct IconRenderItemsReport {

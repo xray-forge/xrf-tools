@@ -16,7 +16,7 @@ pub(crate) struct TranslationsBuildRequest {
   /// The language to build, or `all`.
   pub language: TranslationLanguage,
   /// Directory the string tables are written into, which is always a host path.
-  pub output_dir: PathBuf,
+  pub output_directory: PathBuf,
   /// Whether to sort entries within each table.
   pub is_sorted: bool,
 }

@@ -45,7 +45,7 @@ impl TranslationInitializer {
     let started_at: Instant = Instant::now();
 
     let mut result: TranslationInitializeResult = if path.is_dir() {
-      Self::initialize_dir(path, &options)?
+      Self::initialize_directory(path, &options)?
     } else {
       Self::initialize_file(path, &options)?
     };
@@ -65,15 +65,21 @@ impl TranslationInitializer {
   }
 
   /// Walk a tree, initializing every source in it.
-  fn initialize_dir(dir: &Path, options: &TranslationInitializeOptions) -> XrfResult<TranslationInitializeResult> {
-    TranslationEmitter::of(options.listener.as_ref()).emit(TranslationEvent::InitializeStarted { dir });
+  fn initialize_directory(
+    directory: &Path,
+    options: &TranslationInitializeOptions,
+  ) -> XrfResult<TranslationInitializeResult> {
+    TranslationEmitter::of(options.listener.as_ref()).emit(TranslationEvent::InitializeStarted { directory });
 
     let mut result: TranslationInitializeResult = TranslationInitializeResult::new();
 
-    for entry in WalkDir::new(dir).sort_by_file_name() {
+    for entry in WalkDir::new(directory).sort_by_file_name() {
       // A walk error without an io source — a filesystem loop — keeps no io kind to report.
       let entry: DirEntry = entry.map_err(|error| {
-        let message: String = format!("Failed to walk translation directory '{}': {error}", format_path(dir));
+        let message: String = format!(
+          "Failed to walk translation directory '{}': {error}",
+          format_path(directory)
+        );
 
         match error.io_error() {
           Some(cause) => XrfError::io(message, cause.kind()),

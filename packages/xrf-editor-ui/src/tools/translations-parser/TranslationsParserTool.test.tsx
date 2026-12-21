@@ -73,7 +73,7 @@ describe("TranslationsParserTool", () => {
     expect(sentRequests()).toEqual([
       expect.objectContaining({
         language: ETranslationLanguage.ENGLISH,
-        outputDir: OUTPUT,
+        outputDirectory: OUTPUT,
         isOverwrite: false,
         isDryRun: false,
       }),
