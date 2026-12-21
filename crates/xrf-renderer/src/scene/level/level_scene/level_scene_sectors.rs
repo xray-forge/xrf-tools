@@ -61,7 +61,7 @@ impl LevelScene {
           TimeSliceJob::new_waiting(
             &SECTOR_PASSES,
             Self::SECTOR_SEED,
-            staged.sector.package.buffer.len() as f32,
+            staged.package.buffer.len() as f32,
             Self::SECTOR_WAIT_MOST,
           )
         });

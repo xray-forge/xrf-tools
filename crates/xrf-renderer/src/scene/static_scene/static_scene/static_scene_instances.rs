@@ -1,6 +1,6 @@
 use xrf_material::XraySurfaceDescriptor;
 use xrf_math::glam::{Mat4, Vec4};
-use xrf_renderer_contract::{StaticGeometryWords, StaticLayout, StaticSector, StaticVertexWords, read_pods};
+use xrf_renderer_contract::{StaticLayout, StaticSector, read_pods};
 use xrf_visual::{SectorGeometry, SectorInstanceGroup, SectorPackage};
 
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
@@ -32,9 +32,8 @@ impl StaticScene {
     descriptors: &[XraySurfaceDescriptor],
     context: &mut StaticItemContext<'_>,
   ) {
-    let package: &SectorPackage = &staged.sector.package;
+    let package: &SectorPackage = &staged.package;
     let group: &SectorInstanceGroup = &package.description.instances[mesh as usize];
-    let words: &StaticGeometryWords = &staged.sector.instances[mesh as usize];
     let (sector, buffer): (u32, &[u8]) = (package.description.sector, &package.buffer);
     let geometry: &SectorGeometry = &group.geometry;
 
@@ -65,13 +64,7 @@ impl StaticScene {
       mesh: Some(mesh),
       first_place: writer.places.len() as u32,
     };
-    let (bands, windows): (Vec<(u32, u32)>, u32) = match &group.progressive {
-      Some(progressive) if !progressive.bands.is_empty() => (
-        progressive.bands.iter().map(|band| (band.start, band.count)).collect(),
-        progressive.windows.max(1),
-      ),
-      _ => (vec![(0, geometry.index_count)], 1),
-    };
+    let (bands, windows): (Vec<(u32, u32)>, u32) = StaticStagedSector::list_bands(group);
     let (slots, sphere): (Vec<(u32, u32)>, Vec4) = Self::put_bands(
       writer,
       &base,
@@ -107,11 +100,7 @@ impl StaticScene {
           is_cut_out: class == StaticClass::CutOut,
           first_density: 0,
         },
-        &words.words,
-        words
-          .indices
-          .get(bands[0].0 as usize..(bands[0].0 + bands[0].1) as usize)
-          .unwrap_or_default(),
+        staged.get_instance_densities(mesh),
       ),
       first_place: writer.places.len() as u32,
       transforms: Vec::with_capacity(instances),
@@ -122,11 +111,7 @@ impl StaticScene {
       slots,
       windows,
       sphere,
-      sway_reach: if layout == StaticLayout::Tree {
-        StaticVertexWords::measure_sway_reach(geometry, buffer)
-      } else {
-        0.0
-      },
+      sway_reach: staged.get_sway_reach(mesh),
     };
 
     for instance in 0..instances {

@@ -16,7 +16,6 @@ use crate::scene::static_scene::geometry::static_spans::StaticSpans;
 use crate::scene::static_scene::item::static_place::StaticPlace;
 use crate::scene::static_scene::item::static_sorted_run::StaticSortedRun;
 use crate::scene::static_scene::surface::static_surface::StaticSurface;
-use crate::scene::static_scene::trace::static_trace_density::StaticTraceDensity;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
 use crate::scene::static_scene::trace::static_trace_group::StaticTraceGroup;
 
@@ -73,21 +72,14 @@ impl<'a> StaticSceneWriter<'a> {
     base
   }
 
-  /// Appends a cut-out geometry's triangle density words and points `first_density` at them; zero otherwise. `words`
-  /// are its geometry's vertices from its first, and `indices` the triangles it draws, counted from them.
-  pub(crate) fn put_densities(
-    &mut self,
-    mut geometry: StaticTraceGeometry,
-    words: &[u32],
-    indices: &[u32],
-  ) -> StaticTraceGeometry {
+  /// Appends a cut-out geometry's triangle density words, `densities` as `StaticTraceDensity::measure` gives them for
+  /// the triangles it draws, and points `first_density` at them; zero otherwise.
+  pub(crate) fn put_densities(&mut self, mut geometry: StaticTraceGeometry, densities: &[u32]) -> StaticTraceGeometry {
     geometry.first_density = 0;
 
     if geometry.is_cut_out {
       geometry.first_density = self.trace_densities.len() as u32;
-      self
-        .trace_densities
-        .extend(StaticTraceDensity::measure(geometry.layout, words, indices));
+      self.trace_densities.extend_from_slice(densities);
     }
 
     geometry

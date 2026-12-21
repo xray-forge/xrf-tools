@@ -46,7 +46,7 @@ impl StaticScene {
       )));
     }
 
-    let package: &SectorPackage = &staged.sector.package;
+    let package: &SectorPackage = &staged.package;
     let mut writer: StaticSceneWriter<'_> = StaticSceneWriter::default();
     let mut swaying: Vec<(Vec4, f32)> = Vec::new();
     let description = &package.description;
@@ -127,15 +127,15 @@ impl StaticScene {
     descriptors: &[XraySurfaceDescriptor],
     staged: &'a StaticStagedSector,
   ) -> Vec<Vec4> {
-    let description = &staged.sector.package.description;
-    let buffer: &[u8] = &staged.sector.package.buffer;
+    let description = &staged.package.description;
+    let buffer: &[u8] = &staged.package.buffer;
     let mut sections: Vec<Vec4> = Vec::new();
 
     if !description.sections.is_empty() && description.geometry.index_count > 0 {
       let base: StaticGeometryBase = writer.put_geometry(StaticLayout::Baked, staged.get_baked());
       let clusters: GeometryClusters<'_> = GeometryClusters::new(&description.geometry, buffer);
 
-      for section in &description.sections {
+      for (index, section) in description.sections.iter().enumerate() {
         // A section drawing past the sector's indices would draw another's, or past the buffer.
         if section
           .draw
@@ -214,7 +214,6 @@ impl StaticScene {
         }
 
         if class.is_deferred() {
-          let drawn: usize = section.draw.start as usize;
           let traced: StaticTraceGeometry = writer.put_densities(
             StaticTraceGeometry {
               layout: StaticLayout::Baked,
@@ -226,13 +225,7 @@ impl StaticScene {
               is_cut_out: class == StaticClass::CutOut,
               first_density: 0,
             },
-            &staged.sector.baked.words,
-            staged
-              .sector
-              .baked
-              .indices
-              .get(drawn..drawn + section.draw.count as usize)
-              .unwrap_or_default(),
+            staged.get_section_densities(index),
           );
 
           writer.trace_geometries.push(traced);

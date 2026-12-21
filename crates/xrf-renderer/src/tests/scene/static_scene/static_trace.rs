@@ -179,7 +179,7 @@ fn traces_a_sector_through_its_records() {
       },
       &[],
       handle,
-      &StaticStagedSector::stage(device, StaticSector::from(create_sector(0))).unwrap(),
+      &StaticStagedSector::stage(device, StaticSector::from(create_sector(0)), &[]).unwrap(),
     )
     .unwrap();
   scene.prepare_draws(device, queue, &mut encoder);
@@ -242,7 +242,7 @@ fn keeps_a_sector_s_structure_when_the_arenas_grow() {
         },
         &[],
         sectors.allocate(),
-        &StaticStagedSector::stage(device, StaticSector::from(package)).unwrap(),
+        &StaticStagedSector::stage(device, StaticSector::from(package), &[]).unwrap(),
       )
       .unwrap();
     scene.prepare_draws(device, queue, &mut encoder);
@@ -306,7 +306,7 @@ fn builds_structures_a_budget_of_triangles_a_frame() {
         },
         &[],
         sectors.allocate(),
-        &StaticStagedSector::stage(device, StaticSector::from(package)).unwrap(),
+        &StaticStagedSector::stage(device, StaticSector::from(package), &[]).unwrap(),
       )
       .unwrap();
   }
@@ -647,7 +647,7 @@ fn traces_spawned_objects_where_they_stand() {
       },
       &[],
       sectors.allocate(),
-      &StaticStagedSector::stage(device, StaticSector::from(create_sector(0))).unwrap(),
+      &StaticStagedSector::stage(device, StaticSector::from(create_sector(0)), &[]).unwrap(),
     )
     .unwrap();
   scene

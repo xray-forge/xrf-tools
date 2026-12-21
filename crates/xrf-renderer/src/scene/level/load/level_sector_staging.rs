@@ -1,7 +1,8 @@
+use std::sync::Arc;
 use std::sync::mpsc::Sender;
 
 use xrf_error::XrfResult;
-use xrf_renderer_contract::{RenderSector, StaticSector};
+use xrf_renderer_contract::{RenderLevelSource, RenderSector, StaticSector};
 use xrf_renderer_core::ProxyHandle;
 use xrf_streaming::{LoadPriority, LoadWorkers, LoaderReceiver};
 
@@ -31,21 +32,28 @@ impl LevelSectorStaging {
     }
   }
 
-  /// Sends `sector` to be staged on `workers`, at the priority of the loads a level shows.
+  /// Sends `sector` to be staged on `workers`, at the priority of the loads a level shows, its surfaces read from
+  /// `source`'s shader table.
   pub(crate) fn submit(
     &mut self,
     workers: &LoadWorkers,
     device: &wgpu::Device,
     handle: ProxyHandle<RenderSector>,
     sector: StaticSector,
+    source: &Arc<dyn RenderLevelSource>,
   ) {
-    let (sender, device): (Sender<_>, wgpu::Device) = (self.sender.clone(), device.clone());
+    let (sender, device, source): (Sender<_>, wgpu::Device, Arc<dyn RenderLevelSource>) =
+      (self.sender.clone(), device.clone(), Arc::clone(source));
     let bytes: u64 = sector.package.buffer.len() as u64;
 
     self.sectors += 1;
     self.bytes += bytes;
     workers.submit(LoadPriority::Normal, move || {
-      let _ = sender.send((handle, bytes, StaticStagedSector::stage(&device, sector)));
+      let _ = sender.send((
+        handle,
+        bytes,
+        StaticStagedSector::stage(&device, sector, source.get_surfaces()),
+      ));
     });
   }
 

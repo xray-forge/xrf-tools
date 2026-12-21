@@ -20,6 +20,7 @@ use crate::scene::static_scene::static_scene::{MODEL_ROW_CLUSTERS, StaticScene};
 use crate::scene::static_scene::surface::build::static_surface_ask::StaticSurfaceAsk;
 use crate::scene::static_scene::surface::static_surface_key::StaticSurfaceKey;
 use crate::scene::static_scene::surface::static_surface_use::StaticSurfaceUse;
+use crate::scene::static_scene::trace::static_trace_density::StaticTraceDensity;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
 
 impl StaticScene {
@@ -82,6 +83,16 @@ impl StaticScene {
       let batch: StaticBatch = StaticBatch::new(StaticLayout::Model, class, material_type);
 
       if class.is_deferred() && model.skin.is_none() {
+        let is_cut_out: bool = class == StaticClass::CutOut;
+        let densities: Vec<u32> = if is_cut_out {
+          StaticTraceDensity::measure(
+            StaticLayout::Model,
+            &model.words,
+            &model.indices[part.indices.start as usize..part.indices.end as usize],
+          )
+        } else {
+          Vec::new()
+        };
         let traced: StaticTraceGeometry = writer.put_densities(
           StaticTraceGeometry {
             layout: StaticLayout::Model,
@@ -90,11 +101,10 @@ impl StaticScene {
             vertex_start: base.vertex_start,
             vertex_count,
             surface,
-            is_cut_out: class == StaticClass::CutOut,
+            is_cut_out,
             first_density: 0,
           },
-          &model.words,
-          &model.indices[part.indices.start as usize..part.indices.end as usize],
+          &densities,
         );
 
         writer.trace_geometries.push(traced);

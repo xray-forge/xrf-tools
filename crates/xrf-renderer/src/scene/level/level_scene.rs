@@ -239,7 +239,7 @@ impl LevelScene {
       bytes: self
         .pending
         .iter()
-        .map(|(_, staged)| staged.sector.package.buffer.len() as u64)
+        .map(|(_, staged)| staged.package.buffer.len() as u64)
         .sum::<u64>()
         + staging.bytes,
       structures: self

@@ -1,28 +1,53 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_renderer_contract::{StaticGeometryWords, StaticLayout, StaticSector};
+use xrf_material::XraySurfaceDescriptor;
+use xrf_renderer_contract::{StaticGeometryWords, StaticLayout, StaticSector, StaticVertexWords};
+use xrf_visual::{SectorInstanceGroup, SectorPackage, SectorSurface};
 
+use crate::scene::static_scene::draw::static_class::StaticClass;
 use crate::scene::static_scene::geometry::static_geometry_source::StaticGeometrySource;
 use crate::scene::static_scene::item::static_staged_range::StaticStagedRange;
+use crate::scene::static_scene::surface::build::static_surface_builder::StaticSurfaceBuilder;
+use crate::scene::static_scene::trace::static_trace_density::StaticTraceDensity;
 
-/// A sector the world posted, its baked and instanced geometry written into one staging buffer by a loader thread, so
-/// taking it in records copies on the GPU and copies no geometry on the render thread.
+/// A sector the world posted, made ready by a loader thread: its baked and instanced geometry written into one staging
+/// buffer, so taking it in records copies on the GPU and copies no geometry on the render thread, and what its geometry
+/// and shader table alone decide measured beside it, its cut-out triangles' density words and how far its trees sway.
+/// Its geometry words are let go once staged, so a sector waiting to be taken holds its package and staging buffer.
 pub(crate) struct StaticStagedSector {
-  pub sector: StaticSector,
+  pub package: SectorPackage,
   /// None for a sector whose geometries hold nothing.
   staging: Option<wgpu::Buffer>,
   baked: StaticStagedRange,
   /// Each instanced mesh's, in the package's order.
   instances: Vec<StaticStagedRange>,
+  /// Each baked section's triangle density words: for a cut-out section drawing within the sector's indices, else none.
+  section_densities: Vec<Vec<u32>>,
+  /// Each instanced mesh's finest band's triangle density words: for a cut-out mesh, else none.
+  instance_densities: Vec<Vec<u32>>,
+  /// How far each instanced mesh's vertices reach from its foot, each weighted by its rigidity
+  /// (`StaticVertexWords::measure_sway_reach`); nought for one not of the tree layout, which does not sway.
+  sway_reaches: Vec<f32>,
 }
 
 impl StaticStagedSector {
-  /// Writes `sector`'s geometries into a staging buffer of `device`. Safe on any thread: it holds no lock of the queue.
+  /// Writes `sector`'s geometries into a staging buffer of `device` and measures what its geometry decides, its
+  /// surfaces' classes read from `descriptors`, the level's shader table, as the scene reads them. Safe on any thread:
+  /// it holds no lock of the queue.
   ///
   /// # Errors
   ///
   /// Returns an error when the sector's geometry is past the largest buffer the device makes.
-  pub(crate) fn stage(device: &wgpu::Device, sector: StaticSector) -> XrfResult<Self> {
-    let geometries: Vec<&StaticGeometryWords> = std::iter::once(&sector.baked).chain(&sector.instances).collect();
+  pub(crate) fn stage(
+    device: &wgpu::Device,
+    sector: StaticSector,
+    descriptors: &[XraySurfaceDescriptor],
+  ) -> XrfResult<Self> {
+    let StaticSector {
+      package,
+      baked,
+      instances,
+    } = sector;
+    let geometries: Vec<&StaticGeometryWords> = std::iter::once(&baked).chain(&instances).collect();
     let mut ranges: Vec<StaticStagedRange> = Vec::with_capacity(geometries.len());
     let mut bytes: u64 = 0;
 
@@ -33,6 +58,8 @@ impl StaticStagedSector {
       ranges.push(StaticStagedRange {
         vertex_offset,
         index_offset: bytes,
+        vertex_count: (geometry.words.len() / StaticLayout::STRIDE as usize) as u32,
+        index_count: geometry.indices.len() as u32,
       });
       bytes += size_of_val(geometry.indices.as_slice()) as u64;
     }
@@ -40,7 +67,7 @@ impl StaticStagedSector {
     if bytes > device.limits().max_buffer_size {
       return Err(XrfError::invalid(format!(
         "Sector {} stages {bytes} bytes of geometry, past the device's {}",
-        sector.package.description.sector,
+        package.description.sector,
         device.limits().max_buffer_size
       )));
     }
@@ -76,38 +103,120 @@ impl StaticStagedSector {
 
       staging
     });
-    let baked: StaticStagedRange = ranges[0];
+    let is_cut_out = |surface: &SectorSurface| -> bool {
+      StaticSurfaceBuilder::plan(surface, descriptors.get(surface.shader_id as usize))
+        .is_some_and(|plan| plan.class == StaticClass::CutOut)
+    };
+    let measure = |layout: StaticLayout, geometry: &StaticGeometryWords, (start, count): (u32, u32)| -> Vec<u32> {
+      geometry
+        .indices
+        .get(start as usize..start as usize + count as usize)
+        .map_or_else(Vec::new, |indices| {
+          StaticTraceDensity::measure(layout, &geometry.words, indices)
+        })
+    };
+    let section_densities: Vec<Vec<u32>> = package
+      .description
+      .sections
+      .iter()
+      .map(|section| {
+        if is_cut_out(&section.surface) {
+          measure(StaticLayout::Baked, &baked, (section.draw.start, section.draw.count))
+        } else {
+          Vec::new()
+        }
+      })
+      .collect();
+    let instance_densities: Vec<Vec<u32>> = package
+      .description
+      .instances
+      .iter()
+      .zip(&instances)
+      .map(|(group, geometry)| {
+        if is_cut_out(&group.surface) {
+          measure(
+            StaticSector::get_instance_layout(&group.geometry),
+            geometry,
+            Self::list_bands(group).0[0],
+          )
+        } else {
+          Vec::new()
+        }
+      })
+      .collect();
+    let sway_reaches: Vec<f32> = package
+      .description
+      .instances
+      .iter()
+      .map(|group| {
+        if StaticSector::get_instance_layout(&group.geometry) == StaticLayout::Tree {
+          StaticVertexWords::measure_sway_reach(&group.geometry, &package.buffer)
+        } else {
+          0.0
+        }
+      })
+      .collect();
 
     Ok(Self {
-      sector,
+      package,
       staging,
-      baked,
+      baked: ranges[0],
       instances: ranges[1..].to_vec(),
+      section_densities,
+      instance_densities,
+      sway_reaches,
     })
+  }
+
+  /// The progressive bands of an instanced group, each a first index and a count, finest first, and the slide windows
+  /// they share; one band of its whole geometry for a group with none.
+  pub(crate) fn list_bands(group: &SectorInstanceGroup) -> (Vec<(u32, u32)>, u32) {
+    match &group.progressive {
+      Some(progressive) if !progressive.bands.is_empty() => (
+        progressive.bands.iter().map(|band| (band.start, band.count)).collect(),
+        progressive.windows.max(1),
+      ),
+      _ => (vec![(0, group.geometry.index_count)], 1),
+    }
   }
 
   /// Its baked sections' geometry, as the scene's writer reads it.
   pub(crate) fn get_baked(&self) -> StaticGeometrySource<'_> {
-    self.get_source(&self.sector.baked, self.baked)
+    self.get_source(self.baked)
   }
 
   /// An instanced mesh's geometry, as the scene's writer reads it.
   pub(crate) fn get_instance(&self, mesh: u32) -> StaticGeometrySource<'_> {
-    self.get_source(&self.sector.instances[mesh as usize], self.instances[mesh as usize])
+    self.get_source(self.instances[mesh as usize])
   }
 
-  fn get_source<'a>(&'a self, geometry: &'a StaticGeometryWords, range: StaticStagedRange) -> StaticGeometrySource<'a> {
+  /// A baked section's triangle density words; none unless it is cut out and draws within the sector's indices.
+  pub(crate) fn get_section_densities(&self, section: usize) -> &[u32] {
+    &self.section_densities[section]
+  }
+
+  /// An instanced mesh's finest band's triangle density words; none unless it is cut out.
+  pub(crate) fn get_instance_densities(&self, mesh: u32) -> &[u32] {
+    &self.instance_densities[mesh as usize]
+  }
+
+  /// How far an instanced mesh sways from its foot; nought for one that does not.
+  pub(crate) fn get_sway_reach(&self, mesh: u32) -> f32 {
+    self.sway_reaches[mesh as usize]
+  }
+
+  fn get_source(&self, range: StaticStagedRange) -> StaticGeometrySource<'_> {
     match &self.staging {
       Some(buffer) => StaticGeometrySource::Staged {
         buffer,
         vertex_offset: range.vertex_offset,
         index_offset: range.index_offset,
-        vertex_count: (geometry.words.len() / StaticLayout::STRIDE as usize) as u32,
-        index_count: geometry.indices.len() as u32,
+        vertex_count: range.vertex_count,
+        index_count: range.index_count,
       },
       None => StaticGeometrySource::Host {
-        words: &geometry.words,
-        indices: &geometry.indices,
+        words: &[],
+        indices: &[],
       },
     }
   }

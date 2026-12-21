@@ -55,7 +55,7 @@ fn picks_each_sector_through_where_it_was_put() {
         },
         &[],
         handle,
-        &StaticStagedSector::stage(device, StaticSector::from(create_sector(sector))).unwrap(),
+        &StaticStagedSector::stage(device, StaticSector::from(create_sector(sector)), &[]).unwrap(),
       )
       .unwrap();
   }

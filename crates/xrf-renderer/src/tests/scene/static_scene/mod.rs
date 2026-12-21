@@ -6,6 +6,7 @@ mod static_row;
 mod static_scene;
 pub(crate) mod static_scene_transforms;
 mod static_sector_picks;
+mod static_staged_sector;
 mod static_surface_builder;
 mod static_trace;
 mod static_trace_density;

@@ -133,9 +133,10 @@ fn puts_the_density_words_of_cut_out_geometry_alone() {
     is_cut_out,
     first_density: 7,
   };
-  let opaque: StaticTraceGeometry = writer.put_densities(geometry(false, 0), &words, &[0, 1, 2]);
-  let first: StaticTraceGeometry = writer.put_densities(geometry(true, 0), &words, &[0, 1, 2]);
-  let second: StaticTraceGeometry = writer.put_densities(geometry(true, 3), &words, &[0, 2, 1]);
+  let measure = |indices: &[u32]| StaticTraceDensity::measure(StaticLayout::Model, &words, indices);
+  let opaque: StaticTraceGeometry = writer.put_densities(geometry(false, 0), &measure(&[0, 1, 2]));
+  let first: StaticTraceGeometry = writer.put_densities(geometry(true, 0), &measure(&[0, 1, 2]));
+  let second: StaticTraceGeometry = writer.put_densities(geometry(true, 3), &measure(&[0, 2, 1]));
 
   assert_eq!(
     (opaque.first_density, first.first_density, second.first_density),
