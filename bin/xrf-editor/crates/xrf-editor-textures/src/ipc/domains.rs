@@ -17,6 +17,7 @@ macro_rules! for_each_textures_domain {
         open_browse => crate::browse::commands::open_browse::textures_open_browse,
         plan_save_as => crate::edit::commands::plan_save_as::textures_plan_save_as,
         restore_browse => crate::browse::commands::restore_browse::textures_restore_browse,
+        retain_contents => crate::encoding::commands::retain_contents::textures_retain_contents,
         save => crate::edit::commands::save::textures_save,
         save_as => crate::edit::commands::save_as::textures_save_as,
         show_texture => crate::surface::commands::show_texture::textures_show_texture,

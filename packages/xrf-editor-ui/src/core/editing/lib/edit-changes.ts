@@ -62,6 +62,17 @@ export class EditChanges {
     );
   }
 
+  /**
+   * @param values - A part of the document.
+   * @param key - One of its keys.
+   * @returns The values on both sides of the step for that key, where it was given one.
+   */
+  public getValues(values: IEditedValues, key: string): Array<unknown> {
+    const change: Optional<IValueChange> = this.changes.get(values)?.get(key);
+
+    return change ? [change.before, change.after] : [];
+  }
+
   public getChangedKeys(values: IEditedValues): Array<string> {
     return [...(this.changes.get(values) ?? [])]
       .filter(([, { before, after }]: [string, IValueChange]) => !values.isSame(before, after))

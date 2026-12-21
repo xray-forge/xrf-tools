@@ -8,6 +8,7 @@ use xrf_dds::{
   RgbaImage,
 };
 use xrf_editor_core::assets::{AssetMountState, FileStamp};
+use xrf_editor_core::content::{ContentHold, ContentStore};
 use xrf_editor_core::session::SessionId;
 use xrf_job::{JobHandle, JobOutcome};
 use xrf_material::fixtures::ThmFixture;
@@ -45,6 +46,7 @@ impl OpenTexture {
         roots: XrayRoots::default(),
       },
       &AssetMountState::new(),
+      &ContentStore::default(),
     )
     .expect("document opens");
 
@@ -115,7 +117,7 @@ fn comparison_of(
   image: &RgbaImage,
   candidates: &[DdsEncodeCandidate],
   is_cut_out: bool,
-  spare: u64,
+  contents: &ContentHold,
 ) -> TextureComparison {
   let chain: DdsMipChain = DdsMipChain::build(image.clone(), DdsMipmaps::Disabled).expect("chain");
 
@@ -140,70 +142,76 @@ fn comparison_of(
         .encode(&chain)
         .expect("encode")
     }),
-    spare,
+    contents,
   )
+  .expect("held")
 }
 
 #[test]
 fn a_bc1_save_cuts_out_the_alpha_its_descriptor_says_means_something() {
   let fence: RgbaImage = RgbaImage::from_fn(16, 16, |x, _| Rgba([90, 90, 90, if x < 8 { 0 } else { u8::MAX }]));
-  let held: TextureComparison = comparison_of(&fence, &[DdsEncodeCandidate::Bc1], true, u64::MAX);
+  let store: ContentStore = ContentStore::default();
+  let contents: ContentHold = store.hold();
+  let held: TextureComparison = comparison_of(&fence, &[DdsEncodeCandidate::Bc1], true, &contents);
   let alpha = |file: &DdsFile, x: u32| file.decode_rgba(0).expect("decodes").get_pixel(x, 0).0[3];
+  let saved = |has_alpha: bool| {
+    DdsFile::read_from_bytes(
+      &held
+        .require_for_save(TextureEncodingFormat::Bc1, has_alpha, &contents)
+        .expect("held"),
+    )
+    .expect("a texture")
+  };
 
   // `tfADXT1`.
-  let cut_out: &DdsFile = held
-    .require_for_save(TextureEncodingFormat::Bc1, true)
-    .expect("cut out");
+  let cut_out: DdsFile = saved(true);
 
-  assert_eq!((alpha(cut_out, 2), alpha(cut_out, 12)), (0, u8::MAX));
+  assert_eq!((alpha(&cut_out, 2), alpha(&cut_out, 12)), (0, u8::MAX));
 
   // `tfDXT1`: every texel is written opaque, as compared.
-  let opaque: &DdsFile = held
-    .require_for_save(TextureEncodingFormat::Bc1, false)
-    .expect("opaque");
-
-  assert_eq!(alpha(opaque, 2), u8::MAX);
+  assert_eq!(alpha(&saved(false), 2), u8::MAX);
 
   // A comparison stopped before its cut-out fails rather than write opaque texels.
-  let stopped: TextureComparison = comparison_of(&fence, &[DdsEncodeCandidate::Bc1], false, u64::MAX);
+  let stopped: TextureComparison = comparison_of(&fence, &[DdsEncodeCandidate::Bc1], false, &contents);
 
   assert!(
     stopped
-      .require_for_save(TextureEncodingFormat::Bc1, true)
+      .require_for_save(TextureEncodingFormat::Bc1, true, &contents)
       .is_err_and(|error| error.contains("cut-out BC1"))
   );
 }
 
 #[test]
 fn a_comparison_answers_for_the_candidates_it_weighed_and_no_others() {
+  let store: ContentStore = ContentStore::default();
+  let contents: ContentHold = store.hold();
   let held: TextureComparison = comparison_of(
     &source_image(16),
     &[DdsEncodeCandidate::Bc3, DdsEncodeCandidate::Rgba8],
     true,
-    u64::MAX,
+    &contents,
   );
 
-  assert!(held.get(TextureEncodingFormat::Bc3).is_some());
+  assert!(held.require(TextureEncodingFormat::Bc3, &contents).is_ok());
   assert!(
     held
-      .require(TextureEncodingFormat::Bc7)
+      .require(TextureEncodingFormat::Bc7, &contents)
       .is_err_and(|error| error.contains("do not keep that one")),
     "expect a format never encoded to be named as absent rather than answered with another"
   );
 }
 
 #[test]
-fn a_comparison_keeps_its_encodes_within_the_bytes_spared_the_largest_let_go_first() {
+fn a_comparison_reports_which_encodes_the_store_kept_within_its_budget() {
   let image: RgbaImage = source_image(16);
   let candidates: [DdsEncodeCandidate; 3] = [
     DdsEncodeCandidate::Bc1,
     DdsEncodeCandidate::Bc3,
     DdsEncodeCandidate::Rgba8,
   ];
-  let whole: TextureComparison = comparison_of(&image, &candidates, true, u64::MAX);
-  let rgba: u64 = whole.get(TextureEncodingFormat::Rgba8).expect("kept").get_data().len() as u64;
-  // Room for all but the uncompressed encode, the largest.
-  let spared: TextureComparison = comparison_of(&image, &candidates, true, whole.held_bytes() - rgba);
+  let whole_store: ContentStore = ContentStore::default();
+  let whole_contents: ContentHold = whole_store.hold();
+  let whole: TextureComparison = comparison_of(&image, &candidates, true, &whole_contents);
   let is_kept = |comparison: &TextureComparison, format: TextureEncodingFormat| {
     comparison
       .reports
@@ -214,21 +222,28 @@ fn a_comparison_keeps_its_encodes_within_the_bytes_spared_the_largest_let_go_fir
   };
 
   assert!(whole.reports.iter().all(|report| report.is_kept));
+
+  // Room for the uncompressed encode, the largest, and nothing put before it: the store lets the earlier go.
+  let rgba: u64 = whole
+    .require(TextureEncodingFormat::Rgba8, &whole_contents)
+    .expect("kept")
+    .len() as u64;
+  let store: ContentStore = ContentStore::new(rgba);
+  let contents: ContentHold = store.hold();
+  let spared: TextureComparison = comparison_of(&image, &candidates, false, &contents);
+
   assert_eq!(
     spared.reports.len(),
     candidates.len(),
     "expect every candidate reported"
   );
-  assert!(!is_kept(&spared, TextureEncodingFormat::Rgba8));
-  assert!(spared.get(TextureEncodingFormat::Rgba8).is_none());
-  assert!(is_kept(&spared, TextureEncodingFormat::Bc3) && is_kept(&spared, TextureEncodingFormat::Bc1));
-  assert!(spared.require_for_save(TextureEncodingFormat::Bc1, true).is_ok());
-
-  // Nothing spared keeps nothing, the cut-out BC1 going with the BC1.
-  let none: TextureComparison = comparison_of(&image, &candidates, true, 0);
-
-  assert_eq!(none.held_bytes(), 0);
-  assert!(none.require_for_save(TextureEncodingFormat::Bc1, true).is_err());
+  assert!(is_kept(&spared, TextureEncodingFormat::Rgba8));
+  assert!(!is_kept(&spared, TextureEncodingFormat::Bc1) && !is_kept(&spared, TextureEncodingFormat::Bc3));
+  assert!(
+    spared
+      .require(TextureEncodingFormat::Bc3, &contents)
+      .is_err_and(|error| error.contains("weigh them again"))
+  );
 }
 
 #[test]
@@ -386,6 +401,37 @@ fn a_content_is_drawn_from_what_the_document_holds_of_its_own_reading() {
       .draw(&content(other, Some(TextureEncodingFormat::Bc3)))
       .is_err_and(|error| error.contains("another reading")),
     "expect an encode of another reading to be refused rather than drawn from these"
+  );
+}
+
+#[test]
+fn a_document_lets_go_of_the_readings_its_steps_no_longer_reach() {
+  let open: OpenTexture = OpenTexture::new("document_retain");
+  let read: Option<FileStamp> = open.stamp();
+
+  open.weigh(read).expect("weighs");
+  open.document.retain(&[content(read, Some(TextureEncodingFormat::Bc3))]);
+
+  assert!(
+    open.document.draw(&content(read, None)).is_ok(),
+    "expect a reading an encode is made of kept"
+  );
+
+  open.document.retain(&[]);
+
+  assert!(
+    open
+      .document
+      .draw(&content(read, None))
+      .is_err_and(|error| error.contains("not kept")),
+    "expect a reading nothing reaches to be let go"
+  );
+  assert!(
+    open
+      .document
+      .draw(&content(read, Some(TextureEncodingFormat::Bc3)))
+      .is_ok(),
+    "expect the last weighing's encodes kept, as the page shows them"
   );
 }
 

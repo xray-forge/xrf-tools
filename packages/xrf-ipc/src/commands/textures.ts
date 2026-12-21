@@ -9,6 +9,7 @@ import {
   ETextureCatalogMode,
   TextureBuildOutcome,
   TextureCatalog,
+  TextureContent,
   TextureDescription,
   TextureDocumentOpened,
   TextureEncodingComparison,
@@ -47,6 +48,7 @@ export enum ETexturesCommand {
   OPEN_BROWSE = "plugin:textures|open_browse",
   PLAN_SAVE_AS = "plugin:textures|plan_save_as",
   RESTORE_BROWSE = "plugin:textures|restore_browse",
+  RETAIN_CONTENTS = "plugin:textures|retain_contents",
   SAVE = "plugin:textures|save",
   SAVE_AS = "plugin:textures|save_as",
   SHOW_TEXTURE = "plugin:textures|show_texture",
@@ -88,6 +90,12 @@ export const texturesCommands = {
   /** The listing `tool` browses in the asking window, the newest it opened, or null when it holds none. */
   restoreBrowse: (tool: string) =>
     __TAURI_INVOKE<SessionRestore<TextureCatalog>>(ETexturesCommand.RESTORE_BROWSE, { tool }),
+  /**
+   * Tell a document which of its contents the page still reaches, through its steps, its edits and what the files say,
+   * letting go of the pixels kept for readings none of them is made of.
+   */
+  retainContents: (documentId: SessionId, contents: Array<TextureContent>) =>
+    __TAURI_INVOKE<null>(ETexturesCommand.RETAIN_CONTENTS, { documentId, contents }),
   /**
    * Write one node's descriptor, and the base texture with it where what it holds changed: made of what the texture's
    * document keeps and written over that texture, whose descriptor the request has to name. One commit, all or none.
@@ -134,6 +142,10 @@ export interface ITexturesCommandSignatures {
   >;
   [ETexturesCommand.PLAN_SAVE_AS]: IIpcCommandSignature<typeof texturesCommands.planSaveAs, ["request"]>;
   [ETexturesCommand.RESTORE_BROWSE]: IIpcCommandSignature<typeof texturesCommands.restoreBrowse, ["tool"]>;
+  [ETexturesCommand.RETAIN_CONTENTS]: IIpcCommandSignature<
+    typeof texturesCommands.retainContents,
+    ["documentId", "contents"]
+  >;
   [ETexturesCommand.SAVE]: IIpcCommandSignature<typeof texturesCommands.save, ["request", "jobId", "progress"]>;
   [ETexturesCommand.SAVE_AS]: IIpcCommandSignature<typeof texturesCommands.saveAs, ["request", "jobId", "progress"]>;
   [ETexturesCommand.SHOW_TEXTURE]: IIpcCommandSignature<typeof texturesCommands.showTexture, ["viewport", "request"]>;

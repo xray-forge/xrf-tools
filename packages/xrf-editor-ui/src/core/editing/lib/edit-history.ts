@@ -62,6 +62,11 @@ export class EditHistory implements IEditHistory {
     return this.isGestureChanged ? null : (this.undone.at(-1)?.label ?? null);
   }
 
+  /** Every step kept, done or undone, and the open gesture. */
+  private get steps(): Array<IEditStep> {
+    return [...this.done, ...this.undone, ...(this.gesture ? [this.gesture] : [])];
+  }
+
   /** Whether the open gesture is a step already, which undo takes back and redo cannot go past. */
   @Computed()
   private get isGestureChanged(): boolean {
@@ -158,9 +163,16 @@ export class EditHistory implements IEditHistory {
    * @returns Its keys changed by a step, done or undone, or by the open gesture.
    */
   public getChangedKeys(values: IEditedValues): Array<string> {
-    return [...this.done, ...this.undone, ...(this.gesture ? [this.gesture] : [])].flatMap((step: IEditStep) =>
-      step.changes.getChangedKeys(values)
-    );
+    return this.steps.flatMap((step: IEditStep) => step.changes.getChangedKeys(values));
+  }
+
+  /**
+   * @param values - A part of the document.
+   * @param key - One of its keys.
+   * @returns Every value a step, done or undone, or the open gesture can put back for that key.
+   */
+  public getValues(values: IEditedValues, key: string): Array<unknown> {
+    return this.steps.flatMap((step: IEditStep) => step.changes.getValues(values, key));
   }
 
   /**

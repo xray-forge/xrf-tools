@@ -32,7 +32,7 @@ export const TEXTURES_EDITOR_HELP: IToolHelp = {
     "The save refuses a file that changed on disk since it was read, naming it and asking for a reload. The descriptor " +
       "and the texture are written as one commit, so either both change or neither does.",
     "Undo past a save that re-encoded the texture, then Save, writes back the pixels the texture had before, byte " +
-      "for byte, rather than encoding them again: the editor keeps them while the texture is open, up to 256 MiB.",
+      "for byte, rather than encoding them again: the editor keeps them while a step can still bring them back.",
     "Saving is a job: it survives a reload of the window, and the notification centre records what was written.",
     "Comparing formats and choosing one do not replace the texture. A chosen encoding is held until Save.",
     "A texture changed on disk by another program drops the encoding chosen of its old pixels.",
@@ -49,8 +49,8 @@ export const TEXTURES_EDITOR_HELP: IToolHelp = {
     // todo: Add source-image import, batch conversion, cubemap authoring and texture synchronization to this editor.
     "Source-image import for the base texture, batch conversion, cubemap authoring and texture synchronization are " +
       "planned extensions of this editor.",
-    "A texture over 256 MiB is not kept, so a save that re-encoded it cannot be undone back to its old pixels; " +
-      "`Formats` says so.",
+    "The editor keeps up to 1 GiB of pixels and encodes for all open textures together, letting the least recently " +
+      "used go first; a save that re-encoded pixels let go cannot be undone back to them, and `Formats` says so.",
     "The `bump` and `detail` names are not checked against the roots yet, so a name that resolves to nothing is " +
       "written as typed.",
   ],

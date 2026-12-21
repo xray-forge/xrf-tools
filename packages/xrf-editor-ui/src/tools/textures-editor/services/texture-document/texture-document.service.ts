@@ -38,12 +38,18 @@ export interface ITextureFile {
   content: TextureContent;
 }
 
+/** The contents of the texture file the open document can still come to hold, by the backend's document of it. */
+interface ITextureReached {
+  documentId: SessionId;
+  contents: Array<TextureContent>;
+}
+
 /**
  * What the files say of the open texture and the edits over it: its descriptor's fields, and what its texture file
  * holds. The document follows the texture on screen: another texture is another document, and the same one described
- * again is what the files say now. The backend keeps, for as long as the document is open, the pixels each reading of
- * the file was weighed from, so an undo past a save that re-encoded writes the pixels it replaced. It knows nothing of
- * how it is saved or shown.
+ * again is what the files say now. The backend keeps the pixels each reading of the file was weighed from while a step
+ * can still put them back, so an undo past a save that re-encoded writes the pixels it replaced; it is told once a
+ * step no longer can. It knows nothing of how it is saved or shown.
  */
 @Injectable()
 export class TextureDocumentService {
@@ -72,7 +78,7 @@ export class TextureDocumentService {
 
   private readonly opening: Session = new Session(texturesCommands.closeDocument, inject(SessionScopeService));
 
-  private followed: Nullable<() => void> = null;
+  private followed: Array<() => void> = [];
 
   public constructor(private readonly selectionService: TextureSelectionService = inject(TextureSelectionService)) {}
 
@@ -100,14 +106,28 @@ export class TextureDocumentService {
     return this.document.source ? this.texture.get("content") : null;
   }
 
+  /** What the texture file can still come to hold: as the files say, as edited, or as a step puts it back. */
+  @Computed()
+  private get reached(): Nullable<ITextureReached> {
+    const documentId: Nullable<SessionId> = this.held.value;
+    const source: Nullable<ITextureSource> = this.document.source;
+
+    return documentId && source
+      ? { documentId, contents: [source.texture, ...this.texture.getReached("content")] }
+      : null;
+  }
+
   @OnProvision()
   public onProvision(): void {
-    this.followed = reaction(() => this.selectionService.selected.value, this.follow, { fireImmediately: true });
+    this.followed = [
+      reaction(() => this.selectionService.selected.value, this.follow, { fireImmediately: true }),
+      reaction(() => this.reached, this.retain, { equals: comparer.structural }),
+    ];
   }
 
   @OnDeactivation()
   public onDeactivation(): void {
-    this.followed?.();
+    this.followed.forEach((stop: () => void) => stop());
     this.close();
   }
 
@@ -175,6 +195,20 @@ export class TextureDocumentService {
       this.log.error("Failed to open the texture's document:", description.reference, error);
 
       this.held = this.held.asFailed(transformError(error), null);
+    }
+  }
+
+  /** Lets the backend's document go of the pixels kept for readings nothing reaches any more. */
+  @LatestFlow("retain")
+  private *retain(reached: Nullable<ITextureReached>): TFlow {
+    if (!reached) {
+      return;
+    }
+
+    try {
+      yield* call(texturesCommands.retainContents(reached.documentId, reached.contents));
+    } catch (error: unknown) {
+      this.log.error("Failed to let the texture's unreached pixels go:", error);
     }
   }
 

@@ -9014,6 +9014,7 @@ dependencies = [
  "xrf-env-flags",
  "xrf-error",
  "xrf-fs",
+ "xrf-hash",
  "xrf-ipc-typescript",
  "xrf-job",
  "xrf-logging",

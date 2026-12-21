@@ -112,6 +112,32 @@ describe("TextureDocumentService", () => {
     expect(service.document.history.undoLabel).toBeNull();
   });
 
+  it("tells the backend which pixels a step can still bring back once one no longer can", async () => {
+    const { service } = await mockDocument();
+    const bc3 = { format: "bc3", read: MOCK_TEXTURE_STAMP } as const;
+    const bc1 = { format: "bc1", read: MOCK_TEXTURE_STAMP } as const;
+    const asRead = { format: null, read: MOCK_TEXTURE_STAMP };
+
+    service.document.step("Encode as BC3 (DXT5)", () => service.texture.change({ content: bc3 }));
+
+    await waitFor(() =>
+      expect(listMockInvokeCalls(ETexturesCommand.RETAIN_CONTENTS).at(-1)).toEqual({
+        documentId: MOCK_TEXTURE_DOCUMENT_ID,
+        contents: [asRead, asRead, bc3, bc3],
+      })
+    );
+
+    service.document.history.undo();
+    service.document.step("Encode as BC1 (DXT1)", () => service.texture.change({ content: bc1 }));
+
+    await waitFor(() =>
+      expect(listMockInvokeCalls(ETexturesCommand.RETAIN_CONTENTS).at(-1)).toEqual({
+        documentId: MOCK_TEXTURE_DOCUMENT_ID,
+        contents: [asRead, asRead, bc1, bc1],
+      })
+    );
+  });
+
   it("opens another document for another texture and closes the one before", async () => {
     const { selection, service } = await mockDocument();
     const other: TextureDescription = mockTextureDescription("ston\\ston_beton06");

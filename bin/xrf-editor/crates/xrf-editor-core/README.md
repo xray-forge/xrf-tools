@@ -11,6 +11,8 @@ its log, and the windows plugins draw into. Every plugin crate depends on it; it
 - `session`: documents opened as sessions: `opening` (a slot publishing snapshots), `handles` (a domain's openings,
   `Sessions`), `scopes` (the owner scopes releasing them, `SessionScopes`), `parts` (values read apart from a session)
   and `changes` (what a commit moves them by).
+- `content`: `ContentStore`, the bulk content open documents' steps reach, held once by key under one budget for the
+  application; a document holds it through a `ContentHold` that lets go what its steps no longer reach.
 - `execution`: `ExecutionState`, how much of the machine the application may use and the one pool it uses.
 - `jobs`: `JobRegistry`, identity, exclusion and cancellation for work outliving one command response.
 - `transport`: the loopback HTTP server bulk bytes cross, so a large answer never blocks the window's thread.
@@ -31,7 +33,7 @@ plugins and their permissions.
 ## In the application
 
 The application installs the log first (`EditorLogSetup::install`), so nothing before Tauri runs is lost, then manages
-core's state before any plugin sets up: `ExecutionState`, `AssetMountState`, `SessionScopes`, `EditorDirectories`, the
+core's state before any plugin sets up: `ExecutionState`, `AssetMountState`, `ContentStore`, `SessionScopes`, `EditorDirectories`, the
 `UiLog`, `WindowHandles`, `WindowCloseApprovals` and the `JobRegistry`. Core's plugins answer four domains:
 
 - `assets`: probing and listing roots, engine detection, text commits and change subscriptions, with the bulk routes

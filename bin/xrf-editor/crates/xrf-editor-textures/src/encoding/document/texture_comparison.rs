@@ -1,16 +1,21 @@
+use std::sync::Arc;
+
 use xrf_dds::{
   DdsEncodeAttempt, DdsEncodeCandidate, DdsEncoding, DdsFile, DdsMipChain, DdsMipmaps, ImageFormat, RgbaImage,
 };
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::FileStamp;
+use xrf_editor_core::content::{ContentHold, ContentId};
 use xrf_job::{JobHandle, JobOutcome, JobScope};
 use xrf_texture::{TextureEncodingFormat, TextureEncodingQuality};
 
+use crate::encoding::document::texture_encode::TextureEncode;
 use crate::encoding::{TextureEncodingCurrent, TextureEncodingReport};
 
-/// The encodes one weighing made of one reading of a document's texture, kept by the document until a newer weighing
+/// The encodes one weighing made of one reading of a document's texture, named by the document until a newer weighing
 /// replaces them or the document closes: what a save of a chosen format writes, found again rather than made again.
-/// Those over the bytes the document can spare are weighed and not kept, the largest first, and the report says so.
+/// Their bytes are held in the content store, which lets the least recently reached go over its budget; the report
+/// says which were held as the weighing ended.
 pub(crate) struct TextureComparison {
   /// The stamp of the reading the encodes were made of; `None` for a texture with no file of its own.
   pub read: Option<FileStamp>,
@@ -18,14 +23,12 @@ pub(crate) struct TextureComparison {
   pub current: TextureEncodingCurrent,
   /// Whether every candidate was reached.
   pub outcome: JobOutcome,
-  /// Every candidate weighed, kept or not.
+  /// Every candidate weighed, held or not.
   pub reports: Vec<TextureEncodingReport>,
-  /// The encodes kept.
-  attempts: Vec<DdsEncodeAttempt>,
-  /// BC1 with its one alpha bit cutting out texels below half, the `tfADXT1` a descriptor with alpha names, kept with the
-  /// BC1; `None` where the comparison stopped first or BC1 is not kept. The comparison shows the opaque BC1, identical
-  /// wherever nothing is cut out.
-  cut_out_bc1: Option<DdsFile>,
+  encodes: Vec<TextureEncode>,
+  /// BC1 with its one alpha bit cutting out texels below half, the `tfADXT1` a descriptor with alpha names; `None`
+  /// where the comparison stopped first. The comparison shows the opaque BC1, identical wherever nothing is cut out.
+  cut_out_bc1: Option<ContentId>,
 }
 
 impl TextureComparison {
@@ -34,18 +37,18 @@ impl TextureComparison {
   pub(crate) const PHASE_WEIGH: &str = "weigh";
 
   /// Weighs every candidate against the stored `bytes` of the reading `read`: decoded once, reduced once over
-  /// `mipmaps`, and encoded from those levels at `quality`, keeping the encodes within `spare` bytes.
+  /// `mipmaps`, and encoded from those levels at `quality`, the encodes held in `contents`.
   ///
   /// # Errors
   ///
-  /// Returns an error when the bytes are no texture, or a candidate cannot be encoded.
+  /// Returns an error when the bytes are no texture, or a candidate cannot be encoded or held.
   pub(crate) fn measure(
     job: &JobHandle,
     read: Option<FileStamp>,
     bytes: &[u8],
     mipmaps: DdsMipmaps,
     quality: TextureEncodingQuality,
-    spare: u64,
+    contents: &ContentHold,
   ) -> TauriResult<Self> {
     let file: DdsFile = DdsFile::read_from_bytes(bytes)?;
     let base: RgbaImage = file.decode_rgba(0)?;
@@ -77,119 +80,99 @@ impl TextureComparison {
       JobOutcome::Cancelled | JobOutcome::Failed => None,
     };
 
-    Ok(Self::new(
+    Self::new(
       read,
       TextureEncodingCurrent::of(&file.metadata()),
       outcome,
       attempts,
       cut_out_bc1,
-      spare,
-    ))
+      contents,
+    )
   }
 
-  /// The comparison of `attempts` and the `cut_out_bc1` made beside them, keeping the encodes within `spare` bytes.
+  /// The comparison of `attempts` and the `cut_out_bc1` made beside them, their files held in `contents`.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a file cannot be written or held.
   pub(crate) fn new(
     read: Option<FileStamp>,
     current: TextureEncodingCurrent,
     outcome: JobOutcome,
     attempts: Vec<DdsEncodeAttempt>,
     cut_out_bc1: Option<DdsFile>,
-    spare: u64,
-  ) -> Self {
-    let mut comparison: Self = Self {
+    contents: &ContentHold,
+  ) -> TauriResult<Self> {
+    let mut reports: Vec<TextureEncodingReport> = attempts.iter().map(TextureEncodingReport::of).collect();
+    let encodes: Vec<TextureEncode> = attempts
+      .into_iter()
+      .map(|attempt| {
+        Ok(TextureEncode {
+          candidate: attempt.candidate,
+          content: contents.put(Arc::from(attempt.file.write_to_bytes()?))?,
+        })
+      })
+      .collect::<TauriResult<_>>()?;
+    let cut_out_bc1: Option<ContentId> = cut_out_bc1
+      .map(|file| contents.put(Arc::from(file.write_to_bytes()?)))
+      .transpose()?;
+
+    // Asked once every encode is in: a later one can let an earlier go.
+    for report in &mut reports {
+      report.is_kept = encodes.iter().any(|encode| {
+        TextureEncodingFormat::of(encode.candidate) == report.format && contents.contains(encode.content)
+      });
+    }
+
+    Ok(Self {
       read,
       current,
       outcome,
-      reports: attempts.iter().map(TextureEncodingReport::of).collect(),
-      attempts,
+      reports,
+      encodes,
       cut_out_bc1,
-    };
-
-    comparison.fit(spare);
-    comparison
+    })
   }
 
-  /// The bytes the encodes kept hold.
-  pub(crate) fn held_bytes(&self) -> u64 {
-    self
-      .attempts
-      .iter()
-      .map(|attempt| Self::bytes_of(&attempt.file))
-      .chain(self.cut_out_bc1.iter().map(Self::bytes_of))
-      .sum()
+  /// The ids of every encode this comparison names, for its document to keep holding.
+  pub(crate) fn list_contents(&self) -> impl Iterator<Item = ContentId> + '_ {
+    self.encodes.iter().map(|encode| encode.content).chain(self.cut_out_bc1)
   }
 
-  /// Lets the largest encodes go until those kept hold at most `spare` bytes, the cut-out BC1 going with the BC1.
-  fn fit(&mut self, spare: u64) {
-    while self.held_bytes() > spare {
-      let Some(largest) = (0..self.attempts.len()).max_by_key(|index| self.held_bytes_of(*index)) else {
-        break;
-      };
-      let dropped: DdsEncodeAttempt = self.attempts.remove(largest);
-
-      if dropped.candidate == DdsEncodeCandidate::Bc1 {
-        self.cut_out_bc1 = None;
-      }
-    }
-
-    for report in &mut self.reports {
-      report.is_kept = self
-        .attempts
-        .iter()
-        .any(|attempt| TextureEncodingFormat::of(attempt.candidate) == report.format);
-    }
-  }
-
-  /// The bytes letting the encode at `index` go frees.
-  fn held_bytes_of(&self, index: usize) -> u64 {
-    let attempt: &DdsEncodeAttempt = &self.attempts[index];
-    let cut_out: u64 = match attempt.candidate {
-      DdsEncodeCandidate::Bc1 => self.cut_out_bc1.as_ref().map_or(0, Self::bytes_of),
-      _ => 0,
-    };
-
-    Self::bytes_of(&attempt.file) + cut_out
-  }
-
-  fn bytes_of(file: &DdsFile) -> u64 {
-    file.get_data().len() as u64
-  }
-
-  /// The encoded file for one candidate, or nothing when this comparison does not keep it.
-  pub(crate) fn get(&self, format: TextureEncodingFormat) -> Option<&DdsFile> {
+  /// The encoded file's bytes for one candidate.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when this comparison did not finish encoding that format, or the store let it go.
+  pub(crate) fn require(&self, format: TextureEncodingFormat, contents: &ContentHold) -> TauriResult<Arc<[u8]>> {
     let candidate: DdsEncodeCandidate = format.to_candidate();
 
     self
-      .attempts
+      .encodes
       .iter()
-      .find(|attempt| attempt.candidate == candidate)
-      .map(|attempt| &attempt.file)
-  }
-
-  /// The encoded file for one candidate.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when this comparison did not finish encoding that format, or does not keep it.
-  pub(crate) fn require(&self, format: TextureEncodingFormat) -> TauriResult<&DdsFile> {
-    self
-      .get(format)
+      .find(|encode| encode.candidate == candidate)
+      .and_then(|encode| contents.get(encode.content))
       .ok_or_else(|| String::from("The formats weighed do not keep that one; weigh them again"))
   }
 
-  /// The encoded file a save writes for `format`: the cut-out BC1 (`tfADXT1`) where the descriptor `has_alpha`, else
-  /// the candidate as compared.
+  /// The encoded file's bytes a save writes for `format`: the cut-out BC1 (`tfADXT1`) where the descriptor `has_alpha`,
+  /// else the candidate as compared.
   ///
   /// # Errors
   ///
-  /// Returns an error when this comparison did not finish encoding that format, or does not keep it.
-  pub(crate) fn require_for_save(&self, format: TextureEncodingFormat, has_alpha: bool) -> TauriResult<&DdsFile> {
-    match (format, has_alpha, &self.cut_out_bc1) {
-      (TextureEncodingFormat::Bc1, true, Some(file)) => Ok(file),
-      (TextureEncodingFormat::Bc1, true, None) => Err(String::from(
-        "The weighing stopped before its cut-out BC1; weigh the formats again",
-      )),
-      _ => self.require(format),
+  /// Returns an error when this comparison did not finish encoding that format, or the store let it go.
+  pub(crate) fn require_for_save(
+    &self,
+    format: TextureEncodingFormat,
+    has_alpha: bool,
+    contents: &ContentHold,
+  ) -> TauriResult<Arc<[u8]>> {
+    match (format, has_alpha) {
+      (TextureEncodingFormat::Bc1, true) => self
+        .cut_out_bc1
+        .and_then(|content| contents.get(content))
+        .ok_or_else(|| String::from("The weighing kept no cut-out BC1; weigh the formats again")),
+      _ => self.require(format, contents),
     }
   }
 }

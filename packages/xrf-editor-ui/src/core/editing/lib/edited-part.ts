@@ -34,6 +34,12 @@ export interface IEditedPart<V extends object> {
   readonly changes: Readonly<Partial<V>>;
   get<K extends TEditKey<V>>(key: K): V[K];
   isEdited(key: TEditKey<V>): boolean;
+  /**
+   * @param key - A key of the part.
+   * @returns Every value of it the document can still come to hold: edited, being saved, or put back by a step. What the
+   * files say is not among them, and a value held elsewhere, such as pixels a backend keeps, can go once it is not.
+   */
+  getReached<K extends TEditKey<V>>(key: K): Array<V[K]>;
   /** Changes values, inside an edit or a gesture only. */
   change(values: Partial<V>): void;
   /**
@@ -94,6 +100,20 @@ export class EditedPart<S extends object, V extends object> implements IEditedPa
 
   public isEdited(key: TEditKey<V>): boolean {
     return this.edits.has(key);
+  }
+
+  public getReached<K extends TEditKey<V>>(key: K): Array<V[K]> {
+    const values: Array<unknown> = [...this.history.getValues(this, key)];
+
+    if (this.edits.has(key)) {
+      values.push(this.edits.get(key));
+    }
+
+    if (this.sent?.has(key)) {
+      values.push(this.sent.get(key));
+    }
+
+    return values as Array<V[K]>;
   }
 
   public change(values: Partial<V>): void {

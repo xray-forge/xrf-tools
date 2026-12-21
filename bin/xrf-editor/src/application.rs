@@ -6,6 +6,7 @@ use std::sync::Arc;
 use tauri::{App, Builder, Manager, RunEvent, Runtime, Window, WindowEvent, Wry};
 use xrf_build_info::{BuildInfo, build_info};
 use xrf_editor_core::assets::AssetMountState;
+use xrf_editor_core::content::ContentStore;
 use xrf_editor_core::directories::{CompilerLibraries, EditorDirectories};
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::jobs::JobRegistry;
@@ -116,6 +117,7 @@ fn assemble<R: Runtime>(builder: Builder<R>, foundation: ApplicationFoundation) 
     .manage(build)
     .manage(execution)
     .manage(AssetMountState::new())
+    .manage(ContentStore::default())
     .manage(scopes)
     .manage(directories)
     .manage(ui_log)
@@ -147,6 +149,7 @@ mod tests {
   use xrf_editor_audio::{AudioFocus, AudioSettingsStore, PreviewTransports};
   use xrf_editor_configs::ConfigsProjects;
   use xrf_editor_core::assets::AssetMountState;
+  use xrf_editor_core::content::ContentStore;
   use xrf_editor_core::directories::EditorDirectories;
   use xrf_editor_core::execution::ExecutionState;
   use xrf_editor_core::jobs::JobRegistry;
@@ -188,6 +191,7 @@ mod tests {
     assert!(application.try_state::<BuildInfo>().is_some());
     assert!(application.try_state::<ExecutionState>().is_some());
     assert!(application.try_state::<AssetMountState>().is_some());
+    assert!(application.try_state::<ContentStore>().is_some());
     assert!(application.try_state::<SessionScopes>().is_some());
     assert!(application.try_state::<EditorDirectories>().is_some());
     assert!(application.try_state::<UiLog>().is_some());

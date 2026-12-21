@@ -1,6 +1,7 @@
 use tauri::State;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
+use xrf_editor_core::content::ContentStore;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::SessionOpening;
 
@@ -13,15 +14,17 @@ pub(crate) async fn textures_open_document(
   request: TexturesOpenDocumentRequest,
   documents: State<'_, TextureDocuments>,
   assets: State<'_, AssetMountState>,
+  store: State<'_, ContentStore>,
   execution: State<'_, ExecutionState>,
 ) -> TauriResult<TextureDocumentOpened> {
   log::info!("Opening texture document: {}", request.source.label());
 
   let opening: SessionOpening<TextureDocument> = documents.begin_open(request.session_id)?;
   let assets: AssetMountState = AssetMountState::clone(&assets);
+  let store: ContentStore = ContentStore::clone(&store);
   let document: TextureDocument = execution
     .run_blocking("Opening texture document", move || {
-      TextureDocument::open(&request, &assets)
+      TextureDocument::open(&request, &assets, &store)
     })
     .await??;
 

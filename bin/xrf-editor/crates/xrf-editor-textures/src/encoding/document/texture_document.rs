@@ -4,11 +4,11 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use xrf_dds::{DdsFile, DdsMetadata, DdsMipmaps};
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::{AssetMountState, FileStamp};
+use xrf_editor_core::content::{ContentHold, ContentId, ContentStore};
 use xrf_fs::format_path;
 use xrf_job::JobHandle;
 use xrf_texture::TextureEncodedDescriptor;
 use xrf_thm::ThmFormat;
-use xrf_units::{BYTES_PER_MEGABYTE, format_bytes};
 use xrf_vfs::{XrayAsset, XrayAssetType, XrayRoots, XraySearch};
 
 use crate::describe::{TextureFiles, TextureSource};
@@ -20,7 +20,8 @@ use crate::encoding::{
 /// One texture the editor has open, held until the editor lets it go: the stored bytes of each reading of its file that
 /// was weighed, so a save can write them back after another save replaced them, and the encodes the last weighing
 /// made. The page names what it holds by [`TextureContent`], which is how an undo past a save that re-encoded writes
-/// the pixels it replaced rather than encoding the encoded ones again.
+/// the pixels it replaced rather than encoding the encoded ones again. The bytes are in the content store, which the
+/// page tells what its steps still reach ([`TextureDocument::retain`]).
 pub struct TextureDocument {
   /// What to call the texture in a message.
   pub(crate) label: String,
@@ -28,38 +29,36 @@ pub struct TextureDocument {
   pub(crate) roots: XrayRoots,
   /// The texture's two files on disk, or none for one served out of an archive, which has nowhere to be written.
   pub(crate) files: Option<TextureFiles>,
+  contents: ContentHold,
   held: Mutex<TextureDocumentHeld>,
 }
 
-/// What a document holds, which weighing changes.
+/// What a document names, which weighing changes.
 #[derive(Default)]
 struct TextureDocumentHeld {
   readings: Vec<TextureReading>,
   comparison: Option<Arc<TextureComparison>>,
 }
 
-/// The stored bytes one reading of the texture's file found.
-#[derive(Clone)]
+/// One reading of the texture's file: its stamp, and the id its stored bytes are held under.
+#[derive(Clone, Copy)]
 struct TextureReading {
   stamp: Option<FileStamp>,
-  bytes: Arc<Vec<u8>>,
+  content: ContentId,
 }
 
 impl TextureDocument {
-  /// The most bytes a document holds: the readings it keeps, then the encodes of its last weighing in what they leave.
-  /// A 4096 texel square texture with its mip chain is 10.7 MiB in BC1, 21.3 MiB in BC2, BC3 or BC7 and 85.3 MiB
-  /// uncompressed, so any reading of it is kept with every encode, 171 MiB with the cut-out BC1. At 8192 texels the
-  /// encodes are 683 MiB, and the largest are weighed and not kept; an uncompressed reading, 341 MiB, is not kept
-  /// either. Each says so.
-  pub const KEPT_BYTES_CAP: u64 = 256 * BYTES_PER_MEGABYTE;
-
-  /// The document of the texture `request` names, its files located as `describe` locates them. Nothing is read until
-  /// it is weighed.
+  /// The document of the texture `request` names, its files located as `describe` locates them, holding its bytes in
+  /// `store`. Nothing is read until it is weighed.
   ///
   /// # Errors
   ///
   /// Returns an error when the roots cannot be mounted or the texture resolves to nothing.
-  pub(crate) fn open(request: &TexturesOpenDocumentRequest, assets: &AssetMountState) -> TauriResult<Self> {
+  pub(crate) fn open(
+    request: &TexturesOpenDocumentRequest,
+    assets: &AssetMountState,
+    store: &ContentStore,
+  ) -> TauriResult<Self> {
     let files: Option<TextureFiles> = match &request.source {
       // The texture beside what was named rather than the named file itself: a person opens a texture by picking
       // either half of the pair, and weighing the descriptor's own bytes reads a chunked file as a dds.
@@ -84,12 +83,13 @@ impl TextureDocument {
       source: request.source.clone(),
       roots: request.roots.clone(),
       files,
+      contents: store.hold(),
       held: Mutex::default(),
     })
   }
 
-  /// Weighs every candidate against the reading `request.read` names, as kept or as the file holds it now, keeping
-  /// that reading's bytes while the cap allows, and the encodes the readings leave room for until the next weighing.
+  /// Weighs every candidate against the reading `request.read` names, as kept or as the file holds it now, holding that
+  /// reading's bytes and the encodes in the content store; the encodes of the weighing before are let go.
   ///
   /// # Errors
   ///
@@ -101,14 +101,14 @@ impl TextureDocument {
     mipmaps: DdsMipmaps,
     assets: &AssetMountState,
   ) -> TauriResult<TextureEncodingComparison> {
-    let reading: TextureReading = match self.find_reading(request.read) {
-      Some(reading) => reading,
+    let bytes: Arc<[u8]> = match self.find_reading(request.read) {
+      Some(bytes) => bytes,
       None => self.read_file(assets, request.read)?,
     };
-    let is_kept: bool = self.keep(&reading);
-    let spare: u64 = Self::KEPT_BYTES_CAP.saturating_sub(self.kept_bytes());
     let comparison: TextureComparison =
-      TextureComparison::measure(job, reading.stamp, &reading.bytes, mipmaps, request.quality, spare)?;
+      TextureComparison::measure(job, request.read, &bytes, mipmaps, request.quality, &self.contents)?;
+    // Held after the encodes, so the store lets them go before the pixels a save writes back.
+    let is_kept: bool = self.keep(request.read, bytes)?;
     let answer: TextureEncodingComparison = TextureEncodingComparison {
       document_id: request.document_id,
       reference: self.label.clone(),
@@ -121,16 +121,28 @@ impl TextureDocument {
 
     if comparison.reports.iter().any(|report| !report.is_kept) {
       log::warn!(
-        "Not keeping every encode of '{}': {} are kept beside its readings, within the {} a document holds",
-        self.label,
-        format_bytes(comparison.held_bytes()),
-        format_bytes(Self::KEPT_BYTES_CAP)
+        "Not every encode of '{}' is held: the content store let the least recently reached go within its budget",
+        self.label
       );
     }
 
-    self.lock().comparison = Some(Arc::new(comparison));
+    let mut held: MutexGuard<'_, TextureDocumentHeld> = self.lock();
+
+    held.comparison = Some(Arc::new(comparison));
+    self.hold_named(&held);
 
     Ok(answer)
+  }
+
+  /// Lets go of the readings no content in `reached` is made of, and of their bytes: what the page's steps, its edits
+  /// and what the files say still reach. The last weighing's encodes stay, as the page shows them.
+  pub(crate) fn retain(&self, reached: &[TextureContent]) {
+    let mut held: MutexGuard<'_, TextureDocumentHeld> = self.lock();
+
+    held
+      .readings
+      .retain(|reading| reached.iter().any(|content| content.read == reading.stamp));
+    self.hold_named(&held);
   }
 
   /// What a save writes over the texture to make it hold `save.content`: a weighed encode of that reading, or the
@@ -149,18 +161,18 @@ impl TextureDocument {
         expected: save.expected,
         bytes: self
           .require_comparison(save.content.read)?
-          .require_for_save(format, has_alpha)?
-          .write_to_bytes()?,
+          .require_for_save(format, has_alpha, &self.contents)?
+          .to_vec(),
         descriptor_format: format.to_thm_format(has_alpha),
       }),
       None => {
-        let reading: TextureReading = self.require_reading(save.content.read)?;
+        let bytes: Arc<[u8]> = self.require_reading(save.content.read)?;
 
         Ok(TextureWrite {
           path,
           expected: save.expected,
-          descriptor_format: Self::name_format(&DdsFile::read_metadata_from_bytes(&reading.bytes)?, has_alpha),
-          bytes: reading.bytes.to_vec(),
+          descriptor_format: Self::name_format(&DdsFile::read_metadata_from_bytes(&bytes)?, has_alpha),
+          bytes: bytes.to_vec(),
         })
       }
     }
@@ -172,14 +184,12 @@ impl TextureDocument {
   ///
   /// Returns an error when the document no longer holds what the content is made of, or it does not decode.
   pub(crate) fn draw(&self, content: &TextureContent) -> TauriResult<Vec<u8>> {
-    match content.format {
-      Some(format) => Ok(self.require_comparison(content.read)?.require(format)?.to_png()?.bytes),
-      None => Ok(
-        DdsFile::read_from_bytes(&self.require_reading(content.read)?.bytes)?
-          .to_png()?
-          .bytes,
-      ),
-    }
+    let bytes: Arc<[u8]> = match content.format {
+      Some(format) => self.require_comparison(content.read)?.require(format, &self.contents)?,
+      None => self.require_reading(content.read)?,
+    };
+
+    Ok(DdsFile::read_from_bytes(&bytes)?.to_png()?.bytes)
   }
 
   /// The files a save writes, given the descriptor the save names.
@@ -223,66 +233,66 @@ impl TextureDocument {
     }
   }
 
-  fn require_reading(&self, read: Option<FileStamp>) -> TauriResult<TextureReading> {
+  fn require_reading(&self, read: Option<FileStamp>) -> TauriResult<Arc<[u8]>> {
     self.find_reading(read).ok_or_else(|| {
       format!(
-        "The pixels of '{}' as read then are not kept, as they were over {} or never weighed",
-        self.label,
-        format_bytes(Self::KEPT_BYTES_CAP)
+        "The pixels of '{}' as read then are not kept: never weighed, or let go within the content store's budget",
+        self.label
       )
     })
   }
 
-  fn find_reading(&self, read: Option<FileStamp>) -> Option<TextureReading> {
-    self
+  /// The stored bytes of the reading `read`, where the store still holds them.
+  fn find_reading(&self, read: Option<FileStamp>) -> Option<Arc<[u8]>> {
+    let reading: TextureReading = self
       .lock()
       .readings
       .iter()
       .find(|reading| reading.stamp == read)
-      .cloned()
+      .copied()?;
+
+    self.contents.get(reading.content)
   }
 
-  /// Keeps a reading of a texture on disk while the cap allows, answering whether it is kept.
-  fn keep(&self, reading: &TextureReading) -> bool {
+  /// Holds the `bytes` of the reading `read` of a texture on disk, answering whether the store kept them; one out of an
+  /// archive is never written back, so its pixels are not held.
+  fn keep(&self, read: Option<FileStamp>, bytes: Arc<[u8]>) -> TauriResult<bool> {
     if self.files.is_none() {
-      return false;
+      return Ok(false);
     }
 
+    let content: ContentId = self.contents.put(bytes)?;
     let mut held: MutexGuard<'_, TextureDocumentHeld> = self.lock();
 
-    if held.readings.iter().any(|kept| kept.stamp == reading.stamp) {
-      return true;
-    }
+    held.readings.retain(|reading| reading.stamp != read);
+    held.readings.push(TextureReading { stamp: read, content });
 
-    let kept: u64 = Self::sum_readings(&held);
+    let is_kept: bool = self.contents.contains(content);
 
-    if kept + reading.bytes.len() as u64 > Self::KEPT_BYTES_CAP {
+    if !is_kept {
       log::warn!(
-        "Not keeping '{}' as read, {} over the {} a document keeps: a save replacing it cannot be undone onto its pixels",
-        self.label,
-        format_bytes(reading.bytes.len() as u64),
-        format_bytes(Self::KEPT_BYTES_CAP)
+        "Not keeping '{}' as read, over the content store's budget alone: a save replacing it cannot be undone onto its \
+         pixels",
+        self.label
       );
-
-      return false;
     }
 
-    held.readings.push(reading.clone());
-
-    true
+    Ok(is_kept)
   }
 
-  /// The bytes the readings kept hold.
-  fn kept_bytes(&self) -> u64 {
-    Self::sum_readings(&self.lock())
-  }
-
-  fn sum_readings(held: &TextureDocumentHeld) -> u64 {
-    held.readings.iter().map(|kept| kept.bytes.len() as u64).sum()
+  /// Holds what `held` names, letting go of the rest.
+  fn hold_named(&self, held: &TextureDocumentHeld) {
+    self.contents.retain(
+      held
+        .readings
+        .iter()
+        .map(|reading| reading.content)
+        .chain(held.comparison.iter().flat_map(|comparison| comparison.list_contents())),
+    );
   }
 
   /// The texture as its file holds it now, which must be the reading `read`.
-  fn read_file(&self, assets: &AssetMountState, read: Option<FileStamp>) -> TauriResult<TextureReading> {
+  fn read_file(&self, assets: &AssetMountState, read: Option<FileStamp>) -> TauriResult<Arc<[u8]>> {
     let Some(files) = &self.files else {
       let search: XraySearch = assets.search(&self.roots)?;
       let reference: String = self
@@ -290,10 +300,7 @@ impl TextureDocument {
         .to_reference()
         .ok_or_else(|| format!("'{}' names no texture of the roots", self.label))?;
 
-      return Ok(TextureReading {
-        stamp: None,
-        bytes: Arc::new(search.read_asset(&Self::resolve(&search, &reference)?)?),
-      });
+      return Ok(Arc::from(search.read_asset(&Self::resolve(&search, &reference)?)?));
     };
 
     let stamp: Option<FileStamp> = FileStamp::read(&files.texture)?;
@@ -307,10 +314,7 @@ impl TextureDocument {
       ));
     }
 
-    Ok(TextureReading {
-      stamp,
-      bytes: Arc::new(bytes),
-    })
+    Ok(Arc::from(bytes))
   }
 
   /// The `ETFormat` a descriptor names a texture stored as `metadata` says by, BC1 as `tfADXT1` where the descriptor

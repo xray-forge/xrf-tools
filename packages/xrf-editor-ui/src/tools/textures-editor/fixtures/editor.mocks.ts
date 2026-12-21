@@ -81,6 +81,7 @@ export function mockTextureEditorCommands(
     [ETexturesCommand.GET_VOCABULARY]: mockTextureVocabulary(),
     [ETexturesCommand.OPEN_DOCUMENT]: (): TextureDocumentOpened => ({ sessionId: MOCK_TEXTURE_DOCUMENT_ID }),
     [ETexturesCommand.CLOSE_DOCUMENT]: undefined,
+    [ETexturesCommand.RETAIN_CONTENTS]: undefined,
     [ETexturesCommand.COMPARE_ENCODINGS]: (): TextureEncodingComparison =>
       mockTextureEncodingComparison({ read: files.stamp }),
     [ETexturesCommand.SAVE]: (args?: Record<string, unknown>): TextureSaveOutcome => {

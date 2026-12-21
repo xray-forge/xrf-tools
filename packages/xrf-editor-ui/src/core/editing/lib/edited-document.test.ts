@@ -614,4 +614,30 @@ describe("EditedDocument read again", () => {
     expect(refused.part.changes).toEqual({ x: 1 });
     expect(refused.document.history.undoLabel).toBeNull();
   });
+
+  it("names every value a step or an edit can still bring back, and lets go of those a new step cuts off", () => {
+    const mocked: IMockEditedDocument = mockEditedDocument();
+    const { document, part } = mocked;
+    const reached: Array<Array<number>> = [];
+    const stop = reaction(
+      () => [...new Set(part.getReached("x"))].sort(),
+      (values: Array<number>) => reached.push(values)
+    );
+
+    setApart(mocked, { x: 1 });
+    setApart(mocked, { x: 2 });
+
+    expect(reached.at(-1)).toEqual([0, 1, 2]);
+
+    document.history.undo();
+    document.history.undo();
+
+    expect(reached.at(-1)).toEqual([0, 1, 2]);
+
+    setApart(mocked, { x: 5 });
+
+    expect(reached.at(-1)).toEqual([0, 5]);
+
+    stop();
+  });
 });
