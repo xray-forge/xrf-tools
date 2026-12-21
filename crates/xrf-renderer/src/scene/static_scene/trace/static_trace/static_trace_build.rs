@@ -182,6 +182,7 @@ impl StaticTrace {
       .iter()
       .map(|build| wgpu::BlasBuildEntry {
         blas: Self::find_blas(&self.sectors, &self.models, build.structure),
+        update_mode: wgpu::AccelerationStructureUpdateMode::Build,
         geometry: wgpu::BlasGeometries::TriangleGeometries(
           build
             .geometries

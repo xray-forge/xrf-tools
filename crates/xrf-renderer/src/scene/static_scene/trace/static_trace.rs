@@ -112,6 +112,7 @@ impl StaticTrace {
     encoder.build_acceleration_structures(
       std::iter::once(&wgpu::BlasBuildEntry {
         blas: &placeholder,
+        update_mode: wgpu::AccelerationStructureUpdateMode::Build,
         geometry: wgpu::BlasGeometries::TriangleGeometries(vec![wgpu::BlasTriangleGeometry {
           size: &size,
           vertex_buffer: &corners,

@@ -231,23 +231,24 @@ xrf-world = { path = "crates/xrf-world" }
 xrf-xml = { path = "crates/xrf-xml" }
 
 # wgpu's trunk on the way to v32 (the fork's `xrf/v32-modified`) with D3D12's command list reachable from a HAL command
-# encoder, which DLSS records into on D3D12, bottom-level acceleration structures refit in place where they allow and
-# ask for it, D3D12 descriptor heaps released apart from other heaps' creation while the debug layer is on, which
-# otherwise loses track of them across threads, Metal shaders that refer to uniforms and read-only storage where they
-# lie, which naga otherwise copies whole at every call, and Metal ray queries that cull triangles by their facing as the
-# ray asks, which naga otherwise drops; the whole family comes from the fork so one copy of each crate is built. Trunk
-# still calls itself 31.0.0, which the requirements above match.
+# encoder, which DLSS records into on D3D12, bottom-level acceleration structures refit in place where they allow it and
+# the build asks for it, the inputs of their builds tracked in the D3D12 state a build leaves them in, D3D12 descriptor
+# heaps released apart from other heaps' creation while the debug layer is on, which otherwise loses track of them across
+# threads, Metal shaders that refer to uniforms and read-only storage where they lie, which naga otherwise copies whole
+# at every call, and Metal ray queries that cull triangles by their facing as the ray asks, which naga otherwise drops;
+# the whole family comes from the fork so one copy of each crate is built. Trunk still calls itself 31.0.0, which the
+# requirements above match.
 [patch.crates-io]
-naga = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "65820766cce9e6e3cdc974bf893206552391e4b0" }
-naga-types = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "65820766cce9e6e3cdc974bf893206552391e4b0" }
-wgpu = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "65820766cce9e6e3cdc974bf893206552391e4b0" }
-wgpu-core = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "65820766cce9e6e3cdc974bf893206552391e4b0" }
-wgpu-core-deps-linux-android-bsd = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "65820766cce9e6e3cdc974bf893206552391e4b0" }
-wgpu-core-deps-windows = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "65820766cce9e6e3cdc974bf893206552391e4b0" }
-wgpu-hal = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "65820766cce9e6e3cdc974bf893206552391e4b0" }
-wgpu-naga-bridge = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "65820766cce9e6e3cdc974bf893206552391e4b0" }
-wgpu-sync = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "65820766cce9e6e3cdc974bf893206552391e4b0" }
-wgpu-types = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "65820766cce9e6e3cdc974bf893206552391e4b0" }
+naga = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "9d0b9684e75827b10853da4dff421cd85d2c85ee" }
+naga-types = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "9d0b9684e75827b10853da4dff421cd85d2c85ee" }
+wgpu = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "9d0b9684e75827b10853da4dff421cd85d2c85ee" }
+wgpu-core = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "9d0b9684e75827b10853da4dff421cd85d2c85ee" }
+wgpu-core-deps-linux-android-bsd = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "9d0b9684e75827b10853da4dff421cd85d2c85ee" }
+wgpu-core-deps-windows = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "9d0b9684e75827b10853da4dff421cd85d2c85ee" }
+wgpu-hal = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "9d0b9684e75827b10853da4dff421cd85d2c85ee" }
+wgpu-naga-bridge = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "9d0b9684e75827b10853da4dff421cd85d2c85ee" }
+wgpu-sync = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "9d0b9684e75827b10853da4dff421cd85d2c85ee" }
+wgpu-types = { git = "https://github.com/xray-forge/xrf-wgpu", rev = "9d0b9684e75827b10853da4dff421cd85d2c85ee" }
 
 # Size-optimised: level 3 measured 3.7% faster for 36-40% larger binaries.
 [profile.release]

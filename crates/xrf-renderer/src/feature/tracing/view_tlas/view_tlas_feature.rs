@@ -260,6 +260,7 @@ impl ViewTlasFeature {
 
             wgpu::BlasBuildEntry {
               blas: &swayed.blas,
+              update_mode: wgpu::AccelerationStructureUpdateMode::PreferUpdate,
               geometry: wgpu::BlasGeometries::TriangleGeometries(vec![geometry]),
             }
           })

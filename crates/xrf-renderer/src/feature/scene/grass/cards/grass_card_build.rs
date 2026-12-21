@@ -12,10 +12,6 @@ pub(crate) struct GrassCardBuild {
   /// Frames the ring may still plant slots over, each laid out anew.
   planting_frames: u32,
   is_rebuilt: bool,
-  /// Flips with each build anew: the structure is refit in place only where a build spans as many triangles as its last
-  /// (`wgpu-core`'s `map_blas`), so each build anew spans the room short of its last triangle or whole, unlike the one
-  /// before.
-  is_short: bool,
 }
 
 impl GrassCardBuild {
@@ -37,7 +33,6 @@ impl GrassCardBuild {
       planting_frames
     };
     self.is_rebuilt = is_planting || self.built != Some(layout);
-    self.is_short ^= self.is_rebuilt;
     self.built = Some(layout);
   }
 
@@ -51,8 +46,12 @@ impl GrassCardBuild {
     self.is_rebuilt
   }
 
-  /// Triangles of the `capacity` the cards hold that this frame's build spans.
-  pub(crate) fn get_built_triangles(&self, capacity: u32) -> u32 {
-    capacity - u32::from(self.is_short)
+  /// How this frame builds the cards' structure: anew, or refit in place.
+  pub(crate) fn get_update_mode(&self) -> wgpu::AccelerationStructureUpdateMode {
+    if self.is_rebuilt {
+      wgpu::AccelerationStructureUpdateMode::Build
+    } else {
+      wgpu::AccelerationStructureUpdateMode::PreferUpdate
+    }
   }
 }

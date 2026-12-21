@@ -97,10 +97,9 @@ fn thins_the_tufts_smoothly_past_where_the_thinning_starts() {
 }
 
 // A refit holds only over the layout it was built in: the eye within its slot, the planting and the reach as they
-// were. Each build anew spans other triangles than the last, so wgpu builds rather than refits it.
+// were.
 #[test]
 fn refits_the_cards_while_their_layout_stands() {
-  const CAPACITY: u32 = 65_536;
   const PLANTING_FRAMES: u32 = 3;
   let at = |x: f32, generation: u32| GrassCardLayout {
     slot: GrassCardLayout::get_slot(Vec3::new(x, 1.0, 5.0)),
@@ -120,21 +119,14 @@ fn refits_the_cards_while_their_layout_stands() {
     assert!(advance(&mut build, at(4.0, 1)), "frame {frame}");
   }
 
-  let built: u32 = build.get_built_triangles(CAPACITY);
-
   assert!(!advance(&mut build, at(4.9, 1)), "within the slot");
   assert_eq!(
-    build.get_built_triangles(CAPACITY),
-    built,
-    "a refit spans its build's triangles"
+    build.get_update_mode(),
+    wgpu::AccelerationStructureUpdateMode::PreferUpdate
   );
 
   assert!(advance(&mut build, at(5.1, 1)), "the next slot");
-  assert_ne!(
-    build.get_built_triangles(CAPACITY),
-    built,
-    "spanning other triangles than the last build"
-  );
+  assert_eq!(build.get_update_mode(), wgpu::AccelerationStructureUpdateMode::Build);
   assert!(
     !advance(&mut build, at(5.2, 1)),
     "a step's row is planted the same frame"

@@ -142,6 +142,7 @@ impl RayGpuScene {
     encoder.build_acceleration_structures(
       std::iter::once(&wgpu::BlasBuildEntry {
         blas: &blas,
+        update_mode: wgpu::AccelerationStructureUpdateMode::Build,
         geometry: wgpu::BlasGeometries::TriangleGeometries(
           geometries
             .iter()

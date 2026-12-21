@@ -215,12 +215,7 @@ impl GrassView {
     };
 
     if let Some(blas) = cards.blas.as_ref().filter(|_| self.is_card_traced) {
-      Self::add_cards_build(
-        graph,
-        blas,
-        vertices,
-        self.card_build.get_built_triangles(cards.capacity),
-      );
+      Self::add_cards_build(graph, blas, vertices, cards.capacity, self.card_build.get_update_mode());
     }
 
     Some(handles)
@@ -241,8 +236,15 @@ impl GrassView {
       });
   }
 
-  /// Builds or refits the structure of the cards stood this frame over their first `triangles`.
-  fn add_cards_build<'a>(graph: &mut FrameGraph<'a>, blas: &'a wgpu::Blas, vertices: GraphBuffer, triangles: u32) {
+  /// Builds the structure of the cards stood this frame over the `triangles` they hold, anew or refit in place as
+  /// `update_mode` asks.
+  fn add_cards_build<'a>(
+    graph: &mut FrameGraph<'a>,
+    blas: &'a wgpu::Blas,
+    vertices: GraphBuffer,
+    triangles: u32,
+    update_mode: wgpu::AccelerationStructureUpdateMode,
+  ) {
     graph
       .add_encoder_pass("grass cards build")
       .buffer(vertices, GraphBufferAccess::StorageRead)
@@ -261,6 +263,7 @@ impl GrassView {
         };
         let entry: wgpu::BlasBuildEntry<'_> = wgpu::BlasBuildEntry {
           blas,
+          update_mode,
           geometry: wgpu::BlasGeometries::TriangleGeometries(vec![geometry]),
         };
 
