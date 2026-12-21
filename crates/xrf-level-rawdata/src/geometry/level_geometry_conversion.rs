@@ -7,6 +7,7 @@ use xrf_editable_level::{
 use xrf_editable_object::{EditableMesh, EditableObjectFile};
 use xrf_error::{XrfError, XrfResult};
 use xrf_gamemtl::GameMtlFile;
+use xrf_job::parallel::prelude::*;
 use xrf_level::{
   LevelCformFile, LevelFile, LevelGeomFile, LevelGeomSource, LevelSectorComposition, LevelShadersChunk, LevelVisual,
   LevelVisualsChunk,
@@ -295,8 +296,9 @@ impl LevelGeometryConversion {
         .len();
     }
 
-    let shells: Vec<(SectorGeometry, Option<ObjectDecompile>)> = reads
-      .into_iter()
+    // Collected before any error is taken, so the first sector refused is the one named.
+    let shells: Vec<XrfResult<(SectorGeometry, Option<ObjectDecompile>)>> = reads
+      .into_par_iter()
       .map(|read| {
         let decompile: Option<ObjectDecompile> = if read.geometry.is_empty() {
           None
@@ -306,7 +308,8 @@ impl LevelGeometryConversion {
 
         Ok((read, decompile))
       })
-      .collect::<XrfResult<_>>()?;
+      .collect();
+    let shells: Vec<(SectorGeometry, Option<ObjectDecompile>)> = shells.into_iter().collect::<XrfResult<_>>()?;
     let mut sector_names: Vec<String> = Vec::with_capacity(shells.len());
     let impostors: Option<LevelTreeImpostors<'_>> = sources.impostors.map(|atlas| LevelTreeImpostors {
       atlas,
