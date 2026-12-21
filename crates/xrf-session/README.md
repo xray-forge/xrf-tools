@@ -35,8 +35,9 @@ dependencies fails to compile.
 - `release` drops a built part's value and keeps its inputs. The part still counts as built, is carried and goes stale
   as before, and is built again when next requested.
 - `with` keeps a part the opening already read.
-- `to_current(vfs)` creates the next snapshot's store with every built part whose inputs are current in `vfs`, and
-  names the parts not carried. A released part is carried released.
+- `to_current(vfs)` returns a `SessionCarriedParts`: the next snapshot's store with every built part whose inputs are
+  current in `vfs`, and the sorted names of the parts left behind (`stale`). A released part is carried released.
+- `list_built` names the built parts, released ones among them, which go stale when the value is derived again.
 
 A transient part (`IS_TRANSIENT`) is a large value other parts are derived from, kept only while a reader naming it
 runs: another part's build or `record`, or a declared read. The last to end releases it as `release` does, so the next
@@ -56,7 +57,8 @@ A carried part shares its value with the old snapshot. One filled after its buil
 ## Features
 
 - `typescript-bindings` derives Specta types of `SessionId` and `SessionSnapshot` for generated mirrors.
-- `fixtures` adds test access to parts' recorded inputs. `SessionId::generate` is always available for native hosts.
+- `fixtures` adds test access to parts' recorded inputs (`get_inputs`, `list_inputs`) and `take_requested`.
+  `SessionId::generate` is always available for native hosts.
 
 ## Checks
 

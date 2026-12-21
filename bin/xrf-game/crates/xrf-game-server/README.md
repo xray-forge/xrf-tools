@@ -13,7 +13,7 @@ control endpoint's wire or the game's root, as its tier says ([crate tiers](../.
 | `flow/`    | The server, its notices and flow stage, and the running game's simulation with its event log and history.  |
 | `host/`    | The tree: mounted with its target engine, its configs and materials, read once for every game and level.   |
 | `level/`   | A level opened from the tree: its data, start and weather, and the source its visuals are read through.    |
-| `load/`    | A load, its progress, thread and parts: an opening, a level change, a save put in place (`restore/`).      |
+| `load/`    | A load, its progress, task and parts: an opening, a level change, a preload, a save put in place.          |
 | `read/`    | Reads of the running game asked between two ticks, their reports, the panels' read and the A-Life history. |
 | `save/`    | The run's saves, the save job and its frame, the save answers; the save file itself (`file/`).             |
 | `session/` | A game's session opened from a load's request (`read/`), its recording and replay (`record/`), its levels. |
@@ -25,12 +25,19 @@ test names it, and `pub(crate)` otherwise; a type none of them names but a publi
 
 `GameServer<P>` runs one game at a time, from its opening to its stop:
 
-- It opens each game on a thread of its own, together with the parts `P` (`GameLoadParts`) a run showing the game reads
-  beside the load; a run with no view loads `()`.
+- It runs each opening, travel and preload as a load on the run's one queue (`GameLoadTask` over the `LoadWorkers` it is
+  handed), so a level the game reads shares the pool's bound with the view's loads and goes on while the server is
+  pumped. A load reads the parts `P` (`GameLoadParts`) a run showing the game reads beside it; a run with no view loads
+  `()`.
 - It holds a load unsettled until the server's part ended and its view released it, in either order.
 - It moves the game played between levels (`travel`). A replay's loop waits at the tick that enters a level, and the
-  pump reads that level by the same `GameTravel` and supplies it, with a view or without one; a level that does not
-  read faults the replay's loop, which ends the run.
+  pump reads that level by the same `GameTravel` and supplies it, with a view or without one; a level that does not read
+  faults the replay's loop, which ends the run. A level the world still holds travels seamlessly: the loop plays on
+  while it reads and enters it at its next tick.
+- It preloads a level (`preload`) for a run showing the game to keep loaded beside the level played: read under a handle
+  of its own behind the level played, its simulated part not read, and told `Preloaded`. A travel to a level still
+  preloading joins that read (`GamePreload::join`), raised to a shown level's priority, and is entered seamlessly once
+  read.
 - It puts a save a load read in place of the game settled on the save's spawn and level, or opens it from its spawn.
 - It stops a game by joining its loop.
 - It tells its owner what happened in notices (`GameServerNotice`), taken after each line's effects and once a frame
@@ -61,10 +68,11 @@ read's console lines are its own (`GameRead::describe`); the weapon report names
 ## The tree and its levels
 
 `GameHost` holds what a run reads once and keeps for every game and level: the mounted tree (`GameFileSystem::mount`),
-its configs (`GameConfigs`, the `ConfigSource` every system reads by) and its materials. `GameLevel` opens one level of
-that tree as `xrf-level-source` reads it, with its player start and weather, for as long as the level is played. A
-level opened again while something still holds it, such as the world's scene of a level preloaded or left, shares its
-session and so that scene; the host's `GameLevelRegistry` finds it by name unless the tree changed since.
+its configs (`GameConfigs`, the `ConfigSource` every system reads by), its materials, and the cache levels keep what
+they derive in, their built collision among it (`derived_data`; none derives it anew each run). `GameLevel` opens one
+level of that tree as `xrf-level-source` reads it, with its player start and weather, for as long as the level is
+played. A level opened again while something still holds it, such as the world's scene of a level preloaded or left,
+shares its session and so that scene; the host's `GameLevelRegistry` finds it by name unless the tree changed since.
 `GameLevel::list_levels` names the tree's levels. `GameLevel::create_visuals` builds the state's `GameLevelVisuals`, one
 source for skeletons and shells that reads through the level's `LevelSpawnVisualsPart`, the cache the level's drawn
 source reads through too.

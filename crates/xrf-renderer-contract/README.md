@@ -15,7 +15,9 @@ and on the handle types of [xrf-renderer-core](../xrf-renderer-core/README.md), 
 | `src/model/`                                                     | A spawned model packed into the scene's vertex layout on the host's own loaders |
 | `src/lighting/`, `src/camera/`                                   | The weather's light and wind, and the camera, as values the world computes      |
 
-The worker pool and load queue a host hands the renderer are [xrf-streaming](../xrf-streaming/README.md)'s.
+The worker pool and load queue a host hands the renderer are [xrf-streaming](../xrf-streaming/README.md)'s. Each scene's
+frame carries the workers of its level's handle (`RenderSceneFrame::workers`): the renderer stages the scene's sectors
+and loads its textures under them, so they run at the level's priority, and a level let go drops what it queued.
 
 ## Across IPC
 

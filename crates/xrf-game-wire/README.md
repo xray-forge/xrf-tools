@@ -45,8 +45,8 @@ game's log file holds every record; its standard error says only why a command l
   (`GameErrorCode`) marks a refusal the bridge tells apart: `unreadable_request` for a line with an id that is no
   request, as `a 'pose' request is not one this game takes: unknown variant ...`.
 - **Event** (`GameEvent`):
-  `{"event":"ready","level":"<level>","description_digest":"<16 hex digits>","development":true}`, sent once the
-  game started at launch is played and the renderer reports every sector, particle and texture of its level settled, so a
+  `{"event":"ready","level":"<level>","description_digest":"<16 hex digits>","development":true}`, sent once the game
+  started at launch is played and the renderer reports every sector, particle and texture of its level settled, so a
   request after it acts on a game in play and a capture shows the whole level. A game started with no spawn opens on its
   menu and sends `{"event":"ready","level":null,...}` once its first frame is drawn. `description_digest` is its
   description's (`GameDescriptionDigest`), `development` whether the run is a development one; both are always written.
@@ -122,16 +122,16 @@ line the console takes whole crosses the wire; the game's tests, which link both
 ## Launch
 
 `GameLaunch` has one field per game command-line value a bridge may pass: `root`, `spawn`, `load`, `mode` (`fly` or
-`walk`, `GameLaunchMode`), `seed`, `difficulty` (a name the game lists), `replay`, `record`, `paused`,
-`fast_forward`, `exit_at_end`, `save_every`, `no_cache`, `preset`, `set` (a list of `path=value`), `window_input` (`on` or `off`,
+`walk`, `GameLaunchMode`), `seed`, `difficulty` (a name the game lists), `replay`, `record`, `paused`, `fast_forward`,
+`exit_at_end`, `save_every`, `no_cache`, `preset`, `set` (a list of `path=value`), `window_input` (`on` or `off`,
 `GameLaunchWindowInput`), `draw_hidden`, `offscreen` and `development`. Unset fields take the game's defaults, except
-`draw_hidden`, which passes `--draw-hidden` to a windowed game unless false. `offscreen` passes `--offscreen`. No development option (`mode`,
-`paused`) is written unasked. `development` true writes `--development`, false `--no-development`, on a windowed line
-alone; unset, the game runs at its build's level. The fields name the game's verb: `replay <file>` for a `replay`, else
-`load <file>` for a `load`, else `start <spawn> [seed] [difficulty]` for a `spawn`, and with none of them the bare
-command line, which opens the menu.
-`is_headless` names `verify <file>`, a replay run fast-forwarded to its end with no window, settings or endpoint. A
-bridge sets it itself: no tool's arguments read it, so a start of a game the bridge drives never asks for it.
+`draw_hidden`, which passes `--draw-hidden` to a windowed game unless false. `offscreen` passes `--offscreen`. No
+development option (`mode`, `paused`) is written unasked. `development` true writes `--development`, false
+`--no-development`, on a windowed line alone; unset, the game runs at its build's level. The fields name the game's
+verb: `replay <file>` for a `replay`, else `load <file>` for a `load`, else `start <spawn> [seed] [difficulty]` for a
+`spawn`, and with none of them the bare command line, which opens the menu. `is_headless` names `verify <file>`, a
+replay run fast-forwarded to its end with no window, settings or endpoint. A bridge sets it itself: no tool's arguments
+read it, so a start of a game the bridge drives never asks for it.
 
 `GameLaunch::check` refuses a value past its bound before any process runs: paths of 1,024 characters, names of 128, a
 seed past 2^53 - 1, more than 64 settings or one past 512 characters, or a `set` not in `path=value` form. Which options

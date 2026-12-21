@@ -1,8 +1,8 @@
 # xrf-directories
 
 Resolves where a native application finds and keeps its files. An install is laid out as an X-Ray game install: the
-executables at its root, native libraries flat in `bin/`, written files in `appdata/`, licence notices in `licenses/`
-and derived data packaged ahead of play in `derived-data/`. Written files go to `appdata` beside the executable when that directory is writable, as in a portable
+executables at its root, native libraries flat in `bin/`, written files in `appdata/` and licence notices in
+`licenses/`. Written files go to `appdata` beside the executable when that directory is writable, as in a portable
 install, otherwise to the system's local data directory. The editor and the game both use it.
 
 ## Use
@@ -19,7 +19,7 @@ install, otherwise to the system's local data directory. The editor and the game
   directory in each; applications sharing an `appdata` share it.
 - `DataCache::Game` and `DataCache::Editor` name each application's caches, `cache/game` and `cache/editor` within a
   data directory (`get_path()`), apart because each application prunes only its own. `DataCache::find(relative)` tells
-  which caches a path within a data directory lies in.
+  which caches a path within a data directory lies in, and the path within them; `DataCache::ALL` lists both.
 - `get_writable_executable_directory()` checks once per run whether the executable's directory is writable, by writing
   and removing a probe file, so every caller gets the same answer.
 

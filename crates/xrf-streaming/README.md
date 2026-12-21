@@ -2,20 +2,20 @@
 
 How the tools load in the background: one worker pool shared by every loader, one queue that hands loads to it by
 priority, handles that set how soon a set of loads runs and release them, and loads that wait on other loads without
-holding a worker. The renderer, the world, the level presentation,
-the editor, the CLI and the game all load through it.
+holding a worker. The renderer, the world, the level presentation, the editor, the CLI and the game all load through
+it.
 
 **Start here.**
 
-| Type                | Is                                                                                                                                              |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `LoadWorkers`       | The application's worker pool and its load queue; cloned by every loader                                                                        |
-| `LoadHandle`        | The owner's end of a set of loads, a level's or a loader's: their priority, released on drop                                                    |
-| `StreamingPriority` | How soon a handle's loads run against other handles', Highest to Lowest                                                                         |
-| `LoadPriority`      | The class a load is queued by within its handle: critical reads, what a level shows, rechecks                                                   |
-| `LoadNode`          | A launched load: what it read once it settles, which later loads take as an input                                                               |
-| `LoadPrerequisite`  | Anything a load can wait on: a node, or a list of nodes settled together                                                                        |
-| `LoaderReceiver`    | The receiving end of a loader's channel, `Sync` so state shared by a frame's passes can hold it; `take_answer` takes a one-shot loader's answer |
+| Type                | Is                                                                                                                                                                   |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LoadWorkers`       | The application's worker pool and its load queue; cloned by every loader                                                                                             |
+| `LoadHandle`        | The owner's end of a set of loads, a level's or a loader's: their priority, released on drop                                                                         |
+| `StreamingPriority` | How soon a handle's loads run against other handles', Highest to Lowest                                                                                              |
+| `LoadPriority`      | The class a load is queued by within its handle: critical reads, what a level shows, rechecks                                                                        |
+| `LoadNode`          | A launched load: what it read once it settles, which later loads take as an input                                                                                    |
+| `LoadPrerequisite`  | Anything a load can wait on: a node, or a list of nodes settled together                                                                                             |
+| `LoaderReceiver`    | The receiving end of a loader's channel, `Sync` so state shared by a frame's passes can hold it; `LoaderReceiver::take_answer` takes a one-shot loader's answer once |
 
 A load that reads others names them when it is launched, and is queued only once they settled, so no load waits for
 another inside the pool:
@@ -47,8 +47,8 @@ assert_eq!(total.get(), Some(&6));
   other job back. At most two rounds of the pool's width are in flight, so other work on the pool waits behind two
   rounds of loads at most.
 - **Loads run by their handle's priority, then their class, then the order they came in.** The queue keys them again
-  only when a handle's priority changed. A handle made from scoped workers sits within theirs, following its priority
-  until it sets its own. Loads under no handle run at the highest, as a level shown does; a
+  only when a handle's priority changed or a handle was released. A handle made from scoped workers sits within theirs,
+  following its priority until it sets its own. Loads under no handle run at the highest, as a level shown does; a
   level's own loads, the renderer's among them, go under its handle. A released handle's launched loads run at the
   lowest.
 - **A released handle drops its submitted loads unrun**, those still queued and those handed to the pool but not

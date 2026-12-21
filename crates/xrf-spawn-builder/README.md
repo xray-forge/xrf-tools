@@ -85,9 +85,10 @@ What xrAI lets through is reported, one warning per finding:
 `is_separator_strict` refuses a separator cut instead of reporting it.
 
 The separator check finds the map's parts once, floods each part a border touches into pieces, and reports the nodes
-outside every piece but the largest, with the first one's position. GSC's own check also fires on nodes it counts
-twice, and blames whichever side its first node falls on. `SpawnSeparatorCheck` also runs on one level's map and
-objects alone, as `xrf-cli level verify` uses it, and `SpawnSeparatorCut::describe` gives a cut's message.
+outside every piece but the largest, with the first one's position. GSC's own check also fires on nodes it counts twice,
+and blames whichever side its first node falls on. `SpawnSeparatorCheck::new(&map).find_cuts(level, objects)` also runs
+on one level's AI map and objects alone, as `xrf-cli level verify` uses it, and `SpawnSeparatorCut::describe` gives a
+cut's message.
 
 ## How it builds
 
@@ -126,7 +127,7 @@ Per level, then across the levels:
    (`SpawnRandom`: the MSVC runtime's `rand` from seed 1 and VS2008's `random_shuffle`), which xrAI never seeds, so it
    gives the shipped points. A graph point naming a connection gets an edge to the point it names, weighed by their
    distance in the world; one naming a level outside the build is skipped (`SpawnSkippedConnection`). The graph GUID is
-   the first 16 bytes of the SHA-256 of the graph written without one, so the same levels give the same graph.
+   the `xrf-hash` `ContentGuid` of the graph written without one, so the same levels give the same graph.
 6. **Entities.** Each level, in id order, has its entities placed as xrAI's `correct_objects` does
    (`SpawnLevelEntities`): an object on the AI map takes the node under it, raised 0.15 m, and moves onto the node where
    it stands outside its cell; any other takes the level's first vertex. Where a cell holds no node, the slow search

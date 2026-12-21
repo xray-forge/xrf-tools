@@ -5,8 +5,8 @@ weather, the level streaming into its scene, its skinned objects' poses, and the
 render thread before each frame and hands the renderer one frame's input: the renderer draws, this crate decides what
 there is to draw.
 
-The editor owns one `World`, shares it with the renderer as its `RenderWorld`, and steers it from its viewport
-commands.
+The editor and the game each own one `World`, share it with the renderer as its `RenderWorld`, and steer it: the editor
+from its viewport commands, the game from its play.
 
 ## The world and its viewports
 
@@ -30,6 +30,10 @@ commands.
   declares every jump (`CameraJumps::is_complete`: the world's own, and a host whose `declares_jumps` says so, as the
   game's does) is never guessed to cut, so a flick or a fast flight keeps its histories.
 
+- **`set_view_provider`** hands a viewport's camera, and its weather clock where the host runs the day, to a host's
+  `WorldViewProvider`, read each frame; `set_camera` takes it back and `release_view_provider` lets the provider go.
+- **`set_covered`** says the host covers the viewport's picture, as a loading view does, so its level streams in at a
+  load's pace and posts up to 128 models a frame instead of 16.
 - **`set_toggles`** sets what plays from the next frame (`WorldToggles`): rain, lightning, wind, campfires, ambient
   effects, which groups of spawned objects stream in, and which sound categories are heard. By default everything
   plays except the objects a new game releases.
@@ -57,6 +61,19 @@ them.
   once read.
 - `reopen_scene(key, source)` streams the level afresh as a new scene, which every viewer of the old one then shows.
 
+### Kept levels
+
+A host can keep a level loaded while no viewport shows it, as the game keeps the level it preloads for a travel:
+
+- `load_level(source, objects)` keeps the level's scene, the one sources share by its key or a new one, and answers its
+  `RenderSceneId`. Its parts stream in and nothing in it plays; a later `show_level` shows it loaded.
+- `set_level_priority(scene, priority)` sets the `StreamingPriority` its loads run at while no viewport shows it. It
+  starts low, behind every level shown, which streams at the highest.
+- `preload_models(scene, models)` reads models into the kept scene ahead of the objects that will stand as them, so they
+  stand drawn, traced and posed once shown.
+- `unload_level(scene)` lets the level go: a scene never ready goes, a ready one is released at the lowest priority
+  until the renderer evicts it, unless a source asks for its level again.
+
 ### Objects
 
 A scene places its objects by an opaque key (`WorldObjectKey`). Each visual is read by name through the source's
@@ -66,15 +83,17 @@ A scene places its objects by an opaque key (`WorldObjectKey`). Each visual is r
   lit them.
 - `set_object_provider(viewport, provider)` replaces the spawn with a host's `WorldObjectProvider`, as the game does for
   objects its simulation brings online. Current objects are removed and the spawn is not read again.
-- The provider is read on the render thread once per frame, under the world's lock, through one `read` that fills a
-  `WorldObjectFrame`: the frame's transforms, animation cycles, effects, lights, grass benders and shots, all from one
-  sample of the host's state. It appends every current object (`WorldHostObject`: key, pick name, visual, transform and
-  optional spawn group) in ascending key order with a revision, or returns `Unchanged`, so the world merges only on new
-  revisions. `Waiting` fills nothing and keeps the scene's objects unloaded until the first answer.
+- Only a shown scene reads its provider, on the render thread once per frame, under the world's lock, through one `read`
+  that fills a `WorldObjectFrame`: the frame's transforms, animation cycles, effects, lights, grass benders and shots,
+  all from one sample of the host's state. It appends every current object (`WorldHostObject`: key, pick name, visual,
+  transform and optional spawn group) in ascending key order with a revision, or returns `Unchanged`, so the world
+  merges only on new revisions. `Waiting` fills nothing and keeps the scene's objects unloaded until the first answer.
 - Hosted objects are lit by the source's `read_hemi` estimate on the workers before they are placed. Objects without a
   spawn group, such as creatures, are always shown. A change of visual, transform, group, pick name or the bones it
   shows (`bone_visibility`) re-places the object. The scene keeps the provider across reopens and renderer restarts.
-- A model stays posted until the scene clears, even when no object uses it.
+- A shown scene keeps a posted model no object stands as for 30 s, so an object put back soon and a model read ahead
+  find it read. Past 128 such models the oldest leave at once, and at most 16 leave a frame. A scene no viewport shows
+  keeps every model, and finds the ones read ahead once shown.
 
 ### Reports
 

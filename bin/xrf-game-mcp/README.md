@@ -57,59 +57,59 @@ request with the tool's arguments as values: the bridge refuses only arguments t
 does not name, and the game judges the values, its refusal reaching the agent as `The game refused: ...`. Tests list
 from a fixture holding `camera pose` as the game's pinned description holds it.
 
-Failures (`GameFailure`) say who failed in their first words: `The bridge refused: ` (an argument, a bound, no game,
-no log, a stale attach file), `The game refused: ` (the game's own answer; one coded `unreadable_request`, a request
-the game could not read, adds that this bridge and this game disagree on the protocol, `GameFailure::of_refusal`),
-`The game refused its start: ` (its
-command line refused, with the tail of its standard error), a sentence naming a check the game ran that
-did not pass (`The replay parted from its recording ...`), or a sentence naming the game when it is lost (`The game did not answer in time: ...`, `The game exited with exit code 1 ...`, `The attached game is gone ...`).
+Failures (`GameFailure`) say who failed in their first words: `The bridge refused: ` (an argument, a bound, no game, no
+log, a stale attach file), `The game refused: ` (the game's own answer; one coded `unreadable_request`, a request the
+game could not read, adds that this bridge and this game disagree on the protocol, `GameFailure::of_refusal`),
+`The game refused its start: ` (its command line refused, with the tail of its standard error), a sentence naming a
+check the game ran that did not pass (`The replay parted from its recording ...`), or a sentence naming the game when it
+is lost (`The game did not answer in time: ...`, `The game exited with exit code 1 ...`,
+`The attached game is gone ...`).
 
 Both children pipe the game's standard error to a thread draining it (`GameStderrTail`), so the game never blocks on
 it, keeping its last 4 KiB. A child exiting with `GameLaunch::USAGE_EXIT_CODE` (64) before `ready`, or during
 `game_verify_replay`, refused its command line: the tool answers `The game refused its start: ` and that tail. The
 bridge checks a start's values against their bounds alone; which options go together is the game's to judge.
 
-| Tool                 | Does                                                                                      |
-| -------------------- | ----------------------------------------------------------------------------------------- |
-| `game_start`         | Starts a game (`GameLaunch`) and waits up to 300 s until it plays or its menu shows.      |
-| `game_verify_replay` | Replays a recording fast-forwarded to its end, headless by default; answers its verdict.  |
-| `game_attach`        | Attaches to a `--listen` game by its `attach.json`, checked by a `describe`.              |
-| `game_detach`        | Leaves an attached game running, releasing its requests and input; quits a started one.   |
-| `game_read`          | Sends a `read` request; listed once a game described its reads.                           |
-| `game_input`         | Sends an `input` request.                                                                 |
-| `game_console`       | Runs a console line; `help <command>` and `help <setting>` describe arguments and bounds. |
-| `game_wait`          | Sends a `wait` with one goal: `tick`, `ticks`, `game_seconds`, `log` or `flow`.           |
-| `game_capture`       | Sends a `capture`; a lossless PNG at the `png` crate's fast level, about 16 MB at 4K.     |
-| `game_log`           | Reads the newest log records.                                                             |
-| `game_errors`        | Summarizes warnings and errors since the game started.                                    |
-| `game_quit`          | Quits the game.                                                                           |
-| `game_pose`          | Runs the exposed `camera pose` with its values; `target` optional, `free` and `fade` off. |
+| Tool                 | Does                                                                                                            |
+| -------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `game_start`         | Starts a game (`GameLaunch`) and waits up to 300 s until it plays or its menu shows.                            |
+| `game_verify_replay` | Replays a recording fast-forwarded to its end, headless by default; answers its verdict.                        |
+| `game_attach`        | Attaches to a `--listen` game by its `attach.json`, checked by a `describe`.                                    |
+| `game_detach`        | Leaves an attached game running, releasing its requests and input; quits a started one.                         |
+| `game_read`          | Sends a `read` request; listed once a game described its reads.                                                 |
+| `game_input`         | Sends an `input` request.                                                                                       |
+| `game_console`       | Runs a console line; `help <command>` and `help <setting>` describe arguments and bounds.                       |
+| `game_wait`          | Sends a `wait` with one goal: `tick`, `ticks`, `game_seconds`, `log`, `flow`, `level_loaded` or `level_active`. |
+| `game_capture`       | Sends a `capture`; a lossless PNG at the `png` crate's fast level, about 16 MB at 4K.                           |
+| `game_log`           | Reads the newest log records.                                                                                   |
+| `game_errors`        | Summarizes warnings and errors since the game started.                                                          |
+| `game_quit`          | Quits the game.                                                                                                 |
+| `game_pose`          | Runs the exposed `camera pose` with its values; `target` optional, `free` and `fade` off.                       |
 
 `game_start` takes the wire's `GameLaunch` fields, one per game command-line value, their bounds checked before a
-process starts, and starts the game with the verb they name: `start <spawn> [seed] [difficulty]`, `load <file>`, `replay <file>`,
-or none for the menu ([Launch](../../crates/xrf-game-wire/README.md#launch)). `load` opens a game from a save file at once, and with
-`record` its recording starts from that save. With no `spawn`, `load` or `replay` the game opens on its menu, and
-`game_console` `start <spawn>` starts a game later. Agents pass `window_input` `off` for tests, checks and
-captures; a person takes input back with Ctrl+Shift+F10, and `game_read` `status` reports it as `windowInput`.
-The game is started with `--draw-hidden` unless `draw_hidden` is false, so loads settle and captures answer with its
-window covered, or minimised on macOS; `game_read` `status` reports it as `drawHidden`. With `offscreen` true it opens no
-window at all (`--offscreen`), for a check nobody watches or a machine with no display; `status` reports `offscreen`.
-`fast_forward` steps a replay's ticks back to back, to reach a recorded moment in seconds. `no_cache` derives every
-load's data from the tree again, reading and keeping nothing in the game's caches.
+process starts, and starts the game with the verb they name: `start <spawn> [seed] [difficulty]`, `load <file>`,
+`replay <file>`, or none for the menu ([Launch](../../crates/xrf-game-wire/README.md#launch)). `load` opens a game from
+a save file at once, and with `record` its recording starts from that save. With no `spawn`, `load` or `replay` the game
+opens on its menu, and `game_console` `start <spawn>` starts a game later. Agents pass `window_input` `off` for tests,
+checks and captures; a person takes input back with Ctrl+Shift+F10, and `game_read` `status` reports it as
+`windowInput`. The game is started with `--draw-hidden` unless `draw_hidden` is false, so loads settle and captures
+answer with its window covered, or minimised on macOS; `game_read` `status` reports it as `drawHidden`. With `offscreen`
+true it opens no window at all (`--offscreen`), for a check nobody watches or a machine with no display; `status`
+reports `offscreen`. `fast_forward` steps a replay's ticks back to back, to reach a recorded moment in seconds.
+`no_cache` derives every load's data from the tree again, reading and keeping nothing in the game's caches.
 
-`game_verify_replay` starts the game's `verify` on a `replay`, waits up to `timeout_s`
-(600 by default) for it to exit, and answers by the exit code: 0 passed, 2 (`GameLaunch::PARTED_EXIT_CODE`) a failed
-call saying it parted from the recording, either with the seconds taken and the log's lines about the replay, read from
-the log its process id names.
+`game_verify_replay` starts the game's `verify` on a `replay`, waits up to `timeout_s` (600 by default) for it to exit,
+and answers by the exit code: 0 passed, 2 (`GameLaunch::PARTED_EXIT_CODE`) a failed call saying it parted from the
+recording, either with the seconds taken and the log's lines about the replay, read from the log its process id names.
 Unless `headless` is false the game runs `verify <file>` (`GameHeadlessChild`): fast-forwarded to its end with no
 window, renderer, audio, settings or control endpoint, only its standard error piped, killed if dropped while running.
 That is the check agents use. `headless` false runs `replay <file>` windowed as `game_start` does (`GameChild`,
 `--fast-forward`, `--exit-at-end`, `--mcp`, window input off, drawn hidden), to check the windowed replay path; `preset`
-and `set` go with it alone, the game refusing them beside `verify` as its start. Both children wait for their exit through `GameExit`. Only this tool reads `headless`: `GameLaunch` never
-deserializes it, so `game_start` cannot ask for it.
-Any other exit fails with the log's errors. With `record` the replay is recorded again with this build's digests.
-With `save_every` the replay saves and loads its state back in memory every so many ticks (`--save-every`); a load
-that does not put back the state saved ends the game with code 1, which fails the call with the log's errors.
+and `set` go with it alone, the game refusing them beside `verify` as its start. Both children wait for their exit
+through `GameExit`. Only this tool reads `headless`: `GameLaunch` never deserializes it, so `game_start` cannot ask for
+it. Any other exit fails with the log's errors. With `record` the replay is recorded again with this build's digests.
+With `save_every` the replay saves and loads its state back in memory every so many ticks (`--save-every`); a load that
+does not put back the state saved ends the game with code 1, which fails the call with the log's errors.
 
 `game_attach` finds `attach.json` beside the game executable or in its local data. A file whose process no longer runs
 the game is reported as left over from a crash and kept.

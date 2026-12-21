@@ -1,8 +1,8 @@
 # xrf-cache
 
 On-disk application caches for data that can be rebuilt, read and written through one contract for derived data. Each
-client gets its own directory, and all directories are pruned together by age and size. The editor uses it, and any native host can
-build the same caches over its own directory.
+client gets its own directory, and all directories are pruned together by age and size. The editor and the game build
+their caches with it, each over its own directory.
 
 ## Caches
 
@@ -30,11 +30,12 @@ read once it is an hour old, so prunes need no shared index.
 ## Derived data
 
 `DerivedDataCache` is the contract every client reads and writes through, by `get` and `put`. A host hands each system
-that derives data `AppCache::open_derived_data(client)`. A `DerivedDataKey` is a bucket, such as `tracer`, and one
-digest of every input the data was derived from, the deriving code's revision among them
-(`DerivedDataKey::of(bucket, inputs)`); its entry is `<bucket>-<digest>.bin`. A host that hands no cache has every run
-derive its data again. The client's `AppCacheStore` keeps everything the client derives, and the client checks what it
-reads as any read.
+that derives data `AppCache::open_derived_data(client)`, the client's `AppCacheStore` behind the trait. A
+`DerivedDataKey` is a bucket, such as `tracer`, and one 128-bit digest of every input the data was derived from, the
+deriving code's revision among them: `DerivedDataKey::of(bucket, inputs)` hashes the inputs, and `new(bucket, digest)`
+takes a digest already made. Its entry is `<bucket>-<digest>.bin`. A write that fails is logged and costs only a later
+run deriving the data again. A host that hands no cache has every run derive its data again. The client's
+`AppCacheStore` keeps everything the client derives, and the client checks what it reads as any read.
 
 ## Checks
 

@@ -2,8 +2,8 @@
 
 The native renderer: one GPU and one render thread drawing viewports into the application's windows.
 
-Every viewer in the editor draws through it, under a transparent webview: the level viewer, the mesh viewers and
-the texture view.
+Every viewer in the editor draws through it, under a transparent webview: the level viewer, the mesh viewers and the
+texture view. The native game draws its levels through it too.
 
 - It is built on wgpu and on [xrf-renderer-core](../xrf-renderer-core/README.md)'s frame graph.
 - What it is told and tells back is [xrf-renderer-contract](../xrf-renderer-contract/README.md): settings, reports, host
@@ -14,7 +14,7 @@ the texture view.
 ## What the host provides
 
 The renderer takes what it draws in memory and never opens a file. It knows its host only through these types: traits
-the editor implements, and the thread pool it hands in.
+the host implements, the cache it keeps derived data in, and the worker pool it hands in.
 
 | Type                | What the host gives                                                                          |
 | ------------------- | -------------------------------------------------------------------------------------------- |
@@ -37,7 +37,7 @@ Level content (packed sectors, lights, spawns, grass, particles, weather) is rea
 
 ## The render thread
 
-`RenderQueue::new(workers, resources, world)` is the entry point. It is cheap and touches no GPU until a viewport is
+`RenderQueue::new(workers, libraries, world)` is the entry point. It is cheap and touches no GPU until a viewport is
 attached.
 
 - Every `RenderCommand` is a message to the render thread, the only thread touching the GPU. Clones reach the same
@@ -59,7 +59,11 @@ Commands:
   so wait with a timeout.
 - `wait_handled(wait)` waits until every earlier command is handled; `stop(wait)` detaches every viewport and waits
   until the GPU is released.
-- `with_cache_store` keeps the driver's compiled pipelines between runs.
+- `with_derived_data_cache` keeps what the renderer derives between runs: the driver's compiled pipelines and the
+  terrain heights it integrates. `with_device_sink` tells a sink the device drawn on each time it changes.
+- A scene stages its sectors and loads its textures under its level's workers (`RenderSceneFrame::workers`), so they run
+  at the level's priority and a level let go drops what it queued. Released scenes and textures stay within streaming
+  pools sized from the GPU and go oldest first once a pool is passed or the GPU runs short.
 
 ### Backends
 
