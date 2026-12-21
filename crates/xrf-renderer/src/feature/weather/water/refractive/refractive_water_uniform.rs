@@ -96,7 +96,7 @@ impl RefractiveWaterUniform {
       trace_interleave: trace.turns,
       trace_frame: trace.frame,
       dim_turns: trace.dim_turns.max(1),
-      march_steps: trace.march_steps.max(1),
+      march_steps: trace.march_steps,
       fully_traced: u32::from(trace.is_full),
       vibrance: settings.vibrance,
       heights: scroll.heights,

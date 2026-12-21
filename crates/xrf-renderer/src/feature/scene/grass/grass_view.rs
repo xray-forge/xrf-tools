@@ -180,7 +180,7 @@ impl GrassView {
     // `dm_current_size`, `dm_current_fade` and `d_size`, from `r__detail_radius` and `r__detail_density`.
     let reach: i32 = (settings.get_radius() / 4.0).floor() as i32 * 2;
     let density: f32 = Self::get_density(
-      settings.density.clamp(0.1, 0.99),
+      settings.density,
       reach,
       GrassRing::of(camera),
       device.limits().max_storage_buffer_binding_size,
@@ -201,7 +201,7 @@ impl GrassView {
 
     // A slope's limit decides which tufts stand, and the scene's grass replaced holds other slots and models, so a
     // change of either plants every slot again too.
-    let slope_limit: f32 = settings.slope_limit.clamp(0.0, 90.0).to_radians();
+    let slope_limit: f32 = settings.slope_limit.to_radians();
     let planted: (u64, i32, u32, u32) = (level.key, steps, jitter.to_bits(), slope_limit.to_bits());
 
     if self.planted != Some(planted) {
@@ -323,7 +323,7 @@ impl GrassView {
 
     Some(RenderAppliedGrass {
       radius: self.values.reach as f32 * GrassRing::SLOT_METERS,
-      density: settings.density.clamp(0.1, 0.99),
+      density: settings.density,
       height: settings.height,
       tufts: build.size.capacity.min(cells.saturating_mul(build.size.per_cell)),
       wanted: cells.saturating_mul(candidates),

@@ -30,15 +30,10 @@ impl MipChainBloomUniform {
   pub(crate) fn new(target: (u32, u32), frame: (u32, u32), settings: &RenderMipChainBloomSettings) -> Self {
     Self {
       size: Vec4::new(target.0 as f32, target.1 as f32, frame.0 as f32, frame.1 as f32),
-      spread: Vec4::new(0.0, 0.0, settings.blur.max(0.0), 0.0),
+      spread: Vec4::new(0.0, 0.0, settings.blur, 0.0),
       // todo: take the threshold, exposure and sky's share from the weather's `bloom_*` keys on asking, as the game
       // does when its weather presets drive the bloom.
-      strengths: Vec4::new(
-        settings.threshold.max(0.0),
-        settings.exposure.max(0.0),
-        settings.sky.max(0.0),
-        settings.vibrance.max(0.0),
-      ),
+      strengths: Vec4::new(settings.threshold, settings.exposure, settings.sky, settings.vibrance),
     }
   }
 

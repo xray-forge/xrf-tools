@@ -61,8 +61,8 @@ impl VbaoUniform {
 
     Self {
       radius: settings.radius,
-      thickness: settings.vbao.thickness.max(0.0),
-      power: BASE_POWER * settings.strength.max(0.0),
+      thickness: settings.vbao.thickness,
+      power: BASE_POWER * settings.strength,
       // Clip x over view x at a metre is the projection's first element.
       spread: 2.0 / (frame.projection.x_axis.x * width.max(1) as f32),
       reach: (height as f32 * MAX_REACH).max(1.0),
@@ -70,7 +70,7 @@ impl VbaoUniform {
       has_history: f32::from(u8::from(has_history)),
       slice_noise,
       step_noise,
-      intensity: light.intensity.max(0.0),
+      intensity: light.intensity,
       has_light_history: f32::from(u8::from(frame.has_light_history && has_history)),
       light_radius: light.radius.max(settings.radius),
       slices: settings.vbao.slices,

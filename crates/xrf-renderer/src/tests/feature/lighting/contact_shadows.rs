@@ -13,14 +13,14 @@ use crate::feature::lighting::contact_shadows::contact_shadow_uniform::ContactSh
 fn marches_by_the_settings_over_the_drawn_height() {
   let settings: RenderContactShadowSettings = RenderContactShadowSettings {
     mode: RenderContactShadowMode::ScreenSpace,
-    intensity: 2.0,
+    intensity: 0.75,
     ..RenderContactShadowSettings::default()
   };
   let uniform =
     |frame: u32| ContactShadowUniform::new(&settings, Vec4::Z, 1600, frame, ContactGrass::default(), 0.7, false);
 
   assert_eq!(uniform(0).reach, 200.0);
-  assert_eq!(uniform(0).intensity, 1.0);
+  assert_eq!(uniform(0).intensity, settings.intensity);
   assert_eq!(uniform(0).steps, settings.steps);
   assert_eq!(uniform(0).noise, uniform(64).noise);
   assert_ne!(uniform(0).noise, uniform(1).noise);

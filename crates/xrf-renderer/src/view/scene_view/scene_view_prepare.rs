@@ -103,8 +103,8 @@ impl SceneView {
     // The refractive drops' rings, where they land on the level water's map, which the water and the puddles ripple by.
     let rings: DropRings = DropRings {
       tile: self.features.rain.get_rings(),
-      reach: options.features.rain.ring_distance.max(0.0),
-      strength: options.features.rain.ring_strength.max(0.0),
+      reach: options.features.rain.ring_distance,
+      strength: options.features.rain.ring_strength,
       aim: self.features.rain.get_aim(),
     };
 

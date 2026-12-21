@@ -7,7 +7,7 @@ pub(crate) struct ReflectionTrace {
   pub trace_size: RenderTraceSize,
   /// What scales how much of a surface's reflection a traced one replaces, and how much a puddle's coat reflects.
   pub intensity: f32,
-  /// How far the sky's highlights are scaled as their light, from `SKY_GAIN_LEAST` to `SKY_GAIN_MOST`.
+  /// How far the sky's highlights are scaled as their light.
   pub sky_gain: f32,
   /// Whether DLSS ray reconstruction takes the trace raw: every pixel traced every frame and none of the denoiser's
   /// stages run.
@@ -26,9 +26,6 @@ impl ReflectionTrace {
   pub(crate) const TILE_MASK_PASS: &'static str = "reflection tile mask";
   pub(crate) const AVERAGE_TILE_MASK_PASS: &'static str = "reflection average tile mask";
   pub(crate) const FRAME_TILE_MASK_PASS: &'static str = "reflection frame tile mask";
-  /// The least and the most the sky's highlights are scaled by as light.
-  pub(crate) const SKY_GAIN_LEAST: f32 = 0.5;
-  pub(crate) const SKY_GAIN_MOST: f32 = 3.0;
 
   /// What the view traces, or none: unlit, wireframe, or the engine's own reflections asked for.
   pub(crate) fn new(options: &RenderViewOptions) -> Option<Self> {
@@ -41,7 +38,7 @@ impl ReflectionTrace {
     Some(Self {
       trace_size: settings.trace_size,
       intensity: settings.intensity,
-      sky_gain: settings.sky_gain.clamp(Self::SKY_GAIN_LEAST, Self::SKY_GAIN_MOST),
+      sky_gain: settings.sky_gain,
       is_raw: false,
     })
   }

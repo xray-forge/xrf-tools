@@ -218,7 +218,7 @@ impl LightingUniform {
       ),
       params: Vec4::new(
         if is_occluded && !occlusion.is_gtao() {
-          occlusion.vbao.bounce.clamp(0.0, 1.0)
+          occlusion.vbao.bounce
         } else {
           0.0
         },
@@ -257,22 +257,17 @@ impl LightingUniform {
         Vec4::new(1.0, trace.get_ratio() as f32, trace.intensity, trace.sky_gain)
       }),
       height_fog: if fog.is_some() && options.mode.is_lit && height_fog.is_height_fog() {
-        Vec4::new(
-          height_fog.height.max(0.01),
-          height_fog.density,
-          height_fog.sun_color,
-          1.0,
-        )
+        Vec4::new(height_fog.height, height_fog.density, height_fog.sun_color, 1.0)
       } else {
         Vec4::ZERO
       },
       sky_fade: if fog.is_some() && options.mode.is_lit && height_fog.is_height_fog() && height_fog.sky_fade > 0.0 {
-        Vec4::new(height_fog.sky_fade.min(0.99), 0.0, 0.0, 1.0)
+        Vec4::new(height_fog.sky_fade, 0.0, 0.0, 1.0)
       } else {
         Vec4::ZERO
       },
       reflection_cut: {
-        let limit: f32 = options.features.reflections.trace_roughness.clamp(0.05, 1.0);
+        let limit: f32 = options.features.reflections.trace_roughness;
 
         Vec4::new(limit * (2.0 / 3.0), limit, lighting.studio, 0.0)
       },

@@ -58,7 +58,7 @@ impl ContactShadowUniform {
     Self {
       to_sun,
       length: settings.length,
-      intensity: settings.intensity.min(1.0),
+      intensity: settings.intensity,
       thickness: settings.thickness,
       steps: settings.steps,
       reach: (height as f32 * MAX_REACH).max(1.0),

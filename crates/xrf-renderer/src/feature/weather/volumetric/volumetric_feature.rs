@@ -69,7 +69,7 @@ impl VolumetricFeature {
       size: Vec4::new(width as f32, height as f32, depth as f32, settings.distance),
       params: Vec4::new(
         settings.intensity,
-        settings.anisotropy.clamp(0.0, 0.95),
+        settings.anisotropy,
         jitter,
         if volume.histories.is_valid() { 1.0 } else { 0.0 },
       ),

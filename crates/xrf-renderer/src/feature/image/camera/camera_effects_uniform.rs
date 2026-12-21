@@ -55,16 +55,16 @@ impl CameraEffectsUniform {
     let height: f32 = shown.1 as f32;
     // A lens of parallel rays has no focal length to blur by.
     let is_focused: bool = settings.is_defocused && !is_orthographic;
-    let sensor: f32 = settings.sensor_height.max(1.0) * 1e-3;
+    let sensor: f32 = settings.sensor_height * 1e-3;
     let focal: f32 = if is_orthographic {
       0.0
     } else {
       sensor * 0.5 / tangents.y
     };
     let focus_radius: f32 = (height * Self::FOCUS_RADIUS_SHARE).max(1.0);
-    let motion_radius: f32 = (height * settings.motion_limit.max(0.0)).max(1.0);
+    let motion_radius: f32 = (height * settings.motion_limit).max(1.0);
     let motion_tile: u32 = Self::get_motion_tile(motion_radius);
-    let switch = |is_on: bool, value: f32| if is_on { value.max(0.0) } else { 0.0 };
+    let switch = |is_on: bool, value: f32| if is_on { value } else { 0.0 };
 
     Self {
       shown: Self::sized(shown),
@@ -76,7 +76,7 @@ impl CameraEffectsUniform {
         f32::from(u8::from(is_orthographic)),
       ),
       lens: Vec4::new(
-        focal / settings.f_stop.max(0.5),
+        focal / settings.f_stop,
         focal,
         settings.focus_distance.max(focal * 2.0 + 0.01),
         height / sensor,
@@ -88,7 +88,7 @@ impl CameraEffectsUniform {
         0.0,
       ),
       motion: Vec4::new(
-        settings.shutter.clamp(0.0, 1.0),
+        settings.shutter,
         motion_radius.min(motion_tile as f32),
         motion_tile as f32,
         f32::from(u8::from(settings.is_motion_blurred)),

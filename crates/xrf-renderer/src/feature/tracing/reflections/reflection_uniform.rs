@@ -51,8 +51,8 @@ impl ReflectionUniform {
     Self {
       crossings: settings.steps,
       frame: frame.frame,
-      intensity: settings.intensity.max(0.0),
-      distance: settings.distance.max(0.0),
+      intensity: settings.intensity,
+      distance: settings.distance,
       has_history: f32::from(u8::from(frame.has_history)),
       ratio: trace.get_ratio() as f32,
       has_source: f32::from(u8::from(frame.has_source)),

@@ -131,9 +131,9 @@ impl CameraUniform {
     }
   }
 
-  /// The same camera varying the terrain's tiling by `settings`, its scale kept above nought, which the grid divides by.
+  /// The same camera varying the terrain's tiling by `settings`.
   pub(crate) fn with_terrain(mut self, settings: &RenderTerrainSettings) -> Self {
-    self.terrain = Vec4::new(settings.scale.max(0.25), settings.rotation, settings.sharpness, 0.0);
+    self.terrain = Vec4::new(settings.scale, settings.rotation, settings.sharpness, 0.0);
     self
   }
 
@@ -141,7 +141,7 @@ impl CameraUniform {
   /// space direction.
   pub(crate) fn with_parallax(mut self, settings: &RenderParallaxSettings, to_sun: Vec3) -> Self {
     self.parallax = Vec4::new(
-      settings.steps.max(1) as f32,
+      settings.steps as f32,
       settings.range,
       settings.height,
       f32::from(u8::from(settings.is_refined)),

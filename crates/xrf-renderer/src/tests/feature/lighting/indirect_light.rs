@@ -202,5 +202,4 @@ fn carries_the_light_only_with_the_search_history() {
     VbaoUniform::new(&settings, light(1.0, 0.5), carried).light_radius,
     settings.radius
   );
-  assert_eq!(VbaoUniform::new(&settings, light(-1.0, 0.5), carried).intensity, 0.0);
 }

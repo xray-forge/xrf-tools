@@ -145,8 +145,8 @@ impl PresentUniform {
 
     Self {
       grain: Vec4::new(
-        camera.grain_strength.max(0.0),
-        camera.grain_size.max(0.5),
+        camera.grain_strength,
+        camera.grain_size,
         (frame % Self::GRAIN_FRAMES) as f32,
         0.0,
       ),
