@@ -1,4 +1,5 @@
 use xrf_renderer_contract::RenderTextureState;
+use xrf_streaming::{StagingBudget, StagingReservation};
 
 use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::loaded_texture::LoadedTexture;
@@ -20,12 +21,20 @@ pub(super) struct ReadyTexture {
   pub(super) is_blue_free: bool,
   /// Bytes its textures hold on the GPU, a sequence's frames with its shown texture.
   pub(super) bytes: u64,
+  /// Its staging buffers' bytes, held against the loads' staging budget until their copies are recorded.
+  pub(super) reservation: StagingReservation,
 }
 
 impl ReadyTexture {
-  /// Makes and stages a loaded texture of a `role`, or says why it cannot be: past what the device holds, or a cube or
-  /// volume, since the bindless array holds two dimensional textures alone and a sequence stacks flat frames.
-  pub(super) fn stage(device: &wgpu::Device, loaded: LoadedTexture, role: TextureRole) -> Result<Self, String> {
+  /// Makes and stages a loaded texture of a `role`, its staging buffers' bytes reserved from `budget`, or says why it
+  /// cannot be: past what the device holds, or a cube or volume, since the bindless array holds two dimensional textures
+  /// alone and a sequence stacks flat frames.
+  pub(super) fn stage(
+    device: &wgpu::Device,
+    budget: &StagingBudget,
+    loaded: LoadedTexture,
+    role: TextureRole,
+  ) -> Result<Self, String> {
     let texture: &DecodedTexture = loaded.get_decoded();
     // One view the device refuses would make the whole bindless group invalid, and every surface with it.
     let limits: wgpu::Limits = device.limits();
@@ -71,6 +80,7 @@ impl ReadyTexture {
     };
 
     let bytes: u64 = staged.iter().map(StagedTexture::get_bytes).sum();
+    let reservation: StagingReservation = budget.reserve(staged.iter().map(StagedTexture::get_staging_bytes).sum());
 
     Ok(Self {
       view,
@@ -79,6 +89,7 @@ impl ReadyTexture {
       state,
       is_blue_free,
       bytes,
+      reservation,
     })
   }
 }

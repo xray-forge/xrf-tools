@@ -23,7 +23,7 @@ fn handle(priority: StreamingPriority) -> Arc<LoadHandleState> {
 
 /// Queues a submitted load under `handle`.
 fn push(loads: &mut QueuedLoads, handle: &Arc<LoadHandleState>, priority: LoadPriority) {
-  loads.push(Arc::clone(handle), priority, true, Box::new(|| {}));
+  loads.push(Arc::clone(handle), priority, true, false, Box::new(|| {}));
 }
 
 /// The loads in the order they are handed over, each by its place among those submitted.
@@ -64,7 +64,13 @@ fn takes_out_a_released_handles_submitted_loads_and_keeps_its_launched_ones() {
   let mut loads: QueuedLoads = QueuedLoads::default();
 
   push(&mut loads, &released, LoadPriority::Normal);
-  loads.push(Arc::clone(&released), LoadPriority::Normal, false, Box::new(|| {}));
+  loads.push(
+    Arc::clone(&released),
+    LoadPriority::Normal,
+    false,
+    false,
+    Box::new(|| {}),
+  );
   released.release();
   loads.rekey();
 
@@ -78,7 +84,13 @@ fn runs_a_released_handles_launched_loads_behind_every_held_handle() {
     (handle(StreamingPriority::Highest), handle(StreamingPriority::Low));
   let mut loads: QueuedLoads = QueuedLoads::default();
 
-  loads.push(Arc::clone(&released), LoadPriority::Critical, false, Box::new(|| {}));
+  loads.push(
+    Arc::clone(&released),
+    LoadPriority::Critical,
+    false,
+    false,
+    Box::new(|| {}),
+  );
   push(&mut loads, &kept, LoadPriority::Background);
   released.release();
   loads.rekey();

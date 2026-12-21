@@ -12,7 +12,7 @@ use xrf_renderer_contract::{
   WeatherTextureKind,
 };
 use xrf_renderer_core::ProxyHandle;
-use xrf_streaming::LoadWorkers;
+use xrf_streaming::{LoadWorkers, StagingReservation};
 
 use crate::feature::lighting::lights::asks::light_asks::LightAsks;
 use crate::feature::lighting::shadows::atlas::level_light_shadows::LevelLightShadows;
@@ -102,7 +102,7 @@ pub(crate) struct LevelScene {
   /// The sectors the world posted that loader threads stage, and those staged that wait to be taken in, in the order
   /// staged.
   staging: LevelSectorStaging,
-  pending: TimeSliceQueue<(ProxyHandle<RenderSector>, StaticStagedSector)>,
+  pending: TimeSliceQueue<(ProxyHandle<RenderSector>, StaticStagedSector, StagingReservation)>,
   /// The wait of its acceleration structures' builds for their grant.
   trace_turn: TimeSliceTurn,
   /// Whether its driving viewport's host covers the picture, as the last frame said (`RenderSceneFrame::is_covered`).
@@ -247,7 +247,7 @@ impl LevelScene {
       bytes: self
         .pending
         .iter()
-        .map(|(_, staged)| staged.package.buffer.len() as u64)
+        .map(|(_, staged, _)| staged.package.buffer.len() as u64)
         .sum::<u64>()
         + staging.bytes,
       structures: self

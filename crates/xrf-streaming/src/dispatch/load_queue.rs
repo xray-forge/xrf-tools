@@ -11,7 +11,6 @@ use crate::handle::load_handle_state::LoadHandleState;
 ///
 /// No load is dropped under its lock: settling a dropped load's node runs continuations, which queue loads of their
 /// own, and a dropped load may own a handle whose release reaches the queue.
-#[derive(Default)]
 pub(crate) struct LoadQueue {
   loads: Mutex<QueuedLoads>,
   changed: Condvar,
@@ -20,14 +19,35 @@ pub(crate) struct LoadQueue {
 }
 
 impl LoadQueue {
+  /// A queue holding loads that stage back while `staging_budget` bytes are staged.
+  pub(crate) fn new(staging_budget: u64) -> Self {
+    Self {
+      loads: Mutex::new(QueuedLoads::new(staging_budget)),
+      changed: Condvar::new(),
+      is_rekey_due: AtomicBool::new(false),
+    }
+  }
+
   pub(crate) fn submit(
     &self,
     handle: Arc<LoadHandleState>,
     priority: LoadPriority,
     is_droppable: bool,
+    is_staging: bool,
     work: Box<dyn FnOnce() + Send>,
   ) {
-    self.lock().push(handle, priority, is_droppable, work);
+    self.lock().push(handle, priority, is_droppable, is_staging, work);
+    self.changed.notify_one();
+  }
+
+  /// Counts `bytes` more staged (`StagingBudget::reserve`).
+  pub(crate) fn reserve_staging(&self, bytes: u64) {
+    self.lock().reserve_staging(bytes);
+  }
+
+  /// Counts `bytes` staged given back, which may let a load that stages be handed over.
+  pub(crate) fn release_staging(&self, bytes: u64) {
+    self.lock().release_staging(bytes);
     self.changed.notify_one();
   }
 

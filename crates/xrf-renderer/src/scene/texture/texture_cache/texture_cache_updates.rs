@@ -49,7 +49,7 @@ impl TextureCache {
   }
 
   /// Records a ready texture's copies on `encoder` and shows it in its slot, in place of whatever it showed before, a
-  /// sequence or not.
+  /// sequence or not; its staging bytes go back to the loads' budget once recorded.
   fn bind(&mut self, encoder: &mut wgpu::CommandEncoder, slot: u32, texture: ReadyTexture) {
     let ReadyTexture {
       view,
@@ -58,12 +58,15 @@ impl TextureCache {
       state,
       is_blue_free,
       bytes,
+      reservation,
     } = texture;
     let held: &mut TextureSlot = &mut self.slots[slot as usize];
 
     for texture in staged {
       texture.record(encoder);
     }
+
+    drop(reservation);
 
     held.view = view;
     held.is_blue_free = is_blue_free;

@@ -167,6 +167,10 @@ impl StaticStagedSector {
       sway_reaches,
     })
   }
+  /// Bytes its staging buffer holds until the scene takes it in.
+  pub(crate) fn get_staging_bytes(&self) -> u64 {
+    self.staging.as_ref().map_or(0, wgpu::Buffer::size)
+  }
 
   /// The progressive bands of an instanced group, finest first, and the slide windows they share; one band of its whole
   /// geometry in one window for a group with none.

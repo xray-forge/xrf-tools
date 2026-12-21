@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use xrf_renderer_contract::{RenderAssetSource, RenderTextureState, get_texture_name};
-use xrf_streaming::{LoadNode, LoadPriority};
+use xrf_streaming::{LoadNode, LoadPriority, StagingBudget};
 
 use crate::scene::texture::loaded_texture::LoadedTexture;
 use crate::scene::texture::texture_cache::TextureCache;
@@ -161,9 +161,10 @@ impl TextureCache {
     let (sender, generation) = (self.sender.clone(), held.get_generation());
     let current: Arc<AtomicU32> = Arc::clone(&held.generation);
     let device: wgpu::Device = self.device.clone();
+    let budget: StagingBudget = self.asker.get_staging_budget();
 
     self.slots[slot as usize].loader = Some(self.asker.clone());
-    let _: LoadNode<()> = self.asker.launch(priority, "texture", &[], move || {
+    let _: LoadNode<()> = self.asker.launch_staged(priority, "texture", &[], move || {
       let is_current = || current.load(Ordering::Acquire) == generation;
 
       if !is_current() || !wanted(&reader) {
@@ -180,7 +181,7 @@ impl TextureCache {
 
       let texture: Result<Option<ReadyTexture>, String> = read.and_then(|loaded| {
         loaded
-          .map(|loaded| ReadyTexture::stage(&device, loaded, reader.role))
+          .map(|loaded| ReadyTexture::stage(&device, &budget, loaded, reader.role))
           .transpose()
       });
 

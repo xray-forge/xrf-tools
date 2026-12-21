@@ -3,6 +3,7 @@ use std::time::{Duration, Instant};
 use xrf_error::XrfResult;
 use xrf_renderer_contract::{RenderSector, RenderSectorFailure};
 use xrf_renderer_core::ProxyHandle;
+use xrf_streaming::StagingReservation;
 
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_queue::TimeSliceQueue;
@@ -29,9 +30,15 @@ impl LevelScene {
   /// frame. Otherwise `scheduler` grants the first `SECTORS_OFFERED` by their bytes in a round of their
   /// own, and each waits at most `SECTOR_WAIT_MOST` frames. Sectors that fail are kept for the world to be told of.
   pub(super) fn add_sectors(&mut self, context: &mut StaticItemContext<'_>, scheduler: &mut TimeSliceScheduler) {
-    for LevelStagedSector { handle, staged, .. } in self.staging.take_staged() {
+    for LevelStagedSector {
+      handle,
+      staged,
+      reservation,
+      ..
+    } in self.staging.take_staged()
+    {
       match staged {
-        Ok(staged) => self.pending.push((handle, staged)),
+        Ok(staged) => self.pending.push((handle, staged, reservation)),
         Err(error) => {
           log::warn!("Native viewport could not stage a sector: {error}");
 
@@ -44,10 +51,10 @@ impl LevelScene {
     }
 
     if self.is_loading() {
-      let mut pending: TimeSliceQueue<(ProxyHandle<RenderSector>, StaticStagedSector)> =
+      let mut pending: TimeSliceQueue<(ProxyHandle<RenderSector>, StaticStagedSector, StagingReservation)> =
         std::mem::replace(&mut self.pending, TimeSliceQueue::new());
 
-      pending.take_within(Self::LOADING_SLICE, |(handle, sector)| {
+      pending.take_within(Self::LOADING_SLICE, |(handle, sector, _reservation)| {
         self.add_sector(context, handle, &sector);
       });
       self.pending = pending;
@@ -55,10 +62,10 @@ impl LevelScene {
       return;
     }
 
-    let granted: Vec<(ProxyHandle<RenderSector>, StaticStagedSector)> =
+    let granted: Vec<(ProxyHandle<RenderSector>, StaticStagedSector, StagingReservation)> =
       self
         .pending
-        .take_granted(scheduler, Self::SECTORS_OFFERED, |(_, staged)| {
+        .take_granted(scheduler, Self::SECTORS_OFFERED, |(_, staged, _)| {
           TimeSliceJob::new_waiting(
             &SECTOR_PASSES,
             Self::SECTOR_SEED,
@@ -67,7 +74,7 @@ impl LevelScene {
           )
         });
 
-    for (handle, sector) in granted {
+    for (handle, sector, _reservation) in granted {
       self.add_sector(context, handle, &sector);
     }
   }

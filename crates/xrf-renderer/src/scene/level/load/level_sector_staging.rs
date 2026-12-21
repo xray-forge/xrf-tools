@@ -1,9 +1,10 @@
 use std::sync::Arc;
 use std::sync::mpsc::Sender;
 
+use xrf_error::XrfResult;
 use xrf_renderer_contract::{RenderLevelSource, RenderSector, StaticSector};
 use xrf_renderer_core::ProxyHandle;
-use xrf_streaming::{LoadNode, LoadPriority, LoadWorkers, LoaderReceiver};
+use xrf_streaming::{LoadNode, LoadPriority, LoadWorkers, LoaderReceiver, StagingBudget, StagingReservation};
 
 use crate::scene::level::load::level_backlog::LevelBacklog;
 use crate::scene::level::load::level_staged_sector::LevelStagedSector;
@@ -33,7 +34,7 @@ impl LevelSectorStaging {
 
   /// Sends `sector` to be staged under `workers`, its level's, at their priority, its surfaces read from `source`'s
   /// shader table. It is launched rather than submitted, so a level let go stages it last rather than drops it, and the
-  /// backlog it counts in always empties.
+  /// backlog it counts in always empties; as a staging load, it waits while the loads' staged bytes reach their budget.
   pub(crate) fn submit(
     &mut self,
     workers: &LoadWorkers,
@@ -45,14 +46,19 @@ impl LevelSectorStaging {
     let (sender, device, source): (Sender<_>, wgpu::Device, Arc<dyn RenderLevelSource>) =
       (self.sender.clone(), device.clone(), Arc::clone(source));
     let bytes: u64 = sector.package.buffer.len() as u64;
+    let budget: StagingBudget = workers.get_staging_budget();
 
     self.sectors += 1;
     self.bytes += bytes;
-    let _: LoadNode<()> = workers.launch(LoadPriority::Normal, "sector", &[], move || {
+    let _: LoadNode<()> = workers.launch_staged(LoadPriority::Normal, "sector", &[], move || {
+      let staged: XrfResult<StaticStagedSector> = StaticStagedSector::stage(&device, sector, source.get_surfaces());
+      let reservation: StagingReservation =
+        budget.reserve(staged.as_ref().map_or(0, StaticStagedSector::get_staging_bytes));
       let _ = sender.send(LevelStagedSector {
         handle,
         bytes,
-        staged: StaticStagedSector::stage(&device, sector, source.get_surfaces()),
+        staged,
+        reservation,
       });
     });
   }

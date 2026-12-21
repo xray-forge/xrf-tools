@@ -15,6 +15,7 @@ it.
 | `LoadPriority`      | The class a load is queued by within its handle: critical reads, what a level shows, rechecks                                                                        |
 | `LoadNode`          | A launched load: what it read once it settles, which later loads take as an input                                                                                    |
 | `LoadPrerequisite`  | Anything a load can wait on: a node, or a list of nodes settled together                                                                                             |
+| `StagingBudget`     | The bytes the workers' loads may hold staged for the GPU at once, which a load that stages reserves from                                                             |
 | `LoaderReceiver`    | The receiving end of a loader's channel, `Sync` so state shared by a frame's passes can hold it; `LoaderReceiver::take_answer` takes a one-shot loader's answer once |
 
 A load that reads others names them when it is launched, and is queued only once they settled, so no load waits for
@@ -54,6 +55,10 @@ assert_eq!(total.get(), Some(&6));
 - **A released handle drops its submitted loads unrun**, those still queued and those handed to the pool but not
   started, as a level or a loader let go of stops costing work. Its launched loads run, since another handle's loads
   may read their nodes. Nothing is dropped under the queue's lock: dropping a load can queue another.
+- **Loads that stage for the GPU wait for room** (`LoadWorkers::launch_staged`, 256 MiB by default): a load that stages
+  reserves its staging buffers' bytes (`StagingBudget::reserve`), and whoever records their copies drops the
+  `StagingReservation`. While the bytes reserved reach the budget, staging loads stay queued and the rest run. A load's
+  bytes are known only once it staged, so the peak passes the budget by at most the staging loads in flight.
 - **A node settles once**, with what its load read, or with nothing where the load never ran (the workers went first)
   or ended without answering. Loads that take it as an input run either way and read what it holds.
 - **A continuation only queues.** What runs as a node settles (`LoadWorkers::after`) runs inside the load that settled

@@ -23,8 +23,9 @@ pub(crate) struct LoadDispatcher {
 }
 
 impl LoadDispatcher {
-  pub(crate) fn start(pool: Arc<ThreadPool>) -> Self {
-    let queue: Arc<LoadQueue> = Arc::new(LoadQueue::default());
+  /// Starts handing loads to `pool`, those that stage held back while `staging_budget` bytes are staged.
+  pub(crate) fn start(pool: Arc<ThreadPool>, staging_budget: u64) -> Self {
+    let queue: Arc<LoadQueue> = Arc::new(LoadQueue::new(staging_budget));
     let bound: usize = pool.current_num_threads().max(1) * 2;
     let dispatched: Arc<LoadQueue> = Arc::clone(&queue);
     let thread: Option<JoinHandle<()>> = std::thread::Builder::new()
@@ -53,9 +54,12 @@ impl LoadDispatcher {
     handle: &Arc<LoadHandleState>,
     priority: LoadPriority,
     is_droppable: bool,
+    is_staging: bool,
     work: Box<dyn FnOnce() + Send>,
   ) {
-    self.queue.submit(Arc::clone(handle), priority, is_droppable, work);
+    self
+      .queue
+      .submit(Arc::clone(handle), priority, is_droppable, is_staging, work);
   }
 
   pub(crate) fn get_queue(&self) -> &Arc<LoadQueue> {

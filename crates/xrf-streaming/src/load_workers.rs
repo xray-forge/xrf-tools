@@ -4,6 +4,7 @@ use xrf_job::parallel::ThreadPool;
 
 use crate::dispatch::load_dispatcher::LoadDispatcher;
 use crate::dispatch::load_priority::LoadPriority;
+use crate::dispatch::staging_budget::StagingBudget;
 use crate::graph::load_cell::LoadCell;
 use crate::graph::load_node::LoadNode;
 use crate::graph::load_prerequisite::LoadPrerequisite;
@@ -32,12 +33,28 @@ pub struct LoadWorkers {
 }
 
 impl LoadWorkers {
+  /// The bytes its loads may hold staged at once by default (`StagingBudget`): above one level's peak of 128-204 MB on
+  /// Zaton, so a level loading alone never waits on it, and a small share of a 6 GB card's budget, so several levels
+  /// loading at once or a slow frame recording their copies stage no more.
+  pub const STAGING_BUDGET: u64 = 256 * 1024 * 1024;
+
+  /// Workers on `pool` within the default [`Self::STAGING_BUDGET`].
   pub fn new(pool: Arc<ThreadPool>) -> Self {
+    Self::with_staging_budget(pool, Self::STAGING_BUDGET)
+  }
+
+  /// Workers on `pool` whose loads hold at most about `bytes` staged at once (`StagingBudget`).
+  pub fn with_staging_budget(pool: Arc<ThreadPool>, bytes: u64) -> Self {
     Self {
-      dispatcher: Arc::new(LoadDispatcher::start(Arc::clone(&pool))),
+      dispatcher: Arc::new(LoadDispatcher::start(Arc::clone(&pool), bytes)),
       pool,
       handle: Arc::new(LoadHandleState::root()),
     }
+  }
+
+  /// The staging budget its clones share, which a load that stages reserves its staging buffers' bytes from.
+  pub fn get_staging_budget(&self) -> StagingBudget {
+    StagingBudget::new(Arc::downgrade(self.dispatcher.get_queue()))
   }
 
   /// A handle within the one these workers' loads go under, following its priority until it sets its own and released
@@ -74,7 +91,9 @@ impl LoadWorkers {
   /// it has not started, as are loads still queued when the last clone goes. A load whose result loads of other handles
   /// may read is launched instead.
   pub fn submit(&self, priority: LoadPriority, work: impl FnOnce() + Send + 'static) {
-    self.dispatcher.submit(&self.handle, priority, true, Box::new(work));
+    self
+      .dispatcher
+      .submit(&self.handle, priority, true, false, Box::new(work));
   }
 
   /// Launches `work` to run on the pool by its handle's priority and its own once every load in `prerequisites`
@@ -88,13 +107,38 @@ impl LoadWorkers {
     prerequisites: &[&dyn LoadPrerequisite],
     work: impl FnOnce() -> T + Send + 'static,
   ) -> LoadNode<T> {
+    self.launch_as(priority, what, prerequisites, false, work)
+  }
+
+  /// Launches `work` as [`Self::launch`] does, as a load that stages for the GPU: it waits in the queue while the bytes
+  /// reserved staged reach the budget (`get_staging_budget`), and reserves its own once it staged them.
+  pub fn launch_staged<T: Send + Sync + 'static>(
+    &self,
+    priority: LoadPriority,
+    what: &'static str,
+    prerequisites: &[&dyn LoadPrerequisite],
+    work: impl FnOnce() -> T + Send + 'static,
+  ) -> LoadNode<T> {
+    self.launch_as(priority, what, prerequisites, true, work)
+  }
+
+  fn launch_as<T: Send + Sync + 'static>(
+    &self,
+    priority: LoadPriority,
+    what: &'static str,
+    prerequisites: &[&dyn LoadPrerequisite],
+    is_staging: bool,
+    work: impl FnOnce() -> T + Send + 'static,
+  ) -> LoadNode<T> {
     let cell: Arc<LoadCell<T>> = Arc::new(LoadCell::new(what));
     let producer: LoadProducer<T> = LoadProducer::new(Arc::clone(&cell));
 
     self.after(prerequisites, move |workers| {
       let settle: Box<dyn FnOnce() + Send> = Box::new(move || producer.settle(work()));
 
-      workers.dispatcher.submit(&workers.handle, priority, false, settle);
+      workers
+        .dispatcher
+        .submit(&workers.handle, priority, false, is_staging, settle);
     });
 
     LoadNode::new(cell)

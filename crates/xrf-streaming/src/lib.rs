@@ -10,6 +10,8 @@ pub(crate) mod loader_receiver;
 mod tests;
 
 pub use crate::dispatch::load_priority::LoadPriority;
+pub use crate::dispatch::staging_budget::StagingBudget;
+pub use crate::dispatch::staging_reservation::StagingReservation;
 pub use crate::graph::load_node::LoadNode;
 pub use crate::graph::load_prerequisite::LoadPrerequisite;
 pub use crate::handle::load_handle::LoadHandle;

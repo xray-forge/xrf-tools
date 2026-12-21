@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use xrf_job::testing::create_test_pool;
 
-use crate::{LoadPriority, LoadWorkers};
+use crate::{LoadNode, LoadPriority, LoadWorkers, StagingBudget, StagingReservation};
 
 const WAIT: Duration = Duration::from_secs(10);
 
@@ -68,4 +68,39 @@ fn runs_every_load_submitted() {
   ran.sort_unstable();
 
   assert_eq!(ran, (0..50).collect::<Vec<u32>>());
+}
+
+// A load that stages waits in the queue, never on the pool, while the bytes reserved staged reach the budget, and runs
+// once whoever recorded the copies drops the reservation.
+#[test]
+fn starts_a_load_that_stages_once_the_staged_bytes_drop_back_within_budget() {
+  let workers: LoadWorkers = LoadWorkers::with_staging_budget(Arc::new(create_test_pool(2)), 100);
+  let budget: StagingBudget = workers.get_staging_budget();
+  let (staged, reservations): (Sender<StagingReservation>, Receiver<StagingReservation>) = channel();
+  let (ran, runs): (Sender<&'static str>, Receiver<&'static str>) = channel();
+  let first: LoadNode<()> = workers.launch_staged(LoadPriority::Normal, "first", &[], {
+    let ran: Sender<&'static str> = ran.clone();
+
+    move || {
+      let _ = staged.send(budget.reserve(100));
+      let _ = ran.send("first");
+    }
+  });
+
+  assert_eq!(runs.recv_timeout(WAIT), Ok("first"));
+
+  let reservation: StagingReservation = reservations.recv_timeout(WAIT).expect("the first load staged");
+  let _: LoadNode<()> = workers.launch_staged(LoadPriority::Critical, "second", &[&first], move || {
+    let _ = ran.send("second");
+  });
+
+  assert!(
+    runs.recv_timeout(Duration::from_millis(100)).is_err(),
+    "the second load waits for the budget"
+  );
+  assert_eq!(reservation.get_bytes(), 100);
+
+  drop(reservation);
+
+  assert_eq!(runs.recv_timeout(WAIT), Ok("second"));
 }

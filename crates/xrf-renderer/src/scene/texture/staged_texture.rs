@@ -24,6 +24,11 @@ impl StagedTexture {
     &self.texture
   }
 
+  /// Bytes its staging buffer holds until its copies are recorded.
+  pub(crate) fn get_staging_bytes(&self) -> u64 {
+    self.staging.size()
+  }
+
   /// Bytes its texture holds on the GPU: every level of every layer, in whole blocks of its format.
   pub(crate) fn get_bytes(&self) -> u64 {
     let format: wgpu::TextureFormat = self.texture.format();
