@@ -1,3 +1,4 @@
+use xrf_collections::{HashMap, HashSet, OrderedMap};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::LtxResolution;
 use xrf_ltx_project::LtxTreeEditor;
@@ -11,16 +12,11 @@ struct PlaceAxis {
   read: fn(&Rect<u32>) -> u32,
 }
 
-/// A coordinate to write into one section's line.
-struct PlaceLine<'a> {
-  section: &'a str,
-  value: u32,
-}
-
 /// A section laid on the sheet, and the sections a line given to it or found in it moves in turn.
 struct PlacedSection<'a> {
   name: &'a str,
-  cells: Rect<u32>,
+  /// Its coordinate as read.
+  value: u32,
   /// The sections giving it the coordinate, first the one asked: a line in any of them moves it.
   lineage: Vec<&'a str>,
 }
@@ -74,8 +70,8 @@ impl<'a> ItemPlaceEdit<'a> {
     self.require_current(changes)?;
 
     for axis in &Self::AXES {
-      for line in self.plan(axis, changes) {
-        editor.set(line.section, axis.key, &line.value.to_string())?;
+      for (section, value) in self.plan(axis, changes) {
+        editor.set(section, axis.key, &value.to_string())?;
       }
     }
 
@@ -84,10 +80,12 @@ impl<'a> ItemPlaceEdit<'a> {
 
   /// Requires every change to name an item once, laid where it was read, keeping its size.
   fn require_current(&self, changes: &[ItemPlaceChange]) -> XrfResult {
-    for (index, change) in changes.iter().enumerate() {
+    let mut named: HashSet<&str> = HashSet::default();
+
+    for change in changes {
       let name: &str = &change.section;
 
-      if changes[..index].iter().any(|it| it.section == change.section) {
+      if !named.insert(name) {
         return Err(XrfError::invalid(format!(
           "'{name}' is to be laid in two places at once"
         )));
@@ -117,16 +115,14 @@ impl<'a> ItemPlaceEdit<'a> {
     Ok(())
   }
 
-  /// The lines to write for one coordinate: in the line read where every section it places moves alike, else in the
-  /// moved sections' own; then a line of their own for those a written line would carry along.
-  fn plan<'p>(&'p self, axis: &PlaceAxis, changes: &'p [ItemPlaceChange]) -> Vec<PlaceLine<'p>> {
-    let moved: Vec<PlaceLine<'p>> = changes
+  /// The coordinate to write into each section's line, in the order to write them: into the line read where every
+  /// section it places moves alike, else into the moved sections' own; then a line of their own for those a written line
+  /// would carry along.
+  fn plan<'p>(&'p self, axis: &PlaceAxis, changes: &'p [ItemPlaceChange]) -> OrderedMap<&'p str, u32> {
+    let moved: OrderedMap<&'p str, u32> = changes
       .iter()
       .filter(|change| (axis.read)(&change.place) != (axis.read)(&change.read))
-      .map(|change| PlaceLine {
-        section: &change.section,
-        value: (axis.read)(&change.place),
-      })
+      .map(|change| (change.section.as_str(), (axis.read)(&change.place)))
       .collect();
 
     if moved.is_empty() {
@@ -134,37 +130,33 @@ impl<'a> ItemPlaceEdit<'a> {
     }
 
     let placed: Vec<PlacedSection<'p>> = self.list_placed(axis);
-    let target = |name: &str| moved.iter().find(|line| line.section == name).map(|line| line.value);
-    let mut lines: Vec<PlaceLine<'p>> = Vec::new();
+    let writers: HashMap<&'p str, &'p str> = placed
+      .iter()
+      .filter(|section| moved.contains_key(section.name))
+      .filter_map(|section| Some((section.name, *section.lineage.last()?)))
+      .collect();
+    let shared: HashMap<&'p str, Option<u32>> = Self::find_shared_moves(&placed, &moved, &writers);
+    let mut lines: OrderedMap<&'p str, u32> = OrderedMap::default();
 
-    for line in &moved {
-      let Some(section) = placed.iter().find(|it| it.name == line.section) else {
+    for (name, value) in &moved {
+      let Some(writer) = writers.get(name) else {
         continue;
       };
-      let writer: &'p str = section.lineage.last().copied().unwrap_or(section.name);
-      let is_shared_alike: bool = placed
-        .iter()
-        .filter(|it| it.lineage.contains(&writer))
-        .all(|it| target(it.name) == Some(line.value));
-      let written: &'p str = if is_shared_alike { writer } else { line.section };
+      let is_shared_alike: bool = shared.get(writer) == Some(&Some(*value));
 
-      if !lines.iter().any(|it| it.section == written) {
-        lines.push(PlaceLine {
-          section: written,
-          value: line.value,
-        });
-      }
+      lines
+        .entry(if is_shared_alike { writer } else { name })
+        .or_insert(*value);
     }
 
-    // A line of its own stops a section being carried along, and may carry along those below it in turn.
-    while let Some(carried) = placed.iter().find(|it| {
-      target(it.name).is_none()
-        && Self::find_written(&lines, &it.lineage).is_some_and(|value| value != (axis.read)(&it.cells))
-    }) {
-      lines.push(PlaceLine {
-        section: carried.name,
-        value: (axis.read)(&carried.cells),
-      });
+    // One pass is enough: a line keeping a section where it lies gives the same place to all that read it through that
+    // section, so it carries none of those passed along.
+    for section in &placed {
+      let written: Option<u32> = section.lineage.iter().find_map(|name| lines.get(name).copied());
+
+      if written.is_some_and(|value| value != section.value) && !moved.contains_key(section.name) {
+        lines.insert(section.name, section.value);
+      }
     }
 
     lines
@@ -179,17 +171,33 @@ impl<'a> ItemPlaceEdit<'a> {
       .filter_map(|(name, section)| {
         Some(PlacedSection {
           name,
-          cells: ItemIconSheet::read_cells(section)?,
+          value: (axis.read)(&ItemIconSheet::read_cells(section)?),
           lineage: self.configs.provenance.list_lineage(name, axis.key),
         })
       })
       .collect()
   }
 
-  /// The value the first line of `lines` met along `lineage` gives.
-  fn find_written(lines: &[PlaceLine<'_>], lineage: &[&str]) -> Option<u32> {
-    lineage
+  /// For each of `writers`, held by the moved section it gives the coordinate to, the one coordinate every section it
+  /// places is `moved` to, so its line may move them all; `None` where one stays or they part.
+  fn find_shared_moves<'p>(
+    placed: &[PlacedSection<'p>],
+    moved: &OrderedMap<&'p str, u32>,
+    writers: &HashMap<&'p str, &'p str>,
+  ) -> HashMap<&'p str, Option<u32>> {
+    let mut shared: HashMap<&'p str, Option<u32>> = writers
       .iter()
-      .find_map(|name| lines.iter().find(|line| line.section == *name).map(|line| line.value))
+      .map(|(name, writer)| (*writer, moved.get(name).copied()))
+      .collect();
+
+    for section in placed {
+      for name in &section.lineage {
+        if let Some(value) = shared.get_mut(name) {
+          *value = value.filter(|value| Some(value) == moved.get(section.name));
+        }
+      }
+    }
+
+    shared
   }
 }
