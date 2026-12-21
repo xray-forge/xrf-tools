@@ -54,6 +54,7 @@ impl TextureFileDescriptor {
 #[cfg(test)]
 mod tests {
   use std::path::PathBuf;
+
   use xrf_math::Rect;
 
   use crate::description::{TextureFileDescriptor, TextureSpriteDescriptor};

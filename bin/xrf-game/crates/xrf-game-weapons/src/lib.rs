@@ -11,6 +11,8 @@ pub(crate) mod system;
 #[cfg(test)]
 mod tests;
 
+pub use xrf_weapon::WeaponBoneVisibility;
+
 pub use crate::config::ammo_config::AmmoConfig;
 pub use crate::config::camera_recoil::CameraRecoil;
 pub use crate::config::shooter_accuracy::ShooterAccuracy;
@@ -47,4 +49,3 @@ pub use crate::state::weapon_stores::WeaponStores;
 pub use crate::system::weapon_shooter::WeaponShooter;
 pub use crate::system::weapons::Weapons;
 pub use crate::system::weapons_context::WeaponsContext;
-pub use xrf_weapon::WeaponBoneVisibility;

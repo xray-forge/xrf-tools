@@ -6,7 +6,6 @@ use xrf_renderer_contract::{LevelPart, RenderLoadDurations, RenderLoadReport, Re
 use crate::scene::level::load::level_audit::LevelAudit;
 use crate::scene::level::load::level_backlog::LevelBacklog;
 use crate::scene::level::load::level_load_blocker::LevelLoadBlocker;
-
 use crate::scene::texture::texture_cache::TextureCache;
 
 /// What a level's load reports: how far its world streamed it, what its scene still has to take in or make, and

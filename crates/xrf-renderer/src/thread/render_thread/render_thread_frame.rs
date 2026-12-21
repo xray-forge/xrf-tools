@@ -8,6 +8,7 @@ use xrf_renderer_contract::{
   RenderSceneId, RenderViewFrame, RenderViewInput, RenderViewSequenceCapture, RenderViewportId, RenderWorld,
 };
 use xrf_renderer_core::{GraphOwner, GraphPassTime, GraphTaggedTime};
+use xrf_streaming::LoadWorkers;
 
 use super::{POOL_SWEEP, RenderThread};
 use crate::context::gpu_memory_budget::GpuMemoryBudget;
@@ -26,7 +27,6 @@ use crate::view::view_settle::ViewSettle;
 use crate::viewport::render_viewport::RenderViewport;
 use crate::viewport::reported_graph::ReportedGraph;
 use crate::viewport::reported_reflex::ReportedReflex;
-use xrf_streaming::LoadWorkers;
 
 impl RenderThread {
   /// Runs one frame and returns whether windows were presented. Nothing presents without a GPU, window or graph; while
