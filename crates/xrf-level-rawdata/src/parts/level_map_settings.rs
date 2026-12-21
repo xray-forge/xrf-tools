@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use xrf_collections::BTreeMap;
 
 /// What `level.ltx` says of the scene that built it.
 #[derive(Clone, Debug, Default, PartialEq)]

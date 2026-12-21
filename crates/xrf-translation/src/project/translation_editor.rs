@@ -1,7 +1,6 @@
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use xrf_collections::HashMap;
+use xrf_collections::{BTreeMap, HashMap};
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::{XrayExtension, XrayExtensionOf};
 use xrf_fs::format_path;

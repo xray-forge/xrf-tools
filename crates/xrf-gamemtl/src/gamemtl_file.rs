@@ -1,8 +1,8 @@
-use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
+use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{File, open_file};
 

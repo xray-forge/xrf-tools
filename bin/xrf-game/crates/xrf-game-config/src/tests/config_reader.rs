@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use xrf_collections::BTreeMap;
 
 use crate::file::config_file::ConfigFile;
 use crate::issue::config_issues::ConfigIssues;

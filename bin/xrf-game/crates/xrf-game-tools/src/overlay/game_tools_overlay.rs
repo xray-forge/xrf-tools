@@ -1,9 +1,9 @@
 use std::cell::{Ref, RefCell};
-use std::collections::BTreeSet;
 use std::rc::Rc;
 use std::sync::{Arc, PoisonError};
 use std::time::Instant;
 
+use xrf_collections::BTreeSet;
 use xrf_game_devtools::{DevtoolsBuild, DevtoolsPanelKind, DevtoolsProcessMemory, DevtoolsReadout};
 use xrf_game_overlay::{OverlayContent, OverlayHold, OverlayHolds, OverlaySetup};
 use xrf_game_platform::PlatformEvent;

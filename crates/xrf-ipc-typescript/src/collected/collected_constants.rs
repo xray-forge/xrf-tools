@@ -1,7 +1,6 @@
-use std::collections::BTreeMap;
-
 use specta::Types;
 use specta::datatype::DataType;
+use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_ipc::IpcConstant;
 

@@ -5,10 +5,10 @@
 //! soaked it: every puddle full and rippled by the drops' rings. The maps it reads have no smaller levels, and no
 //! relief is marched under it.
 
-use std::collections::BTreeMap;
 use std::time::Duration;
 
 use xrf_bench::Criterion;
+use xrf_collections::BTreeMap;
 use xrf_math::glam::Vec4;
 use xrf_renderer_core::{PipelineCache, RenderPipelineDescription, ShaderSource};
 use xrf_testing::TestSkip;

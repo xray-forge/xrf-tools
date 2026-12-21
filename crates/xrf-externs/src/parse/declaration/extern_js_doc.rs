@@ -1,5 +1,4 @@
-use std::collections::BTreeMap;
-
+use xrf_collections::BTreeMap;
 use xrf_typescript::swc_common::BytePos;
 use xrf_typescript::swc_common::comments::{CommentKind, Comments};
 

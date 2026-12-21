@@ -12,6 +12,7 @@ clap = { workspace = true }
 serde = { workspace = true }
 xrf-asset-pipeline = { workspace = true }
 xrf-cli-core = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-engine-target = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }

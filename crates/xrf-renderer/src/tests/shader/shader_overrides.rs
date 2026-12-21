@@ -1,6 +1,6 @@
-use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+use xrf_collections::BTreeMap;
 use xrf_testing::GeneratedResources;
 
 use crate::shader::embedded_shaders::EmbeddedShaders;

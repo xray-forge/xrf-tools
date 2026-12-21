@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use xrf_collections::BTreeMap;
 
 use crate::manifest::{ExternExport, ExternManifest};
 

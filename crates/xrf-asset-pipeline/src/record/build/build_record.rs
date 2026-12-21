@@ -1,7 +1,7 @@
-use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde::Deserialize;
+use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
 use xrf_vfs::XrayLogicalPath;
 

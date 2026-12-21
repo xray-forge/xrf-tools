@@ -1,8 +1,7 @@
 //! The console as the run assembles it, presentation's commands with the tools': help's listing and snapshot,
 //! the release run's marks over the full registry, and completion of every command.
 
-use std::collections::BTreeSet;
-
+use xrf_collections::BTreeSet;
 use xrf_game_command::{CommandAvailability, CommandValues};
 use xrf_game_console::{ConsoleAnswer, ConsoleChoice, ConsoleReply};
 use xrf_game_loop::LoopSession;
@@ -153,7 +152,11 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
   // bind's 34 actions, which show the action's keys, travel's and preload's 2 levels each of the game played, rules
   // difficulty's 4, and the 38 verbs of the alife, camera, inventory, log, music, patrol, saves, settings, time,
   // timings, weapon and weather groups.
-  assert_eq!(lines.len(), 12 + 6 + 32 + 12 + 2 + 5 * 2 + 34 + 2 * 2 + 4 + 38, "{lines:?}");
+  assert_eq!(
+    lines.len(),
+    12 + 6 + 32 + 12 + 2 + 5 * 2 + 34 + 2 * 2 + 4 + 38,
+    "{lines:?}"
+  );
   // A second of frames for `timings frame` to read.
   played.frame_times.lock().expect("the times").push(&[20.0; 50]);
 

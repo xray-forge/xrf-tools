@@ -1,6 +1,5 @@
-use std::collections::BTreeSet;
-
 use serde::Serialize;
+use xrf_collections::BTreeSet;
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelShaderEntry, LevelShadersChunk, LevelSurfaceMaterial, LevelSurfaceMaterials};
 

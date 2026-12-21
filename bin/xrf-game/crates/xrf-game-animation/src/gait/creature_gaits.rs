@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use xrf_collections::BTreeMap;
 
 use crate::gait::creature_gait::CreatureGait;
 

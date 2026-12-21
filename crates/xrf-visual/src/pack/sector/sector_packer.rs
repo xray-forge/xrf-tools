@@ -1,7 +1,6 @@
-use std::collections::BTreeMap;
-use std::collections::btree_map::Entry;
-
 use xrf_chunk::ChunkDataSource;
+use xrf_collections::BTreeMap;
+use xrf_collections::btree_map::Entry;
 use xrf_error::{XrfError, XrfResult};
 use xrf_level::{
   LevelGeomSource, LevelSectorComposition, LevelShadersChunk, LevelVertexLayout, LevelVertexPayload, LevelVisual,

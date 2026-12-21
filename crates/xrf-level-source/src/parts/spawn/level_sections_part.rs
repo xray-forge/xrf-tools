@@ -1,7 +1,7 @@
-use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Instant;
 
+use xrf_collections::BTreeSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{Ltx, LtxResolution};
 use xrf_material::XrayReducedTextures;

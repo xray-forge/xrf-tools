@@ -1,6 +1,6 @@
-use std::collections::{BTreeMap, BTreeSet};
 use std::num::NonZeroU32;
 
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_error::{XrfError, XrfResult};
 use xrf_renderer::EmbeddedShaders;
 use xrf_renderer_core::ShaderSource;

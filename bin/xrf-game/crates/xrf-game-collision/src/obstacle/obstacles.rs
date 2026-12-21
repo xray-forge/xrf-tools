@@ -1,6 +1,6 @@
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use xrf_collections::BTreeMap;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_physics::{ObstacleId, ObstacleShape, PhysicsWorld};
 use xrf_spawn::ClsId;

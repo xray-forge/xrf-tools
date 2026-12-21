@@ -1,7 +1,6 @@
-use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use xrf_collections::HashSet;
+use xrf_collections::{BTreeSet, HashSet};
 use xrf_error::XrfResult;
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelCformGeometry, LevelDetailsFile};

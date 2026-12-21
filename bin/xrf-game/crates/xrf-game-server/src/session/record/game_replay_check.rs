@@ -1,6 +1,6 @@
-use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, OnceLock};
 
+use xrf_collections::{BTreeMap, VecDeque};
 use xrf_game_loop::{LoopObserver, LoopStepper};
 use xrf_game_state::{GameCommand, GameState, GameStateDigest, GameStateDigests};
 

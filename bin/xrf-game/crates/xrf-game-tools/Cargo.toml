@@ -24,6 +24,7 @@ png = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 xrf-audio = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-game-alife = { workspace = true }

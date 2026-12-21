@@ -1,4 +1,3 @@
-use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
@@ -6,6 +5,7 @@ use std::task::Waker;
 use std::time::Duration;
 
 use xrf_cache::{AppCache, DerivedDataCache};
+use xrf_collections::BTreeMap;
 use xrf_directories::InstallLayout;
 use xrf_error::XrfResult;
 use xrf_game_overlay::{OverlayFrame, OverlayViewClick};

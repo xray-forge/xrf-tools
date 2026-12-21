@@ -1,7 +1,7 @@
-use std::collections::BTreeSet;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use xrf_collections::BTreeSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::parallel::current_thread_index;
 use xrf_job::testing::create_test_pool;

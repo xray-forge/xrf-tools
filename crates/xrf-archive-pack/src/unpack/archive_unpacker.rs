@@ -1,9 +1,9 @@
-use std::collections::hash_map::Entry;
 use std::path::Path;
 use std::time::Duration;
 
 use xrf_archive::{ArchiveFileDescriptor, ArchiveOpenVolumes, ArchiveProject};
 use xrf_collections::HashMap;
+use xrf_collections::hash_map::Entry;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{File, HostDestination, HostRelativePath, format_path};
 use xrf_vfs::XrayLogicalPath;

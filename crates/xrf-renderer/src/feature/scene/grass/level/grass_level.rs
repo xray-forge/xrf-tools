@@ -1,8 +1,8 @@
-use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use wgpu::util::DeviceExt;
+use xrf_collections::BTreeSet;
 use xrf_material::XraySurfaceDraw;
 use xrf_renderer_contract::{RenderAssetSource, RenderLevelDetails, read_pods};
 use xrf_visual::{DetailsDescription, VisualSection};

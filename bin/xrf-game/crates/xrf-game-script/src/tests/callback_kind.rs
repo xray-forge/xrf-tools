@@ -1,6 +1,6 @@
 //! Callback kinds: monolith's order with every optional kind, each found by its script name.
 
-use std::collections::BTreeSet;
+use xrf_collections::BTreeSet;
 
 use crate::callback::callback_kind::CallbackKind;
 

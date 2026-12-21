@@ -1,6 +1,5 @@
-use std::collections::BTreeMap;
-
 use serde::Serialize;
+use xrf_collections::BTreeMap;
 use xrf_level::LevelGeomVertexBuffer;
 
 /// One vertex layout a level's geometry is built from, and how much is built with it.

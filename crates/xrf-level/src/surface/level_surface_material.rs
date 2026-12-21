@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use xrf_collections::BTreeMap;
 
 /// What one shader table entry's surfaces are made of: their area on each game material's collision faces, and the area
 /// with none under it.

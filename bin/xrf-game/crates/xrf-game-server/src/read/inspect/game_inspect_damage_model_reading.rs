@@ -1,6 +1,5 @@
-use std::collections::BTreeMap;
-
 use serde::Serialize;
+use xrf_collections::BTreeMap;
 
 use crate::read::inspect::game_inspect_armor_reading::GameInspectArmorReading;
 use crate::read::inspect::game_inspect_damage_model::GameInspectDamageModel;

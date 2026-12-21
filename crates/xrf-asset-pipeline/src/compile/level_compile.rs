@@ -1,8 +1,7 @@
-use std::collections::BTreeMap;
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use xrf_collections::HashMap;
+use xrf_collections::{BTreeMap, HashMap};
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::parallel::scope;
 use xrf_level::BuildCformFile;

@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use xrf_collections::BTreeMap;
 
 use crate::scheduling::cpu_sets::CpuSets;
 use crate::scheduling::logical_processor::LogicalProcessor;

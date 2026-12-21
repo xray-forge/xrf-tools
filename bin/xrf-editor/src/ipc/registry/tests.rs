@@ -1,8 +1,7 @@
-use std::collections::BTreeSet;
-
 use tauri::AppHandle;
 use tauri::plugin::Plugin;
 use tauri::test::MockRuntime;
+use xrf_collections::BTreeSet;
 use xrf_editor_core::jobs::JobKind;
 use xrf_editor_core::transport::TransportRoutes;
 

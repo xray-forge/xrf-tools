@@ -1,4 +1,3 @@
-use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Barrier, Mutex};
@@ -6,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use ddsfile::{Caps2, D3DFormat, Dds, NewD3dParams};
 use xrf_cache::{DerivedDataCache, DerivedDataKey};
-use xrf_collections::{HashMap, HashSet};
+use xrf_collections::{BTreeSet, HashMap, HashSet};
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::testing::{TEST_WORKER_NAME, create_test_pool};
 use xrf_renderer_contract::{RenderAssetSource, RenderTextureFiltering, RenderTextureGroup, RenderTextureState};

@@ -1,5 +1,4 @@
-use std::collections::BTreeSet;
-
+use xrf_collections::BTreeSet;
 use xrf_game_devtools::{DevtoolsPanel, DevtoolsPanelKind};
 
 use crate::devtools::game_alife_panel::GameAlifePanel;

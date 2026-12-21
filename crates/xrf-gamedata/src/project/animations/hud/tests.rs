@@ -1,8 +1,8 @@
 //! How the player HUD check binds a weapon HUD's motions to the hands, as each engine does, and how it reports them.
 
-use std::collections::BTreeSet;
 use std::path::PathBuf;
 
+use xrf_collections::BTreeSet;
 use xrf_engine_target::XrayEngine;
 use xrf_testing::GeneratedResources;
 

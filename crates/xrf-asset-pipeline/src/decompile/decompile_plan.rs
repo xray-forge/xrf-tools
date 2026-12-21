@@ -1,6 +1,4 @@
-use std::collections::BTreeMap;
-
-use xrf_collections::{HashMap, HashSet};
+use xrf_collections::{BTreeMap, HashMap, HashSet};
 use xrf_error::XrfResult;
 use xrf_vfs::{XrayAsset, XrayLogicalPath};
 

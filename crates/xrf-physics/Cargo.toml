@@ -17,6 +17,7 @@ path = "src/lib.rs"
 oxijolt = { version = "=1.6.0", default-features = false, features = ["debug-renderer"] }
 log = { workspace = true }
 xrf-chunk = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-gamemtl = { workspace = true }
 xrf-hash = { workspace = true }

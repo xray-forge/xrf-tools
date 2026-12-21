@@ -1,5 +1,4 @@
-use std::collections::BTreeMap;
-
+use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 
 use crate::file::config_file::ConfigFile;

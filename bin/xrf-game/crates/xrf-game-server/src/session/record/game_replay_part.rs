@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use xrf_collections::BTreeMap;
 
 use crate::session::record::game_recorded_digest::GameRecordedDigest;
 use crate::session::record::game_recorded_level::GameRecordedCommand;

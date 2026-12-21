@@ -1,6 +1,6 @@
-use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
 
 use crate::game_setting_entry::GameSettingEntry;

@@ -1,6 +1,5 @@
-use std::collections::BTreeSet;
-
 use xrf_character::{CharacterProfile, Characters};
+use xrf_collections::BTreeSet;
 use xrf_engine_target::XrayEngine;
 
 /// Specific character pick input (`CSE_ALifeTraderAbstract::specific_character`): characters in index order, the

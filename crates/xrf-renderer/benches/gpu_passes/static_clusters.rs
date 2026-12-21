@@ -2,8 +2,7 @@
 //! to 120 m ahead of the eye, and as many of a tree's leaf cards, 1.5 m a side and cut out of their texture, each with
 //! vertices and indices of its own, drawn in no order, as a cull lists them.
 
-use std::collections::BTreeMap;
-
+use xrf_collections::BTreeMap;
 use xrf_math::glam;
 use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
 use xrf_renderer_core::{PipelineCache, RenderPipelineDescription, ShaderPermutation, ShaderSource};

@@ -1,8 +1,7 @@
-use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::time::Instant;
 
-use xrf_collections::HashMap;
+use xrf_collections::{BTreeSet, HashMap};
 use xrf_engine_target::XrayEngine;
 use xrf_environment::{
   EnvironmentCatalog, EnvironmentFinding, EnvironmentReadOptions, EnvironmentReader, EnvironmentRule,

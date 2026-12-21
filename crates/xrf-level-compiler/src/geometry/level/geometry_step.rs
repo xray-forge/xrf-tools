@@ -1,5 +1,4 @@
-use std::collections::BTreeMap;
-
+use xrf_collections::BTreeMap;
 use xrf_dds::{DdsEncoding, DdsMipChain, ImageFormat, Quality, RgbaImage};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_portable_path;

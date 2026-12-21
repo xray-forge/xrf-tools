@@ -1,6 +1,6 @@
-use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use xrf_collections::BTreeSet;
 use xrf_level::LevelFile;
 use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
 use xrf_session::{SessionPart, SessionPartId, SessionParts, SessionSnapshot};

@@ -1,6 +1,5 @@
-use std::collections::BTreeMap;
-
 use xrf_chunk::ChunkDataSource;
+use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
 use xrf_geometry::{BvhTracer, Tracer};
 use xrf_job::parallel::prelude::*;

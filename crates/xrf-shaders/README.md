@@ -149,9 +149,9 @@ candidates, tried in order:
 | `OpenGl`    | Every `#include "path"` in a line, even one behind `//` | `gl/`                               |
 
 ```rust
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+use xrf_collections::HashMap;
 use xrf_error::XrfResult;
 use xrf_shaders::{ShaderRenderer, XrayShader, XrayShaderSourceLoader};
 

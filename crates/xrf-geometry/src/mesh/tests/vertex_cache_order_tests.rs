@@ -1,5 +1,4 @@
-use std::collections::VecDeque;
-
+use xrf_collections::VecDeque;
 use xrf_math::{Vector2d, Vector3d};
 
 use crate::mesh::mesh::Mesh;

@@ -5,10 +5,10 @@
 //! The sun shines through the benches' own level (`static_clusters`) in its four default cascades. No lamp stands in
 //! it: what a lamp costs is its clusters' count, which no single level stands for.
 
-use std::collections::BTreeMap;
 use std::time::Duration;
 
 use xrf_bench::Criterion;
+use xrf_collections::BTreeMap;
 use xrf_math::glam::Vec4;
 use xrf_renderer_core::{ComputePipelineDescription, PipelineCache, ShaderSource};
 use xrf_testing::TestSkip;

@@ -1,7 +1,7 @@
-use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xrf_collections::BTreeSet;
 use xrf_game_objects::ObjectId;
 use xrf_game_presentation::{GameCameraManager, GameDrawView};
 use xrf_game_server::GamePanelRead;

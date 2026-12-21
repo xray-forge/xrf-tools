@@ -13,6 +13,7 @@ xrf-text = { workspace = true }
 
 [dev-dependencies]
 xrf-bench = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-testing = { workspace = true }
 
 # Throughput of the reader every binary format sits on; a regression here reaches all of them.

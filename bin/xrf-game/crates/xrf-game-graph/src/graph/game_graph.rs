@@ -1,6 +1,6 @@
 use std::cmp::Reverse;
-use std::collections::BinaryHeap;
 
+use xrf_collections::BinaryHeap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::Vec3;
 use xrf_spawn::{GraphEdge, GraphVertex, SpawnGraphsChunk};

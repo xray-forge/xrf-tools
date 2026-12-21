@@ -1,9 +1,8 @@
-use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use wgpu::util::DeviceExt;
-use xrf_collections::HashMap;
+use xrf_collections::{BTreeSet, HashMap};
 use xrf_job::parallel::ThreadPool;
 use xrf_job::parallel::prelude::*;
 use xrf_material::{XraySurfaceDraw, XraySurfaceSampler};

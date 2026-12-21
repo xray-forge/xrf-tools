@@ -1,6 +1,6 @@
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use xrf_collections::BTreeMap;
 use xrf_error::XrfError;
 use xrf_testing::GeneratedResources;
 use xrf_text::LineEndings;

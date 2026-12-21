@@ -1,6 +1,6 @@
 use std::cmp::Reverse;
-use std::collections::BinaryHeap;
 
+use xrf_collections::BinaryHeap;
 use xrf_spawn::{GraphEdge, SpawnGraphsChunk};
 
 /// Where `--start` puts the actor on another level, `CGameSpawnConstructor::process_actor`: the first vertex of that

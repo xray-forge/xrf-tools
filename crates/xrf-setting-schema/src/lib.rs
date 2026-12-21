@@ -32,4 +32,7 @@ pub use setting_number::SettingNumber;
 pub use setting_schema::SettingSchema;
 pub use setting_section::SettingSection;
 pub use setting_words::SettingWords;
+/// The map a group holds its nodes in, named here so the derive's expansion needs no dependency of its user's.
+#[doc(hidden)]
+pub use xrf_collections::BTreeMap;
 pub use xrf_setting_schema_derive::SettingSchema;

@@ -1,5 +1,4 @@
-use std::collections::VecDeque;
-
+use xrf_collections::VecDeque;
 use xrf_logging::LogRecord;
 
 /// Newest whole records within a line budget: adding one past the budget drops and counts the oldest, though the newest

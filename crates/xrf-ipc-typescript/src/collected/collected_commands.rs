@@ -1,6 +1,5 @@
-use std::collections::BTreeMap;
-
 use specta::Types;
+use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 
 use crate::collected::SpectaCommand;

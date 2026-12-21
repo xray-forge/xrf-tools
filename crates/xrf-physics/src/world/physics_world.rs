@@ -1,10 +1,10 @@
-use std::collections::BTreeMap;
 use std::fmt;
 
 use oxijolt::{
   Activation, BodyId, BodySettings, CharacterId, CharacterSettings, CollideShape, CollideShapeHit,
   ExtendedUpdateSettings, GroundState as JoltGroundState, Quat, QueryFilter, RayCast, RayCastHit, Shape, WorldSettings,
 };
+use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::Aabb;
 use xrf_math::glam::{self, Vec3};

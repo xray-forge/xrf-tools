@@ -1,5 +1,4 @@
 use std::cell::Cell;
-use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver};
@@ -8,6 +7,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Map, Value, json};
 use xrf_audio::{AudioGains, AudioSceneReport};
+use xrf_collections::BTreeSet;
 use xrf_engine_target::XrayEngine;
 use xrf_environment::{EnvironmentSection, WeatherDescriptor, WeatherKeyframe};
 use xrf_error::XrfResult;

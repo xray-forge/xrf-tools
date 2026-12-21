@@ -1,10 +1,10 @@
-use std::collections::BTreeSet;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use uuid::{Uuid, uuid};
 use xrf_chunk::{ChunkReadWrite, ChunkWriter};
+use xrf_collections::BTreeSet;
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelAiHeader, LevelCformHeader, LevelHeaderChunk, LevelShaderEntry, LevelShadersChunk};
 use xrf_math::{Aabb, Vector3d};

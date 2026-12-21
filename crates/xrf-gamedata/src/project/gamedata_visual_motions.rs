@@ -1,7 +1,7 @@
-use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use xrf_chunk::ChunkReader;
+use xrf_collections::BTreeSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::JobHandle;
 use xrf_ogf::OgfFile;

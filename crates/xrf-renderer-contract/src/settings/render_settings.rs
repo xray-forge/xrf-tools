@@ -91,7 +91,7 @@ impl RenderSettings {
 
   /// Describes the settings a preset chooses (`PRESET_SETTINGS`) alone, as a tool's feature settings hold them.
   #[cfg(any(test, feature = "typescript-bindings"))]
-  pub(crate) fn describe_preset() -> std::collections::BTreeMap<String, xrf_setting_schema::SettingNode> {
+  pub(crate) fn describe_preset() -> xrf_collections::BTreeMap<String, xrf_setting_schema::SettingNode> {
     let xrf_setting_schema::SettingNode::Group(mut settings) = Self::describe() else {
       unreachable!("a struct describes a group");
     };

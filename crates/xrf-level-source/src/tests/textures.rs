@@ -1,7 +1,6 @@
 //! Texture reference resolution beside the level and in the shared tree.
 
-use std::collections::BTreeSet;
-
+use xrf_collections::BTreeSet;
 use xrf_level::LevelFile;
 use xrf_material::fixtures::{FixtureTree, ThmFixture};
 use xrf_material::{XraySurfaceDescriptor, XraySurfaceResolver, XrayTextureScope};

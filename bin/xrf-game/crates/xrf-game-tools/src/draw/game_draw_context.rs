@@ -1,6 +1,6 @@
-use std::collections::BTreeSet;
 use std::time::Instant;
 
+use xrf_collections::BTreeSet;
 use xrf_game_loop::{GameLoop, LoopFrame};
 use xrf_game_presentation::GameObjectVisuals;
 use xrf_game_settings::GameSettings;

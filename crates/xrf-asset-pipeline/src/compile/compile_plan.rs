@@ -1,6 +1,4 @@
-use std::collections::BTreeMap;
-
-use xrf_collections::HashSet;
+use xrf_collections::{BTreeMap, HashSet};
 use xrf_vfs::XrayLogicalPath;
 
 use crate::compile::compile_unit::CompileUnit;

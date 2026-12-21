@@ -1,8 +1,8 @@
 use std::any::Any;
-use std::collections::BTreeMap;
 use std::fmt::{self, Debug, Formatter};
 use std::sync::Arc;
 
+use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_archive::StateResources;
 use xrf_job::ReadAhead;

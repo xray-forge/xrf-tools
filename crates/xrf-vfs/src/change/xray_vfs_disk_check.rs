@@ -1,7 +1,6 @@
-use std::collections::BTreeSet;
 use std::time::Instant;
 
-use xrf_collections::HashMap;
+use xrf_collections::{BTreeSet, HashMap};
 
 use crate::change::XrayChange;
 use crate::mount::{XrayMount, XrayMountId};

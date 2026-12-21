@@ -1,7 +1,7 @@
-use std::collections::BTreeMap;
 use std::io::Error as IoError;
 use std::path::{Path, PathBuf};
 
+use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
 

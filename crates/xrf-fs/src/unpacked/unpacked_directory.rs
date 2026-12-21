@@ -1,8 +1,8 @@
-use std::collections::BTreeMap;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
+use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 
 use crate::host_path::{format_path, format_portable_path};

@@ -1,10 +1,9 @@
-use std::collections::VecDeque;
 use std::iter::Peekable;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use std::vec::Drain;
 
-use xrf_collections::{HashMap, HashSet};
+use xrf_collections::{HashMap, HashSet, VecDeque};
 use xrf_renderer_contract::{
   RenderLevelSpawn, RenderLoadFailure, RenderModel, RenderModelFailure, RenderObject, RenderSceneUpdate,
   StaticObjectTransform,

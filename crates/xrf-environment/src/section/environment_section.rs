@@ -1,6 +1,5 @@
-use std::collections::BTreeMap;
-
 use serde::Serialize;
+use xrf_collections::BTreeMap;
 use xrf_engine_target::XrayEngine;
 
 use crate::section::environment_origin::EnvironmentOrigin;

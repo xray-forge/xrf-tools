@@ -1,9 +1,9 @@
-use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use xrf_collections::BTreeMap;
 use xrf_editor_core::TauriResult;
 use xrf_error::{XrfError, XrfResult};
 use xrf_icon_renderer::IconRenderer;

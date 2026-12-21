@@ -1,5 +1,4 @@
-use std::collections::BTreeMap;
-
+use xrf_collections::BTreeMap;
 use xrf_ltx::Section;
 
 use crate::issue::config_issue::ConfigIssue;

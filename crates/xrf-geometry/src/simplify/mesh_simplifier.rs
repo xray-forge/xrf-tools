@@ -1,6 +1,6 @@
 use std::cmp::{Ordering, Reverse};
-use std::collections::BinaryHeap;
 
+use xrf_collections::BinaryHeap;
 use xrf_math::glam::Vec3;
 
 use crate::mesh::mesh::Mesh;

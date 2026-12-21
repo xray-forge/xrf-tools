@@ -1,6 +1,5 @@
-use std::collections::BTreeMap;
-
 use serde::Serialize;
+use xrf_collections::BTreeMap;
 use xrf_material::XrayMaterialResolver;
 use xrf_vfs::{XrayAsset, XrayAssetType, XrayRoots, XraySearch};
 

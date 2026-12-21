@@ -1,10 +1,9 @@
-use std::collections::{BTreeMap, BTreeSet};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, TryRecvError};
 use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
 
 use xrf_cache::DerivedDataCache;
-use xrf_collections::{HashMap, HashSet};
+use xrf_collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use xrf_renderer_contract::{
   LibraryLocator, RenderFrameRate, RenderRetainId, RenderSceneId, RenderSettings, RenderViewportId, RenderWindowHost,
   RenderWorld,

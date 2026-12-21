@@ -1,8 +1,8 @@
-use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use xrf_chunk::ChunkWriter;
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_editable_level::{
   EditableBuildParams, EditableCustomObject, EditableLevelCamera, EditableLevelFile, EditableLevelOptions,
   EditableLevelScene, EditableObjectPart, EditableObjectTransform, EditableSceneObject,

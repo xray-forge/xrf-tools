@@ -1,5 +1,4 @@
-use std::collections::BTreeMap;
-
+use xrf_collections::BTreeMap;
 use xrf_game_command::{
   CommandAvailability, CommandAvailabilityMarker, CommandDeclaration, CommandRefusal, CommandSignature, CommandValues,
 };

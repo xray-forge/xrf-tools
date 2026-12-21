@@ -1,7 +1,7 @@
-use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Duration;
 
+use xrf_collections::BTreeSet;
 use xrf_game_contract::Hit;
 use xrf_game_health::{CreatureDamage, CreatureDeath};
 use xrf_game_hooks::Hook;

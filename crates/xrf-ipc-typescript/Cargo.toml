@@ -13,6 +13,7 @@ specta-typescript = { workspace = true }
 specta-util = "0.0.15"
 tauri = { workspace = true }
 tauri-specta = { workspace = true, features = ["typescript"] }
+xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-ipc = { workspace = true }

@@ -1,6 +1,5 @@
-use std::collections::BTreeMap;
-
 use xrf_chunk::InMemoryChunkDataSource;
+use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
 use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_ogf::{OgfGeometryContainerChunk, OgfHeaderChunk};

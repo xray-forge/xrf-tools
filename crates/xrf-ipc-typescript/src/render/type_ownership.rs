@@ -1,8 +1,7 @@
-use std::collections::btree_map::Entry;
-use std::collections::{BTreeMap, BTreeSet};
-
 use specta::Types;
 use specta::datatype::NamedDataType;
+use xrf_collections::btree_map::Entry;
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::enumerations::Enumerations;
@@ -204,9 +203,8 @@ impl<'a> TypeOwnership<'a> {
 
 #[cfg(test)]
 mod tests {
-  use std::collections::{BTreeMap, BTreeSet};
-
   use specta::Types;
+  use xrf_collections::{BTreeMap, BTreeSet};
   use xrf_error::XrfResult;
 
   use super::TypeOwnership;

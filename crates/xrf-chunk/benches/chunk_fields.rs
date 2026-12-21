@@ -1,6 +1,5 @@
 //! What reading and writing values through a chunk costs: numbers, strings, typed records and the field form.
 
-use std::collections::VecDeque;
 use std::hint::black_box;
 
 use fileslice::FileSlice;
@@ -10,6 +9,7 @@ use xrf_chunk::{
   ChunkFieldReplay, ChunkFieldSource, ChunkFieldWriter, ChunkReadWrite, ChunkReader, ChunkRecord, ChunkWriter,
   InMemoryChunkDataSource, XrayBytes, XrayRead, XrayWrite,
 };
+use xrf_collections::VecDeque;
 use xrf_error::{XrfError, XrfResult};
 use xrf_testing::GeneratedResources;
 

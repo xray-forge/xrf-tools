@@ -1,6 +1,5 @@
-use std::collections::BTreeSet;
-
 use serde::Serialize;
+use xrf_collections::BTreeSet;
 use xrf_texture::TextureAlbedo;
 
 /// One base texture the level's albedo-writing surfaces dress with, and how its colours sit as albedo.

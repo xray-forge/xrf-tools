@@ -1,5 +1,4 @@
-use std::collections::BTreeSet;
-
+use xrf_collections::BTreeSet;
 use xrf_renderer_core::ShaderPermutation;
 
 use crate::feature::effects::translucency::glass::glass_copy_permutation::GlassCopyPermutation;

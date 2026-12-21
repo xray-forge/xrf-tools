@@ -1,5 +1,4 @@
-use std::collections::BTreeSet;
-
+use xrf_collections::BTreeSet;
 use xrf_game_config::{Condlist, CondlistBranch, CondlistCondition};
 use xrf_random::RandomStream;
 

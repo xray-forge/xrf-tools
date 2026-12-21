@@ -69,6 +69,7 @@ xrf-streaming = { workspace = true }
 [dev-dependencies]
 egui = { workspace = true }
 serde = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-game-alife = { workspace = true }
 xrf-game-devtools = { workspace = true }
 xrf-game-hooks = { workspace = true }

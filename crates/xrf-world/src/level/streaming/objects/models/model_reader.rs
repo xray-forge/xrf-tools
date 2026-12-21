@@ -1,7 +1,7 @@
-use std::collections::VecDeque;
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, PoisonError};
 
+use xrf_collections::VecDeque;
 use xrf_renderer_contract::{RenderLoadFailure, StaticModel};
 use xrf_streaming::{LoadHandle, LoadNode, LoadPriority, LoadWorkers, LoaderReceiver};
 

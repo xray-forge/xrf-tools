@@ -1,7 +1,6 @@
-use std::collections::BTreeMap;
-
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
+use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 
 use crate::light_anim_key::LightAnimKey;

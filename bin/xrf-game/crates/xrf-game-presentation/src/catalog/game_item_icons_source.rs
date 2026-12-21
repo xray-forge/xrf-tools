@@ -1,6 +1,6 @@
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use xrf_collections::BTreeMap;
 use xrf_game_server::GameFileSystem;
 
 use crate::catalog::game_item_catalog::GameItemCatalog;

@@ -1,6 +1,5 @@
-use std::collections::BTreeMap;
-
 use serde::Serialize;
+use xrf_collections::BTreeMap;
 
 use crate::compile::asset_rule_timing::AssetRuleTiming;
 use crate::compile::level_part_timing::LevelPartTiming;

@@ -1,6 +1,5 @@
-use std::collections::BTreeSet;
-
 use xrf_asset_pipeline::{GamedataCompileTimings, LevelPartTiming};
+use xrf_collections::BTreeSet;
 use xrf_output::OutputOptions;
 use xrf_units::format_duration;
 

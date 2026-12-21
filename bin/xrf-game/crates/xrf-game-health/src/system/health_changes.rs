@@ -1,5 +1,4 @@
-use std::collections::BTreeMap;
-
+use xrf_collections::BTreeMap;
 use xrf_game_attributes::{AttributeId, CreatureAttributeChange};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_world::{Online, Store};

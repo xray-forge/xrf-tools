@@ -1,6 +1,4 @@
-use std::collections::BTreeMap;
-
-use xrf_collections::HashMap;
+use xrf_collections::{BTreeMap, HashMap};
 use xrf_error::XrfResult;
 use xrf_job::parallel::ThreadPool;
 use xrf_renderer_contract::{RenderSceneId, RenderViewportId};

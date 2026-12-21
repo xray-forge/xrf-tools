@@ -1,5 +1,4 @@
-use std::collections::BTreeMap;
-
+use xrf_collections::BTreeMap;
 use xrf_editable_level::{
   EditableLevelFile, EditableLevelGuid, EditableLevelPart, EditableLevelScene, EditableScenePartFile,
   EditableScenePartSource, EditableSceneRead, EditableSceneTool,

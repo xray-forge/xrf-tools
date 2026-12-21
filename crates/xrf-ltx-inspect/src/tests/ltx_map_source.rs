@@ -1,7 +1,7 @@
 use std::cell::Cell;
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
 use xrf_ltx::{
   LTX_SYMBOL_INCLUDE_WILDCARD, Ltx, LtxDialect, LtxDocument, LtxDocumentSource, LtxResolution, LtxResolveRequest,

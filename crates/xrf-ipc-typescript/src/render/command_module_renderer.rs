@@ -1,5 +1,4 @@
-use std::collections::BTreeSet;
-
+use xrf_collections::BTreeSet;
 use xrf_error::{XrfError, XrfResult};
 
 use crate::collected::{CommandParameter, SpectaCommand};

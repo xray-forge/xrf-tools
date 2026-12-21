@@ -1,5 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
-
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_dds::DdsFile;
 use xrf_error::XrfResult;
 use xrf_job::parallel::prelude::*;

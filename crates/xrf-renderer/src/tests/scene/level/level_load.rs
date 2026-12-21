@@ -1,7 +1,7 @@
-use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xrf_collections::BTreeSet;
 use xrf_renderer_contract::{
   LevelPart, LevelParts, RenderAssetSource, RenderLoadReport, RenderSceneId, RenderStreamingProgress,
   RenderTextureGroup, RenderTextureState,

@@ -1,6 +1,6 @@
 use std::cmp::Ordering;
-use std::collections::BTreeSet;
 
+use xrf_collections::BTreeSet;
 use xrf_error::XrfResult;
 use xrf_job::parallel::prelude::*;
 use xrf_job::{JobHandle, JobScope};

@@ -1,5 +1,6 @@
-use std::collections::VecDeque;
 use std::time::{Duration, Instant};
+
+use xrf_collections::VecDeque;
 
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;

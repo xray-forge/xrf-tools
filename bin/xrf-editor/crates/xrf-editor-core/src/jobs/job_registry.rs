@@ -1,5 +1,4 @@
 use std::cmp::Reverse;
-use std::collections::VecDeque;
 use std::fmt::Display;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
@@ -10,7 +9,7 @@ use serde::Serialize;
 use serde_json::Value;
 use tauri::ipc::Channel;
 use uuid::Uuid;
-use xrf_collections::HashMap;
+use xrf_collections::{HashMap, VecDeque};
 use xrf_job::{JobHandle, JobOutcome, JobProgress, ProgressSink};
 use xrf_units::{format_duration, wall_clock_millis};
 

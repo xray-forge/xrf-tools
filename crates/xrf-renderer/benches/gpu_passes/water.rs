@@ -6,10 +6,10 @@
 //! heaviest rain, whose drops' rings ripple it. The scene before it and its reflection are handed in as pictures, and
 //! the reflection's own march is not timed: it walks a pyramid this bench does not make.
 
-use std::collections::BTreeMap;
 use std::time::Duration;
 
 use xrf_bench::Criterion;
+use xrf_collections::BTreeMap;
 use xrf_math::glam::Vec4;
 use xrf_renderer_core::{PipelineCache, RenderPipelineDescription, ShaderSource};
 use xrf_testing::TestSkip;

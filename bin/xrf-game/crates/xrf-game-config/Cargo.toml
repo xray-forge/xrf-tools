@@ -15,6 +15,7 @@ tier = "foundation"
 
 [dependencies]
 log = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-math = { workspace = true }

@@ -11,6 +11,7 @@ rust-version.workspace = true
 clap = { workspace = true }
 serde = { workspace = true }
 xrf-cli-core = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-output = { workspace = true }

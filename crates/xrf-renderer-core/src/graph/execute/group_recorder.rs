@@ -1,5 +1,6 @@
-use std::collections::VecDeque;
 use std::time::{Duration, Instant};
+
+use xrf_collections::VecDeque;
 
 use crate::graph::compile::{CompiledPass, EncodeGroup};
 use crate::graph::execute::compute_context::ComputeContext;

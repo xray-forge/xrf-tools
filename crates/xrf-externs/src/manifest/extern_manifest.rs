@@ -1,7 +1,7 @@
-use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
+use xrf_collections::BTreeMap;
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
 use xrf_fs::{StagedFile, format_path};
 use xrf_text::LineEndings;

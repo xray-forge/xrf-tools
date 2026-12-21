@@ -1,7 +1,6 @@
 //! `hud`: what of the HUD shows, told and set by its parts, with a game and without one, in every run.
 
-use std::collections::BTreeSet;
-
+use xrf_collections::BTreeSet;
 use xrf_game_loop::LoopSession;
 use xrf_game_settings::GameSettings;
 

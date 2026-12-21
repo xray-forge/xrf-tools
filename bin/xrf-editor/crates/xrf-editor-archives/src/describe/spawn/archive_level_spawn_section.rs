@@ -1,6 +1,5 @@
-use std::collections::BTreeMap;
-
 use serde::Serialize;
+use xrf_collections::BTreeMap;
 use xrf_spawn::LevelSpawnFile;
 
 /// One config section a level spawns objects from, and how many of them.

@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use xrf_collections::BTreeSet;
 
 use crate::json::translation_json_canon::TranslationJsonCanon;
 use crate::project::parse::translation_merge_outcome::TranslationMergeOutcome;

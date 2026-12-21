@@ -1,6 +1,6 @@
-use std::collections::BTreeMap;
 use std::time::Instant;
 
+use xrf_collections::BTreeMap;
 use xrf_dds::RgbaImage;
 use xrf_error::XrfResult;
 use xrf_fs::FileSource;

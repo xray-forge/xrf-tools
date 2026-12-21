@@ -1,6 +1,5 @@
-use std::collections::BTreeSet;
-
 use serde::{Deserialize, Serialize};
+use xrf_collections::BTreeSet;
 
 use crate::surfaces::level_compiler_shader_choice::LevelCompilerShaderChoice;
 

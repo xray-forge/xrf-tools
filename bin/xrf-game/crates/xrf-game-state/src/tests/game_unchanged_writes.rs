@@ -4,8 +4,7 @@
 //! tick, so every subscribed model keyed by it is built again and the digest's change ticks move for nothing; the
 //! failure names each such write.
 
-use std::collections::{BTreeMap, BTreeSet};
-
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_archive::{Archived, DigestWriter, StateHasher, StateWriter};
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{ObjectId, ObjectRegistry};

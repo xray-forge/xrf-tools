@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use xrf_collections::BTreeSet;
 
 use crate::alloc::{Span, SpanAllocator};
 

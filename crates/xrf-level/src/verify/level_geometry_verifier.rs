@@ -1,7 +1,7 @@
-use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
 use xrf_chunk::{ChunkDataSource, ChunkReader, InMemoryChunkDataSource};
+use xrf_collections::BTreeMap;
 use xrf_math::{Aabb, Matrix4x4, Vector3d};
 use xrf_ogf::OgfGeometryContainerChunk;
 use xrf_report::{Finding, Report, RuleId};

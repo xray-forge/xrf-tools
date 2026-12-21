@@ -1,5 +1,6 @@
-use std::collections::BinaryHeap;
 use std::sync::Arc;
+
+use xrf_collections::BinaryHeap;
 
 use crate::dispatch::load_priority::LoadPriority;
 use crate::dispatch::queued_load::QueuedLoad;

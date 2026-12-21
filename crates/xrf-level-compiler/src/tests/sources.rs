@@ -1,7 +1,7 @@
-use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Mutex;
 
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_error::XrfResult;
 use xrf_fs::{DirectorySource, FileSource, HostRelativePath, format_portable_path};
 use xrf_job::JobHandle;

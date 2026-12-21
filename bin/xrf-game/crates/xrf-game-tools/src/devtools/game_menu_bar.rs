@@ -1,5 +1,4 @@
-use std::collections::BTreeSet;
-
+use xrf_collections::BTreeSet;
 use xrf_game_command::{CommandDeclaration, CommandNoArguments, CommandRefusal};
 use xrf_game_devtools::{DevtoolsMenu, DevtoolsMenuBar, DevtoolsMenuItem, DevtoolsPanelKind, DevtoolsWeatherPanel};
 use xrf_game_presentation::{

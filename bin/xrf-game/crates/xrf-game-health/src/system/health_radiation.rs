@@ -1,6 +1,6 @@
-use std::collections::BTreeMap;
 use std::time::Duration;
 
+use xrf_collections::BTreeMap;
 use xrf_game_attributes::{AttributeId, AttributeRegistry, AttributeValues, CreatureAttributes};
 use xrf_game_contract::Hit;
 use xrf_game_objects::{ObjectId, ObjectRegistry};

@@ -1,5 +1,4 @@
-use std::collections::VecDeque;
-
+use xrf_collections::VecDeque;
 use xrf_math::glam::Vec4;
 
 /// A count of a scene's changes and the sphere in the world each of the latest stood at, which a cache drawn at an

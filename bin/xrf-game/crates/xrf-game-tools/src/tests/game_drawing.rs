@@ -3,10 +3,10 @@
 //! overlays sent only on change.
 
 use std::cell::RefCell;
-use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xrf_collections::BTreeSet;
 use xrf_game_contract::{MovementInputState, ViewState};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementMode, WalkStance};

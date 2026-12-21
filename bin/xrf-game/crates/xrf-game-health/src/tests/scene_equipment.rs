@@ -1,5 +1,4 @@
-use std::collections::BTreeMap;
-
+use xrf_collections::BTreeMap;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::equipment::creature_equipment::CreatureEquipment;

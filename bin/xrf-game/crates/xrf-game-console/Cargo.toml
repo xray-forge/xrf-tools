@@ -17,6 +17,7 @@ tier = "foundation"
 log = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-game-command = { workspace = true }
 
 [lints]

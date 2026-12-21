@@ -1,7 +1,7 @@
-use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Aabb, Cylinder, Obb, Sphere, Vector3d};
 use xrf_ogf::{OgfBone, OgfBoneIkData, OgfJointIkData};

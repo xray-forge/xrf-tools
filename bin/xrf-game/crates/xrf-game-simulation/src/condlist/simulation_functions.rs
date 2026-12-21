@@ -1,6 +1,6 @@
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use xrf_collections::BTreeMap;
 use xrf_game_hooks::{HookKind, HookListing};
 
 use crate::condlist::simulation_info_portions::SimulationInfoPortions;

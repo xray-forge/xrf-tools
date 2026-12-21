@@ -494,7 +494,7 @@ fn a_save_as_is_refused_over_any_file_the_roots_read_as_the_sheet_and_writes_els
 #[derive(serde::Deserialize)]
 struct SlotPlacementCase {
   name: String,
-  placed: std::collections::BTreeMap<String, Rect<u32>>,
+  placed: xrf_collections::BTreeMap<String, Rect<u32>>,
   slot: Vec<String>,
   to: Rect<u32>,
   refusal: Option<SlotRefusal>,

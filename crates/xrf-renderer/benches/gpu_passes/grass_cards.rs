@@ -6,10 +6,10 @@
 //! is dry, so no tuft is measured against a puddle. The pass is the renderer's: the shipped module with the pipeline
 //! cache's own runtime checks, its three dispatches recorded together.
 
-use std::collections::BTreeMap;
 use std::time::Duration;
 
 use xrf_bench::Criterion;
+use xrf_collections::BTreeMap;
 use xrf_math::glam::{Vec2, Vec4};
 use xrf_renderer_core::{ComputePipelineDescription, PipelineCache, ShaderSource};
 

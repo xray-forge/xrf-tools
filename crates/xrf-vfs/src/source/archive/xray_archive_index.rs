@@ -1,9 +1,8 @@
 use std::cmp::Reverse;
-use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use xrf_archive::{ArchiveDataRoot, ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject};
-use xrf_collections::HashMap;
+use xrf_collections::{BTreeMap, HashMap};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::asset::{XrayAsset, XrayAssetContainer};

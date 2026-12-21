@@ -1,5 +1,4 @@
-use std::collections::BTreeSet;
-
+use xrf_collections::BTreeSet;
 use xrf_engine_target::XrayEngine;
 
 /// The motions one player hands visual plays, asked the questions the engine asks when it binds a HUD's `anm_*` fields.

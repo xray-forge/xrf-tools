@@ -1,5 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
-
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_engine_target::XrayEngine;
 use xrf_ltx::Ltx;
 

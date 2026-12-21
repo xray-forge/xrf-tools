@@ -1,9 +1,9 @@
 use std::borrow::Cow;
-use std::collections::BTreeMap;
 use std::ops::Bound;
 use std::path::Path;
 
 use xrf_archive::ArchiveVolumeFormat;
+use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
 
 use crate::path::{

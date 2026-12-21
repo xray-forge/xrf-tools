@@ -1,5 +1,4 @@
-use std::collections::BTreeMap;
-
+use xrf_collections::BTreeMap;
 use xrf_game_config::{Condlist, ConfigReader};
 
 /// Simulation object target props (`simulation_objects_props.ltx` under `misc` or `managers\simulation`, per smart

@@ -1,6 +1,6 @@
-use std::collections::BTreeSet;
 use std::time::Duration;
 
+use xrf_collections::BTreeSet;
 use xrf_game_archive::{Archived, StateEncoder, StateHandle, StateHasher, StateKeys, StateReadMode, StateReader};
 use xrf_game_contract::{
   MovementAction, MovementCapabilities, MovementHeading, MovementInputKind, MovementInputState, MovementLean,

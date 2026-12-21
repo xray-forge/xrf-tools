@@ -1,5 +1,4 @@
-use std::collections::BTreeSet;
-
+use xrf_collections::BTreeSet;
 use xrf_renderer_contract::RenderDebugView;
 
 use crate::draw::game_debug_view::GameDebugView;

@@ -1,6 +1,6 @@
-use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 
+use xrf_collections::BTreeSet;
 use xrf_game_alife::{AlifeEvent, AlifeStatus, AlifeSwitchDirection};
 use xrf_game_hooks::ObjectEvent;
 use xrf_game_loop::{GameLoop, LoopSession};

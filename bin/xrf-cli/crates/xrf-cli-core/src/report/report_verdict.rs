@@ -1,6 +1,6 @@
-use std::collections::BTreeMap;
 use std::fmt::Display;
 
+use xrf_collections::BTreeMap;
 use xrf_error::XrfError;
 use xrf_output::OutputOptions;
 use xrf_report::{Report, Status};

@@ -1,6 +1,5 @@
-use std::collections::BTreeMap;
-
 use serde::Serialize;
+use xrf_collections::BTreeMap;
 use xrf_level::LevelGeomFile;
 
 use crate::info::level_vertex_layout_report::LevelVertexLayoutReport;

@@ -1,5 +1,4 @@
-use std::collections::BTreeMap;
-
+use xrf_collections::BTreeMap;
 use xrf_renderer_core::RenderGpu;
 use xrf_setting_schema::{SettingField, SettingKind, SettingNode, SettingNumber, SettingSchema};
 

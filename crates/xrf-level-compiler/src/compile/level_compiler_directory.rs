@@ -1,6 +1,6 @@
-use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{DirectorySource, HostRelativePath, WrittenFiles, format_path};
 use xrf_job::JobHandle;

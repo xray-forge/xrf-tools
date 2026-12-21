@@ -1,7 +1,7 @@
-use std::collections::BTreeSet;
 use std::iter::Sum;
 use std::ops::Add;
 
+use xrf_collections::BTreeSet;
 use xrf_level::{LevelSectorComposition, LevelVisualsChunk};
 
 use crate::pack::sector::gathering::sector_instance_key::SectorInstanceKey;

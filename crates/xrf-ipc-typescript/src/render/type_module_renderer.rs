@@ -1,10 +1,10 @@
 use std::borrow::Cow;
-use std::collections::{BTreeMap, BTreeSet};
 use std::iter;
 
 use specta::datatype::{DataType, NamedDataType};
 use specta::{Format, Types};
 use specta_typescript::{Exporter, Typescript, primitives};
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ipc::IpcConstant;
 

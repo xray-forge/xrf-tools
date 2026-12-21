@@ -1,7 +1,7 @@
 use std::borrow::Cow;
-use std::collections::BTreeMap;
 
 use specta::datatype::{DataType, Deprecated, NamedDataType, Variant};
+use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 
 /// One member of a generated TypeScript enum.

@@ -1,4 +1,4 @@
-use std::collections::VecDeque;
+use xrf_collections::VecDeque;
 
 use crate::tests::game_crate_tiers::headless::dependency_node::DependencyNode;
 use crate::tests::game_crate_tiers::metadata::cargo_metadata::CargoMetadata;

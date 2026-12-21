@@ -1,6 +1,6 @@
-use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use xrf_collections::BTreeSet;
 use xrf_game_graph::{GamePatrol, GamePatrols};
 use xrf_game_objects::{ObjectId, ObjectPlace};
 use xrf_game_world::{Online, Store};

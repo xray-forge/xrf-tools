@@ -1,6 +1,5 @@
-use std::collections::BTreeMap;
-
 use xrf_chunk::ChunkWriter;
+use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
 use xrf_level::{BuildAimapFile, BuildPrjFile, LevelHomFile, LevelSomFile};
 use xrf_spawn::AlifeObject;

@@ -1,5 +1,4 @@
-use std::collections::VecDeque;
-
+use xrf_collections::VecDeque;
 use xrf_error::{XrfError, XrfResult};
 
 use crate::bytes::xray_bytes::XrayBytes;

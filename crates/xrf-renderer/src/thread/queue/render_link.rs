@@ -1,7 +1,7 @@
-use std::collections::BTreeMap;
 use std::sync::mpsc::Sender;
 use std::thread::JoinHandle;
 
+use xrf_collections::BTreeMap;
 use xrf_renderer_contract::RenderSettings;
 
 use crate::thread::queue::render_command::RenderCommand;

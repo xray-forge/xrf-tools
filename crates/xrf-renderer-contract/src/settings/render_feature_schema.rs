@@ -1,5 +1,4 @@
-use std::collections::BTreeMap;
-
+use xrf_collections::BTreeMap;
 use xrf_setting_schema::{SettingNode, SettingSchema};
 
 use crate::settings::render_settings::RenderSettings;

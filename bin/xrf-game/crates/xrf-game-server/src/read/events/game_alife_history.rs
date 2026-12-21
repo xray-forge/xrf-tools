@@ -1,5 +1,4 @@
-use std::collections::VecDeque;
-
+use xrf_collections::VecDeque;
 use xrf_game_alife::AlifeEvent;
 use xrf_game_loop::LoopEvent;
 

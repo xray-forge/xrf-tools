@@ -1,6 +1,6 @@
-use std::collections::BTreeMap;
 use std::f32::consts::PI;
 
+use xrf_collections::BTreeMap;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader, ConfigValue};
 
 use crate::locomotion::locomotion_settings::LocomotionSettings;

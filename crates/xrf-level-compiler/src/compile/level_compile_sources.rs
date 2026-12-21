@@ -1,5 +1,4 @@
-use std::collections::BTreeMap;
-
+use xrf_collections::BTreeMap;
 use xrf_fs::FileSource;
 
 /// What a level's compile reads, held or handed over: the level's files as its build made them, the compiler shader

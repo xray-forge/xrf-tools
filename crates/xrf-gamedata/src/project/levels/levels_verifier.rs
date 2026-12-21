@@ -1,7 +1,7 @@
-use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Instant;
 
+use xrf_collections::BTreeSet;
 use xrf_error::XrfResult;
 use xrf_gamemtl::GameMtlFile;
 use xrf_report::Finding;

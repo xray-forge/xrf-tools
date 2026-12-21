@@ -1,5 +1,4 @@
-use std::collections::BTreeMap;
-
+use xrf_collections::BTreeMap;
 use xrf_gamemtl::GameMtlFile;
 
 use crate::collision::collision_material::CollisionMaterial;

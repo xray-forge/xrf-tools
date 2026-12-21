@@ -1,12 +1,11 @@
 use std::borrow::{Borrow, Cow};
-use std::collections::BTreeSet;
 use std::num::NonZeroU32;
 use std::sync::Arc;
 use std::sync::mpsc::Sender;
 use std::time::Instant;
 
 use xrf_cache::DerivedDataCache;
-use xrf_collections::{HashMap, HashSet};
+use xrf_collections::{BTreeSet, HashMap, HashSet};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderTextureFiltering, RenderTextureGroup, RenderTextureReport, RenderTextureState,
 };

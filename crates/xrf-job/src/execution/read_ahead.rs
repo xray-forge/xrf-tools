@@ -1,10 +1,10 @@
-use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::{self, Debug, Formatter};
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver};
 
 use rayon::ThreadPool;
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
+use xrf_collections::{BTreeMap, BTreeSet};
 
 /// Values read once each by name through one shared read, kept for the cache's life. Reads asked for ahead run on a
 /// thread pool while the asker goes on, their answers waiting until a value is needed; a value needed before its read

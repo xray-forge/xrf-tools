@@ -1,5 +1,4 @@
-use std::collections::VecDeque;
-
+use xrf_collections::VecDeque;
 use xrf_job::parallel::prelude::*;
 use xrf_level::LevelAiParts;
 use xrf_math::Aabb;

@@ -4,10 +4,10 @@
 //! The frame is the benches' own level (`static_clusters`), its walls seen by the eye and shadowing one another in the
 //! four default cascades, every wall lit as one facing the eye; the contact shadows are handed in lit.
 
-use std::collections::BTreeMap;
 use std::time::Duration;
 
 use xrf_bench::Criterion;
+use xrf_collections::BTreeMap;
 use xrf_math::glam::{Mat4, Vec4};
 use xrf_renderer_core::{PipelineCache, RenderPipelineDescription, ShaderPermutation, ShaderSource};
 use xrf_testing::TestSkip;

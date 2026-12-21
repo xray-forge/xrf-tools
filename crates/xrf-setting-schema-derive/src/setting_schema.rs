@@ -56,8 +56,8 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
       Ok(quote! {
         impl #schema::SettingSchema for #name {
           fn describe() -> #schema::SettingNode {
-            let mut group: ::std::collections::BTreeMap<::std::string::String, #schema::SettingNode> =
-              ::std::collections::BTreeMap::new();
+            let mut group: #schema::BTreeMap<::std::string::String, #schema::SettingNode> =
+              #schema::BTreeMap::new();
 
             #(#entries)*
             #schema::SettingNode::Group(group)

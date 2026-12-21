@@ -1,6 +1,6 @@
-use std::collections::BTreeMap;
 use std::path::Path;
 
+use xrf_collections::BTreeMap;
 use xrf_editable_level::EditableLevelScene;
 use xrf_error::{XrfError, XrfResult};
 use xrf_gamemtl::GameMtlFile;

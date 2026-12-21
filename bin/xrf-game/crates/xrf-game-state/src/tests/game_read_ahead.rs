@@ -1,8 +1,8 @@
 //! Reads ahead on the game's pool the visuals objects near the player will need once online.
 
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use xrf_collections::BTreeMap;
 use xrf_game_body::HitBoxCache;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_collision::ShellCache;

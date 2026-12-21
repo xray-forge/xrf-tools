@@ -1,7 +1,7 @@
-use std::collections::BTreeMap;
 use std::f32::consts::{FRAC_1_SQRT_2, FRAC_PI_4, FRAC_PI_8, PI};
 use std::time::Duration;
 
+use xrf_collections::BTreeMap;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::{MovementAction, MovementCapabilities, MovementHeading, MovementInputKind, MovementLean};
 use xrf_game_loop::LoopTime;

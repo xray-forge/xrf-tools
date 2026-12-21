@@ -1,5 +1,6 @@
-use std::collections::BTreeMap;
 use std::sync::Arc;
+
+use xrf_collections::BTreeMap;
 
 /// The death motions each creature section draws from (`random_death_animations`), read once as a game starts and
 /// shared.

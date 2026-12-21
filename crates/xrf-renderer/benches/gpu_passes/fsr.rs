@@ -5,10 +5,10 @@
 //! The depth is the benches' own level's (`static_clusters`), under a camera panning some ten texels a frame. The
 //! buffer is cleared before the first pass alone: a texel it holds already is written as one it does not.
 
-use std::collections::BTreeMap;
 use std::time::Duration;
 
 use xrf_bench::Criterion;
+use xrf_collections::BTreeMap;
 use xrf_math::glam::{Vec2, Vec4};
 use xrf_renderer_core::{ComputePipelineDescription, PipelineCache, ShaderSource};
 use xrf_testing::TestSkip;

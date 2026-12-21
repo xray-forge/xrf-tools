@@ -1,5 +1,6 @@
-use std::collections::BTreeMap;
 use std::ops::Range;
+
+use xrf_collections::BTreeMap;
 
 use crate::gpu::shipped_shader::ShippedShader;
 

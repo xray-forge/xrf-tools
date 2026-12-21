@@ -1,6 +1,6 @@
-use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::archived::archived::Archived;

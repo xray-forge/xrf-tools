@@ -1,8 +1,8 @@
-use std::collections::VecDeque;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, PoisonError};
 
 use log::{Level, Record};
+use xrf_collections::VecDeque;
 
 use crate::tail::log_entry::LogEntry;
 use crate::tail::log_taken::LogTaken;

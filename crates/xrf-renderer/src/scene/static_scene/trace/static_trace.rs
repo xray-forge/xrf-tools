@@ -1,7 +1,5 @@
-use std::collections::VecDeque;
-
 use wgpu::util::DeviceExt;
-use xrf_collections::HashMap;
+use xrf_collections::{HashMap, VecDeque};
 use xrf_renderer_contract::RenderModel;
 use xrf_renderer_core::{AccelerationStructureBinding, ProxyHandle};
 

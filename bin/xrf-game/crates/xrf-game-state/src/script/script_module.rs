@@ -1,6 +1,7 @@
-use std::collections::BTreeMap;
 use std::fmt::{self, Debug, Formatter};
 use std::sync::Arc;
+
+use xrf_collections::BTreeMap;
 
 use crate::script::script_callbacks::ScriptCallback;
 use crate::script::script_function::ScriptFunction;

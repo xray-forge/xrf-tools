@@ -1,6 +1,6 @@
-use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+use xrf_collections::BTreeSet;
 use xrf_error::XrfResult;
 
 use super::typescript_project::TypeScriptProject;

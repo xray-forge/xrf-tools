@@ -1,5 +1,6 @@
-use std::collections::VecDeque;
 use std::fmt::Write;
+
+use xrf_collections::VecDeque;
 
 use crate::console::devtools_entry::DevtoolsEntry;
 use crate::console::devtools_entry_kind::DevtoolsEntryKind;

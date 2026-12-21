@@ -1,7 +1,6 @@
-use std::collections::BTreeMap;
-
 use serde::Serialize;
 use serde_json::json;
+use xrf_collections::BTreeMap;
 
 use crate::{
   SettingEntry, SettingField, SettingKind, SettingNode, SettingNumber, SettingRefusal, SettingSchema, SettingValue,

@@ -1,6 +1,5 @@
-use std::collections::BTreeMap;
-
 use xrf_chunk::ChunkDataSource;
+use xrf_collections::BTreeMap;
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelFile, LevelGeomSource, LevelHomFile, LevelSomFile, LevelVisualsChunk};
 use xrf_ogf::OgfFile;

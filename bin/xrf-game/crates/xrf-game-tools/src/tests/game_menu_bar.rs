@@ -1,6 +1,6 @@
-use std::collections::BTreeSet;
 use std::time::Instant;
 
+use xrf_collections::BTreeSet;
 use xrf_game_console::ConsoleReply;
 use xrf_game_devtools::{DevtoolsMenu, DevtoolsMenuItem, DevtoolsPanelKind};
 use xrf_game_loop::{LoopPace, LoopPauseReason};

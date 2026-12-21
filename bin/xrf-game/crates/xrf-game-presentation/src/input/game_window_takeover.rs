@@ -1,5 +1,4 @@
-use std::collections::BTreeSet;
-
+use xrf_collections::BTreeSet;
 use xrf_game_command::CommandDeclaration;
 use xrf_game_platform::{PlatformEventKind, PlatformScancode};
 

@@ -8312,6 +8312,7 @@ version = "0.1.0"
 dependencies = [
  "fileslice",
  "xrf-bench",
+ "xrf-collections",
  "xrf-error",
  "xrf-fs",
  "xrf-testing",
@@ -8388,6 +8389,7 @@ dependencies = [
  "serde_json",
  "walkdir",
  "xrf-build-info",
+ "xrf-collections",
  "xrf-dltx",
  "xrf-engine-target",
  "xrf-env-flags",
@@ -8468,6 +8470,7 @@ dependencies = [
  "serde_json",
  "xrf-asset-pipeline",
  "xrf-cli-core",
+ "xrf-collections",
  "xrf-engine-target",
  "xrf-error",
  "xrf-fs",
@@ -8526,6 +8529,7 @@ dependencies = [
  "serde_json",
  "xrf-chunk",
  "xrf-cli-core",
+ "xrf-collections",
  "xrf-dds",
  "xrf-editable-level",
  "xrf-error",
@@ -8661,6 +8665,7 @@ dependencies = [
  "uuid",
  "xrf-chunk",
  "xrf-cli-core",
+ "xrf-collections",
  "xrf-error",
  "xrf-fs",
  "xrf-math",
@@ -8867,6 +8872,7 @@ dependencies = [
  "windows",
  "xrf-audio",
  "xrf-build-info",
+ "xrf-collections",
  "xrf-cpu-check",
  "xrf-editor-archives",
  "xrf-editor-audio",
@@ -9464,6 +9470,7 @@ dependencies = [
  "specta",
  "walkdir",
  "xrf-bench",
+ "xrf-collections",
  "xrf-error",
  "xrf-extension",
  "xrf-fs",
@@ -9499,6 +9506,7 @@ dependencies = [
  "xrf-audio",
  "xrf-build-info",
  "xrf-cache",
+ "xrf-collections",
  "xrf-cpu-check",
  "xrf-directories",
  "xrf-error",
@@ -9557,6 +9565,7 @@ dependencies = [
 name = "xrf-game-animation"
 version = "0.1.0"
 dependencies = [
+ "xrf-collections",
  "xrf-error",
  "xrf-game-archive",
  "xrf-game-loop",
@@ -9601,6 +9610,7 @@ dependencies = [
 name = "xrf-game-ballistics"
 version = "0.1.0"
 dependencies = [
+ "xrf-collections",
  "xrf-error",
  "xrf-game-archive",
  "xrf-game-config",
@@ -9638,6 +9648,7 @@ name = "xrf-game-body"
 version = "0.1.0"
 dependencies = [
  "log",
+ "xrf-collections",
  "xrf-error",
  "xrf-game-archive",
  "xrf-game-loop",
@@ -9692,6 +9703,7 @@ name = "xrf-game-config"
 version = "0.1.0"
 dependencies = [
  "log",
+ "xrf-collections",
  "xrf-error",
  "xrf-ltx",
  "xrf-math",
@@ -9704,6 +9716,7 @@ dependencies = [
  "log",
  "serde",
  "serde_json",
+ "xrf-collections",
  "xrf-game-command",
 ]
 
@@ -9742,6 +9755,7 @@ dependencies = [
  "egui",
  "log",
  "serde",
+ "xrf-collections",
  "xrf-game-platform",
  "xrf-renderer-contract",
  "xrf-setting-schema",
@@ -9783,6 +9797,7 @@ name = "xrf-game-graph"
 version = "0.1.0"
 dependencies = [
  "uuid",
+ "xrf-collections",
  "xrf-error",
  "xrf-math",
  "xrf-spawn",
@@ -9836,6 +9851,7 @@ name = "xrf-game-loop"
 version = "0.1.0"
 dependencies = [
  "log",
+ "xrf-collections",
  "xrf-error",
  "xrf-job",
  "xrf-profiler",
@@ -9869,6 +9885,7 @@ version = "0.1.0"
 dependencies = [
  "log",
  "serde",
+ "xrf-collections",
  "xrf-error",
  "xrf-game-archive",
  "xrf-game-config",
@@ -9891,6 +9908,7 @@ dependencies = [
  "libm",
  "serde",
  "uuid",
+ "xrf-collections",
  "xrf-error",
  "xrf-game-archive",
  "xrf-game-config",
@@ -9909,6 +9927,7 @@ name = "xrf-game-objects"
 version = "0.1.0"
 dependencies = [
  "libm",
+ "xrf-collections",
  "xrf-error",
  "xrf-game-archive",
  "xrf-math",
@@ -9921,6 +9940,7 @@ name = "xrf-game-overlay"
 version = "0.1.0"
 dependencies = [
  "egui",
+ "xrf-collections",
  "xrf-game-platform",
  "xrf-renderer-contract",
 ]
@@ -10026,6 +10046,7 @@ dependencies = [
 name = "xrf-game-script"
 version = "0.1.0"
 dependencies = [
+ "xrf-collections",
  "xrf-game-archive",
  "xrf-game-objects",
  "xrf-game-world",
@@ -10104,6 +10125,7 @@ dependencies = [
  "serde",
  "serde_json",
  "xrf-audio-scene",
+ "xrf-collections",
  "xrf-error",
  "xrf-fs",
  "xrf-ltx",
@@ -10117,6 +10139,7 @@ name = "xrf-game-simulation"
 version = "0.1.0"
 dependencies = [
  "xrf-character",
+ "xrf-collections",
  "xrf-engine-target",
  "xrf-error",
  "xrf-game-config",
@@ -10133,6 +10156,7 @@ name = "xrf-game-sound"
 version = "0.1.0"
 dependencies = [
  "log",
+ "xrf-collections",
  "xrf-error",
  "xrf-game-archive",
  "xrf-game-config",
@@ -10209,6 +10233,7 @@ dependencies = [
  "windows",
  "xrf-audio",
  "xrf-audio-scene",
+ "xrf-collections",
  "xrf-engine-target",
  "xrf-environment",
  "xrf-error",
@@ -10302,6 +10327,7 @@ dependencies = [
 name = "xrf-game-world"
 version = "0.1.0"
 dependencies = [
+ "xrf-collections",
  "xrf-error",
  "xrf-game-archive",
  "xrf-game-objects",
@@ -10365,6 +10391,7 @@ dependencies = [
  "serde",
  "xrf-bench",
  "xrf-chunk",
+ "xrf-collections",
  "xrf-error",
  "xrf-fs",
 ]
@@ -10477,6 +10504,7 @@ dependencies = [
  "specta-util",
  "tauri",
  "tauri-specta",
+ "xrf-collections",
  "xrf-error",
  "xrf-fs",
  "xrf-ipc",
@@ -10513,6 +10541,7 @@ dependencies = [
  "specta",
  "windows",
  "xrf-bench",
+ "xrf-collections",
  "xrf-error",
  "xrf-profiler",
  "xrf-units",
@@ -10693,6 +10722,7 @@ dependencies = [
  "serde",
  "xrf-bench",
  "xrf-chunk",
+ "xrf-collections",
  "xrf-error",
  "xrf-fs",
  "xrf-testing",
@@ -10706,6 +10736,7 @@ dependencies = [
  "jiff 1.1.1",
  "log",
  "xrf-bench",
+ "xrf-collections",
  "xrf-env-flags",
  "xrf-error",
  "xrf-fs",
@@ -10950,6 +10981,7 @@ dependencies = [
  "oxijolt",
  "xrf-bench",
  "xrf-chunk",
+ "xrf-collections",
  "xrf-error",
  "xrf-gamemtl",
  "xrf-hash",
@@ -11161,6 +11193,7 @@ dependencies = [
  "serde",
  "serde_json",
  "specta",
+ "xrf-collections",
  "xrf-setting-schema-derive",
 ]
 
@@ -11294,6 +11327,7 @@ name = "xrf-streaming"
 version = "0.1.0"
 dependencies = [
  "log",
+ "xrf-collections",
  "xrf-job",
 ]
 
@@ -11386,6 +11420,7 @@ dependencies = [
  "swc_ecma_codegen",
  "swc_ecma_parser",
  "swc_ecma_visit",
+ "xrf-collections",
  "xrf-error",
  "xrf-fs",
  "xrf-testing",

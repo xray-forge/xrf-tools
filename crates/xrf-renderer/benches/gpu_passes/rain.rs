@@ -5,10 +5,10 @@
 //! flat ground, falling at the pace of a strong wind; a splash is the engine's model's 36 indices. The light the drops
 //! scatter is left dark, which costs what light costs.
 
-use std::collections::BTreeMap;
 use std::time::Duration;
 
 use xrf_bench::Criterion;
+use xrf_collections::BTreeMap;
 use xrf_math::glam;
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_core::{PipelineCache, RenderPipelineDescription, ShaderSource};

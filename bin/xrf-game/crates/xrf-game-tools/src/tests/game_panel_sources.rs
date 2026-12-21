@@ -1,8 +1,8 @@
 use std::cell::RefCell;
-use std::collections::BTreeSet;
 use std::rc::Rc;
 use std::sync::Mutex;
 
+use xrf_collections::BTreeSet;
 use xrf_game_devtools::{DevtoolsAlifePanel, DevtoolsGraphicsPanel, DevtoolsPanel, DevtoolsPanelKind};
 use xrf_game_presentation::GameFrameTimes;
 use xrf_game_settings::{GameSettings, GameSettingsStore};

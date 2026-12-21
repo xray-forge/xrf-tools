@@ -1,7 +1,7 @@
-use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
 use serde_json::json;
+use xrf_collections::VecDeque;
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformScancode};
 use xrf_game_wire::{GameInput, GameResponse};
 

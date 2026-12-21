@@ -1,7 +1,7 @@
-use std::collections::VecDeque;
 use std::task::Poll;
 use std::time::{Duration, Instant};
 
+use xrf_collections::VecDeque;
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_server::GameFollowedLine;
 

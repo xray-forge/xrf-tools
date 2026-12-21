@@ -3,12 +3,12 @@
 //! the server's, which it passes on.
 
 use std::cell::{Ref, RefMut};
-use std::collections::BTreeSet;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use serde_json::Value;
+use xrf_collections::BTreeSet;
 use xrf_error::XrfResult;
 use xrf_game_devtools::DevtoolsBuild;
 use xrf_game_loop::LoopPace;

@@ -1,6 +1,6 @@
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use xrf_collections::BTreeMap;
 use xrf_game_movement::MovementLadder;
 use xrf_math::glam::{Mat3, Vec3};
 use xrf_math::{Affine3d, Vector3d};

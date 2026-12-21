@@ -1,6 +1,6 @@
-use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_math::glam::{Quat, Vec3};
 
 use crate::archived::archived::Archived;

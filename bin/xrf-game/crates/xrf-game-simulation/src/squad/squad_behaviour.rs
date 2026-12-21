@@ -1,5 +1,4 @@
-use std::collections::BTreeMap;
-
+use xrf_collections::BTreeMap;
 use xrf_game_config::ConfigReader;
 
 /// Squad behaviour target weights (`squad_behaviours.ltx` under `misc` or `managers\simulation`), multiplied with

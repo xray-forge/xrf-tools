@@ -1,7 +1,7 @@
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use xrf_anm::AnmFile;
+use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
 use xrf_game_server::GameFileSystem;
 use xrf_vfs::XraySearch;

@@ -1,6 +1,6 @@
-use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 
 use crate::range::sound_range_source::SoundRangeSource;

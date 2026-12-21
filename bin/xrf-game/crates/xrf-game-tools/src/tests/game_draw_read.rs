@@ -1,10 +1,10 @@
 //! Drawing read of the state: squads and smart terrains on the shown level, and the switch distance from the actor
 //! record.
 
-use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Duration;
 
+use xrf_collections::BTreeSet;
 use xrf_game_loop::LoopStepper;
 use xrf_game_movement::MovementLadder;
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry, TeleportCause};

@@ -1,6 +1,4 @@
-use std::collections::BTreeSet;
-
-use xrf_collections::HashMap;
+use xrf_collections::{BTreeSet, HashMap};
 use xrf_dds::RgbaImage;
 use xrf_error::{XrfError, XrfResult};
 use xrf_geometry::ProgressiveWindow;

@@ -1,6 +1,5 @@
-use std::collections::BTreeMap;
-
 use serde::Serialize;
+use xrf_collections::BTreeMap;
 use xrf_level::LevelPsStaticPlacement;
 
 /// One particle effect a level plants, and how widely.

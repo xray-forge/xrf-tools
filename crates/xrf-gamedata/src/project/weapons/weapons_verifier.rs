@@ -1,8 +1,8 @@
-use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xrf_collections::BTreeSet;
 use xrf_error::XrfResult;
 use xrf_ltx::{LTX_SYMBOL_SCHEME, Ltx, LtxResolution, Section};
 use xrf_ogf::OgfFile;

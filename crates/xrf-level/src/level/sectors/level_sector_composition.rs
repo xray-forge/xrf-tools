@@ -1,6 +1,5 @@
-use std::collections::BTreeSet;
-
 use serde::{Deserialize, Serialize};
+use xrf_collections::BTreeSet;
 
 use crate::level::visuals::level_visual::LevelVisual;
 use crate::level::visuals::level_visuals_chunk::LevelVisualsChunk;

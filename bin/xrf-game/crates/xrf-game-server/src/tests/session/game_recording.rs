@@ -1,10 +1,10 @@
-use std::collections::BTreeMap;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use uuid::{Uuid, uuid};
+use xrf_collections::BTreeMap;
 use xrf_game_contract::{MovementAction, MovementHeading};
 use xrf_game_inventory::{InventoryCommand, InventoryConfig, ItemConfig, ItemConfigs};
 use xrf_game_loop::{

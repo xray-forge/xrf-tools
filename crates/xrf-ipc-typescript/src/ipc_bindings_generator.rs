@@ -1,8 +1,8 @@
-use std::collections::BTreeSet;
 use std::path::Path;
 
 use specta::Types;
 use tauri::Runtime;
+use xrf_collections::BTreeSet;
 use xrf_error::{XrfError, XrfResult};
 
 use crate::collected::{CollectedCommands, CollectedConstants, CommandTypescript};

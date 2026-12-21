@@ -1,9 +1,9 @@
 //! Holds which online creatures have bodies, read once per visual, and why any has none.
 
-use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
 
+use xrf_collections::BTreeMap;
 use xrf_game_loop::{LoopSystem, LoopTime};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectVisual};
 use xrf_spawn::ClsId;

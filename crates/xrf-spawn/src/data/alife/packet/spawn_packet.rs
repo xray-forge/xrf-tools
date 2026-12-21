@@ -42,12 +42,11 @@ impl<S: AlifePacketsReadWrite> ChunkFieldReadWrite for SpawnPacket<S> {
 
 #[cfg(test)]
 mod tests {
-  use std::collections::VecDeque;
-
   use xrf_chunk::{
     ChunkField, ChunkFieldKind, ChunkFieldReadWrite, ChunkFieldRecorder, ChunkFieldReplay, ChunkFieldSource,
     ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource,
   };
+  use xrf_collections::VecDeque;
   use xrf_error::{XrfError, XrfResult};
   use xrf_math::{Affine3d, Sphere, Vector3d};
 

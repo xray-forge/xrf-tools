@@ -1,6 +1,5 @@
-use std::collections::{BTreeMap, BTreeSet};
-
 use serde::Serialize;
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
 use xrf_vfs::{XrayResolution, XraySearch};
 

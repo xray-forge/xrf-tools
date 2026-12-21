@@ -1,7 +1,6 @@
-use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use xrf_collections::HashMap;
+use xrf_collections::{BTreeSet, HashMap};
 use xrf_math::Vector3d;
 use xrf_math::glam::{Vec2, Vec3};
 use xrf_renderer_contract::{RenderAssetSource, RenderMotionPose, RenderPlacedLight};

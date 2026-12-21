@@ -1,6 +1,5 @@
-use std::collections::BTreeMap;
-
 use serde::Serialize;
+use xrf_collections::BTreeMap;
 use xrf_vfs::XrayLogicalPath;
 
 use crate::compile::gamedata_compile_timings::GamedataCompileTimings;

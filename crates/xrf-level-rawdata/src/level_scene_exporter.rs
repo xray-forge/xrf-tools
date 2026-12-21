@@ -1,9 +1,9 @@
 use std::borrow::Borrow;
-use std::collections::BTreeMap;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use xrf_chunk::ChunkWriter;
+use xrf_collections::BTreeMap;
 use xrf_editable_level::{
   EditableFogVolumeObject, EditableLevelGuid, EditableLevelScene, EditableObjectPart, EditableParticleObject,
   EditableSoundEnvironmentObject, EditableSoundSourceObject, EditableSpawnPointObject, EditableToolObject,

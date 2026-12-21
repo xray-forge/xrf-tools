@@ -1,6 +1,5 @@
-use std::collections::BTreeMap;
-
 use uuid::Uuid;
+use xrf_collections::BTreeMap;
 
 use crate::jobs::job_resource::JobResource;
 

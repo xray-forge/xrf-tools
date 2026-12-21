@@ -1,8 +1,8 @@
-use std::collections::BTreeMap;
 use std::panic::Location;
 
 use specta::Types;
 use specta::datatype::NamedDataType;
+use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 
 use crate::enumerations::enumeration::Enumeration;
@@ -88,8 +88,7 @@ impl Enumerations {
 
 #[cfg(test)]
 mod tests {
-  use std::collections::BTreeMap;
-
+  use xrf_collections::BTreeMap;
   use xrf_error::XrfResult;
 
   use super::Enumerations;

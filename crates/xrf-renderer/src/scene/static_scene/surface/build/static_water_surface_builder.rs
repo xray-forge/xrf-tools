@@ -1,6 +1,6 @@
-use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use xrf_collections::BTreeSet;
 use xrf_material::{XraySurfaceDeclaration, XraySurfaceDescriptor, XraySurfaceDraw, XraySurfaceSampler};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::RenderAssetSource;

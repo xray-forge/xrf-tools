@@ -303,7 +303,7 @@ struct Afflicted {
 struct Afflictions {
   rows: Vec<Afflicted>,
   bare: Vec<EffectRef>,
-  by_effect: std::collections::BTreeMap<u32, Afflicted>,
+  by_effect: xrf_collections::BTreeMap<u32, Afflicted>,
   after: u32,
 }
 

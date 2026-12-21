@@ -1,7 +1,7 @@
-use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use xrf_chunk::{ChunkWriter, InMemoryChunkDataSource};
+use xrf_collections::BTreeMap;
 use xrf_dds::RgbaImage;
 use xrf_editable_level::{EditableObjectTransform, EditableSectorItem};
 use xrf_editable_object::EditableObjectFile;

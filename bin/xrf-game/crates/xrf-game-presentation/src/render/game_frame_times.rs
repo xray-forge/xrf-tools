@@ -1,5 +1,6 @@
-use std::collections::VecDeque;
 use std::time::Duration;
+
+use xrf_collections::VecDeque;
 
 /// Recent view frame times: milliseconds between presented frames, oldest first, over about the last `KEPT`, taken from
 /// each frame report.

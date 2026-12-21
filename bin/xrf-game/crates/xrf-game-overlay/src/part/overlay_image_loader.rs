@@ -1,7 +1,7 @@
-use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use egui::load::{ImageLoadResult, ImageLoader, ImagePoll, LoadError, SizeHint};
+use xrf_collections::BTreeMap;
 
 use crate::part::overlay_images::OverlayImages;
 

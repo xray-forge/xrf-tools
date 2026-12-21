@@ -4,10 +4,10 @@
 //!
 //! The level is the benches' own (`static_clusters`), the cascade the default third one, 160 m across at 2,048 texels.
 
-use std::collections::BTreeMap;
 use std::time::Duration;
 
 use xrf_bench::Criterion;
+use xrf_collections::BTreeMap;
 use xrf_math::glam;
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_core::{PipelineCache, RenderPipelineDescription, ShaderSource};

@@ -1,5 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
-
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_archive::Archived;
 use xrf_spawn::{AlifeClass, AlifeObjectInherited, ClsId, SpawnPlacedObject, SpawnPlacedObjects};
 

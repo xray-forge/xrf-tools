@@ -1,10 +1,10 @@
 //! Trader character picks: pinned, by class among unused, `team_default` fallback, per-engine rules, seed stability,
 //! and resulting rank and reputation.
 
-use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use xrf_character::{CharacterFileKind, CharacterFinding, Characters};
+use xrf_collections::BTreeSet;
 use xrf_engine_target::XrayEngine;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTrader};

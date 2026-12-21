@@ -1,8 +1,8 @@
-use std::collections::BTreeMap;
 use std::fmt::{self, Debug, Formatter};
 use std::sync::Arc;
 use std::time::Duration;
 
+use xrf_collections::BTreeMap;
 use xrf_game_objects::{ObjectId, ObjectLifecycle};
 use xrf_game_script::CallbackKind;
 

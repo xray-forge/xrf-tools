@@ -1,5 +1,4 @@
-use std::collections::BTreeMap;
-
+use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
 use xrf_renderer_contract::RenderShaderFile;
 use xrf_vfs::XraySearch;

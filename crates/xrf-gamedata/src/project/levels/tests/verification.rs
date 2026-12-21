@@ -1,7 +1,7 @@
-use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 
+use xrf_collections::BTreeSet;
 use xrf_testing::GeneratedResources;
 
 use crate::project::gamedata_check::GamedataCheck;

@@ -1,6 +1,6 @@
-use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use xrf_collections::BTreeSet;
 use xrf_game_alife::AlifeStatus;
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::LoopStepper;

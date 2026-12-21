@@ -1,13 +1,13 @@
 //! The simulation's test fixtures: the test games and their builders, the loop over one, and the helpers the
 //! simulation's tests share. They name no window, presentation or tools type.
 
-use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use uuid::Uuid;
 use xrf_character::{CharacterFileKind, CharacterFinding, Characters};
+use xrf_collections::BTreeMap;
 use xrf_engine_target::XrayEngine;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::AlifeSettings;

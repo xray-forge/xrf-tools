@@ -1,5 +1,4 @@
-use std::collections::BTreeMap;
-
+use xrf_collections::BTreeMap;
 use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
 
 use crate::gpu::{GpuPassTimer, ShippedBindings, ShippedShader};

@@ -1,8 +1,7 @@
-use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xrf_collections::{HashMap, HashSet};
+use xrf_collections::{BTreeSet, HashMap, HashSet};
 use xrf_job::parallel::ThreadPool;
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::{

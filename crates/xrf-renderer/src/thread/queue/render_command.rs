@@ -1,8 +1,8 @@
-use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::mpsc::Sender;
 use std::time::Duration;
 
+use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
 use xrf_renderer_contract::{
   RenderCaptureCopy, RenderEventSink, RenderFrameReport, RenderLoadReport, RenderMapCapture, RenderMemoryDetail,

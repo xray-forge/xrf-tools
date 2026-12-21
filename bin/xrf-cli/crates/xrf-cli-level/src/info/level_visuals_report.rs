@@ -1,6 +1,5 @@
-use std::collections::{BTreeMap, BTreeSet};
-
 use serde::Serialize;
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_level::{LevelVisual, LevelVisualsChunk};
 use xrf_ogf::OgfModelType;
 

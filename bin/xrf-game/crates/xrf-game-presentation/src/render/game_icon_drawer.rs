@@ -1,8 +1,8 @@
-use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use image::RgbaImage;
 use xrf_cache::{DerivedDataCache, DerivedDataKey};
+use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
 use xrf_game_overlay::OverlayImage;
 use xrf_hash::ContentKey;

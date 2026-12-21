@@ -1,7 +1,7 @@
-use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::time::SystemTime;
 
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::shader::embedded_shaders::EmbeddedShaders;

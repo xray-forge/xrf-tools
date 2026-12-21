@@ -1,6 +1,6 @@
-use std::collections::BTreeSet;
 use std::time::Instant;
 
+use xrf_collections::BTreeSet;
 use xrf_game_movement::MovementCamera;
 use xrf_game_presentation::{GameCameraManager, GameHudPart, GameLayerContext, GameViewTarget};
 use xrf_game_server::GameSimulation;

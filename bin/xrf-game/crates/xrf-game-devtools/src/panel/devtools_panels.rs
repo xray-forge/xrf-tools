@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use xrf_collections::BTreeMap;
 
 use crate::panel::devtools_panel::DevtoolsPanel;
 use crate::panel::devtools_panel_dock::DevtoolsPanelDock;

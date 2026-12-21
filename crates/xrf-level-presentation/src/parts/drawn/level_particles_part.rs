@@ -1,8 +1,7 @@
-use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Instant;
 
-use xrf_collections::HashMap;
+use xrf_collections::{BTreeSet, HashMap};
 use xrf_error::{XrfError, XrfResult};
 use xrf_level::{LevelPsStaticFile, LevelPsStaticPlacement};
 use xrf_level_source::{

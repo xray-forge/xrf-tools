@@ -1,5 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
-
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_ltx::{LTX_SYMBOL_SCHEME, Section};
 
 use crate::project::weapons::weapon_sound_layer_field::WeaponSoundLayerField;

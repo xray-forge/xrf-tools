@@ -1,7 +1,7 @@
-use std::collections::BTreeMap;
 use std::fmt::{self, Debug, Formatter};
 use std::sync::Arc;
 
+use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::AlifeHooks;
 use xrf_game_death::DeathHooks;

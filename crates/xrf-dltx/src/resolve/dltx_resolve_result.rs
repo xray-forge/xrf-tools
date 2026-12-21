@@ -1,5 +1,6 @@
-use std::collections::BTreeMap;
 use std::sync::Arc;
+
+use xrf_collections::BTreeMap;
 
 use crate::resolve::dltx_diagnostic::DltxDiagnostic;
 use crate::resolve::dltx_provenance::DltxProvenance;

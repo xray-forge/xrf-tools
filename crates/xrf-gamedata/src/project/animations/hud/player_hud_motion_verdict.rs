@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use xrf_collections::BTreeSet;
 
 /// What judging the requested motions found: a message per motion some hands cannot play, and those hands.
 #[derive(Debug, Default)]

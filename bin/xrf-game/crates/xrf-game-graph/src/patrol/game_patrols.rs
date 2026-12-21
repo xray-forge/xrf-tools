@@ -1,5 +1,4 @@
-use std::collections::BTreeMap;
-
+use xrf_collections::BTreeMap;
 use xrf_spawn::SpawnPatrolsChunk;
 
 use crate::patrol::game_patrol::GamePatrol;

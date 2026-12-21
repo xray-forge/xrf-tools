@@ -1,4 +1,4 @@
-use std::collections::VecDeque;
+use xrf_collections::VecDeque;
 
 use crate::console::devtools_entry::DevtoolsEntry;
 use crate::console::devtools_log::DevtoolsLog;

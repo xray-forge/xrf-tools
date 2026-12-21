@@ -1,5 +1,4 @@
-use std::collections::BTreeMap;
-
+use xrf_collections::BTreeMap;
 use xrf_gamemtl::{GameMtlFile, GameMtlPair};
 
 use crate::material::material_sound_set::MaterialSoundSet;

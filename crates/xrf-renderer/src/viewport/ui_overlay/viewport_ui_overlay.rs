@@ -1,6 +1,4 @@
-use std::collections::BTreeMap;
-
-use xrf_collections::HashMap;
+use xrf_collections::{BTreeMap, HashMap};
 use xrf_renderer_contract::{
   RenderUiOverlay, RenderUiOverlayTexture, RenderUiOverlayTextureId, RenderUiOverlayTextures,
 };

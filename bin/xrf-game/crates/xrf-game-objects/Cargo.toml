@@ -15,6 +15,7 @@ tier = "foundation"
 
 [dependencies]
 libm = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-game-archive = { workspace = true }
 xrf-math = { workspace = true }

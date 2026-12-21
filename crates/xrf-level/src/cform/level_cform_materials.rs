@@ -1,6 +1,5 @@
-use std::collections::BTreeSet;
-
 use xrf_chunk::{ChunkDataSource, ChunkReader};
+use xrf_collections::BTreeSet;
 use xrf_error::XrfResult;
 
 use crate::cform::level_cform_face::LevelCformFace;

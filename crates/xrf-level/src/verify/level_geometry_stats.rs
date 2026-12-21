@@ -1,6 +1,5 @@
-use std::collections::BTreeMap;
-
 use serde::Serialize;
+use xrf_collections::BTreeMap;
 use xrf_math::Aabb;
 use xrf_ogf::{OgfGeometryContainerChunk, OgfModelType};
 

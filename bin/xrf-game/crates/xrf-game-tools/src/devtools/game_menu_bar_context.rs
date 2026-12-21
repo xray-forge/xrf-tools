@@ -1,5 +1,4 @@
-use std::collections::BTreeSet;
-
+use xrf_collections::BTreeSet;
 use xrf_game_devtools::DevtoolsPanelKind;
 use xrf_game_loop::LoopPace;
 use xrf_game_presentation::GameViewTarget;

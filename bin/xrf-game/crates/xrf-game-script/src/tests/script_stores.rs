@@ -1,7 +1,6 @@
 //! Script stores: every row digested, values in name order, rows kept offline and forgotten on release.
 
-use std::collections::BTreeMap;
-
+use xrf_collections::BTreeMap;
 use xrf_game_archive::StateHasher;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_math::glam::Vec3;

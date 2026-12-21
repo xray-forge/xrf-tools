@@ -1,5 +1,4 @@
-use std::collections::BTreeMap;
-
+use xrf_collections::BTreeMap;
 use xrf_level_compiler::LevelCompileStepReport;
 use xrf_vfs::XrayLogicalPath;
 

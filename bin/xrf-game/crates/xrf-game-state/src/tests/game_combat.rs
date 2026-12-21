@@ -4,10 +4,10 @@
 //! game state, the same on every run of the same commands with no presentation running, and that the tick's channels
 //! are handed out in the order its phases step and are empty between ticks.
 
-use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
 
+use xrf_collections::BTreeMap;
 use xrf_game_ballistics::{Bullet, BulletHit};
 use xrf_game_behaviour::AttackController;
 use xrf_game_contract::{Hit, MovementAction, Shot, ShotAim, SoundKind, ViewState, WeaponCommand};

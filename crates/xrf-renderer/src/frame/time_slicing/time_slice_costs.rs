@@ -1,6 +1,4 @@
-use std::collections::VecDeque;
-
-use xrf_collections::HashMap;
+use xrf_collections::{HashMap, VecDeque};
 use xrf_renderer_core::GraphTaggedTime;
 
 use crate::frame::time_slicing::time_slice_grant::TimeSliceGrant;

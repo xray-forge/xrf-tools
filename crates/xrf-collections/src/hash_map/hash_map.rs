@@ -20,8 +20,8 @@ pub type StdHashMap<K, V> = std::collections::HashMap<K, V, MapHasher>;
 ///
 /// The standard map itself, wrapped so it builds the way the standard one does (`new`, `with_capacity`, `from`,
 /// `collect`) and crosses to TypeScript as a record. Every method is the standard map's, reached through `Deref`; the
-/// entry and iterator types are `std::collections::hash_map`'s. The wrapper has the inner map's layout and each
-/// forwarder hands the whole call on, so it costs nothing over the bare map (`benches/maps.rs`).
+/// entry and iterator types are the standard map's, named from [`crate::hash_map`]. The wrapper has the inner map's
+/// layout and each forwarder hands the whole call on, so it costs nothing over the bare map (`benches/maps.rs`).
 #[repr(transparent)]
 pub struct HashMap<K, V>(StdHashMap<K, V>);
 

@@ -1,6 +1,5 @@
-use std::collections::BTreeMap;
-
 use wgpu::util::{BufferInitDescriptor, DeviceExt};
+use xrf_collections::BTreeMap;
 
 use crate::gpu::gpu_pass_timer::GpuPassTimer;
 use crate::gpu::shipped_binding::ShippedBinding;

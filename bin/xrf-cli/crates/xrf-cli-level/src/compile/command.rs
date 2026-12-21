@@ -1,4 +1,3 @@
-use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
@@ -6,6 +5,7 @@ use xrf_cli_core::arguments::{InputArgument, JobsArgument};
 use xrf_cli_core::bundled_library::BundledLibrary;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::CliJob;
+use xrf_collections::BTreeSet;
 use xrf_error::XrfResult;
 use xrf_level_compiler::{
   AiMapCovers, AiMapGuid, LevelCompileReport, LevelCompileRequest, LevelCompileStep, LevelCompileStepRun,

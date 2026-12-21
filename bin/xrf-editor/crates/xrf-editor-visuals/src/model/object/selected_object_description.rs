@@ -1,6 +1,5 @@
-use std::collections::BTreeSet;
-
 use serde::Serialize;
+use xrf_collections::BTreeSet;
 use xrf_editable_object::{EditableMesh, EditableObjectFile};
 use xrf_object_rawdata::ObjectProvenance;
 

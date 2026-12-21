@@ -1,8 +1,8 @@
 use std::cmp::Reverse;
-use std::collections::BTreeMap;
 use std::fmt;
 
 use oxijolt::{CompoundChild, DroppedTriangles, MeshSettings, Quat, Shape, Vec3};
+use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_gamemtl::{GameMtlFile, GameMtlMaterial};
 use xrf_job::parallel::prelude::*;

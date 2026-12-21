@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use xrf_collections::{BTreeMap, BTreeSet};
 
 use crate::load::dltx_item::DltxItem;
 use crate::resolve::dltx_diagnostic::DltxDiagnostic;

@@ -1,5 +1,6 @@
-use std::collections::VecDeque;
 use std::sync::{Mutex, MutexGuard, PoisonError};
+
+use xrf_collections::VecDeque;
 
 use crate::snapshot::loop_event::LoopEvent;
 

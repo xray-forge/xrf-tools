@@ -1,6 +1,6 @@
-use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
+use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::FileSource;
 use xrf_job::{JobHandle, JobScope, JobSpan};

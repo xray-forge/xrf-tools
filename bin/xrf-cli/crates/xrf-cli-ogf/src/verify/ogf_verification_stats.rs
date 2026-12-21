@@ -1,6 +1,5 @@
-use std::collections::BTreeMap;
-
 use serde::Serialize;
+use xrf_collections::BTreeMap;
 
 /// What a sweep counted, beside what it found.
 #[derive(Debug, Default, Serialize)]
