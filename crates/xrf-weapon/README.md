@@ -61,4 +61,5 @@ section.
 
 ## Checks
 
-Run `cargo test --locked -p xrf-weapon`.
+Run `cargo test --locked -p xrf-weapon`; `cargo bench -p xrf-weapon --bench addons` times reading addons and listing
+their bones.

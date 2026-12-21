@@ -56,7 +56,7 @@ A hash that a file or another process reads (a GUID, a digest, a domain constant
 
 ## Checks
 
-Run `cargo test --locked -p xrf-hash` from the repository root. `cargo bench -p xrf-hash` measures a content GUID over
-whole and streamed input.
+Run `cargo test --locked -p xrf-hash` from the repository root. `cargo bench -p xrf-hash` times content keys and
+GUIDs over whole and streamed input, and the checksums.
 
 Sources: [content hashes](src/content), [checksums](src/checksum) and [exports](src/lib.rs).

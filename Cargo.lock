@@ -10521,6 +10521,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "specta",
+ "xrf-bench",
  "xrf-error",
  "xrf-fs",
  "xrf-ipc",
@@ -11332,6 +11333,7 @@ name = "xrf-streaming"
 version = "0.1.0"
 dependencies = [
  "log",
+ "xrf-bench",
  "xrf-collections",
  "xrf-job",
 ]
@@ -11493,6 +11495,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "specta",
+ "xrf-bench",
  "xrf-ipc",
  "xrf-ltx",
  "xrf-math",

@@ -78,4 +78,5 @@ order. A section none of these place is `Other`.
 
 ## Checks
 
-Run `cargo test --locked -p xrf-item`.
+Run `cargo test --locked -p xrf-item`. `cargo bench -p xrf-item` times listing a tree's items, with the real configs
+where `XRF_BENCH_CORPUS` names a gamedata directory, and moving items on the sheet.

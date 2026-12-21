@@ -15,9 +15,14 @@ xxhash-rust = { version = "0.8.21", features = ["xxh3"] }
 [dev-dependencies]
 xrf-bench = { workspace = true }
 
-# The content GUID a build derives from what it wrote.
+# The CRC-32 of an archive's entry and the FNV-1a of names.
 [[bench]]
-name = "content_guid"
+name = "checksum"
+harness = false
+
+# Keys of content, the GUID a build derives from what it wrote, and a digest as text.
+[[bench]]
+name = "content"
 harness = false
 
 [lints]

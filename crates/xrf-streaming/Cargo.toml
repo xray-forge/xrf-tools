@@ -14,7 +14,13 @@ xrf-collections = { workspace = true }
 xrf-job = { workspace = true }
 
 [dev-dependencies]
+xrf-bench = { workspace = true }
 xrf-job = { workspace = true, features = ["testing"] }
+
+# Queuing, handing over and releasing a level's worth of loads.
+[[bench]]
+name = "dispatch"
+harness = false
 
 [lints]
 workspace = true

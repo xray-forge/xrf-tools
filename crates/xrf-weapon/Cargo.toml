@@ -13,6 +13,14 @@ xrf-ltx = { workspace = true }
 xrf-math = { workspace = true }
 xrf-text = { workspace = true }
 
+[dev-dependencies]
+xrf-bench = { workspace = true }
+
+# Reading every weapon's addons, and listing the bones they show.
+[[bench]]
+name = "addons"
+harness = false
+
 [features]
 # Emits TypeScript mirrors of the serialized types. Nothing in a normal build turns this on.
 typescript-bindings = ["specta", "xrf-ipc", "xrf-math/typescript-bindings"]

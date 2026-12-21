@@ -17,8 +17,19 @@ xrf-vfs = { workspace = true }
 xrf-weapon = { workspace = true }
 
 [dev-dependencies]
+xrf-bench = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-testing = { workspace = true }
+
+# Listing the items a tree's resolved configs declare.
+[[bench]]
+name = "item"
+harness = false
+
+# Writing where items lie on the inventory sheet into their configs.
+[[bench]]
+name = "item_place_edit"
+harness = false
 
 [features]
 # Emits TypeScript mirrors of the serialized types. Nothing in a normal build turns this on.

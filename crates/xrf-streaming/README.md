@@ -82,3 +82,8 @@ may only queue loads, never read or wait.
 3. While reserved bytes reach the budget, staging loads stay queued and other loads run.
 
 A load's size is known only after it stages, so the peak can exceed the budget by the staging loads in flight.
+
+## Checks
+
+Run `cargo test --locked -p xrf-streaming`; `cargo bench -p xrf-streaming --bench dispatch` times queueing, running and
+releasing a level's loads.
