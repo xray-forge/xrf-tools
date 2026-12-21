@@ -6,9 +6,11 @@ use xrf_renderer_core::ProxyHandle;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
 use crate::scene::static_scene::trace::static_trace::trace_inputs::TraceInputs;
 use crate::scene::static_scene::trace::static_trace::trace_structure::TraceStructure;
+use crate::scene::static_scene::trace::static_trace::trace_tlas_instance::TraceTlasInstance;
 use crate::scene::static_scene::trace::static_trace_group::StaticTraceGroup;
 use crate::scene::static_scene::trace::static_trace_instance::StaticTraceInstance;
 use crate::scene::static_scene::trace::static_trace_record::StaticTraceRecord;
+use crate::scene::static_scene::trace::static_trace_sector::StaticTraceSector;
 use crate::scene::static_scene::trace::static_trace_swaying::StaticTraceSwaying;
 
 /// Build listing: instance table, records, top-level instances with structures and transforms, tree instances, and
@@ -16,7 +18,7 @@ use crate::scene::static_scene::trace::static_trace_swaying::StaticTraceSwaying;
 pub(super) struct TraceListing {
   pub(super) table: Vec<StaticTraceInstance>,
   pub(super) records: Vec<StaticTraceRecord>,
-  pub(super) instances: Vec<(TraceStructure, [f32; 12])>,
+  pub(super) instances: Vec<TraceTlasInstance>,
   pub(super) swaying: Vec<StaticTraceSwaying>,
   pub(super) movable_instances: HashMap<u32, u32>,
 }
@@ -36,22 +38,30 @@ impl TraceListing {
     } = inputs;
     let mut table: Vec<StaticTraceInstance> = Vec::new();
     let mut records: Vec<StaticTraceRecord> = Vec::new();
-    let mut instances: Vec<(TraceStructure, [f32; 12])> = Vec::new();
+    let mut instances: Vec<TraceTlasInstance> = Vec::new();
     let mut swaying: Vec<StaticTraceSwaying> = Vec::new();
 
-    for (sector, sections, groups) in sectors {
-      if !sections.is_empty() && is_built(TraceStructure::Baked(*sector)) {
+    for &StaticTraceSector {
+      sector,
+      sections,
+      groups,
+    } in sectors
+    {
+      if !sections.is_empty() && is_built(TraceStructure::Baked(sector)) {
         table.push(StaticTraceInstance::new(
           records.len() as u32,
           StaticTrace::ORIGIN_PLACE,
           &StaticTrace::IDENTITY,
         ));
-        instances.push((TraceStructure::Baked(*sector), StaticTrace::IDENTITY));
+        instances.push(TraceTlasInstance {
+          structure: TraceStructure::Baked(sector),
+          transform: StaticTrace::IDENTITY,
+        });
         records.extend(sections.iter().map(StaticTraceRecord::from));
       }
 
       for (index, group) in groups.iter().enumerate() {
-        if !is_built(TraceStructure::Group(*sector, index)) {
+        if !is_built(TraceStructure::Group(sector, index)) {
           continue;
         }
 
@@ -73,38 +83,54 @@ impl TraceListing {
           }
 
           table.push(StaticTraceInstance::new(first_record, place, transform));
-          instances.push((TraceStructure::Group(*sector, index), *transform));
+          instances.push(TraceTlasInstance {
+            structure: TraceStructure::Group(sector, index),
+            transform: *transform,
+          });
         }
       }
     }
 
     let mut first_records: HashMap<ProxyHandle<RenderModel>, u32> = HashMap::with_capacity(models.len());
 
-    for (model, geometries) in models
+    for model in models
       .iter()
-      .filter(|(model, _)| is_built(TraceStructure::Model(*model)))
+      .filter(|model| is_built(TraceStructure::Model(model.model)))
     {
-      first_records.insert(*model, records.len() as u32);
-      records.extend(geometries.iter().map(StaticTraceRecord::from));
+      first_records.insert(model.model, records.len() as u32);
+      records.extend(model.geometries.iter().map(StaticTraceRecord::from));
     }
 
-    for (model, place, transform) in objects.iter().filter(|(model, ..)| first_records.contains_key(model)) {
-      let transform: [f32; 12] = StaticTraceGroup::pack_transform(transform);
+    for object in objects
+      .iter()
+      .filter(|object| first_records.contains_key(&object.model))
+    {
+      let transform: [f32; 12] = StaticTraceGroup::pack_transform(object.transform);
 
-      table.push(StaticTraceInstance::new(first_records[model], *place, &transform));
-      instances.push((TraceStructure::Model(*model), transform));
+      table.push(StaticTraceInstance::new(
+        first_records[&object.model],
+        object.place,
+        &transform,
+      ));
+      instances.push(TraceTlasInstance {
+        structure: TraceStructure::Model(object.model),
+        transform,
+      });
     }
 
     // A movable object's entry is read by the instance a view stands for it, its transform's scale its own however its
     // transform is updated.
     let mut listed: HashMap<u32, u32> = HashMap::with_capacity(movable.len());
 
-    for (model, place, transform) in movable.iter().filter(|(model, ..)| first_records.contains_key(model)) {
-      listed.insert(*place, table.len() as u32);
+    for object in movable
+      .iter()
+      .filter(|object| first_records.contains_key(&object.model))
+    {
+      listed.insert(object.place, table.len() as u32);
       table.push(StaticTraceInstance::new(
-        first_records[model],
-        *place,
-        &StaticTraceGroup::pack_transform(transform),
+        first_records[&object.model],
+        object.place,
+        &StaticTraceGroup::pack_transform(object.transform),
       ));
     }
 

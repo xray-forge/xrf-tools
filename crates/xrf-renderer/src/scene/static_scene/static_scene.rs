@@ -1,4 +1,4 @@
-use xrf_math::glam::{Mat4, Vec3, Vec4};
+use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::{
   CameraFrustum, RenderModel, RenderObject, RenderPoolUse, RenderSector, RenderStaticReport, StaticLayout,
   StaticModelMobility,
@@ -16,8 +16,9 @@ use crate::scene::static_scene::item::static_sector_proxy::StaticSectorProxy;
 use crate::scene::static_scene::item::static_sorted_place::StaticSortedPlace;
 use crate::scene::static_scene::static_change_log::StaticChangeLog;
 use crate::scene::static_scene::surface::static_surfaces::StaticSurfaces;
-use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
-use crate::scene::static_scene::trace::static_trace_group::StaticTraceGroup;
+use crate::scene::static_scene::trace::static_trace_model::StaticTraceModel;
+use crate::scene::static_scene::trace::static_trace_object::StaticTraceObject;
+use crate::scene::static_scene::trace::static_trace_sector::StaticTraceSector;
 
 mod static_instanced_mesh;
 mod static_scene_impostors;
@@ -138,28 +139,29 @@ impl StaticScene {
 
   /// Every sector in the scene with its deferred baked sections and instanced meshes, which the level's acceleration
   /// structures take.
-  pub(crate) fn list_trace_sectors(&self) -> impl Iterator<Item = (u32, &[StaticTraceGeometry], &[StaticTraceGroup])> {
-    self.sectors.iter().map(|(_, sector)| {
-      (
-        sector.sector,
-        sector.trace_geometries.as_slice(),
-        sector.trace_groups.as_slice(),
-      )
+  pub(crate) fn list_trace_sectors(&self) -> impl Iterator<Item = StaticTraceSector<'_>> {
+    self.sectors.iter().map(|(_, sector)| StaticTraceSector {
+      sector: sector.sector,
+      sections: sector.trace_geometries.as_slice(),
+      groups: sector.trace_groups.as_slice(),
     })
   }
 
   /// Every spawned model the scene's objects stand as that the level's acceleration structures take, with its traced
   /// parts.
-  pub(crate) fn list_trace_models(&self) -> impl Iterator<Item = (ProxyHandle<RenderModel>, &[StaticTraceGeometry])> {
+  pub(crate) fn list_trace_models(&self) -> impl Iterator<Item = StaticTraceModel<'_>> {
     self
       .models
       .iter()
       .filter(|(_, model)| !model.trace_geometries.is_empty())
-      .map(|(handle, model)| (handle, model.trace_geometries.as_slice()))
+      .map(|(handle, model)| StaticTraceModel {
+        model: handle,
+        geometries: model.trace_geometries.as_slice(),
+      })
   }
 
-  /// Lists every static spawned object traced in the scene's top level: model, place and transform.
-  pub(crate) fn list_trace_objects(&self) -> impl Iterator<Item = (ProxyHandle<RenderModel>, u32, &Mat4)> {
+  /// Lists every static spawned object traced in the scene's top level.
+  pub(crate) fn list_trace_objects(&self) -> impl Iterator<Item = StaticTraceObject<'_>> {
     self.list_traced(
       self
         .objects
@@ -168,17 +170,16 @@ impl StaticScene {
     )
   }
 
-  /// Lists every movable traced object: model, place and transform. A view's top level places them each frame; the
-  /// scene's leaves them out.
-  pub(crate) fn list_traced_movable(&self) -> impl Iterator<Item = (ProxyHandle<RenderModel>, u32, &Mat4)> {
+  /// Lists every movable traced object. A view's top level places them each frame; the scene's leaves them out.
+  pub(crate) fn list_traced_movable(&self) -> impl Iterator<Item = StaticTraceObject<'_>> {
     self.list_traced(self.objects.list_movable())
   }
 
-  /// Lists the traced ones of `objects`: model, place and transform.
+  /// Lists the traced ones of `objects`.
   fn list_traced<'s>(
     &'s self,
     objects: impl Iterator<Item = (ProxyHandle<RenderObject>, &'s StaticObjectProxy)> + 's,
-  ) -> impl Iterator<Item = (ProxyHandle<RenderModel>, u32, &'s Mat4)> + 's {
+  ) -> impl Iterator<Item = StaticTraceObject<'s>> + 's {
     objects
       .filter(|(_, object)| {
         self
@@ -186,7 +187,11 @@ impl StaticScene {
           .get(object.model)
           .is_some_and(|model| !model.trace_geometries.is_empty())
       })
-      .map(|(_, object)| (object.model, object.place.get_offset(), &object.transform))
+      .map(|(_, object)| StaticTraceObject {
+        model: object.model,
+        place: object.place.get_offset(),
+        transform: &object.transform,
+      })
   }
 
   /// Items added and removed so far: what a cache notes it was drawn with, and asks `is_changed_since` about.

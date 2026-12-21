@@ -11,6 +11,7 @@ use crate::scene::static_scene::trace::static_trace::trace_inputs::TraceInputs;
 use crate::scene::static_scene::trace::static_trace::trace_pending_build::TracePendingBuild;
 use crate::scene::static_scene::trace::static_trace::trace_sector::TraceSector;
 use crate::scene::static_scene::trace::static_trace::trace_structure::TraceStructure;
+use crate::scene::static_scene::trace::static_trace::trace_tlas_instance::TraceTlasInstance;
 use crate::scene::static_scene::trace::static_trace_group::StaticTraceGroup;
 use crate::scene::static_scene::trace::static_trace_instance::StaticTraceInstance;
 use crate::scene::static_scene::trace::static_trace_record::StaticTraceRecord;
@@ -23,6 +24,7 @@ mod trace_listing;
 mod trace_pending_build;
 mod trace_sector;
 mod trace_structure;
+mod trace_tlas_instance;
 
 /// The level's static geometry as rays are traced against it by hardware ray query: bottom-level acceleration
 /// structures read in place from the scene's vertex and index arenas, a sector's deferred baked sections in one, each
@@ -57,8 +59,8 @@ pub(crate) struct StaticTrace {
   unbuilt: VecDeque<TraceStructure>,
   /// The scene's contents revision as last listed.
   built_contents: Option<usize>,
-  /// Every top-level instance as last built, its structure and transform, by its index.
-  built_instances: Vec<(TraceStructure, [f32; 12])>,
+  /// Every top-level instance as last built, by its index.
+  built_instances: Vec<TraceTlasInstance>,
   /// Instance table entry of each movable object's place as last built, after all instances. The top level skips them;
   /// a view's top level places them each frame by that entry.
   movable_instances: HashMap<u32, u32>,
@@ -209,13 +211,13 @@ impl StaticTrace {
   /// given beside each, swayed in its tree's own space, so a hit on it is turned to the renderer's as a still one is.
   pub(crate) fn fill_view_tlas(&self, tlas: &mut wgpu::Tlas, swayed: &HashMap<u32, &wgpu::Blas>) {
     for index in 0..tlas.get().len() {
-      tlas[index] = self.built_instances.get(index).map(|(structure, transform)| {
+      tlas[index] = self.built_instances.get(index).map(|instance| {
         let blas: &wgpu::Blas = swayed
           .get(&(index as u32))
           .copied()
-          .unwrap_or_else(|| Self::find_blas(&self.sectors, &self.models, *structure));
+          .unwrap_or_else(|| Self::find_blas(&self.sectors, &self.models, instance.structure));
 
-        Self::create_instance(blas, *transform, index as u32)
+        Self::create_instance(blas, instance.transform, index as u32)
       });
     }
   }

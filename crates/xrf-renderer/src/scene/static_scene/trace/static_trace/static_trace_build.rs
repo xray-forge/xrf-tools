@@ -11,21 +11,27 @@ use crate::scene::static_scene::trace::static_trace::trace_pending_build::TraceP
 use crate::scene::static_scene::trace::static_trace::trace_sector::TraceSector;
 use crate::scene::static_scene::trace::static_trace::trace_structure::TraceStructure;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
-use crate::scene::static_scene::trace::static_trace_group::StaticTraceGroup;
 use crate::scene::static_scene::trace::static_trace_instance::StaticTraceInstance;
+use crate::scene::static_scene::trace::static_trace_model::StaticTraceModel;
 use crate::scene::static_scene::trace::static_trace_record::StaticTraceRecord;
+use crate::scene::static_scene::trace::static_trace_sector::StaticTraceSector;
 
 impl StaticTrace {
   /// Lets go of the structures whose geometry left the scene, and makes those of each sector new or moved and each
   /// model new, queued to be built.
   pub(super) fn refresh(&mut self, device: &wgpu::Device, inputs: &TraceInputs<'_>) {
-    let present: HashSet<u32> = inputs.sectors.iter().map(|(sector, ..)| *sector).collect();
-    let posted: HashSet<ProxyHandle<RenderModel>> = inputs.models.iter().map(|(model, _)| *model).collect();
+    let present: HashSet<u32> = inputs.sectors.iter().map(|sector| sector.sector).collect();
+    let posted: HashSet<ProxyHandle<RenderModel>> = inputs.models.iter().map(|model| model.model).collect();
 
     self.sectors.retain(|sector, _| present.contains(sector));
     self.models.retain(|model, _| posted.contains(model));
 
-    for (sector, sections, groups) in &inputs.sectors {
+    for &StaticTraceSector {
+      sector,
+      sections,
+      groups,
+    } in &inputs.sectors
+    {
       let first_index: u32 = sections
         .first()
         .or(groups.first().map(|group| &group.geometry))
@@ -33,14 +39,14 @@ impl StaticTrace {
 
       if self
         .sectors
-        .get(sector)
+        .get(&sector)
         .is_some_and(|built| built.first_index == first_index)
       {
         continue;
       }
 
       let baked: Option<TraceBlas> = (!sections.is_empty()).then(|| {
-        self.unbuilt.push_back(TraceStructure::Baked(*sector));
+        self.unbuilt.push_back(TraceStructure::Baked(sector));
 
         Self::create_blas(device, sections)
       });
@@ -48,14 +54,14 @@ impl StaticTrace {
         .iter()
         .enumerate()
         .map(|(index, group)| {
-          self.unbuilt.push_back(TraceStructure::Group(*sector, index));
+          self.unbuilt.push_back(TraceStructure::Group(sector, index));
 
           Self::create_blas(device, std::slice::from_ref(&group.geometry))
         })
         .collect();
 
       self.sectors.insert(
-        *sector,
+        sector,
         TraceSector {
           baked,
           groups,
@@ -65,10 +71,10 @@ impl StaticTrace {
     }
 
     // A model's geometry never moves in its arena while it stays in the scene: one put in again comes by a new handle.
-    for (model, geometries) in &inputs.models {
-      if !self.models.contains_key(model) {
-        self.unbuilt.push_back(TraceStructure::Model(*model));
-        self.models.insert(*model, Self::create_blas(device, geometries));
+    for &StaticTraceModel { model, geometries } in &inputs.models {
+      if !self.models.contains_key(&model) {
+        self.unbuilt.push_back(TraceStructure::Model(model));
+        self.models.insert(model, Self::create_blas(device, geometries));
       }
     }
   }
@@ -93,21 +99,22 @@ impl StaticTrace {
     inputs: &TraceInputs<'s>,
     triangles: u64,
   ) -> Vec<TracePendingBuild<'s>> {
-    let sectors: HashMap<u32, (&[StaticTraceGeometry], &[StaticTraceGroup])> = inputs
-      .sectors
+    let sectors: HashMap<u32, StaticTraceSector<'s>> =
+      inputs.sectors.iter().map(|sector| (sector.sector, *sector)).collect();
+    let models: HashMap<ProxyHandle<RenderModel>, &[StaticTraceGeometry]> = inputs
+      .models
       .iter()
-      .map(|(sector, sections, groups)| (*sector, (*sections, *groups)))
+      .map(|model| (model.model, model.geometries))
       .collect();
-    let models: HashMap<ProxyHandle<RenderModel>, &[StaticTraceGeometry]> = inputs.models.iter().copied().collect();
     let mut chosen: Vec<TracePendingBuild<'s>> = Vec::new();
     let mut spent: u64 = 0;
 
     while let Some(structure) = self.unbuilt.pop_front() {
       let geometries: Option<&'s [StaticTraceGeometry]> = match structure {
-        TraceStructure::Baked(sector) => sectors.get(&sector).map(|(sections, _)| *sections),
+        TraceStructure::Baked(sector) => sectors.get(&sector).map(|sector| sector.sections),
         TraceStructure::Group(sector, index) => sectors
           .get(&sector)
-          .and_then(|(_, groups)| groups.get(index))
+          .and_then(|sector| sector.groups.get(index))
           .map(|group| std::slice::from_ref(&group.geometry)),
         TraceStructure::Model(model) => models.get(&model).copied(),
       };
@@ -167,10 +174,10 @@ impl StaticTrace {
     }
 
     for index in 0..self.tlas.get().len() {
-      self.tlas[index] = instances.get(index).map(|(structure, transform)| {
-        let blas: &wgpu::Blas = Self::find_blas(&self.sectors, &self.models, *structure);
+      self.tlas[index] = instances.get(index).map(|instance| {
+        let blas: &wgpu::Blas = Self::find_blas(&self.sectors, &self.models, instance.structure);
 
-        Self::create_instance(blas, *transform, index as u32)
+        Self::create_instance(blas, instance.transform, index as u32)
       });
     }
 
