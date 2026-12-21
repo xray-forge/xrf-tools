@@ -9,8 +9,9 @@ impl HitBox {
   const AXIS_EPSILON: f32 = 1e-12;
 
   /// `CCF_Skeleton::_RayQuery`'s test of one element, unculled as a bullet's query asks: how far along `ray` it meets
-  /// this shape stood on `bone` (its engine-space world transform), when nearer than its range. A ray starting inside a box meets it at once, inside a sphere or cylinder where it leaves. A
-  /// box whose transform cannot be inverted is met by nothing, as `BuildState` disables its bone.
+  /// this shape stood on `bone` (its engine-space world transform), when nearer than its range. A ray starting inside a
+  /// box meets it at once, inside a sphere or cylinder where it leaves. A box whose transform cannot be inverted is met
+  /// by nothing, as `BuildState` disables its bone.
   pub fn cast_ray(&self, bone: &Mat4, ray: BodyRay) -> Option<f32> {
     match self.shape.kind {
       SkeletonBoneShapeKind::Box => self.cast_box(bone, ray),

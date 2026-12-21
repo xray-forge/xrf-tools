@@ -291,8 +291,8 @@ impl DevtoolsSettingRows {
 
   /// Draws a list as a value per entry, each dragged within `range` and keyed by `key` and its place, then a button
   /// adding one like the last while it holds fewer than the most of `counts`, and one taking the last away while it
-  /// holds more than the least: none for one that holds its count, as a colour's channels do. `last` holds the previous build's
-  /// dragged value, `next` receives this build's. Returns the list changed.
+  /// holds more than the least: none for one that holds its count, as a colour's channels do. `last` holds the previous
+  /// build's dragged value, `next` receives this build's. Returns the list changed.
   fn show_list(
     ui: &mut egui::Ui,
     key: &str,
