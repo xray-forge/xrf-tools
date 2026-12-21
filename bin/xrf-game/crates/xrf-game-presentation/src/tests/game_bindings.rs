@@ -115,7 +115,7 @@ fn leans_on_q_and_e_while_held_or_toggles_on_their_presses_alone() {
 fn screenshot_reads_the_trees_f12_and_rebinds() {
   let screenshot: Option<GameBindingPress> = Some(GameBindingPress::Screenshot);
   let mut issues: ConfigIssues = ConfigIssues::default();
-  // Anomaly's own line.
+  // A tree's own line.
   let controls: GameControls = GameControls::read("bind screenshot kF12\n", &mut issues);
   let tree: GameBindings = GameBindings::new(&controls, &GameInputSettings::default());
 

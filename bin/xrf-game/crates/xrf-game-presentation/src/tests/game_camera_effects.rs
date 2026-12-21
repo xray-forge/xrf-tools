@@ -21,11 +21,11 @@ use crate::view::camera_effects::game_move_effect::GameMoveEffect;
 /// Seconds between drawn frames.
 const FRAME: f32 = 1.0 / 60.0;
 
-/// Anomaly's walking control acceleration in m/s².
+/// The actor's walking control acceleration in m/s².
 const WALK_CONTROL: f32 = 11.5;
 
 #[test]
-fn keeps_anomalys_head_bob_and_says_so_where_bobbing_effector_is_missing() {
+fn keeps_the_default_head_bob_and_says_so_where_bobbing_effector_is_missing() {
   let file: ConfigFile = ConfigFile::parse("system.ltx", "[actor]\n").expect("the config reads");
   let mut issues: ConfigIssues = ConfigIssues::default();
 

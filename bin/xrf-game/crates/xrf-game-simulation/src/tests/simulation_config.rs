@@ -103,7 +103,7 @@ fn reads_start_squads_level_by_level_in_the_engines_line_order_skipping_a_level_
 }
 
 #[test]
-fn reads_anomalys_start_form_when_no_level_section_is_written() {
+fn reads_a_section_per_smart_when_no_level_section_is_written() {
   let config: SimulationConfig = SimulationConfig::read(
     &source("[zat_base]\nstalker_novice = 2\nbandit_novice\n[unplaced]\nstalker_novice\n"),
     &levels(),

@@ -1,4 +1,4 @@
-//! Holds that scripts reach the world at its seams as monolith's do: a before-hit guard vetoes and rewrites the hit
+//! Holds that scripts reach the world at its seams as the engine's do: a before-hit guard vetoes and rewrites the hit
 //! in place, reads its own writes, kills by setting health and creates an object whose id and position it reads at
 //! once; what scripts keep per object moves the digest; callbacks fire on shots, hits and deaths, binders update each
 //! tick, and a session with script data steps to the same digests every time.
@@ -500,8 +500,8 @@ fn counting_listener(module: &mut ScriptModule, name: &'static str) {
   module.set_function(name, ScriptFunction::Movement(listener));
 }
 
-/// The actor's jump and its landing reach the scripts listening by monolith's names, with the world open: what each
-/// writes lands at once, once a jump.
+/// The actor's jump and its landing reach the scripts listening by the engine's global names, with the world open:
+/// what each writes lands at once, once a jump.
 #[test]
 fn tells_the_actors_jump_and_landing_to_their_listeners_with_the_world_open() {
   let mut module: ScriptModule = ScriptModule::default();

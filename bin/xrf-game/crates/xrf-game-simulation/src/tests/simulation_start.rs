@@ -151,7 +151,7 @@ fn creates_each_start_squad_then_its_members_at_its_smart_and_assigns_it() {
 }
 
 #[test]
-fn reads_the_start_from_xrf_engines_place_where_anomalys_is_missing() {
+fn reads_the_start_from_xrf_engines_place_where_misc_holds_none() {
   let smarts: Vec<SmartSpawn> = vec![SmartSpawn {
     name: String::from("zat_sim_1"),
     custom_data: String::from("[smart_terrain]\n"),

@@ -1,11 +1,11 @@
-//! Callback kinds: monolith's order with every optional kind, each found by its script name.
+//! Callback kinds: `ECallbackType`'s order with every optional kind, each found by its script name.
 
 use xrf_collections::BTreeSet;
 
 use crate::callback::callback_kind::CallbackKind;
 
 #[test]
-fn lists_every_kind_in_monoliths_order() {
+fn lists_every_kind_in_the_engines_order() {
   for (index, kind) in CallbackKind::ALL.into_iter().enumerate() {
     assert_eq!(usize::from(kind.get_index()), index, "{kind:?}");
   }

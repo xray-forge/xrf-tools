@@ -428,7 +428,7 @@ fn holds_an_actor_that_never_stood_once_it_falls_out_of_the_level() {
 
   step(&mut movement, &mut physics, 100);
 
-  // Out of the level it stops where it is, as monolith disables a character below the level's floor.
+  // Out of the level it stops where it is, as the engine disables a character below the level's floor.
   assert!(held.y < -10.0, "held at {held}");
   assert_eq!(movement.get_feet(), held);
   assert_eq!(movement.get_walk().ground_feet, None);
@@ -606,7 +606,7 @@ fn land_from(height: f32, materials: CollisionMaterials) -> Vec<MovementLanding>
     .collect()
 }
 
-// Anomaly's actor crashes from 15 m/s and loses everything at 41; a material's bounce damage factor scales the speed
+// The tested actor crashes from 15 m/s and loses everything at 41; a material's bounce damage factor scales the speed
 // the contact counts at, and a burning one makes the crash radiation.
 #[test]
 fn a_landing_past_the_least_crash_speed_hurts_by_its_share_of_the_way_to_the_most() {
@@ -738,7 +738,7 @@ fn sprints_only_running_forward_and_drops_the_toggle_otherwise() {
     movement.get_sprint().is_on()
   };
 
-  // Monolith keeps the toggle only while forward runs standing (`g_cl_CheckControls`).
+  // The engine keeps the toggle only while forward runs standing (`g_cl_CheckControls`).
   assert!(sprinting_after(&[MovementAction::Forward, MovementAction::Right]));
   assert!(!sprinting_after(&[MovementAction::Right]));
   assert!(!sprinting_after(&[MovementAction::Back]));

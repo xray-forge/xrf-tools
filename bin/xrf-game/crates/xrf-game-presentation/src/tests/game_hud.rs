@@ -45,7 +45,7 @@ fn read(text: &str) -> (GameCrosshairConfig, Vec<String>) {
 }
 
 #[test]
-fn reads_the_crosshair_and_keeps_anomalys_for_what_does_not_read() {
+fn reads_the_crosshair_and_keeps_the_defaults_for_what_does_not_read() {
   let (config, issues): (GameCrosshairConfig, Vec<String>) =
     read("[hud_cursor]\ncross_length = 0.002\nmin_radius = 0.01\nmax_radius = 0.1\ncross_color = 1,0,0,1\n");
 
