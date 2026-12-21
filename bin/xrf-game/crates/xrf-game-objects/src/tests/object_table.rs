@@ -1,6 +1,5 @@
 use crate::id::object_id::ObjectId;
 use crate::id::object_table::ObjectTable;
-use crate::registry::object_lifecycle::ObjectLifecycle;
 use crate::registry::object_registry::ObjectRegistry;
 use crate::tests::fixtures::record;
 
@@ -59,33 +58,17 @@ fn finds_nothing_by_an_id_of_another_generation_of_a_rows_slot() {
 }
 
 #[test]
-fn forgets_the_rows_of_objects_taken_offline_or_released_and_keeps_those_asked() {
-  let mut registry: ObjectRegistry = ObjectRegistry::default();
+fn keeps_the_rows_asked_by_id_or_value() {
   let mut table: ObjectTable<u32> = ObjectTable::default();
 
   for index in 0..4 {
-    let created: ObjectId = registry.create(record(), None).expect("an id");
-
-    registry.bring_online(created, 0);
-    table.insert(created, index);
+    table.insert(id(index), index);
   }
 
-  registry.take_lifecycle();
-  registry.take_offline(id(1));
-  registry.release(id(2));
-
-  let lifecycle: ObjectLifecycle = registry.take_lifecycle();
-
-  assert!(lifecycle.is_offline(id(1)) && !lifecycle.is_offline(id(2)));
-
-  table.forget_offline(&lifecycle);
-  table.forget(&lifecycle);
-
-  assert_eq!(table.iter().map(|(id, _)| id.get_index()).collect::<Vec<_>>(), [0, 3]);
-
+  table.retain(|id, _| id.get_index() != 1);
   table.retain(|_, value| *value != 3);
 
-  assert_eq!(table.iter().map(|(id, _)| id.get_index()).collect::<Vec<_>>(), [0]);
+  assert_eq!(table.iter().map(|(id, _)| id.get_index()).collect::<Vec<_>>(), [0, 2]);
 }
 
 #[test]
@@ -139,17 +122,6 @@ fn moves_its_stamp_on_each_change_and_each_lent_mut_and_never_on_a_read() {
   table.retain(|_, value| *value != 3);
   assert_moved(&table, true, "a retain dropping a row");
 
-  registry.take_lifecycle();
-  registry.release(id(1));
-  registry.take_offline(id(2));
-
-  let lifecycle: ObjectLifecycle = registry.take_lifecycle();
-
-  table.forget(&lifecycle);
-  assert_moved(&table, true, "a forget dropping a row");
-  table.forget_offline(&lifecycle);
-  assert_moved(&table, true, "a forget dropping a row taken offline");
-
   table.insert(id(5), 5);
   assert_moved(&table, true, "insert");
   table.get(id(5));
@@ -159,8 +131,6 @@ fn moves_its_stamp_on_each_change_and_each_lent_mut_and_never_on_a_read() {
   table.get_mut(id(6));
   table.remove(id(6));
   table.retain(|_, _| true);
-  table.forget(&lifecycle);
-  table.forget_offline(&ObjectLifecycle::default());
   assert_moved(&table, false, "a miss or a walk dropping nothing changes nothing");
 }
 

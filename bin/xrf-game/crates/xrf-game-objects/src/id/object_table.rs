@@ -3,12 +3,10 @@ use xrf_game_archive::{Archived, StateReader, StateWriter};
 
 use crate::id::id_entry::IdEntry;
 use crate::id::object_id::ObjectId;
-use crate::registry::object_lifecycle::ObjectLifecycle;
 
 /// Sparse table by object id for data only some objects have, such as online state or a system's per-object data. Rows
 /// are kept in id order, so walks cost the row count and repeat every run; lookups binary-search and inserts or
-/// removals shift later rows. Rows keep full ids, so stale ids find nothing, and tables outside the registry drop
-/// released rows with `forget` from the registry's lifecycle.
+/// removals shift later rows. Rows keep full ids, so stale ids find nothing.
 ///
 /// Its stamp (`get_stamp`) moves on every change and every `&mut` it lends, so a reader can tell an unchanged table
 /// without comparing rows. The stamp is no state: saves, the digest and equality leave it out.
@@ -83,27 +81,15 @@ impl<T> ObjectTable<T> {
     Some(self.rows.remove(index).value)
   }
 
-  /// Removes the rows of every object `lifecycle` released, in one walk.
-  pub fn forget(&mut self, lifecycle: &ObjectLifecycle) {
-    if lifecycle.get_released().is_empty() {
-      return;
-    }
-
-    self.retain_rows(|row| !lifecycle.is_released(row.id));
-  }
-
-  /// Removes the rows of every object `lifecycle` took offline, in one walk, for tables of online objects alone.
-  pub fn forget_offline(&mut self, lifecycle: &ObjectLifecycle) {
-    if lifecycle.get_offline().is_empty() {
-      return;
-    }
-
-    self.retain_rows(|row| !lifecycle.is_offline(row.id));
-  }
-
-  /// Keeps only the rows `keep` answers `true` for, in one walk.
+  /// Keeps only the rows `keep` answers `true` for, in one walk, moving the stamp when any went.
   pub fn retain(&mut self, mut keep: impl FnMut(ObjectId, &T) -> bool) {
-    self.retain_rows(|row| keep(row.id, &row.value));
+    let before: usize = self.rows.len();
+
+    self.rows.retain(|row| keep(row.id, &row.value));
+
+    if self.rows.len() != before {
+      self.bump();
+    }
   }
 
   /// Returns the stamp, which moves on every change and every `&mut` lent: an equal stamp is an unchanged table.
@@ -149,17 +135,6 @@ impl<T> ObjectTable<T> {
     self.bump();
 
     self.rows.iter_mut().map(|row| (row.id, &mut row.value))
-  }
-
-  /// Keeps the rows `keep` answers `true` for, moving the stamp when any went.
-  fn retain_rows(&mut self, keep: impl FnMut(&IdEntry<T>) -> bool) {
-    let before: usize = self.rows.len();
-
-    self.rows.retain(keep);
-
-    if self.rows.len() != before {
-      self.bump();
-    }
   }
 
   /// Moves the stamp on; the mutating methods alone call it.

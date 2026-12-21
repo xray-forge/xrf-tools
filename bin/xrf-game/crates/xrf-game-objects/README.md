@@ -81,9 +81,9 @@ Rows and relations change only through registry methods, which keep tables, inde
 `release` names every registry table, so adding a table does not compile until its release is handled.
 
 `create`, `release`, `bring_online` and `take_offline` record what they did in an `ObjectLifecycle`. The game state
-takes it after each command and system step and passes it on: tables kept outside the registry drop released rows with
-`ObjectTable::forget`, and tables of online objects drop rows taken offline with `forget_offline`. The lifecycle is not
-saved.
+takes it after each command and system step and passes it on: the systems' stores (`xrf-game-world`'s `Store::forget`)
+drop released objects' rows, and those whose policy ends rows offline the rows of objects taken offline too. The
+lifecycle is not saved.
 
 `ObjectIds` reuses freed slots before new ones, lowest first, at the next generation, and retires exhausted slots. X-Ray
 avoids reusing ids because its 16-bit ids have no generation, and still runs out. Created objects are named as X-Ray

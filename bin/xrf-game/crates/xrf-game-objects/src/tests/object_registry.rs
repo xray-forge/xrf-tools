@@ -506,7 +506,9 @@ fn hands_a_table_kept_outside_it_what_a_release_let_go_and_a_stale_id_misses_the
   }
 
   assert_eq!(registry.release(id(1)).get_ids(), [id(1), id(2)]);
-  kept.forget(&registry.take_lifecycle());
+  let lifecycle: ObjectLifecycle = registry.take_lifecycle();
+
+  kept.retain(|id, _| !lifecycle.is_released(id));
 
   assert_eq!(kept.iter().map(|(id, _)| id).collect::<Vec<_>>(), [id(0), id(3)]);
 
