@@ -69,12 +69,12 @@ pub struct GameLoop<S: LoopState> {
 
 impl<S: LoopState> GameLoop<S> {
   /// Starts stepping `stepper` from its next tick on `clock`, publishing its current frame at once; `session` sets
-  /// command source and observer. A state that has not begun (`LoopState::has_begun`) is stepped to the tick it begins
-  /// at before this returns, a held session holding after it, so no caller reads, holds or commands it unfinished.
+  /// command source and observer. A state that has not begun (`LoopState::has_begun`) is stepped once before this
+  /// returns, so no caller reads, holds or commands it unfinished.
   ///
   /// # Errors
   ///
-  /// Returns an error when the thread cannot start.
+  /// Returns an error when the thread cannot start, or for a replay that acts at the first tick of a state not begun.
   pub fn start(stepper: LoopStepper<S>, clock: LoopClock, session: LoopSession<S>) -> XrfResult<Self> {
     let LoopSession {
       replay,
@@ -97,6 +97,10 @@ impl<S: LoopState> GameLoop<S> {
     let (begun, beginning): (Option<Sender<()>>, Option<Receiver<()>>) = if stepper.get_state().has_begun() {
       snapshots.publish(clock.get_instant(tick), stepper.get_frame());
       (None, None)
+    } else if replay.as_ref().is_some_and(|replay| replay.is_taking_by(tick)) {
+      return Err(XrfError::invalid(format!(
+        "the replay takes a command or a load at tick {tick}, before its state has begun, where no session takes one"
+      )));
     } else {
       let (begun, beginning) = mpsc::channel::<()>();
 
@@ -142,7 +146,7 @@ impl<S: LoopState> GameLoop<S> {
       move || thread.run(&receiver, &controls, &outlets, &is_stopping)
     })?;
 
-    // Told once the state began, or never when the loop stopped first, its fault then in the status.
+    // Disconnected once the state began, or once the loop stopped, its fault then in the status.
     if let Some(beginning) = beginning {
       let _ = beginning.recv();
     }
@@ -407,7 +411,7 @@ struct LoopThread<S: LoopState> {
   holds: LoopHolds,
   /// Step running under the holds, if any.
   step: Option<LoopStep>,
-  /// Told once the state has begun (`LoopState::has_begun`), which `GameLoop::start` waits for; `None` after.
+  /// Sender `GameLoop::start` waits on, dropped after the first tick of a state that had not begun or with the thread.
   begun: Option<Sender<()>>,
   /// Recorded session being replayed, until its end.
   replay: Option<LoopReplay<S>>,
@@ -506,8 +510,6 @@ impl<S: LoopState> LoopThread<S> {
 
       if let Some(awaited) = self.gather(from, receiver) {
         log::info!("Game loop waits at tick {from} for '{awaited}', which its replay takes there");
-        // Only a caller holding the loop can supply it, so the start returns, its state unfinished.
-        self.begun = None;
         self.is_awaiting = true;
         outlets.snapshots.set_awaited(Some(awaited));
         outlets.wake();
@@ -569,6 +571,17 @@ impl<S: LoopState> LoopThread<S> {
         self.clock.slip(tick, Instant::now());
       }
 
+      // No frame shows a state its first tick left unfinished; the start waiting on it returns as the thread ends.
+      if self.begun.is_some() && !self.stepper.get_state().has_begun() {
+        log::error!("Game loop's state has not begun after its first tick and it steps no further");
+        outlets.snapshots.end(LoopStatus::Faulted {
+          tick,
+          message: String::from("the state did not begin at its first step"),
+        });
+
+        break;
+      }
+
       let framing: Instant = Instant::now();
       let frame: LoopFrame<S::Frame> = self.stepper.get_frame();
 
@@ -580,10 +593,11 @@ impl<S: LoopState> LoopThread<S> {
       self.refresh_models();
       self.times.models = modelling.elapsed();
 
-      if self.begun.is_some() && self.stepper.get_state().has_begun() {
-        self.begun = None;
+      // The pace is set before dropping the sender releases the waiting start.
+      if let Some(begun) = self.begun.take() {
         log::info!("Game loop's state began at tick {tick}");
         outlets.snapshots.set_pace(self.find_pace());
+        drop(begun);
       }
 
       // The step's last frame is published before its pace says it holds still there.
@@ -710,8 +724,7 @@ impl<S: LoopState> LoopThread<S> {
     Some(step.until)
   }
 
-  /// Returns whether the loop is still: a hold exists, no step runs, and the state has begun, so no hold stands over a
-  /// state no frame shows.
+  /// Returns whether the loop is still: a hold exists, no step runs, and the state has begun.
   fn is_held(&self) -> bool {
     !self.holds.is_empty() && self.step.is_none() && self.begun.is_none()
   }

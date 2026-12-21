@@ -7,7 +7,7 @@ use crate::launch::game_window_options::GameWindowOptions;
 pub(crate) enum GameDevelopmentOption {
   /// `--mode`, which a run names to fly through everything in place of the walk every game plays without it.
   Mode,
-  /// `--paused`, holding the game still from its start until stepped, once A-Life put the level's objects online.
+  /// `--paused`, holding the game still until stepped, after the first tick puts a new game's objects online.
   Paused,
 }
 

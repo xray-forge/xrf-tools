@@ -35,10 +35,10 @@ one system reach all systems before the next one runs.
 default (X-Ray's physics rate). The thread sleeps until each tick, then takes waiting commands, steps, publishes the
 frame and queues events. When more than 25 ticks behind, the clock drops the lost time instead of catching up.
 
-A state that is not whole until its first step reports so through `LoopState::has_begun`, as Unreal's `HasBegunPlay`:
-the game's world fills in when A-Life first updates it. `GameLoop::start` then returns only once the thread stepped the
-state to the tick it begins at, publishing no frame before it, so no caller reads, holds or commands an unfinished state.
-A hold asked meanwhile, `paused_by` included, stands from that tick.
+A state that is not whole until its first step says so through `LoopState::has_begun`; the game's world fills in when
+A-Life first updates it. `GameLoop::start` then returns only after the thread has stepped that first tick, and publishes
+no frame before it, so no caller reads, holds or commands an unfinished state. A state still not begun after that tick
+faults the loop, and a replay that takes a command or a load at that tick is refused, because no session could.
 
 Named holds (`LoopPauseReason`) pause the loop. Holds are a set, so releasing twice does nothing and other holds stay.
 
@@ -53,7 +53,7 @@ Named holds (`LoopPauseReason`) pause the loop. Holds are a set, so releasing tw
 | `subscribe(read)`     | Keeps a model of the state fresh until the returned handle drops (see Subscribed models).            |
 
 Each call but `fault` replies on a channel once taken. `LoopSession::paused_by` starts the loop held at its first tick,
-or at the tick its state begins at, so a replay can be stepped from the start. Dropping the loop stops and joins its thread.
+or at the tick after for a state that has not begun, so a replay can be stepped from the start. Dropping the loop stops and joins its thread.
 
 ## Recording and replay
 

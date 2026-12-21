@@ -21,8 +21,8 @@ pub struct LoopSession<S: LoopState> {
   /// Waker the loop thread wakes after each frame (with its events queued first) and on stop, so presentation can rest
   /// between its own work.
   pub waker: Option<Waker>,
-  /// Hold the loop starts under, still at its first tick until released or stepped, so replays can be stepped from the
-  /// start, or after that tick for a state that has not begun (`LoopState::has_begun`); `None` ticks at once.
+  /// Hold the loop starts under, still at its first tick (the tick after, for a state not begun) until released or
+  /// stepped, so replays can be stepped from the start; `None` ticks at once.
   pub paused_by: Option<LoopPauseReason>,
   /// Whether the replay's ticks step back to back rather than each at its instant, so a check of a recording takes
   /// the time its steps take; from the replay's end the loop keeps its clock's rate again.

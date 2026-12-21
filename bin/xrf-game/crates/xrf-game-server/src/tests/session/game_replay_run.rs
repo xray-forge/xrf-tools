@@ -10,7 +10,7 @@ use xrf_game_loop::{GameLoop, LoopObserver, LoopStepper};
 use xrf_game_objects::ObjectId;
 use xrf_game_state::fixtures::fixture_starts::{SEED, SPAWN_GUID, spawn_start};
 use xrf_game_state::fixtures::fixture_states::STEP;
-use xrf_game_state::fixtures::fixture_walks::walk_at;
+use xrf_game_state::fixtures::fixture_walks::walk_begun_at;
 use xrf_game_state::{GameCommand, GameRules, GameState, GameStateDigest, GameWorldCommand};
 
 use crate::session::game_load_request::GameLoadRequest;
@@ -38,7 +38,7 @@ const CHANGED_AT: u64 = 200;
 
 /// Records the walk on `tree`'s game to `file`, played by the default rules.
 fn record_walk(tree: &OpeningTree, file: &Path) {
-  record(tree, file, GameRules::default(), walk_at);
+  record(tree, file, GameRules::default(), walk_begun_at);
 }
 
 /// Records on `tree`'s new game played by `rules` to `file` the commands `commands_at` gives its player each tick, by
@@ -211,7 +211,7 @@ fn replays_a_walk_recorded_at_the_veterans_difficulty_by_the_rules_its_header_na
   };
 
   record(&tree, &file, veteran, |player, tick| {
-    let mut commands: Vec<GameCommand> = walk_at(player, tick);
+    let mut commands: Vec<GameCommand> = walk_begun_at(player, tick);
 
     if tick == CHANGED_AT + 50 {
       commands.push(GameCommand::World(GameWorldCommand::SetDifficulty(Difficulty::Master)));

@@ -360,7 +360,7 @@ impl McpTools {
             "paused": {
               "type": "boolean",
               "description": "Start held, drawing on, until `pause off` or `step`, after the one tick that puts a new \
-                level's objects online; false unless given; a development option, which a release run refuses"
+                game's objects online; false unless given; a development option, which a release run refuses"
             },
             "fast_forward": {
               "type": "boolean",

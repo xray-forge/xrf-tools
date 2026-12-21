@@ -44,16 +44,15 @@ fn start_session(session: LoopSession<TestState>) -> GameLoop<TestState> {
   GameLoop::start(stepper, clock, session).expect("the thread starts")
 }
 
-/// Starts the thread under `session` on a state of speed 1 that begins at its first step.
-fn start_unbegun(session: LoopSession<TestState>) -> GameLoop<TestState> {
+fn start_unbegun(speed: f32, session: LoopSession<TestState>) -> XrfResult<GameLoop<TestState>> {
   let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
   let state: TestState = TestState {
-    speed: 1.0,
+    speed,
     begins_at_step: true,
     ..TestState::default()
   };
 
-  GameLoop::start(LoopStepper::new(clock.get_step(), state), clock, session).expect("the thread starts")
+  GameLoop::start(LoopStepper::new(clock.get_step(), state), clock, session)
 }
 
 /// Witnessed session: each tick's commands and every step's value, starting at tick 1, and the loads put in place,
@@ -787,13 +786,17 @@ fn starts_held_when_its_session_says_paused() {
 
 #[test]
 fn starts_a_state_not_yet_begun_by_stepping_its_first_tick_then_holds_a_paused_one() {
-  let thread: GameLoop<TestState> = start_unbegun(LoopSession {
-    paused_by: Some(DEVELOPER),
-    ..LoopSession::default()
-  });
+  let thread: GameLoop<TestState> = start_unbegun(
+    1.0,
+    LoopSession {
+      paused_by: Some(DEVELOPER),
+      ..LoopSession::default()
+    },
+  )
+  .expect("the thread starts");
   let latest: Arc<LoopFrame<TestFrame>> = thread.get_snapshots().get_latest().expect("the first tick published");
 
-  // The start's own state was never published: the first frame is the one its first tick began.
+  // The first frame is the first tick's; the start's own state was never published.
   assert_eq!((latest.tick, latest.state), (1, TestFrame(1.0)));
   assert_eq!(
     thread.get_snapshots().get_pace(),
@@ -807,11 +810,48 @@ fn starts_a_state_not_yet_begun_by_stepping_its_first_tick_then_holds_a_paused_o
 
 #[test]
 fn starts_a_running_state_not_yet_begun_with_its_first_tick_published() {
-  let thread: GameLoop<TestState> = start_unbegun(LoopSession::default());
+  let thread: GameLoop<TestState> = start_unbegun(1.0, LoopSession::default()).expect("the thread starts");
   let latest: Arc<LoopFrame<TestFrame>> = thread.get_snapshots().get_latest().expect("the first tick published");
 
   assert!(latest.tick >= 1);
   wait_past(&thread, latest.tick);
+}
+
+#[test]
+fn refuses_a_replay_taking_a_command_before_its_state_began() {
+  let mut log: LoopCommandLog<TestCommand> = LoopCommandLog::default();
+
+  log.push(0, TestCommand::Add(1.0)).expect("a first command");
+
+  let refused: XrfError = start_unbegun(
+    1.0,
+    LoopSession {
+      replay: Some(LoopReplay::from(log)),
+      ..LoopSession::default()
+    },
+  )
+  .err()
+  .expect("the replay is refused");
+
+  assert!(refused.to_string().contains("before its state has begun"), "{refused}");
+}
+
+#[test]
+fn faults_once_a_state_has_not_begun_after_its_first_tick() {
+  // At speed 0 its counter never moves, so it never begins.
+  let thread: GameLoop<TestState> = start_unbegun(0.0, LoopSession::default()).expect("the thread starts");
+
+  assert_eq!(
+    thread.get_snapshots().get_status(),
+    LoopStatus::Faulted {
+      tick: 1,
+      message: String::from("the state did not begin at its first step"),
+    }
+  );
+  assert!(
+    thread.get_snapshots().get_latest().is_none(),
+    "no frame of it was published"
+  );
 }
 
 #[test]

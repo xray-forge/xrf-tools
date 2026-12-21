@@ -68,6 +68,21 @@ pub fn walk_at(player: ObjectId, tick: u64) -> Vec<GameCommand> {
   commands
 }
 
+/// Returns the walk commands at `tick` for `player` as a loop takes them, the first tick's moved to the second, since a
+/// loop takes no command at the tick its game begins at.
+pub fn walk_begun_at(player: ObjectId, tick: u64) -> Vec<GameCommand> {
+  match tick {
+    0 => Vec::new(),
+    1 => walk_at(player, 0).into_iter().chain(walk_at(player, 1)).collect(),
+    _ => walk_at(player, tick),
+  }
+}
+
+/// Returns the walk commands at `tick` for the fixtures' player as a loop takes them (`walk_begun_at`).
+pub fn begun_commands_at(tick: u64) -> Vec<GameCommand> {
+  walk_begun_at(player_id(), tick)
+}
+
 /// Returns the walk commands at `tick` for the fixtures' player.
 pub fn commands_at(tick: u64) -> Vec<GameCommand> {
   walk_at(player_id(), tick)
@@ -88,8 +103,7 @@ pub fn walk() -> Walked {
   walk_taking(commands_at)
 }
 
-/// Steps a new game through the walk's ticks taking `commands_at` commands at each, taking a state digest at each
-/// interval.
+/// Steps the walk from a new game taking `commands_at` commands at each tick, with a state digest at each interval.
 pub fn walk_taking(commands_at: impl Fn(u64) -> Vec<GameCommand>) -> Walked {
   let mut stepper: LoopStepper<GameState> = walking_stepper();
   let mut digests: Vec<GameStateDigest> = Vec::new();

@@ -77,6 +77,11 @@ impl<C> LoopCommandLog<C> {
     self.commands.is_empty()
   }
 
+  /// Returns the tick of the first command not yet taken, logged or awaited; `None` once all were.
+  pub fn get_first_tick(&self) -> Option<u64> {
+    self.commands.front().map(|command| command.tick)
+  }
+
   /// Takes the commands for `tick` in order, plus any untaken ones from earlier ticks, up to one the log does not hold
   /// (`take_awaited`).
   pub fn take_at(&mut self, tick: u64) -> impl Iterator<Item = C> + '_ {

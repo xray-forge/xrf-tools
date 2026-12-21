@@ -45,10 +45,8 @@ pub trait LoopState: Send + 'static {
   /// Returns the frame presentation reads of the current state.
   fn get_frame(&self) -> Self::Frame;
 
-  /// Returns whether the state is whole as it stands, as Unreal's `HasBegunPlay`: false for one its first step
-  /// completes, such as a game whose world fills in at that step. `GameLoop::start` steps a state that has not begun
-  /// until it has before returning, publishing no frame of it before, so no caller reads, holds or commands it
-  /// unfinished; true unless a state says otherwise.
+  /// Returns whether the state is whole, false for one its first step completes, such as a game whose world fills in
+  /// then. `GameLoop::start` steps such a state once before it returns, and faults the loop if it still has not begun.
   fn has_begun(&self) -> bool {
     true
   }

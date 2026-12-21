@@ -74,6 +74,17 @@ impl<S: LoopState> LoopReplay<S> {
     self.parts.len() <= 1 && tick >= self.get_part_end()
   }
 
+  /// Returns whether the replay takes anything by `tick`: a command, logged or awaited, or a load.
+  pub fn is_taking_by(&self, tick: u64) -> bool {
+    let is_commanding: bool = self
+      .parts
+      .front()
+      .and_then(|part| part.log.get_first_tick())
+      .is_some_and(|first| first <= tick);
+
+    is_commanding || (self.parts.len() > 1 && tick >= self.get_part_end())
+  }
+
   /// Takes the commands for `tick` in the part replaying, plus any untaken ones from its earlier ticks, up to one its
   /// log does not hold (`take_awaited`).
   pub fn take_at(&mut self, tick: u64) -> impl Iterator<Item = S::Command> + '_ {

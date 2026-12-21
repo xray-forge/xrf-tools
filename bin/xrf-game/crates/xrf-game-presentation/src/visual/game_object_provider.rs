@@ -285,8 +285,7 @@ impl GameObjectProvider {
 
 impl WorldObjectProvider for GameObjectProvider {
   /// Reads nothing before the first loop frame, else everything from one read of the loop at `now`, so the scene frame
-  /// draws one moment of it. Objects stand where the latest tick left them; the loop publishes no frame of a game
-  /// before A-Life first updated its level (`LoopState::has_begun`), so the first lists what stands near the arrival.
+  /// draws one moment of it. Objects stand where the latest tick left them.
   fn read(&self, now: Instant, known: Option<u64>, frame: &mut WorldObjectFrame) -> WorldObjectRead {
     let Some(read): Option<LoopRead<GameFrame>> = self.snapshots.read(now) else {
       return WorldObjectRead::Waiting;

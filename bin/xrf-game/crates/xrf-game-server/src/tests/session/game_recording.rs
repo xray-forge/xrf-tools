@@ -16,7 +16,9 @@ use xrf_game_state::fixtures::fixture_states::{
   NEXT_LEVEL, STEP, give_travel_graph, next_level, player_control, player_id, press, record as fixture_record,
   static_data_mut, walking_state,
 };
-use xrf_game_state::fixtures::fixture_walks::{WALK_TICKS, Walked, commands_at, walk, walk_taking, walking_stepper};
+use xrf_game_state::fixtures::fixture_walks::{
+  WALK_TICKS, Walked, begun_commands_at, commands_at, walk, walk_taking, walking_stepper,
+};
 use xrf_game_state::{
   GameCommand, GameControl, GameControlCommand, GamePauseReason, GameRules, GameState, GameStateDigest,
   GameStateDigests, GameTimeCommand, GameWorldCommand,
@@ -1138,16 +1140,6 @@ fn step_paused(game_loop: &GameLoop<GameState>, ticks: u64) {
   {
     assert!(Instant::now() < deadline, "the step never ended at tick {until}");
     std::thread::sleep(Duration::from_millis(1));
-  }
-}
-
-/// Returns the walk's commands at `tick` as a loop takes them: none at the first tick, which a loop steps before it
-/// hands itself out (`LoopState::has_begun`), the first tick's taken with the second's.
-fn begun_commands_at(tick: u64) -> Vec<GameCommand> {
-  match tick {
-    0 => Vec::new(),
-    1 => commands_at(0).into_iter().chain(commands_at(1)).collect(),
-    _ => commands_at(tick),
   }
 }
 

@@ -511,9 +511,8 @@ impl LoopState for GameState {
     time.apply_deferred(&lifecycle);
   }
 
-  /// Begun once A-Life updated on the played level, which puts what stands near the arrival online
-  /// (`AlifeState::enter_level`): a new game has not before its first step. A level entered later is entered by a
-  /// command, which its tick's A-Life update follows before the frame.
+  /// Returns whether A-Life has updated the played level, which puts what stands near the arrival online; a new game
+  /// has not before its first step. A travel enters its level by a command, which A-Life follows in the same tick.
   fn has_begun(&self) -> bool {
     !self.world.stores.alife.is_update_due()
   }

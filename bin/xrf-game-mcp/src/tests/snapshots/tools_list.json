@@ -52,7 +52,7 @@
             "type": "boolean"
           },
           "paused": {
-            "description": "Start held, drawing on, until `pause off` or `step`, after the one tick that puts a new level's objects online; false unless given; a development option, which a release run refuses",
+            "description": "Start held, drawing on, until `pause off` or `step`, after the one tick that puts a new game's objects online; false unless given; a development option, which a release run refuses",
             "type": "boolean"
           },
           "preset": {
