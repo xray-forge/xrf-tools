@@ -416,9 +416,10 @@ impl RenderThread {
   /// Keeps the streaming pools, at most every `POOL_SWEEP`, sized by the settings or from the driver's budget: lets go
   /// of the oldest released scenes while their sectors pass the geometry pool or the textures the texture pool, telling
   /// the world with the next frame's feedback, then of the oldest textures no scene samples while the textures pass
-  /// theirs. Where the driver says the process holds more than its budget, every released scene and texture goes.
+  /// theirs. Where the driver says the process holds more than its budget, every released scene and texture goes, and
+  /// every transient texture idle in the graph's pool.
   pub(super) fn sweep_pools(&mut self, now: Instant) {
-    let Some(RunningGpu { gpu, .. }) = &mut self.running else {
+    let Some(RunningGpu { gpu, runtime, .. }) = &mut self.running else {
       return;
     };
 
@@ -433,6 +434,10 @@ impl RenderThread {
     let memory: Option<GpuMemoryBudget> = GpuMemoryBudget::read(&gpu.context.adapter);
     let budget: Option<u64> = memory.as_ref().map(|memory| memory.budget);
     let is_short: bool = memory.is_some_and(|memory| memory.used > memory.budget);
+
+    if is_short {
+      runtime.pool.trim_idle(0);
+    }
 
     self
       .texture_pool

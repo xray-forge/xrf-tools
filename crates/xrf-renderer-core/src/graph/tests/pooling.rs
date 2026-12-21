@@ -1,7 +1,9 @@
 use crate::graph::tests::fixtures::{clear, color_texture, draw, load, present};
 use crate::graph::{
   FrameGraph, GraphBufferAccess, GraphBufferDescriptor, GraphCompileOptions, GraphTexture, GraphTextureDescriptor,
+  TransientPool, TransientTextureKey,
 };
+use crate::tests::test_device::create_device;
 
 /// Three transients of one key, each drawn from the one before, the last sampled into an import: the first lives over
 /// passes 0-1, the second 1-2, the third 2-3, so the first and the third never overlap.
@@ -110,8 +112,109 @@ fn gathers_a_transients_usage_from_its_accesses() {
 
   assert_eq!(
     compiled.get_texture_slot(scene).unwrap().key.usage,
-    wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC
+    wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_SRC,
+    "sampled by none this frame, but fit to be"
   );
+}
+
+// Else a reader in one frame and none in the next would each ask the pool for a texture of its own.
+#[test]
+fn keys_a_colour_attachment_alike_whether_or_not_it_is_sampled() {
+  let color: GraphTextureDescriptor = color_texture("drawn");
+  let depth: GraphTextureDescriptor =
+    GraphTextureDescriptor::new_2d("depth", 64, 64, wgpu::TextureFormat::Depth32Float);
+  let key = |descriptor: &GraphTextureDescriptor, is_sampled: bool| {
+    let mut usage: wgpu::TextureUsages = wgpu::TextureUsages::RENDER_ATTACHMENT;
+
+    usage.set(wgpu::TextureUsages::TEXTURE_BINDING, is_sampled);
+
+    TransientTextureKey::new(descriptor, usage)
+  };
+
+  assert_eq!(key(&color, false), key(&color, true));
+  assert_ne!(
+    key(&depth, false),
+    key(&depth, true),
+    "a depth none samples stays compressible"
+  );
+}
+
+// What a view stops drawing for a while is found again; what no longer fits goes, the longest unused first.
+#[test]
+fn keeps_idle_textures_within_their_bytes() {
+  const PATIENCE: u64 = 2;
+  let Some((device, _)) = create_device() else {
+    return;
+  };
+  let key = |size: u32| {
+    TransientTextureKey::new(
+      &GraphTextureDescriptor::new_2d("idle", size, size, wgpu::TextureFormat::Rgba8Unorm),
+      wgpu::TextureUsages::TEXTURE_BINDING,
+    )
+  };
+  let bytes = |size: u64| size * size * 4;
+  let mut pool: TransientPool = TransientPool::new()
+    .with_max_idle_frames(PATIENCE)
+    .with_max_idle_bytes(bytes(64) + bytes(32));
+
+  // Each unused from the frame after its own on.
+  for size in [16, 64, 32] {
+    pool.begin_frame();
+    pool.reserve_textures(&device, key(size), 1);
+  }
+
+  let first: wgpu::Texture = pool.get_texture(&key(64), 0).texture.clone();
+
+  for _ in 0..PATIENCE {
+    pool.begin_frame();
+  }
+
+  assert_eq!(pool.get_texture_count(), 3, "all three fit until the last is idle too");
+
+  for _ in 0..100 {
+    pool.begin_frame();
+  }
+
+  assert_eq!(pool.get_texture_count(), 2, "the longest unused no longer fits");
+
+  pool.reserve_textures(&device, key(64), 1);
+
+  assert!(pool.get_texture(&key(64), 0).texture == first, "found again, not made");
+}
+
+// Those a view stops drawing at once go one by one, not together; none is kept on a GPU short of memory.
+#[test]
+fn trims_idle_textures_only_as_far_as_asked() {
+  const PATIENCE: u64 = 2;
+  let Some((device, _)) = create_device() else {
+    return;
+  };
+  let key = |size: u32| {
+    TransientTextureKey::new(
+      &GraphTextureDescriptor::new_2d("idle", size, size, wgpu::TextureFormat::Rgba8Unorm),
+      wgpu::TextureUsages::TEXTURE_BINDING,
+    )
+  };
+  let mut pool: TransientPool = TransientPool::new()
+    .with_max_idle_frames(PATIENCE)
+    .with_max_idle_bytes(2 * 32 * 32 * 4);
+
+  pool.begin_frame();
+  pool.reserve_textures(&device, key(32), 3);
+
+  for _ in 0..=PATIENCE {
+    pool.begin_frame();
+    pool.reserve_textures(&device, key(16), 1);
+  }
+
+  assert_eq!(
+    pool.get_texture_count(),
+    3,
+    "one of the three idle ones freed, and the drawn one kept"
+  );
+
+  pool.trim_idle(0);
+  assert_eq!(pool.get_texture_count(), 1, "only what is still drawn");
 }
 
 #[test]

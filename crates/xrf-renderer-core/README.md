@@ -143,7 +143,10 @@ command buffers, in order, for one submit, and each group's CPU cost (`groups`: 
 - `TransientTextureKey`: everything but the label, plus the usage;
 - `TransientBufferKey`: size and usage.
 
-One left unused for `TransientPool::MAX_IDLE_FRAMES` (30) frames is freed.
+A buffer left unused for `TransientPool::MAX_IDLE_FRAMES` (30) frames is freed. A texture so left counts as idle and is
+kept while the idle ones take at most `TransientPool::MAX_IDLE_BYTES` (384 MiB), the longest unused freed first, so what
+only some views draw finds its textures again. `trim_idle` frees them sooner, for a GPU short of memory. A colour
+attachment's key always holds the sampled usage, so a reader coming or going keeps the texture.
 
 **Recording.**
 
@@ -197,7 +200,7 @@ to the device's storage offset alignment.
 - makes each struct's layout once, keyed by `PassParameters::LAYOUT_KEY` (its path). A pipeline for that pass takes its
   layout from `get_layout`, so bind groups match it;
 - keeps bind groups across frames, keyed by the identity of what they bind (wgpu resources compare by identity), so
-  pooled transients give back the same bind group every frame. One unused for `BindGroupCache::MAX_IDLE_FRAMES` (30)
+  pooled transients give back the same bind group every frame. One unused for `BindGroupCache::MAX_IDLE_FRAMES` (120)
   frames is dropped;
 - locks, for passes recording in parallel;
 - cannot hold an acceleration structure as a resource, so each one made takes its own key
