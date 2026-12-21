@@ -128,6 +128,9 @@ fn light_sun(in: FullscreenVarying, is_traced: bool, is_split: bool) -> SunSplit
 
   if (is_traced) {
     seen = textureLoad(sun_traced, texel, 0).x;
+  } else if (has_gbuffer_flag(material.a, GBUFFER_FLAG_GRASS)) {
+    seen = grass_sun_shadow(sun_maps_cascades, shadow_compare, shadows, world,
+      world_normal, dot(normal, to_light));
   } else if (has_gbuffer_flag(material.a, GBUFFER_FLAG_PLANT)) {
     seen = plant_sun_shadow(sun_maps_cascades, shadow_compare, shadows, world,
       world_normal, dot(normal, to_light));

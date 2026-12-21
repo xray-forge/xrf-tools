@@ -48,10 +48,16 @@ fn contact_view_ray(pixel: vec2<f32>) -> vec3<f32> {
 }
 
 // How much a read hides as a caster by what it shows: whole, but grass only within the metres from the eye the grass
-// casts to (`contact.grass.x`, none where it casts none), fading out from `contact.grass.y`.
-fn contact_grass_weight(contact: ContactShadows, marks: f32, distance: f32) -> f32 {
+// casts to (`contact.grass.x`, none where it casts none), fading out from `contact.grass.y`, and never on grass
+// (`is_grass_receiver`). Marched over grass, a blade's ray met the blades about it in the depth and turned a far tuft a
+// black body; the cards cast the grass's shadow into the tufts where the cascades take them.
+fn contact_grass_weight(contact: ContactShadows, marks: f32, distance: f32, is_grass_receiver: bool) -> f32 {
   if (!has_gbuffer_flag(marks, GBUFFER_FLAG_GRASS)) {
     return 1.0;
+  }
+
+  if (is_grass_receiver) {
+    return 0.0;
   }
 
   return 1.0 - smoothstep(contact.grass.y, max(contact.grass.x, contact.grass.y + 1e-3), distance);
@@ -59,7 +65,8 @@ fn contact_grass_weight(contact: ContactShadows, marks: f32, distance: f32) -> f
 
 // How much of a light the point a pixel shows keeps past what stands within `ray_length` metres of it along
 // `direction`, in view space and of unit length, from none to all. `plane_normal` is `screen_plane_normal`'s. Grass
-// (`GBUFFER_FLAG_GRASS` in `material_target`) hides it only as far as the grass casts (`contact_grass_weight`).
+// (`GBUFFER_FLAG_GRASS` in `material_target`) hides it only as far as the grass casts, and never where `pixel` shows
+// grass itself (`contact_grass_weight`).
 // `falloff` weakens a hit by how far behind what the depth shows the ray passes: zero counts every hit inside the
 // thickness whole, one counts the front half of the thickness whole and fades the back half out to none, as fewer
 // occluders are that thick. `step_pixels` spaces the reads that many drawn pixels apart, as few as the span needs and
@@ -109,6 +116,8 @@ fn contact_lit(
   let jitter: f32 = gradient_noise(pixel + contact.noise);
   let spaced: u32 = u32(ceil(span * held / max(step_pixels, 1e-3)));
   let steps: u32 = select(contact.steps, clamp(spaced, 2u, contact.steps), step_pixels > 0.0);
+  let is_grass_receiver: bool =
+    has_gbuffer_flag(textureLoad(material_target, vec2<i32>(pixel), 0).a, GBUFFER_FLAG_GRASS);
   var occlusion: f32 = 0.0;
 
   for (var step: u32 = 0u; step < steps; step++) {
@@ -143,7 +152,8 @@ fn contact_lit(
     // what the depth shows, as fewer occluders are that thick.
     if (in_front > 0.0 && in_front < thickness) {
       let inside: f32 = 1.0 - falloff * smoothstep(0.5, 1.0, in_front / thickness);
-      let caster: f32 = contact_grass_weight(contact, textureLoad(material_target, vec2<i32>(at), 0).a, scene);
+      let caster: f32 =
+        contact_grass_weight(contact, textureLoad(material_target, vec2<i32>(at), 0).a, scene, is_grass_receiver);
 
       occlusion = max(occlusion, (1.0 - along * along) * inside * caster);
 

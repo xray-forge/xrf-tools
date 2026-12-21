@@ -8,6 +8,7 @@ use crate::feature::lighting::shadows::level_shadows::{
   BANDS, BandDue, CascadeDue, CascadeOffer, LandedCasters, LevelShadows, STATIC_LAYERS, SWEEP_SLICES,
 };
 use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
+use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
@@ -48,6 +49,7 @@ impl LevelShadows {
       cascades: [false; RENDER_MAX_SHADOW_CASCADES],
     }));
     self.values.blends = Self::get_cascade_blends(settings.blend);
+    self.values.rise = Self::get_rise(frame.casters);
 
     self.fit_layers(device, frame, count);
 
@@ -62,6 +64,12 @@ impl LevelShadows {
     self.values.filter_reach = settings.get_filter();
     self.values.resolution = self.maps.as_ref().map_or(1, |maps| maps.resolution) as f32;
     self.values.bias = settings.bias;
+  }
+
+  /// Metres a pixel of a dynamic caster's own kind is raised towards the sun this frame: the most any of `casters`
+  /// asks, none without any.
+  pub(crate) fn get_rise(casters: &[DynamicCasters]) -> f32 {
+    casters.iter().map(|it| it.rise).fold(0.0, f32::max)
   }
 
   /// Makes the static and kept layers the first `count` cascades are drawn over this frame, letting go of those nothing

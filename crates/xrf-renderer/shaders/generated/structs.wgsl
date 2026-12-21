@@ -348,6 +348,7 @@ struct Shadows {
   resolution: f32,
   bias: f32,
   blends: vec4<f32>,
+  rise: f32,
 }
 
 struct ContactShadows {

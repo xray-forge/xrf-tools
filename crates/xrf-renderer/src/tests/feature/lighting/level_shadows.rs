@@ -12,6 +12,7 @@ use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
 use crate::feature::scene::drawable::casters::shadow_caster_culling::ShadowCasterCulling;
 use crate::feature::scene::drawable::casters::shadow_update_mode::ShadowUpdateMode;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
+use crate::feature::scene::grass::cards::grass_shadow_casters::GrassShadowCasters;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
@@ -826,6 +827,7 @@ fn casters(kind: DrawableKind, update: ShadowUpdateMode, culling: ShadowCasterCu
     culling,
     reach: 100.0,
     standing: 2.0,
+    rise: 0.0,
     passes: &["0", "1", "2", "3"],
     seed: 0.05,
   }
@@ -845,6 +847,17 @@ fn grass() -> DynamicCasters {
     ShadowUpdateMode::EveryFrame,
     ShadowCasterCulling::Reach,
   )
+}
+
+// Grass pixels rise by a tuft scaled with the grass's height while its cards cast, and by nothing while no kind asks.
+#[test]
+fn raises_a_kinds_own_pixels_only_while_it_casts() {
+  let cards: DynamicCasters = GrassShadowCasters::get_sun_casters(100.0, 2.0);
+
+  assert_eq!(cards.rise, 1.5);
+  assert_eq!(LevelShadows::get_rise(&[movable(), cards]), 1.5);
+  assert_eq!(LevelShadows::get_rise(&[movable()]), 0.0);
+  assert_eq!(LevelShadows::get_rise(&[]), 0.0);
 }
 
 #[test]

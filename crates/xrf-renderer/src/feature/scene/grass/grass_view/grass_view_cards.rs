@@ -85,7 +85,9 @@ impl GrassView {
   /// What the grass casts into the sun's cascades every frame: its cards, out to their reach; none where it casts none
   /// there.
   pub(crate) fn get_sun_casters(&self) -> Option<DynamicCasters> {
-    self.get_cascade_reach().map(GrassShadowCasters::get_sun_casters)
+    self
+      .get_cascade_reach()
+      .map(|reach| GrassShadowCasters::get_sun_casters(reach, self.values.height))
   }
 
   /// What the grass casts into the local lights' faces: its cards, where they stand for the sun's cascades; none where

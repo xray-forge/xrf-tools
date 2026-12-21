@@ -19,6 +19,11 @@ pub(crate) struct ShadowUniform {
   pub bias: f32,
   /// The share of each cascade's map from its edge over which it blends into the next.
   pub blends: Vec4,
+  /// Metres a pixel of a dynamic caster's own kind is raised towards the sun before its lookup: the most any kind cast
+  /// this frame asks (`DynamicCasters::rise`), the grass's tuft while its cards cast, none while nothing asks it. The
+  /// grass's pixels alone take it.
+  pub rise: f32,
+  pub _pad: [u32; 3],
 }
 
 impl Default for ShadowUniform {
@@ -32,6 +37,8 @@ impl Default for ShadowUniform {
       resolution: 1.0,
       bias: 0.0,
       blends: Vec4::ZERO,
+      rise: 0.0,
+      _pad: [0; 3],
     }
   }
 }

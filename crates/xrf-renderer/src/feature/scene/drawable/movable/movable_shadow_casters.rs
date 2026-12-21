@@ -46,6 +46,7 @@ impl<'a> MovableShadowCasters<'a> {
       culling: ShadowCasterCulling::Bounds,
       reach,
       standing: Self::STANDING,
+      rise: 0.0,
       passes: &SUN_PASSES,
       seed: Self::SUN_SEED,
     }

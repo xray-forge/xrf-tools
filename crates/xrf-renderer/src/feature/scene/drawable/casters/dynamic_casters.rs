@@ -17,6 +17,9 @@ pub(crate) struct DynamicCasters {
   pub reach: f32,
   /// Metres they stand at most over the ground, which where they land is sampled past their reach for.
   pub standing: f32,
+  /// Metres a pixel of their own kind is raised towards the sun before the sun's lookup, so what they cast into a map
+  /// never shades what drew it: none for a kind whose pixels the sun's pass does not tell apart.
+  pub rise: f32,
   /// The pass drawing them into each cascade, as the frame's timings name it.
   pub passes: &'static [&'static str; RENDER_MAX_SHADOW_CASCADES],
   /// Milliseconds a cascade's draw of them costs before the timer measured one.
