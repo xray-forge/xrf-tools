@@ -474,9 +474,30 @@ impl RenderThread {
       .geometry_pool
       .hold(self.scenes.values().map(LevelScene::get_sector_bytes).sum());
     self.texture_pool.hold(gpu.textures.count_held());
+    let held: HashMap<RenderSceneId, [u64; 2]> = released
+      .iter()
+      .map(|candidate| (candidate.key, candidate.bytes))
+      .collect();
+
     self.evicted_scenes = StreamingPool::evict(released, [&mut self.geometry_pool, &mut self.texture_pool], is_short)
       .into_iter()
       .collect();
+
+    for scene in &self.evicted_scenes {
+      let [sectors, textures]: [u64; 2] = held[scene];
+
+      log::info!(
+        "Streaming pools let go of released scene {}, {:.0} MiB of sectors and {:.0} MiB of textures{}",
+        scene.0,
+        sectors as f64 / 1_048_576.0,
+        textures as f64 / 1_048_576.0,
+        if is_short {
+          ", as the driver reports memory short"
+        } else {
+          ""
+        }
+      );
+    }
     self.geometry_pool.warn_overrun();
 
     // A scene let go still samples its textures until the world drops it, so they are released by a later sweep.

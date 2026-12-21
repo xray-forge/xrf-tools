@@ -1,4 +1,5 @@
 use std::sync::mpsc::{Receiver, TryRecvError};
+use std::time::Instant;
 
 use xrf_game_server::GameSimulation;
 use xrf_renderer_contract::{RenderLoadReport, RenderSceneId};
@@ -26,6 +27,8 @@ pub(crate) struct GamePreloadedLevel {
   is_ready: bool,
   /// The renderer's answer still to come; `None` while none was asked.
   asked: Option<Receiver<Option<RenderLoadReport>>>,
+  /// When it was kept, which its readiness is logged against.
+  kept: Instant,
 }
 
 impl GamePreloadedLevel {
@@ -39,6 +42,7 @@ impl GamePreloadedLevel {
       arrival: GameArrivalPreload::new(name),
       is_ready: false,
       asked: None,
+      kept: Instant::now(),
     }
   }
 
@@ -99,7 +103,8 @@ impl GamePreloadedLevel {
     view.unload_level(self.scene);
   }
 
-  /// Reads the renderer's last answer through `view`, asking again while the level has not stood ready.
+  /// Reads the renderer's last answer through `view`, asking again while the level has not stood ready, and logs what
+  /// it holds once it does.
   fn follow_readiness(&mut self, view: &GameView) {
     if self.is_ready {
       return;
@@ -107,7 +112,21 @@ impl GamePreloadedLevel {
 
     match self.asked.as_ref().map(Receiver::try_recv) {
       Some(Err(TryRecvError::Empty)) => return,
-      Some(Ok(report)) => self.is_ready = report.is_some_and(|report| report.is_ready),
+      Some(Ok(Some(report))) if report.is_ready => {
+        self.is_ready = true;
+
+        log::info!(
+          "Level '{}' is loaded and held, {} sectors and {} textures of {:.0} MiB, {:.1?} after it was kept",
+          self.name,
+          report.sectors_total,
+          report.textures_total,
+          report.texture_bytes as f64 / 1_048_576.0,
+          self.kept.elapsed()
+        );
+
+        return;
+      }
+      Some(Ok(_)) => {}
       Some(Err(TryRecvError::Disconnected)) | None => {}
     }
 

@@ -1,5 +1,6 @@
 use std::sync::Arc;
 use std::task::Waker;
+use std::time::Instant;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::parallel::ThreadPool;
@@ -25,6 +26,7 @@ pub(crate) struct GamePreload<P: GameLoadParts> {
   handle: LoadHandle,
   /// Whether a travel to its level waits for it, to enter it once read.
   is_joined: bool,
+  started: Instant,
 }
 
 impl<P: GameLoadParts> GamePreload<P> {
@@ -56,6 +58,7 @@ impl<P: GameLoadParts> GamePreload<P> {
       reading,
       handle,
       is_joined: false,
+      started: Instant::now(),
     }
   }
 
@@ -84,6 +87,7 @@ impl<P: GameLoadParts> GamePreload<P> {
 
     Some(match read {
       Ok(preloaded) => {
+        log::info!("Preloaded level '{}' read in {:.1?}", self.name, self.started.elapsed());
         notices.push(GameServerNotice::Preloaded(Box::new(preloaded)));
 
         Ok(())

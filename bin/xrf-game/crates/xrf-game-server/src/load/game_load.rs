@@ -1,3 +1,5 @@
+use std::time::Instant;
+
 use crate::load::game_load_id::GameLoadId;
 use crate::load::game_load_kind::GameLoadKind;
 use crate::load::game_load_parts::GameLoadParts;
@@ -13,6 +15,7 @@ pub(crate) struct GameLoad<P: GameLoadParts> {
   pub(crate) is_released: bool,
   /// The server's work still running; `None` once it ended.
   pub(crate) work: Option<GameLoadWork<P>>,
+  pub(crate) started: Instant,
 }
 
 impl<P: GameLoadParts> GameLoad<P> {
@@ -23,6 +26,7 @@ impl<P: GameLoadParts> GameLoad<P> {
       kind: work.get_kind(),
       is_released: !P::HAS_VIEW,
       work: Some(work),
+      started: Instant::now(),
     }
   }
 

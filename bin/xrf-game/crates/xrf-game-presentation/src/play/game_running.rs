@@ -227,6 +227,8 @@ impl GameRunning {
       .any(|requested| requested.eq_ignore_ascii_case(name));
     let scene: RenderSceneId = view.load_level(level);
 
+    log::info!("Keeping level '{name}' loaded as scene {}", scene.0);
+
     self.requested.retain(|requested| !requested.eq_ignore_ascii_case(name));
 
     if let Some(index) = self.preloaded.iter().position(|preloaded| preloaded.is_named(name)) {
@@ -302,7 +304,11 @@ impl GameRunning {
       });
 
     for preloaded in unwanted {
-      log::info!("Letting level '{}' go", preloaded.get_name());
+      log::info!(
+        "Letting level '{}' go; scene {} stays cached until the streaming pools need its memory",
+        preloaded.get_name(),
+        preloaded.get_scene().0
+      );
       preloaded.unload(view);
     }
 

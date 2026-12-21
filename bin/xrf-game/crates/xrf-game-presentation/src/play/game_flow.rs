@@ -106,8 +106,6 @@ impl GameFlow {
           }
         }
         GameServerNotice::Preloaded(preloaded) => {
-          log::info!("Keeping level '{}' loaded", preloaded.name);
-
           if let (Some(running), Some(simulation)) = (&mut self.running, server.get_simulation()) {
             running.preload(view, simulation.get_level(), &preloaded.name, Arc::new(preloaded.level));
           }

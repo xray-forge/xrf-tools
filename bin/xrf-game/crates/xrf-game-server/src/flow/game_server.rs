@@ -567,6 +567,14 @@ impl<P: GameLoadParts> GameServer<P> {
   /// Ends the server's work of the load holding the game, which settles once its view released it too.
   fn end_work(&mut self) {
     if let Some(load) = &mut self.load {
+      if let (GameLoadKind::Travel | GameLoadKind::SeamlessTravel, Some(simulation)) = (load.kind, &self.simulation) {
+        log::info!(
+          "Entered level '{}' {:.1?} after the move began",
+          simulation.get_level(),
+          load.started.elapsed()
+        );
+      }
+
       load.work = None;
       self.settle_load();
     }
