@@ -98,13 +98,14 @@ A config passes through these stages in order:
 | Module     | Answers                                                                                      |
 | ---------- | -------------------------------------------------------------------------------------------- |
 | `syntax`   | What the characters and reserved names mean                                                  |
-| `document` | One file as written: the scan, the statements, canonical rendering, and edits in place       |
+| `document` | One file as written: the scan, the statements, and canonical rendering                       |
 | `source`   | Where a document comes from, so a dialect never knows whether it is on disk or in an archive |
 | `dialect`  | Which rules turn documents into a resolved config; standard LTX here, DLTX in `xrf-dltx`     |
 | `ltx`      | The resolved config and what a caller can do with it                                         |
 
 Outside the stages:
 
+- `editing` changes one file in place: its text held as sections of lines, parsed once when it is opened.
 - `scheme` and `condlist` are the two value languages a field may be written in, read on demand.
 - `binding` reads and writes typed records.
 

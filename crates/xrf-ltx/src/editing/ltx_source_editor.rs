@@ -1,0 +1,151 @@
+use xrf_collections::HashMap;
+use xrf_error::{XrfError, XrfResult};
+
+use crate::document::{LtxItem, LtxItemKind, LtxParser, LtxSectionOperation};
+use crate::editing::{LtxSourceLine, LtxSourceSection};
+use crate::syntax::{LTX_LINE_SEPARATOR, find_value_change, fold_section_name, new_value_change_error};
+
+/// Changes the text of one LTX file a field at a time, leaving every line it is not asked to change as it was written:
+/// comments, order, alignment and line breaks with it.
+///
+/// It edits the sections the file declares itself, and knows nothing of what they inherit or of the files around it.
+/// The file is parsed once, when opened; a change costs what its section holds, however long the file is.
+#[derive(Clone, Debug)]
+pub struct LtxSourceEditor {
+  /// The whole file in order, the lines before the first header first, there or not.
+  sections: Vec<LtxSourceSection>,
+  /// Where each section the file declares lies, by folded name: the first of a name declared twice.
+  positions: HashMap<String, usize>,
+  /// The break a line added to the file ends with.
+  line_break: &'static str,
+}
+
+impl LtxSourceEditor {
+  /// Starts from `text`, the whole of a file.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the file does not parse, so nothing is written into one that is broken already.
+  pub fn new(text: &str) -> XrfResult<Self> {
+    let mut parser: LtxParser<'_> = LtxParser::new(text.chars());
+    let mut editor: Self = Self {
+      sections: vec![LtxSourceSection::default()],
+      positions: HashMap::default(),
+      line_break: if text.contains('\n') && !text.contains(LTX_LINE_SEPARATOR) {
+        "\n"
+      } else {
+        LTX_LINE_SEPARATOR
+      },
+    };
+
+    for line in LtxSourceLine::split(text) {
+      // A line is one statement, or blank and none, so the two are read in step.
+      let item: Option<LtxItem<&str>> = if line.trim().is_empty() {
+        None
+      } else {
+        parser.parse_next_item()?
+      };
+
+      match item.map(|item| item.kind) {
+        Some(LtxItemKind::Section { name, operation, .. }) => {
+          let header: LtxSourceLine = LtxSourceLine::new(line, None);
+
+          if operation == LtxSectionOperation::Declare {
+            editor.declare_section(name, header);
+          } else {
+            editor.sections.push(LtxSourceSection::new(header));
+          }
+        }
+        Some(LtxItemKind::Key { name, .. }) => editor.push_line(LtxSourceLine::new(line, Some(name))),
+        _ => editor.push_line(LtxSourceLine::new(line, None)),
+      }
+    }
+
+    Ok(editor)
+  }
+
+  /// The file as it stands.
+  pub fn get_text(&self) -> String {
+    let lines = || self.sections.iter().flat_map(LtxSourceSection::get_lines);
+    let mut text: String = String::with_capacity(lines().map(|line| line.get_text().len()).sum());
+
+    text.extend(lines().map(LtxSourceLine::get_text));
+
+    text
+  }
+
+  /// Writes `value` as the field `key` of `section`: in its line where the section has one, else in a line of its own
+  /// after the section's last field.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the file declares no such section, or `value` would not read back as it is.
+  pub fn set(&mut self, section: &str, key: &str, value: &str) -> XrfResult {
+    if let Some(change) = find_value_change(value, true) {
+      return Err(new_value_change_error(section, key, change));
+    }
+
+    let line_break: &str = self.line_break;
+
+    self
+      .find_section_mut(section)
+      .ok_or_else(|| XrfError::not_found(format!("The file declares no section [{section}]")))?
+      .set(key, value, line_break);
+
+    Ok(())
+  }
+
+  /// Declares `section` holding `fields` at the end of the file, or makes those its only fields where the file declares
+  /// it already: what they say is written into the lines there, and the lines of any other field go.
+  ///
+  /// # Errors
+  ///
+  /// As [`Self::set`].
+  pub fn set_section(&mut self, section: &str, fields: &[(String, String)]) -> XrfResult {
+    match self.find_section_mut(section) {
+      Some(held) => held.retain_fields(|name| fields.iter().any(|(key, _)| key == name)),
+      None => self.append_section(section),
+    }
+
+    fields.iter().try_for_each(|(key, value)| self.set(section, key, value))
+  }
+
+  /// Declares `section` at the end of the file, a blank line before it.
+  fn append_section(&mut self, section: &str) {
+    let line_break: &str = self.line_break;
+
+    if let Some(ending) = self.sections.last_mut()
+      && let Some(last) = ending.get_last_line_mut()
+    {
+      last.end_with(line_break);
+
+      if !last.is_blank() {
+        ending.push(LtxSourceLine::new(line_break, None));
+      }
+    }
+
+    self.declare_section(section, LtxSourceLine::new(format!("[{section}]{line_break}"), None));
+  }
+
+  /// Puts the section `header` declares as `name` after the others.
+  fn declare_section(&mut self, name: &str, header: LtxSourceLine) {
+    self
+      .positions
+      .entry(fold_section_name(name).into_owned())
+      .or_insert(self.sections.len());
+    self.sections.push(LtxSourceSection::new(header));
+  }
+
+  /// Adds `line` to the last section.
+  fn push_line(&mut self, line: LtxSourceLine) {
+    if let Some(section) = self.sections.last_mut() {
+      section.push(line);
+    }
+  }
+
+  fn find_section_mut(&mut self, section: &str) -> Option<&mut LtxSourceSection> {
+    self
+      .sections
+      .get_mut(*self.positions.get(&*fold_section_name(section))?)
+  }
+}

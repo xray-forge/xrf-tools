@@ -2,7 +2,7 @@
 
 use xrf_error::XrfResult;
 
-use crate::document::LtxSourceEditor;
+use crate::editing::LtxSourceEditor;
 
 const WEAPONS: &str = "; weapons\r\n\
   #include \"base.ltx\"\r\n\
@@ -90,7 +90,40 @@ fn what_would_not_read_back_is_refused() {
 
   assert!(editor.set("wpn_c", "cost", "1").is_err());
   assert!(editor.set("wpn_a", "cost", "1 ; dear").is_err());
-  assert!(editor.has_section("wpn_b").expect("the text parses"));
-  assert!(!editor.has_section("identity").expect("the text parses"));
+  assert!(editor.set("identity", "cost", "1").is_err());
   assert_eq!(editor.get_text(), WEAPONS);
+}
+
+#[test]
+fn a_field_added_is_there_to_change_and_moves_no_other_section() {
+  assert_eq!(
+    edit("[a]\nx = 1\n\n[b]\nx = 2\n", |editor| {
+      editor.set("a", "y", "3")?;
+      editor.set("b", "x", "4")?;
+      editor.set("a", "y", "5")?;
+      editor.set_section("c", &[(String::from("z"), String::from("6"))])?;
+      editor.set("c", "z", "7")
+    }),
+    "[a]\nx = 1\ny = 5\n\n[b]\nx = 4\n\n[c]\nz = 7\n"
+  );
+}
+
+// The parser ends a statement at a lone `\r`, so what follows is a field of its own.
+#[test]
+fn a_lone_return_parts_two_fields() {
+  assert_eq!(
+    edit("[a]\nx = 1\ry = 2\n", |editor| editor.set("a", "y", "3")),
+    "[a]\nx = 1\ry = 3\n"
+  );
+  assert_eq!(
+    edit("[a]\rx = 1\r[b]\r", |editor| editor.set("a", "y", "2")),
+    "[a]\rx = 1\ry = 2\r\n[b]\r"
+  );
+}
+
+#[test]
+fn a_patch_header_is_no_section_of_the_file() {
+  let mut editor: LtxSourceEditor = LtxSourceEditor::new("![a]\nx = 1\n").expect("the text parses");
+
+  assert!(editor.set("a", "x", "2").is_err());
 }

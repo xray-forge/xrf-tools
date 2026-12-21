@@ -41,6 +41,10 @@ name = "document"
 harness = false
 
 [[bench]]
+name = "editing"
+harness = false
+
+[[bench]]
 name = "ltx"
 harness = false
 
