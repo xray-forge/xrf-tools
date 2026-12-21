@@ -10819,6 +10819,9 @@ dependencies = [
 [[package]]
 name = "xrf-lz77"
 version = "0.1.0"
+dependencies = [
+ "xrf-bench",
+]
 
 [[package]]
 name = "xrf-lzhuf"

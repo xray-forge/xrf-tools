@@ -51,4 +51,5 @@ Hash chains of earlier positions, keyed by the next `LENGTH_MIN` bytes and retur
 
 Both are portable code that the compiler vectorizes on every target.
 
-Run `cargo test --locked -p xrf-lz77` from the repository root.
+Run `cargo test --locked -p xrf-lz77` from the repository root. `cargo bench -p xrf-lz77 --bench matching` measures the
+chains, comparisons and copies.
