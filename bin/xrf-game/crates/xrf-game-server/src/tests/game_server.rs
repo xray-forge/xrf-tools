@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xrf_game_loop::{LoopFrame, LoopPace};
+use xrf_game_loop::{LoopFrame, LoopPace, LoopState};
 use xrf_game_movement::MovementMode;
 use xrf_game_state::{GameFrame, GamePauseReason, GameRules};
 
@@ -260,10 +260,7 @@ fn holds_a_travel_and_its_loop_until_it_settles_or_fails() {
 #[test]
 fn steps_a_game_started_held_once_so_its_level_stands_and_holds_it_there() {
   let server: GameServer<ShownParts> = create_played_server_with("held-start", &[], |session| {
-    assert!(
-      !session.state.is_level_simulated(),
-      "a new game enters its level unsimulated"
-    );
+    assert!(!session.state.has_begun(), "a new game begins at its first step");
     session.loop_session.paused_by = Some(GamePauseReason::DEVELOPER);
   });
   let deadline: Instant = Instant::now() + WAIT;
@@ -280,5 +277,5 @@ fn steps_a_game_started_held_once_so_its_level_stands_and_holds_it_there() {
 
   let latest: Arc<LoopFrame<GameFrame>> = simulation(&server).get_latest().expect("the step published a frame");
 
-  assert!(latest.state.is_level_simulated);
+  assert_eq!(latest.tick, 1);
 }

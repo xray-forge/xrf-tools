@@ -126,7 +126,7 @@ fn stands_at_a_held_objects_holder_saying_so() {
   assert_eq!(answer.lines[0], format!("{pda} pda stands at x 0.0 y 0.0 z 100.0"));
   assert_eq!(
     answer.lines[1],
-    "It is held by 5 stalker_5: shown where its holder stands"
+    "It is held by 5 stalker_5, online: shown where its holder stands"
   );
   assert_near(free_position(&camera_manager), Vec3::new(0.0, 2.0, 96.0));
 }

@@ -14,6 +14,7 @@ use crate::record::loop_observer::LoopObserver;
 use crate::record::loop_replay::LoopReplay;
 use crate::record::loop_round_trip::LoopRoundTrip;
 use crate::record::loop_session::LoopSession;
+use crate::snapshot::loop_frame::LoopFrame;
 use crate::snapshot::loop_pace::LoopPace;
 use crate::snapshot::loop_status::LoopStatus;
 use crate::state::loop_outcome::LoopOutcome;
@@ -41,6 +42,18 @@ fn start_session(session: LoopSession<TestState>) -> GameLoop<TestState> {
   let stepper: LoopStepper<TestState> = LoopStepper::new(clock.get_step(), TestState::default());
 
   GameLoop::start(stepper, clock, session).expect("the thread starts")
+}
+
+/// Starts the thread under `session` on a state of speed 1 that begins at its first step.
+fn start_unbegun(session: LoopSession<TestState>) -> GameLoop<TestState> {
+  let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
+  let state: TestState = TestState {
+    speed: 1.0,
+    begins_at_step: true,
+    ..TestState::default()
+  };
+
+  GameLoop::start(LoopStepper::new(clock.get_step(), state), clock, session).expect("the thread starts")
 }
 
 /// Witnessed session: each tick's commands and every step's value, starting at tick 1, and the loads put in place,
@@ -770,6 +783,35 @@ fn starts_held_when_its_session_says_paused() {
 
   thread.resume(DEVELOPER);
   wait_past(&thread, 0);
+}
+
+#[test]
+fn starts_a_state_not_yet_begun_by_stepping_its_first_tick_then_holds_a_paused_one() {
+  let thread: GameLoop<TestState> = start_unbegun(LoopSession {
+    paused_by: Some(DEVELOPER),
+    ..LoopSession::default()
+  });
+  let latest: Arc<LoopFrame<TestFrame>> = thread.get_snapshots().get_latest().expect("the first tick published");
+
+  // The start's own state was never published: the first frame is the one its first tick began.
+  assert_eq!((latest.tick, latest.state), (1, TestFrame(1.0)));
+  assert_eq!(
+    thread.get_snapshots().get_pace(),
+    LoopPace::Paused {
+      tick: 1,
+      holds: vec![DEVELOPER]
+    }
+  );
+  assert_eq!(read_tick(&thread), 1);
+}
+
+#[test]
+fn starts_a_running_state_not_yet_begun_with_its_first_tick_published() {
+  let thread: GameLoop<TestState> = start_unbegun(LoopSession::default());
+  let latest: Arc<LoopFrame<TestFrame>> = thread.get_snapshots().get_latest().expect("the first tick published");
+
+  assert!(latest.tick >= 1);
+  wait_past(&thread, latest.tick);
 }
 
 #[test]

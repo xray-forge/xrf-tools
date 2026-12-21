@@ -16,7 +16,7 @@ use xrf_game_state::fixtures::fixture_states::{
   NEXT_LEVEL, STEP, give_travel_graph, next_level, player_control, player_id, press, record as fixture_record,
   static_data_mut, walking_state,
 };
-use xrf_game_state::fixtures::fixture_walks::{WALK_TICKS, Walked, commands_at, walk, walking_stepper};
+use xrf_game_state::fixtures::fixture_walks::{WALK_TICKS, Walked, commands_at, walk, walk_taking, walking_stepper};
 use xrf_game_state::{
   GameCommand, GameControl, GameControlCommand, GamePauseReason, GameRules, GameState, GameStateDigest,
   GameStateDigests, GameTimeCommand, GameWorldCommand,
@@ -1141,13 +1141,23 @@ fn step_paused(game_loop: &GameLoop<GameState>, ticks: u64) {
   }
 }
 
+/// Returns the walk's commands at `tick` as a loop takes them: none at the first tick, which a loop steps before it
+/// hands itself out (`LoopState::has_begun`), the first tick's taken with the second's.
+fn begun_commands_at(tick: u64) -> Vec<GameCommand> {
+  match tick {
+    0 => Vec::new(),
+    1 => commands_at(0).into_iter().chain(commands_at(1)).collect(),
+    _ => commands_at(tick),
+  }
+}
+
 /// Tripwire through a pause: the walk recorded by the loop thread, started paused with commands sent while still and
 /// ticks stepped between, reaches the digests of a straight walk and replays to all of them. The file holds neither
 /// pause nor step.
 #[test]
 fn a_walk_paused_and_stepped_while_recorded_replays_to_the_digests_of_one_walked_straight() {
   let file: PathBuf = recording_file("stepped");
-  let straight: Walked = walk();
+  let straight: Walked = walk_taking(begun_commands_at);
 
   {
     // Paced fast, as the pace is the loop's and no step reads it.
@@ -1162,15 +1172,16 @@ fn a_walk_paused_and_stepped_while_recorded_replays_to_the_digests_of_one_walked
       },
     )
     .expect("the loop starts");
-    let mut at: u64 = 0;
+    // The loop returned held after the tick its new game began at.
+    let mut at: u64 = 1;
 
-    for tick in (0..WALK_TICKS).filter(|tick| !commands_at(*tick).is_empty()) {
+    for tick in (1..WALK_TICKS).filter(|tick| !begun_commands_at(*tick).is_empty()) {
       if tick > at {
         step_paused(&game_loop, tick - at);
         at = tick;
       }
 
-      for command in commands_at(tick) {
+      for command in begun_commands_at(tick) {
         game_loop.send(command).expect("a paused loop takes a command");
       }
     }

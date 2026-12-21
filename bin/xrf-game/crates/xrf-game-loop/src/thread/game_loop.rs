@@ -69,7 +69,8 @@ pub struct GameLoop<S: LoopState> {
 
 impl<S: LoopState> GameLoop<S> {
   /// Starts stepping `stepper` from its next tick on `clock`, publishing its current frame at once; `session` sets
-  /// command source and observer.
+  /// command source and observer. A state that has not begun (`LoopState::has_begun`) is stepped to the tick it begins
+  /// at before this returns, a held session holding after it, so no caller reads, holds or commands it unfinished.
   ///
   /// # Errors
   ///
@@ -92,13 +93,21 @@ impl<S: LoopState> GameLoop<S> {
     let is_stopping: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let mut holds: LoopHolds = LoopHolds::default();
     let window: LoopTimingWindow = LoopTimingWindow::new(&S::get_spans(), clock.get_step());
+    let tick: u64 = stepper.get_time().tick;
+    let (begun, beginning): (Option<Sender<()>>, Option<Receiver<()>>) = if stepper.get_state().has_begun() {
+      snapshots.publish(clock.get_instant(tick), stepper.get_frame());
+      (None, None)
+    } else {
+      let (begun, beginning) = mpsc::channel::<()>();
+
+      (Some(begun), Some(beginning))
+    };
 
     if let Some(reason) = paused_by {
       holds.hold(reason);
-      log::info!("Game loop starts held at tick {} by {reason}", stepper.get_time().tick);
+      log::info!("Game loop starts held by {reason} at tick {tick}, or once its state begins");
     }
 
-    snapshots.publish(clock.get_instant(stepper.get_time().tick), stepper.get_frame());
     // Every span named from the start, before any is timed.
     snapshots.set_timings(window.get_timings());
 
@@ -114,6 +123,7 @@ impl<S: LoopState> GameLoop<S> {
         clock,
         holds,
         step: None,
+        begun,
         replay,
         replayed: Arc::clone(&replayed),
         is_fast_forward,
@@ -131,6 +141,11 @@ impl<S: LoopState> GameLoop<S> {
 
       move || thread.run(&receiver, &controls, &outlets, &is_stopping)
     })?;
+
+    // Told once the state began, or never when the loop stopped first, its fault then in the status.
+    if let Some(beginning) = beginning {
+      let _ = beginning.recv();
+    }
 
     match replay_end {
       Some(end) => log::info!(
@@ -392,6 +407,8 @@ struct LoopThread<S: LoopState> {
   holds: LoopHolds,
   /// Step running under the holds, if any.
   step: Option<LoopStep>,
+  /// Told once the state has begun (`LoopState::has_begun`), which `GameLoop::start` waits for; `None` after.
+  begun: Option<Sender<()>>,
   /// Recorded session being replayed, until its end.
   replay: Option<LoopReplay<S>>,
   /// Tick below which steps replay, shared with the handle (`GameLoop::is_replayed`).
@@ -489,6 +506,8 @@ impl<S: LoopState> LoopThread<S> {
 
       if let Some(awaited) = self.gather(from, receiver) {
         log::info!("Game loop waits at tick {from} for '{awaited}', which its replay takes there");
+        // Only a caller holding the loop can supply it, so the start returns, its state unfinished.
+        self.begun = None;
         self.is_awaiting = true;
         outlets.snapshots.set_awaited(Some(awaited));
         outlets.wake();
@@ -560,6 +579,12 @@ impl<S: LoopState> LoopThread<S> {
 
       self.refresh_models();
       self.times.models = modelling.elapsed();
+
+      if self.begun.is_some() && self.stepper.get_state().has_begun() {
+        self.begun = None;
+        log::info!("Game loop's state began at tick {tick}");
+        outlets.snapshots.set_pace(self.find_pace());
+      }
 
       // The step's last frame is published before its pace says it holds still there.
       if let Some(step) = self.step
@@ -685,9 +710,10 @@ impl<S: LoopState> LoopThread<S> {
     Some(step.until)
   }
 
-  /// Returns whether the loop is still: a hold exists and no step runs.
+  /// Returns whether the loop is still: a hold exists, no step runs, and the state has begun, so no hold stands over a
+  /// state no frame shows.
   fn is_held(&self) -> bool {
-    !self.holds.is_empty() && self.step.is_none()
+    !self.holds.is_empty() && self.step.is_none() && self.begun.is_none()
   }
 
   /// Returns the current pace as the snapshots publish it.

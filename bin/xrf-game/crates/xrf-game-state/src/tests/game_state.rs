@@ -270,7 +270,6 @@ fn runs_the_day_forward_across_midnight_between_frames() {
     time_factor: 10.0,
     poses: Vec::new(),
     level_entered: 0,
-    is_level_simulated: true,
     graph_level: None,
     player: ObjectId::of_index(0),
     hand: None,

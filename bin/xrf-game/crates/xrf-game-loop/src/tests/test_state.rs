@@ -13,6 +13,8 @@ use crate::timing::loop_span::LoopSpan;
 pub(crate) struct TestState {
   pub speed: f32,
   pub counter: TestCounter,
+  /// Whether it begins at its first step (`LoopState::has_begun`), as a game's world fills in there.
+  pub begins_at_step: bool,
 }
 
 /// System that adds sent numbers and advances its value by the given speed, recording seen ticks; when told to fail,
@@ -105,6 +107,11 @@ impl LoopState for TestState {
 
   /// Defers nothing.
   fn apply_deferred(&mut self) {}
+
+  /// Begun once a tick stepped the counter, or from the start unless it begins at its first step.
+  fn has_begun(&self) -> bool {
+    !self.begins_at_step || !self.counter.ticks.is_empty()
+  }
 
   fn get_frame(&self) -> TestFrame {
     TestFrame(self.counter.value)

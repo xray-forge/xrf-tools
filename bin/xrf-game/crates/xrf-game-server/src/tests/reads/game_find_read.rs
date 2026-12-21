@@ -238,7 +238,7 @@ fn answers_the_console_a_row_a_line_from_the_running_game() {
   assert_eq!(
     answer,
     ConsoleAnswer::succeed(vec![format!(
-      "{artefact} medusa_on_the_bridge: af_medusa, class ARTEFACT, 30.0 m off"
+      "{artefact} medusa_on_the_bridge: af_medusa, class ARTEFACT, online, 30.0 m off"
     )])
   );
 }

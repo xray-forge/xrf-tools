@@ -72,49 +72,64 @@ fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
     ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'")
   );
 
-  // Held from its start: every span named, no figure known.
+  // Held from its start, after the tick its game began at: every span named with that tick's figure, no mean or worst.
   let mut held: Played = Played::running(LoopSession {
     paused_by: Some(GamePauseReason::DEVELOPER),
     ..LoopSession::default()
   });
 
+  let lines: Vec<String> = held.run("timings tick").lines;
+  let spans: Vec<(&str, Vec<&str>)> = lines[1..32]
+    .iter()
+    .map(|line| (line[..15].trim_end(), line[15..].split_whitespace().collect()))
+    .collect();
+
+  assert_eq!(lines[0], "span           last ms  mean ms  worst ms");
   assert_eq!(
-    held.run("timings tick").lines,
+    spans.iter().map(|(name, _)| *name).collect::<Vec<&str>>(),
     [
-      "span           last ms  mean ms  worst ms",
-      "tick                 -        -         -",
-      "step                 -        -         -",
-      "intake               -        -         -",
-      "think                -        -         -",
-      "interact             -        -         -",
-      "obstacles            -        -         -",
-      "movement             -        -         -",
-      "weapons              -        -         -",
-      "ballistics           -        -         -",
-      "effects              -        -         -",
-      "uses                 -        -         -",
-      "health               -        -         -",
-      "death                -        -         -",
-      "vitals               -        -         -",
-      "sound                -        -         -",
-      "patrol               -        -         -",
-      "formation            -        -         -",
-      "navigation           -        -         -",
-      "locomotion           -        -         -",
-      "physics step         -        -         -",
-      "game time            -        -         -",
-      "alife                -        -         -",
-      "read ahead           -        -         -",
-      "animation            -        -         -",
-      "body                 -        -         -",
-      "script update        -        -         -",
-      "perceive             -        -         -",
-      "publish              -        -         -",
-      "frame                -        -         -",
-      "models               -        -         -",
-      "lateness             -        -         -",
-      "No second of ticks has run yet: means, worsts and late ticks come once one has",
+      "tick",
+      "step",
+      "intake",
+      "think",
+      "interact",
+      "obstacles",
+      "movement",
+      "weapons",
+      "ballistics",
+      "effects",
+      "uses",
+      "health",
+      "death",
+      "vitals",
+      "sound",
+      "patrol",
+      "formation",
+      "navigation",
+      "locomotion",
+      "physics step",
+      "game time",
+      "alife",
+      "read ahead",
+      "animation",
+      "body",
+      "script update",
+      "perceive",
+      "publish",
+      "frame",
+      "models",
+      "lateness"
     ]
+  );
+  assert!(
+    spans
+      .iter()
+      .all(|(_, cells)| cells.len() == 3 && cells[0].parse::<f64>().is_ok() && cells[1..] == ["-", "-"]),
+    "{lines:?}"
+  );
+  assert_eq!(
+    lines[32],
+    "No second of ticks has run yet: means, worsts and late ticks come once one has"
   );
 
   // Running, once a second of ticks ran: a figure in every cell, and what the window covered.

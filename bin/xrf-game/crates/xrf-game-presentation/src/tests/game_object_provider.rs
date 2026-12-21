@@ -86,7 +86,6 @@ fn frame(tick: u64, poses: Vec<GamePose>) -> LoopFrame<GameFrame> {
       time_factor: 1.0,
       poses,
       level_entered: 0,
-      is_level_simulated: true,
       graph_level: None,
       player: ObjectId::of_index(99),
       hand: None,
@@ -132,28 +131,6 @@ fn waits_for_the_loops_first_frame() {
   let provider: GameObjectProvider = GameObjectProvider::new(Arc::default(), object_visuals());
 
   assert_eq!(read(&provider, None).answer, WorldObjectRead::Waiting);
-}
-
-#[test]
-fn waits_for_a_frame_a_life_updated_the_level_in() {
-  let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
-  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
-  let entering: LoopFrame<GameFrame> = frame(1, Vec::new());
-
-  frames.publish(
-    Instant::now(),
-    LoopFrame {
-      state: GameFrame {
-        is_level_simulated: false,
-        ..entering.state
-      },
-      ..entering
-    },
-  );
-  assert_eq!(read(&provider, None).answer, WorldObjectRead::Waiting);
-
-  frames.publish(Instant::now(), frame(2, vec![pose(0, 0.0, None)]));
-  assert_eq!(read(&provider, None).list_keys(), [WorldObjectKey::new(0)]);
 }
 
 #[test]

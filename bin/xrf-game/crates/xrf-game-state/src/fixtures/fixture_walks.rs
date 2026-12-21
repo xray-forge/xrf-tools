@@ -85,6 +85,12 @@ pub struct Walked {
 
 /// Steps the walk from a new game, taking a state digest at each interval.
 pub fn walk() -> Walked {
+  walk_taking(commands_at)
+}
+
+/// Steps a new game through the walk's ticks taking `commands_at` commands at each, taking a state digest at each
+/// interval.
+pub fn walk_taking(commands_at: impl Fn(u64) -> Vec<GameCommand>) -> Walked {
   let mut stepper: LoopStepper<GameState> = walking_stepper();
   let mut digests: Vec<GameStateDigest> = Vec::new();
   let mut strides: usize = 0;

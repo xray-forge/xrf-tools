@@ -3,7 +3,7 @@ use std::sync::mpsc::Receiver;
 
 use xrf_error::XrfResult;
 use xrf_game_contract::MovementHeading;
-use xrf_game_loop::{GameLoop, LoopError, LoopEvent, LoopFrame, LoopPace, LoopPauseReason, LoopStatus};
+use xrf_game_loop::{GameLoop, LoopError, LoopEvent, LoopFrame, LoopPace, LoopStatus};
 use xrf_game_movement::{MovementEvent, MoverEvent};
 use xrf_game_objects::ObjectId;
 use xrf_game_save::{SaveFile, SaveRead};
@@ -45,9 +45,7 @@ pub struct GameSimulation {
 }
 
 impl GameSimulation {
-  /// Starts the loop over `session`'s state from the session's tick, from now. A loop held from its start before
-  /// A-Life's first update on the level steps that update and holds again: its frames would otherwise list none of
-  /// what stands near the arrival, and the view would wait for the level's objects while nothing ticks.
+  /// Starts the loop over `session`'s state from the session's tick, from now.
   ///
   /// # Errors
   ///
@@ -65,15 +63,9 @@ impl GameSimulation {
     } = session;
     let seed: u64 = state.world.random.get_seed();
     let player: ObjectId = state.world.player;
-    let unsimulated_hold: Option<LoopPauseReason> = loop_session.paused_by.filter(|_| !state.is_level_simulated());
-    let game_loop: GameLoop<GameState> = state.start_loop(tick, loop_session)?;
-
-    if let Some(reason) = unsimulated_hold {
-      drop(game_loop.step(reason, 1));
-    }
 
     Ok(Self {
-      game_loop,
+      game_loop: state.start_loop(tick, loop_session)?,
       player,
       level,
       levels,

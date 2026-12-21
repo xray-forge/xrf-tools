@@ -151,7 +151,6 @@ pub fn latest_frame(tick: u64) -> LoopFrame<GameFrame> {
       time_factor: 10.0,
       poses: Vec::new(),
       level_entered: 0,
-      is_level_simulated: true,
       graph_level: Some(LEVEL),
       player: ObjectId::of_index(0),
       hand: None,

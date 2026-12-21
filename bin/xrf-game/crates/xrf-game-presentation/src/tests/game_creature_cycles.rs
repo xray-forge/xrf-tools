@@ -60,7 +60,6 @@ fn frame(tick: u64, motion: Option<CreatureMotion>, visual: Option<&str>) -> Loo
         class: ClsId::SmDogS,
       }],
       level_entered: 0,
-      is_level_simulated: true,
       graph_level: None,
       player: ObjectId::of_index(99),
       hand: None,

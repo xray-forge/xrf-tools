@@ -355,12 +355,6 @@ impl GameState {
     }
   }
 
-  /// Returns whether A-Life updated on the played level since entering it, which puts what stands near the arrival
-  /// online (`AlifeState::enter_level`); false from entering until the step after.
-  pub fn is_level_simulated(&self) -> bool {
-    !self.world.stores.alife.is_update_due()
-  }
-
   /// The player's drawn firearm as a frame shows it, with the weapons system's clock and the player's dispersion;
   /// `None` with no firearm drawn.
   pub fn get_hand_frame(&self) -> Option<GameHandFrame> {
@@ -517,6 +511,13 @@ impl LoopState for GameState {
     time.apply_deferred(&lifecycle);
   }
 
+  /// Begun once A-Life updated on the played level, which puts what stands near the arrival online
+  /// (`AlifeState::enter_level`): a new game has not before its first step. A level entered later is entered by a
+  /// command, which its tick's A-Life update follows before the frame.
+  fn has_begun(&self) -> bool {
+    !self.world.stores.alife.is_update_due()
+  }
+
   fn get_frame(&self) -> GameFrame {
     xrf_profiler::scope!("game frame");
 
@@ -584,7 +585,6 @@ impl LoopState for GameState {
         })
         .collect(),
       level_entered: self.level.entered,
-      is_level_simulated: self.is_level_simulated(),
       graph_level: self.level.graph_level,
       player: self.world.player,
       hand: self.get_hand_frame(),

@@ -284,19 +284,13 @@ impl GameObjectProvider {
 }
 
 impl WorldObjectProvider for GameObjectProvider {
-  /// Reads nothing before the first loop frame, nor before one A-Life updated the level in (`is_level_simulated`); else
-  /// everything from one read of the loop at `now`, so the scene frame draws one moment of it. Objects stand where the
-  /// latest tick left them.
+  /// Reads nothing before the first loop frame, else everything from one read of the loop at `now`, so the scene frame
+  /// draws one moment of it. Objects stand where the latest tick left them; the loop publishes no frame of a game
+  /// before A-Life first updated its level (`LoopState::has_begun`), so the first lists what stands near the arrival.
   fn read(&self, now: Instant, known: Option<u64>, frame: &mut WorldObjectFrame) -> WorldObjectRead {
     let Some(read): Option<LoopRead<GameFrame>> = self.snapshots.read(now) else {
       return WorldObjectRead::Waiting;
     };
-
-    // A frame before A-Life's first update on the level lists none of what stands near the arrival: answering it would
-    // let the level's objects count as all placed, and its reveal, before they are.
-    if !read.latest.state.is_level_simulated {
-      return WorldObjectRead::Waiting;
-    }
 
     let entered: u64 = u64::from(read.latest.state.level_entered);
 
