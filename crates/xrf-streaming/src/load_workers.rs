@@ -33,9 +33,9 @@ pub struct LoadWorkers {
 }
 
 impl LoadWorkers {
-  /// The bytes its loads may hold staged at once by default (`StagingBudget`): above one level's peak of 128-204 MB on
-  /// Zaton, so a level loading alone never waits on it, and a small share of a 6 GB card's budget, so several levels
-  /// loading at once or a slow frame recording their copies stage no more.
+  /// The bytes its loads may hold staged at once by default (`StagingBudget`): above the 0.2 GB a large level was
+  /// measured to stage at its peak, so a level loading alone rarely waits on it, and a small share of a 6 GB card's
+  /// budget, so several levels loading at once or a slow frame recording their copies stage no more.
   pub const STAGING_BUDGET: u64 = 256 * 1024 * 1024;
 
   /// Workers on `pool` within the default [`Self::STAGING_BUDGET`].

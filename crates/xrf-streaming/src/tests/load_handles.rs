@@ -36,7 +36,7 @@ fn drain(loads: &mut QueuedLoads) -> Vec<u64> {
 #[test]
 fn hands_over_a_higher_priority_handles_loads_first_whatever_their_class() {
   let (low, high) = (handle(StreamingPriority::Low), handle(StreamingPriority::High));
-  let mut loads: QueuedLoads = QueuedLoads::default();
+  let mut loads: QueuedLoads = QueuedLoads::new(u64::MAX);
 
   push(&mut loads, &low, LoadPriority::Critical);
   push(&mut loads, &high, LoadPriority::Background);
@@ -48,7 +48,7 @@ fn hands_over_a_higher_priority_handles_loads_first_whatever_their_class() {
 #[test]
 fn keys_waiting_loads_again_once_a_priority_changed() {
   let (first, second) = (handle(StreamingPriority::Normal), handle(StreamingPriority::Normal));
-  let mut loads: QueuedLoads = QueuedLoads::default();
+  let mut loads: QueuedLoads = QueuedLoads::new(u64::MAX);
 
   push(&mut loads, &first, LoadPriority::Normal);
   push(&mut loads, &second, LoadPriority::Normal);
@@ -61,7 +61,7 @@ fn keys_waiting_loads_again_once_a_priority_changed() {
 #[test]
 fn takes_out_a_released_handles_submitted_loads_and_keeps_its_launched_ones() {
   let released: Arc<LoadHandleState> = handle(StreamingPriority::Normal);
-  let mut loads: QueuedLoads = QueuedLoads::default();
+  let mut loads: QueuedLoads = QueuedLoads::new(u64::MAX);
 
   push(&mut loads, &released, LoadPriority::Normal);
   loads.push(
@@ -82,7 +82,7 @@ fn takes_out_a_released_handles_submitted_loads_and_keeps_its_launched_ones() {
 fn runs_a_released_handles_launched_loads_behind_every_held_handle() {
   let (released, kept): (Arc<LoadHandleState>, Arc<LoadHandleState>) =
     (handle(StreamingPriority::Highest), handle(StreamingPriority::Low));
-  let mut loads: QueuedLoads = QueuedLoads::default();
+  let mut loads: QueuedLoads = QueuedLoads::new(u64::MAX);
 
   loads.push(
     Arc::clone(&released),

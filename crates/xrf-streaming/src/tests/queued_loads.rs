@@ -31,7 +31,7 @@ fn queue_as(
 
 #[test]
 fn hands_over_a_higher_class_first_and_one_class_in_the_order_submitted() {
-  let (mut loads, ran) = (QueuedLoads::default(), Arc::new(Mutex::new(Vec::new())));
+  let (mut loads, ran) = (QueuedLoads::new(u64::MAX), Arc::new(Mutex::new(Vec::new())));
 
   queue(
     &mut loads,
@@ -57,7 +57,7 @@ fn hands_over_a_higher_class_first_and_one_class_in_the_order_submitted() {
 
 #[test]
 fn hands_over_no_more_than_its_bound_until_one_finishes() {
-  let (mut loads, ran) = (QueuedLoads::default(), Arc::new(Mutex::new(Vec::new())));
+  let (mut loads, ran) = (QueuedLoads::new(u64::MAX), Arc::new(Mutex::new(Vec::new())));
 
   queue(
     &mut loads,
@@ -80,7 +80,7 @@ fn hands_over_no_more_than_its_bound_until_one_finishes() {
 
 #[test]
 fn lets_go_of_the_loads_waiting_once_closed() {
-  let (mut loads, ran) = (QueuedLoads::default(), Arc::new(Mutex::new(Vec::new())));
+  let (mut loads, ran) = (QueuedLoads::new(u64::MAX), Arc::new(Mutex::new(Vec::new())));
 
   queue(&mut loads, &ran, &[("a", LoadPriority::Normal)]);
 

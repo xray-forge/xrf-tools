@@ -147,10 +147,3 @@ impl QueuedLoads {
     self.is_closed
   }
 }
-
-/// Queues with no staging budget, every load that stages handed over as any other.
-impl Default for QueuedLoads {
-  fn default() -> Self {
-    Self::new(u64::MAX)
-  }
-}
