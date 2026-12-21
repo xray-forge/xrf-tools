@@ -1,4 +1,5 @@
-//! What reading and writing a level's collision form costs: a million vertices and twice as many faces on a large level.
+//! What reading and writing a level's collision form costs, and finding which places in it are under the open sky: a
+//! million vertices and twice as many faces on a large level.
 
 use std::hint::black_box;
 use std::path::Path;
@@ -7,9 +8,13 @@ use xrf_bench::{BatchSize, BenchCorpus, BenchmarkId, Criterion, Throughput, benc
 use xrf_chunk::ChunkWriter;
 use xrf_level::fixtures::LevelCollisionFixture;
 use xrf_level::{LevelCformFile, LevelCformGeometry, LevelCformHeader};
+use xrf_math::Vector3d;
 
 /// Grid sides to generate: a small level, and one near Zaton's 1.1 M vertices and 1.9 M faces.
 const GRID_SIDES: [u32; 2] = [256, 1024];
+
+/// Places a level may open at along each side of its box: a large level's arrivals.
+const PLACES: u32 = 5;
 
 /// The grid of `side` × `side` vertices, framed as the file the engine reads.
 fn grid_form(side: u32) -> Vec<u8> {
@@ -37,6 +42,20 @@ fn read_faces(bytes: Vec<u8>) -> usize {
     LevelCformFile::read_with_geometry_from_bytes(bytes).expect("a readable collision form");
 
   geometry.get_faces().len()
+}
+
+/// Places spread evenly over a form's box, at half its height.
+fn list_places(header: &LevelCformHeader) -> Vec<Vector3d> {
+  let size: Vector3d = header.bounds.get_size();
+  let at = |step: u32| (step as f32 + 0.5) / PLACES as f32;
+
+  (0..PLACES * PLACES)
+    .map(|place| {
+      let (x, z): (f32, f32) = (at(place % PLACES), at(place / PLACES));
+
+      &header.bounds.min + &Vector3d::new(size.x * x, size.y * 0.5, size.z * z)
+    })
+    .collect()
 }
 
 fn bench_form(criterion: &mut Criterion, name: &str, bytes: &[u8]) {
@@ -69,6 +88,16 @@ fn bench_form(criterion: &mut Criterion, name: &str, bytes: &[u8]) {
         .expect("a written collision form");
       black_box(writer.buffer)
     });
+  });
+
+  let places: Vec<Vector3d> = list_places(&file.header);
+
+  assert!(
+    geometry.list_open_above(&places).contains(&true),
+    "{name} to leave a place under the open sky, whose every face is looked at"
+  );
+  group.bench_function(BenchmarkId::new("open_above", name), |bencher| {
+    bencher.iter(|| black_box(geometry.list_open_above(black_box(&places))));
   });
   group.finish();
 }
