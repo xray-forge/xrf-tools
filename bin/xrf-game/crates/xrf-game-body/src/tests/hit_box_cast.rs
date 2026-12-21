@@ -39,7 +39,7 @@ fn hit_box(kind: SkeletonBoneShapeKind) -> HitBox {
   }
 }
 
-fn cast(kind: SkeletonBoneShapeKind, (start, direction, range): (Vec3, Vec3, f32)) -> Option<f32> {
+fn cast(kind: SkeletonBoneShapeKind, start: Vec3, direction: Vec3, range: f32) -> Option<f32> {
   hit_box(kind).cast_ray(
     &Mat4::IDENTITY,
     BodyRay {
@@ -52,16 +52,16 @@ fn cast(kind: SkeletonBoneShapeKind, (start, direction, range): (Vec3, Vec3, f32
 
 #[test]
 fn a_ray_meets_a_box_where_it_enters_or_at_once_from_inside() {
-  let met: Option<f32> = cast(SkeletonBoneShapeKind::Box, (Vec3::new(-3.0, 0.0, 0.0), Vec3::X, 10.0));
+  let met: Option<f32> = cast(SkeletonBoneShapeKind::Box, Vec3::new(-3.0, 0.0, 0.0), Vec3::X, 10.0);
 
   assert!(met.is_some_and(|distance| (distance - 2.5).abs() < 1e-5), "{met:?}");
-  assert_eq!(cast(SkeletonBoneShapeKind::Box, (Vec3::ZERO, Vec3::X, 10.0)), Some(0.0));
+  assert_eq!(cast(SkeletonBoneShapeKind::Box, Vec3::ZERO, Vec3::X, 10.0), Some(0.0));
   assert_eq!(
-    cast(SkeletonBoneShapeKind::Box, (Vec3::new(-3.0, 0.0, 0.0), Vec3::X, 2.0)),
+    cast(SkeletonBoneShapeKind::Box, Vec3::new(-3.0, 0.0, 0.0), Vec3::X, 2.0),
     None
   );
   assert_eq!(
-    cast(SkeletonBoneShapeKind::Box, (Vec3::new(-3.0, 1.0, 0.0), Vec3::X, 10.0)),
+    cast(SkeletonBoneShapeKind::Box, Vec3::new(-3.0, 1.0, 0.0), Vec3::X, 10.0),
     None
   );
 }
@@ -89,25 +89,22 @@ fn a_box_turned_and_moved_with_its_bone_is_met_where_it_stands() {
 
 #[test]
 fn a_ray_meets_a_sphere_where_it_enters_or_leaves_from_inside() {
-  let met: Option<f32> = cast(
-    SkeletonBoneShapeKind::Sphere,
-    (Vec3::new(-2.0, 0.0, 0.0), Vec3::X, 10.0),
-  );
+  let met: Option<f32> = cast(SkeletonBoneShapeKind::Sphere, Vec3::new(-2.0, 0.0, 0.0), Vec3::X, 10.0);
 
   assert!(met.is_some_and(|distance| (distance - 1.5).abs() < 1e-5), "{met:?}");
 
-  let inside: Option<f32> = cast(SkeletonBoneShapeKind::Sphere, (Vec3::ZERO, Vec3::X, 10.0));
+  let inside: Option<f32> = cast(SkeletonBoneShapeKind::Sphere, Vec3::ZERO, Vec3::X, 10.0);
 
   assert!(
     inside.is_some_and(|distance| (distance - 0.5).abs() < 1e-5),
     "{inside:?}"
   );
   assert_eq!(
-    cast(SkeletonBoneShapeKind::Sphere, (Vec3::new(-2.0, 0.0, 0.0), Vec3::X, 1.0)),
+    cast(SkeletonBoneShapeKind::Sphere, Vec3::new(-2.0, 0.0, 0.0), Vec3::X, 1.0),
     None
   );
   assert_eq!(
-    cast(SkeletonBoneShapeKind::Sphere, (Vec3::new(2.0, 0.0, 0.0), Vec3::X, 10.0)),
+    cast(SkeletonBoneShapeKind::Sphere, Vec3::new(2.0, 0.0, 0.0), Vec3::X, 10.0),
     None
   );
 }
@@ -116,17 +113,18 @@ fn a_ray_meets_a_sphere_where_it_enters_or_leaves_from_inside() {
 fn a_ray_meets_a_cylinder_by_its_wall_or_its_cap() {
   let wall: Option<f32> = cast(
     SkeletonBoneShapeKind::Cylinder,
-    (Vec3::new(-2.0, 0.5, 0.0), Vec3::X, 10.0),
+    Vec3::new(-2.0, 0.5, 0.0),
+    Vec3::X,
+    10.0,
   );
   let cap: Option<f32> = cast(
     SkeletonBoneShapeKind::Cylinder,
-    (Vec3::new(0.0, 5.0, 0.0), Vec3::NEG_Y, 10.0),
+    Vec3::new(0.0, 5.0, 0.0),
+    Vec3::NEG_Y,
+    10.0,
   );
   let slant: Vec3 = Vec3::new(1.0, -1.0, 0.0).normalize();
-  let slanted: Option<f32> = cast(
-    SkeletonBoneShapeKind::Cylinder,
-    (Vec3::new(-1.0, 2.0, 0.0), slant, 10.0),
-  );
+  let slanted: Option<f32> = cast(SkeletonBoneShapeKind::Cylinder, Vec3::new(-1.0, 2.0, 0.0), slant, 10.0);
 
   assert!(wall.is_some_and(|distance| (distance - 1.5).abs() < 1e-5), "{wall:?}");
   assert!(cap.is_some_and(|distance| (distance - 4.0).abs() < 1e-5), "{cap:?}");
@@ -138,7 +136,9 @@ fn a_ray_meets_a_cylinder_by_its_wall_or_its_cap() {
   assert_eq!(
     cast(
       SkeletonBoneShapeKind::Cylinder,
-      (Vec3::new(-2.0, 1.5, 0.0), Vec3::X, 10.0)
+      Vec3::new(-2.0, 1.5, 0.0),
+      Vec3::X,
+      10.0
     ),
     None
   );

@@ -123,7 +123,8 @@ impl Models {
   fn run(
     &mut self,
     stepper: &mut LoopStepper<GameState>,
-    (commands, count): (Vec<GameCommand>, u64),
+    commands: Vec<GameCommand>,
+    count: u64,
     told: impl Fn(&[GameEvent]) -> bool,
   ) -> Vec<Moved> {
     let mut commands: Option<Vec<GameCommand>> = Some(commands);
@@ -143,7 +144,7 @@ impl Models {
 }
 
 /// Creates an online object of `section` and `class` on the played level at `position`.
-fn create(game: &mut GameState, (section, class): (&str, ClsId), position: Vec3) -> ObjectId {
+fn create(game: &mut GameState, section: &str, class: ClsId, position: Vec3) -> ObjectId {
   let id: ObjectId = game
     .world
     .objects
@@ -173,16 +174,14 @@ fn a_shot_and_a_hit_move_the_weapon_and_condition_keys_and_an_unmoved_key_builds
   let mut models: Models = Models::new(&stepper, stalker);
 
   // The rifle drawn, then held still, then a pull and its release.
-  models.run(&mut stepper, (Vec::new(), 80), |_| false);
+  models.run(&mut stepper, Vec::new(), 80, |_| false);
 
   let shots: Vec<Moved> = models.run(
     &mut stepper,
-    (
-      vec![player_control(GameControl::Weapon(WeaponCommand::Fire {
-        is_down: true,
-      }))],
-      20,
-    ),
+    vec![player_control(GameControl::Weapon(WeaponCommand::Fire {
+      is_down: true,
+    }))],
+    20,
     |events| {
       events
         .iter()
@@ -192,24 +191,20 @@ fn a_shot_and_a_hit_move_the_weapon_and_condition_keys_and_an_unmoved_key_builds
 
   models.run(
     &mut stepper,
-    (
-      vec![player_control(GameControl::Weapon(WeaponCommand::Fire {
-        is_down: false,
-      }))],
-      40,
-    ),
+    vec![player_control(GameControl::Weapon(WeaponCommand::Fire {
+      is_down: false,
+    }))],
+    40,
     |_| false,
   );
 
   let hits: Vec<Moved> = models.run(
     &mut stepper,
-    (
-      vec![GameCommand::World(GameWorldCommand::Attack(GameAttackCommand {
-        attacker: stalker.get_raw(),
-        target: Some(player_id().get_raw()),
-      }))],
-      300,
-    ),
+    vec![GameCommand::World(GameWorldCommand::Attack(GameAttackCommand {
+      attacker: stalker.get_raw(),
+      target: Some(player_id().get_raw()),
+    }))],
+    300,
     |events| {
       events
         .iter()
@@ -229,9 +224,9 @@ fn a_shot_and_a_hit_move_the_weapon_and_condition_keys_and_an_unmoved_key_builds
 #[test]
 fn a_take_a_drop_and_a_search_move_the_inventory_and_search_keys_and_an_unmoved_key_builds_the_same_model() {
   let mut game: GameState = armed_state();
-  let lying: ObjectId = create(&mut game, ("wpn_ak74", ClsId::WpAk74), Vec3::new(0.0, 0.0, 1.0));
-  let holder: ObjectId = create(&mut game, ("inventory_box", ClsId::SInvBox), Vec3::new(0.0, 0.0, 1.0));
-  let boxed: ObjectId = create(&mut game, ("ammo_5.45x39_fmj", ClsId::AmmoS), Vec3::new(0.0, 0.0, 1.0));
+  let lying: ObjectId = create(&mut game, "wpn_ak74", ClsId::WpAk74, Vec3::new(0.0, 0.0, 1.0));
+  let holder: ObjectId = create(&mut game, "inventory_box", ClsId::SInvBox, Vec3::new(0.0, 0.0, 1.0));
+  let boxed: ObjectId = create(&mut game, "ammo_5.45x39_fmj", ClsId::AmmoS, Vec3::new(0.0, 0.0, 1.0));
 
   game.world.objects.set_box(holder, ObjectBox::default());
   game.world.objects.transfer(boxed, Some(holder), 0);
@@ -239,17 +234,18 @@ fn a_take_a_drop_and_a_search_move_the_inventory_and_search_keys_and_an_unmoved_
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
   let mut models: Models = Models::new(&stepper, holder);
 
-  models.run(&mut stepper, (Vec::new(), 20), |_| false);
+  models.run(&mut stepper, Vec::new(), 20, |_| false);
 
   let mut act = |models: &mut Models, command: InventoryCommand| -> Moved {
     let moved: Moved = models.run(
       &mut stepper,
-      (vec![player_control(GameControl::Inventory(command))], 1),
+      vec![player_control(GameControl::Inventory(command))],
+      1,
       |_| true,
     )[0];
 
     // The ticks after it, each still checked.
-    models.run(&mut stepper, (Vec::new(), 20), |_| false);
+    models.run(&mut stepper, Vec::new(), 20, |_| false);
 
     moved
   };

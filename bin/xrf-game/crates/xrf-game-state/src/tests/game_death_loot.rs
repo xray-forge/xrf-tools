@@ -89,10 +89,10 @@ impl Body {
 
     assert!(issues.is_empty(), "{:?}", issues.iter().collect::<Vec<_>>());
 
-    let body: ObjectId = Self::create(&mut game.world.objects, ("stalker", ClsId::AiStlS), None);
-    let rifle: ObjectId = Self::create(&mut game.world.objects, (RIFLE, ClsId::WpAk74), Some(body));
-    let pda: ObjectId = Self::create(&mut game.world.objects, (PDA, ClsId::DPda), Some(body));
-    let medkit: ObjectId = Self::create(&mut game.world.objects, (MEDKIT, ClsId::SFood), Some(body));
+    let body: ObjectId = Self::create(&mut game.world.objects, "stalker", ClsId::AiStlS, None);
+    let rifle: ObjectId = Self::create(&mut game.world.objects, RIFLE, ClsId::WpAk74, Some(body));
+    let pda: ObjectId = Self::create(&mut game.world.objects, PDA, ClsId::DPda, Some(body));
+    let medkit: ObjectId = Self::create(&mut game.world.objects, MEDKIT, ClsId::SFood, Some(body));
 
     game.world.objects.set_trader(
       body,
@@ -115,7 +115,7 @@ impl Body {
   }
 
   /// Creates an object of `section` and `class` on the test level, held by `holder` when given.
-  fn create(objects: &mut ObjectRegistry, (section, class): (&str, ClsId), holder: Option<ObjectId>) -> ObjectId {
+  fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId, holder: Option<ObjectId>) -> ObjectId {
     let id: ObjectId = objects
       .create(
         ObjectRecord {

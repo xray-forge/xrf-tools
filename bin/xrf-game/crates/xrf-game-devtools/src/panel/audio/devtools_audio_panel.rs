@@ -4,7 +4,6 @@ use crate::panel::devtools_answer_age::DevtoolsAnswerAge;
 use crate::panel::devtools_combo::DevtoolsCombo;
 use crate::panel::devtools_combo_empty::DevtoolsComboEmpty;
 use crate::panel::devtools_combo_pick::DevtoolsComboPick;
-use crate::panel::devtools_dragged::DevtoolsDragged;
 use crate::panel::devtools_monospace::DevtoolsMonospace;
 use crate::panel::devtools_panel::DevtoolsPanel;
 use crate::panel::devtools_panel_kind::DevtoolsPanelKind;
@@ -34,14 +33,9 @@ impl DevtoolsAudioPanel {
     &mut self.audio
   }
 
-  /// Draws the audio settings as rows, `dragged` being the value the last build dragged, asking each value set.
-  fn show_settings(
-    &mut self,
-    ui: &mut egui::Ui,
-    dragged: Option<&DevtoolsDragged>,
-    asked: &mut Vec<DevtoolsAudioRequest>,
-  ) {
-    let changes: Vec<DevtoolsSettingChange> = self.settings.show(ui, Self::SETTINGS_ID, &self.audio.settings, dragged);
+  /// Draws the audio settings as rows, asking each value set.
+  fn show_settings(&mut self, ui: &mut egui::Ui, asked: &mut Vec<DevtoolsAudioRequest>) {
+    let changes: Vec<DevtoolsSettingChange> = self.settings.show(ui, Self::SETTINGS_ID, &self.audio.settings);
 
     asked.extend(
       changes
@@ -203,12 +197,10 @@ impl DevtoolsPanel for DevtoolsAudioPanel {
   }
 
   fn show(&mut self, ui: &mut egui::Ui) {
-    let dragged: Option<DevtoolsDragged> = self.settings.take_dragged();
     let mut asked: Vec<DevtoolsAudioRequest> = Vec::new();
 
-    DevtoolsSection::show(ui, "Settings", true, |ui| {
-      self.show_settings(ui, dragged.as_ref(), &mut asked);
-    });
+    self.settings.begin_build();
+    DevtoolsSection::show(ui, "Settings", true, |ui| self.show_settings(ui, &mut asked));
 
     asked.extend(self.show_read(ui));
 

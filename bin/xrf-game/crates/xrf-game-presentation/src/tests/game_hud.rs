@@ -74,7 +74,7 @@ fn reads_the_crosshair_and_keeps_anomalys_for_what_does_not_read() {
 // the clamped one, so a gap below it opens twice the narrowest.
 #[test]
 fn opens_the_gap_by_the_dispersion_through_the_lens_plus_its_narrowest() {
-  let gap = |(min_radius, max_radius): (f32, f32), dispersion: f32| -> f32 {
+  let gap = |min_radius: f32, max_radius: f32, dispersion: f32| -> f32 {
     GameCrosshairConfig {
       min_radius,
       max_radius,
@@ -84,14 +84,14 @@ fn opens_the_gap_by_the_dispersion_through_the_lens_plus_its_narrowest() {
   };
   let wide: f32 = 0.1_f32.asin();
 
-  assert_eq!(gap((0.0, 0.0), wide), 0.0, "no room to open");
-  assert_eq!(gap((0.01, 0.1), 0.0), 0.02);
-  assert!((gap((0.0, 1.0), wide) - 0.05).abs() < 1e-6);
-  assert!((gap((0.01, 1.0), wide) - 0.06).abs() < 1e-6);
-  assert_eq!(gap((0.0, 0.02), wide), 0.02, "clamped at the widest");
+  assert_eq!(gap(0.0, 0.0, wide), 0.0, "no room to open");
+  assert_eq!(gap(0.01, 0.1, 0.0), 0.02);
+  assert!((gap(0.0, 1.0, wide) - 0.05).abs() < 1e-6);
+  assert!((gap(0.01, 1.0, wide) - 0.06).abs() < 1e-6);
+  assert_eq!(gap(0.0, 0.02, wide), 0.02, "clamped at the widest");
   // Clamped low first, as X-Ray's clamp: bounds the wrong way round keep the narrowest below it, the widest above.
-  assert_eq!(gap((0.01, 0.0), 0.0), 0.02);
-  assert_eq!(gap((0.01, 0.0), wide), 0.01);
+  assert_eq!(gap(0.01, 0.0, 0.0), 0.02);
+  assert_eq!(gap(0.01, 0.0, wide), 0.01);
 }
 
 #[test]

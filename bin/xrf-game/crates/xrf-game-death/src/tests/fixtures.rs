@@ -67,11 +67,7 @@ pub(crate) fn config() -> DeathLootConfig {
 }
 
 /// Creates an object of `section` and `class` at the origin, held by `holder` when given.
-pub(crate) fn create(
-  objects: &mut ObjectRegistry,
-  (section, class): (&str, ClsId),
-  holder: Option<ObjectId>,
-) -> ObjectId {
+pub(crate) fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId, holder: Option<ObjectId>) -> ObjectId {
   let id: ObjectId = objects
     .create(
       ObjectRecord {

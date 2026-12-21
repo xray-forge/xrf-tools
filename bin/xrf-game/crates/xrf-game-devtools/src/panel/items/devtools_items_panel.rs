@@ -4,10 +4,10 @@ use crate::panel::items::devtools_item::DevtoolsItem;
 use crate::panel::items::devtools_items::DevtoolsItems;
 use crate::panel::items::devtools_items_request::DevtoolsItemsRequest;
 
-/// Items panel, a spawner after OpenXRay's (`CObjectFactory::on_tool_frame`): a filter, how many to give and whether
-/// rows show names or sections over the categories beside the chosen one's items, each row its picture sized by its
-/// cells, name, brief and a Give button, its tooltip the item's details. A filter lists matches from every category.
-/// Rows are drawn only while scrolled into view, so a list of thousands costs its visible rows alone.
+/// Items panel, a spawner: a filter, how many to give and whether rows show names or sections over the categories
+/// beside the chosen one's items, each row its picture sized by its cells, name, brief and a Give button, its tooltip
+/// the item's details. A filter lists matches from every category. Rows are drawn only while scrolled into view, so a
+/// list of thousands costs its visible rows alone.
 #[derive(Debug)]
 pub struct DevtoolsItemsPanel {
   items: DevtoolsItems,

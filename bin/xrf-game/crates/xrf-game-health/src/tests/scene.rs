@@ -74,8 +74,8 @@ impl Scene {
   }
 
   /// Adds a creature of `section` and `class` at full health, online.
-  pub(crate) fn add(&mut self, (section, class): (&str, ClsId)) -> ObjectId {
-    let id: ObjectId = self.create((section, class));
+  pub(crate) fn add(&mut self, section: &str, class: ClsId) -> ObjectId {
+    let id: ObjectId = self.create(section, class);
 
     self.objects.set_creature(id, ObjectCreature { health: 1.0 });
     self.objects.bring_online(id, 0);
@@ -88,10 +88,11 @@ impl Scene {
   pub(crate) fn wear(
     &mut self,
     wearer: ObjectId,
-    (outfit, helmet): (Option<&str>, Option<&str>),
+    outfit: Option<&str>,
+    helmet: Option<&str>,
   ) -> (Option<ObjectId>, Option<ObjectId>) {
     let mut create = |section: &str| {
-      let item: ObjectId = self.create((section, ClsId::EStlk));
+      let item: ObjectId = self.create(section, ClsId::EStlk);
 
       self.objects.set_item(item, ObjectItem { condition: 1.0 });
 
@@ -127,7 +128,7 @@ impl Scene {
   }
 
   /// Creates an object of `section` and `class` with no row but its record.
-  fn create(&mut self, (section, class): (&str, ClsId)) -> ObjectId {
+  fn create(&mut self, section: &str, class: ClsId) -> ObjectId {
     self
       .objects
       .create(
@@ -150,7 +151,7 @@ impl Scene {
 
   /// Adds a stalker of `rank`.
   pub(crate) fn add_stalker(&mut self, rank: i32) -> ObjectId {
-    let id: ObjectId = self.add(("stalker", ClsId::AiStlS));
+    let id: ObjectId = self.add("stalker", ClsId::AiStlS);
 
     self.objects.set_trader(
       id,
@@ -237,7 +238,7 @@ impl Scene {
   }
 
   /// Has the next step take an instant change of `amount` to `creature`'s `attribute`.
-  pub(crate) fn change(&mut self, creature: ObjectId, (attribute, amount): (AttributeId, f32)) {
+  pub(crate) fn change(&mut self, creature: ObjectId, attribute: AttributeId, amount: f32) {
     self.changes.push(CreatureAttributeChange {
       creature,
       attribute,
@@ -283,7 +284,7 @@ impl Scene {
 }
 
 /// A bullet of `power` and `armor_piercing` on `target`'s `bone`, which the target shot itself, as no test asks who.
-pub(crate) fn bullet(target: ObjectId, bone: Option<&str>, (power, armor_piercing): (f32, f32)) -> Hit {
+pub(crate) fn bullet(target: ObjectId, bone: Option<&str>, power: f32, armor_piercing: f32) -> Hit {
   Hit {
     target,
     owner: target,

@@ -41,7 +41,7 @@ fn game() -> GameState {
 }
 
 /// Creates an offline object of `class` in play on the test level, as a spawn command creates one before making it.
-fn create(objects: &mut ObjectRegistry, (section, class): (&str, ClsId)) -> ObjectId {
+fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId) -> ObjectId {
   objects
     .create(
       record(String::from(section), class, Vec3::ZERO, ObjectRecord::NO_SPAWN_ID),
@@ -63,7 +63,7 @@ fn held(objects: &ObjectRegistry, owner: ObjectId) -> Vec<String> {
 #[test]
 fn makes_a_stalker_a_trader_of_its_profile_in_its_characters_visual_holding_its_supplies() {
   let mut game: GameState = game();
-  let stalker: ObjectId = create(&mut game.world.objects, ("sim_stalker_novice", ClsId::AiStlS));
+  let stalker: ObjectId = create(&mut game.world.objects, "sim_stalker_novice", ClsId::AiStlS);
   let creature: SimulationCreature = SimulationCreature {
     visual: ObjectVisual::of_name("actors\\stalker_neutral"),
     profile: String::from("stalker_novice"),
@@ -110,7 +110,7 @@ fn makes_a_stalker_a_trader_of_its_profile_in_its_characters_visual_holding_its_
 #[test]
 fn makes_a_monster_alive_in_its_visual_and_nothing_more() {
   let mut game: GameState = game();
-  let dog: ObjectId = create(&mut game.world.objects, ("dog_weak", ClsId::SmDogS));
+  let dog: ObjectId = create(&mut game.world.objects, "dog_weak", ClsId::SmDogS);
   let creature: SimulationCreature = SimulationCreature {
     visual: ObjectVisual::of_name("monsters\\dog\\dog_weak"),
     profile: String::from("default"),
@@ -135,7 +135,7 @@ fn makes_a_monster_alive_in_its_visual_and_nothing_more() {
 #[test]
 fn makes_a_stalker_whose_profile_no_list_declares_with_its_supplies_and_an_issue() {
   let mut game: GameState = game();
-  let stalker: ObjectId = create(&mut game.world.objects, ("sim_stalker_lost", ClsId::AiStlS));
+  let stalker: ObjectId = create(&mut game.world.objects, "sim_stalker_lost", ClsId::AiStlS);
   let creature: SimulationCreature = SimulationCreature {
     visual: ObjectVisual::of_name("actors\\stalker_neutral"),
     profile: String::from("stalker_lost"),

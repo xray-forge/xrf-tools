@@ -8,11 +8,15 @@ use crate::capture::map::map_tile_plan::MapTilePlan;
 use crate::lighting::sun::sun_cascade::SunCascade;
 use crate::lighting::sun::sun_cascade_basis::SunCascadeBasis;
 use crate::lighting::sun::sun_view_rays::SunViewRays;
+use crate::scene::static_scene::static_depth_range::StaticDepthRange;
 
 const DOWN: Vec3 = Vec3::new(0.0, -1.0, 0.0);
 
 /// A level standing four hundred metres either way along the light from the origin.
-const SPAN: Option<(f32, f32)> = Some((-400.0, 400.0));
+const RANGE: StaticDepthRange = StaticDepthRange {
+  nearest: -400.0,
+  farthest: 400.0,
+};
 
 const LEVEL: [Vec4; 4] = [
   Vec4::new(-150.0, 0.0, -120.0, 90.0),
@@ -21,16 +25,12 @@ const LEVEL: [Vec4; 4] = [
   Vec4::new(-220.0, -10.0, 200.0, 80.0),
 ];
 
-// As `StaticScene::get_span` measures a level.
-fn get_span(sectors: &[Vec4], light: Vec3) -> Option<(f32, f32)> {
+// As `StaticScene::get_depth_range` measures a level.
+fn get_depth_range(sectors: &[Vec4], light: Vec3) -> StaticDepthRange {
   sectors
     .iter()
-    .map(|sphere| {
-      let along: f32 = sphere.truncate().dot(light);
-
-      (along - sphere.w, along + sphere.w)
-    })
-    .reduce(|(nearest, farthest), (near, far)| (nearest.min(near), farthest.max(far)))
+    .map(|sphere| StaticDepthRange::from_sphere(*sphere, light))
+    .fold(StaticDepthRange::EMPTY, StaticDepthRange::union)
 }
 
 /// A camera at a point looking at another, the up axis taken as `y` unless it looks along it.
@@ -74,7 +74,7 @@ fn fit_chain(camera: &CameraView, light: Vec3) -> Vec<SunCascade> {
     .map(|width| {
       let mut cascade: SunCascade = SunCascade::default();
 
-      cascade.fit(camera, &mut rays, light, *width, 2048, SPAN);
+      cascade.fit(camera, &mut rays, light, *width, 2048, RANGE);
 
       cascade
     })
@@ -85,7 +85,7 @@ fn fit_first(camera: &CameraView, light: Vec3, width: f32) -> SunCascade {
   let mut rays: SunViewRays = SunViewRays::new(camera);
   let mut cascade: SunCascade = SunCascade::default();
 
-  cascade.fit(camera, &mut rays, light, width, 2048, SPAN);
+  cascade.fit(camera, &mut rays, light, width, 2048, RANGE);
 
   cascade
 }
@@ -94,7 +94,7 @@ fn fit_over(camera: &CameraView, light: Vec3, width: f32, sectors: &[Vec4]) -> S
   let mut rays: SunViewRays = SunViewRays::new(camera);
   let mut cascade: SunCascade = SunCascade::default();
 
-  cascade.fit(camera, &mut rays, light, width, 2048, get_span(sectors, light));
+  cascade.fit(camera, &mut rays, light, width, 2048, get_depth_range(sectors, light));
 
   cascade
 }
@@ -160,7 +160,7 @@ fn sun_cascade_moves_a_whole_texel_at_a_time_and_says_so_only_when_it_does() {
     let camera: CameraView = create_forward_camera(Vec3::new(x, 1.7, 0.0));
     let mut rays: SunViewRays = SunViewRays::new(&camera);
 
-    cascade.fit(&camera, &mut rays, DOWN, 20.0, 2048, SPAN);
+    cascade.fit(&camera, &mut rays, DOWN, 20.0, 2048, RANGE);
   };
 
   fit(0.0, &mut cascade);
@@ -188,7 +188,7 @@ fn sun_cascade_keeps_its_place_along_an_oblique_light_to_a_step() {
     let camera: CameraView = create_forward_camera(light * along);
     let mut rays: SunViewRays = SunViewRays::new(&camera);
 
-    cascade.fit(&camera, &mut rays, light, 20.0, 2048, SPAN);
+    cascade.fit(&camera, &mut rays, light, 20.0, 2048, RANGE);
   };
 
   fit(0.0, &mut cascade);
@@ -241,11 +241,14 @@ fn sun_cascade_is_held_by_its_map_through_a_clocks_turn_but_not_a_seek() {
   let light: Vec3 = Vec3::new(0.3, -1.0, 0.2).normalize();
   let turned = |angle: f32| glam::Quat::from_rotation_z(angle) * light;
   let drawn: SunCascade = fit_over(&camera, light, 160.0, &LEVEL);
-  let (nearest, _) = get_span(&LEVEL, light).unwrap_or_default();
+  let nearest: f32 = get_depth_range(&LEVEL, light).nearest;
   // Half a texel of 160 m at 2048, over the map's reach towards the sun: the level's nearest plus a sixteenth width.
   let limit: f32 = 0.5 * 160.0 / 2048.0 / (-nearest + 160.0 / 16.0);
 
-  assert_ne!(get_span(&LEVEL, turned(limit * 0.5)), get_span(&LEVEL, light));
+  assert_ne!(
+    get_depth_range(&LEVEL, turned(limit * 0.5)),
+    get_depth_range(&LEVEL, light)
+  );
   assert!(fit_over(&camera, turned(limit * 0.5), 160.0, &LEVEL).is_held_by(&drawn));
   assert!(!fit_over(&camera, turned(limit * 2.0), 160.0, &LEVEL).is_held_by(&drawn));
   assert!(!fit_over(&camera, turned(0.01), 160.0, &LEVEL).is_held_by(&drawn));
@@ -258,7 +261,7 @@ fn sun_cascade_is_held_in_place_by_its_map_through_a_clocks_turn_but_not_a_walk(
   let camera: CameraView = create_forward_camera(position);
   let light: Vec3 = Vec3::new(0.3, -1.0, 0.2).normalize();
   let drawn: SunCascade = fit_over(&camera, light, 20.0, &LEVEL);
-  let (nearest, _) = get_span(&LEVEL, light).unwrap_or_default();
+  let nearest: f32 = get_depth_range(&LEVEL, light).nearest;
   let limit: f32 = 0.5 * 20.0 / 2048.0 / (-nearest + 20.0 / 16.0);
   let turned: Vec3 = glam::Quat::from_rotation_z(limit * 0.5) * light;
   let walked: SunCascade = fit_over(
@@ -275,7 +278,7 @@ fn sun_cascade_is_held_in_place_by_its_map_through_a_clocks_turn_but_not_a_walk(
 
 // A two-metre caster whose sunward side stands `past` metres beyond the level's nearest along `light`.
 fn create_level_with_caster(light: Vec3, past: f32) -> (Vec<Vec4>, Vec3) {
-  let (nearest, _) = get_span(&LEVEL, light).unwrap_or_default();
+  let nearest: f32 = get_depth_range(&LEVEL, light).nearest;
   let ground: Vec3 = Vec3::new(0.0, 0.0, 40.0);
   let side: Vec3 = ground + light * (nearest - past - ground.dot(light));
 
@@ -303,7 +306,7 @@ fn sun_cascade_is_held_within_a_share_of_its_map_for_less_of_a_turn_and_of_the_l
   let camera: CameraView = create_forward_camera(Vec3::new(0.0, 1.7, 0.0));
   let light: Vec3 = Vec3::new(0.3, -1.0, 0.2).normalize();
   let drawn: SunCascade = fit_over(&camera, light, 160.0, &LEVEL);
-  let (nearest, _) = get_span(&LEVEL, light).unwrap_or_default();
+  let nearest: f32 = get_depth_range(&LEVEL, light).nearest;
   let limit: f32 = 0.5 * 160.0 / 2048.0 / (-nearest + 160.0 / 16.0);
   let turned: SunCascade = fit_over(&camera, glam::Quat::from_rotation_z(limit * 0.6) * light, 160.0, &LEVEL);
   let (level, _) = create_level_with_caster(light, 6.0);
@@ -322,14 +325,17 @@ fn sun_cascade_holds_every_caster_the_level_stands_towards_the_sun() {
   let light: Vec3 = Vec3::new(1.0, -0.08, 0.3).normalize();
   let ground: Vec3 = Vec3::new(0.0, 0.0, 10.0);
   let caster: Vec3 = ground - light * 1200.0;
-  let span: Option<(f32, f32)> = Some((caster.dot(light) - 1.0, ground.dot(light) + 50.0));
+  let range: StaticDepthRange = StaticDepthRange {
+    nearest: caster.dot(light) - 1.0,
+    farthest: ground.dot(light) + 50.0,
+  };
 
   for height in [1.7, 30.0] {
     let camera: CameraView = create_forward_camera(Vec3::new(0.0, height, 0.0));
     let mut rays: SunViewRays = SunViewRays::new(&camera);
     let mut cascade: SunCascade = SunCascade::default();
 
-    cascade.fit(&camera, &mut rays, light, 160.0, 2048, span);
+    cascade.fit(&camera, &mut rays, light, 160.0, 2048, range);
 
     assert!(is_inside(&cascade, ground));
     assert!(is_inside(&cascade, caster));
@@ -343,7 +349,12 @@ fn sun_cascade_is_not_held_by_a_map_drawn_over_another_level() {
   let mut rays: SunViewRays = SunViewRays::new(&camera);
   let mut wider: SunCascade = SunCascade::default();
 
-  wider.fit(&camera, &mut rays, DOWN, 160.0, 2048, Some((-600.0, 400.0)));
+  let range: StaticDepthRange = StaticDepthRange {
+    nearest: -600.0,
+    farthest: 400.0,
+  };
+
+  wider.fit(&camera, &mut rays, DOWN, 160.0, 2048, range);
 
   assert!(!wider.is_held_by(&drawn));
 }
@@ -355,7 +366,7 @@ fn sun_cascade_is_not_held_by_a_map_drawn_at_other_settings() {
   let mut rays: SunViewRays = SunViewRays::new(&camera);
   let mut finer: SunCascade = SunCascade::default();
 
-  finer.fit(&camera, &mut rays, DOWN, 160.0, 4096, SPAN);
+  finer.fit(&camera, &mut rays, DOWN, 160.0, 4096, RANGE);
 
   assert!(fit_first(&camera, DOWN, 160.0).is_held_by(&drawn));
   assert!(!finer.is_held_by(&drawn));
@@ -453,7 +464,10 @@ fn sun_cascade_holds_a_map_tile_whole_in_its_diagonal() -> XrfResult {
       light,
       camera.get_orthographic_extent().map_or(0.0, |extent| extent.length()),
       4096,
-      Some((-2000.0, 2000.0)),
+      StaticDepthRange {
+        nearest: -2000.0,
+        farthest: 2000.0,
+      },
     );
 
     for x in [tile.min_x, tile.max_x] {

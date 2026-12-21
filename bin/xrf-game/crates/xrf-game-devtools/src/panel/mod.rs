@@ -6,7 +6,7 @@ pub(crate) mod devtools_combo_empty;
 pub(crate) mod devtools_combo_pick;
 pub(crate) mod devtools_draft;
 pub(crate) mod devtools_drag;
-pub(crate) mod devtools_dragged;
+pub(crate) mod devtools_drag_state;
 pub(crate) mod devtools_field;
 pub(crate) mod devtools_monospace;
 pub(crate) mod devtools_panel;

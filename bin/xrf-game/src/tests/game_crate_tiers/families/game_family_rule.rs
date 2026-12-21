@@ -35,7 +35,7 @@ fn list_family_crates() -> impl Iterator<Item = (&'static CrateFamily, &'static 
 }
 
 /// The messages of one crate of `tier` naming `named` as `kind` (`null`, `"dev"` or `"build"`) for `target`.
-fn list_edges(tier: &str, named: &str, (kind, target): (&str, &str)) -> Vec<String> {
+fn list_edges(tier: &str, named: &str, kind: &str, target: &str) -> Vec<String> {
   let metadata: CargoMetadata = serde_json::from_str(&format!(
     r#"{{"packages": [
       {{"name": "xrf-game-from", "manifest_path": "/workspace/bin/xrf-game/crates/xrf-game-from/Cargo.toml",
@@ -82,7 +82,7 @@ fn lets_only_the_ruled_tiers_name_each_family() {
   for (family, name) in list_family_crates() {
     for tier in TIERS {
       let edge: String = format!("{} -> {name} ({})", tier.name, family.name);
-      let edges: Vec<String> = list_edges(tier.name, name, ("null", "null"));
+      let edges: Vec<String> = list_edges(tier.name, name, "null", "null");
 
       if ALLOWED.contains(&edge.as_str()) {
         allowed += 1;
@@ -110,7 +110,7 @@ fn refuses_normal_dev_and_build_edges_to_a_family_alike() {
       (r#""build""#, "null", "[build-dependencies]"),
       ("null", r#""cfg(windows)""#, "[target.'cfg(windows)'.dependencies]"),
     ] {
-      let edges: Vec<String> = list_edges("composition", name, (kind, target));
+      let edges: Vec<String> = list_edges("composition", name, kind, target);
 
       assert_eq!(edges.len(), 1, "{name} {table}: {edges:?}");
       assert!(
@@ -125,7 +125,7 @@ fn refuses_normal_dev_and_build_edges_to_a_family_alike() {
 #[test]
 fn names_the_manifest_table_edge_rule_and_fixes_of_a_transport_edge() {
   assert_eq!(
-    list_edges("composition", "xrf-game-wire", (r#""dev""#, "null")),
+    list_edges("composition", "xrf-game-wire", r#""dev""#, "null"),
     vec![
       "crates/xrf-game-from/Cargo.toml [dev-dependencies]: xrf-game-from (composition) -> xrf-game-wire (transport)
   The game below its tools knows no transport: only tools and the root name the connection's format. Fix it by, in \
@@ -140,7 +140,7 @@ fn names_the_manifest_table_edge_rule_and_fixes_of_a_transport_edge() {
 #[test]
 fn names_the_manifest_table_edge_rule_and_fixes_of_a_tree_edge() {
   assert_eq!(
-    list_edges("composition", "xrf-vfs", ("null", "null")),
+    list_edges("composition", "xrf-vfs", "null", "null"),
     vec![
       "crates/xrf-game-from/Cargo.toml [dependencies]: xrf-game-from (composition) -> xrf-vfs (tree)
   The game below its server opens no tree: only the server and the tiers above it name a crate that opens one, its \

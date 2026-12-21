@@ -12,7 +12,7 @@ fn drawn_rifle(rounds: u16) -> Scene {
   let mut scene: Scene = Scene::new();
   let rifle: ObjectId = scene.give(RIFLE);
 
-  scene.load(rifle, (rounds, 0));
+  scene.load(rifle, rounds, 0);
   scene.activate(scene.player, rifle);
   scene.run(0.6);
   assert_eq!(scene.take_sounds(), ["weapons\\generic_draw"]);
@@ -142,7 +142,7 @@ fn a_weapons_sounds_say_what_they_are() {
   let mut scene: Scene = Scene::new();
   let rifle: ObjectId = scene.give(RIFLE);
 
-  scene.load(rifle, (1, 0));
+  scene.load(rifle, 1, 0);
   scene.activate(scene.player, rifle);
   scene.run(0.6);
   assert_eq!(scene.take_sound_kinds(), [SoundKind::WeaponDraw]);

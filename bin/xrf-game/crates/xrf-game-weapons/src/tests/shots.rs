@@ -8,11 +8,11 @@ use crate::tests::fixtures::{BUCK, PUMP, RIFLE};
 use crate::tests::scene::Scene;
 
 /// A scene whose actor holds the rifle drawn with `rounds` of ammo type `ammo_type`.
-fn drawn_rifle((rounds, ammo_type): (u16, u8)) -> (Scene, ObjectId) {
+fn drawn_rifle(rounds: u16, ammo_type: u8) -> (Scene, ObjectId) {
   let mut scene: Scene = Scene::new();
   let rifle: ObjectId = scene.give(RIFLE);
 
-  scene.load(rifle, (rounds, ammo_type));
+  scene.load(rifle, rounds, ammo_type);
   scene.activate(scene.player, rifle);
   scene.run(0.6);
 
@@ -34,7 +34,7 @@ fn fire_once(scene: &mut Scene) -> Vec<Shot> {
 // 1.1, speed by 1.05, range by 1.2 and pierces at 0.3.
 #[test]
 fn a_round_leaves_with_the_weapons_ballistics_by_its_factors() {
-  let (mut scene, rifle) = drawn_rifle((5, 1));
+  let (mut scene, rifle) = drawn_rifle(5, 1);
   let aim: ShotAim = ShotAim {
     origin: Vec3::new(1.0, 1.7, 2.0),
     direction: Vec3::X,
@@ -78,12 +78,12 @@ fn the_player_fires_at_the_games_difficulty_and_every_other_holder_at_the_master
 
   scene.difficulty = Difficulty::Veteran;
 
-  let stalker: ObjectId = scene.add_holder(("stalker", ClsId::AiStlS));
+  let stalker: ObjectId = scene.add_holder("stalker", ClsId::AiStlS);
 
   for holder in [scene.player, stalker] {
     let rifle: ObjectId = scene.give_to(holder, RIFLE);
 
-    scene.load(rifle, (5, 1));
+    scene.load(rifle, 5, 1);
     scene.activate(holder, rifle);
   }
 
@@ -121,7 +121,7 @@ fn buckshot_fires_its_pellets_and_a_jam_fires_its_round_then_stops() {
   let mut scene: Scene = Scene::new();
   let pump: ObjectId = scene.give(PUMP);
 
-  scene.load(pump, (2, 0));
+  scene.load(pump, 2, 0);
   scene.activate(scene.player, pump);
   scene.run(0.6);
   scene.command(WeaponCommand::Fire { is_down: true });
@@ -135,7 +135,7 @@ fn buckshot_fires_its_pellets_and_a_jam_fires_its_round_then_stops() {
   assert_eq!(shots[0].pellets, 8);
   assert!(!shots[0].is_ricochet_allowed);
 
-  let (mut jammed, _) = drawn_rifle((5, 0));
+  let (mut jammed, _) = drawn_rifle(5, 0);
 
   jammed.jam_every_shot();
   assert_eq!(fire_once(&mut jammed).len(), 1, "a misfired round still leaves");
@@ -147,7 +147,7 @@ fn buckshot_fires_its_pellets_and_a_jam_fires_its_round_then_stops() {
 // 2 s a radian of the change.
 #[test]
 fn dispersion_starts_at_its_target_and_eases_toward_a_new_one() {
-  let (mut scene, _) = drawn_rifle((5, 0));
+  let (mut scene, _) = drawn_rifle(5, 0);
   let still: f32 = 2.0_f32.to_radians();
 
   assert!((scene.get_player().dispersion.current - still).abs() < 1e-6);
@@ -171,7 +171,7 @@ fn dispersion_starts_at_its_target_and_eases_toward_a_new_one() {
 // share fifteenfold for that step.
 #[test]
 fn turning_the_view_widens_the_target_for_the_step_it_turns() {
-  let (mut scene, _) = drawn_rifle((5, 0));
+  let (mut scene, _) = drawn_rifle(5, 0);
 
   scene.shooter = WeaponShooter {
     aim: ShotAim {
@@ -197,7 +197,7 @@ fn turning_the_view_widens_the_target_for_the_step_it_turns() {
 // drops the widening for moving fast.
 #[test]
 fn aiming_and_crouching_narrow_the_players_share() {
-  let (mut scene, _) = drawn_rifle((5, 0));
+  let (mut scene, _) = drawn_rifle(5, 0);
   let weapon: f32 = 0.5_f32.to_radians();
 
   scene.shooter = WeaponShooter {

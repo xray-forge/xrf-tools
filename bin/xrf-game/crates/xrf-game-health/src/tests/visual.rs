@@ -91,9 +91,9 @@ fn weighs_a_stalker_hit_by_its_visuals_armour_and_immunities() {
   scene.set_visual(stalker, VEST_VISUAL);
 
   let damages: Vec<CreatureDamage> = scene.step(&[
-    bullet(stalker, Some("bip01_spine"), (1.0, 0.5)),
-    bullet(stalker, Some("bip01_spine"), (1.0, 0.2)),
-    bullet(stalker, Some("bip01_r_thigh"), (1.0, 0.2)),
+    bullet(stalker, Some("bip01_spine"), 1.0, 0.5),
+    bullet(stalker, Some("bip01_spine"), 1.0, 0.2),
+    bullet(stalker, Some("bip01_r_thigh"), 1.0, 0.2),
   ]);
 
   // Through the vest by the share over its AP scale, or its fraction, then the visual's immunity and the body's scale.
@@ -106,7 +106,7 @@ fn weighs_a_stalker_hit_by_its_visuals_armour_and_immunities() {
 fn tells_what_weighs_a_creatures_hits() {
   let mut scene: Scene = Scene::new();
   let stalker: ObjectId = scene.add_stalker(50);
-  let boar: ObjectId = scene.add(("boar", ClsId::SmBoarW));
+  let boar: ObjectId = scene.add("boar", ClsId::SmBoarW);
 
   scene.set_visual(stalker, VEST_VISUAL);
   scene.set_visual(boar, VEST_VISUAL);
@@ -135,11 +135,11 @@ fn tells_what_weighs_a_creatures_hits() {
 #[test]
 fn leaves_a_monsters_visual_unread() {
   let mut scene: Scene = Scene::new();
-  let boar: ObjectId = scene.add(("boar", ClsId::SmBoarW));
+  let boar: ObjectId = scene.add("boar", ClsId::SmBoarW);
 
   scene.set_visual(boar, VEST_VISUAL);
 
-  let damages: Vec<CreatureDamage> = scene.step(&[bullet(boar, None, (1.0, 0.6))]);
+  let damages: Vec<CreatureDamage> = scene.step(&[bullet(boar, None, 1.0, 0.6)]);
 
   assert_near(damages[0].lost, 0.5 * 0.5 * 0.5);
 }

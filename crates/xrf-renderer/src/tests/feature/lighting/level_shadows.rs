@@ -25,6 +25,7 @@ use crate::lighting::sun::sun_view_rays::SunViewRays;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::level_time::LevelTime;
 use crate::scene::static_scene::static_change_log::StaticChangeLog;
+use crate::scene::static_scene::static_depth_range::StaticDepthRange;
 use crate::scene::static_scene::static_scene::StaticScene;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_time::at;
@@ -1080,7 +1081,10 @@ fn fit_cascades(direction: Vec3) -> [SunCascade; RENDER_MAX_SHADOW_CASCADES] {
       direction.normalize(),
       settings.get_cascade_width(index),
       2048,
-      Some((-1000.0, 1000.0)),
+      StaticDepthRange {
+        nearest: -1000.0,
+        farthest: 1000.0,
+      },
     );
 
     cascade
@@ -1205,7 +1209,10 @@ fn draws_every_cascade_at_once_after_a_cut() {
       Vec3::new(0.3, -1.0, 0.2),
       40.0 * (1_u32 << index) as f32,
       2048,
-      Some((-200.0, 200.0)),
+      StaticDepthRange {
+        nearest: -200.0,
+        farthest: 200.0,
+      },
     );
 
     cascade.cascade = fit;

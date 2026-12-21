@@ -16,16 +16,16 @@ fn assert_near(actual: f32, expected: f32) {
 fn wearer(is_helmeted: bool) -> (Scene, ObjectId, (ObjectId, Option<ObjectId>)) {
   let mut scene: Scene = Scene::new();
   let stalker: ObjectId = scene.add_stalker(50);
-  let (outfit, helmet) = scene.wear(stalker, (Some("vest_outfit"), is_helmeted.then_some("bare_helmet")));
+  let (outfit, helmet) = scene.wear(stalker, Some("vest_outfit"), is_helmeted.then_some("bare_helmet"));
 
   (scene, stalker, (outfit.expect("an outfit"), helmet))
 }
 
 /// A hit of `kind` and `power` on `target`'s spine.
-fn hit(target: ObjectId, (kind, power): (HitKind, f32)) -> Hit {
+fn hit(target: ObjectId, kind: HitKind, power: f32) -> Hit {
   Hit {
     kind,
-    ..bullet(target, Some("bip01_spine"), (power, 0.0))
+    ..bullet(target, Some("bip01_spine"), power, 0.0)
   }
 }
 
@@ -56,7 +56,7 @@ fn reads_outfit_and_helmet_sections() {
 #[test]
 fn keeps_the_hit_fraction_of_a_bullet_the_outfit_stops_and_wears_it() {
   let (mut scene, stalker, (outfit, _)) = wearer(false);
-  let damages: Vec<CreatureDamage> = scene.step(&[bullet(stalker, Some("bip01_spine"), (1.0, 0.3))]);
+  let damages: Vec<CreatureDamage> = scene.step(&[bullet(stalker, Some("bip01_spine"), 1.0, 0.3)]);
 
   // The vest keeps 0.4, the immunity halves, the body counts three quarters.
   assert_near(damages[0].lost, 0.4 * 0.5 * 0.75);
@@ -66,12 +66,12 @@ fn keeps_the_hit_fraction_of_a_bullet_the_outfit_stops_and_wears_it() {
 #[test]
 fn lets_a_bullet_past_the_armour_its_condition_leaves() {
   let (mut scene, stalker, (outfit, _)) = wearer(false);
-  let whole: Vec<CreatureDamage> = scene.step(&[bullet(stalker, Some("bip01_spine"), (1.0, 1.0))]);
+  let whole: Vec<CreatureDamage> = scene.step(&[bullet(stalker, Some("bip01_spine"), 1.0, 1.0)]);
 
   scene.set_condition(outfit, 0.5);
   scene.set_health(stalker, 1.0);
 
-  let worn: Vec<CreatureDamage> = scene.step(&[bullet(stalker, Some("bip01_spine"), (1.0, 1.0))]);
+  let worn: Vec<CreatureDamage> = scene.step(&[bullet(stalker, Some("bip01_spine"), 1.0, 1.0)]);
 
   assert_near(whole[0].lost, 0.5 / 0.8 * 0.375);
   assert_near(worn[0].lost, 0.75 / 0.8 * 0.375);
@@ -80,7 +80,7 @@ fn lets_a_bullet_past_the_armour_its_condition_leaves() {
 #[test]
 fn passes_a_bullet_on_a_bone_without_armour_whole_and_unworn() {
   let (mut scene, stalker, (outfit, _)) = wearer(false);
-  let damages: Vec<CreatureDamage> = scene.step(&[bullet(stalker, Some("bip01_l_thigh"), (1.0, 0.3))]);
+  let damages: Vec<CreatureDamage> = scene.step(&[bullet(stalker, Some("bip01_l_thigh"), 1.0, 0.3)]);
 
   assert_near(damages[0].lost, 0.375);
   assert_near(scene.get_condition(outfit), 1.0);
@@ -89,7 +89,7 @@ fn passes_a_bullet_on_a_bone_without_armour_whole_and_unworn() {
 #[test]
 fn wears_the_outfit_before_the_next_hit_of_the_tick() {
   let (mut scene, stalker, (outfit, _)) = wearer(false);
-  let shot: Hit = bullet(stalker, Some("bip01_spine"), (1.0, 0.45));
+  let shot: Hit = bullet(stalker, Some("bip01_spine"), 1.0, 0.45);
   let damages: Vec<CreatureDamage> = scene.step(&[shot.clone(), shot]);
 
   assert_near(damages[0].lost, 0.4 * 0.375);
@@ -100,7 +100,7 @@ fn wears_the_outfit_before_the_next_hit_of_the_tick() {
 #[test]
 fn meets_the_helmet_after_the_outfit() {
   let (mut scene, stalker, (outfit, helmet)) = wearer(true);
-  let damages: Vec<CreatureDamage> = scene.step(&[bullet(stalker, Some("bip01_head"), (0.2, 0.3))]);
+  let damages: Vec<CreatureDamage> = scene.step(&[bullet(stalker, Some("bip01_head"), 0.2, 0.3)]);
 
   // No outfit armour on the head; the helmet stops it, keeping half, and has no condition to wear.
   assert_near(damages[0].lost, 0.1 * 0.5 * 4.0);
@@ -112,7 +112,7 @@ fn meets_the_helmet_after_the_outfit() {
 fn takes_its_protection_off_other_kinds() {
   let (mut scene, stalker, (outfit, _)) = wearer(false);
   let damages: Vec<CreatureDamage> =
-    scene.step(&[hit(stalker, (HitKind::Strike, 0.5)), hit(stalker, (HitKind::Burn, 0.5))]);
+    scene.step(&[hit(stalker, HitKind::Strike, 0.5), hit(stalker, HitKind::Burn, 0.5)]);
 
   // A strike loses the whole protection and wears the vest to 0.95; the burn then loses a tenth of what is left.
   assert_near(damages[0].lost, 0.5 - 0.2);
@@ -153,7 +153,7 @@ fn tells_the_outfit_then_the_helmet_worn_and_leaves_out_other_items() {
 
   let other: ObjectId = scene.add_stalker(50);
 
-  scene.wear(other, (Some("bread"), None));
+  scene.wear(other, Some("bread"), None);
 
   assert!(scene.get_damage_model(other).armors.is_empty());
 }

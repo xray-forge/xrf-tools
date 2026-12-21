@@ -12,7 +12,7 @@ fn drawn_rifle(ammo_type: u8) -> Scene {
   let mut scene: Scene = Scene::new();
   let rifle: ObjectId = scene.give(RIFLE);
 
-  scene.load(rifle, (10, ammo_type));
+  scene.load(rifle, 10, ammo_type);
   scene.activate(scene.player, rifle);
   scene.run(0.6);
   scene.command(WeaponCommand::FireMode { is_next: true });

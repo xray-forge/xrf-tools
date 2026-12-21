@@ -53,7 +53,7 @@ fn game() -> GameState {
 
 /// Creates an online object of `section` and `class` at `position`, facing nowhere, so a body's fixture box rides a
 /// metre up and a metre along `+z` of it.
-fn create(game: &mut GameState, (section, class): (&str, ClsId), position: Vec3) -> ObjectId {
+fn create(game: &mut GameState, section: &str, class: ClsId, position: Vec3) -> ObjectId {
   let objects: &mut ObjectRegistry = &mut game.world.objects;
   let id: ObjectId = objects
     .create(
@@ -72,12 +72,12 @@ fn create(game: &mut GameState, (section, class): (&str, ClsId), position: Vec3)
 }
 
 fn item(game: &mut GameState, position: Vec3) -> ObjectId {
-  create(game, (ITEM, ClsId::WpAk74), position)
+  create(game, ITEM, ClsId::WpAk74, position)
 }
 
 /// Creates a stalker of `health` wearing the fixture's skeleton at `position`, and gives it its body.
 fn stalker(game: &mut GameState, health: f32, position: Vec3) -> ObjectId {
-  let id: ObjectId = create(game, ("stalker", ClsId::AiStlS), position);
+  let id: ObjectId = create(game, "stalker", ClsId::AiStlS, position);
   let mut events: Vec<GameEvent> = Vec::new();
 
   game.world.objects.set_creature(id, ObjectCreature { health });
@@ -102,7 +102,7 @@ fn stalker(game: &mut GameState, health: f32, position: Vec3) -> ObjectId {
 
 /// Creates an open inventory box at `position`.
 fn inventory_box(game: &mut GameState, position: Vec3) -> ObjectId {
-  let id: ObjectId = create(game, ("inventory_box", ClsId::SInvBox), position);
+  let id: ObjectId = create(game, "inventory_box", ClsId::SInvBox, position);
 
   game.world.objects.set_box(id, ObjectBox::default());
 
@@ -168,7 +168,7 @@ fn skips_held_untakeable_and_far_off_ray_items() {
   let held: ObjectId = item(&mut game, Vec3::new(0.0, 0.0, 1.0));
 
   game.world.objects.transfer(held, Some(player_id()), 0);
-  create(&mut game, ("crate", ClsId::WpAk74), Vec3::new(0.0, 0.0, 1.0));
+  create(&mut game, "crate", ClsId::WpAk74, Vec3::new(0.0, 0.0, 1.0));
   item(&mut game, Vec3::new(1.2, 0.0, 1.0));
 
   assert_eq!(looked_at(&game), None);

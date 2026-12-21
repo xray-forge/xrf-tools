@@ -27,17 +27,17 @@ struct Body {
 impl Body {
   fn new() -> Self {
     let mut objects: ObjectRegistry = ObjectRegistry::default();
-    let body: ObjectId = create(&mut objects, ("stalker", ClsId::AiStlS), None);
-    let rifle: ObjectId = create(&mut objects, ("wpn_ak74", ClsId::WpAk74), Some(body));
-    let ammo: ObjectId = create(&mut objects, ("ammo_5.45x39_fmj", ClsId::AmmoS), Some(body));
-    let pda: ObjectId = create(&mut objects, ("device_pda", ClsId::DPda), Some(body));
-    let binoculars: ObjectId = create(&mut objects, ("wpn_binoc", ClsId::WpBinoc), Some(body));
+    let body: ObjectId = create(&mut objects, "stalker", ClsId::AiStlS, None);
+    let rifle: ObjectId = create(&mut objects, "wpn_ak74", ClsId::WpAk74, Some(body));
+    let ammo: ObjectId = create(&mut objects, "ammo_5.45x39_fmj", ClsId::AmmoS, Some(body));
+    let pda: ObjectId = create(&mut objects, "device_pda", ClsId::DPda, Some(body));
+    let binoculars: ObjectId = create(&mut objects, "wpn_binoc", ClsId::WpBinoc, Some(body));
 
-    create(&mut objects, ("device_pda_quest", ClsId::DPda), Some(body));
-    create(&mut objects, ("bolt", ClsId::IIBolt), Some(body));
-    create(&mut objects, ("medkit", ClsId::SFood), Some(body));
-    create(&mut objects, ("af_medusa", ClsId::Artefact), Some(body));
-    create(&mut objects, ("grenade_f1", ClsId::GF1S), Some(body));
+    create(&mut objects, "device_pda_quest", ClsId::DPda, Some(body));
+    create(&mut objects, "bolt", ClsId::IIBolt, Some(body));
+    create(&mut objects, "medkit", ClsId::SFood, Some(body));
+    create(&mut objects, "af_medusa", ClsId::Artefact, Some(body));
+    create(&mut objects, "grenade_f1", ClsId::GF1S, Some(body));
 
     Self {
       objects,
@@ -95,7 +95,7 @@ fn releases_ammo_a_pda_and_binoculars_wears_the_rifle_and_keeps_the_rest() {
 #[test]
 fn wears_a_weapon_keep_items_names_as_any_kept_weapon() {
   let mut body: Body = Body::new();
-  let quest: ObjectId = create(&mut body.objects, ("wpn_ak74_quest", ClsId::WpAk74), Some(body.body));
+  let quest: ObjectId = create(&mut body.objects, "wpn_ak74_quest", ClsId::WpAk74, Some(body.body));
   let plan: DeathLootPlan = body.plan(&config(), |_| ());
 
   assert!(!plan.released.contains(&quest));

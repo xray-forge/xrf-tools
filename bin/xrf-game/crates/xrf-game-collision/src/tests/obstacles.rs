@@ -31,7 +31,7 @@ struct Scene {
 impl Scene {
   fn new() -> Self {
     let mut objects: ObjectRegistry = ObjectRegistry::default();
-    let player: ObjectId = Self::create(&mut objects, ("actor", ClsId::SActor), Vec3::ZERO);
+    let player: ObjectId = Self::create(&mut objects, "actor", ClsId::SActor, Vec3::ZERO);
 
     objects.set_creature(player, ObjectCreature { health: 1.0 });
     objects.bring_online(player, 0);
@@ -53,7 +53,7 @@ impl Scene {
     }
   }
 
-  fn create(objects: &mut ObjectRegistry, (section, class): (&str, ClsId), position: Vec3) -> ObjectId {
+  fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId, position: Vec3) -> ObjectId {
     objects
       .create(
         ObjectRecord {
@@ -75,7 +75,7 @@ impl Scene {
 
   /// Adds an online object of `class` wearing `visual` at `position`.
   fn add(&mut self, class: ClsId, visual: &str, position: Vec3) -> ObjectId {
-    let id: ObjectId = Self::create(&mut self.objects, ("prop", class), position);
+    let id: ObjectId = Self::create(&mut self.objects, "prop", class, position);
 
     self
       .objects
@@ -87,7 +87,7 @@ impl Scene {
 
   /// Adds an online stalker at `position`, alive.
   fn add_stalker(&mut self, position: Vec3) -> ObjectId {
-    let id: ObjectId = Self::create(&mut self.objects, ("stalker", ClsId::AiStlS), position);
+    let id: ObjectId = Self::create(&mut self.objects, "stalker", ClsId::AiStlS, position);
 
     self.objects.set_creature(id, ObjectCreature { health: 1.0 });
     self.objects.bring_online(id, 0);

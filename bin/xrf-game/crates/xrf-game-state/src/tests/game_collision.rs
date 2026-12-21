@@ -23,7 +23,7 @@ const WALK_TICKS: usize = 200;
 const AHEAD: Vec3 = Vec3::new(0.0, 0.0, 2.0);
 
 /// Adds an online object `name` of `class` at `position` to `game`, wearing `visual` when given.
-fn add(game: &mut GameState, (name, class): (&str, ClsId), position: Vec3, visual: Option<&str>) -> ObjectId {
+fn add(game: &mut GameState, name: &str, class: ClsId, position: Vec3, visual: Option<&str>) -> ObjectId {
   let id: ObjectId = game
     .world
     .objects
@@ -75,7 +75,7 @@ fn walks_on_past_where_nothing_stands() {
 fn stops_the_player_at_an_inventory_box_it_cannot_step_onto() {
   let mut game: GameState = walking_state();
 
-  add(&mut game, ("box", ClsId::SInvBox), AHEAD, Some(FixtureShells::CRATE));
+  add(&mut game, "box", ClsId::SInvBox, AHEAD, Some(FixtureShells::CRATE));
 
   let feet: Vec3 = walk(game);
 
@@ -86,12 +86,12 @@ fn stops_the_player_at_an_inventory_box_it_cannot_step_onto() {
 #[test]
 fn stops_the_player_at_an_item_lying_on_the_floor_and_lets_it_pass_once_the_item_is_carried() {
   let mut lying: GameState = walking_state();
-  let item: ObjectId = add(&mut lying, ("crate", ClsId::SFood), AHEAD, Some(FixtureShells::CRATE));
+  let item: ObjectId = add(&mut lying, "crate", ClsId::SFood, AHEAD, Some(FixtureShells::CRATE));
 
   lying.world.objects.set_item(item, ObjectItem { condition: 1.0 });
 
   let mut carried: GameState = walking_state();
-  let item: ObjectId = add(&mut carried, ("crate", ClsId::SFood), AHEAD, Some(FixtureShells::CRATE));
+  let item: ObjectId = add(&mut carried, "crate", ClsId::SFood, AHEAD, Some(FixtureShells::CRATE));
 
   carried.world.objects.set_item(item, ObjectItem { condition: 1.0 });
   carried.world.objects.transfer(item, Some(player_id()), 0);
@@ -113,7 +113,7 @@ fn stops_the_player_at_a_living_stalker_and_lets_it_pass_a_dead_one() {
   };
   let stalker_at = |health: f32| {
     let mut game: GameState = walking_state();
-    let stalker: ObjectId = add(&mut game, ("guard", ClsId::AiStlS), AHEAD, None);
+    let stalker: ObjectId = add(&mut game, "guard", ClsId::AiStlS, AHEAD, None);
 
     game.world.objects.set_creature(stalker, ObjectCreature { health });
     static_data_mut(&mut game).creature_shapes = shapes();

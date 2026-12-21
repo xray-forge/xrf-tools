@@ -6,7 +6,7 @@ use crate::panel::devtools_combo::DevtoolsCombo;
 use crate::panel::devtools_combo_empty::DevtoolsComboEmpty;
 use crate::panel::devtools_combo_pick::DevtoolsComboPick;
 use crate::panel::devtools_drag::DevtoolsDrag;
-use crate::panel::devtools_dragged::DevtoolsDragged;
+use crate::panel::devtools_drag_state::DevtoolsDragState;
 use crate::panel::devtools_monospace::DevtoolsMonospace;
 use crate::panel::devtools_reset_button::DevtoolsResetButton;
 use crate::panel::devtools_slider::DevtoolsSlider;
@@ -20,9 +20,8 @@ use crate::panel::settings::devtools_setting_choice::DevtoolsSettingChoice;
 /// may be unset offering its none word as well. It holds only the value being dragged.
 #[derive(Debug, Default)]
 pub(crate) struct DevtoolsSettingRows {
-  /// Value of the slider or list entry held in the last build, by its key, so it shows instead of the setting's value
-  /// until released.
-  dragged: Option<DevtoolsDragged>,
+  /// Value of the slider or list entry held, by its key, so it shows instead of the setting's value until released.
+  drag: DevtoolsDragState,
 }
 
 impl DevtoolsSettingRows {
@@ -35,21 +34,18 @@ impl DevtoolsSettingRows {
   /// Points a list entry is dragged across for its whole range.
   const ENTRY_DRAG: f32 = 400.0;
 
-  /// Takes the value the last build dragged, at the start of a panel's build. Only a row drawn in this build keeps it
-  /// again, so a drag never outlives its control: shut away in a closed section or gone, a setting is drawn from the
-  /// store's value.
-  pub(crate) fn take_dragged(&mut self) -> Option<DevtoolsDragged> {
-    self.dragged.take()
+  /// Starts a panel's build, before its sections: only a row drawn in this build keeps the value dragged, so shut away
+  /// in a closed section or gone, a setting is drawn from the store's value.
+  pub(crate) fn begin_build(&mut self) {
+    self.drag.begin_build();
   }
 
-  /// Draws `settings` as rows under `id`, each keyed by its path, `dragged` being the value the last build dragged.
-  /// Returns the settings set or unset.
+  /// Draws `settings` as rows under `id`, each keyed by its path. Returns the settings set or unset.
   pub(crate) fn show(
     &mut self,
     ui: &mut egui::Ui,
     id: &str,
     settings: &[DevtoolsSetting],
-    dragged: Option<&DevtoolsDragged>,
   ) -> Vec<DevtoolsSettingChange> {
     let mut changes: Vec<DevtoolsSettingChange> = Vec::new();
     // Every control as wide as the longest value, so none is cut; a list's entries are each as wide as their own.
@@ -74,7 +70,7 @@ impl DevtoolsSettingRows {
 
               let reset: Option<Option<SettingValue>> =
                 Self::show_reset(ui, setting).then(|| setting.reference.value.clone());
-              let set: Option<Option<SettingValue>> = Self::show_value(ui, setting, width, dragged, &mut self.dragged);
+              let set: Option<Option<SettingValue>> = Self::show_value(ui, setting, width, &mut self.drag);
 
               // A click on the reset also ends typing in the control beside it, whose value it replaces.
               if let Some(value) = reset.or(set) {
@@ -126,15 +122,13 @@ impl DevtoolsSettingRows {
 
   /// Draws `setting`'s value as what it takes: a switch for a flag, a slider for a number, a list for a choice and a
   /// value per entry for a list, one that may be unset offering its none word as well. A value of another kind than its
-  /// schema's, which typed access never gives, and a supplied choice its host lists no words for show as text. `last`
-  /// holds the previous build's dragged value, `next` receives this build's. Returns the value set, or `Some(None)`
-  /// where it is unset.
+  /// schema's, which typed access never gives, and a supplied choice its host lists no words for show as text, a value
+  /// dragged showing as `drag` holds it. Returns the value set, or `Some(None)` where it is unset.
   fn show_value(
     ui: &mut egui::Ui,
     setting: &DevtoolsSetting,
     width: f32,
-    last: Option<&DevtoolsDragged>,
-    next: &mut Option<DevtoolsDragged>,
+    drag: &mut DevtoolsDragState,
   ) -> Option<Option<SettingValue>> {
     let key: &str = &setting.path;
     let none: Option<&str> = setting.field.none.as_deref();
@@ -163,8 +157,8 @@ impl DevtoolsSettingRows {
       }
       (SettingKind::Number(number), Some(SettingValue::Whole(_) | SettingValue::Fraction(_)) | None) => {
         match (Self::get_number(setting.value.as_ref()), none) {
-          (value, Some(none)) => Self::show_optional_number(ui, setting, number, (value, none), width, last, next),
-          (Some(value), None) => Self::show_number(ui, setting, number, value, width, last, next),
+          (value, Some(none)) => Self::show_optional_number(ui, setting, number, value, none, width, drag),
+          (Some(value), None) => Self::show_number(ui, setting, number, value, width, drag),
           (None, None) => Self::show_text(ui, setting),
         }
       }
@@ -183,8 +177,7 @@ impl DevtoolsSettingRows {
         Self::show_choice(ui, key, &setting.choices, word, none, width).map(|word| word.map(SettingValue::Choice))
       }
       (&SettingKind::List { min, max, least, most }, Some(SettingValue::List(entries))) if none.is_none() => {
-        Self::show_list(ui, key, entries, min..=max, least..=most, last, next)
-          .map(|list| Some(SettingValue::List(list)))
+        Self::show_list(ui, key, entries, min..=max, least..=most, drag).map(|list| Some(SettingValue::List(list)))
       }
       _ => Self::show_text(ui, setting),
     }
@@ -197,17 +190,15 @@ impl DevtoolsSettingRows {
     None
   }
 
-  /// Draws `setting`'s `number` at `value` as a slider `width` wide, `last` holding the previous build's dragged value
-  /// and `next` receiving this build's. Returns the value released, whole for a whole number, or
-  /// the one it resets to, which may be unset.
+  /// Draws `setting`'s `number` at `value` as a slider `width` wide, showing the value `drag` holds while dragged.
+  /// Returns the value released, whole for a whole number, or the one it resets to, which may be unset.
   fn show_number(
     ui: &mut egui::Ui,
     setting: &DevtoolsSetting,
     number: &SettingNumber,
     value: f32,
     width: f32,
-    last: Option<&DevtoolsDragged>,
-    next: &mut Option<DevtoolsDragged>,
+    drag: &mut DevtoolsDragState,
   ) -> Option<Option<SettingValue>> {
     let slider: DevtoolsSlider<'_> = DevtoolsSlider {
       key: &setting.path,
@@ -217,7 +208,7 @@ impl DevtoolsSettingRows {
       width,
     };
 
-    slider.show(ui, last, next).map(|change| match change {
+    slider.show(ui, drag).map(|change| match change {
       DevtoolsSliderChange::Value(value) => Some(Self::create_number(number, value)),
       DevtoolsSliderChange::Reset => setting.reference.value.clone(),
     })
@@ -231,17 +222,17 @@ impl DevtoolsSettingRows {
     ui: &mut egui::Ui,
     setting: &DevtoolsSetting,
     number: &SettingNumber,
-    (value, none): (Option<f32>, &str),
+    value: Option<f32>,
+    none: &str,
     width: f32,
-    last: Option<&DevtoolsDragged>,
-    next: &mut Option<DevtoolsDragged>,
+    drag: &mut DevtoolsDragState,
   ) -> Option<Option<SettingValue>> {
     let loosest: f32 = number.recommended.map_or(number.max, |[_, top]| top);
 
     ui.horizontal(|ui| {
       let slid: Option<Option<SettingValue>> = ui
         .add_enabled_ui(value.is_some(), |ui| {
-          Self::show_number(ui, setting, number, value.unwrap_or(loosest), width, last, next)
+          Self::show_number(ui, setting, number, value.unwrap_or(loosest), width, drag)
         })
         .inner;
       let mut is_unset: bool = value.is_none();
@@ -291,30 +282,29 @@ impl DevtoolsSettingRows {
 
   /// Draws a list as a value per entry, each dragged within `range` and keyed by `key` and its place, then a button
   /// adding one like the last while it holds fewer than the most of `counts`, and one taking the last away while it
-  /// holds more than the least: none for one that holds its count, as a colour's channels do. `last` holds the previous
-  /// build's dragged value, `next` receives this build's. Returns the list changed.
+  /// holds more than the least: none for one that holds its count, as a colour's channels do. An entry dragged shows as
+  /// `drag` holds it. Returns the list changed.
   fn show_list(
     ui: &mut egui::Ui,
     key: &str,
     entries: &[f32],
     range: RangeInclusive<f32>,
     counts: RangeInclusive<u32>,
-    last: Option<&DevtoolsDragged>,
-    next: &mut Option<DevtoolsDragged>,
+    drag: &mut DevtoolsDragState,
   ) -> Option<Vec<f32>> {
     ui.horizontal(|ui| {
       let mut changed: Option<Vec<f32>> = None;
 
       for (index, entry) in entries.iter().enumerate() {
         let entry_key: String = format!("{key}.{index}");
-        let drag: DevtoolsDrag<'_> = DevtoolsDrag {
+        let entry_drag: DevtoolsDrag<'_> = DevtoolsDrag {
           key: &entry_key,
           value: *entry,
           range: range.clone(),
           speed: f64::from((range.end() - range.start()) / Self::ENTRY_DRAG),
         };
 
-        if let Some(value) = drag.show(ui, last, next) {
+        if let Some(value) = entry_drag.show(ui, drag) {
           let mut list: Vec<f32> = entries.to_vec();
 
           list[index] = value;

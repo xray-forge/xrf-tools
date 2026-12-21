@@ -83,7 +83,7 @@ fn player_damages(events: &[GameEvent]) -> Vec<(f32, f32)> {
 }
 
 /// Returns the value `game` keeps on `object` as `name`.
-fn value<'a>(game: &'a GameState, (object, name): (ObjectId, &str)) -> Option<&'a ScriptValue> {
+fn value<'a>(game: &'a GameState, object: ObjectId, name: &str) -> Option<&'a ScriptValue> {
   game
     .world
     .stores
@@ -158,8 +158,8 @@ fn a_guard_reads_the_health_it_set_in_the_same_call() {
     })));
   let game: &GameState = stepper.get_state();
 
-  assert_eq!(value(game, (player_id(), "was_alive")), Some(&ScriptValue::Bool(true)));
-  assert_eq!(value(game, (player_id(), "is_alive")), Some(&ScriptValue::Bool(false)));
+  assert_eq!(value(game, player_id(), "was_alive"), Some(&ScriptValue::Bool(true)));
+  assert_eq!(value(game, player_id(), "is_alive"), Some(&ScriptValue::Bool(false)));
   assert_eq!(health(game, player_id()), 0.0);
   assert_eq!(player_damages(&events), [], "the guard refused the hit it killed with");
 
@@ -199,12 +199,12 @@ fn a_guard_creates_a_weapon_and_reads_its_id_and_position_at_once() {
       true
     })));
   let game: &GameState = stepper.get_state();
-  let Some(&ScriptValue::Id(created)) = value(game, (player_id(), "created")) else {
+  let Some(&ScriptValue::Id(created)) = value(game, player_id(), "created") else {
     panic!("the guard kept the created id");
   };
 
   assert_eq!(
-    value(game, (player_id(), "created_at")),
+    value(game, player_id(), "created_at"),
     Some(&ScriptValue::Vector(Vec3::new(1.0, 2.0, 3.0)))
   );
   assert!(
@@ -267,11 +267,11 @@ fn a_guards_binder_bytes_and_named_values_move_the_digest_and_its_binder_updates
     })
   );
   assert!(
-    matches!(value(bound, (player_id(), "draw")), Some(ScriptValue::Number(draw)) if (0.0..1.0).contains(draw)),
+    matches!(value(bound, player_id(), "draw"), Some(ScriptValue::Number(draw)) if (0.0..1.0).contains(draw)),
     "the guard drew from its script stream"
   );
   assert!(
-    matches!(value(bound, (player_id(), "updates")), Some(ScriptValue::Number(updates)) if *updates > 0.0),
+    matches!(value(bound, player_id(), "updates"), Some(ScriptValue::Number(updates)) if *updates > 0.0),
     "the binder updated each tick after binding"
   );
   assert_ne!(GameStateDigest::of(0, bound), GameStateDigest::of(0, passed));
@@ -279,14 +279,14 @@ fn a_guards_binder_bytes_and_named_values_move_the_digest_and_its_binder_updates
 
 /// How often `object`'s `actor_binder` updated it in `game`.
 fn count_updates(game: &GameState, object: ObjectId) -> f64 {
-  match value(game, (object, "updates")) {
+  match value(game, object, "updates") {
     Some(ScriptValue::Number(updates)) => *updates,
     _ => 0.0,
   }
 }
 
 /// Puts the save `body` in place of `stepper`'s state, as a load between ticks does, at the tick it was saved.
-fn load(stepper: &mut LoopStepper<GameState>, (tick, body): (u64, &[u8])) {
+fn load(stepper: &mut LoopStepper<GameState>, tick: u64, body: &[u8]) {
   stepper
     .restore(tick, |game: &mut GameState| {
       let (saved, notes): (GameSaved, Vec<StateReadNote>) = game.read_saved(body)?;
@@ -333,7 +333,7 @@ fn a_load_updates_the_objects_the_save_bound_and_none_bound_since() {
   run(&mut stepper, Vec::new(), 1);
   assert_eq!(count_updates(stepper.get_state(), stalker), 1.0);
 
-  load(&mut stepper, (tick, &body));
+  load(&mut stepper, tick, &body);
   assert!(stepper.get_state().script_callbacks.is_empty());
   run(&mut stepper, Vec::new(), 3);
   assert_eq!(count_updates(stepper.get_state(), player_id()), 5.0, "in place");
@@ -341,13 +341,13 @@ fn a_load_updates_the_objects_the_save_bound_and_none_bound_since() {
 
   let mut opened: LoopStepper<GameState> = new_stepper(scripted(&binding()).0);
 
-  load(&mut opened, (tick, &body));
+  load(&mut opened, tick, &body);
   run(&mut opened, Vec::new(), 3);
   assert_eq!(count_updates(opened.get_state(), player_id()), 5.0, "in a new state");
 
   let mut unscripted: LoopStepper<GameState> = new_stepper(scripted(&ScriptModule::default()).0);
 
-  load(&mut unscripted, (tick, &body));
+  load(&mut unscripted, tick, &body);
   run(&mut unscripted, Vec::new(), 3);
   assert_eq!(count_updates(unscripted.get_state(), player_id()), 2.0, "no such class");
   assert!(
@@ -394,9 +394,9 @@ fn callbacks_fire_on_each_shot_hit_and_death() {
   let game: &GameState = stepper.get_state();
 
   // The second hit kills the player, so the stalker fires twice.
-  assert_eq!(value(game, (stalker, "fired")), Some(&ScriptValue::Number(2.0)));
-  assert_eq!(value(game, (player_id(), "hit")), Some(&ScriptValue::Number(2.0)));
-  assert_eq!(value(game, (player_id(), "killer")), Some(&ScriptValue::Id(stalker)));
+  assert_eq!(value(game, stalker, "fired"), Some(&ScriptValue::Number(2.0)));
+  assert_eq!(value(game, player_id(), "hit"), Some(&ScriptValue::Number(2.0)));
+  assert_eq!(value(game, player_id(), "killer"), Some(&ScriptValue::Id(stalker)));
 }
 
 #[test]

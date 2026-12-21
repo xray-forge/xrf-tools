@@ -15,7 +15,7 @@ use crate::tests::fixtures::Scene;
 fn hear_step(volume: f32) -> [Option<f32>; 5] {
   let mut scene: Scene = Scene::new();
 
-  scene.step_sounds(1, &[Scene::cue(3, SoundKind::Step, (Scene::SOUND, volume))]);
+  scene.step_sounds(1, &[Scene::cue(3, SoundKind::Step, Scene::SOUND, volume)]);
 
   [1, 2, 3, 4, 5].map(|creature| scene.recall_senses(creature).first().map(|(_, _, strength)| *strength))
 }
@@ -24,7 +24,7 @@ fn hear_step(volume: f32) -> [Option<f32>; 5] {
 fn remembers_who_made_a_sound_where_it_stood_and_how_strong_it_came() {
   let mut scene: Scene = Scene::new();
 
-  scene.step_sounds(7, &[Scene::cue(3, SoundKind::Step, (Scene::SOUND, 1.0))]);
+  scene.step_sounds(7, &[Scene::cue(3, SoundKind::Step, Scene::SOUND, 1.0)]);
 
   assert_eq!(
     scene.memories.get(ObjectId::of_index(1)),
@@ -62,7 +62,7 @@ fn hears_nothing_at_the_far_edge_where_a_sound_has_faded_nor_past_it() {
   let edge: u32 = scene.add("boar", 6);
   let past: u32 = scene.add("stalker", 7);
 
-  scene.step_sounds(1, &[Scene::cue(3, SoundKind::WeaponShot, (Scene::SOUND, 1.0))]);
+  scene.step_sounds(1, &[Scene::cue(3, SoundKind::WeaponShot, Scene::SOUND, 1.0)]);
 
   assert_eq!(scene.recall(edge), None);
   assert_eq!(scene.recall(past), None);
@@ -71,7 +71,7 @@ fn hears_nothing_at_the_far_edge_where_a_sound_has_faded_nor_past_it() {
 #[test]
 fn hears_no_sound_carrying_under_a_tenth_of_a_metre_nor_one_that_does_not_read() {
   let mut scene: Scene = Scene::new();
-  let shot = |reference: &str, volume: f32| Scene::cue(3, SoundKind::WeaponShot, (reference, volume));
+  let shot = |reference: &str, volume: f32| Scene::cue(3, SoundKind::WeaponShot, reference, volume);
 
   scene.step_sounds(
     1,
@@ -94,8 +94,8 @@ fn a_monster_hears_a_shot_whole_within_its_distance_and_nothing_past_it() {
   scene.step_sounds(
     1,
     &[
-      Scene::cue(3, SoundKind::WeaponShot, (Scene::SOUND, 0.9)),
-      Scene::cue(3, SoundKind::Step, (Scene::SOUND, 0.9)),
+      Scene::cue(3, SoundKind::WeaponShot, Scene::SOUND, 0.9),
+      Scene::cue(3, SoundKind::Step, Scene::SOUND, 0.9),
     ],
   );
 
@@ -113,7 +113,7 @@ fn neither_the_maker_the_player_the_dead_nor_the_offline_hear_and_no_thing_is_he
 
   scene.kill(2);
   scene.objects.take_offline(ObjectId::of_index(4));
-  scene.step_sounds(1, &[Scene::cue(3, SoundKind::WeaponShot, (Scene::SOUND, 1.0))]);
+  scene.step_sounds(1, &[Scene::cue(3, SoundKind::WeaponShot, Scene::SOUND, 1.0)]);
 
   assert_eq!(
     [Scene::PLAYER, 1, 2, 3, 4, 5].map(|creature| scene.recall(creature).is_some()),
@@ -125,17 +125,13 @@ fn neither_the_maker_the_player_the_dead_nor_the_offline_hear_and_no_thing_is_he
 
   scene.step_sounds(
     1,
-    &[Scene::cue(
-      anomaly.get_index(),
-      SoundKind::Collision,
-      (Scene::SOUND, 1.0),
-    )],
+    &[Scene::cue(anomaly.get_index(), SoundKind::Collision, Scene::SOUND, 1.0)],
   );
 
   assert!(scene.memories.is_empty());
 
   scene.kill(3);
-  scene.step_sounds(2, &[Scene::cue(3, SoundKind::WeaponShot, (Scene::SOUND, 1.0))]);
+  scene.step_sounds(2, &[Scene::cue(3, SoundKind::WeaponShot, Scene::SOUND, 1.0)]);
 
   assert!(scene.recall(1).is_some(), "a maker dead since is heard");
 }
@@ -143,7 +139,7 @@ fn neither_the_maker_the_player_the_dead_nor_the_offline_hear_and_no_thing_is_he
 #[test]
 fn a_step_replaces_the_step_before_and_leaves_the_shot() {
   let mut scene: Scene = Scene::new();
-  let cue = |kind: SoundKind, volume: f32| Scene::cue(3, kind, (Scene::SOUND, volume));
+  let cue = |kind: SoundKind, volume: f32| Scene::cue(3, kind, Scene::SOUND, volume);
 
   scene.step_sounds(1, &[cue(SoundKind::WeaponShot, 1.0), cue(SoundKind::Step, 1.0)]);
   scene.step_sounds(
@@ -171,7 +167,7 @@ fn sounds_of_every_kind_share_one_count_apart_from_the_hits() {
     SoundKind::WeaponShot,
     SoundKind::WeaponReload,
   ]
-  .map(|kind| Scene::cue(3, kind, (Scene::SOUND, 1.0)))
+  .map(|kind| Scene::cue(3, kind, Scene::SOUND, 1.0))
   .into();
 
   scene.step(1, &[(3, 2, 0.5), (4, 2, 0.5)], &[]);

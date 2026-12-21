@@ -27,8 +27,8 @@ fn chancy(hit_probability: f32) -> Shot {
 
 /// The body each surface met belongs to, `None` for the wall 40 m off, once a round of `shot` flew at the target's
 /// spheres of `material` at `places` along the way, `player` the living player.
-fn fly(shot: Shot, (places, material): (&[f32], u16), player: Option<u32>) -> Vec<Option<u32>> {
-  let mut scene: Scene = Scene::new(Level::default().with_ground().with_wall((40.0, STONE)).build());
+fn fly(shot: Shot, places: &[f32], material: u16, player: Option<u32>) -> Vec<Option<u32>> {
+  let mut scene: Scene = Scene::new(Level::default().with_ground().with_wall(40.0, STONE).build());
 
   for x in places {
     scene.stand(SphereBody {
@@ -52,15 +52,15 @@ fn fly(shot: Shot, (places, material): (&[f32], u16), player: Option<u32>) -> Ve
 // Past 3 m a round of no chance misses every shape of the player and strikes the wall behind where it would have.
 #[test]
 fn a_bullet_of_no_chance_flies_through_the_player_to_the_wall() {
-  let mut scene: Scene = Scene::new(Level::default().with_wall((10.0, STONE)).build());
+  let mut scene: Scene = Scene::new(Level::default().with_wall(10.0, STONE).build());
 
   scene.fire(chancy(0.0)).run(1);
 
   let alone: Vec3 = scene.hits[0].point;
 
-  assert_eq!(fly(chancy(0.0), (&[5.0, 6.0], STONE), Some(TARGET)), [None]);
+  assert_eq!(fly(chancy(0.0), &[5.0, 6.0], STONE, Some(TARGET)), [None]);
 
-  scene = Scene::new(Level::default().with_wall((10.0, STONE)).build());
+  scene = Scene::new(Level::default().with_wall(10.0, STONE).build());
   scene.stand(SphereBody {
     object: id(TARGET),
     center: Vec3::new(5.0, 1.0, 0.0),
@@ -89,13 +89,13 @@ fn a_bullets_chance_falls_from_certain_to_its_weapons_over_the_distance() {
     (bullet.get_hit_chance(&config, 1.5) - 0.4).abs() < 1e-6,
     "what it flew counts"
   );
-  assert_eq!(fly(chancy(0.0), (&[0.3005], STONE), Some(TARGET)), [Some(TARGET)]);
+  assert_eq!(fly(chancy(0.0), &[0.3005], STONE, Some(TARGET)), [Some(TARGET)]);
 }
 
 // Of 400 rounds at a chance of 0.25, each tick's drawn anew, about a quarter hit.
 #[test]
 fn a_share_of_the_bullets_hits_the_player() {
-  let mut scene: Scene = Scene::new(Level::default().with_wall((10.0, STONE)).build());
+  let mut scene: Scene = Scene::new(Level::default().with_wall(10.0, STONE).build());
 
   scene.stand(SphereBody {
     object: id(TARGET),
@@ -118,8 +118,8 @@ fn a_share_of_the_bullets_hits_the_player() {
 // A creature, the player's corpse among them, takes every round, and so does the player its own.
 #[test]
 fn only_the_living_player_is_missed_and_only_by_anothers_bullet() {
-  assert_eq!(fly(chancy(0.0), (&[5.0], STONE), None), [Some(TARGET)]);
-  assert_eq!(fly(chancy(0.0), (&[5.0], STONE), Some(SHOOTER)), [Some(TARGET)]);
+  assert_eq!(fly(chancy(0.0), &[5.0], STONE, None), [Some(TARGET)]);
+  assert_eq!(fly(chancy(0.0), &[5.0], STONE, Some(SHOOTER)), [Some(TARGET)]);
 
   let own: Shot = Shot {
     shooter: id(TARGET),
@@ -127,14 +127,14 @@ fn only_the_living_player_is_missed_and_only_by_anothers_bullet() {
   };
 
   // Far enough off that a round no longer spares its shooter.
-  assert_eq!(fly(own, (&[30.0], STONE), Some(TARGET)), [Some(TARGET)]);
+  assert_eq!(fly(own, &[30.0], STONE, Some(TARGET)), [Some(TARGET)]);
 }
 
 // A round that hits for certain draws nothing, so it pierces the player as it would a creature, bent by the same draws.
 #[test]
 fn a_certain_hit_draws_nothing() {
   let run = |player: Option<ObjectId>| {
-    let mut scene: Scene = Scene::new(Level::default().with_wall((10.0, STONE)).build());
+    let mut scene: Scene = Scene::new(Level::default().with_wall(10.0, STONE).build());
 
     scene.stand(SphereBody {
       object: id(TARGET),

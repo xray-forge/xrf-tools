@@ -12,7 +12,7 @@ fn outcomes(hits: &[BulletHit]) -> Vec<(u16, BulletHitOutcome)> {
 // Stone 10 m off is met within the first step; the round's 0.5 piercing falls short of the stone's 1.
 #[test]
 fn a_bullet_sticks_in_what_it_cannot_pierce() {
-  let mut scene: Scene = Scene::new(Level::default().with_wall((10.0, STONE)).build());
+  let mut scene: Scene = Scene::new(Level::default().with_wall(10.0, STONE).build());
 
   scene.fire(shot(Vec3::X)).run(1);
 
@@ -32,7 +32,7 @@ fn a_bullet_sticks_in_what_it_cannot_pierce() {
 // A bush passes the round untouched, and the stone behind it stops it.
 #[test]
 fn a_bullet_passes_what_every_round_passes() {
-  let mut scene: Scene = Scene::new(Level::default().with_wall((4.0, BUSH)).with_wall((8.0, STONE)).build());
+  let mut scene: Scene = Scene::new(Level::default().with_wall(4.0, BUSH).with_wall(8.0, STONE).build());
 
   scene.fire(shot(Vec3::X)).run(1);
 
@@ -47,7 +47,7 @@ fn a_bullet_passes_what_every_round_passes() {
 // weaker for it.
 #[test]
 fn a_bullet_pierces_what_its_piercing_beats_and_slows() {
-  let mut scene: Scene = Scene::new(Level::default().with_wall((4.0, PLANK)).with_wall((8.0, STONE)).build());
+  let mut scene: Scene = Scene::new(Level::default().with_wall(4.0, PLANK).with_wall(8.0, STONE).build());
 
   scene.fire(shot(Vec3::X)).run(1);
 

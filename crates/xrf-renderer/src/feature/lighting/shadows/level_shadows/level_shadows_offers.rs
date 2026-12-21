@@ -20,6 +20,7 @@ use crate::lighting::sun::sun_cascade::SunCascade;
 use crate::lighting::sun::sun_view_rays::SunViewRays;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::level_time::LevelTime;
+use crate::scene::static_scene::static_depth_range::StaticDepthRange;
 
 impl LevelShadows {
   /// Fits the first `count` cascades and offers `scheduler` the draws they want this frame, with the dynamic casters
@@ -38,7 +39,7 @@ impl LevelShadows {
     let blends: Vec4 = self.values.blends;
     let mut rays: SunViewRays = SunViewRays::new(frame.camera);
     // How far along the light the level stands, which every cascade's casters and receivers stand within.
-    let span: Option<(f32, f32)> = scene.get_span(frame.sun_direction.normalize_or_zero());
+    let range: StaticDepthRange = scene.get_depth_range(frame.sun_direction.normalize_or_zero());
 
     while self.cascades.len() < count.min(RENDER_MAX_SHADOW_CASCADES) {
       let index: usize = self.cascades.len();
@@ -53,7 +54,7 @@ impl LevelShadows {
 
       cascade
         .cascade
-        .fit(frame.camera, &mut rays, frame.sun_direction, width, resolution, span);
+        .fit(frame.camera, &mut rays, frame.sun_direction, width, resolution, range);
 
       if !is_split {
         self.offers.extend(Self::offer_whole(index, cascade, frame, scheduler));

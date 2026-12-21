@@ -100,7 +100,7 @@ impl Scene {
   }
 
   /// The sound `reference` of `kind` creature `maker` makes at `volume`, 2 m along `+x` wherever it stands.
-  pub(crate) fn cue(maker: u32, kind: SoundKind, (reference, volume): (&str, f32)) -> SoundCue {
+  pub(crate) fn cue(maker: u32, kind: SoundKind, reference: &str, volume: f32) -> SoundCue {
     SoundCue {
       kind,
       reference: String::from(reference),
@@ -112,15 +112,15 @@ impl Scene {
 
   /// Steps perception at `tick` over `cues` alone.
   pub(crate) fn step_sounds(&mut self, tick: u64, cues: &[SoundCue]) {
-    self.step_all(tick, (&[], cues), &[]);
+    self.step_all(tick, &[], cues, &[]);
   }
 
   /// Steps perception at `tick` over `hits`, each its striker, its target and its power, with `dead` told dead.
   pub(crate) fn step(&mut self, tick: u64, hits: &[(u32, u32, f32)], dead: &[u32]) {
-    self.step_all(tick, (hits, &[]), dead);
+    self.step_all(tick, hits, &[], dead);
   }
 
-  fn step_all(&mut self, tick: u64, (hits, cues): (&[(u32, u32, f32)], &[SoundCue]), dead: &[u32]) {
+  fn step_all(&mut self, tick: u64, hits: &[(u32, u32, f32)], cues: &[SoundCue], dead: &[u32]) {
     let hits: Vec<Hit> = hits
       .iter()
       .map(|(owner, target, power)| Hit {

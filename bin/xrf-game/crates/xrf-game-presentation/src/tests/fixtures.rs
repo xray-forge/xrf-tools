@@ -81,7 +81,7 @@ pub(crate) fn armed_game() -> GameState {
 }
 
 /// Creates an online object of `section` and `class` `ahead` metres along +Z of the player, on its level.
-pub(crate) fn create(game: &mut GameState, (section, class): (&str, ClsId), ahead: f32) -> ObjectId {
+pub(crate) fn create(game: &mut GameState, section: &str, class: ClsId, ahead: f32) -> ObjectId {
   let objects: &mut ObjectRegistry = &mut game.world.objects;
   let standing: ObjectPlace = objects.get_place(player_id()).expect("the player stands somewhere");
   let id: ObjectId = objects
@@ -106,7 +106,7 @@ pub(crate) fn create(game: &mut GameState, (section, class): (&str, ClsId), ahea
 
 /// Creates a rifle and hands it to `holder`.
 pub(crate) fn rifle_in(game: &mut GameState, holder: ObjectId) -> ObjectId {
-  let rifle: ObjectId = create(game, (RIFLE, ClsId::WpAk74), 0.0);
+  let rifle: ObjectId = create(game, RIFLE, ClsId::WpAk74, 0.0);
 
   game.world.objects.transfer(rifle, Some(holder), 0);
 
@@ -115,7 +115,7 @@ pub(crate) fn rifle_in(game: &mut GameState, holder: ObjectId) -> ObjectId {
 
 /// Creates an inventory box with `row` `ahead` metres along +Z.
 pub(crate) fn inventory_box(game: &mut GameState, row: ObjectBox, ahead: f32) -> ObjectId {
-  let id: ObjectId = create(game, ("inventory_box", ClsId::SInvBox), ahead);
+  let id: ObjectId = create(game, "inventory_box", ClsId::SInvBox, ahead);
 
   game.world.objects.set_box(id, row);
 

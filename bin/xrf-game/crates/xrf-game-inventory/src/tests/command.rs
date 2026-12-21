@@ -17,7 +17,7 @@ use crate::tests::fixture_world::FixtureWorld;
 use crate::tests::fixtures::{self, BOLT, RIFLE, SECOND_RIFLE, STATUE, TestInventory, actor, inventory, item};
 
 /// Puts `id` at `position` on level 0's vertex 0.
-fn put(registry: &mut ObjectRegistry, (id, position): (ObjectId, Vec3)) {
+fn put(registry: &mut ObjectRegistry, id: ObjectId, position: Vec3) {
   let place: ObjectPlace = ObjectPlace {
     position,
     direction: Vec3::ZERO,
@@ -48,8 +48,8 @@ fn an_owner_with_an_eye_takes_only_within_its_reach() {
     ground: None,
   };
 
-  put(&mut registry, (far, Vec3::Z * (InventoryMut::PICKUP_REACH + 0.5)));
-  put(&mut registry, (near, Vec3::Z * (InventoryMut::PICKUP_REACH - 0.5)));
+  put(&mut registry, far, Vec3::Z * (InventoryMut::PICKUP_REACH + 0.5));
+  put(&mut registry, near, Vec3::Z * (InventoryMut::PICKUP_REACH - 0.5));
 
   assert_eq!(
     inventory
@@ -77,7 +77,7 @@ fn an_owner_without_an_eye_takes_from_anywhere() {
     ground: None,
   };
 
-  put(&mut registry, (rifle, Vec3::splat(100.0)));
+  put(&mut registry, rifle, Vec3::splat(100.0));
 
   assert_eq!(
     inventory
@@ -126,7 +126,7 @@ fn a_drop_off_the_ground_lands_at_the_feet_of_an_owner_without_an_eye() {
     ground: None,
   };
 
-  put(&mut registry, (owner, Vec3::new(3.0, 0.0, 4.0)));
+  put(&mut registry, owner, Vec3::new(3.0, 0.0, 4.0));
   inventory.edit().take(&mut registry, owner, rifle).expect("taken");
 
   assert_eq!(
@@ -152,7 +152,7 @@ fn a_drop_of_the_hand_refuses_empty_hands_and_takes_what_an_activate_just_put_th
     ground: None,
   };
 
-  put(&mut registry, (owner, Vec3::new(3.0, 0.0, 4.0)));
+  put(&mut registry, owner, Vec3::new(3.0, 0.0, 4.0));
 
   for taken in [rifle, second] {
     inventory.edit().take(&mut registry, owner, taken).expect("taken");
@@ -219,7 +219,7 @@ impl Kept {
     let owner: ObjectId = actor(&mut registry);
     let [statue, bolt, rifle]: [ObjectId; 3] = [STATUE, BOLT, RIFLE].map(|section| item(&mut registry, section));
 
-    put(&mut registry, (owner, Vec3::ZERO));
+    put(&mut registry, owner, Vec3::ZERO);
 
     for taken in [bolt, rifle] {
       inventory.edit().take(&mut registry, owner, taken).expect("taken");

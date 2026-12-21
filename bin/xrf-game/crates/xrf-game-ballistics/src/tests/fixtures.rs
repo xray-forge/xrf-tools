@@ -53,7 +53,8 @@ impl Level {
           Vec3::new(20.0, y, 20.0),
           Vec3::new(-20.0, y, 20.0),
         ],
-        (normal, GROUND),
+        normal,
+        GROUND,
       );
     }
 
@@ -61,7 +62,7 @@ impl Level {
   }
 
   /// A wall of `material` across the way at `x`, 3 m high, facing the origin.
-  pub(crate) fn with_wall(mut self, (x, material): (f32, u16)) -> Self {
+  pub(crate) fn with_wall(mut self, x: f32, material: u16) -> Self {
     self.add_quad(
       [
         Vec3::new(x, 0.0, -5.0),
@@ -69,7 +70,8 @@ impl Level {
         Vec3::new(x, 3.0, 5.0),
         Vec3::new(x, 3.0, -5.0),
       ],
-      (Vec3::NEG_X, material),
+      Vec3::NEG_X,
+      material,
     );
     self
   }
@@ -84,7 +86,7 @@ impl Level {
   }
 
   /// Adds the quad of `corners`, in order around it, facing `normal`, of `material`.
-  fn add_quad(&mut self, corners: [Vec3; 4], (normal, material): (Vec3, u16)) {
+  fn add_quad(&mut self, corners: [Vec3; 4], normal: Vec3, material: u16) {
     let base: u32 = u32::try_from(self.vertices.len()).expect("a small level");
     let is_counter_clockwise: bool = (corners[1] - corners[0]).cross(corners[2] - corners[0]).dot(normal) > 0.0;
 

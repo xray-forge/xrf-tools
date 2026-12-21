@@ -16,7 +16,7 @@ fn assert_near(actual: f32, expected: f32) {
 fn radiation(target: ObjectId, power: f32) -> Hit {
   Hit {
     kind: HitKind::Radiation,
-    ..bullet(target, None, (power, 0.0))
+    ..bullet(target, None, power, 0.0)
   }
 }
 
@@ -27,7 +27,7 @@ fn takes_a_hit_by_the_immunity_its_modifiers_lower() {
   let hit = |scene: &mut Scene| {
     let stalker: ObjectId = scene.add_stalker(50);
 
-    (stalker, scene.step(&[bullet(stalker, None, (0.2, 0.0))]).remove(0).lost)
+    (stalker, scene.step(&[bullet(stalker, None, 0.2, 0.0)]).remove(0).lost)
   };
   let (_, lost) = hit(&mut plain);
   let stalker: ObjectId = boosted.add_stalker(50);
@@ -35,7 +35,7 @@ fn takes_a_hit_by_the_immunity_its_modifiers_lower() {
   // Half the fire wound immunity of 0.5 gone, as a booster lowers `GetHitImmunity`.
   boosted.boost(stalker, AttributeId::IMMUNITY_FIRE_WOUND, -0.25);
 
-  let boosted_lost: f32 = boosted.step(&[bullet(stalker, None, (0.2, 0.0))]).remove(0).lost;
+  let boosted_lost: f32 = boosted.step(&[bullet(stalker, None, 0.2, 0.0)]).remove(0).lost;
 
   assert_near(boosted_lost, lost * 0.5);
 }
@@ -43,7 +43,7 @@ fn takes_a_hit_by_the_immunity_its_modifiers_lower() {
 #[test]
 fn brings_radiation_by_a_radiation_hit_less_its_protection_and_takes_no_health() {
   let mut scene: Scene = Scene::new();
-  let actor: ObjectId = scene.add(("actor", ClsId::SActor));
+  let actor: ObjectId = scene.add("actor", ClsId::SActor);
 
   scene.step(&[radiation(actor, 0.2)]);
 
@@ -59,7 +59,7 @@ fn brings_radiation_by_a_radiation_hit_less_its_protection_and_takes_no_health()
 #[test]
 fn harms_by_the_radiation_held_which_leaves_by_its_rate_and_its_boost() {
   let mut scene: Scene = Scene::new();
-  let actor: ObjectId = scene.add(("actor", ClsId::SActor));
+  let actor: ObjectId = scene.add("actor", ClsId::SActor);
 
   scene.set_time_factor(TIME_FACTOR);
   scene.set_attribute(actor, AttributeId::RADIATION, 0.5);
@@ -78,7 +78,7 @@ fn harms_by_the_radiation_held_which_leaves_by_its_rate_and_its_boost() {
 #[test]
 fn starves_below_the_critical_satiety_and_feeds_above_it() {
   let mut scene: Scene = Scene::new();
-  let actor: ObjectId = scene.add(("actor", ClsId::SActor));
+  let actor: ObjectId = scene.add("actor", ClsId::SActor);
 
   scene.set_time_factor(TIME_FACTOR);
   scene.set_health(actor, 0.5);

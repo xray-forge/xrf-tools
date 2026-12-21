@@ -46,7 +46,7 @@ impl Scene {
   }
 
   /// Adds an offline object `name` of `class` wearing `visual` at `position` on the played level.
-  fn add(&mut self, (name, class): (&str, ClsId), position: Vec3, visual: &str) -> ObjectId {
+  fn add(&mut self, name: &str, class: ClsId, position: Vec3, visual: &str) -> ObjectId {
     let objects = &mut self.game.world.objects;
     let id: ObjectId = objects
       .create(record(String::from(name), class, position, 900), Some(LEVEL))
@@ -67,11 +67,12 @@ impl Scene {
 fn reads_ahead_the_visuals_offline_objects_near_the_player_will_need_and_none_far_off() {
   let mut scene: Scene = Scene::new();
   let guard: ObjectId = scene.add(
-    ("guard", ClsId::AiStlS),
+    "guard",
+    ClsId::AiStlS,
     Vec3::new(0.0, 0.0, 150.0),
     FixtureSkeletons::VISUAL,
   );
-  let far: ObjectId = scene.add(("far", ClsId::AiStlS), Vec3::new(0.0, 0.0, 900.0), "actors\\far");
+  let far: ObjectId = scene.add("far", ClsId::AiStlS, Vec3::new(0.0, 0.0, 900.0), "actors\\far");
 
   scene
     .game
@@ -83,7 +84,7 @@ fn reads_ahead_the_visuals_offline_objects_near_the_player_will_need_and_none_fa
     .world
     .objects
     .set_creature(far, ObjectCreature { health: 1.0 });
-  scene.add(("box", ClsId::SInvBox), Vec3::new(30.0, 0.0, 0.0), FixtureShells::CRATE);
+  scene.add("box", ClsId::SInvBox, Vec3::new(30.0, 0.0, 0.0), FixtureShells::CRATE);
 
   scene.game.read_ahead(1);
   assert_eq!(

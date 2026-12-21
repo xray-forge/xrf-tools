@@ -313,7 +313,7 @@ fn paused() -> Played {
 }
 
 /// Runs `line` from `source` as play does, following what it asks to follow, and takes it as shown, answered as sent.
-fn enter(played: &mut Played, flights: &mut GameConsoleFlights, (line, source): (&str, GameConsoleSource)) {
+fn enter(played: &mut Played, flights: &mut GameConsoleFlights, line: &str, source: GameConsoleSource) {
   let reply: ConsoleReply = played.ask(line);
 
   for effect in played.console.take_server_effects() {
@@ -355,11 +355,11 @@ fn shows_a_line_again_with_why_the_game_refused_it_once_a_pause_steps() {
   let mut flights: GameConsoleFlights = GameConsoleFlights::default();
   let line: &str = "inventory give no_item_7a2e";
 
-  enter(&mut played, &mut flights, (line, GameConsoleSource::Tools));
+  enter(&mut played, &mut flights, line, GameConsoleSource::Tools);
   // However long the pause, nothing more is told and no line after it waits.
   flights.settle(Instant::now() + GameConsoleFlights::ANSWER_DEADLINE * 2);
   assert!(flights.take_shown().is_empty());
-  enter(&mut played, &mut flights, ("noclip", GameConsoleSource::Drawer));
+  enter(&mut played, &mut flights, "noclip", GameConsoleSource::Drawer);
 
   wait_line(&mut played.ask("step 1"));
 
@@ -387,7 +387,8 @@ fn never_answers_an_agent_again_for_a_line_refused_after_its_answer() {
   enter(
     &mut played,
     &mut flights,
-    ("inventory give no_item", GameConsoleSource::Agent),
+    "inventory give no_item",
+    GameConsoleSource::Agent,
   );
   assert_eq!(flights.count_answered(), 1);
 
@@ -405,7 +406,8 @@ fn shows_nothing_more_of_a_line_whose_game_stopped_while_paused() {
   enter(
     &mut played,
     &mut flights,
-    ("inventory give no_item", GameConsoleSource::Tools),
+    "inventory give no_item",
+    GameConsoleSource::Tools,
   );
   drop(played.server.game.take());
 

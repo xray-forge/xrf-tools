@@ -12,7 +12,7 @@ impl DevtoolsKeys {
   /// What the console key types, arriving as text with the key; it opens the console, never types into it.
   pub const CONSOLE_TEXT: &'static [char] = &['`', '~'];
 
-  /// Tools mode toggle: F10, OpenXRay's editor key (`kEDITOR`).
+  /// Tools mode toggle: F10.
   pub const TOOLS: PlatformScancode = PlatformScancode::F10;
 
   /// Returns the tools' key `event` presses, or `None` for a repeat, a release or any other event.

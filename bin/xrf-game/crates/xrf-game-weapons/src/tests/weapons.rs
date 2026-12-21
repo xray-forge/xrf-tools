@@ -11,7 +11,7 @@ fn drawn_rifle(rounds: u16) -> (Scene, ObjectId) {
   let mut scene: Scene = Scene::new();
   let rifle: ObjectId = scene.give(RIFLE);
 
-  scene.load(rifle, (rounds, 0));
+  scene.load(rifle, rounds, 0);
   scene.activate(scene.player, rifle);
   scene.run(0.6);
 

@@ -54,7 +54,7 @@ impl Scene {
 
   pub(crate) fn new() -> Self {
     let mut objects: ObjectRegistry = ObjectRegistry::default();
-    let player: ObjectId = Self::create(&mut objects, ("actor", ClsId::SActor));
+    let player: ObjectId = Self::create(&mut objects, "actor", ClsId::SActor);
     let mut stores: WeaponStores = WeaponStores::default();
     let mut views: Store<ViewState, Online> = Store::default();
 
@@ -88,8 +88,8 @@ impl Scene {
   }
 
   /// Adds an online holder of `section` and `class`, with no view of its own.
-  pub(crate) fn add_holder(&mut self, (section, class): (&str, ClsId)) -> ObjectId {
-    let holder: ObjectId = Self::create(&mut self.objects, (section, class));
+  pub(crate) fn add_holder(&mut self, section: &str, class: ClsId) -> ObjectId {
+    let holder: ObjectId = Self::create(&mut self.objects, section, class);
 
     self.objects.bring_online(holder, 0);
     self
@@ -117,7 +117,7 @@ impl Scene {
       PUMP => ClsId::WpAshTG,
       _ => panic!("the scene gives no '{section}'"),
     };
-    let firearm: ObjectId = Self::create(&mut self.objects, (section, class));
+    let firearm: ObjectId = Self::create(&mut self.objects, section, class);
 
     self.objects.set_item(
       firearm,
@@ -125,7 +125,7 @@ impl Scene {
         condition: ObjectItem::NEW_CONDITION,
       },
     );
-    self.load(firearm, (0, 0));
+    self.load(firearm, 0, 0);
     self.objects.transfer(firearm, Some(owner), 0);
 
     firearm
@@ -137,7 +137,7 @@ impl Scene {
   }
 
   /// Loads `weapon` with `rounds` of ammo type `ammo_type`.
-  pub(crate) fn load(&mut self, weapon: ObjectId, (rounds, ammo_type): (u16, u8)) {
+  pub(crate) fn load(&mut self, weapon: ObjectId, rounds: u16, ammo_type: u8) {
     self.objects.set_weapon(
       weapon,
       ObjectWeapon {
@@ -294,7 +294,7 @@ impl Scene {
   }
 
   /// Creates an object of `section` and `class` on level 0 with no row but its record.
-  fn create(objects: &mut ObjectRegistry, (section, class): (&str, ClsId)) -> ObjectId {
+  fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId) -> ObjectId {
     objects
       .create(
         ObjectRecord {

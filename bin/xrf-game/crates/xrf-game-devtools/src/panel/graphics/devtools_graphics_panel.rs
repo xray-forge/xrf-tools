@@ -1,6 +1,5 @@
 use xrf_renderer_contract::{RenderDeviceReport, RenderFrameReport, RenderMemoryReport};
 
-use crate::panel::devtools_dragged::DevtoolsDragged;
 use crate::panel::devtools_panel::DevtoolsPanel;
 use crate::panel::devtools_panel_kind::DevtoolsPanelKind;
 use crate::panel::devtools_section::DevtoolsSection;
@@ -69,12 +68,9 @@ impl DevtoolsGraphicsPanel {
     });
   }
 
-  /// Draws the settings as rows, `dragged` being the value the last build dragged, requesting each value set, typed.
-  fn show_settings(&mut self, ui: &mut egui::Ui, dragged: Option<&DevtoolsDragged>) {
-    let changes: Vec<DevtoolsSettingChange> =
-      self
-        .settings
-        .show(ui, Self::SETTINGS_ID, self.graphics.get_settings(), dragged);
+  /// Draws the settings as rows, requesting each value set, typed.
+  fn show_settings(&mut self, ui: &mut egui::Ui) {
+    let changes: Vec<DevtoolsSettingChange> = self.settings.show(ui, Self::SETTINGS_ID, self.graphics.get_settings());
 
     for DevtoolsSettingChange { path, value } in changes {
       self.graphics.ask(DevtoolsGraphicsRequest::Setting { path, value });
@@ -88,7 +84,7 @@ impl DevtoolsPanel for DevtoolsGraphicsPanel {
   }
 
   fn show(&mut self, ui: &mut egui::Ui) {
-    let dragged: Option<DevtoolsDragged> = self.settings.take_dragged();
+    self.settings.begin_build();
 
     DevtoolsSection::show(ui, "Frame times", true, |ui| {
       DevtoolsFrameStripView::show(ui, self.graphics.get_strip());
@@ -142,8 +138,6 @@ impl DevtoolsPanel for DevtoolsGraphicsPanel {
         DevtoolsTableView::show(ui, &tables.get_graph(), "No graph reported yet");
       });
     });
-    DevtoolsSection::show(ui, "Settings", false, |ui| {
-      self.show_settings(ui, dragged.as_ref());
-    });
+    DevtoolsSection::show(ui, "Settings", false, |ui| self.show_settings(ui));
   }
 }

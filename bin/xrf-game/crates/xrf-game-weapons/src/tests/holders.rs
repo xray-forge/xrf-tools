@@ -9,12 +9,12 @@ use crate::tests::scene::Scene;
 /// rifle of 5 rounds, turned to its single-shot mode.
 fn armed_pair() -> (Scene, [ObjectId; 2]) {
   let mut scene: Scene = Scene::new();
-  let holders: [ObjectId; 2] = [0, 1].map(|_| scene.add_holder(("stalker", ClsId::AiStlS)));
+  let holders: [ObjectId; 2] = [0, 1].map(|_| scene.add_holder("stalker", ClsId::AiStlS));
 
   for holder in holders {
     let rifle: ObjectId = scene.give_to(holder, RIFLE);
 
-    scene.load(rifle, (5, 0));
+    scene.load(rifle, 5, 0);
     scene.activate(holder, rifle);
   }
 

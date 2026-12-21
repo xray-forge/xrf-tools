@@ -37,8 +37,8 @@ impl Run {
 }
 
 /// Steps A-Life by `settings` over `state` and `run` in 10 ms ticks, returning the sweep ticks.
-fn run(alife: (&AlifeSettings, &mut AlifeState), objects: &mut ObjectRegistry, run: Run) -> Vec<u64> {
-  run_with(alife, objects, (&AlifeHooks::default(), run)).swept
+fn run(settings: &AlifeSettings, state: &mut AlifeState, objects: &mut ObjectRegistry, run: Run) -> Vec<u64> {
+  run_with(settings, state, objects, &AlifeHooks::default(), run).swept
 }
 
 /// Run output: sweep ticks and events in order.
@@ -49,9 +49,11 @@ struct Ran {
 
 /// Steps A-Life by `settings` over `state` and `run` with `hooks`.
 fn run_with(
-  (settings, state): (&AlifeSettings, &mut AlifeState),
+  settings: &AlifeSettings,
+  state: &mut AlifeState,
   objects: &mut ObjectRegistry,
-  (hooks, run): (&AlifeHooks, Run),
+  hooks: &AlifeHooks,
+  run: Run,
 ) -> Ran {
   let mut swept: Vec<u64> = Vec::new();
   let mut told: Vec<AlifeEvent> = Vec::new();
@@ -92,16 +94,16 @@ fn sweeps_at_the_first_step_then_once_an_update_interval() {
   let mut state: AlifeState = AlifeState::default();
 
   assert_eq!(
-    run((&settings, &mut state), &mut objects, Run::on_level(0, 1, 0.0)),
+    run(&settings, &mut state, &mut objects, Run::on_level(0, 1, 0.0)),
     vec![0]
   );
   assert!(objects.is_online(id(0)));
 
   // The actor walks away at once, but the object stays online until the next update, 265 ms later: 27 ticks of 10 ms.
-  run((&settings, &mut state), &mut objects, Run::on_level(1, 26, 1_000.0));
+  run(&settings, &mut state, &mut objects, Run::on_level(1, 26, 1_000.0));
   assert!(objects.is_online(id(0)));
 
-  run((&settings, &mut state), &mut objects, Run::on_level(27, 1, 1_000.0));
+  run(&settings, &mut state, &mut objects, Run::on_level(27, 1, 1_000.0));
   assert!(!objects.is_online(id(0)));
 }
 
@@ -114,7 +116,7 @@ fn tells_where_it_stands_over_its_registry() {
   let settings: AlifeSettings = AlifeSettings::default();
   let mut state: AlifeState = AlifeState::default();
 
-  run((&settings, &mut state), &mut objects, Run::on_level(0, 3, 0.0));
+  run(&settings, &mut state, &mut objects, Run::on_level(0, 3, 0.0));
 
   let status: AlifeStatus = state.get_status(&settings, &objects);
 
@@ -140,7 +142,7 @@ fn updates_offline_objects_once_an_update_interval_after_the_sweep() {
   }
 
   // Updates at ticks 0, 27 and 54: one object each, in id order.
-  run((&settings, &mut state), &mut objects, Run::on_level(0, 60, 0.0));
+  run(&settings, &mut state, &mut objects, Run::on_level(0, 60, 0.0));
 
   let stamps: Vec<Option<u64>> = (0..4)
     .map(|index| objects.get_schedules().get(id(index)).and_then(|row| row.updated))
@@ -160,7 +162,7 @@ fn tells_the_tick_its_last_sweep_and_schedule_ran_at() {
   assert_eq!(state.last_schedule.tick, None);
 
   // Updates at ticks 0 and 27; the steps between leave the reports as the update left them.
-  run((&settings, &mut state), &mut objects, Run::on_level(0, 30, 0.0));
+  run(&settings, &mut state, &mut objects, Run::on_level(0, 30, 0.0));
 
   assert_eq!(state.last_switch.tick, Some(27));
   assert_eq!(state.last_schedule.tick, Some(27));
@@ -168,7 +170,8 @@ fn tells_the_tick_its_last_sweep_and_schedule_ran_at() {
 
   // While the actor is on no level the graph holds, the switch rests and says so; the schedule goes on.
   run(
-    (&settings, &mut state),
+    &settings,
+    &mut state,
     &mut objects,
     Run {
       level: None,
@@ -197,7 +200,8 @@ fn rests_the_switch_while_the_actor_is_on_no_level_the_graph_holds_but_not_offli
 
   schedule(&mut objects, 0);
   run(
-    (&settings, &mut state),
+    &settings,
+    &mut state,
     &mut objects,
     Run {
       level: None,
@@ -222,7 +226,8 @@ fn sweeps_whichever_level_each_step_names() {
 
   // On another level the object is not the switch's to bring online; back on its own, at the next update, it is.
   run(
-    (&settings, &mut state),
+    &settings,
+    &mut state,
     &mut objects,
     Run {
       level: Some(LEVEL + 1),
@@ -231,7 +236,7 @@ fn sweeps_whichever_level_each_step_names() {
   );
   assert!(!objects.is_online(id(0)));
 
-  run((&settings, &mut state), &mut objects, Run::on_level(1, 27, 0.0));
+  run(&settings, &mut state, &mut objects, Run::on_level(1, 27, 0.0));
   assert!(objects.is_online(id(0)));
 }
 
@@ -256,11 +261,7 @@ fn tells_its_event_hook_then_the_game_each_switch_once_the_update_is_done() {
       }
     }) as Arc<AlifeListener>);
 
-  let ran: Ran = run_with(
-    (&settings, &mut state),
-    &mut objects,
-    (&hooks, Run::on_level(0, 1, 0.0)),
-  );
+  let ran: Ran = run_with(&settings, &mut state, &mut objects, &hooks, Run::on_level(0, 1, 0.0));
   let online = |index: u32| AlifeEvent::Switched {
     id: id(index),
     direction: AlifeSwitchDirection::Online,

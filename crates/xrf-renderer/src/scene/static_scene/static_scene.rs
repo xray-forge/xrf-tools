@@ -17,6 +17,7 @@ use crate::scene::static_scene::item::static_sector_proxy::StaticSectorProxy;
 use crate::scene::static_scene::item::static_sorted_place::StaticSortedPlace;
 use crate::scene::static_scene::item::static_swaying_place::StaticSwayingPlace;
 use crate::scene::static_scene::static_change_log::StaticChangeLog;
+use crate::scene::static_scene::static_depth_range::StaticDepthRange;
 use crate::scene::static_scene::surface::static_surfaces::StaticSurfaces;
 use crate::scene::static_scene::trace::static_trace_model::StaticTraceModel;
 use crate::scene::static_scene::trace::static_trace_object::StaticTraceObject;
@@ -242,19 +243,15 @@ impl StaticScene {
     &self.swaying
   }
 
-  /// How far along `direction`, normalized, the level's sectors stand: the nearest and the farthest any reaches, none
+  /// How far along `direction`, normalized, the level's sectors stand: the nearest and the farthest any reaches, empty
   /// while it holds no sector.
-  pub(crate) fn get_span(&self, direction: Vec3) -> Option<(f32, f32)> {
+  pub(crate) fn get_depth_range(&self, direction: Vec3) -> StaticDepthRange {
     self
       .sectors
       .as_slice()
       .iter()
-      .map(|sector| {
-        let along: f32 = sector.sphere.truncate().dot(direction);
-
-        (along - sector.sphere.w, along + sector.sphere.w)
-      })
-      .reduce(|(nearest, farthest), (near, far)| (nearest.min(near), farthest.max(far)))
+      .map(|sector| StaticDepthRange::from_sphere(sector.sphere, direction))
+      .fold(StaticDepthRange::EMPTY, StaticDepthRange::union)
   }
 
   /// What the wind's amplitude is multiplied by to give the farthest any tree leans, in metres.

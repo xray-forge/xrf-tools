@@ -18,7 +18,7 @@ use crate::tests::fixtures::{RIFLE, armed_game, create, inventory_box, rifle_in}
 
 /// Creates a stalker of `health` `ahead` metres along +Z.
 fn stalker(game: &mut GameState, health: f32, ahead: f32) -> ObjectId {
-  let id: ObjectId = create(game, ("stalker", ClsId::AiStlS), ahead);
+  let id: ObjectId = create(game, "stalker", ClsId::AiStlS, ahead);
 
   game.world.objects.set_creature(id, ObjectCreature { health });
 

@@ -23,7 +23,7 @@ use crate::state::game_system::GameSystem;
 
 /// Brings a new creature wearing `visual` online at `position` between ticks, as a console spawn or A-Life does in
 /// play, returning its id.
-fn spawn(objects: &mut ObjectRegistry, (visual, position): (&str, Vec3)) -> ObjectId {
+fn spawn(objects: &mut ObjectRegistry, visual: &str, position: Vec3) -> ObjectId {
   let id: ObjectId = objects
     .create(
       ObjectRecord {
@@ -64,7 +64,7 @@ fn step_bodies(state: &mut GameState, tick: u64) {
 }
 
 /// The creatures a ray from `start` along `+z` meets in `state` at tick `tick`.
-fn cast(state: &GameState, (start, tick): (Vec3, u64)) -> Vec<ObjectId> {
+fn cast(state: &GameState, start: Vec3, tick: u64) -> Vec<ObjectId> {
   let hits: Vec<BodyRayHit> = GameBulletTargets {
     bodies: &state.world.stores.bodies,
     hit_boxes: state.caches.get_hit_boxes(),
@@ -89,20 +89,14 @@ fn meets_a_creature_spawned_in_play() {
   step_bodies(&mut state, 0);
 
   let at: Vec3 = Vec3::new(500.0, 0.0, 500.0);
-  let spawned: ObjectId = spawn(&mut state.world.objects, (FixtureSkeletons::VISUAL, at));
+  let spawned: ObjectId = spawn(&mut state.world.objects, FixtureSkeletons::VISUAL, at);
 
-  assert_eq!(
-    cast(&state, (at + Vec3::new(0.0, 1.0, -5.0), 1)),
-    Vec::<ObjectId>::new()
-  );
+  assert_eq!(cast(&state, at + Vec3::new(0.0, 1.0, -5.0), 1), Vec::<ObjectId>::new());
 
   step_bodies(&mut state, 1);
 
-  assert_eq!(cast(&state, (at + Vec3::new(0.0, 1.0, -5.0), 2)), [spawned]);
-  assert_eq!(
-    cast(&state, (at + Vec3::new(0.0, 3.0, -5.0), 2)),
-    Vec::<ObjectId>::new()
-  );
+  assert_eq!(cast(&state, at + Vec3::new(0.0, 1.0, -5.0), 2), [spawned]);
+  assert_eq!(cast(&state, at + Vec3::new(0.0, 3.0, -5.0), 2), Vec::<ObjectId>::new());
 }
 
 // A squad member stands, and is met, at its record's place: nothing sets it off by its place in its squad's ring.
@@ -138,8 +132,8 @@ fn meets_a_squad_member_at_its_record_not_off_by_a_ring() {
 
   step_bodies(&mut state, 0);
 
-  assert!(cast(&state, (place + Vec3::new(0.0, 1.0, -5.0), 1)).contains(&member));
-  assert!(!cast(&state, (place + ring + Vec3::new(0.0, 1.0, -5.0), 1)).contains(&member));
+  assert!(cast(&state, place + Vec3::new(0.0, 1.0, -5.0), 1).contains(&member));
+  assert!(!cast(&state, place + ring + Vec3::new(0.0, 1.0, -5.0), 1).contains(&member));
 }
 
 // A creature whose visual's skeleton does not read keeps why in the state.
@@ -148,7 +142,8 @@ fn reports_a_creature_whose_skeleton_does_not_read() {
   let mut state: GameState = state();
   let broken: ObjectId = spawn(
     &mut state.world.objects,
-    ("monsters\\missing\\missing", Vec3::new(-300.0, 0.0, 0.0)),
+    "monsters\\missing\\missing",
+    Vec3::new(-300.0, 0.0, 0.0),
   );
 
   step_bodies(&mut state, 0);

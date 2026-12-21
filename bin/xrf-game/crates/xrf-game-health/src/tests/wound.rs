@@ -20,9 +20,7 @@ fn wounded() -> (Scene, ObjectId, CreatureDamage) {
 
   scene.set_hit_power(0.4);
 
-  let damage: CreatureDamage = scene
-    .step(&[bullet(stalker, Some("bip01_spine"), (1.0, 0.0))])
-    .remove(0);
+  let damage: CreatureDamage = scene.step(&[bullet(stalker, Some("bip01_spine"), 1.0, 0.0)]).remove(0);
 
   (scene, stalker, damage)
 }
@@ -53,8 +51,8 @@ fn draws_the_same_wounds_from_the_same_seed() {
 fn widens_the_wound_on_a_bone_struck_again() {
   let (mut scene, stalker, _) = wounded();
 
-  scene.step(&[bullet(stalker, Some("bip01_spine"), (1.0, 0.0))]);
-  scene.step(&[bullet(stalker, Some("bip01_head"), (1.0, 0.0))]);
+  scene.step(&[bullet(stalker, Some("bip01_spine"), 1.0, 0.0)]);
+  scene.step(&[bullet(stalker, Some("bip01_head"), 1.0, 0.0)]);
 
   let wounds: &CreatureWounds = scene.get_wounds(stalker).expect("wounds");
   let bones: Vec<Option<&str>> = wounds.get_wounds().iter().map(|wound| wound.bone.as_deref()).collect();
@@ -97,9 +95,9 @@ fn opens_no_wound_by_a_strike_or_on_the_dead() {
   let damages: Vec<CreatureDamage> = scene.step(&[
     Hit {
       kind: HitKind::Strike,
-      ..bullet(stalker, Some("bip01_spine"), (1.0, 0.0))
+      ..bullet(stalker, Some("bip01_spine"), 1.0, 0.0)
     },
-    bullet(dead, Some("bip01_spine"), (1.0, 0.0)),
+    bullet(dead, Some("bip01_spine"), 1.0, 0.0),
   ]);
 
   assert_eq!((damages[0].wound, damages[1].wound), (0.0, 0.0));
@@ -112,7 +110,7 @@ fn regains_health_unwounded_and_leaves_the_whole_and_the_dead_alone() {
   let hurt: ObjectId = scene.add_stalker(50);
   let whole: ObjectId = scene.add_stalker(50);
   let dead: ObjectId = scene.add_stalker(50);
-  let boar: ObjectId = scene.add(("boar", ClsId::SmBoarW));
+  let boar: ObjectId = scene.add("boar", ClsId::SmBoarW);
 
   scene.set_health(hurt, 0.5);
   scene.set_health(dead, 0.0);
@@ -148,14 +146,14 @@ fn closes_a_wound_kind_by_kind() {
 #[test]
 fn a_bullet_the_hide_stops_opens_no_wound() {
   let mut scene: Scene = Scene::new();
-  let boar: ObjectId = scene.add(("boar", ClsId::SmBoarW));
-  let stopped: CreatureDamage = scene.step(&[bullet(boar, None, (1.0, 0.2))]).remove(0);
+  let boar: ObjectId = scene.add("boar", ClsId::SmBoarW);
+  let stopped: CreatureDamage = scene.step(&[bullet(boar, None, 1.0, 0.2)]).remove(0);
 
   assert!(stopped.lost > 0.0);
   assert_near(stopped.wound, 0.0);
   assert!(scene.get_wounds(boar).is_none());
 
-  let pierced: CreatureDamage = scene.step(&[bullet(boar, None, (1.0, 0.6))]).remove(0);
+  let pierced: CreatureDamage = scene.step(&[bullet(boar, None, 1.0, 0.6)]).remove(0);
 
   assert!(pierced.wound > 0.0);
   assert!(scene.get_wounds(boar).is_some());
@@ -167,8 +165,8 @@ fn an_instant_change_closes_each_wound_by_its_size_and_gives_health() {
   let health: f32 = scene.get_health(stalker);
 
   // Less than the wound: it narrows; game time stands still, so nothing bleeds.
-  scene.change(stalker, (AttributeId::HEALTH, 0.2));
-  scene.change(stalker, (AttributeId::WOUNDS, damage.wound / 2.0));
+  scene.change(stalker, AttributeId::HEALTH, 0.2);
+  scene.change(stalker, AttributeId::WOUNDS, damage.wound / 2.0);
   scene.step(&[]);
 
   assert_near(scene.get_health(stalker), health + 0.2);
@@ -178,7 +176,7 @@ fn an_instant_change_closes_each_wound_by_its_size_and_gives_health() {
   );
 
   // A bandage's whole share closes it, and the creature is forgotten.
-  scene.change(stalker, (AttributeId::WOUNDS, 1.0));
+  scene.change(stalker, AttributeId::WOUNDS, 1.0);
   scene.step(&[]);
 
   assert!(scene.get_wounds(stalker).is_none());
@@ -189,8 +187,8 @@ fn an_instant_change_does_nothing_for_the_dead() {
   let (mut scene, stalker, _) = wounded();
 
   scene.set_health(stalker, 0.0);
-  scene.change(stalker, (AttributeId::HEALTH, 0.5));
-  scene.change(stalker, (AttributeId::WOUNDS, 1.0));
+  scene.change(stalker, AttributeId::HEALTH, 0.5);
+  scene.change(stalker, AttributeId::WOUNDS, 1.0);
   scene.step(&[]);
 
   assert_near(scene.get_health(stalker), 0.0);

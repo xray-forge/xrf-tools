@@ -5,6 +5,7 @@ use xrf_renderer_contract::CameraView;
 use crate::lighting::sun::sun_cascade_basis::SunCascadeBasis;
 use crate::lighting::sun::sun_cascade_placement::SunCascadePlacement;
 use crate::lighting::sun::sun_view_rays::SunViewRays;
+use crate::scene::static_scene::static_depth_range::StaticDepthRange;
 
 /// How far a cascade's map reaches below its centre at least, in widths: the engine's `1.41421 * map_size`.
 const DEPTH: f32 = std::f32::consts::SQRT_2;
@@ -62,7 +63,7 @@ impl SunCascade {
   /// whichever way the light comes.
   ///
   /// `direction` is where the sun's light travels; `width` and `resolution` are the map's metres and texels across;
-  /// `span` is how far along the light the level stands, nearest and farthest, which its casters and receivers stand
+  /// `range` is how far along the light the level stands, nearest and farthest, which its casters and receivers stand
   /// within: measured from the level rather than the camera, a caster's shadow does not come and go as the camera moves
   /// along the light.
   pub(crate) fn fit(
@@ -72,7 +73,7 @@ impl SunCascade {
     direction: Vec3,
     width: f32,
     resolution: u32,
-    span: Option<(f32, f32)>,
+    range: StaticDepthRange,
   ) {
     let basis: SunCascadeBasis = SunCascadeBasis::new(direction);
     let look: Vec3 = -camera.view.inverse().z_axis.truncate().normalize_or_zero();
@@ -91,8 +92,7 @@ impl SunCascade {
     let y: f32 = (center.dot(basis.up) / texel).round() * texel;
     let z: f32 = (center.dot(basis.light) / step).round() * step;
     let half: f32 = width / 2.0;
-    // A level holding nothing stands nowhere along the light.
-    let (nearest, farthest) = span.unwrap_or((f32::INFINITY, f32::NEG_INFINITY));
+    let StaticDepthRange { nearest, farthest } = range;
     // A step further each way than the rounding strays, towards the sun as far as the level stands and below the centre
     // to its far side, the engine's margin at least: a camera flying high still has its ground in the map.
     let back: f32 = (z - nearest).max(0.0) + step;
