@@ -14,9 +14,9 @@ pub(crate) const RENDER_MAX_GRASS_RADIUS: f32 = 512.0;
 #[serde(rename_all = "camelCase")]
 pub struct RenderGrassSettings {
   pub is_enabled: bool,
-  /// How far apart a slot's candidates stand, from 0.1 (the densest) to 0.99 (the sparsest): `r__detail_density`.
-  // `r__detail_density`: a spacing. The console goes to 0.1, six times the game's; past three times it at the
-  // widest radius the grass's buffers outgrow what the GPU process holds and the renderer crashes.
+  /// How far apart a slot's candidates stand, from 0.2 (the densest) to 0.99 (the sparsest): `r__detail_density`, a
+  /// spacing. The console goes to 0.1, six times the game's; past three times it at the widest radius the grass's
+  /// buffers outgrow what the GPU process holds and the renderer crashes.
   #[setting(min = 0.2, max = 0.99)]
   pub density: f32,
   /// Whole metres around the camera grass is planted to: `r__detail_radius`.

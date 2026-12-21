@@ -3159,7 +3159,11 @@ export type RenderGrassBendingSettings = {
  */
 export type RenderGrassSettings = {
   isEnabled: boolean;
-  /** How far apart a slot's candidates stand, from 0.1 (the densest) to 0.99 (the sparsest): `r__detail_density`. */
+  /**
+   * How far apart a slot's candidates stand, from 0.2 (the densest) to 0.99 (the sparsest): `r__detail_density`, a
+   * spacing. The console goes to 0.1, six times the game's; past three times it at the widest radius the grass's
+   * buffers outgrow what the GPU process holds and the renderer crashes.
+   */
   density: number | null;
   /** Whole metres around the camera grass is planted to: `r__detail_radius`. */
   radius: number | null;
