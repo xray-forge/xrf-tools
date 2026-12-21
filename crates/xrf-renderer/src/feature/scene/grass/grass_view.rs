@@ -364,8 +364,10 @@ impl ViewFeature for GrassView {
   fn abandon_frame(&mut self) {
     self.stats.abandon();
     self.card_demand.abandon();
-    // Whether the cards' structure took the frame's build is not known: made again, the next builds it whole.
+    // Whether the cards' structure took the frame's build, or the ring its planting, is not known: made again, the next
+    // builds it whole, and lays it out anew until every slot is surely planted.
     self.cards = None;
+    self.card_build = GrassCardBuild::default();
     // A cut's frame that was not submitted planted nothing: the next plants the whole ring.
     self.is_cut |= std::mem::take(&mut self.is_planting_cut);
   }

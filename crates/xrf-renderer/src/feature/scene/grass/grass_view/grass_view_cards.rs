@@ -61,15 +61,17 @@ impl GrassView {
   }
 
   /// Sizes the cards' window to the cells within their reach this frame and decides whether they are laid out and their
-  /// structure built anew or refit (`GrassCardBuild`).
+  /// structure built anew or refit (`GrassCardBuild`), which follows the ring's planting through frames that stand none.
   pub(super) fn lay_out_cards(&mut self, device: &wgpu::Device) {
     let (is_standing, is_traced): (bool, bool) = (self.is_card_standing(), self.is_card_traced);
-    let Some(cards) = self.cards.as_mut().filter(|_| is_standing) else {
-      self.card_build.forget();
-
-      return;
-    };
     let cells: u32 = GrassCards::get_window_cells(self.values.card_slots.cast_unsigned());
+    let mut is_refit: bool = false;
+
+    if let Some(cards) = self.cards.as_mut().filter(|_| is_standing) {
+      cards.fit_window(device, cells, cells * self.values.per_cell);
+      is_refit = is_traced && cards.blas.is_some();
+    }
+
     let line: u32 = self.values.reach.cast_unsigned() * 2 + 1;
     let layout: GrassCardLayout = GrassCardLayout {
       slot: GrassCardLayout::get_slot(self.values.eye.truncate()),
@@ -78,9 +80,6 @@ impl GrassView {
       reach: self.values.card_reach,
     };
 
-    let is_refit: bool = is_traced && cards.blas.is_some();
-
-    cards.fit_window(device, cells, cells * self.values.per_cell);
     self
       .card_build
       .advance(layout, is_refit, (line * line).div_ceil(self.values.budget));

@@ -150,9 +150,59 @@ fn refits_the_cards_while_their_layout_stands() {
 
   assert!(!advance(&mut build, widened), "planted whole at another radius");
 
-  build.advance(at(5.2, 2), false, PLANTING_FRAMES);
-  assert!(build.is_rebuilt(), "untraced, laid out every frame");
+  for frame in 0..=PLANTING_FRAMES {
+    build.advance(at(5.2, 2), false, PLANTING_FRAMES);
+    assert!(build.is_rebuilt(), "untraced, laid out every frame, frame {frame}");
+  }
+
   assert!(advance(&mut build, at(5.2, 2)), "traced again");
+  assert!(
+    !advance(&mut build, at(5.2, 2)),
+    "refit at once, planted whole while untraced"
+  );
+}
+
+// Water coming into view makes the cards' structure over a ring planted long before: built once, not over every frame
+// a whole planting takes.
+#[test]
+fn builds_the_cards_once_over_a_ring_planted_whole() {
+  const PLANTING_FRAMES: u32 = 30;
+  let at = |x: f32| GrassCardLayout {
+    slot: GrassCardLayout::get_slot(Vec3::new(x, 1.0, 5.0)),
+    generation: 1,
+    ring_reach: 124,
+    reach: 75.0,
+  };
+  let mut build: GrassCardBuild = GrassCardBuild::default();
+  let mut x: f32 = 4.0;
+
+  // Walked untraced for longer than the planting takes, a slot's step now and then.
+  for _ in 0..=PLANTING_FRAMES {
+    build.advance(at(x), false, PLANTING_FRAMES);
+    x += 0.1;
+  }
+
+  let mut rebuilds = |is_forgotten: bool, x: f32| {
+    if is_forgotten {
+      build.forget();
+    }
+
+    (0..PLANTING_FRAMES)
+      .filter(|_| {
+        build.advance(at(x), true, PLANTING_FRAMES);
+
+        build.is_rebuilt()
+      })
+      .count()
+  };
+
+  assert_eq!(rebuilds(false, x), 1, "traced from now on");
+  assert_eq!(rebuilds(true, x), 1, "their structure made again");
+  assert_eq!(
+    rebuilds(false, x + 50.0),
+    PLANTING_FRAMES as usize,
+    "a jump the ring plants again after"
+  );
 }
 
 // A layout holds what comes within reach before the next: the eye moves its lead at most within a slot.
