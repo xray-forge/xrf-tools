@@ -5,9 +5,6 @@ use crate::frame::readback::stats_readback::StatsReadback;
 /// The cards' draw as `cs_sum_cards` writes it when it lays them out: the cascades' indirect draw of the triangles laid
 /// out, as many as the cards hold at most, then how many the layout asked for, past the room too, which a stats readback
 /// copies for the cards' room to be sized to (`GrassCards::get_capacity`).
-///
-/// One buffer rather than two, as Metal binds a pipeline's stage 29 buffers at most and the cards' pipelines bind as
-/// many.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 pub(crate) struct GrassCardDraw {

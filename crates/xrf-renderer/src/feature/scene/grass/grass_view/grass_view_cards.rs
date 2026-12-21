@@ -189,14 +189,12 @@ impl GrassView {
 
     graph
       .add_compute_pass("grass cards")
-      .parameters(&planting.level)
-      .parameters(&planting.build)
+      .parameters(&planting.ring)
       .parameters(&parameters)
       .record(move |context| {
         pass.record_cards(
           context,
-          &planting.level,
-          &planting.build,
+          &planting.ring,
           &parameters,
           // Only the structure built over them reads the unused triangles, marked as none; the cascades draw the count.
           GrassCardDispatch {

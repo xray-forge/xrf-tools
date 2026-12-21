@@ -1,4 +1,5 @@
-#import "grass/planting_bindings"
+#import "grass/records"
+#import "generated/grass/ring"
 
 // The world slot a cell of the ring holds while the camera stands where it does, and how many rings out it is.
 struct RingSlot {

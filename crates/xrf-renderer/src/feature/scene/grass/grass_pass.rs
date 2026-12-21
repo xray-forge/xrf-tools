@@ -5,7 +5,8 @@ use xrf_renderer_core::{
 };
 
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
-use crate::feature::scene::grass::build::grass_build_parameters::GrassBuildParameters;
+use crate::feature::scene::grass::build::grass_planting_parameters::GrassPlantingParameters;
+use crate::feature::scene::grass::build::grass_ring_parameters::GrassRingParameters;
 use crate::feature::scene::grass::build::grass_sort_parameters::GrassSortParameters;
 use crate::feature::scene::grass::cards::grass_card_dispatch::GrassCardDispatch;
 use crate::feature::scene::grass::cards::grass_card_shadow_parameters::GrassCardShadowParameters;
@@ -15,7 +16,6 @@ use crate::feature::scene::grass::draw::grass_dispatch::GrassDispatch;
 use crate::feature::scene::grass::draw::grass_draw_parameters::GrassDrawParameters;
 use crate::feature::scene::grass::draw::grass_draws::GrassDraws;
 use crate::feature::scene::grass::draw::grass_occlusion_parameters::GrassOcclusionParameters;
-use crate::feature::scene::grass::level::grass_level_parameters::GrassLevelParameters;
 use crate::feature::scene::quad_overdraw::quad_overdraw_pass::QuadOverdrawPass;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::build::compute_grid::ComputeGrid;
@@ -47,13 +47,15 @@ const SORT_INDIRECT_ABOVE: u32 = 1 << 21;
 /// Plants the grass around the camera as `CDetailManager` does, on the GPU, and draws a model's tufts at a time into
 /// the G-buffer. Its draws bind the texture cache's group at 1, as every static draw does, and their own at 2.
 pub(crate) struct GrassPass {
-  level_layout: wgpu::BindGroupLayout,
-  build_layout: wgpu::BindGroupLayout,
+  /// The ring, which the planting, the cull and the cards read at 0.
+  ring_layout: wgpu::BindGroupLayout,
+  /// The planting's and the cull's lists at 1.
+  planting_layout: wgpu::BindGroupLayout,
   draw_layout: wgpu::BindGroupLayout,
   occlusion_layout: wgpu::BindGroupLayout,
   /// The sort's indirect dispatch, which `arrange` alone writes.
   sort_layout: wgpu::BindGroupLayout,
-  /// The models' arenas, the wind and the cards, which standing them reads and writes.
+  /// The models' arenas, the wind and the cards, which standing them reads and writes at 1 beside the ring.
   cards_layout: wgpu::BindGroupLayout,
   /// The cards' corners and triangles and the models, which their draw into a sun cascade reads.
   card_shadow_layout: wgpu::BindGroupLayout,
@@ -85,8 +87,8 @@ impl GrassPass {
   ) -> XrfResult<Self> {
     let device: &wgpu::Device = source.device;
 
-    let level_layout: wgpu::BindGroupLayout = GrassLevelParameters::create_layout(device);
-    let build_layout: wgpu::BindGroupLayout = GrassBuildParameters::create_layout(device);
+    let ring_layout: wgpu::BindGroupLayout = GrassRingParameters::create_layout(device);
+    let planting_layout: wgpu::BindGroupLayout = GrassPlantingParameters::create_layout(device);
     let draw_layout: wgpu::BindGroupLayout = GrassDrawParameters::create_layout(device);
     let occlusion_layout: wgpu::BindGroupLayout = GrassOcclusionParameters::create_layout(device);
     let sort_layout: wgpu::BindGroupLayout = GrassSortParameters::create_layout(device);
@@ -95,8 +97,8 @@ impl GrassPass {
     let compute: GrassComputePipelines = Self::create_planting(
       source,
       [
-        &level_layout,
-        &build_layout,
+        &ring_layout,
+        &planting_layout,
         &occlusion_layout,
         &sort_layout,
         &cards_layout,
@@ -120,8 +122,8 @@ impl GrassPass {
       grid: ComputeGrid::new(device),
       view_layout: view_layout.clone(),
       texture_layout: texture_layout.clone(),
-      level_layout,
-      build_layout,
+      ring_layout,
+      planting_layout,
       draw_layout,
       occlusion_layout,
       sort_layout,
@@ -137,8 +139,8 @@ impl GrassPass {
       Self::create_planting(
         source,
         [
-          &self.level_layout,
-          &self.build_layout,
+          &self.ring_layout,
+          &self.planting_layout,
           &self.occlusion_layout,
           &self.sort_layout,
           &self.cards_layout,
@@ -188,8 +190,7 @@ impl GrassPass {
   pub(crate) fn record_cards(
     &self,
     context: &mut ComputeContext<'_>,
-    level: &GrassLevelParameters,
-    build: &GrassBuildParameters,
+    ring: &GrassRingParameters,
     cards: &GrassCardsParameters,
     dispatch: GrassCardDispatch,
   ) {
@@ -203,8 +204,7 @@ impl GrassPass {
     ];
     let kept: usize = if dispatch.is_laid_out { 0 } else { CARDS_LAYOUT_ENTRIES };
 
-    context.bind(level);
-    context.bind(build);
+    context.bind(ring);
     context.bind(cards);
 
     let pass: &mut wgpu::ComputePass<'static> = context.get_pass();
@@ -219,8 +219,8 @@ impl GrassPass {
   pub(crate) fn record_plant(
     &self,
     context: &mut ComputeContext<'_>,
-    level: &GrassLevelParameters,
-    build: &GrassBuildParameters,
+    ring: &GrassRingParameters,
+    planting: &GrassPlantingParameters,
     dispatch: GrassDispatch,
   ) {
     let groups = |count: u32| count.max(1).div_ceil(Self::WORKGROUP);
@@ -231,8 +231,8 @@ impl GrassPass {
       groups(dispatch.cells),
     ];
 
-    context.bind(level);
-    context.bind(build);
+    context.bind(ring);
+    context.bind(planting);
 
     let pass: &mut wgpu::ComputePass<'static> = context.get_pass();
 
@@ -247,8 +247,8 @@ impl GrassPass {
   pub(crate) fn record_cull(
     &self,
     context: &mut ComputeContext<'_>,
-    level: &GrassLevelParameters,
-    build: &GrassBuildParameters,
+    ring: &GrassRingParameters,
+    planting: &GrassPlantingParameters,
     sort: &GrassSortParameters,
     occlusion: &GrassOcclusionParameters,
     dispatch: GrassDispatch,
@@ -256,8 +256,8 @@ impl GrassPass {
     let groups = |count: u32| count.max(1).div_ceil(Self::WORKGROUP);
     let sizes: [u32; 2] = [groups(dispatch.models + 1), groups(dispatch.cells)];
 
-    context.bind(level);
-    context.bind(build);
+    context.bind(ring);
+    context.bind(planting);
     context.bind(occlusion);
 
     for (pipeline, size) in self.compute.culling.iter().zip(sizes) {
@@ -338,10 +338,17 @@ impl GrassPass {
 
   fn create_planting(
     source: PipelineSource<'_>,
-    [level_layout, build_layout, occlusion_layout, sort_layout, cards_layout]: [&wgpu::BindGroupLayout; 5],
+    [
+      ring_layout,
+      planting_layout,
+      occlusion_layout,
+      sort_layout,
+      cards_layout,
+    ]: [&wgpu::BindGroupLayout; 5],
   ) -> XrfResult<GrassComputePipelines> {
-    let planting: [Option<&wgpu::BindGroupLayout>; 2] = [Some(level_layout), Some(build_layout)];
-    let culling: [Option<&wgpu::BindGroupLayout>; 3] = [Some(level_layout), Some(build_layout), Some(occlusion_layout)];
+    let planting: [Option<&wgpu::BindGroupLayout>; 2] = [Some(ring_layout), Some(planting_layout)];
+    let culling: [Option<&wgpu::BindGroupLayout>; 3] =
+      [Some(ring_layout), Some(planting_layout), Some(occlusion_layout)];
     let create_in = |module: &'static str, entry: &'static str, layouts: &[Option<&wgpu::BindGroupLayout>]| {
       source
         .get_compute_pipeline(&ComputePipelineDescription::new(entry, module, entry).with_bind_group_layouts(layouts))
@@ -358,18 +365,12 @@ impl GrassPass {
       culling: create_all(&CULLING_ENTRIES, &culling)?,
       arrange: create(
         "cs_arrange",
-        &[Some(level_layout), Some(build_layout), None, Some(sort_layout)],
+        &[Some(ring_layout), Some(planting_layout), None, Some(sort_layout)],
       )?,
       sort: create("cs_scatter", &culling)?,
       cards: CARDS_ENTRIES
         .iter()
-        .map(|entry| {
-          create_in(
-            "grass/cards",
-            entry,
-            &[Some(level_layout), Some(build_layout), Some(cards_layout)],
-          )
-        })
+        .map(|entry| create_in("grass/cards", entry, &[Some(ring_layout), Some(cards_layout)]))
         .collect::<XrfResult<_>>()?,
     })
   }

@@ -5,9 +5,9 @@ use crate::feature::scene::grass::draw::grass_wind_uniform::GrassWindUniform;
 
 /// What standing the grass's cards reads and writes (`grass/cards`): the models' arenas, the wind, and the cards'
 /// corners, their triangles' records, each window cell's first triangle and each tuft's within its cell, the tuft each
-/// triangle stands for, and their draw (`GrassCardDraw`).
+/// triangle stands for, and their draw (`GrassCardDraw`); bound beside the ring (`GrassRingParameters`).
 #[derive(Clone, Copy, PassParameters)]
-#[parameters(group = 2)]
+#[parameters(group = 1)]
 pub(crate) struct GrassCardsParameters {
   #[storage]
   pub positions: StorageArray<f32>,

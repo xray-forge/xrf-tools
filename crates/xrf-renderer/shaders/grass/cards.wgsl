@@ -21,10 +21,11 @@
 // onto its foot. A layout names the tuft each triangle stands for (`card_tufts`), so a frame stands a triangle a thread: a
 // thread a tuft left each group waiting for its largest model, 0.54 ms against 0.04 on Anomaly's of 2 to 73 triangles.
 
-// It binds the models' arenas, the wind, and what is written at group 2 (`GrassCardsParameters`): three floats a
-// corner, then four words a triangle (its model and how many of its texture's widths a metre of it spans, then each
-// corner's coordinate), the triangles each window cell's tufts take and then the first of them, each tuft's first
-// within its cell, the window's tuft each triangle stands for, and their draw (`GrassCardDraw`).
+// It binds the ring at group 0 (`GrassRingParameters`), as the cull does, and at group 1 the models' arenas, the wind
+// and what is written (`GrassCardsParameters`): three floats a corner, then four words a triangle (its model and how
+// many of its texture's widths a metre of it spans, then each corner's coordinate), the triangles each window cell's
+// tufts take and then the first of them, each tuft's first within its cell, the window's tuft each triangle stands
+// for, and their draw (`GrassCardDraw`).
 
 // Words a triangle's corners and record take.
 const CARD_VERTEX_WORDS: u32 = 9u;

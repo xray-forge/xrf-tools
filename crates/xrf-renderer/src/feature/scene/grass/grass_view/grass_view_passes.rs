@@ -4,8 +4,9 @@ use xrf_renderer_core::{
 };
 
 use crate::feature::scene::grass::build::grass_build::GrassBuild;
-use crate::feature::scene::grass::build::grass_build_parameters::GrassBuildParameters;
 use crate::feature::scene::grass::build::grass_planting::GrassPlanting;
+use crate::feature::scene::grass::build::grass_planting_parameters::GrassPlantingParameters;
+use crate::feature::scene::grass::build::grass_ring_parameters::GrassRingParameters;
 use crate::feature::scene::grass::build::grass_sort_parameters::GrassSortParameters;
 use crate::feature::scene::grass::colour::grass_colour_parameters::GrassColourParameters;
 use crate::feature::scene::grass::draw::grass_dispatch::GrassDispatch;
@@ -15,7 +16,6 @@ use crate::feature::scene::grass::draw::grass_occlusion_parameters::GrassOcclusi
 use crate::feature::scene::grass::draw::grass_wind_uniform::GrassWindUniform;
 use crate::feature::scene::grass::grass_view::GrassView;
 use crate::feature::scene::grass::level::grass_level::GrassLevel;
-use crate::feature::scene::grass::level::grass_level_parameters::GrassLevelParameters;
 use crate::feature::scene::grass::level::grass_source::GrassSource;
 use crate::feature::scene::grass::slots::grass_slot_light_parameters::GrassSlotLightParameters;
 use crate::feature::scene::grass::slots::grass_slot_light_pass::GrassSlotLightPass;
@@ -53,29 +53,29 @@ impl GrassView {
     let sorted: GraphBuffer = import("grass sorted", &build.sorted);
     let wind: UniformBinding<GrassWindUniform> = runtime.push_uniform(&self.sway);
     let planting: GrassPlanting = GrassPlanting {
-      level: GrassLevelParameters {
+      ring: GrassRingParameters {
+        models: StorageArray::new(models),
+        keys: StorageArrayMut::new(import("grass keys", &build.keys)),
+        shapes: StorageArrayMut::new(import("grass cell shapes", &build.shapes)),
+        cached: StorageArrayMut::new(import("grass cached tufts", &build.cached)),
+        params: runtime.push_uniform(&self.values),
+        puddles: puddle_sites,
+        puddle_window: runtime.push_uniform(puddle_window),
+      },
+      planting: GrassPlantingParameters {
         grid: StorageArray::new(import("grass grid", &level.cells)),
         slot_records: StorageArray::new(import("grass slots", &level.slots)),
         bins: StorageArray::new(import("grass bins", &level.bins)),
         triangles: StorageArray::new(import("grass triangles", &level.triangles)),
         dither: StorageValue::new(import("grass dither", &level.dither)),
-        models: StorageArray::new(models),
         counts: StorageArrayMut::new(counts),
         cursors: StorageArrayMut::new(import("grass cursors", &level.cursors)),
         args: StorageArrayMut::new(args),
-      },
-      build: GrassBuildParameters {
-        keys: StorageArrayMut::new(import("grass keys", &build.keys)),
-        shapes: StorageArrayMut::new(import("grass cell shapes", &build.shapes)),
-        cached: StorageArrayMut::new(import("grass cached tufts", &build.cached)),
         band_counts: StorageArrayMut::new(import("grass band counts", &build.band_counts)),
         schedule: StorageValueMut::new(import("grass schedule", &build.schedule)),
         planted: StorageArrayMut::new(import("grass planted", &build.planted)),
         planted_models: StorageArrayMut::new(import("grass planted models", &build.planted_models)),
         sorted: StorageArrayMut::new(sorted),
-        params: runtime.push_uniform(&self.values),
-        puddles: puddle_sites,
-        puddle_window: runtime.push_uniform(puddle_window),
       },
       sort: GrassSortParameters {
         sort_dispatch: StorageValueMut::new(import("grass sort dispatch", &build.sort_dispatch)),
@@ -92,10 +92,10 @@ impl GrassView {
 
     graph
       .add_compute_pass("grass planting")
-      .parameters(&planting.level)
-      .parameters(&planting.build)
+      .parameters(&planting.ring)
+      .parameters(&planting.planting)
       .record(move |context| {
-        pass.record_plant(context, &planting.level, &planting.build, dispatch);
+        pass.record_plant(context, &planting.ring, &planting.planting, dispatch);
       });
 
     Some(planting)
@@ -118,15 +118,15 @@ impl GrassView {
 
     graph
       .add_compute_pass("grass cull")
-      .parameters(&planting.level)
-      .parameters(&planting.build)
+      .parameters(&planting.ring)
+      .parameters(&planting.planting)
       .parameters(&occlusion)
       .parameters(&planting.sort)
       .record(move |context| {
         pass.record_cull(
           context,
-          &planting.level,
-          &planting.build,
+          &planting.ring,
+          &planting.planting,
           &planting.sort,
           &occlusion,
           dispatch,

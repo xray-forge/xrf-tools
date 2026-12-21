@@ -1,5 +1,5 @@
 #import "common/puddle_site"
-#import "grass/planting_bindings"
+#import "generated/grass/ring"
 
 // Metres past the band a site holds water over a tuft's foot may stand and still be in its puddle.
 const TUFT_SLACK: f32 = 0.15;

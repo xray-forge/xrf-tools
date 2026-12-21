@@ -95,7 +95,8 @@ impl ScenePasses {
     use crate::feature::scene::ai_map::ai_map_uniform::AiMapUniform;
     use crate::feature::scene::calibration::calibration_parameters::CalibrationParameters;
     use crate::feature::scene::calibration::calibration_uniform::CalibrationUniform;
-    use crate::feature::scene::grass::build::grass_build_parameters::GrassBuildParameters;
+    use crate::feature::scene::grass::build::grass_planting_parameters::GrassPlantingParameters;
+    use crate::feature::scene::grass::build::grass_ring_parameters::GrassRingParameters;
     use crate::feature::scene::grass::build::grass_sort_parameters::GrassSortParameters;
     use crate::feature::scene::grass::cards::grass_card_draw::GrassCardDraw;
     use crate::feature::scene::grass::cards::grass_card_shadow_parameters::GrassCardShadowParameters;
@@ -105,7 +106,6 @@ impl ScenePasses {
     use crate::feature::scene::grass::draw::grass_occlusion_parameters::GrassOcclusionParameters;
     use crate::feature::scene::grass::draw::grass_wind_uniform::GrassWindUniform;
     use crate::feature::scene::grass::grass_uniform::GrassUniform;
-    use crate::feature::scene::grass::level::grass_level_parameters::GrassLevelParameters;
     use crate::feature::scene::grass::level::grass_model_record::GrassModelRecord;
     use crate::feature::scene::grass::slots::grass_slot_light_parameters::GrassSlotLightParameters;
     use crate::feature::scene::grass::slots::grass_slot_light_uniform::GrassSlotLightUniform;
@@ -135,8 +135,8 @@ impl ScenePasses {
       .declare_held::<StaticImpostorParameters>();
     modules
       .add::<GrassOcclusionParameters>("generated/grass/occlusion")?
-      .add::<GrassLevelParameters>("generated/grass/planting")?
-      .add::<GrassBuildParameters>("generated/grass/planting")?
+      .add::<GrassRingParameters>("generated/grass/ring")?
+      .add::<GrassPlantingParameters>("generated/grass/planting")?
       .add::<GrassSortParameters>("generated/grass/sort")?
       .add::<GrassCardsParameters>("generated/grass/cards")?
       .add::<GrassDrawParameters>("generated/grass/draw")?
