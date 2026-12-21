@@ -1,13 +1,12 @@
 use std::ops::RangeInclusive;
 
-use crate::panel::devtools_drag_state::DevtoolsDragState;
+use crate::panel::devtools_held_input::DevtoolsHeldInput;
 use crate::panel::devtools_slider_change::DevtoolsSliderChange;
 
-/// Panel slider between bounds, sent once: it shows `value`, or the value held from the last build while dragged or
-/// typed into its value box, and returns the release value when it differs, or a reset for a double click on the rail.
-/// Held state lives only while the slider is held in a build, like `DevtoolsDrag`'s.
+/// Panel slider between bounds, sent once: it shows `value`, or the value held while dragged or typed into its value
+/// box, and returns the release value when it differs, or a reset for a double click on the rail.
 pub(crate) struct DevtoolsSlider<'a> {
-  /// Key of its held state among the panel's.
+  /// Key of its held value among the panel's.
   pub key: &'a str,
   pub value: f32,
   pub range: RangeInclusive<f32>,
@@ -18,10 +17,9 @@ pub(crate) struct DevtoolsSlider<'a> {
 }
 
 impl DevtoolsSlider<'_> {
-  /// Draws it into `ui`, showing the value `state` held from the last build and holding this build's there; returns
-  /// what it was left at, once it changed.
-  pub(crate) fn show(self, ui: &mut egui::Ui, state: &mut DevtoolsDragState) -> Option<DevtoolsSliderChange> {
-    let mut value: f32 = state.get_held(self.key).unwrap_or(self.value);
+  /// Draws it into `ui`, keeping in `held` the value it is held at; returns what it was left at, once it changed.
+  pub(crate) fn show(self, ui: &mut egui::Ui, held: &mut DevtoolsHeldInput<f32>) -> Option<DevtoolsSliderChange> {
+    let mut value: f32 = held.get(self.key).copied().unwrap_or(self.value);
     let is_integer: bool = self.is_integer;
     let slider = ui
       .scope(|ui| {
@@ -45,7 +43,7 @@ impl DevtoolsSlider<'_> {
     }
 
     if is_held {
-      state.hold(self.key, value);
+      held.hold(self.key, value);
     }
 
     None

@@ -1,7 +1,6 @@
-use crate::panel::devtools_draft::DevtoolsDraft;
+use crate::panel::devtools_held_input::DevtoolsHeldInput;
 
-/// Panel one-line text field entered with Enter: it shows `value`, or the draft from the last build while focused.
-/// Drafts live only while the field is drawn focused, so a hidden or removed field redraws from its value.
+/// Panel one-line text field entered with Enter: it shows `value`, or the draft typed into it while focused.
 pub(crate) struct DevtoolsField<'a> {
   /// Key of its draft among the panel's.
   pub key: &'a str,
@@ -11,17 +10,10 @@ pub(crate) struct DevtoolsField<'a> {
 }
 
 impl DevtoolsField<'_> {
-  /// Draws it into `ui`, with `last` holding the previous draft and `next` receiving this build's. Returns the trimmed
-  /// value entered with Enter when non-empty and changed, as the console line takes values.
-  pub(crate) fn show(
-    self,
-    ui: &mut egui::Ui,
-    last: Option<&DevtoolsDraft>,
-    next: &mut Option<DevtoolsDraft>,
-  ) -> Option<String> {
-    let mut text: String = last
-      .filter(|draft| draft.key == self.key)
-      .map_or_else(|| self.value.to_owned(), |draft| draft.text.clone());
+  /// Draws it into `ui`, keeping its draft in `held`. Returns the trimmed value entered with Enter when non-empty and
+  /// changed, as the console line takes values.
+  pub(crate) fn show(self, ui: &mut egui::Ui, held: &mut DevtoolsHeldInput<String>) -> Option<String> {
+    let mut text: String = held.get(self.key).cloned().unwrap_or_else(|| self.value.to_owned());
     // At least its width, as egui narrows a field to the width offered and a window sized to its content offers no
     // more than the rest took.
     let field = ui.add(
@@ -39,10 +31,7 @@ impl DevtoolsField<'_> {
     }
 
     if field.has_focus() {
-      *next = Some(DevtoolsDraft {
-        key: self.key.to_owned(),
-        text,
-      });
+      held.hold(self.key, text);
     }
 
     None

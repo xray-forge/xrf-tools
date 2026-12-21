@@ -200,6 +200,7 @@ impl DevtoolsPanel for DevtoolsAudioPanel {
     let mut asked: Vec<DevtoolsAudioRequest> = Vec::new();
 
     self.settings.begin_build();
+
     DevtoolsSection::show(ui, "Settings", true, |ui| self.show_settings(ui, &mut asked));
 
     asked.extend(self.show_read(ui));

@@ -926,3 +926,89 @@ fn asks_for_a_number_once_its_slider_is_released_held_to_its_bounds() {
     [ask_setting("render.texture_lod", SettingValue::Whole(1))]
   );
 }
+
+#[test]
+fn offers_an_optional_flag_s_none_word_first_and_then_on_and_off() {
+  let capture = |value: Option<bool>| {
+    create_optional(
+      "render.is_captured",
+      value.map(SettingValue::Flag),
+      SettingKind::Flag,
+      "as the backend does",
+    )
+  };
+  let mut drawn: Drawn = Drawn::new();
+
+  drawn.panel.get_graphics_mut().set_settings(vec![capture(None)]);
+  drawn.click("Settings");
+  drawn.click("as the backend does");
+  drawn.run(Vec::new());
+  drawn.click_top("false");
+
+  assert_eq!(
+    drawn.panel.get_graphics_mut().take_asked(),
+    [ask_setting("render.is_captured", SettingValue::Flag(false))]
+  );
+
+  drawn.panel.get_graphics_mut().set_settings(vec![capture(Some(true))]);
+  drawn.run(Vec::new());
+  drawn.click("true");
+  drawn.run(Vec::new());
+  drawn.click_top("as the backend does");
+
+  assert_eq!(
+    drawn.panel.get_graphics_mut().take_asked(),
+    [ask_unset("render.is_captured")]
+  );
+}
+
+#[test]
+fn asks_for_a_list_with_the_entry_dragged_once_it_is_released() {
+  let mut drawn: Drawn = Drawn::new();
+
+  drawn.panel.get_graphics_mut().set_settings(vec![create_setting(
+    "view.shadows.cascades",
+    SettingValue::List(vec![20.0, 40.0]),
+    SettingKind::List {
+      min: 0.0,
+      max: 400.0,
+      least: 1,
+      most: 3,
+    },
+  )]);
+  drawn.click("Settings");
+  drawn.run(Vec::new());
+
+  let from: egui::Pos2 = drawn.find_text("40") + egui::vec2(4.0, 6.0);
+  let to: egui::Pos2 = from + egui::vec2(100.0, 0.0);
+  let button = |pos: egui::Pos2, pressed: bool| egui::Event::PointerButton {
+    pos,
+    button: egui::PointerButton::Primary,
+    pressed,
+    modifiers: egui::Modifiers::NONE,
+  };
+
+  drawn.run(vec![egui::Event::PointerMoved(from), button(from, true)]);
+  drawn.run(vec![egui::Event::PointerMoved(to)]);
+  drawn.run(Vec::new());
+
+  assert!(
+    drawn.has_text("20") && !drawn.has_text("40"),
+    "only the entry held shows its dragged value: {:?}",
+    drawn.texts
+  );
+  assert!(
+    drawn.panel.get_graphics_mut().take_asked().is_empty(),
+    "nothing is asked while it is held"
+  );
+
+  drawn.run(vec![button(to, false)]);
+
+  assert_eq!(
+    drawn.panel.get_graphics_mut().take_asked(),
+    [ask_setting(
+      "view.shadows.cascades",
+      SettingValue::List(vec![20.0, 140.0])
+    )]
+  );
+}

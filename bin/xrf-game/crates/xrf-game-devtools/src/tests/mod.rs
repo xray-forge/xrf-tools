@@ -5,6 +5,7 @@ mod devtools_console;
 mod devtools_graphics;
 mod devtools_graphics_panel;
 mod devtools_graphics_tables;
+mod devtools_held_input;
 mod devtools_inspector_panel;
 mod devtools_items_panel;
 mod devtools_layer;

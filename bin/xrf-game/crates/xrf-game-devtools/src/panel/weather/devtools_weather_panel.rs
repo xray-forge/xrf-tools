@@ -1,10 +1,9 @@
 use crate::panel::devtools_combo::DevtoolsCombo;
 use crate::panel::devtools_combo_empty::DevtoolsComboEmpty;
 use crate::panel::devtools_combo_pick::DevtoolsComboPick;
-use crate::panel::devtools_draft::DevtoolsDraft;
 use crate::panel::devtools_drag::DevtoolsDrag;
-use crate::panel::devtools_drag_state::DevtoolsDragState;
 use crate::panel::devtools_field::DevtoolsField;
+use crate::panel::devtools_held_input::DevtoolsHeldInput;
 use crate::panel::devtools_panel::DevtoolsPanel;
 use crate::panel::devtools_panel_kind::DevtoolsPanelKind;
 use crate::panel::devtools_section::DevtoolsSection;
@@ -21,10 +20,10 @@ pub struct DevtoolsWeatherPanel {
   weather: DevtoolsWeather,
   /// Whether a picked cycle switches at once instead of fading.
   is_cut: bool,
-  /// Time typed into its field while focused in the last build.
-  editing: Option<DevtoolsDraft>,
+  /// Time of day while typed into its field.
+  typed: DevtoolsHeldInput<String>,
   /// Time factor while dragged or typed, shown instead of the game's.
-  drag: DevtoolsDragState,
+  dragged: DevtoolsHeldInput<f32>,
 }
 
 impl DevtoolsWeatherPanel {
@@ -154,7 +153,7 @@ impl DevtoolsWeatherPanel {
   }
 
   /// Draws the forward-only time field and buttons for presets and the next keyframe.
-  fn show_time(&mut self, ui: &mut egui::Ui, editing: Option<&DevtoolsDraft>, asked: &mut Vec<DevtoolsWeatherRequest>) {
+  fn show_time(&mut self, ui: &mut egui::Ui, asked: &mut Vec<DevtoolsWeatherRequest>) {
     let weather: &DevtoolsWeather = &self.weather;
 
     Self::show_reason(ui, weather.time_unavailable.as_ref());
@@ -168,7 +167,7 @@ impl DevtoolsWeatherPanel {
           width: Self::TIME_WIDTH,
         };
 
-        if let Some(time) = field.show(ui, editing, &mut self.editing) {
+        if let Some(time) = field.show(ui, &mut self.typed) {
           asked.push(DevtoolsWeatherRequest::TimeOfDay(time));
         }
 
@@ -208,7 +207,7 @@ impl DevtoolsWeatherPanel {
           speed: 1.0,
         };
 
-        if let Some(factor) = drag.show(ui, &mut self.drag) {
+        if let Some(factor) = drag.show(ui, &mut self.dragged) {
           asked.push(DevtoolsWeatherRequest::TimeFactor(factor));
         }
 
@@ -257,10 +256,10 @@ impl DevtoolsPanel for DevtoolsWeatherPanel {
 
   fn show(&mut self, ui: &mut egui::Ui) {
     let mut asked: Vec<DevtoolsWeatherRequest> = Vec::new();
-    // Kept only by the field or drag value held in this build, as the graphics panel's settings keep theirs.
-    let editing: Option<DevtoolsDraft> = self.editing.take();
 
-    self.drag.begin_build();
+    self.typed.begin_build();
+    self.dragged.begin_build();
+
     DevtoolsSection::show(ui, "Now", true, |ui| {
       for line in &self.weather.now {
         ui.add(egui::Label::new(line.as_str()).extend());
@@ -269,7 +268,7 @@ impl DevtoolsPanel for DevtoolsWeatherPanel {
     DevtoolsSection::show(ui, "Weather", true, |ui| self.show_weather(ui, &mut asked));
     DevtoolsSection::show(ui, "Time", true, |ui| {
       self.show_pace(ui, &mut asked);
-      self.show_time(ui, editing.as_ref(), &mut asked);
+      self.show_time(ui, &mut asked);
       self.show_factor(ui, &mut asked);
     });
     DevtoolsSection::show(ui, "Mix", false, |ui| {

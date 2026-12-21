@@ -3,5 +3,6 @@
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DevtoolsSettingChoice {
   pub word: String,
+  /// Of this choice alone among its setting's, as a pick is told by it.
   pub label: String,
 }
