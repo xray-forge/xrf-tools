@@ -3,10 +3,9 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use std::vec::Drain;
 
-use xrf_collections::{HashMap, HashSet, VecDeque};
+use xrf_collections::HashSet;
 use xrf_renderer_contract::{
-  RenderLevelSpawn, RenderLoadFailure, RenderModel, RenderModelFailure, RenderObject, RenderSceneUpdate,
-  StaticObjectTransform,
+  RenderLevelSpawn, RenderLoadFailure, RenderModelFailure, RenderObject, RenderSceneUpdate, StaticObjectTransform,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_streaming::{LoadPriority, LoadWorkers, LoaderReceiver};
@@ -27,9 +26,8 @@ use crate::level::streaming::hidden_spawn_groups::HiddenSpawnGroups;
 use crate::level::streaming::objects::lighting::lighting_blend::LightingBlend;
 use crate::level::streaming::objects::lighting::object_estimates::ObjectEstimates;
 use crate::level::streaming::objects::lighting::object_lighting::ObjectLighting;
-use crate::level::streaming::objects::models::model_load::ModelLoad;
-use crate::level::streaming::objects::models::model_reader::ModelReader;
 use crate::level::streaming::objects::models::object_model::ObjectModel;
+use crate::level::streaming::objects::models::object_models::ObjectModels;
 use crate::level::streaming::objects::object_origin::ObjectOrigin;
 use crate::level::streaming::objects::wanted_object::WantedObject;
 use crate::level::streaming::objects::wanted_objects::WantedObjects;
@@ -46,67 +44,39 @@ pub(crate) struct LevelObjects {
   wanted: WantedObjects,
   /// Buffer the next wanted list is merged into and swapped with, so merges stop allocating once grown.
   merged: WantedObjects,
-  /// Every model wanted and kept, by visual and pose.
-  models: HashMap<WorldObjectModel, ObjectModel>,
-  /// Posted models no wanted object stands as, each with when it was found so, oldest first; while a viewport shows
-  /// the scene, one unused for [`Self::UNUSED_MODEL_GRACE`], or the oldest past [`Self::MOST_UNUSED_MODELS`], leaves.
-  unused: VecDeque<(WorldObjectModel, Instant)>,
-  reader: ModelReader,
+  /// The models wanted objects stand as, and those kept a while longer.
+  models: ObjectModels,
   estimates: ObjectEstimates,
-  model_handles: ProxyAllocator<RenderModel>,
   object_handles: ProxyAllocator<RenderObject>,
   /// Spawn groups hidden from the scene.
   hidden_groups: HiddenSpawnGroups,
   /// Individually hidden objects by pick name, ascending.
   hidden_objects: Vec<u32>,
-  /// Models the scene refused, which no object uses.
-  failed_models: Vec<RenderLoadFailure>,
   /// Whether a change may place or remove an object, so a pass over the wanted list is due.
   is_unsettled: bool,
   blend: LightingBlend,
-  /// Whether the host covers the picture (`LevelStreaming::set_covered`).
-  is_covered: bool,
   /// Whether a viewport shows its scene; a scene none shows reads nothing from its host, its objects standing as they
   /// were.
   is_shown: bool,
 }
 
 impl LevelObjects {
-  /// Most models posted a frame, and most while the host covers the picture, when the scene's cost of taking them in
-  /// shows nowhere.
-  const MODELS_PER_FRAME: usize = 16;
-  const LOADING_MODELS_PER_FRAME: usize = 128;
-  /// How long a shown scene keeps a posted model no object stands as: an object a host takes out and puts back soon
-  /// finds its model still read, and a model read ahead is claimed by the host's first frames.
-  pub(crate) const UNUSED_MODEL_GRACE: Duration = Duration::from_secs(30);
-  /// Most unused models a shown scene keeps within their grace; past it the oldest leave at once, so a host whose
-  /// objects churn holds a bounded set of models it does not draw.
-  pub(crate) const MOST_UNUSED_MODELS: usize = 128;
-  /// Most models a shown scene takes out a frame, so a host emptying a scene frees its models over a few frames
-  /// rather than all in one.
-  pub(crate) const UNUSED_MODELS_PER_FRAME: usize = 16;
-
   /// Starts the objects of the level `source` reads, its spawn read from the first frame unless a host provides them
   /// before it.
   pub(crate) fn start(source: Arc<dyn WorldLevelSource>, workers: &LoadWorkers) -> Self {
     Self {
       origin: ObjectOrigin::Unread,
-      reader: ModelReader::new(Arc::clone(&source), workers),
+      models: ObjectModels::new(&source, workers),
       estimates: ObjectEstimates::start(&source, workers),
       workers: workers.clone(),
       wanted: WantedObjects::default(),
       merged: WantedObjects::default(),
-      models: HashMap::new(),
-      model_handles: ProxyAllocator::new(),
       object_handles: ProxyAllocator::new(),
       hidden_groups: HiddenSpawnGroups::default(),
       hidden_objects: Vec::new(),
-      failed_models: Vec::new(),
       is_unsettled: false,
       blend: LightingBlend::default(),
-      is_covered: false,
       is_shown: false,
-      unused: VecDeque::new(),
       source,
     }
   }
@@ -183,20 +153,10 @@ impl LevelObjects {
       }
     }
 
-    for model in self.models.values() {
-      if let ObjectModel::Posted { handle, .. } = model {
-        updates.push(RenderSceneUpdate::RemoveModel(*handle));
-        self.model_handles.free(*handle);
-      }
-    }
-
     self.wanted.clear();
     self.blend.clear();
     self.estimates.clear();
-    self.models.clear();
-    self.unused.clear();
-    self.failed_models.clear();
-    self.reader = ModelReader::new(Arc::clone(&self.source), &self.workers);
+    self.models.clear(updates, &self.source, &self.workers);
   }
 
   /// Returns whether the origin answered, every visual was read or failed, and every object's first lighting estimate
@@ -210,7 +170,7 @@ impl LevelObjects {
     };
 
     is_read
-      && self.reader.is_done()
+      && self.models.is_done()
       && self
         .wanted
         .iter()
@@ -219,7 +179,7 @@ impl LevelObjects {
 
   /// Returns how many models were posted or failed, and how many were asked for so far.
   pub(crate) fn count_models(&self) -> (u32, u32) {
-    (self.reader.count_read(), self.reader.get_total())
+    self.models.count()
   }
 
   /// Returns the number of lighting estimates requested so far.
@@ -235,39 +195,21 @@ impl LevelObjects {
 
   /// Lists unreadable visuals and refused models so far.
   pub(crate) fn list_failures(&self) -> Vec<RenderLoadFailure> {
-    let mut failures: Vec<RenderLoadFailure> = self.reader.list_failures();
-
-    failures.extend_from_slice(&self.failed_models);
-
-    failures
+    self.models.list_failures()
   }
 
   /// Forgets each model the scene refused, with its objects, and records it as failed so no object uses it again.
   pub(crate) fn forget_failed_models(&mut self, animation: &mut LevelAnimation, failures: Vec<RenderModelFailure>) {
     for failure in failures {
-      let Some((name, model)) = self
-        .models
-        .iter_mut()
-        .find(|(_, model)| matches!(model, ObjectModel::Posted { handle, .. } if *handle == failure.handle))
-      else {
+      let Some(name) = self.models.refuse(failure) else {
         continue;
       };
 
-      *model = ObjectModel::Refused;
-      self.model_handles.free(failure.handle);
-      // Out of the scene already, it has no grace to wait out: letting it go would forget that it was refused.
-      self.unused.retain(|(unused, _)| unused != name);
-
-      for object in self.wanted.iter_mut().filter(|object| object.model == *name) {
+      for object in self.wanted.iter_mut().filter(|object| object.model == name) {
         if let Some(handle) = object.standing.take() {
           Self::let_go(&mut self.object_handles, animation, handle);
         }
       }
-
-      self.failed_models.push(RenderLoadFailure {
-        name: name.visual.to_string(),
-        reason: failure.reason,
-      });
     }
   }
 
@@ -282,7 +224,7 @@ impl LevelObjects {
     hidden: SpawnFilter<'_>,
   ) {
     self.read_origin(updates, animation, now);
-    self.take_models(updates);
+    self.is_unsettled |= self.models.post(updates);
     self.take_estimates();
     self.blend.advance(updates, &mut self.wanted, step);
 
@@ -297,51 +239,17 @@ impl LevelObjects {
       self.settle(updates, animation);
 
       if self.is_shown {
-        self.find_unused(now);
+        let used: HashSet<&WorldObjectModel> = self.wanted.iter().map(|object| &object.model).collect();
+
+        self.models.find_unused(&used, now);
       }
     }
 
     if self.is_shown {
-      self.let_go_unused(updates, now);
+      self.models.let_go_unused(updates, now);
     }
 
     self.attach_objects(animation);
-  }
-
-  /// Notes at `now` each posted model no wanted object stands as any more, and forgets those wanted again.
-  fn find_unused(&mut self, now: Instant) {
-    let used: HashSet<&WorldObjectModel> = self.wanted.iter().map(|object| &object.model).collect();
-
-    self.unused.retain(|(name, _)| !used.contains(name));
-
-    let noted: HashSet<WorldObjectModel> = self.unused.iter().map(|(name, _)| name.clone()).collect();
-
-    for (name, model) in &self.models {
-      if matches!(model, ObjectModel::Posted { .. }) && !used.contains(name) && !noted.contains(name) {
-        self.unused.push_back((name.clone(), now));
-      }
-    }
-  }
-
-  /// Takes out of the scene, oldest first and at most [`Self::UNUSED_MODELS_PER_FRAME`], each model unused for
-  /// [`Self::UNUSED_MODEL_GRACE`] by `now` or past [`Self::MOST_UNUSED_MODELS`]; an object wanting it later reads it
-  /// again.
-  fn let_go_unused(&mut self, updates: &mut Vec<RenderSceneUpdate>, now: Instant) {
-    for _ in 0..Self::UNUSED_MODELS_PER_FRAME {
-      let is_due: bool = self.unused.len() > Self::MOST_UNUSED_MODELS
-        || self
-          .unused
-          .front()
-          .is_some_and(|(_, since)| now.saturating_duration_since(*since) >= Self::UNUSED_MODEL_GRACE);
-      let Some((name, _)) = is_due.then(|| self.unused.pop_front()).flatten() else {
-        break;
-      };
-
-      if let Some(ObjectModel::Posted { handle, .. }) = self.models.remove(&name) {
-        updates.push(RenderSceneUpdate::RemoveModel(handle));
-        self.model_handles.free(handle);
-      }
-    }
   }
 
   /// Takes the spawn once read, or reads the provider's frame once, merging changed objects, then applies its movable
@@ -461,8 +369,11 @@ impl LevelObjects {
   fn want_spawn(&mut self, spawn: RenderLevelSpawn) {
     let names: Vec<WorldObjectModel> = Self::name_spawn_models(&spawn);
 
-    self.reader.set_detail(spawn.detail);
-    self.ask_models(&names);
+    self.models.set_detail(spawn.detail);
+
+    for name in &names {
+      self.models.ask(name);
+    }
 
     self.wanted = spawn
       .objects
@@ -478,15 +389,9 @@ impl LevelObjects {
   }
 
   /// Reads `models` ahead of the host naming the objects that stand as them, at the detail the host's own read takes;
-  /// one already read that no object stands as waits a whole [`Self::UNUSED_MODEL_GRACE`] again.
+  /// one already read that no object stands as waits a whole [`ObjectModels::UNUSED_GRACE`] again.
   pub(crate) fn preload_models(&mut self, models: &[WorldObjectModel]) {
-    self.ask_models(models);
-
-    let count: usize = self.unused.len();
-
-    self.unused.retain(|(name, _)| !models.contains(name));
-    // The next frame finds those unused afresh.
-    self.is_unsettled |= self.unused.len() < count;
+    self.is_unsettled |= self.models.preload(models);
   }
 
   /// The model of each of the spawn's visuals, in its order: a spawned object poses by its visual's own `idle`.
@@ -502,16 +407,6 @@ impl LevelObjects {
       .collect()
   }
 
-  /// Asks the reader for each of `names` not wanted before.
-  fn ask_models(&mut self, names: &[WorldObjectModel]) {
-    for name in names {
-      if !self.models.contains_key(name) {
-        self.models.insert(name.clone(), ObjectModel::Reading);
-        self.reader.ask(name.clone());
-      }
-    }
-  }
-
   /// Merges the provider's objects into the wanted list in one ascending walk: missing keys are removed, new ones
   /// wanted and read, transform-only changes of movable objects go to `updated`, and other changes re-place the object.
   fn merge(
@@ -525,7 +420,6 @@ impl LevelObjects {
       wanted,
       merged,
       models,
-      reader,
       estimates,
       object_handles,
       is_unsettled,
@@ -572,11 +466,7 @@ impl LevelObjects {
 
           let object: WantedObject = WantedObject::from_host(hosted);
 
-          if !models.contains_key(&object.model) {
-            models.insert(object.model.clone(), ObjectModel::Reading);
-            reader.ask(object.model.clone());
-          }
-
+          models.ask(&object.model);
           *is_unsettled = true;
           merged.push(object);
         }
@@ -621,31 +511,7 @@ impl LevelObjects {
 
   /// Says whether the host covers the picture, which raises how many models a frame posts.
   pub(crate) fn set_covered(&mut self, is_covered: bool) {
-    self.is_covered = is_covered;
-  }
-
-  /// Posts a few finished models per frame.
-  fn take_models(&mut self, updates: &mut Vec<RenderSceneUpdate>) {
-    let limit: usize = match self.is_covered {
-      true => Self::LOADING_MODELS_PER_FRAME,
-      false => Self::MODELS_PER_FRAME,
-    };
-    let loads: Vec<ModelLoad> = self.reader.take(limit);
-
-    for ModelLoad { model, name, skeleton } in loads {
-      let handle: ProxyHandle<RenderModel> = self.model_handles.allocate();
-
-      self.models.insert(
-        name,
-        ObjectModel::Posted {
-          handle,
-          sphere: model.sphere,
-          skeleton: skeleton.filter(|_| model.skin.is_some()),
-        },
-      );
-      updates.push(RenderSceneUpdate::AddModel { handle, model });
-      self.is_unsettled = true;
-    }
+    self.models.set_covered(is_covered);
   }
 
   /// Takes the lighting estimated since the last frame.
@@ -693,7 +559,7 @@ impl LevelObjects {
         handle: model,
         sphere,
         skeleton,
-      }) = models.get(&object.model).filter(|_| is_shown)
+      }) = models.find(&object.model).filter(|_| is_shown)
       else {
         continue;
       };

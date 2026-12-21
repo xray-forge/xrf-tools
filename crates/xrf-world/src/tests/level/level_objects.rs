@@ -32,6 +32,7 @@ use crate::level::animation::level_animation::LevelAnimation;
 use crate::level::streaming::hidden_spawn_groups::HiddenSpawnGroups;
 use crate::level::streaming::objects::level_objects::LevelObjects;
 use crate::level::streaming::objects::lighting::object_lighting::ObjectLighting;
+use crate::level::streaming::objects::models::object_models::ObjectModels;
 use crate::level::streaming::objects::wanted_object::WantedObject;
 use crate::level::streaming::spawn_filter::SpawnFilter;
 use crate::tests::fixtures::{SilentSink, TestLevelReads, TestLevelSource};
@@ -1133,7 +1134,7 @@ fn lets_a_model_no_object_stands_as_go_after_a_grace() {
 #[test]
 fn lets_the_oldest_unused_models_past_the_cap_go_a_few_a_frame() {
   let mut streamed: Streamed = Streamed::open(false);
-  let models: Vec<WorldObjectModel> = (0..LevelObjects::MOST_UNUSED_MODELS + 40)
+  let models: Vec<WorldObjectModel> = (0..ObjectModels::MOST_UNUSED + 40)
     .map(|index| WorldObjectModel {
       pose: Some(Arc::from(format!("pose_{index}"))),
       ..crate_model()
@@ -1151,17 +1152,11 @@ fn lets_the_oldest_unused_models_past_the_cap_go_a_few_a_frame() {
 
   assert_eq!(
     removed,
-    [
-      LevelObjects::UNUSED_MODELS_PER_FRAME,
-      LevelObjects::UNUSED_MODELS_PER_FRAME,
-      8,
-      0,
-      0
-    ]
+    [ObjectModels::LET_GO_PER_FRAME, ObjectModels::LET_GO_PER_FRAME, 8, 0, 0]
   );
   assert_eq!(
-    count_removed_models(&streamed.stream_at(now + LevelObjects::UNUSED_MODEL_GRACE, Duration::ZERO)),
-    LevelObjects::UNUSED_MODELS_PER_FRAME,
+    count_removed_models(&streamed.stream_at(now + ObjectModels::UNUSED_GRACE, Duration::ZERO)),
+    ObjectModels::LET_GO_PER_FRAME,
     "the rest leave after their grace"
   );
 }
@@ -1183,12 +1178,12 @@ fn keeps_an_unused_model_read_ahead_again_for_another_grace() {
   streamed.stream_at(again, Duration::ZERO);
 
   assert_eq!(
-    count_removed_models(&streamed.stream_at(read + LevelObjects::UNUSED_MODEL_GRACE, Duration::ZERO)),
+    count_removed_models(&streamed.stream_at(read + ObjectModels::UNUSED_GRACE, Duration::ZERO)),
     0,
     "kept past the first grace"
   );
   assert_eq!(
-    count_removed_models(&streamed.stream_at(again + LevelObjects::UNUSED_MODEL_GRACE, Duration::ZERO)),
+    count_removed_models(&streamed.stream_at(again + ObjectModels::UNUSED_GRACE, Duration::ZERO)),
     1,
     "taken out after the second"
   );
@@ -1223,7 +1218,7 @@ fn reads_no_refused_model_again_once_its_grace_is_over() {
     }],
   );
 
-  let past: Instant = read + LevelObjects::UNUSED_MODEL_GRACE;
+  let past: Instant = read + ObjectModels::UNUSED_GRACE;
 
   assert_eq!(count_removed_models(&streamed.stream_at(past, Duration::ZERO)), 0);
 

@@ -1,14 +1,12 @@
 use std::sync::Arc;
 use std::sync::mpsc::Sender;
 
-use xrf_collections::HashMap;
 use xrf_math::Vector3d;
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::{EngineSpace, StaticObjectHemisphere};
 use xrf_streaming::{LoadPriority, LoadWorkers, LoaderReceiver};
 use xrf_visual::{HemiEstimate, HemiEstimator};
 
-use crate::host::object::world_object_model::WorldObjectModel;
 use crate::host::world_level_read::WorldLevelRead;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::loading::loader_once::LoaderOnce;
@@ -16,6 +14,7 @@ use crate::level::streaming::objects::lighting::estimate_request::EstimateReques
 use crate::level::streaming::objects::lighting::object_estimate::ObjectEstimate;
 use crate::level::streaming::objects::lighting::object_lighting::ObjectLighting;
 use crate::level::streaming::objects::models::object_model::ObjectModel;
+use crate::level::streaming::objects::models::object_models::ObjectModels;
 use crate::level::streaming::objects::wanted_object::WantedObject;
 
 /// Estimates object lighting on the workers, for spawned and hosted objects alike: reads the level's estimator once
@@ -91,14 +90,14 @@ impl ObjectEstimates {
   /// Requests a settled object's lighting again once it stands `RELIGHT_DISTANCE` or more from where it was last
   /// estimated, one request at a time; its drawn lighting stays until the answer. A first-person object takes none,
   /// nor one whose model is not in the scene.
-  pub(crate) fn relight(&mut self, object: &mut WantedObject, models: &HashMap<WorldObjectModel, ObjectModel>) {
+  pub(crate) fn relight(&mut self, object: &mut WantedObject, models: &ObjectModels) {
     let distance: f32 = object.place.transform.w_axis.truncate().distance(object.estimated_at);
 
     if object.is_first_person() || object.lighting != ObjectLighting::Settled || distance < Self::RELIGHT_DISTANCE {
       return;
     }
 
-    if let Some(ObjectModel::Posted { sphere, .. }) = models.get(&object.model) {
+    if let Some(ObjectModel::Posted { sphere, .. }) = models.find(&object.model) {
       object.lighting = ObjectLighting::Updating(self.request(object, *sphere));
     }
   }
