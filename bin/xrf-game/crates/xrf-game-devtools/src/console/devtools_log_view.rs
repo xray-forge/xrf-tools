@@ -3,12 +3,15 @@ use log::Level;
 use crate::console::devtools_entry_kind::DevtoolsEntryKind;
 use crate::console::devtools_filter::DevtoolsFilter;
 use crate::console::devtools_log::DevtoolsLog;
+use crate::console::devtools_log_scroll::DevtoolsLogScroll;
 
 /// Console drawer rendering of a `DevtoolsLog`: the filter row with its shortcuts and the shown rows, plus whether the
-/// filter field has the keyboard.
+/// filter field has the keyboard and where the rows are asked to scroll.
 #[derive(Debug, Default)]
 pub(crate) struct DevtoolsLogView {
   is_filtering: bool,
+  /// Scroll asked since the rows were last drawn.
+  scroll: Option<DevtoolsLogScroll>,
 }
 
 impl DevtoolsLogView {
@@ -33,8 +36,14 @@ impl DevtoolsLogView {
     self.is_filtering = false;
   }
 
-  /// Handles filter shortcuts before any field: Control+L lowers `log`'s minimum level, Control+O toggles answers-only,
-  /// Control+F moves the keyboard to or from the filter field.
+  /// Asks the rows to scroll as they are next drawn.
+  pub(crate) fn scroll(&mut self, scroll: DevtoolsLogScroll) {
+    self.scroll = Some(scroll);
+  }
+
+  /// Handles the shortcuts before any field: Control+L lowers `log`'s minimum level, Control+O toggles answers-only,
+  /// Control+F moves the keyboard to or from the filter field, and the keys of each `DevtoolsLogScroll` scroll the rows
+  /// with the keyboard left where it is.
   pub(crate) fn take_keys(&mut self, log: &mut DevtoolsLog, ui: &mut egui::Ui) {
     let [is_level, is_answers, is_text]: [bool; 3] = [Self::LEVEL_KEY, Self::ANSWERS_KEY, Self::TEXT_KEY]
       .map(|key| ui.input_mut(|input| input.consume_key(egui::Modifiers::COMMAND, key)));
@@ -49,6 +58,12 @@ impl DevtoolsLogView {
 
     if is_text {
       self.is_filtering = !self.is_filtering;
+    }
+
+    for scroll in DevtoolsLogScroll::ALL {
+      if ui.input_mut(|input| input.consume_shortcut(&scroll.get_shortcut())) {
+        self.scroll(scroll);
+      }
     }
   }
 
@@ -110,22 +125,31 @@ impl DevtoolsLogView {
       }
 
       ui.label(
-        egui::RichText::new("Ctrl+L level · Ctrl+O answers · Ctrl+F filter")
+        egui::RichText::new("Ctrl+L level · Ctrl+O answers · Ctrl+F filter · PgUp/PgDn scroll")
           .monospace()
           .color(hint),
       );
     });
   }
 
-  /// Draws `log`'s shown entries in a bottom-anchored scroll `height` high, laying out only visible rows.
-  pub(crate) fn show_rows(log: &DevtoolsLog, ui: &mut egui::Ui, height: f32) {
+  /// Draws `log`'s shown entries in a bottom-anchored scroll `height` high, scrolled as asked, laying out only visible
+  /// rows.
+  pub(crate) fn show_rows(&mut self, log: &DevtoolsLog, ui: &mut egui::Ui, height: f32) {
     let row_height: f32 = ui.text_style_height(&egui::TextStyle::Monospace);
+    let row_step: f32 = row_height + ui.spacing().item_spacing.y;
+    let scrolled: f32 = self.scroll.take().map_or(0.0, |scroll| {
+      scroll.get_delta(row_step * log.count_shown() as f32, height, row_step)
+    });
 
     egui::ScrollArea::vertical()
       .max_height(height)
       .stick_to_bottom(true)
       .auto_shrink([false, false])
+      // Asked scrolls land at once, so a key held down moves a page each time it repeats.
+      .animated(false)
       .show_rows(ui, row_height, log.count_shown(), |ui, rows| {
+        ui.scroll_with_delta(egui::vec2(0.0, scrolled));
+
         for index in rows {
           if let Some(entry) = log.get_shown(index) {
             let color: egui::Color32 = Self::get_color(ui.visuals(), &entry.kind);

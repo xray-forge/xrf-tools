@@ -232,8 +232,8 @@ pub(crate) const OVERLAY_VIEW: OverlayView = OverlayView {
 
 /// The game's overlay host and the tools' drawer, joined as the game's overlay joins them through its hooks
 /// (`GameOverlay`, `GameToolsOverlay`): the tools' keys read first, then the host's input under the game's holds with
-/// the drawer's, Escape asking the drawer closed shutting it,
-/// and a copy with nothing selected taking the drawer's rows.
+/// the drawer's, Escape asking the drawer closed stepping it back, and a copy with nothing selected taking the drawer's
+/// rows.
 pub(crate) struct ToolsHost {
   pub host: OverlayHost,
   pub drawer: GameToolsDrawer,
@@ -251,7 +251,7 @@ impl Default for ToolsHost {
 
 impl ToolsHost {
   /// Takes `event` in `view` under the game's `holds`: kept where it is one of the tools' keys, else as the host takes
-  /// it with the drawer's hold, Escape asking the drawer closed shutting it and keeping the key.
+  /// it with the drawer's hold, Escape asking the drawer closed stepping it back and keeping the key.
   pub(crate) fn take(&mut self, event: &PlatformEvent, view: OverlayView, holds: OverlayHolds) -> OverlayTaken {
     if self.drawer.take_key(event, &mut self.host) != GameToolsTaken::Passed {
       return OverlayTaken::Kept;
@@ -259,7 +259,7 @@ impl ToolsHost {
 
     match self.host.take(event, view, self.drawer.hold(holds)) {
       OverlayTaken::CloseAsked(OverlayHold::Drawer) => {
-        self.drawer.set_open(false, &mut self.host);
+        self.drawer.step_back(&mut self.host);
 
         OverlayTaken::Kept
       }

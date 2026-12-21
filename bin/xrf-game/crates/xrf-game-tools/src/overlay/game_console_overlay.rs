@@ -89,10 +89,10 @@ impl GameOverlayTools for GameConsoleOverlay {
     }
   }
 
-  /// Shuts the drawer, the one hold here.
+  /// Goes one step back in the drawer, the one hold here: its suggestions hidden, else the drawer shut.
   fn close(&mut self, hold: OverlayHold, lent: GameOverlayLent<'_, '_>) {
     if hold == OverlayHold::Drawer {
-      self.drawer.set_open(false, lent.host);
+      self.drawer.step_back(lent.host);
       self.mirror_drawer();
     }
   }

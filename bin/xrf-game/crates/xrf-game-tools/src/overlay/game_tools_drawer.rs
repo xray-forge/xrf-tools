@@ -69,6 +69,13 @@ impl GameToolsDrawer {
     }
   }
 
+  /// Goes one step back as Escape asks: the console's suggestions are hidden first, then the drawer shuts.
+  pub(crate) fn step_back(&mut self, host: &mut OverlayHost) {
+    if !self.layer.get_console_mut().dismiss() {
+      self.set_open(false, host);
+    }
+  }
+
   /// Adds `shown`, the lines answered since the last draw, then the records `log` took since, at the bottom of the
   /// console, returning whether any was added. The tail keeps info and up whatever the filter shows, so a filter raised
   /// and lowered again loses nothing, and debug records only while the filter is lowered to them.

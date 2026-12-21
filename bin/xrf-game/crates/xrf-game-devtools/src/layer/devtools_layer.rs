@@ -19,12 +19,15 @@ impl DevtoolsLayer {
     self.is_open
   }
 
-  /// Opens or shuts the drawer; shut, the console's keyboard goes back to its line, so it reopens there, and the host
-  /// takes it from any panel field, which drops that field's typing.
+  /// Opens or shuts the drawer. Opened, the console's line takes the keyboard from whatever control had it. Shut, the
+  /// drawer's keyboard goes back to that line, so it reopens there, and the host takes it from any panel field, which
+  /// drops that field's typing.
   pub fn set_open(&mut self, is_open: bool) {
     self.is_open = is_open;
 
-    if !is_open {
+    if is_open {
+      self.console.open();
+    } else {
       self.console.close();
     }
   }

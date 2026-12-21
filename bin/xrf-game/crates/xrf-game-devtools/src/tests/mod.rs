@@ -8,6 +8,7 @@ mod devtools_graphics_tables;
 mod devtools_inspector_panel;
 mod devtools_items_panel;
 mod devtools_layer;
+mod devtools_line_editor;
 mod devtools_log;
 mod devtools_log_view;
 mod devtools_menu_bar;

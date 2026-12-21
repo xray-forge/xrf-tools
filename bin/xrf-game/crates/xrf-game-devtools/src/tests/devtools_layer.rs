@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformScancode};
 
-use crate::console::devtools_suggestion::DevtoolsSuggestion;
+use crate::console::line::devtools_suggestion::DevtoolsSuggestion;
 use crate::input::devtools_key::DevtoolsKey;
 use crate::input::devtools_keys::DevtoolsKeys;
 use crate::layer::devtools_build::DevtoolsBuild;

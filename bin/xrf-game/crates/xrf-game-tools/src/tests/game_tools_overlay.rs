@@ -7,7 +7,7 @@ use std::time::Duration;
 use log::Level;
 use xrf_game_devtools::{
   DevtoolsAlifePanel, DevtoolsBuild, DevtoolsConsole, DevtoolsEntry, DevtoolsEntryKind, DevtoolsKeys, DevtoolsMenu,
-  DevtoolsMenuBar, DevtoolsMenuItem, DevtoolsPanel,
+  DevtoolsMenuBar, DevtoolsMenuItem, DevtoolsPanel, DevtoolsSuggestion,
 };
 use xrf_game_overlay::{
   OverlayBuild, OverlayHold, OverlayHolds, OverlayHost, OverlayLoading, OverlayTaken, OverlayView, OverlayViewClick,
@@ -313,6 +313,40 @@ fn holds_input_while_anything_holds_and_escape_closes_the_front_first() {
     OverlayTaken::Passed,
     "then Escape is the game's"
   );
+}
+
+#[test]
+fn escape_hides_the_suggestions_before_it_shuts_the_drawer_and_the_console_key_shuts_it_at_once() {
+  let mut tools: ToolsHost = create_open_drawer();
+  let suggest = |tools: &mut ToolsHost| {
+    tools
+      .drawer
+      .get_layer_mut()
+      .get_console_mut()
+      .suggest(vec![DevtoolsSuggestion {
+        text: String::from("status"),
+        hint: String::new(),
+        line: String::from("status"),
+      }]);
+  };
+
+  suggest(&mut tools);
+
+  assert_eq!(
+    tools.take(&press(PlatformScancode::ESCAPE), VIEW, NONE),
+    OverlayTaken::Kept
+  );
+  assert!(tools.drawer.is_open(), "the suggestions go first");
+
+  tools.take(&press(PlatformScancode::ESCAPE), VIEW, NONE);
+
+  assert!(!tools.drawer.is_open());
+
+  tools.take(&press(DevtoolsKeys::CONSOLE), VIEW, NONE);
+  suggest(&mut tools);
+  tools.take(&press(DevtoolsKeys::CONSOLE), VIEW, NONE);
+
+  assert!(!tools.drawer.is_open());
 }
 
 #[test]

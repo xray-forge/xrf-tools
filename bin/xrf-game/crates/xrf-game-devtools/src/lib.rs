@@ -15,7 +15,7 @@ pub use crate::console::devtools_entry::DevtoolsEntry;
 pub use crate::console::devtools_entry_kind::DevtoolsEntryKind;
 pub use crate::console::devtools_filter::DevtoolsFilter;
 pub use crate::console::devtools_log::DevtoolsLog;
-pub use crate::console::devtools_suggestion::DevtoolsSuggestion;
+pub use crate::console::line::devtools_suggestion::DevtoolsSuggestion;
 pub use crate::input::devtools_key::DevtoolsKey;
 pub use crate::input::devtools_keys::DevtoolsKeys;
 pub use crate::layer::devtools_build::DevtoolsBuild;

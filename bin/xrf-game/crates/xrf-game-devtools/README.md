@@ -30,27 +30,36 @@ Models (`DevtoolsMenuBar`, `DevtoolsLog`, the panel models) name no egui type; s
 `DevtoolsKeys` reads the tools' keys before anything else takes input. The host turns other input into egui input while
 the tools hold it, and Escape closes the drawer first.
 
-| Key                       | Action                                                                  |
-|---------------------------|-------------------------------------------------------------------------|
-| Console key (scancode 53) | Open or close the drawer. Its character is never typed.                 |
-| F10 (scancode 67)         | Ask the game to toggle tools mode.                                      |
-| Ctrl+L / Ctrl+O           | Lower the log filter level / show answers only.                         |
-| Ctrl+F                    | Move the keyboard to the log filter field and back; Enter also returns. |
-| Up / Down, Tab            | Pick a suggestion or recall the last 100 lines; Tab completes.          |
+| Key                       | Action                                                                                    |
+|---------------------------|-------------------------------------------------------------------------------------------|
+| Console key (scancode 53) | Open or close the drawer. Its character is never typed.                                   |
+| F10 (scancode 67)         | Ask the game to toggle tools mode.                                                        |
+| Enter                     | Run the line as it stands.                                                                |
+| Tab / Shift+Tab           | Complete the line as far as its matches agree, then go through the suggestions / go back. |
+| Up / Down                 | Go through the suggestions while they show, else through the last 100 lines.              |
+| Right, or typing          | Go on from the suggestion standing in the line.                                           |
+| Escape                    | Hide the suggestions and put back the line as typed; with none showing, close the drawer. |
+| Page Up / Page Down       | Scroll the log by a page. The mouse wheel scrolls it too.                                 |
+| Ctrl+Home / Ctrl+End      | Scroll the log to its oldest / newest row.                                                |
+| Ctrl+L / Ctrl+O           | Lower the log filter level / show answers only.                                           |
+| Ctrl+F                    | Move the keyboard to the log filter field and back; Enter also returns.                   |
 
-With the drawer closed, only a panel's field can take typing.
+Opening the drawer gives the keyboard to the console's line, which keeps it while the drawer is open. Only Ctrl+F and a
+click on the filter's or a panel's field take it away. With the drawer closed, only a panel's field can take typing.
 
 ## Parts
 
 - **Menu bar** (`DevtoolsMenuBar`): shown in tools mode only. Each item has a label, the console line it runs (shown as
   its hint) and an optional check mark. A click hands the line to the game (`take_asked`) and closes the menu.
-- **Console drawer** (`DevtoolsConsole`): runs nothing itself. An entered line goes to the game (`take_entered`), which
-  runs it through [xrf-game-console](../xrf-game-console/README.md) and pushes back log records, echoed lines, answers
-  and failures.
+- **Console drawer** (`DevtoolsConsole`): a log over the line typed into. It runs nothing itself. An entered line goes
+  to the game (`take_entered`), which runs it through [xrf-game-console](../xrf-game-console/README.md) and pushes back
+  log records, echoed lines, answers and failures.
   - `DevtoolsLog` keeps the last 5,000 entries and draws only the visible rows.
   - The filter holds a minimum level, an answers-only mode and a case-insensitive text matched against message and
     target.
-  - While you type, the game answers with up to twelve suggestions; Tab with nothing picked asks the game to complete.
+  - While you type, the game answers with suggestions, twelve shown at once. Going through them writes each into the
+    line, so Enter runs what the line shows. Down past the newest line entered puts back the one being typed.
+  - Entering a line scrolls the log to its newest row.
   - Copying with nothing selected copies every shown row.
 - **Panels** (`DevtoolsPanels`): the game owns each panel's view, lends open panels to each build and takes back closed
   ones (`take_closed`).
