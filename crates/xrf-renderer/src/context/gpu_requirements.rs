@@ -16,6 +16,11 @@ pub(crate) const REQUIRED_FEATURES: wgpu::Features = wgpu::Features::TEXTURE_COM
 /// on feature level 11_0), Metal at least 8, desktop Vulkan far more; a GPU short of it is refused.
 pub(crate) const REQUIRED_STORAGE_TEXTURES_PER_STAGE: u32 = 7;
 
+/// Buffers and acceleration structures a pipeline binds to one shader stage at most, storage and uniform alike, over
+/// its whole layout: Metal's 31 less the two wgpu keeps for itself. D3D12 and Vulkan allow far more, so every device is
+/// started within it (`get_required_limits`) and a layout past it is refused where it is built, not on a Mac alone.
+pub(crate) const MAX_BUFFERS_PER_STAGE: u32 = 29;
+
 /// What the renderer uses where present: GPU timings of each pass, a cache of compiled pipelines, and the triangle a
 /// fragment shades, which the quad overdraw's debug view tells quads apart by.
 pub(crate) const OPTIONAL_FEATURES: wgpu::Features = wgpu::Features::TIMESTAMP_QUERY
@@ -46,6 +51,17 @@ pub(crate) fn get_missing_features(features: wgpu::Features) -> wgpu::Features {
 /// Whether an adapter of `limits` binds as many storage textures to a shader as the renderer writes from one.
 pub(crate) fn has_required_limits(limits: &wgpu::Limits) -> bool {
   limits.max_storage_textures_per_shader_stage >= REQUIRED_STORAGE_TEXTURES_PER_STAGE
+}
+
+/// The limits to start a device of an adapter's `limits` with: all of them, its buffers a stage within
+/// `MAX_BUFFERS_PER_STAGE`.
+pub(crate) fn get_required_limits(limits: wgpu::Limits) -> wgpu::Limits {
+  wgpu::Limits {
+    max_buffers_and_acceleration_structures_per_shader_stage: limits
+      .max_buffers_and_acceleration_structures_per_shader_stage
+      .min(MAX_BUFFERS_PER_STAGE),
+    ..limits
+  }
 }
 
 /// Whether `device` traces rays against the scene's geometry.

@@ -16,7 +16,7 @@ use crate::context::gpu_instance_use::GpuInstanceUse;
 use crate::context::gpu_libraries::GpuLibraries;
 use crate::context::gpu_requirements::{
   OPTIONAL_FEATURES, REQUIRED_FEATURES, REQUIRED_STORAGE_TEXTURES_PER_STAGE, can_trace, get_missing_features,
-  get_ray_query_features, has_required_limits,
+  get_ray_query_features, get_required_limits, has_required_limits,
 };
 use crate::context::library_versions::read_file_version;
 
@@ -283,7 +283,7 @@ impl GpuContext {
         &wgpu::DeviceDescriptor {
           label: Some("xrf-renderer"),
           required_features: REQUIRED_FEATURES | (OPTIONAL_FEATURES & adapter.features()) | ray_query,
-          required_limits: adapter.limits(),
+          required_limits: get_required_limits(adapter.limits()),
           experimental_features: if ray_query.is_empty() {
             wgpu::ExperimentalFeatures::disabled()
           } else {

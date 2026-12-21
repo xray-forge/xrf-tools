@@ -1,5 +1,6 @@
 use xrf_collections::BTreeSet;
 
+use crate::context::gpu_requirements::MAX_BUFFERS_PER_STAGE;
 use crate::shader::generated_shaders::list_generated_shaders;
 use crate::shader::shader_library::ShaderLibrary;
 
@@ -80,6 +81,37 @@ fn embeds_every_generated_module() {
 
   for (name, _) in list_generated_shaders().expect("the passes sharing a module agree on its bindings") {
     assert!(embedded.contains(name), "'{name}' is generated but not embedded");
+  }
+}
+
+/// Every module, traced ones included, binds within the buffers a stage Metal allows, so a layout past it fails here on
+/// any machine rather than on a Mac alone, or, for the traced passes a Mac without ray queries never builds, nowhere.
+#[test]
+fn every_module_binds_at_most_the_buffers_a_stage_allows() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+
+  for name in library.list_modules() {
+    let source: String = library.compose(name).expect("composes");
+    let module: naga::Module = naga::front::wgsl::parse_str(&source).expect("parses");
+    let buffers: usize = module
+      .global_variables
+      .iter()
+      .filter(|(_, global)| global.binding.is_some())
+      .filter(|(_, global)| {
+        matches!(
+          global.space,
+          naga::AddressSpace::Storage { .. } | naga::AddressSpace::Uniform
+        ) || matches!(
+          module.types[global.ty].inner,
+          naga::TypeInner::AccelerationStructure { .. }
+        )
+      })
+      .count();
+
+    assert!(
+      buffers <= MAX_BUFFERS_PER_STAGE as usize,
+      "'{name}' binds {buffers} buffers and acceleration structures, past the {MAX_BUFFERS_PER_STAGE} a stage"
+    );
   }
 }
 
