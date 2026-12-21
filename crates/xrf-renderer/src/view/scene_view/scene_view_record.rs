@@ -156,6 +156,12 @@ impl SceneView {
         &self.features.shadows,
         &passes.stand_ins.depth_layers,
       ),
+      sun_statics: SunShadowMapParameters::import_statics(
+        &mut *graph,
+        &mut *bindings,
+        &self.features.shadows,
+        &passes.stand_ins.depth_layers,
+      ),
       shadows: runtime.push_uniform(self.features.shadows.get_values()),
       shadow_compare: passes.lighting.sun.get_compare(),
     }

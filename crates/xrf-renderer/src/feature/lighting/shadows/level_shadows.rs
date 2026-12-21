@@ -262,6 +262,11 @@ impl LevelShadows {
     self.maps.as_ref()
   }
 
+  /// The cascades' static layers, while they are kept.
+  pub(crate) fn get_statics(&self) -> Option<&SunShadowMaps> {
+    self.statics.as_ref()
+  }
+
   /// Writes into `applied` the cascades `settings` ask for this frame and the maps' resolution, none without a cascade.
   pub(crate) fn describe(&self, applied: &mut RenderAppliedReport, settings: &RenderShadowSettings) {
     let cascades: usize = settings.get_cascade_count();

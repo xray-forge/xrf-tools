@@ -1,4 +1,4 @@
-use xrf_math::glam::{Mat4, Vec4};
+use xrf_math::glam::{Mat4, UVec4, Vec4};
 use xrf_renderer_core::ShaderStruct;
 
 /// The sun's cascades as `shaders/common/sun_shadow.wgsl` declares them: each map's matrix as it was drawn, its texel,
@@ -19,11 +19,19 @@ pub(crate) struct ShadowUniform {
   pub bias: f32,
   /// The share of each cascade's map from its edge over which it blends into the next.
   pub blends: Vec4,
+  /// The layer of the static layers holding what stands still in each cascade's map at the fit the map was last drawn
+  /// at, `NO_STATIC_LAYER` where none does.
+  pub static_layers: UVec4,
   /// Metres a pixel of a dynamic caster's own kind is raised towards the sun before its lookup: the most any kind cast
   /// this frame asks (`DynamicCasters::rise`), the grass's tuft while its cards cast, none while nothing asks it. The
   /// grass's pixels alone take it.
   pub rise: f32,
   pub _pad: [u32; 3],
+}
+
+impl ShadowUniform {
+  /// A cascade with no static layer to read, as `common/sun_shadow.wgsl` names it.
+  pub(crate) const NO_STATIC_LAYER: u32 = u32::MAX;
 }
 
 impl Default for ShadowUniform {
@@ -37,6 +45,7 @@ impl Default for ShadowUniform {
       resolution: 1.0,
       bias: 0.0,
       blends: Vec4::ZERO,
+      static_layers: UVec4::splat(Self::NO_STATIC_LAYER),
       rise: 0.0,
       _pad: [0; 3],
     }

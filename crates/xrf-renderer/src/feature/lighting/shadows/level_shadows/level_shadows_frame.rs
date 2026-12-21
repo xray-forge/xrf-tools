@@ -8,6 +8,7 @@ use crate::feature::lighting::shadows::level_shadows::{
   BANDS, BandDue, CascadeDue, CascadeOffer, LandedCasters, LevelShadows, STATIC_LAYERS, SWEEP_SLICES,
 };
 use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
+use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
 use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
@@ -135,6 +136,10 @@ impl LevelShadows {
     for index in std::mem::take(&mut self.band_offers) {
       self.commit_band(encoder, frame, (scheduler, &mut *culls), index);
     }
+
+    for (index, cascade) in self.cascades.iter().enumerate() {
+      self.values.static_layers[index] = cascade.shown_static.unwrap_or(ShadowUniform::NO_STATIC_LAYER);
+    }
   }
 
   /// Readies an offered cascade's draw; one that waits its turn has its kept layer's copy drawn in its place, where
@@ -255,13 +260,16 @@ impl LevelShadows {
       return;
     };
 
+    let layer: u32 = Self::get_hidden_layer(index, cascade.static_layer);
+
     self.bands.push(BandDue {
       index,
       band,
-      layer: Self::get_hidden_layer(index, cascade.static_layer),
+      layer,
       slot,
     });
     prefetch.bands += 1;
+    cascade.note_drawn_ahead(layer);
   }
 
   /// Readies the cut of `rows` of a map `resolution` texels across drawn at `fit` (`ready`).

@@ -43,6 +43,10 @@ pub(crate) struct ShadowCascadeView {
   pub static_layer: u32,
   pub drawn_static: Option<usize>,
   pub static_fit: SunCascade,
+  /// The static layer its map was last drawn over, which holds what stands still in it at the map's own fit: the one
+  /// before `static_layer` while one swapped in is still to be shown, none where the map was drawn whole or the next
+  /// layer is drawn over it.
+  pub shown_static: Option<u32>,
   /// Its next static layer, while one is drawn ahead, and the view its bands are culled and drawn by.
   pub prefetch: Option<ShadowPrefetch>,
   pub band: Option<ViewBinding>,
@@ -68,6 +72,7 @@ impl ShadowCascadeView {
       static_layer: index as u32,
       drawn_static: None,
       static_fit: SunCascade::default(),
+      shown_static: None,
       prefetch: None,
       band: None,
       is_swapped: false,
@@ -107,6 +112,12 @@ impl ShadowCascadeView {
       }
     }
 
+    match draw {
+      CascadeDraw::Cached => {}
+      CascadeDraw::Full => self.shown_static = None,
+      _ => self.shown_static = Some(self.static_layer),
+    }
+
     self.drawn_fit = fit;
     self.has_drawn_moving = draw != CascadeDraw::Full && has_moving;
     self.is_kept = draw != CascadeDraw::Full && has_kept && has_moving;
@@ -116,6 +127,11 @@ impl ShadowCascadeView {
       self.static_fit = fit;
       self.prefetch = None;
     }
+  }
+
+  /// Notes that a band of its next static layer is drawn into `layer`, which its map shows no more.
+  pub(crate) fn note_drawn_ahead(&mut self, layer: u32) {
+    self.shown_static = self.shown_static.filter(|shown| *shown != layer);
   }
 
   /// Lets go of what it holds, its band's view, and of what its map was drawn at: drawn afresh once it is asked for
@@ -131,6 +147,7 @@ impl ShadowCascadeView {
   pub(crate) fn abandon(&mut self) {
     self.drawn = None;
     self.drawn_static = None;
+    self.shown_static = None;
     self.is_kept = false;
     self.drawn_dynamic = None;
     self.received_at = None;
@@ -149,6 +166,7 @@ impl ShadowCascadeView {
   pub(crate) fn forget_static(&mut self, index: usize) {
     self.static_layer = index as u32;
     self.drawn_static = None;
+    self.shown_static = None;
     self.prefetch = None;
     self.is_swapped = false;
     self.is_kept = false;

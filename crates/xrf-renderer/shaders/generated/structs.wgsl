@@ -349,6 +349,7 @@ struct Shadows {
   resolution: f32,
   bias: f32,
   blends: vec4<f32>,
+  static_layers: vec4<u32>,
   rise: f32,
 }
 

@@ -956,6 +956,50 @@ fn forgets_its_dynamic_casters_when_abandoned_released_or_its_static_layer_forgo
   assert_eq!(cascade.drawn_dynamic, None, "released");
 }
 
+// A plant is shaded by the static layer beside the map at the map's own matrix, so the two must hold the same fit: a
+// layer swapped in is named only once the map is drawn over it, and the one before it only until it is drawn over.
+#[test]
+fn names_the_static_layer_its_map_was_drawn_over() {
+  let Some(context) = create_test_context("to hold a cascade") else {
+    return;
+  };
+  let device: &wgpu::Device = &context.device;
+  let layout: wgpu::BindGroupLayout = ViewBinding::create_layout(device);
+  let mut cascade: ShadowCascadeView = ShadowCascadeView::new(device, &layout, 2);
+  let fit: SunCascade = SunCascade::default();
+  let draw = |cascade: &mut ShadowCascadeView, draw: CascadeDraw| {
+    cascade.note_drawn(draw, fit, 1, LevelTime::default(), (true, true));
+  };
+
+  assert_eq!(cascade.shown_static, None, "never drawn");
+
+  draw(&mut cascade, CascadeDraw::Static);
+  assert_eq!(cascade.shown_static, Some(2));
+
+  cascade.static_layer = 4;
+  cascade.is_swapped = true;
+  assert_eq!(cascade.shown_static, Some(2), "swapped, its map yet to show it");
+
+  draw(&mut cascade, CascadeDraw::Cached);
+  assert_eq!(cascade.shown_static, Some(2), "its kept layer copied");
+
+  cascade.note_drawn_ahead(4);
+  assert_eq!(cascade.shown_static, Some(2), "another layer drawn over");
+
+  cascade.note_drawn_ahead(2);
+  assert_eq!(cascade.shown_static, None, "drawn over by the next");
+
+  draw(&mut cascade, CascadeDraw::Swaying);
+  assert_eq!(cascade.shown_static, Some(4));
+
+  draw(&mut cascade, CascadeDraw::Full);
+  assert_eq!(cascade.shown_static, None, "drawn whole, over none");
+
+  draw(&mut cascade, CascadeDraw::Static);
+  cascade.abandon();
+  assert_eq!(cascade.shown_static, None, "a frame not submitted");
+}
+
 /// The default cascades fitted, nearest first, to a camera at the origin looking north and down a little, the light
 /// travelling along `direction` over a level a kilometre deep each way along it.
 fn fit_cascades(direction: Vec3) -> [SunCascade; RENDER_MAX_SHADOW_CASCADES] {

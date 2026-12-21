@@ -29,6 +29,9 @@ pub(crate) struct SunParameters<'a> {
   pub lighting: UniformBinding<LightingUniform>,
   #[include]
   pub sun_maps: SunShadowMapParameters,
+  /// The cascades' static layers, what stands still alone, which shade a plant whole.
+  #[texture(d2_array, depth)]
+  pub sun_statics: GraphTexture,
   #[uniform]
   pub shadows: UniformBinding<ShadowUniform>,
   #[texture(d2, unfilterable)]
