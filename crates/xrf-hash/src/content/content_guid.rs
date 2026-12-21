@@ -1,8 +1,9 @@
 use std::io::{Result, Write};
 
+use crate::content::content_key::ContentKey;
 use crate::content::content_key_hasher::ContentKeyHasher;
 
-/// The GUID a build gives content it made: the [`crate::ContentKey`] of everything written to it, so the same input
+/// The GUID a build gives content it made: the [`ContentKey`] of everything written to it, so the same input
 /// always takes the same identity and a rebuild changes nothing. It names content, never vouches for it: content can be
 /// crafted to share a GUID, which no reader of one relies on.
 ///
@@ -21,10 +22,7 @@ impl ContentGuid {
 
   /// The GUID of `bytes` alone.
   pub fn of(bytes: &[u8]) -> [u8; 16] {
-    let mut guid: Self = Self::new();
-
-    guid.update(bytes);
-    guid.finish()
+    ContentKey::of(bytes)
   }
 
   pub fn update(&mut self, bytes: &[u8]) {

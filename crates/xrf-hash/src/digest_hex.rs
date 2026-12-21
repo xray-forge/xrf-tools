@@ -1,12 +1,21 @@
-use std::fmt::{Display, Formatter, Result};
+use std::fmt::{Display, Formatter, Result, Write};
 
 /// A digest written as lowercase hexadecimal digits, two to a byte, as a cache entry, a record or a log names it by:
 /// `format!("{}.bin", DigestHex(&ContentKey::of(bytes)))`.
 pub struct DigestHex<'a>(pub &'a [u8]);
 
+impl DigestHex<'_> {
+  const DIGITS: &'static [u8; 16] = b"0123456789abcdef";
+}
+
 impl Display for DigestHex<'_> {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> Result {
-    self.0.iter().try_for_each(|byte| write!(formatter, "{byte:02x}"))
+    for byte in self.0 {
+      formatter.write_char(char::from(Self::DIGITS[usize::from(byte >> 4)]))?;
+      formatter.write_char(char::from(Self::DIGITS[usize::from(byte & 0xf)]))?;
+    }
+
+    Ok(())
   }
 }
 
