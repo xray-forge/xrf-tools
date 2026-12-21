@@ -46,8 +46,8 @@ Hash chains of earlier positions, keyed by the next `LENGTH_MIN` bytes and retur
 
 - `common_prefix` compares 8 bytes, then 32 at a time.
 - `copy` handles overlapping matches, where the length exceeds the distance. It may write up to 15 bytes past the copy,
-  so the bytes after it must not be written yet. It panics when `from` is not before `to` or the copy ends past the
-  buffer.
+  so the bytes after it must not be written yet. Nearer than 8 bytes it writes a repeated pattern a step at a time. It
+  panics when `from` is not before `to` or the copy ends past the buffer.
 
 Both are portable code that the compiler vectorizes on every target.
 
