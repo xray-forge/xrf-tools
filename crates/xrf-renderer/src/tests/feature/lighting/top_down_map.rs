@@ -79,6 +79,7 @@ fn draws_a_map_whole_at_once_after_a_cut() {
         camera: &camera,
         settings: &settings,
         sun_direction: Vec3::NEG_Y,
+        foliage_strength: 1.0,
         is_sunlit: true,
         switches: Vec4::ONE,
         sway: ShadowSway {

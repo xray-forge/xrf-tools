@@ -55,7 +55,8 @@ fn traced_seen(pixel: LitPixel, record: LightRecord, is_plant: bool, drawn: vec2
 
   let cone: SceneCone = SceneCone(camera_pixel_footprint(distance), bulb / max(length_to, 1e-3));
 
-  return fade * trace_scene_lit(origin, toward / length_to, reach, cone, SCENE_NO_INSTANCE);
+  // Leaves take a lamp's light whole, as its shadow map draws them.
+  return fade * trace_scene_lit(origin, toward / length_to, reach, cone, SCENE_NO_INSTANCE, true);
 }
 
 @compute @workgroup_size(8, 8)

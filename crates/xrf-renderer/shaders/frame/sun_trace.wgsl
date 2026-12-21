@@ -8,7 +8,8 @@
 // The sun's shadow traced at the frame's size: from each drawn pixel one ray towards a point of the sun's disc, drawn
 // anew each frame, traced against the level's static geometry and its spawned models, cut-out leaves by their alpha;
 // one where it meets nothing, and what the grass lets through where it meets blades alone, which the sun's pass takes
-// in its cascades' place, the noise of its soft edges left to DLSS ray reconstruction. Trees stand swayed and the grass
+// in its cascades' place. The trees' leaves stop as many of the rays as the share of the sun they take, the noise of
+// that and of the soft edges left to DLSS ray reconstruction. Trees stand swayed and the grass
 // near the eye stands as cards where the view's own top level holds them (`ViewTlasFeature`, `GrassCards`).
 
 // The G-buffer's normals, material and depth, and the sun traced towards.
@@ -22,6 +23,9 @@ const LIFT_PER_METRE: f32 = 0.002;
 // Metres a plant's ray starts towards the sun past it: a leaf's or a blade's card faces any way and stands among
 // others, which would shadow it at random.
 const PLANT_LIFT: f32 = 0.3;
+// Pixels away the noise picking whether a ray meets the leaves is read, so it does not move with the ray's point of the
+// disc.
+const FOLIAGE_NOISE: vec2<f32> = vec2<f32>(31.0, 73.0);
 
 @fragment
 fn fs_sun_trace(in: FullscreenVarying) -> @location(0) vec4<f32> {
@@ -61,5 +65,8 @@ fn fs_sun_trace(in: FullscreenVarying) -> @location(0) vec4<f32> {
   // What the ray's cone covers where it starts, a pixel's footprint, widening as the disc does.
   let cone: SceneCone = SceneCone(camera_pixel_footprint(distance), sun_trace.spread);
 
-  return vec4<f32>(trace_scene_lit(world + lift, direction, SCENE_SUN_REACH, cone, SCENE_NO_INSTANCE));
+  let is_foliage_met: bool = fract(gradient_noise(pixel + FOLIAGE_NOISE) + sun_trace.noise_x + sun_trace.noise_y) <
+    sun_trace.foliage_strength;
+
+  return vec4<f32>(trace_scene_lit(world + lift, direction, SCENE_SUN_REACH, cone, SCENE_NO_INSTANCE, is_foliage_met));
 }

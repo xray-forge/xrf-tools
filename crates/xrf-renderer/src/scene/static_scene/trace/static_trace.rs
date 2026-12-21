@@ -81,8 +81,10 @@ impl StaticTrace {
 
   /// An instance's transform where the geometry stands in renderer space already.
   pub(crate) const IDENTITY: [f32; 12] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0];
-  /// Every scene instance's mask (`SCENE_MASK_SCENE`), which a ray asking for the scene alone meets.
-  pub(crate) const MASK: u8 = 0x01;
+  /// The mask of the scene's instances but the trees' leaves (`SCENE_MASK_SOLID`), and the leaves' own
+  /// (`SCENE_MASK_FOLIAGE`), which a ray they do not shade leaves out.
+  pub(crate) const SOLID_MASK: u8 = 0x01;
+  pub(crate) const FOLIAGE_MASK: u8 = 0x08;
 
   /// The place every sector's baked geometry stands at: the scene's origin, whose hemisphere is the vertices' own.
   const ORIGIN_PLACE: u32 = 0;
@@ -201,7 +203,7 @@ impl StaticTrace {
       Some(DrawableTraceInstance {
         blas: &self.models.get(&object.model).filter(|model| model.is_built)?.blas,
         custom_index: *self.movable_instances.get(&object.place.get_offset())?,
-        mask: Self::MASK,
+        mask: Self::SOLID_MASK,
         transform: StaticTraceGroup::pack_transform(&object.transform),
       })
     })
@@ -217,7 +219,7 @@ impl StaticTrace {
           .copied()
           .unwrap_or_else(|| Self::find_blas(&self.sectors, &self.models, instance.structure));
 
-        Self::create_instance(blas, instance.transform, index as u32)
+        Self::create_instance(blas, instance, index as u32)
       });
     }
   }
@@ -321,12 +323,12 @@ impl StaticTrace {
   }
 
   /// A built structure as the instance at `index`, which names its entry of the instance table.
-  fn create_instance(blas: &wgpu::Blas, transform: [f32; 12], index: u32) -> wgpu::TlasInstance {
+  fn create_instance(blas: &wgpu::Blas, instance: &TraceTlasInstance, index: u32) -> wgpu::TlasInstance {
     wgpu::TlasInstance::new(
       blas,
-      transform,
+      instance.transform,
       index,
-      Self::MASK,
+      instance.mask,
       0,
       wgpu::AccelerationStructureInstanceFlags::empty(),
     )

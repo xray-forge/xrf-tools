@@ -45,7 +45,6 @@ impl SunFeature {
       lut_sampler: lit.lut_sampler,
       lighting: lit.lighting,
       sun_maps: lit.sun_maps,
-      sun_statics: lit.sun_statics,
       shadows: lit.shadows,
       contact_shadows: contact.sun,
       contact: contact.uniform,

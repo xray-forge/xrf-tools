@@ -44,8 +44,7 @@ pub(crate) struct ShadowCascadeView {
   pub static_layer: u32,
   pub drawn_static: Option<usize>,
   pub static_fit: SunCascade,
-  /// The static layer its map was last drawn over, which holds what stands still in it at the map's own fit and is
-  /// sampled beside it, so nothing is drawn ahead into it; none where the map was drawn whole.
+  /// The static layer its map was last drawn over; none where the map was drawn whole.
   pub shown_static: Option<u32>,
   /// Its next static layer, while one is drawn ahead, and the view its bands are culled and drawn by.
   pub prefetch: Option<ShadowPrefetch>,

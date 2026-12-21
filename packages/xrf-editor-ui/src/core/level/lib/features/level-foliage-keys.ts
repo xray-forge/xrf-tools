@@ -19,6 +19,9 @@ export const LEVEL_FOLIAGE_MOTION_KEYS: ReadonlyArray<keyof TRenderFoliageSettin
 /** The foliage settings the Grass popover sets: the sunlight passing through leaves and grass. */
 export const LEVEL_FOLIAGE_LIGHT_KEYS: ReadonlyArray<keyof TRenderFoliageSettings> = ["sssIntensity", "sssColor"];
 
+/** The foliage settings the Grass popover sets beside them: the shadows the sun casts of trees' leaves. */
+export const LEVEL_FOLIAGE_SHADOW_KEYS: ReadonlyArray<keyof TRenderFoliageSettings> = ["shadowStrength"];
+
 /**
  * A view's grass with some of its foliage back at the settings: the view's foliage is one whole value, so the rest is
  * kept as the view has it, and none is kept once every key matches the settings again.

@@ -407,8 +407,8 @@ impl LevelShadows {
 
   /// Offers a band of a far cascade's next static layer, drawn ahead once its fit strayed past `PREFETCH_HOLD` of what
   /// its static layer holds, at the fit it strayed to; started again where the fit strays as far from that or the scene
-  /// changes under it. Answers whether it did: not while its static layer holds well, is drawn again whole this frame,
-  /// or was swapped in since its map was drawn, the map still sampled beside the one its next would be drawn into.
+  /// changes under it. Answers whether it did: not while its static layer holds well or is drawn again whole this
+  /// frame.
   fn offer_band(
     index: usize,
     cascade: &mut ShadowCascadeView,
@@ -419,7 +419,7 @@ impl LevelShadows {
     let current: SunCascade = cascade.cascade;
     let is_static_drawn: bool = cascade.drawn_static.is_some() && current.is_held_by(&cascade.static_fit);
 
-    if !is_static_drawn || cascade.is_swapped() || current.is_held_within(&cascade.static_fit, PREFETCH_HOLD) {
+    if !is_static_drawn || current.is_held_within(&cascade.static_fit, PREFETCH_HOLD) {
       cascade.prefetch = None;
 
       return false;

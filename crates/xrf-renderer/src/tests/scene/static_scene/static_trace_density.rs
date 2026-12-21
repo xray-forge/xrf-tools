@@ -131,6 +131,7 @@ fn puts_the_density_words_of_cut_out_geometry_alone() {
     vertex_count: 3,
     surface: 0,
     is_cut_out,
+    is_foliage: false,
     first_density: 7,
   };
   let measure = |indices: &[u32]| StaticTraceDensity::measure(StaticLayout::Model, &words, indices);

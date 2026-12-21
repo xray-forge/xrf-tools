@@ -15,7 +15,11 @@ import {
 import { useLevelRenderFeatures } from "@/core/level/components/viewport/toolbar/use-level-render-features";
 import { useLevelViewToggle } from "@/core/level/components/viewport/toolbar/use-level-view-toggle";
 import { describeLevelFeatureToggle } from "@/core/level/lib/features/level-feature-options";
-import { LEVEL_FOLIAGE_LIGHT_KEYS, resetLevelFoliageKeys } from "@/core/level/lib/features/level-foliage-keys";
+import {
+  LEVEL_FOLIAGE_LIGHT_KEYS,
+  LEVEL_FOLIAGE_SHADOW_KEYS,
+  resetLevelFoliageKeys,
+} from "@/core/level/lib/features/level-foliage-keys";
 import { RenderSettingEntries } from "@/core/render/components/settings/RenderSettingEntries";
 import { RenderSettingSection } from "@/core/render/components/settings/RenderSettingSection";
 import {
@@ -33,8 +37,9 @@ import {
 } from "@/core/render/lib/settings/choice/render-feature-settings";
 
 /**
- * Whether this view plants the level's grass, how dense, how far and how tall; its shadows; and the light passing
- * through leaves and grass. The foliage's motion is the Wind popover's, which this popover's reset leaves alone.
+ * Whether this view plants the level's grass, how dense, how far and how tall; its shadows and the leaves'; and the
+ * light passing through leaves and grass. The foliage's motion is the Wind popover's, which this popover's reset leaves
+ * alone.
  */
 export function LevelGrassAction({
   "data-testid": dataTestId = "level-grass-action",
@@ -46,7 +51,10 @@ export function LevelGrassAction({
   const { state, set, setNested } = useLevelFeature("grass");
   const onReset: Optional<() => void> = useLevelFeatureReset(
     "grass",
-    resetLevelFoliageKeys({ foliage: features.grass.foliage }, settings.grass.foliage, LEVEL_FOLIAGE_LIGHT_KEYS)
+    resetLevelFoliageKeys({ foliage: features.grass.foliage }, settings.grass.foliage, [
+      ...LEVEL_FOLIAGE_LIGHT_KEYS,
+      ...LEVEL_FOLIAGE_SHADOW_KEYS,
+    ])
   );
 
   const grass: TRenderGrassSettings = state.value;
@@ -103,6 +111,16 @@ export function LevelGrassAction({
         features={drawn}
         onSet={set}
       />
+
+      <EditorPopoverGroupSection label={"Leaves' shadows"}>
+        <RenderSettingEntries
+          settings={RENDER_FOLIAGE_SETTINGS}
+          names={LEVEL_FOLIAGE_SHADOW_KEYS}
+          group={grass.foliage}
+          features={drawn}
+          onSet={setFoliage}
+        />
+      </EditorPopoverGroupSection>
 
       <EditorPopoverGroupSection
         label={"Light through leaves"}

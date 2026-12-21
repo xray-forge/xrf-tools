@@ -3,7 +3,7 @@ use xrf_setting_schema::SettingSchema;
 
 use crate::feature::scene::render_foliage_mode::RenderFoliageMode;
 
-/// How trees and grass move in the wind, and the flow-field motion's strengths.
+/// How trees and grass move in the wind, the flow-field motion's strengths, and what sunlight does at their leaves.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
@@ -41,6 +41,9 @@ pub struct RenderFoliageSettings {
   pub sss_intensity: f32,
   #[setting(min = 0, max = 1)]
   pub sss_color: f32,
+  /// The share of the sun the trees' leaves take from what stands behind them, from nothing to all of it.
+  #[setting(min = 0, max = 1)]
+  pub shadow_strength: f32,
 }
 
 impl Default for RenderFoliageSettings {
@@ -60,6 +63,7 @@ impl Default for RenderFoliageSettings {
       trees_bend: 0.5,
       sss_intensity: 0.6,
       sss_color: 0.75,
+      shadow_strength: 0.8,
     }
   }
 }
@@ -67,5 +71,14 @@ impl Default for RenderFoliageSettings {
 impl RenderFoliageSettings {
   pub fn is_flow_field(&self) -> bool {
     self.mode == RenderFoliageMode::FlowField
+  }
+
+  /// The share of the sun the leaves take: within nothing and all of it, all of it for a value that is no number.
+  pub fn get_shadow_strength(&self) -> f32 {
+    if self.shadow_strength.is_nan() {
+      1.0
+    } else {
+      self.shadow_strength.clamp(0.0, 1.0)
+    }
   }
 }

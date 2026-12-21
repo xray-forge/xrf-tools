@@ -64,8 +64,8 @@ const PLACE_BONES: u32 = 0x3fffffffu;
 
 // The batches as `StaticBatch::ALL` orders them: those the G-buffer draws and shadows cast first, then the water's up
 // to `WATER_BATCH_END`, then the translucent surfaces', wall marks' and strictly sorted translucent surfaces'.
-const DEFERRED_BATCH_COUNT: u32 = 13u;
-const WATER_BATCH_END: u32 = 16u;
+const DEFERRED_BATCH_COUNT: u32 = 14u;
+const WATER_BATCH_END: u32 = 17u;
 // The layouts a slot's batch draws, as `StaticLayout` orders them, and the trees' among them.
 const LAYOUT_COUNT: u32 = 3u;
 const TREE_LAYOUT: u32 = 1u;

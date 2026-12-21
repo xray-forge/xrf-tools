@@ -19,19 +19,18 @@ pub(crate) struct ShadowUniform {
   pub bias: f32,
   /// The share of each cascade's map from its edge over which it blends into the next.
   pub blends: Vec4,
-  /// The layer of the static layers holding what stands still in each cascade's map at the fit the map was last drawn
-  /// at, `NO_LAYER` where none does.
-  pub static_layers: UVec4,
   /// The layer of the maps holding each cascade's translucent casters at the fit the map was last drawn at, `NO_LAYER`
   /// where none land in it this frame.
   pub translucent_layers: UVec4,
   /// The share of the sun a translucent caster takes.
   pub translucent_strength: f32,
-  pub _pad: [u32; 3],
+  /// The share of the sun the trees' leaves take.
+  pub foliage_strength: f32,
+  pub _pad: [u32; 2],
 }
 
 impl ShadowUniform {
-  /// A cascade with no static or no translucent layer to read, as `common/sun_shadow.wgsl` names it.
+  /// A cascade with no translucent layer to read, as `common/sun_shadow.wgsl` names it.
   pub(crate) const NO_LAYER: u32 = u32::MAX;
 }
 
@@ -46,10 +45,10 @@ impl Default for ShadowUniform {
       resolution: 1.0,
       bias: 0.0,
       blends: Vec4::ZERO,
-      static_layers: UVec4::splat(Self::NO_LAYER),
       translucent_layers: UVec4::splat(Self::NO_LAYER),
       translucent_strength: 0.0,
-      _pad: [0; 3],
+      foliage_strength: 0.0,
+      _pad: [0; 2],
     }
   }
 }

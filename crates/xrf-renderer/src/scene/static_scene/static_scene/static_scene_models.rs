@@ -67,6 +67,7 @@ impl StaticScene {
         class,
         material_type,
         passes,
+        ..
       }) = self.surfaces.resolve(
         &mut writer,
         StaticSurfaceAsk {
@@ -102,6 +103,7 @@ impl StaticScene {
             vertex_count,
             surface,
             is_cut_out,
+            is_foliage: false,
             first_density: 0,
           },
           &densities,

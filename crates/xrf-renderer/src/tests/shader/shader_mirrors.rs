@@ -16,8 +16,10 @@ use crate::feature::image::present::present_uniform::PresentUniform;
 use crate::feature::image::resolve::fsr::fsr_pass::FsrPass;
 use crate::feature::lighting::lights::lights_pass::LightsPass;
 use crate::feature::lighting::shadows::atlas::level_light_shadows::LevelLightShadows;
+use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
 use crate::feature::scene::ai_map::ai_map_field::AiMapField;
 use crate::feature::scene::calibration::calibration_uniform::CalibrationUniform;
+use crate::feature::scene::grass::cards::grass_cards::GrassCards;
 use crate::feature::scene::grass::grass_pass::GrassPass;
 use crate::feature::scene::grass::slots::grass_slot_value::GrassSlotValue;
 use crate::feature::scene::pyramid::depth_pyramid_pass::DepthPyramidPass;
@@ -53,6 +55,7 @@ use crate::scene::static_scene::item::static_place::StaticPlace;
 use crate::scene::static_scene::surface::build::static_surface_builder::StaticSurfaceBuilder;
 use crate::scene::static_scene::surface::static_surface::StaticSurface;
 use crate::scene::static_scene::surface::static_surface_pass::StaticSurfacePass;
+use crate::scene::static_scene::trace::static_trace::StaticTrace;
 use crate::scene::static_scene::trace::static_trace_density::StaticTraceDensity;
 use crate::scene::static_scene::trace::static_trace_instance::StaticTraceInstance;
 use crate::scene::static_scene::trace::static_trace_record::StaticTraceRecord;
@@ -473,6 +476,40 @@ fn the_haze_and_the_bloom_read_their_targets_at_their_sizes() {
   assert_eq!(
     get_vector_constant(&library, "frame/bloom", "BLOOM_SIZE"),
     size(ViewTargets::BLOOM_SIZE)
+  );
+}
+
+/// A ray meets the trees' leaves by a mask of their own, which one they do not shade leaves out, and by no other
+/// instance's.
+#[test]
+fn a_ray_meets_each_kind_of_instance_by_the_mask_rust_gives_it() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+  let mask = |name: &str| get_constant(&library, "common/scene_trace", name);
+  let solid: u32 = u32::from(StaticTrace::SOLID_MASK);
+  let foliage: u32 = u32::from(StaticTrace::FOLIAGE_MASK);
+  let shadows: u32 = u32::from(GrassCards::SHADOW_MASK);
+  let reflections: u32 = u32::from(GrassCards::REFLECTION_MASK);
+
+  assert_eq!(mask("SCENE_MASK_SOLID"), solid);
+  assert_eq!(mask("SCENE_MASK_FOLIAGE"), foliage);
+  assert_eq!(mask("SCENE_MASK_SCENE"), solid | foliage);
+  assert_eq!(mask("SCENE_MASK_CARD_SHADOWS"), shadows);
+  assert_eq!(mask("SCENE_MASK_CARD_REFLECTIONS"), reflections);
+  assert_eq!(
+    (solid | foliage | shadows | reflections).count_ones(),
+    4,
+    "each a bit of its own"
+  );
+}
+
+/// The sun's lookup finds a cascade's foliage where its maps keep it.
+#[test]
+fn the_sun_reads_the_foliage_layers_where_rust_draws_them() {
+  let library: ShaderLibrary = ShaderLibrary::default();
+
+  assert_eq!(
+    get_constant(&library, "common/sun_shadow", "FOLIAGE_LAYERS"),
+    SunShadowMaps::FOLIAGE_FROM
   );
 }
 

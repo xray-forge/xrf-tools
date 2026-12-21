@@ -159,6 +159,7 @@ impl StaticScene {
           class,
           material_type,
           passes,
+          ..
         }) = self.surfaces.resolve(
           writer,
           Self::level_surface(&section.surface, descriptors),
@@ -223,6 +224,7 @@ impl StaticScene {
               vertex_count: description.geometry.vertex_count,
               surface,
               is_cut_out: class == StaticClass::CutOut,
+              is_foliage: false,
               first_density: 0,
             },
             staged.get_section_densities(index),

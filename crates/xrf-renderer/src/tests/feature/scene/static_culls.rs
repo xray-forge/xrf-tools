@@ -182,7 +182,6 @@ fn draw_views(
         sun_maps: SunShadowMapParameters {
           cascades: bindings.import_view(&mut graph, "sun shadow maps", &passes.stand_ins.depth_layers),
         },
-        sun_statics: bindings.import_view(&mut graph, "sun static shadow maps", &passes.stand_ins.depth_layers),
         shadows: runtime.push_uniform(&bytemuck::Zeroable::zeroed()),
         shadow_compare: passes.lighting.sun.get_compare(),
       };

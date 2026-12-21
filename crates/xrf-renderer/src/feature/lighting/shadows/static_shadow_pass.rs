@@ -141,7 +141,7 @@ impl StaticShadowPass {
     context.get_pass().set_bind_group(1, textures, &[]);
 
     for (batch, pipeline) in StaticBatch::list_deferred().zip(&self.pipelines.batches) {
-      if !casters.has(batch.layout) {
+      if !casters.has(batch) {
         continue;
       }
 

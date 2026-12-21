@@ -47,14 +47,15 @@ fn contact_view_ray(pixel: vec2<f32>) -> vec3<f32> {
   );
 }
 
-// How much a read hides as a caster by what it shows: whole, but grass only by its shadow's strength, within the metres
-// from the eye it casts to (`contact.grass_reach`, none where it casts none), fading out from
-// `contact.grass_fade_from`, and never on grass (`is_grass_receiver`). Marched over grass, a blade's ray met the blades
-// about it in the depth and turned a far tuft a black body; the cards cast the grass's shadow into the tufts where the
-// cascades take them.
-fn contact_grass_weight(contact: ContactShadows, marks: f32, distance: f32, is_grass_receiver: bool) -> f32 {
+// How much a read hides as a caster by what it shows: whole, but the trees' leaves and the impostors standing for them
+// (`GBUFFER_FLAG_PLANT`) only by `foliage_strength`, and grass by its shadow's strength, within the metres from the eye
+// it casts to (`contact.grass_reach`, none where it casts none), fading out from `contact.grass_fade_from`, and never on
+// grass (`is_grass_receiver`). Marched over grass, a blade's ray met the blades about it in the depth and turned a far
+// tuft a black body; the cards cast the grass's shadow into the tufts where the cascades take them.
+fn contact_caster_weight(contact: ContactShadows, marks: f32, distance: f32, is_grass_receiver: bool,
+  foliage_strength: f32) -> f32 {
   if (!has_gbuffer_flag(marks, GBUFFER_FLAG_GRASS)) {
-    return 1.0;
+    return select(1.0, foliage_strength, has_gbuffer_flag(marks, GBUFFER_FLAG_PLANT));
   }
 
   if (is_grass_receiver) {
@@ -70,7 +71,7 @@ fn contact_grass_weight(contact: ContactShadows, marks: f32, distance: f32, is_g
 // How much of a light the point a pixel shows keeps past what stands within `ray_length` metres of it along
 // `direction`, in view space and of unit length, from none to all. `plane_normal` is `screen_plane_normal`'s. Grass
 // (`GBUFFER_FLAG_GRASS` in `material_target`) hides it only as far as the grass casts, and never where `pixel` shows
-// grass itself (`contact_grass_weight`).
+// grass itself, and the trees' leaves by the `foliage_strength` of the light they take (`contact_caster_weight`).
 // `falloff` weakens a hit by how far behind what the depth shows the ray passes: zero counts every hit inside the
 // thickness whole, one counts the front half of the thickness whole and fades the back half out to none, as fewer
 // occluders are that thick. `step_pixels` spaces the reads that many drawn pixels apart, as few as the span needs and
@@ -85,7 +86,8 @@ fn contact_lit(
   direction: vec3<f32>,
   ray_length: f32,
   falloff: f32,
-  step_pixels: f32
+  step_pixels: f32,
+  foliage_strength: f32
 ) -> f32 {
   let size: vec2<f32> = camera.viewport.xy;
   let eye_distance: f32 = -position.z;
@@ -157,7 +159,8 @@ fn contact_lit(
     if (in_front > 0.0 && in_front < thickness) {
       let inside: f32 = 1.0 - falloff * smoothstep(0.5, 1.0, in_front / thickness);
       let caster: f32 =
-        contact_grass_weight(contact, textureLoad(material_target, vec2<i32>(at), 0).a, scene, is_grass_receiver);
+        contact_caster_weight(contact, textureLoad(material_target, vec2<i32>(at), 0).a, scene, is_grass_receiver,
+          foliage_strength);
 
       occlusion = max(occlusion, (1.0 - along * along) * inside * caster);
 

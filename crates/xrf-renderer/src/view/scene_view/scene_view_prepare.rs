@@ -234,6 +234,7 @@ impl SceneView {
       0.0,
     );
     self.shared.shadow_settings = options.features.shadows.clone();
+    self.shared.foliage_shadow_strength = options.features.grass.foliage.get_shadow_strength();
     self.shared.is_wireframe = options.mode.is_wireframe;
 
     lights

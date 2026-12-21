@@ -101,6 +101,7 @@ fn draws_a_map_the_full_frame_refused_at_once_the_next() {
       camera: &camera,
       settings: &settings,
       sun_direction: Vec3::NEG_Y,
+      foliage_strength: 1.0,
       is_sunlit: true,
       switches: Vec4::ONE,
       sway: ShadowSway {
@@ -182,6 +183,7 @@ fn draws_a_cut_frame_within_the_slots_its_faces_last() {
         camera: &camera,
         settings: &settings,
         sun_direction: Vec3::NEG_Y,
+        foliage_strength: 1.0,
         is_sunlit: true,
         switches: Vec4::ONE,
         sway,
@@ -293,6 +295,7 @@ fn lights_unlit_lights_in_view_at_once_without_a_cut() {
       camera: &camera,
       settings: &settings,
       sun_direction: Vec3::NEG_Y,
+      foliage_strength: 1.0,
       is_sunlit: true,
       switches: Vec4::ONE,
       sway,

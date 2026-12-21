@@ -73,7 +73,7 @@ export function formatGrassShadowCascades(cascades: number): string {
   return cascades === 1 ? "1 cascade" : `${formatNumber(cascades, 0)} cascades`;
 }
 
-/** @returns The share of a light the grass's shadows keep off what lies behind them. */
+/** @returns The share of a light the shadows of grass or leaves keep off what lies behind them. */
 export function formatGrassShadowStrength(strength: number): string {
   return formatPercent(strength);
 }
@@ -248,6 +248,16 @@ export const RENDER_FOLIAGE_SETTINGS: TRenderSettings<TRenderFoliageSettings> = 
     isEntryDescribed: true,
     label: "Mode",
     options: RENDER_FOLIAGE_MODE_OPTIONS,
+  },
+  // The Grass popover heads it "Leaves' shadows".
+  shadowStrength: {
+    control: ERenderSettingControl.SLIDER,
+    description:
+      "How dark the sun's shadows of trees' leaves are: full blocks the sun as a trunk does, less lets some through.",
+    entryLabel: "Strength",
+    format: formatGrassShadowStrength,
+    label: "Leaves' shadow strength",
+    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.grass.foliage.shadowStrength, 0.05),
   },
   // The Grass popover heads these two "Light through leaves".
   sssColor: {

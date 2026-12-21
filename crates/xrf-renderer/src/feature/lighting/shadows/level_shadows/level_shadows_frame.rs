@@ -53,6 +53,7 @@ impl LevelShadows {
     }));
     self.values.blends = Self::get_cascade_blends(settings.blend);
     self.values.translucent_strength = Self::get_translucent_strength(frame.casters);
+    self.values.foliage_strength = frame.foliage_strength;
 
     self.fit_layers(device, frame, count);
 
@@ -169,10 +170,6 @@ impl LevelShadows {
     }
 
     self.commit_translucents(encoder);
-
-    for (index, cascade) in self.cascades.iter().enumerate() {
-      self.values.static_layers[index] = cascade.shown_static.unwrap_or(ShadowUniform::NO_LAYER);
-    }
   }
 
   /// Readies the translucent layer of every cascade translucent casters land in, at the fit its map holds, which is
@@ -315,12 +312,6 @@ impl LevelShadows {
     };
 
     let layer: u32 = Self::get_hidden_layer(index, cascade.static_layer);
-
-    debug_assert_ne!(
-      cascade.shown_static,
-      Some(layer),
-      "a band over the static layer its map shows"
-    );
 
     self.bands.push(BandDue {
       index,

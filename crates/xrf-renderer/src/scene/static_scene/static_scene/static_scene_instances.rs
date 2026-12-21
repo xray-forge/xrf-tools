@@ -9,6 +9,7 @@ use crate::scene::static_scene::draw::slot::static_slot_draw::StaticSlotDraw;
 use crate::scene::static_scene::draw::slot::static_slot_info::StaticSlotInfo;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::draw::static_class::StaticClass;
+use crate::scene::static_scene::draw::static_material_type::StaticMaterialType;
 use crate::scene::static_scene::geometry::geometry_clusters::GeometryClusters;
 use crate::scene::static_scene::geometry::static_geometry_base::StaticGeometryBase;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
@@ -41,12 +42,11 @@ impl StaticScene {
       return;
     }
 
-    let Some(StaticSurfaceUse {
-      surface,
-      class,
-      material_type,
-      passes,
-    }) = self.surfaces.resolve(
+    let Some(
+      dressed @ StaticSurfaceUse {
+        surface, class, passes, ..
+      },
+    ) = self.surfaces.resolve(
       writer,
       Self::level_surface(&group.surface, descriptors),
       context.textures,
@@ -56,7 +56,7 @@ impl StaticScene {
       return;
     };
     let layout: StaticLayout = StaticSector::get_instance_layout(geometry);
-    let batch: StaticBatch = StaticBatch::new(layout, class, material_type);
+    let batch: StaticBatch = StaticBatch::new(layout, class, dressed.get_material_type(layout));
     let base: StaticGeometryBase = writer.put_geometry(layout, staged.get_instance(mesh));
     let info: StaticSlotInfo = StaticSlotInfo {
       sector,
@@ -98,6 +98,7 @@ impl StaticScene {
           vertex_count: geometry.vertex_count,
           surface,
           is_cut_out: class == StaticClass::CutOut,
+          is_foliage: batch.material_type == StaticMaterialType::Foliage,
           first_density: 0,
         },
         staged.get_instance_densities(mesh),

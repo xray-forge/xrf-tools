@@ -4,6 +4,7 @@ import { ERenderFoliageMode } from "@xrf/ipc/types/xrf-renderer-contract";
 import {
   LEVEL_FOLIAGE_LIGHT_KEYS,
   LEVEL_FOLIAGE_MOTION_KEYS,
+  LEVEL_FOLIAGE_SHADOW_KEYS,
   resetLevelFoliageKeys,
 } from "@/core/level/lib/features/level-foliage-keys";
 import { DEFAULT_RENDER_GRASS_SETTINGS } from "@/core/render/lib/settings/choice/render-feature-defaults";
@@ -13,7 +14,9 @@ const SETTINGS: TRenderFoliageSettings = DEFAULT_RENDER_GRASS_SETTINGS.foliage;
 
 describe("resetLevelFoliageKeys", () => {
   it("splits the foliage between the two popovers, every key one popover's", () => {
-    expect([...LEVEL_FOLIAGE_MOTION_KEYS, ...LEVEL_FOLIAGE_LIGHT_KEYS].sort()).toEqual(Object.keys(SETTINGS).sort());
+    expect([...LEVEL_FOLIAGE_MOTION_KEYS, ...LEVEL_FOLIAGE_LIGHT_KEYS, ...LEVEL_FOLIAGE_SHADOW_KEYS].sort()).toEqual(
+      Object.keys(SETTINGS).sort()
+    );
   });
 
   it("sets the motion back, keeping the light through leaves the view set", () => {

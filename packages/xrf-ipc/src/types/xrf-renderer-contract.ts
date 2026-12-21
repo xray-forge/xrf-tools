@@ -95,6 +95,7 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
       gusts: 0.0,
       minSpeed: 0.1,
       mode: "sway",
+      shadowStrength: 0.8,
       sssColor: 0.75,
       sssIntensity: 0.6,
       treesBend: 0.5,
@@ -791,6 +792,16 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
         wastedAbove: null,
       },
       mode: { isTuning: false, kind: "choice", none: null, values: ["sway", "flowField"] },
+      shadowStrength: {
+        isInteger: false,
+        isTuning: false,
+        kind: "number",
+        max: 1.0,
+        min: 0.0,
+        none: null,
+        recommended: null,
+        wastedAbove: null,
+      },
       sssColor: {
         isInteger: false,
         isTuning: false,
@@ -2853,7 +2864,7 @@ export enum ERenderFoliageMode {
 /** Every `ERenderFoliageMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderFoliageMode = `${ERenderFoliageMode}`;
 
-/** How trees and grass move in the wind, and the flow-field motion's strengths. */
+/** How trees and grass move in the wind, the flow-field motion's strengths, and what sunlight does at their leaves. */
 export type RenderFoliageSettings = {
   mode: RenderFoliageMode;
   /** The least share of the strongest wind the foliage moves at, from nothing to one. */
@@ -2879,6 +2890,8 @@ export type RenderFoliageSettings = {
   /** How much sunlight leaves and grass pass through from behind, and how much of the sun's colour that light keeps. */
   sssIntensity: number | null;
   sssColor: number | null;
+  /** The share of the sun the trees' leaves take from what stands behind them, from nothing to all of it. */
+  shadowStrength: number | null;
 };
 
 /** Where the render thread's time goes a frame, mean milliseconds over a report's span. */

@@ -32,7 +32,8 @@ pub(crate) struct ContactShadowUniform {
   pub grass_reach: f32,
   pub grass_fade_from: f32,
   pub grass_strength: f32,
-  pub _grass_pad: f32,
+  /// The share of the sun the trees' leaves hide.
+  pub foliage_strength: f32,
   /// The texel of each two by two a half-size march starts from, cycled with the noise's frames so a temporal resolve
   /// covers the block; fixed where the noise holds still.
   pub phase: UVec2,
@@ -41,14 +42,15 @@ pub(crate) struct ContactShadowUniform {
 
 impl ContactShadowUniform {
   /// The settings towards the sun and as many local lights as they march towards, over a drawing `height` pixels tall,
-  /// on the noise's `frame`, grass hiding a ray as `grass` says, the sun's at the frame's size where
-  /// `is_full_size`, else at half of it.
+  /// on the noise's `frame`, grass hiding a ray as `grass` says and the trees' leaves the sun by `foliage_strength`, the
+  /// sun's at the frame's size where `is_full_size`, else at half of it.
   pub(crate) fn new(
     settings: &RenderContactShadowSettings,
     to_sun: Vec4,
     height: u32,
     frame: u32,
     grass: ContactGrass,
+    foliage_strength: f32,
     is_full_size: bool,
   ) -> Self {
     let turn: u32 = frame % 4;
@@ -66,7 +68,7 @@ impl ContactShadowUniform {
       grass_reach: grass.reach,
       grass_fade_from: grass.fade_from,
       grass_strength: grass.strength,
-      _grass_pad: 0.0,
+      foliage_strength,
       phase: if is_full_size {
         UVec2::ZERO
       } else {

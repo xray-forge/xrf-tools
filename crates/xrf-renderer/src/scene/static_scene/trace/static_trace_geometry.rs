@@ -1,5 +1,7 @@
 use xrf_renderer_contract::StaticLayout;
 
+use crate::scene::static_scene::trace::static_trace::StaticTrace;
+
 /// One deferred geometry as the level's acceleration structures take it: an index range of the shared index arena over
 /// vertices of its layout's arena, and the surface a hit on it is shaded with. A sector's baked section, or an
 /// instanced mesh's whole detail, in its own space.
@@ -15,11 +17,22 @@ pub(crate) struct StaticTraceGeometry {
   pub surface: u32,
   /// Whether its texels at or below its surface's alpha reference are holes a ray passes through.
   pub is_cut_out: bool,
+  /// Whether it is a swaying tree's leaves, which a ray towards the sun may leave out (`StaticMaterialType::Foliage`).
+  pub is_foliage: bool,
   /// Its first triangle's word in the shared density words (`StaticTraceDensity`); zero when not cut out.
   pub first_density: u32,
 }
 
 impl StaticTraceGeometry {
+  /// The mask of an instance of its own, which a ray meets it by.
+  pub(crate) const fn get_mask(&self) -> u8 {
+    if self.is_foliage {
+      StaticTrace::FOLIAGE_MASK
+    } else {
+      StaticTrace::SOLID_MASK
+    }
+  }
+
   /// Its size as a structure over it takes it: indexed positions, opaque unless cut out.
   pub(crate) fn get_size(&self) -> wgpu::BlasTriangleGeometrySizeDescriptor {
     wgpu::BlasTriangleGeometrySizeDescriptor {

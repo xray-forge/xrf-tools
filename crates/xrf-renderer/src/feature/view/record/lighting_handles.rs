@@ -14,8 +14,6 @@ pub(crate) struct LightingHandles<'a> {
   pub brdf_table: GraphTexture,
   pub lut_sampler: &'a wgpu::Sampler,
   pub sun_maps: SunShadowMapParameters,
-  /// The cascades' static layers, or a lit stand-in where none is kept.
-  pub sun_statics: GraphTexture,
   pub shadows: UniformBinding<ShadowUniform>,
   pub shadow_compare: &'a wgpu::Sampler,
 }

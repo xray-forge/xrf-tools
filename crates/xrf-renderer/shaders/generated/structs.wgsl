@@ -358,9 +358,9 @@ struct Shadows {
   resolution: f32,
   bias: f32,
   blends: vec4<f32>,
-  static_layers: vec4<u32>,
   translucent_layers: vec4<u32>,
   translucent_strength: f32,
+  foliage_strength: f32,
 }
 
 struct ContactShadows {
@@ -376,6 +376,7 @@ struct ContactShadows {
   grass_reach: f32,
   grass_fade_from: f32,
   grass_strength: f32,
+  foliage_strength: f32,
   phase: vec2<u32>,
 }
 
@@ -455,6 +456,7 @@ struct SunTrace {
   spread: f32,
   noise_x: f32,
   noise_y: f32,
+  foliage_strength: f32,
 }
 
 struct Rtgi {

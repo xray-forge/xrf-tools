@@ -1,8 +1,8 @@
 use xrf_renderer_contract::RENDER_MAX_SHADOW_CASCADES;
 
 /// The sun's cascades' maps: one layer a cascade there can be, each a square of reversed depth seen from the sun. The
-/// maps the sun samples, with the nearest cascades' translucent layers past them, or the static layers, which hold what
-/// stands still and are copied into them.
+/// maps the sun samples, with the cascades' foliage layers and the nearest ones' translucent layers past them, or the
+/// static layers, which hold what stands still and are copied into them.
 pub(crate) struct SunShadowMaps {
   pub resolution: u32,
   /// Every layer, as the sun samples them.
@@ -14,12 +14,16 @@ pub(crate) struct SunShadowMaps {
 impl SunShadowMaps {
   pub(crate) const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 
-  /// The translucent layer of the nearest cascade, the next cascades' after it: what takes a share of the sun drawn
-  /// alone, at the fit its cascade's map holds.
-  pub(crate) const TRANSLUCENT_FROM: u32 = RENDER_MAX_SHADOW_CASCADES as u32;
+  /// The foliage layer of the nearest cascade, the next cascades' after it: the trees' leaves drawn alone, whenever and
+  /// at the fit its cascade's map draws its trees, so the map itself holds only what hides the sun whole.
+  pub(crate) const FOLIAGE_FROM: u32 = RENDER_MAX_SHADOW_CASCADES as u32;
 
-  /// The maps the sun samples, which a static layer is copied into, with a translucent layer for each of the nearest
-  /// `translucents` cascades.
+  /// The translucent layer of the nearest cascade, the next cascades' after it: what takes a share of the sun drawn
+  /// alone every frame, at the fit its cascade's map holds.
+  pub(crate) const TRANSLUCENT_FROM: u32 = Self::FOLIAGE_FROM + RENDER_MAX_SHADOW_CASCADES as u32;
+
+  /// The maps the sun samples, which a static layer is copied into, with a foliage layer for each cascade and a
+  /// translucent one for each of the nearest `translucents`.
   pub(crate) fn new(device: &wgpu::Device, resolution: u32, translucents: u32) -> Self {
     Self::create(
       device,

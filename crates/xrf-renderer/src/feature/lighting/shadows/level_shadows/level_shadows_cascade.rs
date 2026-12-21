@@ -5,6 +5,7 @@ use xrf_renderer_core::{
 
 use crate::feature::lighting::shadows::cascade_target::CascadeTarget;
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
+use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
 use crate::feature::lighting::shadows::level_shadows::{
   KEPT_PASSES, LevelShadows, STATIC_PASSES, SWAY_PASSES, SWEEP_SLICES, WHOLE_PASSES,
 };
@@ -75,8 +76,8 @@ pub(super) struct CascadePasses<'a, 'k> {
 
 impl<'a> CascadePasses<'a, '_> {
   /// Declares the cascade drawn as `draw`: its layer of the maps copied from its kept layer, a run of its static
-  /// layer's rows restored or the layer copied in under the trees, or drawn whole; then what moves and lands in it, over
-  /// a static or kept layer's copy.
+  /// layer's rows restored or the layer copied in under the trees, or drawn whole; the trees' leaves into its foliage
+  /// layer wherever its trees are drawn; then what moves and lands in it, over a static or kept layer's copy.
   pub(super) fn add(&self, graph: &mut FrameGraph<'a>, bindings: &mut GraphBindings<'a>, draw: CascadeDraw) {
     let CascadeTextures { maps, statics, kept } = self.textures;
     let layer: u32 = self.index as u32;
@@ -94,7 +95,7 @@ impl<'a> CascadePasses<'a, '_> {
         self.add_moving(graph, &self.shadows.cascades[self.index].dynamic_view);
       }
       (CascadeDraw::Static | CascadeDraw::Swaying, Some(statics), _) => {
-        let [static_pass, copy_pass, sway_pass] = STATIC_PASSES[self.index];
+        let [static_pass, copy_pass, sway_pass, foliage_pass] = STATIC_PASSES[self.index];
         let target: GraphTexture = self.get_target(draw);
         let shown: TextureLayer = TextureLayer {
           texture: statics,
@@ -114,17 +115,23 @@ impl<'a> CascadePasses<'a, '_> {
         let drawn: TextureLayer = TextureLayer { texture: target, layer };
 
         add_layer_copy(&mut *graph, copy_pass, shown, drawn);
-        self.add_casters(graph, sway_pass, drawn, wgpu::LoadOp::Load, ShadowCasters::Swaying);
+        self.add_casters(graph, sway_pass, drawn, wgpu::LoadOp::Load, ShadowCasters::SwayingSolid);
+        self.add_foliage(graph, foliage_pass);
         self.copy_target(graph, target);
         self.add_moving(graph, self.cut.view);
       }
-      _ => self.add_casters(
-        graph,
-        WHOLE_PASSES[self.index][0],
-        TextureLayer { texture: maps, layer },
-        wgpu::LoadOp::Clear(0.0),
-        ShadowCasters::All,
-      ),
+      _ => {
+        let [whole_pass, foliage_pass] = WHOLE_PASSES[self.index];
+
+        self.add_casters(
+          graph,
+          whole_pass,
+          TextureLayer { texture: maps, layer },
+          wgpu::LoadOp::Clear(0.0),
+          ShadowCasters::Solid,
+        );
+        self.add_foliage(graph, foliage_pass);
+      }
     }
   }
 
@@ -188,8 +195,28 @@ impl<'a> CascadePasses<'a, '_> {
       });
   }
 
-  /// Draws the trees over the `slices` of a sweep in the cascade's layer of `target`, their rows of its static layer
-  /// restored first, by a draw, as a depth target takes no partial copy.
+  /// The cascade's foliage layer in the maps.
+  fn get_foliage_layer(&self) -> TextureLayer {
+    TextureLayer {
+      texture: self.textures.maps,
+      layer: SunShadowMaps::FOLIAGE_FROM + self.index as u32,
+    }
+  }
+
+  /// Draws the cut's foliage alone over the whole of the cascade's foliage layer, as the pass `name`.
+  fn add_foliage(&self, graph: &mut FrameGraph<'a>, name: &'static str) {
+    self.add_casters(
+      graph,
+      name,
+      self.get_foliage_layer(),
+      wgpu::LoadOp::Clear(0.0),
+      ShadowCasters::Foliage,
+    );
+  }
+
+  /// Draws the trees over the `slices` of a sweep: but their leaves in the cascade's layer of `target`, their rows of
+  /// its static layer restored first, by a draw, as a depth target takes no partial copy; and their leaves in its
+  /// foliage layer.
   fn add_swept(
     &self,
     graph: &mut FrameGraph<'a>,
@@ -197,10 +224,9 @@ impl<'a> CascadePasses<'a, '_> {
     target: GraphTexture,
     slices: (u32, u32),
   ) {
-    let (Some(maps), Some(statics)) = (&self.shadows.maps, &self.shadows.statics) else {
+    let Some(statics) = &self.shadows.statics else {
       return;
     };
-    let region: [u32; 4] = LevelShadows::get_slices_region(slices, SWEEP_SLICES, maps.resolution);
     let restore: ShadowTileRestoreParameters = ShadowTileRestoreParameters {
       static_atlas: bindings.import_view(
         &mut *graph,
@@ -208,27 +234,67 @@ impl<'a> CascadePasses<'a, '_> {
         &statics.layers[self.shadows.cascades[self.index].static_layer as usize],
       ),
     };
+    let trunks: TextureLayer = TextureLayer {
+      texture: target,
+      layer: self.index as u32,
+    };
+    let [sway_pass, _, foliage_pass] = SWAY_PASSES[self.index];
+
+    self.add_slices(
+      graph,
+      sway_pass,
+      trunks,
+      slices,
+      Some(restore),
+      ShadowCasters::SwayingSolid,
+    );
+    self.add_slices(
+      graph,
+      foliage_pass,
+      self.get_foliage_layer(),
+      slices,
+      None,
+      ShadowCasters::Foliage,
+    );
+  }
+
+  /// Draws the cut's `casters` over the `slices` of a sweep in a `target`, as the pass `name`: over the rows `restore`
+  /// puts back, or over none.
+  fn add_slices(
+    &self,
+    graph: &mut FrameGraph<'a>,
+    name: &'static str,
+    target: TextureLayer,
+    slices: (u32, u32),
+    restore: Option<ShadowTileRestoreParameters>,
+    casters: ShadowCasters,
+  ) {
+    let Some(maps) = &self.shadows.maps else {
+      return;
+    };
+    let region: [u32; 4] = LevelShadows::get_slices_region(slices, SWEEP_SLICES, maps.resolution);
     let cut: CutHandles<'a> = self.cut;
     let ViewRecord { passes, textures, .. } = self.record;
+    let pass = graph
+      .add_raster_pass(name)
+      .depth(GraphDepthAttachment::new(target.texture, wgpu::LoadOp::Load).with_array_layer(target.layer));
 
     cut
-      .declare(
-        graph
-          .add_raster_pass(SWAY_PASSES[self.index][0])
-          .depth(GraphDepthAttachment::new(target, wgpu::LoadOp::Load).with_array_layer(self.index as u32))
-          .parameters(&restore),
-      )
+      .declare(match &restore {
+        Some(restore) => pass.parameters(restore),
+        None => pass,
+      })
       .record(move |context| {
         passes.lighting.shadow.record_tile(
           context,
           region,
-          Some(&restore),
+          restore.as_ref(),
           StaticLayoutBindings::new(cut.view, &cut.layouts, textures),
           IndirectArgs {
             buffer: context.get_buffer(cut.args),
             offset: cut.args_offset,
           },
-          ShadowCasters::Swaying,
+          casters,
         );
       });
   }

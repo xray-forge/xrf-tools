@@ -944,8 +944,7 @@ fn forgets_its_dynamic_casters_when_abandoned_released_or_its_static_layer_forgo
   assert_eq!(cascade.drawn_dynamic, None, "released");
 }
 
-// A plant is shaded by the static layer beside the map at the map's own matrix, so the two must hold the same fit: a
-// layer swapped in is named only once the map is drawn over it, and the one before it only until it is drawn over.
+// A static layer swapped in is shown only once the map is drawn over it, so its cascade is drawn again until then.
 #[test]
 fn names_the_static_layer_its_map_was_drawn_over() {
   let Some(context) = create_test_context("to hold a cascade") else {
@@ -984,14 +983,6 @@ fn names_the_static_layer_its_map_was_drawn_over() {
   assert_eq!(cascade.shown_static, None, "a frame not submitted");
 }
 
-// A camera flying over swaying trees under a scheduler with no budget, the far cascades drawing their next static
-// layers ahead over and over: once drawn, each names a static layer every frame, and no band is drawn over the one its
-// map shows (`commit_band` asserts it).
-#[test]
-fn names_a_static_layer_every_frame_the_camera_moves() {
-  fly(&[]);
-}
-
 // The grass's cards beside a map leave its own draws alone: over the same flight none of its cascades is drawn for
 // them, no layer is kept under them, and each cascade they land in names its own translucent layer.
 #[test]
@@ -1003,7 +994,6 @@ fn draws_translucent_casters_beside_the_maps_they_shadow() {
 
   for (frame, (bare, grassy)) in bare.iter().zip(&grassy).enumerate() {
     assert_eq!(bare.matrices, grassy.matrices, "frame {frame}: drawn at the same fits");
-    assert_eq!(bare.static_layers, grassy.static_layers, "frame {frame}");
     assert_eq!(
       bare.translucent_layers,
       [ShadowUniform::NO_LAYER; RENDER_MAX_SHADOW_CASCADES]
@@ -1019,11 +1009,10 @@ fn draws_translucent_casters_beside_the_maps_they_shadow() {
 /// What the sun samples the cascades by after a frame of a flight.
 struct Flown {
   matrices: [Mat4; RENDER_MAX_SHADOW_CASCADES],
-  static_layers: [u32; RENDER_MAX_SHADOW_CASCADES],
   translucent_layers: [u32; RENDER_MAX_SHADOW_CASCADES],
 }
 
-/// Flies the camera over the swaying trees, `casters` standing about it, checking the static layers as it goes.
+/// Flies the camera over the swaying trees, `casters` standing about it, under a scheduler with no budget.
 fn fly(casters: &[DynamicCasters]) -> Vec<Flown> {
   let mut flown: Vec<Flown> = Vec::new();
 
@@ -1034,11 +1023,8 @@ fn fly(casters: &[DynamicCasters]) -> Vec<Flown> {
   let layout: wgpu::BindGroupLayout = ViewBinding::create_layout(device);
   let statics: StaticScene = StaticScene::new(device, queue);
   let settings: RenderShadowSettings = RenderShadowSettings::default();
-  let count: usize = settings.get_cascade_count();
   let mut culls: ShadowCulls = ShadowCulls::new(device);
   let mut shadows: LevelShadows = LevelShadows::default();
-  let mut swaps: u32 = 0;
-  let mut last: Option<[u32; RENDER_MAX_SHADOW_CASCADES]> = None;
 
   shadows.prepare(device, Some(256));
 
@@ -1049,6 +1035,7 @@ fn fly(casters: &[DynamicCasters]) -> Vec<Flown> {
       camera: &view,
       settings: &settings,
       sun_direction: Vec3::new(0.3, -1.0, 0.2),
+      foliage_strength: 1.0,
       is_sunlit: true,
       switches: Vec4::ONE,
       sway: ShadowSway {
@@ -1068,25 +1055,11 @@ fn fly(casters: &[DynamicCasters]) -> Vec<Flown> {
     culls.begin(statics.cull.get_list_bytes());
     shadows.commit_cascades(&mut encoder, &shadow, (&scheduler, &mut culls));
 
-    let layers: [u32; RENDER_MAX_SHADOW_CASCADES] = shadows.get_values().static_layers.to_array();
-
-    if let Some(last) = last {
-      assert!(
-        !layers[..count].contains(&ShadowUniform::NO_LAYER),
-        "frame {frame}: {layers:?}"
-      );
-      swaps += u32::from(last != layers);
-    }
-
-    last = Some(layers);
     flown.push(Flown {
       matrices: shadows.get_values().matrices,
-      static_layers: layers,
       translucent_layers: shadows.get_values().translucent_layers.to_array(),
     });
   }
-
-  assert!(swaps > 10, "{swaps} layers drawn ahead and shown");
 
   flown
 }

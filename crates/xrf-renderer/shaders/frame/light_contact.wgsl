@@ -62,9 +62,10 @@ fn cs_light_contact(@builtin(global_invocation_id) id: vec3<u32>) {
         plane_normal = screen_plane_normal(depth_target, texel, clip, pixel.position);
       }
 
+      // Leaves take a lamp's light whole, as its shadow map draws them.
       let lit: f32 = contact_lit(depth_target, material_target, contact, clip, pixel.position, plane_normal,
         to_light_point / reach,
-        min(contact.length, reach - CONTACT_CLEARANCE), CONTACT_FALLOFF, step_pixels);
+        min(contact.length, reach - CONTACT_CLEARANCE), CONTACT_FALLOFF, step_pixels, 1.0);
 
       slots[slot] = contact_slot(item, lit);
     }

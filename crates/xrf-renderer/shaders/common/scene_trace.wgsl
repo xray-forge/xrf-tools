@@ -5,6 +5,7 @@ enable wgpu_binding_array;
 #import "common/scene_light"
 #import "common/hmodel"
 #import "common/local_lights"
+#import "common/noise"
 #import "common/octahedral"
 #import "common/sun_shadow"
 #import "common/axis_frame"
@@ -99,12 +100,15 @@ const TRACE_DENSITY_BIAS: f32 = 128.0;
 // No instance, which a ray passes none of.
 const SCENE_NO_INSTANCE: u32 = 0xffffffffu;
 // The grass cards' top-level instance's custom index (`GrassCards::INSTANCE`), past any of the scene's, which a hit on
-// them carries as its record; the scene's instances' mask (`StaticTrace::MASK`), which a surfaces' ray asks for alone;
+// them carries as its record; the masks of the scene's instances, all but the trees' leaves (`StaticTrace::SOLID_MASK`)
+// and the leaves (`StaticTrace::FOLIAGE_MASK`), and the two together, which a surfaces' ray asks for alone;
 // the cards' bit a ray asking whether the light is blocked meets them by, set while the grass casts its shadows
 // (`GrassCards::SHADOW_MASK`), and the bit a water's ray meets them by, set whenever they are traced
 // (`GrassCards::REFLECTION_MASK`).
 const SCENE_GRASS_CARDS: u32 = 0xffffffu;
-const SCENE_MASK_SCENE: u32 = 0x01u;
+const SCENE_MASK_SOLID: u32 = 0x01u;
+const SCENE_MASK_FOLIAGE: u32 = 0x08u;
+const SCENE_MASK_SCENE: u32 = 0x09u;
 const SCENE_MASK_CARD_SHADOWS: u32 = 0x02u;
 const SCENE_MASK_CARD_REFLECTIONS: u32 = 0x04u;
 
@@ -175,9 +179,12 @@ fn scene_card_grass(hit: SceneHit, width: f32) -> SceneGrassPassed {
 // How much of a light reaches a point along a ray within `far` metres: none past anything solid of the level's static
 // geometry, the cut-out geometry at `passed` (an instance, or `SCENE_NO_INSTANCE`) aside, and what the grass's shadow
 // lets through (`trace_grass.shadow_strength`) past the cards the view stands near its eye while the grass casts its
-// shadows, however many the ray passes: as the cascades' maps shade by it.
-fn trace_scene_lit(origin: vec3<f32>, direction: vec3<f32>, far: f32, cone: SceneCone, passed: u32) -> f32 {
-  let mask: u32 = SCENE_MASK_SCENE | SCENE_MASK_CARD_SHADOWS;
+// shadows, however many the ray passes: as the cascades' maps shade by it. The trees' leaves stop the ray where
+// `is_foliage_met` and are left out of the trace otherwise: meeting them by as large a share of a pixel's rays as they
+// take of the light comes to what the maps shade by on average, none of the rays crossing a crown leaf by leaf.
+fn trace_scene_lit(origin: vec3<f32>, direction: vec3<f32>, far: f32, cone: SceneCone, passed: u32,
+  is_foliage_met: bool) -> f32 {
+  let mask: u32 = select(SCENE_MASK_SOLID, SCENE_MASK_SCENE, is_foliage_met) | SCENE_MASK_CARD_SHADOWS;
   var query: ray_query;
   var is_past_grass: bool = false;
 
@@ -513,14 +520,16 @@ fn shade_scene_hit(
 }
 
 // How much of the sun reaches a traced point: the cascades' share where one covers it, sampled along `normal` as the
-// frame's surfaces are; past them, what a ray towards the sun keeps of it, the cut-out geometry at `passed` aside.
+// frame's surfaces are; past them, what a ray towards the sun keeps of it, the cut-out geometry at `passed` aside, the
+// point's place picking whether it meets the leaves (`trace_scene_lit`).
 fn scene_sun_lit(position: vec3<f32>, normal: vec3<f32>, to_sun: vec3<f32>, cone: SceneCone, passed: u32) -> f32 {
   if (is_sun_mapped(trace_sun_shadows, position)) {
     return sun_shadow(trace_sun_maps_cascades, trace_sun_compare,
       trace_sun_shadows, position, normal, dot(normal, to_sun), normal);
   }
 
-  return trace_scene_lit(position + normal * SCENE_SUN_BIAS, to_sun, SCENE_SUN_REACH, cone, passed);
+  return trace_scene_lit(position + normal * SCENE_SUN_BIAS, to_sun, SCENE_SUN_REACH, cone, passed,
+    hash22(position.xz + position.y).x < trace_sun_shadows.foliage_strength);
 }
 
 // Metres the occlusion's rays reach from a traced hit, and how many it casts: opposite each other about a turn its

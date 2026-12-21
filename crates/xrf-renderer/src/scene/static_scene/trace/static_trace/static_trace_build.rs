@@ -177,7 +177,7 @@ impl StaticTrace {
       self.tlas[index] = instances.get(index).map(|instance| {
         let blas: &wgpu::Blas = Self::find_blas(&self.sectors, &self.models, instance.structure);
 
-        Self::create_instance(blas, instance.transform, index as u32)
+        Self::create_instance(blas, instance, index as u32)
       });
     }
 

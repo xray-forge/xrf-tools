@@ -45,6 +45,7 @@ fn draws_every_face_again_from_where_the_camera_cut_to() {
         camera: &camera,
         settings: &settings,
         sun_direction: Vec3::NEG_Y,
+        foliage_strength: 1.0,
         is_sunlit: true,
         switches: Vec4::ONE,
         sway: ShadowSway {

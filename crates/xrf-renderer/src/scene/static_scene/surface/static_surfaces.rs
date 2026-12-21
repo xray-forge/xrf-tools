@@ -95,11 +95,13 @@ impl StaticSurfaces {
       }
 
       let passes: u32 = StaticSurfacePass::mask_of(row.flags);
+      let is_still: bool = row.flags & StaticSurface::IS_STILL != 0;
 
       StaticSurfaceUse {
         surface: self.push(writer, row),
         class,
         material_type,
+        is_still,
         passes,
       }
     });

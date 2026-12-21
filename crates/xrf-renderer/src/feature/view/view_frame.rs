@@ -1,5 +1,5 @@
 use xrf_math::glam::{Mat4, Vec3, Vec4};
-use xrf_renderer_contract::{CameraView, RenderLighting, RenderShadowSettings};
+use xrf_renderer_contract::{CameraView, RenderFoliageSettings, RenderLighting, RenderShadowSettings};
 
 use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
 use crate::feature::image::resolve::resolve_decisions::ResolveDecisions;
@@ -26,6 +26,8 @@ pub(crate) struct ViewFrame {
   /// and the baked hemisphere's strength.
   pub switches: Vec4,
   pub shadow_settings: RenderShadowSettings,
+  /// The share of the sun the trees' leaves take (`RenderFoliageSettings::get_shadow_strength`).
+  pub foliage_shadow_strength: f32,
   /// Whether the static surfaces draw as their edges, which nothing translucent or planted is drawn over.
   pub is_wireframe: bool,
   /// The lighting the passes read, as the frame's weather and options make it.
@@ -47,6 +49,7 @@ impl Default for ViewFrame {
       sun_direction: RenderLighting::default().get_sun_direction(),
       switches: Vec4::new(1.0, 1.0, 1.0, 0.0),
       shadow_settings: RenderShadowSettings::default(),
+      foliage_shadow_strength: RenderFoliageSettings::default().get_shadow_strength(),
       is_wireframe: false,
       lighting: bytemuck::Zeroable::zeroed(),
     }

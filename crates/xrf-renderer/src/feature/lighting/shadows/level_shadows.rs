@@ -20,22 +20,46 @@ mod level_shadows_frame;
 mod level_shadows_offers;
 mod level_shadows_record;
 
-/// Each cascade's passes, as the frame's timings name them, in the order a job lists them: a whole draw; its static
-/// layer drawn, copied in and the trees drawn over it; the copy with the trees over it alone; its kept layer's copy;
-/// and a band of its next static layer drawn ahead.
-static WHOLE_PASSES: [[&str; 1]; RENDER_MAX_SHADOW_CASCADES] =
-  [["sun shadow 0"], ["sun shadow 1"], ["sun shadow 2"], ["sun shadow 3"]];
-static STATIC_PASSES: [[&str; 3]; RENDER_MAX_SHADOW_CASCADES] = [
-  ["sun shadow static 0", "sun shadow copy 0", "sun shadow sway 0"],
-  ["sun shadow static 1", "sun shadow copy 1", "sun shadow sway 1"],
-  ["sun shadow static 2", "sun shadow copy 2", "sun shadow sway 2"],
-  ["sun shadow static 3", "sun shadow copy 3", "sun shadow sway 3"],
+/// Each cascade's passes, as the frame's timings name them, in the order a job lists them: a whole draw and its foliage
+/// layer's; its static layer drawn, copied in, the trees' trunks drawn over it and their leaves into the foliage layer;
+/// the copy with the trees alone; its kept layer's copy; and a band of its next static layer drawn ahead.
+static WHOLE_PASSES: [[&str; 2]; RENDER_MAX_SHADOW_CASCADES] = [
+  ["sun shadow 0", "sun shadow foliage 0"],
+  ["sun shadow 1", "sun shadow foliage 1"],
+  ["sun shadow 2", "sun shadow foliage 2"],
+  ["sun shadow 3", "sun shadow foliage 3"],
 ];
-static SWAY_PASSES: [[&str; 2]; RENDER_MAX_SHADOW_CASCADES] = [
-  ["sun shadow sway 0", "sun shadow copy 0"],
-  ["sun shadow sway 1", "sun shadow copy 1"],
-  ["sun shadow sway 2", "sun shadow copy 2"],
-  ["sun shadow sway 3", "sun shadow copy 3"],
+static STATIC_PASSES: [[&str; 4]; RENDER_MAX_SHADOW_CASCADES] = [
+  [
+    "sun shadow static 0",
+    "sun shadow copy 0",
+    "sun shadow sway 0",
+    "sun shadow foliage 0",
+  ],
+  [
+    "sun shadow static 1",
+    "sun shadow copy 1",
+    "sun shadow sway 1",
+    "sun shadow foliage 1",
+  ],
+  [
+    "sun shadow static 2",
+    "sun shadow copy 2",
+    "sun shadow sway 2",
+    "sun shadow foliage 2",
+  ],
+  [
+    "sun shadow static 3",
+    "sun shadow copy 3",
+    "sun shadow sway 3",
+    "sun shadow foliage 3",
+  ],
+];
+static SWAY_PASSES: [[&str; 3]; RENDER_MAX_SHADOW_CASCADES] = [
+  ["sun shadow sway 0", "sun shadow copy 0", "sun shadow foliage 0"],
+  ["sun shadow sway 1", "sun shadow copy 1", "sun shadow foliage 1"],
+  ["sun shadow sway 2", "sun shadow copy 2", "sun shadow foliage 2"],
+  ["sun shadow sway 3", "sun shadow copy 3", "sun shadow foliage 3"],
 ];
 static KEPT_PASSES: [[&str; 1]; RENDER_MAX_SHADOW_CASCADES] = [
   ["sun shadow kept 0"],
@@ -170,8 +194,9 @@ struct SeenPoint {
 /// A level's sun shadow: its cascades fitted along the camera's view every frame, each culled and drawn into its map
 /// only when its box moved, the scene changed under it, its trees' sway shows or what moves in it changed.
 /// Its casters go by how often they move: what stands still into a cascade's static layer, the trees swaying over its
-/// copy at the sway's interval, the drawable kinds' opaque dynamic casters (movable objects) over a kept layer whenever
-/// they change, and their translucent ones (the grass's cards) into a layer beside the map every frame.
+/// copy at the sway's interval, their leaves into its foliage layer beside the map, the drawable kinds' opaque dynamic
+/// casters (movable objects) over a kept layer whenever they change, and their translucent ones (the grass's cards)
+/// into a layer beside the map every frame.
 #[derive(Default)]
 pub(crate) struct LevelShadows {
   /// The maps, while any cascade is drawn.
@@ -270,11 +295,6 @@ impl LevelShadows {
   /// The maps, while any cascade is drawn.
   pub(crate) fn get_maps(&self) -> Option<&SunShadowMaps> {
     self.maps.as_ref()
-  }
-
-  /// The cascades' static layers, while they are kept.
-  pub(crate) fn get_statics(&self) -> Option<&SunShadowMaps> {
-    self.statics.as_ref()
   }
 
   /// Writes into `applied` the cascades `settings` ask for this frame and the maps' resolution, none without a cascade.

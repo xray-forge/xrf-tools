@@ -25,16 +25,4 @@ impl SunShadowMapParameters {
       cascades: bindings.import_view(graph, "sun shadow maps", maps),
     }
   }
-
-  /// The static layers `shadows` holds, imported as `import` does the maps.
-  pub(crate) fn import_statics<'r>(
-    graph: &mut FrameGraph<'_>,
-    bindings: &mut GraphBindings<'r>,
-    shadows: &'r LevelShadows,
-    unshadowed: &'r wgpu::TextureView,
-  ) -> GraphTexture {
-    let statics: &wgpu::TextureView = shadows.get_statics().map_or(unshadowed, |statics| &statics.view);
-
-    bindings.import_view(graph, "sun static shadow maps", statics)
-  }
 }

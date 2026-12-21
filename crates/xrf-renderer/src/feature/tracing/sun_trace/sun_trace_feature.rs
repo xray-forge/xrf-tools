@@ -26,7 +26,11 @@ impl SunTraceFeature {
   /// the frame, its noise turned as the `resolve` decided.
   pub(crate) fn prepare(&mut self, options: &RenderViewOptions, lighting: &LightingUniform, resolve: ResolveDecisions) {
     self.is_traced = Self::is_asked(options, lighting, resolve);
-    self.uniform = SunTraceUniform::new(lighting.to_sun, resolve.noise_frame);
+    self.uniform = SunTraceUniform::new(
+      lighting.to_sun,
+      resolve.noise_frame,
+      options.features.grass.foliage.get_shadow_strength(),
+    );
   }
 
   /// Whether a view traces the sun's shadow, the scene's trace allowing: under DLSS ray reconstruction, lit and solid,

@@ -2,7 +2,6 @@ use xrf_renderer_contract::StaticLayout;
 use xrf_renderer_core::ShaderPermutation;
 
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
-use crate::scene::static_scene::draw::static_class::StaticClass;
 use crate::scene::static_scene::draw::static_material_type::StaticMaterialType;
 
 /// How the static scene's surfaces are drawn: into a shadow's map, which leaves out the surfaces casting none, with the
@@ -46,12 +45,14 @@ impl StaticDrawPermutation {
     Self {
       is_terrain_draw: batch.material_type == StaticMaterialType::Terrain,
       has_parallax: batch.material_type == StaticMaterialType::Parallax,
-      // Only a tree's swaying branches are lit as foliage, and they are always cut out.
-      has_foliage: batch.layout == StaticLayout::Tree && batch.class == StaticClass::CutOut,
+      has_foliage: batch.material_type == StaticMaterialType::Foliage,
       // A spawned model's parts bind no lightmap.
       has_hemi: batch.layout != StaticLayout::Model,
       // A terrain and a parallax surface are described blenders', which give no surface emission.
-      has_emission: batch.material_type == StaticMaterialType::Standard,
+      has_emission: matches!(
+        batch.material_type,
+        StaticMaterialType::Standard | StaticMaterialType::Foliage
+      ),
       ..self
     }
   }

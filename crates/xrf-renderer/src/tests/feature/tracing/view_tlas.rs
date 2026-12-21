@@ -19,6 +19,7 @@ fn create_tree(index: u32, x: f32) -> StaticTraceSwaying {
       vertex_count: 3,
       surface: 0,
       is_cut_out: true,
+      is_foliage: true,
       first_density: 0,
     },
   }

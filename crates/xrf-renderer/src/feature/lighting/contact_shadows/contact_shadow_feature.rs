@@ -44,6 +44,7 @@ impl ContactShadowFeature {
         height,
         noise_frame,
         ContactGrass::new(&options.features.grass),
+        options.features.grass.foliage.get_shadow_strength(),
         shadows.contact.is_full_resolution || Self::is_half_scale_or_less(height, resolved_height),
       )
     } else {

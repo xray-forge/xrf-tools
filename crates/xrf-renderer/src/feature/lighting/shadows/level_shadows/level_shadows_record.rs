@@ -29,7 +29,10 @@ impl LevelShadows {
 
     let textures: CascadeTextures = CascadeTextures {
       maps: record.lit.sun_maps.cascades,
-      statics: self.statics.as_ref().map(|_| record.lit.sun_statics),
+      statics: self
+        .statics
+        .as_ref()
+        .map(|statics| bindings.import_view(&mut *graph, "sun static shadow maps", &statics.view)),
       kept: self
         .kept
         .as_ref()

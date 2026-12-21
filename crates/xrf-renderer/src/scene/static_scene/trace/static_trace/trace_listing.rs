@@ -13,7 +13,7 @@ use crate::scene::static_scene::trace::static_trace_record::StaticTraceRecord;
 use crate::scene::static_scene::trace::static_trace_sector::StaticTraceSector;
 use crate::scene::static_scene::trace::static_trace_swaying::StaticTraceSwaying;
 
-/// Build listing: instance table, records, top-level instances with structures and transforms, tree instances, and
+/// Build listing: instance table, records, top-level instances, tree instances, and
 /// movable object entries.
 pub(super) struct TraceListing {
   pub(super) table: Vec<StaticTraceInstance>,
@@ -56,6 +56,7 @@ impl TraceListing {
         instances.push(TraceTlasInstance {
           structure: TraceStructure::Baked(sector),
           transform: StaticTrace::IDENTITY,
+          mask: StaticTrace::SOLID_MASK,
         });
         records.extend(sections.iter().map(StaticTraceRecord::from));
       }
@@ -86,6 +87,7 @@ impl TraceListing {
           instances.push(TraceTlasInstance {
             structure: TraceStructure::Group(sector, index),
             transform: *transform,
+            mask: group.geometry.get_mask(),
           });
         }
       }
@@ -115,6 +117,7 @@ impl TraceListing {
       instances.push(TraceTlasInstance {
         structure: TraceStructure::Model(object.model),
         transform,
+        mask: StaticTrace::SOLID_MASK,
       });
     }
 

@@ -16,12 +16,14 @@ const PLANT_OFFSET_MOST: f32 = 0.04;
 
 // Metres of leaves the sun passes through to a plant's point and keeps a share of one over e of itself
 // (`cascade_through`). A reed's stem or a leaf is thinner than a map's texel and a pixel both, so compared lit or not
-// each one went black or white whole and flickered as it swayed; through its own leaves the light now fades with depth,
-// and a caster metres off still shades it whole. What stands still is no leaf and shades it whole however near
-// (`Shadows.static_layers`): by depth alone, grass at a wall's foot kept the sun behind the wall.
+// each one went black or white whole and flickered as it swayed; through its own leaves the light fades with depth.
 const PLANT_THROUGH_DEPTH: f32 = 1.2;
 
-// A cascade with no static or no translucent layer, `ShadowUniform::NO_LAYER`.
+// The layer of the maps holding the nearest cascade's foliage, the next cascades' after it
+// (`SunShadowMaps::FOLIAGE_FROM`): the trees' leaves alone, so a cascade's own layer holds only what shades whole.
+const FOLIAGE_LAYERS: u32 = 4u;
+
+// A cascade with no translucent layer, `ShadowUniform::NO_LAYER`.
 const NO_LAYER: u32 = 0xffffffffu;
 
 // The steepest a surface's plane is followed across a map, as the tangent of its tilt from facing the sun (about 76°):
@@ -89,9 +91,9 @@ fn cascade_lit(maps: texture_depth_2d_array, layer: u32, compare: sampler_compar
   return faded_out(shadows, view, uv, total / (side * side));
 }
 
-// The sun's share at a plant's point by one cascade alone, over the texels `cascade_lit` weighs: through each, what
-// passes the leaves between the point and the first surface the map holds there, falling by `PLANT_THROUGH_DEPTH` per
-// metre of them, in place of a comparison's lit or not.
+// The sun's share at a plant's point by one cascade's foliage alone, over the texels `cascade_lit` weighs: through
+// each, what passes the leaves between the point and the first the layer holds there, falling by `PLANT_THROUGH_DEPTH`
+// per metre of them, in place of a comparison's lit or not.
 fn cascade_through(maps: texture_depth_2d_array, shadows: Shadows, view: u32, clip: vec4<f32>, uv: vec2<f32>) -> f32 {
   let reach: i32 = sun_filter_reach(shadows);
   let at: vec2<f32> = uv * shadows.resolution - 0.5;
@@ -106,7 +108,7 @@ fn cascade_through(maps: texture_depth_2d_array, shadows: Shadows, view: u32, cl
     for (var x: i32 = 0; x <= last; x++) {
       let texel: vec2<i32> = clamp(first + vec2<i32>(x, y), vec2<i32>(0), most);
       // Reversed depth: a caster nearer the sun holds the larger value.
-      let depth: f32 = max(textureLoad(maps, texel, view, 0) - clip.z, 0.0) / per_metre;
+      let depth: f32 = max(textureLoad(maps, texel, FOLIAGE_LAYERS + view, 0) - clip.z, 0.0) / per_metre;
       let weight: f32 = filter_weight(x, last, fraction.x) * filter_weight(y, last, fraction.y);
 
       total += weight * exp(-depth / PLANT_THROUGH_DEPTH);
@@ -141,8 +143,8 @@ fn faded_out(shadows: Shadows, view: u32, uv: vec2<f32>, lit: f32) -> f32 {
   return lit + (1.0 - lit) * (1.0 - kept);
 }
 
-// Whether the sun reaches a point by one tap of the first cascade whose map holds it, as `accum_volumetric_sun`'s low
-// filter takes it, the translucent casters aside; past every cascade it does.
+// How much of the sun reaches a point by one tap of the first cascade whose map holds it, as `accum_volumetric_sun`'s
+// low filter takes it, and one of its foliage, the translucent casters aside; past every cascade all of it does.
 fn sun_shadow_tap(maps: texture_depth_2d_array, shadows: Shadows, position: vec3<f32>) -> f32 {
   for (var view: u32 = 0u; view < min(shadows.count, 4u); view++) {
     let clip: vec4<f32> = shadows.matrices[view] * vec4<f32>(position, 1.0);
@@ -152,7 +154,12 @@ fn sun_shadow_tap(maps: texture_depth_2d_array, shadows: Shadows, position: vec3
       let texel: vec2<i32> = vec2<i32>(uv * shadows.resolution);
 
       // Depth is reversed: a texel nearer the sun holds the larger value.
-      return select(0.0, 1.0, clip.z >= textureLoad(maps, texel, view, 0));
+      if (clip.z < textureLoad(maps, texel, view, 0)) {
+        return 0.0;
+      }
+
+      return select(1.0 - shadows.foliage_strength, 1.0,
+        clip.z >= textureLoad(maps, texel, FOLIAGE_LAYERS + view, 0));
     }
   }
 
@@ -189,24 +196,23 @@ fn sun_cascade(shadows: Shadows, position: vec3<f32>) -> u32 {
 // its shadow on it. A caller whose normal is the surface's own passes it as both.
 fn sun_shadow(maps: texture_depth_2d_array, compare: sampler_comparison, shadows: Shadows, position: vec3<f32>,
   normal: vec3<f32>, facing: f32, plane: vec3<f32>) -> f32 {
-  return sun_shadow_by(maps, maps, compare, shadows, position, normal, facing, plane, false, true);
+  return sun_shadow_by(maps, compare, shadows, position, normal, facing, plane, false, true);
 }
 
 // The sun on a plant: as `sun_shadow`, its point moved no further than `PLANT_OFFSET_MOST` in any cascade, and as much
 // again for each texel the filter reaches in place of following its plane, since a blade's or a leaf's normal is bent
-// for its shading and names no plane it lies in; the light reaches it through the leaves before it (`cascade_through`),
-// and through nothing that stands still, which the `statics` hold alone.
-fn plant_sun_shadow(maps: texture_depth_2d_array, statics: texture_depth_2d_array, compare: sampler_comparison,
-  shadows: Shadows, position: vec3<f32>, normal: vec3<f32>, facing: f32) -> f32 {
-  return sun_shadow_by(maps, statics, compare, shadows, position, normal, facing, normal, true, true);
+// for its shading and names no plane it lies in; the light reaches it through the leaves before it (`cascade_through`).
+fn plant_sun_shadow(maps: texture_depth_2d_array, compare: sampler_comparison, shadows: Shadows, position: vec3<f32>,
+  normal: vec3<f32>, facing: f32) -> f32 {
+  return sun_shadow_by(maps, compare, shadows, position, normal, facing, normal, true, true);
 }
 
 // The sun on grass: as `plant_sun_shadow`, the translucent casters aside, which are the grass itself: read back on the
 // tuft that drew them, its cards turned it a black body a few metres off, where a map's texel is wider than a blade,
 // and a lattice across its blades nearer.
-fn grass_sun_shadow(maps: texture_depth_2d_array, statics: texture_depth_2d_array, compare: sampler_comparison,
-  shadows: Shadows, position: vec3<f32>, normal: vec3<f32>, facing: f32) -> f32 {
-  return sun_shadow_by(maps, statics, compare, shadows, position, normal, facing, normal, true, false);
+fn grass_sun_shadow(maps: texture_depth_2d_array, compare: sampler_comparison, shadows: Shadows, position: vec3<f32>,
+  normal: vec3<f32>, facing: f32) -> f32 {
+  return sun_shadow_by(maps, compare, shadows, position, normal, facing, normal, true, false);
 }
 
 // A surface's plane as the sun sees it, the same in every cascade, whose maps share the light's turn: the unit normal
@@ -243,14 +249,14 @@ fn cascade_slope(shadows: Shadows, view: u32, lit_plane: vec3<f32>, followed: f3
 
 // `sun_shadow` for a surface or a plant (`is_plant`), shaded by the translucent casters or not
 // (`is_translucent_shaded`). A surface's point moves as far as the offset asks, following its `plane` where the plane
-// faces the sun and agrees with the shading normal, and is compared lit or not; a plant's moves `PLANT_OFFSET_MOST` at
-// most, follows no plane, and takes the light through what stands before it (`cascade_through`), none past what the
-// `statics` hold, compared lit or not at a point moved as a surface's: they hold no blade to leave. Either moves as
-// much again for each texel the filter reaches as far as no plane is followed, as where the light grazes. What is left
-// lit loses the translucent casters' strength of what their layer, compared as a surface's map is, shadows.
-fn sun_shadow_by(maps: texture_depth_2d_array, statics: texture_depth_2d_array, compare: sampler_comparison,
-  shadows: Shadows, position: vec3<f32>, normal: vec3<f32>, facing: f32, plane: vec3<f32>, is_plant: bool,
-  is_translucent_shaded: bool) -> f32 {
+// faces the sun and agrees with the shading normal, and is compared lit or not; a plant's follows no plane, and moves
+// `PLANT_OFFSET_MOST` at most among the leaves and the translucent casters, which it stands in, but as far as a
+// surface's before the map, which holds no blade to leave. Either moves as much again for each texel the filter reaches
+// as far as no plane is followed, as where the light grazes. What the map leaves lit loses the foliage's strength of
+// what its layer shadows, a plant's by the leaves the light passes (`cascade_through`), and then the translucent
+// casters' of what theirs does.
+fn sun_shadow_by(maps: texture_depth_2d_array, compare: sampler_comparison, shadows: Shadows, position: vec3<f32>,
+  normal: vec3<f32>, facing: f32, plane: vec3<f32>, is_plant: bool, is_translucent_shaded: bool) -> f32 {
   let lean: f32 = 1.0 + sqrt(1.0 - saturate(facing) * saturate(facing));
   var lit_plane: vec3<f32> = vec3<f32>(0.0, 0.0, 1.0);
 
@@ -288,25 +294,26 @@ fn sun_shadow_by(maps: texture_depth_2d_array, statics: texture_depth_2d_array, 
       slope = cascade_slope(shadows, view, lit_plane, followed);
     }
 
-    var view_lit: f32;
+    var solid: vec4<f32> = clip;
+    var solid_uv: vec2<f32> = uv;
 
     if (is_plant) {
-      let layer: u32 = shadows.static_layers[view];
+      solid = shadows.matrices[view] * vec4<f32>(position + normal * offset, 1.0);
+      solid_uv = vec2<f32>(solid.x * 0.5 + 0.5, solid.y * -0.5 + 0.5);
+    }
 
-      view_lit = 1.0;
+    var view_lit: f32 = cascade_lit(maps, view, compare, shadows, view, solid, solid_uv, slope);
 
-      if (layer != NO_LAYER) {
-        let solid: vec4<f32> = shadows.matrices[view] * vec4<f32>(position + normal * offset, 1.0);
-        let solid_uv: vec2<f32> = vec2<f32>(solid.x * 0.5 + 0.5, solid.y * -0.5 + 0.5);
+    if (view_lit > 0.0) {
+      var past: f32;
 
-        view_lit = cascade_lit(statics, layer, compare, shadows, view, solid, solid_uv, vec2<f32>(0.0));
+      if (is_plant) {
+        past = cascade_through(maps, shadows, view, clip, uv);
+      } else {
+        past = cascade_lit(maps, FOLIAGE_LAYERS + view, compare, shadows, view, clip, uv, slope);
       }
 
-      if (view_lit > 0.0) {
-        view_lit = min(view_lit, cascade_through(maps, shadows, view, clip, uv));
-      }
-    } else {
-      view_lit = cascade_lit(maps, view, compare, shadows, view, clip, uv, slope);
+      view_lit *= 1.0 - shadows.foliage_strength * (1.0 - past);
     }
 
     let translucent: u32 = shadows.translucent_layers[view];
