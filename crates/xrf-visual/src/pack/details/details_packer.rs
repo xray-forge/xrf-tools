@@ -1,6 +1,5 @@
 use std::ops::RangeInclusive;
 
-use xrf_collections::HashMap;
 use xrf_job::parallel::prelude::*;
 use xrf_level::{
   DETAIL_SLOT_METERS, DetailModel, LevelCformFace, LevelCformGeometry, LevelDetailsFile, LevelDetailsHeader,
@@ -34,6 +33,9 @@ impl<'a> DetailsPacker<'a> {
   /// Triangles one job tests: enough that a level's half million make a few hundred jobs.
   const BIN_BLOCK: usize = 4096;
 
+  /// The number of a triangle not packed yet.
+  const UNPACKED: u32 = u32::MAX;
+
   /// # Arguments
   ///
   /// * `is_passable` - Whether a game material, by its id, lets a planting fall through it (`flPassable`).
@@ -52,15 +54,32 @@ impl<'a> DetailsPacker<'a> {
   /// The grass as the renderer plants it: every model, and each planted slot with the ground its planting falls on.
   pub fn pack(&self) -> DetailsPackage {
     let header: &LevelDetailsHeader = &self.details.header;
-    let bins: Vec<Vec<u32>> = self.bin();
+    let DetailsBins { starts, mut faces } = self.bin();
 
     let mut triangles: Vec<f32> = Vec::new();
-    let mut compacted: HashMap<u32, u32> = HashMap::new();
-    let mut entries: Vec<u32> = Vec::new();
+    let mut numbers: Vec<u32> = vec![Self::UNPACKED; self.collision.get_faces().len()];
     let mut records: Vec<u32> = Vec::new();
-    let mut grid: Vec<u32> = vec![0; bins.len()];
+    let mut grid: Vec<u32> = vec![0; starts.len() - 1];
 
-    for (cell, bin) in bins.iter().enumerate().filter(|(_, bin)| !bin.is_empty()) {
+    // Each bin's faces become the packed triangles they are, numbered as they are first met.
+    for face in &mut faces {
+      let number: &mut u32 = &mut numbers[*face as usize];
+
+      if *number == Self::UNPACKED {
+        *number = (triangles.len() / DetailsDescription::TRIANGLE_FLOATS) as u32;
+        triangles.extend(self.to_renderer_triangle(*face).as_flattened());
+      }
+
+      *face = *number;
+    }
+
+    for (cell, bounds) in starts.array_windows::<2>().enumerate() {
+      let [start, end]: [u32; 2] = *bounds;
+
+      if start == end {
+        continue;
+      }
+
       // A cell holding a bin is a cell `bin` found a stored slot for; skipping one would misalign every later record.
       let stored: Option<&[u32; LevelDetailsSlot::WORDS]> = self.details.get_stored_slot(cell);
 
@@ -70,20 +89,8 @@ impl<'a> DetailsPacker<'a> {
         continue;
       };
 
-      let start: u32 = entries.len() as u32;
-
-      for face in bin {
-        let index: u32 = *compacted.entry(*face).or_insert_with(|| {
-          triangles.extend(self.to_renderer_triangle(*face).as_flattened());
-
-          (triangles.len() / DetailsDescription::TRIANGLE_FLOATS - 1) as u32
-        });
-
-        entries.push(index);
-      }
-
       records.extend_from_slice(stored);
-      records.extend([start, bin.len() as u32]);
+      records.extend([start, end - start]);
       grid[cell] = (records.len() / Self::SLOT_WORDS) as u32;
     }
 
@@ -102,7 +109,7 @@ impl<'a> DetailsPacker<'a> {
       .collect();
     let grid_section = builder.push_u32_section(&grid);
     let slots_section = builder.push_u32_section(&records);
-    let bins_section = builder.push_u32_section(&entries);
+    let bins_section = builder.push_u32_section(&faces);
     let triangles_section = builder.push_f32_section(&triangles);
 
     DetailsPackage {
@@ -126,7 +133,7 @@ impl<'a> DetailsPacker<'a> {
   /// Each cell's triangles, found by walking every solid triangle over the cells its footprint covers rather than
   /// every cell over every triangle. Blocks of triangles are tested on the job pool; their hits fill the bins in
   /// triangle order, so a cell lists its triangles as one walk would.
-  fn bin(&self) -> Vec<Vec<u32>> {
+  fn bin(&self) -> DetailsBins {
     let boxes: Vec<Option<DetailsSlotBox>> = self.list_planted_boxes();
     let hits: Vec<Vec<DetailsSlotHit>> = self
       .collision
@@ -135,13 +142,8 @@ impl<'a> DetailsPacker<'a> {
       .enumerate()
       .map(|(block, faces)| self.list_hits(&boxes, block * Self::BIN_BLOCK, faces))
       .collect();
-    let mut bins: Vec<Vec<u32>> = vec![Vec::new(); boxes.len()];
 
-    for hit in hits.into_iter().flatten() {
-      bins[hit.cell].push(hit.face);
-    }
-
-    bins
+    DetailsBins::of(boxes.len(), &hits)
   }
 
   /// Each planted cell each of `faces`, the first numbered `first`, overlaps, in order.
@@ -280,4 +282,41 @@ impl<'a> DetailsPacker<'a> {
 struct DetailsSlotHit {
   cell: usize,
   face: u32,
+}
+
+/// The collision triangles overlapping each cell, every cell's end to end in one run.
+struct DetailsBins {
+  /// Where each cell's triangles start in `faces`, then where the last cell's end.
+  starts: Vec<u32>,
+  faces: Vec<u32>,
+}
+
+impl DetailsBins {
+  /// The hits of every block sorted by cell, those of one cell kept in the order they were found.
+  fn of(cells: usize, blocks: &[Vec<DetailsSlotHit>]) -> Self {
+    let mut starts: Vec<u32> = vec![0; cells + 1];
+
+    for hit in blocks.iter().flatten() {
+      starts[hit.cell + 1] += 1;
+    }
+
+    let mut total: u32 = 0;
+
+    for start in &mut starts {
+      total += *start;
+      *start = total;
+    }
+
+    let mut next: Vec<u32> = starts.clone();
+    let mut faces: Vec<u32> = vec![0; total as usize];
+
+    for hit in blocks.iter().flatten() {
+      let at: &mut u32 = &mut next[hit.cell];
+
+      faces[*at as usize] = hit.face;
+      *at += 1;
+    }
+
+    Self { starts, faces }
+  }
 }
