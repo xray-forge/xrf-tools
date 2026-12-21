@@ -8,9 +8,9 @@ Firearms as monolith's `CWeapon`, `CWeaponMagazined`, `CWeaponShotgun` and `CWea
   shotguns that may load one cartridge at a time (`tri_state_reload`), and the double-barrelled shotgun.
 - **`WeaponConfigs`** reads:
   - every firearm section (`WeaponConfig`): rate of fire and burst rate, fire modes, magazine, ammo classes, the
-    misfire curve, wear per shot, addons ([xrf-weapon](../../../../crates/xrf-weapon/README.md)), sounds, flame and flash, recoil, and ballistics (dispersion, hit power
-    by difficulty, impulse, range, bullet speed, crosshair inertia, piercing, the chance to hit the player and the
-    holder's dispersion factors);
+    misfire curve, wear per shot, addons ([xrf-weapon](../../../../crates/xrf-weapon/README.md)), sounds, flame and
+    flash, recoil, and ballistics (dispersion, hit power by difficulty, impulse, range, bullet speed, crosshair
+    inertia, piercing, the chance to hit the player and the holder's dispersion factors);
   - each HUD section the firearms name (`WeaponHudConfig`): the first-person model and its `anm_*` motions;
   - each ammo section they load (`AmmoConfig`): the cartridge factors, piercing, pellets, wear and ricochet;
   - `[actor]`'s own dispersion (`ShooterAccuracy`).
@@ -21,19 +21,20 @@ Firearms as monolith's `CWeapon`, `CWeaponMagazined`, `CWeaponShotgun` and `CWea
 
 ## The system
 
-`Weapons` is a loop system for the player's firearm.
+`Weapons` is a loop system for the firearm of every holder.
 
-- **The inventory** is the holders' `HolderInventory`, which the caller passes in `WeaponsContext`, as health reads
-  `CreatureEquipment`: the item in a holder's hand, what it carries in the order boxes are searched, an ammo section's
-  `box_size`, and a new full box in its hands. The weapons depend on no inventory crate. A box's rounds stay the
-  registry's ammo row, which the weapons empty and top up themselves.
-- **The hand** follows the item the holder's inventory says is in hand: a firearm leaving it hides first, then the new
-  one shows. The state machine (`WeaponState`) covers showing, idle, fire, reload, hiding, switching mode, and starting
-  and ending aim. Each state ends when its HUD motion ends, on the system's own microsecond clock, never on
+- **The inventory** is a `HolderInventory` that the caller passes in `WeaponsContext`, as health reads
+  `CreatureEquipment`. It answers the item in a holder's hand, what the holder carries in box search order, an ammo
+  section's `box_size`, and gives a new full box to the holder. The crate depends on no inventory crate. A box's rounds
+  stay in the registry's ammo row, which the weapons system empties and refills itself.
+- **The hand** follows the item the holder's inventory reports in hand. A firearm leaving the hand hides first, then the
+  new one shows. The state machine (`WeaponState`) covers showing, idle, fire, reload, hiding, switching mode, and
+  starting and ending aim. Each state ends when its HUD motion ends, on the system's own microsecond clock, never on
   presentation's.
-- **Commands** (the contract's `WeaponCommand`: trigger and sights pressed or released, reload, next ammo type, next or
-  previous fire mode) come with the step that acts on them, by holder in the order given. One the weapon cannot act on
-  then is ignored, as X-Ray ignores a key, and those to a creature that is no holder go nowhere.
+- **Commands** are the contract's `WeaponCommand`: trigger and sights pressed or released, reload, next ammo type, next
+  or previous fire mode. They arrive with the step that acts on them, per holder, in the order given. A command the
+  weapon cannot act on at that moment is ignored, as X-Ray ignores a key. Commands to a creature that is not a holder
+  are dropped.
 - **Firing** runs at the configured rate (the burst rate within a burst), wears the weapon's condition by the round's
   `impair`, and draws a misfire from the condition curve. A jammed weapon clicks until a reload clears it. Each round
   fired leaves as a `Shot` ([xrf-game-contract](../xrf-game-contract/README.md)) aimed from the shooter's eye, with its
@@ -56,9 +57,8 @@ Firearms as monolith's `CWeapon`, `CWeaponMagazined`, `CWeaponShotgun` and `CWea
 - **Sounds** are chosen in the step as monolith's `PlaySound` does, the actor's variant first (`snd_shoot_actor_first`,
   `snd_shoot_actor`, then `snd_shoot`, and likewise for misfire, empty, reload, draw, holster, mode switch and the
   shotgun's open, add and close). Every layer of a layered line plays at once, with one numbered variant drawn per
-  layer, as `SoundCue`s ([xrf-game-contract](../xrf-game-contract/README.md)) at the holder's head.
-  Each cue's `SoundKind` follows its event: a draw, a holster, a shot, an empty click, or a reload for every other
-  handling of the weapon.
+  layer, as `SoundCue`s ([xrf-game-contract](../xrf-game-contract/README.md)) at the holder's head. Each cue's
+  `SoundKind` follows its event: a draw, a holster, a shot, an empty click, or a reload for any other handling.
 - **Random draws** (motion variants, misfires, recoil) come from the game's keyed random streams.
 - **Hooks:** the `weapon.misfire` modifier changes a shot's misfire chance. Scripts hear each `WeaponEvent` after the
   step, not from inside it.

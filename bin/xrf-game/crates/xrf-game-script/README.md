@@ -10,8 +10,8 @@ with no system and no script runtime. Game crates may depend on it alongside `xr
 - **`NamedStore`** holds values mods keep on an object by name (`ScriptValue`): bool, number, string, object id, vector,
   or a table ordered by key, so saves always read them in one order.
 - **`CallbackKind`** lists X-Ray's `GameObject::ECallbackType` in monolith's order, including every optional kind its
-  build enables (58 in all), each found by its `callback` table name. A `CallbackSet` holds one bit per kind. The
-  callback functions live outside the saved state, and a save keeps only the kinds: a load clears the functions.
+  build enables (58 in all), each found by its `callback` table name. A `CallbackSet` holds one bit per kind. A save
+  keeps only the kinds, not the callback functions, so a load clears the functions.
 
 ## Checks
 

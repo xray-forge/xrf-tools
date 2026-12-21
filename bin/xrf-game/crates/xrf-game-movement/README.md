@@ -1,42 +1,42 @@
 # xrf-game-movement
 
-Creatures' moving bodies, modelled on Unreal's `UMoverComponent`. `Movement` keeps no state: it steps one `Mover` row at
-a time (the eye, the `MovementMode`, and the walking state with its physics character and strides) using the game's
+Creatures' moving bodies. `Movement` keeps no state: it steps one `Mover` row at a time (the eye, the `MovementMode`, and the walking state with its physics character and strides) using the game's
 `MovementConfig`. The player is one mover among others.
 
 Each step's `MovementContext` lends:
 
 - the mover, and what its controller asks: the held `MovementInputState` and the `MovementHeading`, already turned by
   any recoil, both from [xrf-game-contract](../xrf-game-contract/README.md);
-- its `MovementCapabilities`, what the body may do, which it obeys and never asks why: the game makes them from the
-  creature's stamina ([xrf-game-vitals](../xrf-game-vitals/README.md));
+- its `MovementCapabilities`, which say what the body may do. Movement obeys them without asking why. The game builds
+  them from the creature's stamina ([xrf-game-vitals](../xrf-game-vitals/README.md));
 - the physics world, the level's ladders, the object registry and the game's time factor;
 - where to send `MoverEvent`s, and the `StaminaExertion` ([xrf-game-contract](../xrf-game-contract/README.md)) it
   writes for vitals to spend.
 
-Each step writes the creature's feet position to the registry: as a move, or as a teleport for its cause when the
-mover was posed or recovered from a fall out of the level since the last step. Movement knows nothing about graph levels. On a new game or level entry, the game teleports
-the record and `Mover::enter_level` stands the camera at eye height over the arrival point. `Movement::forget` removes
-released or offline movers from the physics world.
+Each step writes the creature's feet position to the registry: as a move, or as a teleport for its cause when the mover
+was posed or recovered from a fall out of the level since the last step. Movement knows nothing about graph levels. On a
+new game or level entry, the game teleports the record and `Mover::enter_level` stands the camera at eye height over the
+arrival point. `Movement::forget` removes released or offline movers from the physics world.
 
 ## Commands and input
 
 - **`MovementCamera`** is in engine space and looks along `+z` when unrotated, as in X-Ray. Its heading has yaw (from
   `+z` towards `+x`) and pitch (down, clamped short of vertical), and no roll. It interpolates between ticks for
   presentation.
-- **What the game tells a mover** comes through the game state's commands, not a type of this crate:
-  - **`MovementInput`**: the contract's `MovementInputKind` (an action pressed or released, a lean toggled, or all
-    actions released, already mapped through bindings) with its time, and a heading, the absolute view heading, both to
-    the creature's controller. Movement never integrates the mouse itself;
-  - a pose, `Mover::stand`: a walking actor is removed and recreated under the camera, with no stride counted for the
-    jump. It refuses with a `MovementError`, changing nothing, a walker's pose whose feet would lie outside the physics
-    world's frame, where the walking step could not make it; a flyer is posed anywhere;
-  - noclip, `Mover::toggle_mode`: switch between flying and walking. It refuses a walk there likewise.
-- The game applies each input to the creature's `MovementInputState`, which holds the held actions, the sprint toggle's
-  presses counted and the toggled lean. A step reads it and never writes it (`MovementContext` lends it shared).
-- **`MovementSprint`**, the mover's own, is whether sprinting is toggled on: each step turns it over once for each press
-  counted since the last, in either mode, and walking ends it unless running forward standing off a ladder, as stopping
-  does. A pose, a flight and a level entered keep it.
+- **Game commands** reach a mover through the game state, not through a type of this crate:
+  - `MovementInput` carries the contract's `MovementInputKind` with its time and the absolute view heading, both for the
+    creature's controller. The kind is an action pressed or released, a lean toggled, or all actions released, already
+    mapped through bindings. Movement never integrates the mouse itself.
+  - A pose goes through `Mover::stand`. A walking actor is removed and recreated under the camera, with no stride
+    counted for the jump. A flyer can be posed anywhere. A walker's pose fails with a `MovementError` and changes
+    nothing when its feet would lie outside the physics world's frame, which the walking step cannot reach.
+  - Noclip goes through `Mover::toggle_mode`, which switches between flying and walking. It refuses to walk outside the
+    frame in the same way.
+- The game applies each input to the creature's `MovementInputState`: the held actions, the count of sprint toggle
+  presses and the toggled lean. `MovementContext` lends it shared, so a step reads it and never writes it.
+- **`MovementSprint`** belongs to the mover and says whether sprinting is toggled on. Each step flips it once for each
+  press counted since the last step, in either mode. While walking, it turns off unless the mover is running forward,
+  standing and off a ladder. Stopping also turns it off. A pose, flying and entering a level keep it.
 
 ## Modes
 
@@ -60,9 +60,9 @@ Each step applies the heading first, then moves.
 - **Crouch:** Down crouches to `ph_box1`'s height, or `ph_box2`'s with accelerate held, slowed by `crouch_coef`. It
   works only on the ground and where the shorter capsule fits. Releasing stands up once there is room. A crouching actor
   cannot jump or sprint, and the eye eases to the new height.
-- **Capabilities** limit the keys as X-Ray's `CanMove`, `CanJump`, `CanRun` and `CanSprint` do: with no walk, the move
-  keys do nothing; with no sprint, no sprinting; with no jump, no jumping; with no run, walking only. A sprint toggle
-  refused is kept for when the body may sprint again. Each step reports its activity and any jump as exertion, which
+- **Capabilities** limit the keys as the X-Ray `CanMove`, `CanJump`, `CanRun` and `CanSprint` do. Without move, the
+  move keys do nothing. Without run, the mover only walks. Without sprint or jump, it cannot sprint or jump. A refused
+  sprint toggle is kept until the body may sprint again. Each step reports its activity and any jump as exertion, which
   vitals spends before the tick's hits.
 - `WalkState::control` keeps the acceleration the keys pushed with, which the camera effects read.
 
@@ -89,11 +89,14 @@ or landing stands the actor up, and a leaning actor cannot run or sprint. `Movem
 X-Ray's `CActor::cam_Update` does (on a circle of half the eye height, rolling the view by a quarter of the lean); the
 camera the loop keeps stays upright.
 
-A lean never looks through a wall. `WalkLean` follows X-Ray's `cam_Lookout`: the space between the eye and the near
-plane, a box turned with the leaned view, must meet no solid level face. The whole lean is tried first, so leaning away
-from a wall the actor stands against is whole; where it is blocked, the actor leans as far as stays clear, and not at all
-into a wall it touches. The box is `PlayerLens`'s at a fixed 21:9, never the window's, so a lean plays the same on every
-screen. Passable faces (bushes, anomaly fields), obstacles and creatures do not shorten it.
+A lean never looks through a wall. `WalkLean` follows the X-Ray `cam_Lookout`. The space between the eye and the near
+plane is a box turned with the leaned view, and it must not meet a solid level face.
+
+- The full lean is tried first, so leaning away from a wall the actor stands against is never shortened.
+- When the full lean is blocked, the actor leans as far as stays clear, and not at all into a wall it touches.
+- The box uses the `PlayerLens` field of view at a fixed 21:9 aspect, never the window's, so a lean is the same on
+  every screen.
+- Passable faces (bushes, anomaly fields), obstacles and creatures do not shorten a lean.
 
 ## Ladders
 

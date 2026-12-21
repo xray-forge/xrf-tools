@@ -49,9 +49,10 @@ slot made from the name (`Before the Bridge` is kept as `before_the_bridge`), nu
 At every instant the slot holds the old save or the new one. A save that does not read falls back to its backup, with
 the reason in [`SaveRead::backup_reason`]; a deleted save does not come back from its backup.
 
-[`QuickSaves`] rotates quick-saves over the slots `quicksave_1` to `quicksave_3`, named `Quick save 1` and on: a quick-save takes a missing one, else one that
-does not read, else the oldest; a quick-load takes the newest by the header's wall-clock time. Both read only the
-quick-saves' fronts, through [`SaveStore::read_listings`], however many other saves the directory holds.
+[`QuickSaves`] rotates quick-saves over the slots `quicksave_1` to `quicksave_3`, named `Quick save 1` and on. A
+quick-save takes a missing slot, else one that does not read, else the oldest. A quick-load takes the newest by the
+header's wall-clock time. Both read only the quick-saves' fronts through [`SaveStore::read_listings`], however many
+other saves the directory holds.
 
 ```rust,no_run
 use std::path::PathBuf;
@@ -69,5 +70,5 @@ fn quick_save(store: &SaveStore, file: &mut SaveFile) -> xrf_error::XrfResult<Pa
 
 ## Compression
 
-[`SaveCompression`] is a zstd level, 3 by default. A higher level makes a smaller file and takes longer to write, off the
-loop's thread; reading takes about as long at any level.
+[`SaveCompression`] is a zstd level, 3 by default. A higher level makes a smaller file and takes longer to write, off
+the loop's thread; reading takes about as long at any level.

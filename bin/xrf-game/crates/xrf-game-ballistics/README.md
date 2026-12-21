@@ -40,10 +40,10 @@ The caller passes the bodies a bullet can hit as `BulletTargets` (`()` for none)
 the distance, the bone's material and the shape's centre. The shooter's own body is ignored for the first 3 m of flight
 (`parent_ignore_distance`).
 
-The caller also names the living player, whom another's bullet may miss, as X-Ray favours the actor. The chance to hit
-falls from certain at the muzzle to the weapon's `hit_probability_gd_novice` over `[bullet_manager]`
-`hit_probability_max_dist` metres of flight, and is drawn where a traced line first meets one of the player's shapes. A
-bullet that misses flies on as if the player were not there.
+The caller also passes the living player, because X-Ray lets another creature's bullet miss the actor. The chance to
+hit falls linearly from 1 at the muzzle to the weapon's `hit_probability_gd_novice` after `[bullet_manager]`
+`hit_probability_max_dist` metres of flight (3 m by default). It is drawn where a traced line first meets one of the
+player's shapes. A bullet that misses flies on as if the player were not there.
 
 Random draws come from one stream per tick, keyed by the game seed.
 

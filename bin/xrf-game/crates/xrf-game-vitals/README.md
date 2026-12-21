@@ -16,10 +16,14 @@ higher one:
 
 `StaminaConfig` is read from the section that `[actor] condition_sect` names.
 
-Movement never reads a row: the game hands each mover the `MovementCapabilities`
-([xrf-game-contract](../xrf-game-contract/README.md)) its row gives. Stamina lets it move unless exhausted or
-overloaded, run unless limping, and sprint and jump unless winded; a limp on low health also stops the run. A mover
-with no row may do all four.
+Movement never reads a stamina row. The game builds each mover's `MovementCapabilities`
+([xrf-game-contract](../xrf-game-contract/README.md)) from the row:
+
+- move, unless exhausted or overloaded;
+- run, unless limping from stamina or low health;
+- sprint and jump, unless winded.
+
+A mover with no row may do all four.
 
 ## Each step
 

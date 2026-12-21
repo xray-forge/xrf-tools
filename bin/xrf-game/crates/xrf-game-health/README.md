@@ -11,8 +11,9 @@ takes damage the same way.
   itself) holds `health_hit_part`. Each gives:
   - its condition (`CreatureCondition`): the shares of a hit taken from health and stamina, an optional last chance,
     and the rates of bleeding, wound healing, health regeneration and radiation decay;
-  - for the actor class only, hunger (`CreatureHunger`): the hunger rate and critical satiety; and its limp
-    (`CreatureLimp`, from `limping_health_begin` and `limping_health_end`), none where the section lacks them;
+  - for the actor class only, hunger (`CreatureHunger`): the hunger rate and critical satiety;
+  - for the actor class only, the limp (`CreatureLimp`) from `limping_health_begin` and `limping_health_end`, or none
+    when the section lacks either;
   - immunities to the eleven hit kinds (`HitImmunities`);
   - per-bone hit scales from its `damage` section (`BoneHitScales`), with the `default` line for unnamed bones;
   - for monsters, their hide (`SkinArmor`, from `protections_sect`).
@@ -75,10 +76,12 @@ Going offline forgets all wounds.
 
 ## Limping
 
-An online creature whose health falls below its limp's begin has a row in `HealthStores::limping` until its health
-rises above the end; the game then lets it walk but not run. X-Ray keeps one latch for stamina and health, cleared once
-both are above their ends. Here each keeps its own, so they differ in one case: an actor that limped of one alone runs
-again once that one recovers, even with the other between its begin and end, where X-Ray's still limps.
+An online creature whose health falls below `limping_health_begin` gets a row in `HealthStores::limping`. The row
+stays until health rises above `limping_health_end`. While it exists, the game lets the creature walk but not run.
+
+X-Ray keeps one limp latch for stamina and health and clears it once both are above their end thresholds. Here health
+and stamina keep separate latches. The result differs in one case: an actor that started limping from one of them runs
+again once that one recovers, even if the other is between its thresholds. In X-Ray that actor still limps.
 
 ## Applying health
 

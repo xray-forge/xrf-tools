@@ -1,17 +1,18 @@
 # xrf-game-archive
 
-The game state's archive, not X-Ray's `.db` archives that `xrf-archive` reads: one writing of each saved part of the
-state serves both the replay digest and the save, and a save reads back by name. It names no game crate but its
-derive, so any crate can archive its state through it alone.
+Writes game state once for two outputs: a replay digest and a save that reads back by field name.
 
-## Archived
+This is the game state archive, not the X-Ray `.db` archive format that `xrf-archive` reads. It depends on no game
+crate other than its derive, so any crate can archive its state through it alone.
 
-`Archived` writes a value once for both its digest and its save, and reads a save back by name. `#[derive(Archived)]`
-([xrf-game-archive-derive](../xrf-game-archive-derive/README.md)), exported here beside the trait, generates it from
-the type's declaration, so a new field is saved and digested unless marked otherwise, and no digest is written by hand.
-A value writes into a `StateWriter`, once for each writing.
+## Archive a type
 
-```rust,ignore
+Implement `Archived` with `#[derive(Archived)]`, which this crate re-exports from
+[xrf-game-archive-derive](../xrf-game-archive-derive/README.md). The derive generates the writing and the reading from
+the declaration, so a new field is saved and digested unless an attribute marks it otherwise. A value writes into a
+`StateWriter`, once for each output.
+
+```rust
 use xrf_game_archive::{Archived, StateHasher};
 
 #[derive(Archived)]
@@ -21,42 +22,48 @@ struct Lamp {
 }
 
 let digest: u64 = StateHasher::hash_of(&Lamp { brightness: 0.5, is_on: true });
+assert_eq!(digest, StateHasher::hash_of(&Lamp { brightness: 0.5, is_on: true }));
 ```
 
-The crate archives these types it does not own, as the orphan rule requires:
+The crate implements `Archived` for these types it does not own:
 
-| Types                                                         | Written as                                         |
-| ------------------------------------------------------------- | -------------------------------------------------- |
-| `u8` to `u64`, `i8` to `i64`, `usize`, `bool`, `f32`, `f64`   | The writer's number, length or flag                |
-| `String`, `Arc<str>`                                          | Text                                               |
-| `()`, `Duration`                                              | A struct: none, or `seconds` and `nanoseconds`     |
-| `Option`, `Vec`, arrays, `BTreeSet`, `BTreeMap`               | A variant, or a sequence of items or entries       |
-| `Vec3`, `Quat` (`xrf-math`'s glam)                            | Their components' array                            |
-| `ClsId` (`xrf-spawn`)                                         | Its class name, as configs name it                 |
+| Types                                                       | Written as                                      |
+| ----------------------------------------------------------- | ----------------------------------------------- |
+| `u8` to `u64`, `i8` to `i64`, `usize`, `bool`, `f32`, `f64` | A number, a length or a flag                    |
+| `String`, `Arc<str>`                                        | Text                                            |
+| `()`, `Duration`                                            | A struct: empty, or `seconds` and `nanoseconds` |
+| `Option`, `Vec`, arrays, `BTreeSet`, `BTreeMap`             | A variant, or a sequence of items or entries    |
+| `Vec3`, `Quat` from `xrf-math`                              | Components in `x`, `y`, `z`, `w` order          |
+| `ClsId` from `xrf-spawn`                                    | The class name as configs spell it              |
 
-`StateHandle` is an engine object state holds by the engine's number: a save and the digest keep only whether one is
-held, and a load reads a held one back unbound for the game to make again.
+`StateHandle` holds an engine object by its engine number. The number has no meaning outside the running engine, so a
+save and the digest keep only whether a handle is held. A load reads a held handle as `Unbound`, and the game must
+create the object again.
 
 ## Digest
 
-- **`DigestWriter`** feeds a 64-bit `StateHasher`, leaving out names and shape. Integers are little-endian, lengths are
-  `u64`, floats are hashed by their bits (so `-0.0` and `0.0` differ and every NaN is one value), and enum variants use
-  explicit numbers, never declaration order. Only ordered collections can be hashed. Any change to the encoding breaks
-  kept recordings.
-- **`FieldDigests`** keeps a digest per field path (`world.stores.movers.value.camera.position`), list items folded
-  into their field's, so two states that digest apart tell which fields differ, beside the whole digest of the same
-  values. To the leaf it is slower than the digest and used only once a check has failed. `FieldDigests::at_depth`
-  names paths of at most that many struct fields, a list's items and a variant's payload folded into the field holding
-  them, so every state of a type names the same fields: what a recording keeps beside each digest.
+- `DigestWriter` feeds values in order into a 64-bit `StateHasher` and ignores names and shape. Integers are
+  little-endian, lengths are `u64`, and floats hash by their bits, so `-0.0` and `0.0` differ and every NaN hashes as
+  one value. Variants hash by their explicit `tag`, never their declaration order. Only ordered collections implement
+  `Archived`. Any change to this encoding invalidates recorded digests.
+- `FieldDigests` keeps one digest per field path, such as `world.stores.movers`, beside the whole digest. When two
+  states digest apart, it names the fields that differ. List, set and map items fold into their field. It is slower
+  than the digest, so use it only after a digest check fails.
+- `FieldDigests::at_depth` limits a path to that many struct field names and folds variant payloads into their field.
+  Every state of a type then names the same fields in the same order, which is what a recording keeps beside each
+  digest.
 
 ## Saves
 
-- **`StateEncoder`** writes a save: a name table, then each field under its name's index, framed by length, so a reader
-  can skip what it does not know.
-- **`StateReader`** reads a save strictly, refusing any difference (as tests do), or tolerantly, defaulting missing
-  fields and skipping unknown ones with a `StateReadNote` each (`StateReadMode`).
-- References into game data are written by key through a `StateKeySpace`, gathered in `StateKeys`, never by index.
-  Shared resources read from files, such as a body's hit boxes, are found again through `StateResources`.
+- `StateEncoder` writes a name table, then each field under its name index, prefixed by its byte length so a reader
+  can skip unknown data.
+- `StateReader` reads a save in one of two `StateReadMode`s. `Strict` fails on any missing or unknown field, as tests
+  read. `Tolerant` gives a missing field its default, skips an unknown one, and records a `StateReadNote` for each. It
+  checks every length against the bytes left and refuses a damaged save.
+- References into game data tables are saved by key through a `StateKeySpace`, collected in `StateKeys`, never by
+  index. The digest takes the index.
+- Shared resources loaded from files, such as a body's hitbox set, are never saved. A load finds them again by key
+  through `StateResources`.
 
 ## Checks
 

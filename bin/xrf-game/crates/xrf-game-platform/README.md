@@ -5,10 +5,10 @@ game reads `PlatformEvent`s and controls the window with `PlatformWindowCommand`
 
 ## Starting
 
-`Platform::start(display)` loads SDL and starts its video and gamepad subsystems, on the desktop or, for
-`PlatformDisplay::Offscreen`, on SDL's `dummy` video driver, which needs no display and shows no window. It must run on the main thread, which SDL
-claims. `open_window(&PlatformWindowRequest)` opens a resizable, centred window, windowed or fullscreen, on the same
-thread.
+`Platform::start(display)` loads SDL and starts its video and gamepad subsystems on the desktop. With
+`PlatformDisplay::Offscreen` it uses the SDL `dummy` video driver, which needs no display and shows no window. It must
+run on the main thread, which SDL claims. `open_window(&PlatformWindowRequest)` opens a resizable, centred window,
+windowed or fullscreen, on the same thread.
 
 On Windows, every binary delay-loads `SDL3.dll` (configured in `.cargo/config.toml`), so binaries that never start the
 platform run without it. `start` loads the DLL by full path from the install's `bin/` directory. Packaged games ship it

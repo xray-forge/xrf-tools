@@ -2,9 +2,9 @@
 
 Call of Pripyat's simulation rules, taken from its scripts (`sim_board.script`, `smart_terrain.script`,
 `sim_squad_scripted.script`, `simulation_objects.script`): smart terrains spawning squads, squads choosing targets, and
-characters picked for traders. It is a library, not a loop system: the game's composition
-([xrf-game-state](../xrf-game-state/README.md)) reads its configs and creates the start squads at a new game's start,
-and makes each creature created in play by the same rule. The logic is vanilla's for every tree; the config values come
+characters picked for traders. It is a library, not a loop system. The game composition in
+[xrf-game-state](../xrf-game-state/README.md) reads its configs, creates the start squads when a new game starts, and
+creates each creature spawned in play by the same rules. The logic is vanilla for every tree; the config values come
 from each tree.
 
 ## Config

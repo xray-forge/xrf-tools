@@ -10,14 +10,20 @@ opens no port.
 ## Use
 
 `GameEndpoint` runs a thread that reads request lines into a channel and wakes the game for each, so the game takes
-messages between frames without polling. `answer` writes a response and `announce_ready` the `ready` event, each as one
-line. It keeps the game's `GameDescription`, made once at the run's start, with the run's level beside it
-(`GameDescribeResult`), for the game to answer `describe` with (`get_described`); its `ready` event and attach file
-carry the description's digest and the level.
+messages between frames without polling. `answer` writes a response and `announce_ready` writes the `ready` event,
+each as one line.
+
+The endpoint keeps a `GameDescribeResult` built once at the start of the run: the game's `GameDescription` and whether
+the run is a development run. The game answers `describe` with it through `get_described`. The `ready` event and the
+attach file carry the description digest and the development flag, so a bridge requests the description only when its
+copy differs.
 
 Every request taken and every answer sent is logged under `xrf_game_wire::GameLaunch::LOG_TARGET`
-(`xrf_game::control`), with the time each answer took. Requests that change the game are logged at info, reads, the
-description and plain waits at debug, and failures at warn.
+(`xrf_game::control`), with the time each answer took:
+
+- requests that change the game at info;
+- reads, the description and plain waits at debug;
+- failures at warn.
 
 ```rust,no_run
 use std::task::Waker;
@@ -45,9 +51,14 @@ while let Some(message) = endpoint.take_message() {
 # Ok::<(), xrf_error::XrfError>(())
 ```
 
-A `GameEndpointMessage` is a request, `Unreadable` (the refusal of a line with an id that is no request this game
-reads, for the game to answer as it stands), `Left` (an attached bridge disconnected) or `Ended` (the starting bridge's
-input ended). Messages arrive in order; a line with no id to answer is skipped, and logged.
+Messages arrive in order. A `GameEndpointMessage` is one of:
+
+- `Request`, a request to answer by id;
+- `Unreadable`, the refusal of a line that has an id but is not a request this game reads, for the game to send as is;
+- `Left`, an attached bridge disconnected;
+- `Ended`, the starting bridge's input ended.
+
+A line without an id is logged and skipped.
 
 ## Modes
 
@@ -58,12 +69,13 @@ input ended). Messages arrive in order; a line with no id to answer is skipped, 
 
 With `--mcp`, a dead bridge never leaves a game running and holding its executable.
 
-With `--listen`, `attach.json` (`GameAttach`) holds the port, a token, the process id, the description's digest and
-the run's level, and is removed on exit. A connection's first line must be the token, within 5 s and at most 64
-bytes. One connection drives at a time. When it leaves, the game drops its pending requests and releases its held
-input, so the next bridge finds an idle game.
+With `--listen`, `attach.json` (`GameAttach`) holds the port, a token, the process id, the description digest and
+whether the run is a development run. It is removed on exit. A connection's first line must be the token, within 5 s and
+at most 64 bytes. One connection drives at a time. When it leaves, the game drops its pending requests and releases its
+held input, so the next bridge finds an idle game.
 
-What each request does is up to the game's `tools/control/` module; see [xrf-game](../../README.md#control-endpoint).
+The `control` module of [xrf-game-tools](../xrf-game-tools/README.md) decides what each request does; see
+[xrf-game](../../README.md#control-endpoint).
 
 ## Checks
 

@@ -6,10 +6,10 @@ parses or becomes an issue saying where it failed; nothing falls back silently. 
 
 ## Parts
 
-- **`ConfigSource`** provides configs: `system.ltx`, resolved once, and other files by path under `configs`, and
-  text held outside them (`read_text`), its includes resolved as a config's. The game reads the tree; tests use text. A
-  missing file is `XrfError::NotFound`. `read_first` takes the first of several places a file may live; a broken file
-  stops the search instead of being skipped.
+- **`ConfigSource`** provides configs. It resolves `system.ltx` once and reads other files by path under `configs`.
+  `read_text` reads text held outside the tree and resolves its includes like a config's. The game reads the tree;
+  tests use text. A missing file is `XrfError::NotFound`. `read_first` takes the first of several places a file may
+  live, and a broken file stops the search instead of being skipped.
 - **`ConfigFile`** is one config, shared or plain text such as custom data. `read_section` reads a section if present;
   `require_section` records an issue when it is missing.
 - **`ConfigReader`** reads a section's keys as numbers (`f32`, `u32`), flags (`on`, `yes`, `true`, `1` and their

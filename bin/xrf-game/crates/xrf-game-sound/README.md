@@ -26,11 +26,13 @@ list is silence.
 
 ## How far sounds carry
 
-`SoundRangeCache` holds how far each sound carries to creatures, its file's `max_ai_distance`, by the sound's reference.
-It reads through the `SoundRangeSource` it is given, which the server answers from the start of the file. A new game
-reads every sound its configs and materials name before its first step; any other is read when it is first made. What a
-step gets is the same either way. A sound that does not read is warned of once and heard by no one. The cache is neither
-saved nor digested, and a game keeps it through a travel.
+`SoundRangeCache` maps a sound reference to how far the sound carries to creatures: the file's `max_ai_distance`.
+
+- It reads through the `SoundRangeSource` it receives, which the server answers from the start of the file.
+- A new game reads every sound its configs and materials name before the first step. Any other sound is read when it
+  is first played. A step gets the same result either way.
+- A sound that does not read logs one warning, and no creature hears it.
+- The cache is neither saved nor digested, and the game keeps it across level travel.
 
 The `fixtures` feature builds `FixtureSoundRanges`, a fixed set for a dependent crate's tests.
 

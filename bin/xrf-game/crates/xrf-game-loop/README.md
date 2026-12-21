@@ -15,7 +15,7 @@ one system reach all systems before the next one runs.
 
 - **`LoopState`** is the composition root. Its `Command` is any external change from the player, the console or an
   agent. It routes commands to systems, steps each system, emits events, publishes a frame, and lists its systems in
-  step order; `get_span` names each one's timing span, whose name the stepper also opens as the profiler zone around
+  step order. `get_span` names each system's timing span. The stepper opens a profiler zone of the same name around
   the system's step.
 - **`LoopOutcome`** is what `apply` returns: `Taken`, or `Refused` with a one-line error and no state change. Refused
   commands still count as taken by their tick, so recordings keep them and replays reach the same refusal. Outcomes
@@ -62,9 +62,9 @@ it was saved at and what it makes of the state) with the log after it. `GameLoop
   live commands play. A replay refuses a load of its own. `is_replaying` says whether a command sent now would be
   dropped, `is_replayed(tick)` whether a step was replayed, both set by the loop thread.
 - **Awaited commands:** a command too large to keep in a log is logged by name (`push_awaited`). At the tick that takes
-  it the loop stands still before the step, publishes the name (`LoopSnapshots::get_awaited`) and wakes its runner. It
-  answers snapshots, pauses and a stop meanwhile, and steps on from that tick once `supply` hands the command over, so
-  the wait changes no tick. A command that cannot be supplied ends the replay with `fault`.
+  it, the loop stops before the step, publishes the name (`LoopSnapshots::get_awaited`) and wakes its runner. While it
+  waits, it still answers snapshots, pauses and a stop. Once `supply` hands the command over, it steps on from that
+  tick, so the wait changes no tick. If the command cannot be supplied, `fault` ends the replay.
 - **Sending:** live commands go through `GameLoop::send` or `send_answered` only. Both refuse at once with `LoopError`
   (`Replaying { end }` or `Stopped`). `send_answered` also receives a `LoopAnswer` with the taking tick and the
   outcome; `send`, used for player input, gets no answer. Every refusal is logged.
@@ -79,16 +79,17 @@ it was saved at and what it makes of the state) with the log after it. `GameLoop
   work.
 
 `GameLoop::restore` answers once the loop took over from the load: its frame published and its observer told. A load
-during a step ends the step, a replayed one included. Holds, steps and snapshots change no state and are not logged. A command sent while held is logged at the tick that
-takes it, so paused and stepped sessions replay to the same result as straight ones.
+during a step ends the step, a replayed one included. Holds, steps and snapshots change no state and are not logged. A
+command sent while held is logged at the tick that takes it, so paused and stepped sessions replay to the same result as
+straight ones.
 
 ## Presentation data
 
 - **Frames:** `LoopSnapshots` keeps the last two `LoopFrame`s. `read(now)` returns both with a blend factor one tick
   behind the latest, which presentation uses to interpolate (`LoopBlend`). Each frame counts the loads put in place
   (`restores`), so a frame across a load is told apart (`LoopRead::is_restored`) and nothing is drawn between.
-- **Status:** the snapshots also carry `LoopStatus` (running, faulted, or stopped), whose `check` answers a loop that
-  no longer steps as an error, and `LoopPace` (running, paused at a tick, or stepping to a tick).
+- **Status:** the snapshots also carry `LoopStatus` (running, faulted, or stopped) and `LoopPace` (running, paused at a
+  tick, or stepping to a tick). `LoopStatus::check` returns an error for a loop that no longer steps.
 - **Events:** `LoopEvents` queues each step's events with their tick. Unlike frames, events are never dropped or
   merged.
 - **Timings:** `get_timings` returns, per tick: the whole tick without sleep, the state step, each system's span,
@@ -99,19 +100,19 @@ takes it, so paused and stepped sessions replay to the same result as straight o
 
 ## Subscribed models
 
-A screen that shows what changes seldom subscribes to a model of it rather than rebuilding it from every frame.
+A screen that shows rarely changing data subscribes to a model of it instead of rebuilding it from every frame.
 
-- **`LoopModelRead<S>`** names the read: `find_key(&S)`, a cheap `Eq` key of what the model is built from, and
-  `build(&S)`, the model. Both take the state shared, so a read cannot write it.
-- **`GameLoop::subscribe(read)`** sends the read to the loop thread as a control, like `snapshot`, and returns a
-  `LoopSubscription<M>` whose `get_latest` is an `Arc<LoopModel<M>>`: the model and the tick it was built at.
-- **Fresh by key.** The loop keeps each subscription's last key with the stepper's count of states put back from
-  outside (`get_replacements`: each load and each round trip, since what comes back carries no change stamps) and
-  rebuilds only when either changed: after each published frame, after each load, and once when the subscription
-  arrives, so a held loop answers at once. The refresh is timed as the `models` span. Frames count loads alone
-  (`restores`), so a round trip is never drawn as a load.
-- **Unsubscribing is dropping the handle.** The loop holds a `Weak` to its slot and lets the read go, unread, once the
-  handle is gone. With nothing subscribed no read runs, as in a headless run.
+- **`LoopModelRead<S>`** defines the read. `find_key(&S)` returns a cheap `Eq` key of the model's inputs, and
+  `build(&S)` builds the model. Both take the state by shared reference, so a read cannot change it.
+- **`GameLoop::subscribe(read)`** sends the read to the loop thread as a control, like `snapshot`. It returns a
+  `LoopSubscription<M>`. Its `get_latest` returns an `Arc<LoopModel<M>>` with the model and the tick it was built at.
+- **Rebuilds.** For each subscription the loop keeps the last key and the stepper's count of replaced states
+  (`get_replacements`). Each load and each round trip replaces the state, and a replaced state carries no change
+  stamps. The loop rebuilds a model only when the key or that count changed. It checks after each published frame,
+  after each load, and once when the subscription arrives, so a held loop answers at once. The refresh is timed as the
+  `models` span. Frames count only loads (`restores`), so a round trip is never drawn as a load.
+- **Unsubscribing.** Drop the handle. The loop holds a `Weak` to the subscription and discards the read once the
+  handle is gone. With nothing subscribed, no read runs, as in a headless run.
 - Subscriptions change no state and reach neither the observer nor a recording.
 
 ## Checks

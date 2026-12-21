@@ -15,11 +15,11 @@ through lookups. Its types are archived for saves and the replay digest through
 - **`ObjectTable`** is a sparse table by id, public so system crates can own per-object state. Rows are kept in id
   order, so a walk costs the number of rows, not the registry's size. Lookups binary-search; inserts and removals shift
   later rows.
-- **Stamps.** Each table keeps a `u64` stamp (`get_stamp`) that its mutating methods alone move: every change, and every
-  `&mut` lent by `get_mut` or `iter_mut`, whether or not it is then written. A call that changes nothing (a missed id, a
-  walk dropping no row, a move or teleport to where the object stands to the bit) leaves it. An equal stamp is an
-  unchanged table, so a subscribed model keys on it rather than comparing rows. A stamp is no state: equality, saves and
-  the digest leave it out, and a table read from a save starts its own count.
+- **Stamps.** Each table keeps a `u64` stamp (`get_stamp`). Only its mutating methods advance it: every change, and
+  every `&mut` lent by `get_mut` or `iter_mut`, whether or not it is written. A call that changes nothing leaves the
+  stamp, such as a missed id, a walk that drops no row, or a move or teleport to the bit-identical position. An equal
+  stamp means an unchanged table, so a subscribed model keys on it instead of comparing rows. The stamp is not state:
+  equality, saves and the digest ignore it, and a table read from a save starts its own count.
 
 ## Records
 

@@ -24,20 +24,20 @@ places and is saved with the world, and `InventoryConfig` and `ItemConfigs` are 
 
 ## Commands
 
-`InventoryMut::apply` handles an owner's `InventoryCommand`, the owner named beside it and the objects it moves by raw
-id: take, take from, take all from, put into, move, drop, drop what is in hand, activate, use, set a quick slot, and
-quick use. A give is the game's world command, made through `InventoryMut::give`.
+`InventoryMut::apply` handles an `InventoryCommand` for a given owner. The command names the objects it moves by raw
+id. Commands are take, take from, take all from, put into, move, drop, drop what is in hand, activate, use, set a quick
+slot, and quick use. A give is a world command and goes through `InventoryMut::give`.
 
 - A use is only checked here and answered as an `ItemUseAsk`; the game carries it out on its next tick.
 - An owner with eyes takes only within `PICKUP_REACH` (2 m).
 - A drop lands on the ground `DROP_AHEAD` (0.5 m) in front of the eye, or at the feet of an owner without eyes.
-- The game's rule keeps a quest item from being dropped (`Inventory::is_kept`), and a persistent slot's item from being
-  dropped from the hand, as X-Ray's drop key does.
-- The `inventory.drop` guard hook is asked once for each drop command, told the rule's answer, and its own stands: a
-  script may let a quest item go or keep an ordinary one. `drop_item`, for a drop that is no
-  owner's command, applies no rule and asks no guard.
-- **Known limit:** a window offers Drop by the game's rule alone, since a guard is asked only before its action. An item
-  only a script lets go is dropped by the key or the command.
+- The game rule refuses to drop a quest item (`Inventory::is_kept`), and refuses to drop the item in hand when it
+  belongs to a persistent slot, as the X-Ray drop key does.
+- The `inventory.drop` guard hook runs once per drop command and receives the rule's answer. The guard's answer wins,
+  so a script may release a quest item or keep an ordinary one.
+- `drop_item` handles a drop that is not an owner's command. It applies no rule and runs no guard.
+- **Known limit:** an inventory window offers Drop by the game rule alone, because a guard runs only before its action.
+  An item that only a script allows to drop can be dropped with the key or the command.
 
 ## Searching
 
@@ -49,11 +49,11 @@ Any object can hold items, so taking needs no named holder; the search rule deci
 - A moved item leaves its old place and follows its new holder online or offline. An item taken out is placed as a
   take; an item put in goes to a body's ruck, or to no place in a box.
 - Quest items cannot be put in, and a box with `can_take` off accepts nothing.
-- `check_search` is the rule alone, for what a search window may offer. `check_search_move` adds the
-  `inventory.search` guard hook, asked once before a command moves anything, where scripts can close a body.
-- Take all (`take_all_from`) takes what the holder holds at that tick (`get_held_items`, the search window's list) in
-  the registry's order. An item the owner may not take stays and the next is tried; it is refused only where every item
-  was, with the first refusal.
+- `check_search` applies the rule alone and decides what a search window may offer. `check_search_move` also runs the
+  `inventory.search` guard hook once before a command moves anything, so scripts can close a body.
+- Take all (`take_all_from`) takes what the holder holds at that tick, in registry order. This is the search window's
+  list (`get_held_items`). An item the owner may not take stays, and the next one is tried. The command fails only when
+  every item is refused, and reports the first refusal.
 
 X-Ray's 3 s wait after a death is not kept.
 
@@ -80,11 +80,12 @@ artefacts by their condition. A stalker's outfit adds by its own key.
 
 ## Ammo and weapons
 
-Ammo stays as ammo-box items in the ruck, and a weapon's magazine lives in the registry's weapon row, never as an item.
-[xrf-game-weapons](../xrf-game-weapons/README.md) depends on no inventory: it reads and changes one through its
-`HolderInventory`, which the game answers with this crate's active item, `list` order, ammo `box_size` and `give`. The
-weapons count and draw rounds from the boxes listed, and follow the hand, hiding the old firearm before showing the new
-one.
+Ammo stays as ammo-box items in the ruck. A weapon's magazine lives in the registry's weapon row, never as an item.
+
+[xrf-game-weapons](../xrf-game-weapons/README.md) does not depend on this crate. It reads and changes an inventory
+through its `HolderInventory` trait, which the game implements with this crate's active item, `list` order, ammo
+`box_size` and `give`. The weapons system counts and draws rounds from the listed boxes. It follows the hand and hides
+the old firearm before showing the new one.
 
 ## Supplies
 
