@@ -9,49 +9,40 @@ use xrf_world::WorldObjectModel;
 use crate::render::game_view::GameView;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 
-/// The models of the objects that come online where a jump to the level kept loaded arrives, read into its scene ahead
-/// of the jump (`World::preload_models`): the loop's arrival model, subscribed while a level is kept, each object's
-/// model named as the objects provider will name it and told the view once.
+/// The models of the objects that come online where a jump to a level preloaded arrives, read into its scene ahead of
+/// the jump (`World::preload_models`): the loop's arrival model, subscribed from the first follow, each object's model
+/// named as the objects provider will name it and told the view once.
 pub(crate) struct GameArrivalPreload {
-  /// Level kept loaded beside the one played; `None` while none is.
-  level: Option<String>,
+  /// Level preloaded.
+  level: String,
   subscription: Option<LoopSubscription<GameArrivalModel>>,
   /// The arrival model last read, so each is read once.
   read: Option<Arc<LoopModel<GameArrivalModel>>>,
-  /// Models told the view for the level kept, so a later arrival tells only new ones.
+  /// Models told the view, so a later arrival tells only new ones.
   preloaded: HashSet<WorldObjectModel>,
 }
 
 impl GameArrivalPreload {
-  pub(crate) fn new() -> Self {
+  /// Follows level `name`, just preloaded.
+  pub(crate) fn new(name: &str) -> Self {
     Self {
-      level: None,
+      level: name.to_owned(),
       subscription: None,
       read: None,
       preloaded: HashSet::default(),
     }
   }
 
-  /// Follows level `name`, now kept loaded, in place of any before; `None` once none is.
-  pub(crate) fn set_level(&mut self, name: Option<&str>) {
-    *self = Self {
-      level: name.map(str::to_owned),
-      ..Self::new()
-    };
-  }
-
-  /// Tells `view` the models of the latest arrival model of `simulation`'s loop not told yet, subscribing once a level
-  /// is kept.
+  /// Tells `view` the models of the latest arrival model of `simulation`'s loop not told yet, subscribing on the first
+  /// call.
   pub(crate) fn follow(&mut self, view: &GameView, simulation: &GameSimulation, visuals: &GameObjectVisuals) {
-    let Some(level) = &self.level else {
-      return;
-    };
+    let level: &str = &self.level;
     let latest: Option<Arc<LoopModel<GameArrivalModel>>> = self
       .subscription
       .get_or_insert_with(|| {
-        simulation
-          .get_loop()
-          .subscribe(GameArrivalModelRead { level: level.clone() })
+        simulation.get_loop().subscribe(GameArrivalModelRead {
+          level: level.to_owned(),
+        })
       })
       .get_latest();
     let Some(latest) = latest.filter(|latest| !self.read.as_ref().is_some_and(|read| Arc::ptr_eq(read, latest))) else {
@@ -70,5 +61,13 @@ impl GameArrivalPreload {
     if !models.is_empty() {
       view.preload_models(&models);
     }
+  }
+
+  /// Forgets the models told and the loop's arrival model, as the level shows: its shown scene lets go of those no
+  /// object takes, so once hidden again its arrival's models are told afresh.
+  pub(crate) fn forget(&mut self) {
+    self.subscription = None;
+    self.read = None;
+    self.preloaded.clear();
   }
 }

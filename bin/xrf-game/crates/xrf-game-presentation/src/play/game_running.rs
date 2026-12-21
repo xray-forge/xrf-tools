@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use xrf_audio::AudioServer;
 use xrf_game_contract::MovementHeading;
+use xrf_game_graph::GameGraph;
 use xrf_game_loop::LoopEvent;
 use xrf_game_objects::ObjectId;
 use xrf_game_platform::PlatformEvent;
@@ -22,10 +23,8 @@ use crate::input::game_controls::GameControls;
 use crate::load::game_presentation_host::GamePresentationHost;
 use crate::load::game_presentation_load::GamePresentationLoad;
 use crate::load::game_presentation_start::GamePresentationStart;
-use crate::play::game_arrival_preload::GameArrivalPreload;
-use crate::play::game_kept_level::GameKeptLevel;
-use crate::play::game_level_streaming_policy::GameLevelStreamingPolicy;
 use crate::play::game_level_streaming_state::GameLevelStreamingState;
+use crate::play::game_preloaded_level::GamePreloadedLevel;
 use crate::play::game_streamed_level::GameStreamedLevel;
 use crate::render::game_view::GameView;
 use crate::screen::game_player_screens::GamePlayerScreens;
@@ -66,14 +65,12 @@ pub struct GameRunning {
   hud_visibility: Arc<GameHudVisibility>,
   /// The player's HUD and the screen open over the game.
   screens: GamePlayerScreens,
-  /// How urgently the level kept loaded beside the one played streams in.
-  streaming: GameLevelStreamingPolicy,
   /// Objects provider of the level shown, which the next level's follows; `None` before the first is shown.
   objects: Option<Arc<GameObjectProvider>>,
-  /// The models read ahead into the level kept loaded beside the one played.
-  arrival: GameArrivalPreload,
+  /// The game graph, which a level preloaded streams in along.
+  graph: Arc<GameGraph>,
   /// The level kept loaded beside the one shown; `None` while none is.
-  kept: Option<GameKeptLevel>,
+  preloaded: Option<GamePreloadedLevel>,
 }
 
 impl GameRunning {
@@ -124,10 +121,9 @@ impl GameRunning {
       player_hud: Arc::new(GamePlayerHud::new(weapons, hands)),
       hud_visibility: Arc::clone(hud_visibility),
       screens,
-      streaming: GameLevelStreamingPolicy::new(graph),
       objects: None,
-      arrival: GameArrivalPreload::new(),
-      kept: None,
+      graph,
+      preloaded: None,
     };
 
     running.show(view, simulation, Arc::new(level), environment.as_deref());
@@ -189,7 +185,6 @@ impl GameRunning {
     let objects: Arc<GameObjectProvider> = Arc::new(objects);
 
     self.objects = Some(Arc::clone(&objects));
-    self.arrival.set_level(None);
     self.one_shots = view.show(
       source,
       Arc::new(
@@ -208,17 +203,15 @@ impl GameRunning {
     self.weather.start(view);
   }
 
-  /// Keeps level `name`, read beside the one played, loaded in `view`, streaming in as urgently as the player's way
-  /// there is short ([`Self::follow_streaming`]).
+  /// Keeps level `name`, read beside the one played, loaded in `view` in place of any before, followed each frame
+  /// ([`Self::follow_streaming`]).
   pub(crate) fn preload(&mut self, view: &GameView, name: &str, level: Arc<dyn WorldLevelSource>) {
     view.preload(level);
-    self.streaming.set_level(name);
-    self.arrival.set_level(Some(name));
-    self.kept = Some(GameKeptLevel::new(name));
+    self.preloaded = Some(GamePreloadedLevel::new(name, Arc::clone(&self.graph)));
   }
 
-  /// Lists the levels `view` holds: level `shown`, active once it stands ready, then the level kept loaded beside it,
-  /// loaded once it stands ready, unless it is the one shown.
+  /// Lists the levels `view` holds: level `shown`, active once it stands ready, then the level preloaded beside it,
+  /// loaded once it stood ready, unless it is the one shown.
   pub fn list_levels(&self, view: &GameView, shown: &str) -> Vec<GameStreamedLevel> {
     let shown_level: GameStreamedLevel = GameStreamedLevel {
       name: shown.to_owned(),
@@ -227,35 +220,19 @@ impl GameRunning {
         false => GameLevelStreamingState::Loading,
       },
     };
-    let kept: Option<GameStreamedLevel> = self
-      .kept
+    let preloaded: Option<GameStreamedLevel> = self
+      .preloaded
       .as_ref()
-      .filter(|kept| !kept.get_name().eq_ignore_ascii_case(shown))
-      .map(|kept| GameStreamedLevel {
-        name: kept.get_name().to_owned(),
-        state: match kept.is_ready() {
-          true => GameLevelStreamingState::Loaded,
-          false => GameLevelStreamingState::Loading,
-        },
-      });
+      .filter(|preloaded| !preloaded.is_named(shown))
+      .map(GamePreloadedLevel::describe);
 
-    std::iter::once(shown_level).chain(kept).collect()
+    std::iter::once(shown_level).chain(preloaded).collect()
   }
 
-  /// Sets in `view` how urgently the level kept loaded streams in, for where the latest frame of `simulation` stands
-  /// the player, reads into it the models of the objects where a jump there arrives, and follows whether it stands
-  /// ready.
+  /// Follows the level preloaded in `view` for the latest frame of `simulation` (`GamePreloadedLevel::follow`).
   pub(crate) fn follow_streaming(&mut self, view: &GameView, simulation: &GameSimulation) {
-    if let Some(frame) = simulation.get_latest()
-      && let Some(priority) = self.streaming.choose(&frame.state)
-    {
-      view.set_preload_priority(priority);
-    }
-
-    self.arrival.follow(view, simulation, &self.object_visuals);
-
-    if let Some(kept) = &mut self.kept {
-      kept.follow(view);
+    if let Some(preloaded) = &mut self.preloaded {
+      preloaded.follow(view, simulation, &self.object_visuals);
     }
   }
 

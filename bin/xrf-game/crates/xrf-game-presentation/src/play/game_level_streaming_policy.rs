@@ -5,12 +5,12 @@ use xrf_game_state::GameFrame;
 use xrf_streaming::StreamingPriority;
 use xrf_world::World;
 
-/// Sets how urgently the level kept loaded beside the one played streams in, by the player's path along the game graph
-/// to the nearest level changer leading there: nearer, sooner. Past the farthest band the level keeps the priority of
-/// one only kept loaded.
+/// Sets how urgently a level preloaded beside the one played streams in, by the player's path along the game graph to
+/// the nearest level changer leading there: nearer, sooner. Past the farthest band the level keeps the priority of one
+/// only kept loaded.
 pub(crate) struct GameLevelStreamingPolicy {
   graph: Arc<GameGraph>,
-  /// Graph level of the level kept loaded; `None` with none, or one off the graph.
+  /// Graph level of the level preloaded; `None` for one off the graph.
   target: Option<u8>,
   /// The player's vertex and the priority last chosen for it, so a path is searched again only once the player moved
   /// to another vertex.
@@ -25,21 +25,16 @@ impl GameLevelStreamingPolicy {
     (300.0, StreamingPriority::Normal),
   ];
 
-  pub(crate) fn new(graph: Arc<GameGraph>) -> Self {
+  /// Follows level `name` of `graph`, just preloaded.
+  pub(crate) fn new(graph: Arc<GameGraph>, name: &str) -> Self {
     Self {
+      target: graph.find_level(name).map(|level| level.id),
       graph,
-      target: None,
       chosen: None,
     }
   }
 
-  /// Follows level `name`, now kept loaded, choosing its priority afresh.
-  pub(crate) fn set_level(&mut self, name: &str) {
-    self.target = self.graph.find_level(name).map(|level| level.id);
-    self.chosen = None;
-  }
-
-  /// Chooses the kept level's priority for where `frame` stands the player; `Some` only when it changed.
+  /// Chooses the level's priority for where `frame` stands the player; `Some` only when it changed.
   pub(crate) fn choose(&mut self, frame: &GameFrame) -> Option<StreamingPriority> {
     let target: u8 = self.target?;
     let vertex: GameVertexId = self.graph.find_nearest_on_level(frame.graph_level?, frame.feet)?;

@@ -33,16 +33,13 @@ fn prioritizes_a_kept_level_by_the_path_to_its_changer() {
   assert_eq!(GameLevelStreamingPolicy::prioritize(None), StreamingPriority::Low);
 }
 
-// A priority is chosen once per vertex the player stands nearest, and afresh for each level kept.
+// A priority is chosen once per vertex the player stands nearest, and none for a level off the graph.
 #[test]
-fn chooses_a_kept_levels_priority_only_when_it_changes() {
+fn chooses_a_preloaded_levels_priority_only_when_it_changes() {
   let game: GameState = travel_state();
   let frame: GameFrame = game.get_frame();
-  let mut policy: GameLevelStreamingPolicy = GameLevelStreamingPolicy::new(Arc::clone(&game.static_data.graph));
-
-  assert_eq!(policy.choose(&frame), None, "no level kept");
-
-  policy.set_level("jupiter");
+  let mut policy: GameLevelStreamingPolicy =
+    GameLevelStreamingPolicy::new(Arc::clone(&game.static_data.graph), "jupiter");
 
   assert_eq!(
     policy.choose(&frame),
@@ -51,11 +48,8 @@ fn chooses_a_kept_levels_priority_only_when_it_changes() {
   );
   assert_eq!(policy.choose(&frame), None, "the same vertex");
 
-  policy.set_level("jupiter");
+  let mut unknown: GameLevelStreamingPolicy =
+    GameLevelStreamingPolicy::new(Arc::clone(&game.static_data.graph), "unknown");
 
-  assert_eq!(policy.choose(&frame), Some(StreamingPriority::Highest), "kept afresh");
-
-  policy.set_level("unknown");
-
-  assert_eq!(policy.choose(&frame), None, "a level off the graph");
+  assert_eq!(unknown.choose(&frame), None, "a level off the graph");
 }
