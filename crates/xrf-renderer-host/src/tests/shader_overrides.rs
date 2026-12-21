@@ -6,12 +6,12 @@ use xrf_vfs::{XrayMountMode, XrayRoots, XraySearch, XrayVfsHost};
 use crate::shader_overrides::ShaderOverrides;
 
 #[test]
-fn reads_the_module_files_under_the_shaders_folder_by_module_name() {
+fn reads_the_module_files_under_the_shaders_directory_by_module_name() {
   let root: PathBuf =
     GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), "tree")).expect("the tree is made");
   let shaders: PathBuf = root.join("shaders").join("xrf");
 
-  xrf_fs::create_dir_all(shaders.join("common")).expect("the module's folder is made");
+  xrf_fs::create_dir_all(shaders.join("common")).expect("the module's directory is made");
   xrf_fs::write(shaders.join("common").join("frame.wgsl"), "// overridden").expect("the override is written");
   xrf_fs::write(shaders.join("nothing.wgsl"), "// no module").expect("a stray file is written");
 

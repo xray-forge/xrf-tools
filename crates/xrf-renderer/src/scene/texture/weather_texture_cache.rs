@@ -134,7 +134,7 @@ impl WeatherTextureCache {
     WeatherTextures::new(self, source)
   }
 
-  /// Loads again every texture of these file names (lowercase, without folder or extension), its source first
+  /// Loads again every texture of these file names (lowercase, without directory or extension), its source first
   /// forgetting where it resolved: its file changed. Each keeps what it shows until it lands again.
   pub(crate) fn reload(&mut self, names: &[String]) {
     let reloaded: Vec<(String, Arc<dyn RenderAssetSource>)> = self

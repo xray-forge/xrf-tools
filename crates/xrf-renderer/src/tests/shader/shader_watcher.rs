@@ -9,7 +9,7 @@ use crate::shader::shader_watcher::ShaderWatcher;
 fn tells_once_a_shader_source_is_written() {
   let root: PathBuf = GeneratedResources::path("shader-watcher");
 
-  xrf_fs::create_dir_all(&root).expect("the folder is made");
+  xrf_fs::create_dir_all(&root).expect("the directory is made");
 
   let watcher: ShaderWatcher = ShaderWatcher::new(&root);
 

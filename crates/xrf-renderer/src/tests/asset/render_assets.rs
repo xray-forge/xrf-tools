@@ -4,7 +4,7 @@ use crate::asset::render_assets::RenderAssets;
 
 /// Every file in the checkout's `assets/`, by its path there.
 fn list_sources(directory: &Path, names: &mut Vec<String>) {
-  for entry in xrf_fs::read_dir(directory).expect("the assets folder is readable") {
+  for entry in xrf_fs::read_dir(directory).expect("the assets directory is readable") {
     let path: PathBuf = entry.expect("an assets entry is readable").path();
 
     if path.is_dir() {
@@ -12,7 +12,7 @@ fn list_sources(directory: &Path, names: &mut Vec<String>) {
     } else {
       let relative: PathBuf = path
         .strip_prefix(RenderAssets::SOURCE)
-        .expect("an asset lies under the assets folder")
+        .expect("an asset lies under the assets directory")
         .to_path_buf();
 
       names.push(relative.to_string_lossy().replace('\\', "/"));
@@ -21,7 +21,7 @@ fn list_sources(directory: &Path, names: &mut Vec<String>) {
 }
 
 #[test]
-fn embeds_every_file_of_its_assets_folder_byte_for_byte() {
+fn embeds_every_file_of_its_assets_directory_byte_for_byte() {
   let mut names: Vec<String> = Vec::new();
 
   list_sources(Path::new(RenderAssets::SOURCE), &mut names);

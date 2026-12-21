@@ -133,6 +133,6 @@ fn generate_helper_icon_atlas() {
 
   let out: PathBuf = PathBuf::from(RenderAssets::SOURCE).join(HelperIconAtlas::PATH);
 
-  xrf_fs::create_dir_all(out.parent().expect("the atlas stands in a folder")).expect("the folder is made");
+  xrf_fs::create_dir_all(out.parent().expect("the atlas stands in a directory")).expect("the directory is made");
   atlas.save(&out).expect("the atlas is written");
 }

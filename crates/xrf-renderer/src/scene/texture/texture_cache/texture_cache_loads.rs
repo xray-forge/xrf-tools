@@ -48,8 +48,8 @@ impl TextureCache {
     }
   }
 
-  /// Loads again every texture of these file names (lowercase, without folder or extension), whatever its scope, and a
-  /// terrain's heights where its bump is among them, their sources first forgetting where they resolved: their files
+  /// Loads again every texture of these file names (lowercase, without directory or extension), whatever its scope, and
+  /// a terrain's heights where its bump is among them, their sources first forgetting where they resolved: their files
   /// changed. Each keeps what it shows until its new levels land.
   pub(crate) fn reload(&mut self, names: &[String]) {
     let mut forgotten: Vec<Arc<dyn RenderAssetSource>> = Vec::new();

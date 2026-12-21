@@ -120,7 +120,7 @@ pub enum RenderCommand {
     object: u32,
     reply: Sender<Option<[f32; 4]>>,
   },
-  /// Loads again every texture of these file names (lowercase, without folder or extension), in every scene and
+  /// Loads again every texture of these file names (lowercase, without directory or extension), in every scene and
   /// weather: their files changed.
   ReloadTextures {
     names: Vec<String>,

@@ -6,7 +6,7 @@ impl RenderShaderFile {
   /// Extension of a module's file.
   pub const EXTENSION: &'static str = "wgsl";
 
-  /// The file of module `name` within its folder, its parts parted by `/` as the name's are.
+  /// The file of module `name` within its directory, its parts parted by `/` as the name's are.
   pub fn get_path(name: &str) -> String {
     format!("{name}.{}", Self::EXTENSION)
   }

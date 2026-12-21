@@ -94,8 +94,14 @@ fn takes_a_blended_glass_shader_for_glass_only_on_a_panes_base() {
     (create_surface("fence\\fence_wire"), glass()),
   ]);
 
-  assert!(built[0].0 & StaticSurface::IS_GLASS != 0, "a base in the glass folder");
-  assert!(built[1].0 & StaticSurface::IS_GLASS != 0, "a base in the window folder");
+  assert!(
+    built[0].0 & StaticSurface::IS_GLASS != 0,
+    "a base in the glass directory"
+  );
+  assert!(
+    built[1].0 & StaticSurface::IS_GLASS != 0,
+    "a base in the window directory"
+  );
   assert!(
     built[2].0 & StaticSurface::IS_GLASS == 0,
     "wire shares the shader but is no pane"

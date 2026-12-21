@@ -48,7 +48,7 @@ const GLASS_SHADERS: [&str; 5] = [
   "models\\xwindows",
 ];
 
-/// What a pane's base is named by, lower case: in the glass or window folders, or glass by name.
+/// What a pane's base is named by, lower case: in the glass or window directories, or glass by name.
 const GLASS_TEXTURES: [&str; 3] = ["glas\\", "wind\\", "glass"];
 
 /// Turns of the golden angle between consecutive shader ids, which spreads their colours rather than grouping them.

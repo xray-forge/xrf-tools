@@ -38,7 +38,7 @@ pub trait RenderAssetSource: Send + Sync + 'static {
     false
   }
 
-  /// Forgets where the textures of these file names (lowercase, without folder or extension) resolved, found or not,
+  /// Forgets where the textures of these file names (lowercase, without directory or extension) resolved, found or not,
   /// so the next read finds them afresh: their files changed.
   fn forget_textures(&self, _names: &[String]) {}
 
@@ -49,7 +49,8 @@ pub trait RenderAssetSource: Send + Sync + 'static {
   }
 }
 
-/// A texture reference's file name, lowercase, as a change of its file names it: its last part, without its folders.
+/// A texture reference's file name, lowercase, as a change of its file names it: its last part, without its
+/// directories.
 pub fn get_texture_name(reference: &str) -> String {
   reference.rsplit(['\\', '/']).next().unwrap_or(reference).to_lowercase()
 }

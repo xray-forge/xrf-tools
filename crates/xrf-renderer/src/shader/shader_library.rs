@@ -138,7 +138,7 @@ impl ShaderLibrary {
     changed
   }
 
-  /// Where a debug build reads the modules' sources from: the crate's own `shaders` folder.
+  /// Where a debug build reads the modules' sources from: the crate's own `shaders` directory.
   pub(crate) fn get_source_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("shaders")
   }

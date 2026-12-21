@@ -59,15 +59,15 @@ fn answers_the_modules_whose_overrides_changed_and_leaves_out_a_name_of_no_modul
 
 #[test]
 fn exports_every_embedded_module_as_its_file() {
-  let folder: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), "exported"))
-    .expect("the export folder is made");
-  let count: usize = EmbeddedShaders::export(&folder).expect("the modules are written");
+  let directory: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), "exported"))
+    .expect("the export directory is made");
+  let count: usize = EmbeddedShaders::export(&directory).expect("the modules are written");
 
   assert_eq!(count, EmbeddedShaders::list().len());
 
   for (name, source) in EmbeddedShaders::list() {
     assert_eq!(
-      xrf_fs::read_to_string(EmbeddedShaders::get_file(&folder, name)).expect("the file reads"),
+      xrf_fs::read_to_string(EmbeddedShaders::get_file(&directory, name)).expect("the file reads"),
       *source,
       "{name}"
     );

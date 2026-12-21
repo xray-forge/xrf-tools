@@ -8,7 +8,7 @@ use xrf_vfs::XraySearch;
 pub struct ShaderOverrides;
 
 impl ShaderOverrides {
-  /// Folder of the shader sources under the tree's `gamedata`.
+  /// Directory of the shader sources under the tree's `gamedata`.
   pub const DIRECTORY: &'static str = "shaders\\xrf";
 
   /// Reads the file `search` finds of each module `names` lists, the renderer's embedded ones, by module name, for

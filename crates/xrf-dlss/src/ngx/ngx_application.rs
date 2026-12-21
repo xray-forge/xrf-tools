@@ -18,7 +18,7 @@ impl NgxApplication {
   /// The log target NGX's messages are written under.
   const LOG_TARGET: &'static str = "xrf_dlss::ngx";
 
-  /// The application loading the runtime library from `runtime`, the folder it ships one in; without one NGX finds
+  /// The application loading the runtime library from `runtime`, the directory it ships one in; without one NGX finds
   /// none, so no binary looks where the SDK lay on the machine that built it.
   pub(crate) fn new(runtime: Option<&Path>) -> Self {
     Self {

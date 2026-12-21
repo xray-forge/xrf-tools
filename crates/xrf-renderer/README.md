@@ -133,7 +133,7 @@ Their passes are built once for every view and grouped the same way; each holds 
 
 **An effect drawn in one part of the frame**, such as a post effect after the resolve:
 
-1. Add its folder under its group (`feature/image/<name>/`: unit, pass, parameters, uniform) and its shader under
+1. Add its directory under its group (`feature/image/<name>/`: unit, pass, parameters, uniform) and its shader under
    `shaders/`.
 2. Add the pass to the group's passes: a field, a build line and a refresh line, plus its parameters and uniform in
    `declare_shaders`.
