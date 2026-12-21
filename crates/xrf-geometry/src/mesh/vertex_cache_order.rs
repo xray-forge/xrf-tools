@@ -1,3 +1,5 @@
+use std::cmp::Ordering;
+
 use crate::mesh::mesh::Mesh;
 use crate::mesh::mesh_vertex::MeshVertex;
 
@@ -110,7 +112,8 @@ impl VertexCacheOrder {
     let mut cache: Vec<usize> = Vec::with_capacity(Self::CACHE_SIZE + 3);
     let mut next: Vec<usize> = Vec::with_capacity(Self::CACHE_SIZE + 3);
     let mut ordered: Vec<[u16; 3]> = Vec::with_capacity(faces.len());
-    let mut best: Option<usize> = Self::best_unemitted(&triangle_score, &is_emitted);
+    let mut starts: RegionStarts = RegionStarts::new(faces.len());
+    let mut best: Option<usize> = RegionStarts::get_best(0..faces.len(), &triangle_score);
 
     while let Some(triangle) = best {
       let face: [u16; 3] = faces[triangle];
@@ -156,6 +159,7 @@ impl VertexCacheOrder {
           let score: f32 = faces[*other].iter().map(|it| vertex_score[usize::from(*it)]).sum();
 
           triangle_score[*other] = score;
+          starts.mark_rescored(*other);
 
           if score > best_score {
             best_score = score;
@@ -169,21 +173,11 @@ impl VertexCacheOrder {
 
       // A region finished, so the next starts at the best triangle anywhere.
       if best.is_none() {
-        best = Self::best_unemitted(&triangle_score, &is_emitted);
+        best = starts.find(&triangle_score, &is_emitted);
       }
     }
 
     ordered
-  }
-
-  fn best_unemitted(triangle_score: &[f32], is_emitted: &[bool]) -> Option<usize> {
-    (0..triangle_score.len())
-      .filter(|triangle| !is_emitted[*triangle])
-      .max_by(|first, second| {
-        triangle_score[*first]
-          .total_cmp(&triangle_score[*second])
-          .then(second.cmp(first))
-      })
   }
 
   /// How recently the cache took a vertex: the last triangle's three alike, those before falling off with age, one out
@@ -206,9 +200,78 @@ impl VertexCacheOrder {
   }
 }
 
+/// Where the order goes on once a region is finished: the best triangle still to go, by score and then the first.
+///
+/// A mesh of many regions, as foliage is, would be searched whole for each. Only the triangles around the cache are
+/// rescored, so the rest are sorted once, when the first region ends, and walked from the best.
+struct RegionStarts {
+  /// The triangles never rescored when the first region ended, the best first.
+  sorted: Vec<usize>,
+  is_sorted: bool,
+  /// How many of `sorted` are behind.
+  passed: usize,
+  /// The rescored triangles, those already emitted dropped as they are met.
+  rescored: Vec<usize>,
+  is_rescored: Vec<bool>,
+}
+
+impl RegionStarts {
+  fn new(triangle_count: usize) -> Self {
+    Self {
+      sorted: Vec::new(),
+      is_sorted: false,
+      passed: 0,
+      rescored: Vec::new(),
+      is_rescored: vec![false; triangle_count],
+    }
+  }
+
+  fn mark_rescored(&mut self, triangle: usize) {
+    if !self.is_rescored[triangle] {
+      self.is_rescored[triangle] = true;
+      self.rescored.push(triangle);
+    }
+  }
+
+  /// The best triangle not yet emitted, or none when all are.
+  fn find(&mut self, triangle_score: &[f32], is_emitted: &[bool]) -> Option<usize> {
+    let is_untouched = |triangle: &usize| !is_emitted[*triangle] && !self.is_rescored[*triangle];
+
+    if !self.is_sorted {
+      self.sorted = (0..triangle_score.len()).filter(is_untouched).collect();
+      self
+        .sorted
+        .sort_unstable_by(|first, second| Self::compare(triangle_score, *second, *first));
+      self.is_sorted = true;
+    }
+
+    self.passed += self.sorted[self.passed..]
+      .iter()
+      .take_while(|triangle| !is_untouched(triangle))
+      .count();
+    self.rescored.retain(|triangle| !is_emitted[*triangle]);
+
+    Self::get_best(
+      self.sorted.get(self.passed).into_iter().chain(&self.rescored).copied(),
+      triangle_score,
+    )
+  }
+
+  fn get_best(triangles: impl Iterator<Item = usize>, triangle_score: &[f32]) -> Option<usize> {
+    triangles.max_by(|first, second| Self::compare(triangle_score, *first, *second))
+  }
+
+  /// Which of two triangles is better, the greater: by score, the first of equals.
+  fn compare(triangle_score: &[f32], first: usize, second: usize) -> Ordering {
+    triangle_score[first]
+      .total_cmp(&triangle_score[second])
+      .then(second.cmp(&first))
+  }
+}
+
 /// A vertex's score: how recently the cache took it ([`VertexCacheOrder::cache_score`]) and how few triangles still
-/// need it ([`VertexCacheOrder::valence_score`]), summed, or -1 for one no triangle needs. Both terms are worked out once
-/// for every cache position and every count a vertex may reach, so scoring a vertex is two lookups and a sum.
+/// need it ([`VertexCacheOrder::valence_score`]), summed, or -1 for one no triangle needs. Both terms are worked out
+/// once for every cache position and every count a vertex may reach, so scoring a vertex is two lookups and a sum.
 struct VertexScores {
   /// By cache position.
   cache: [f32; VertexCacheOrder::CACHE_SIZE],

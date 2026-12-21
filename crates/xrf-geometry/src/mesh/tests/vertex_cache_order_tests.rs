@@ -123,6 +123,17 @@ fn orders_a_degenerate_face_without_losing_it() {
 }
 
 #[test]
+fn goes_on_at_the_best_triangle_left_the_first_of_equals_once_a_region_ends() {
+  // A pair sharing an edge, then two triangles on their own, whose corners no other needs and so score higher.
+  let faces: Vec<[u16; 3]> = vec![[0, 1, 2], [2, 1, 3], [4, 5, 6], [7, 8, 9]];
+
+  assert_eq!(
+    VertexCacheOrder::order_faces(&faces, 10),
+    [[4, 5, 6], [7, 8, 9], [0, 1, 2], [2, 1, 3]]
+  );
+}
+
+#[test]
 fn gives_one_order_for_one_input() {
   let Mesh { vertices, faces } = grid(8);
   let faces: Vec<[u16; 3]> = scrambled(&faces);
