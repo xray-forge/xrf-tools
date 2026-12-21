@@ -210,7 +210,7 @@ impl<'a> LevelCompile<'a> {
           for (name, bytes) in &inputs {
             uses.push(BuildFile {
               path: LevelHandoff::get_path(level, name)?,
-              sha256: FileDigest::of(bytes),
+              digest: FileDigest::of(bytes),
             });
           }
 
@@ -263,7 +263,7 @@ impl<'a> LevelCompile<'a> {
     for path in own {
       reads.push(BuildFile {
         path: RecordPath::from(path),
-        sha256: FileDigest::of(&self.source.read_listed(path)?),
+        digest: FileDigest::of(&self.source.read_listed(path)?),
       });
     }
 
@@ -271,7 +271,7 @@ impl<'a> LevelCompile<'a> {
       if !own.contains(path) {
         reads.push(BuildFile {
           path: RecordPath::from(path),
-          sha256: *digest,
+          digest: *digest,
         });
       }
     }
@@ -283,7 +283,7 @@ impl<'a> LevelCompile<'a> {
       writes.push(self.writer.write(&output.path, &output.bytes)?);
       written.push(BuildFile {
         path: RecordPath::from(&output.path),
-        sha256: FileDigest::of(&output.bytes),
+        digest: FileDigest::of(&output.bytes),
       });
 
       if LevelPart::find_maker(output.path.file_name()) == Some(part) {
@@ -303,7 +303,7 @@ impl<'a> LevelCompile<'a> {
 
       gives.push(BuildFile {
         path,
-        sha256: FileDigest::of(&bytes),
+        digest: FileDigest::of(&bytes),
       });
       handoff.held.insert(name, bytes);
     }
@@ -452,7 +452,7 @@ impl<'p> LevelHandoff<'p> {
   fn push(&mut self, settled: SettledUnit<'p>) {
     if let Some(record) = settled.outcome.find_record() {
       for file in record.writes.iter().chain(&record.gives) {
-        self.given.insert(file.path.clone(), file.sha256);
+        self.given.insert(file.path.clone(), file.digest);
       }
     }
 

@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
 use xrf_error::XrfResult;
+use xrf_hash::{ContentKey, DigestHex};
 
 use crate::record::{BuildRecord, FileDigest, RawdataFile, RawdataRecord, RawdataSeed, RecordPath};
 use crate::tests::fixtures::Trees;
@@ -26,14 +27,15 @@ fn keeps_one_file_to_a_line_and_reads_back() -> XrfResult {
 
   record.write(&trees.gamedata)?;
 
-  const ABC: &str = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+  // Each file's digest is its content key in lowercase hex.
+  let abc: String = DigestHex(&ContentKey::of(b"abc")).to_string();
 
   assert_eq!(
     xrf_fs::read_to_string(trees.gamedata.join(RawdataRecord::FILE_NAME))?,
     format!(
       "{{\n  \"schema\": 1,\n  \"seed\": {{\n    \"tool\": \"1.0.0\",\n    \"excluded\": [\n      \"levels/mp_*\"\n    \
-       ]\n  }},\n  \"files\": {{\n    \"configs/a.ltx\": {{\"seeded\":\"{ABC}\"}},\n    \"textures/b.dds\": \
-       {{\"seeded\":\"{ABC}\"}}\n  }}\n}}\n"
+       ]\n  }},\n  \"files\": {{\n    \"configs/a.ltx\": {{\"seeded\":\"{abc}\"}},\n    \"textures/b.dds\": \
+       {{\"seeded\":\"{abc}\"}}\n  }}\n}}\n"
     )
   );
   assert_eq!(RawdataRecord::read(&trees.gamedata)?, Some(record));

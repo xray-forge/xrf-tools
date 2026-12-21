@@ -8,5 +8,5 @@ use crate::record::record_path::RecordPath;
 #[serde(rename_all = "camelCase")]
 pub struct BuildFile {
   pub path: RecordPath,
-  pub sha256: FileDigest,
+  pub digest: FileDigest,
 }

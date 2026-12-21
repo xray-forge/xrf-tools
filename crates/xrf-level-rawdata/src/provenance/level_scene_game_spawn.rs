@@ -10,8 +10,8 @@ use crate::provenance::level_scene_update_packet::LevelSceneUpdatePacket;
 pub struct LevelSceneGameSpawn {
   /// Its file name, such as `all.spawn`.
   pub file: String,
-  /// Its SHA-256, lowercase hex.
-  pub sha256: String,
+  /// Its digest (`ContentKey`), lowercase hex.
+  pub digest: String,
   /// Its objects standing on the level, which the scene takes; none where it does not hold the level, whose entities
   /// then come from `level.spawn`.
   pub objects: usize,

@@ -689,17 +689,17 @@ fn records_the_game_materials_and_compiler_shaders_read_whatever_dresses_the_sur
         .record
         .game_materials
         .as_ref()
-        .map(|source| source.sha256.clone()),
+        .map(|source| source.digest.clone()),
       libraries
         .record
         .compiler_shaders
         .as_ref()
-        .map(|source| source.sha256.clone()),
+        .map(|source| source.digest.clone()),
     )
   };
   let both = (
-    Some(ProvenanceSidecar::get_sha256_hex(&game_materials_bytes)),
-    Some(ProvenanceSidecar::get_sha256_hex(&compiler_shaders_bytes)),
+    Some(ProvenanceSidecar::get_digest_hex(&game_materials_bytes)),
+    Some(ProvenanceSidecar::get_digest_hex(&compiler_shaders_bytes)),
   );
 
   let placing: LevelGeometryLibraries = read(LevelSurfaces::Defaults, vec![PathBuf::from("objects")], true)?;

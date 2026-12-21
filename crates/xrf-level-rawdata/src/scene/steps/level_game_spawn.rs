@@ -22,14 +22,14 @@ impl LevelGameSpawn {
   ///
   /// Returns an error when the spawn cannot be read or holds no objects chunk or graph.
   pub(crate) fn read(file: &LevelSourceFile, level: &str) -> XrfResult<Self> {
-    let LevelSceneSource { file: name, sha256 } = file.get_record();
+    let LevelSceneSource { file: name, digest } = file.get_record();
     let chunks = ChunkReader::from_shared(Arc::clone(&file.bytes))?.read_children()?;
     let objects: SpawnLevelObjects = SpawnFile::read_level_objects_from_chunks(&chunks, level)?;
 
     Ok(Self {
       record: LevelSceneGameSpawn {
         file: name,
-        sha256,
+        digest,
         objects: objects.objects.len(),
         unread: objects.skipped.len(),
         disagreements: Vec::new(),
@@ -42,6 +42,6 @@ impl LevelGameSpawn {
   /// The hash the scene's GUID takes of it, where it holds objects on the level: only then do the entities come from
   /// it.
   pub(crate) fn get_guid_hash(&self) -> Option<&str> {
-    (!self.objects.is_empty()).then_some(self.record.sha256.as_str())
+    (!self.objects.is_empty()).then_some(self.record.digest.as_str())
   }
 }

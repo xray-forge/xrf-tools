@@ -10388,7 +10388,6 @@ version = "0.1.0"
 dependencies = [
  "crc32fast",
  "rustc-hash 2.1.4",
- "sha2",
  "xrf-bench",
  "xxhash-rust",
 ]

@@ -3,6 +3,7 @@ use xxhash_rust::xxh3::Xxh3;
 /// The [`super::ContentKey`] of content streamed in pieces, as [`crate::Crc32Hasher`] streams a CRC-32: the pieces
 /// taken together key as their bytes laid end to end do whole, so content built piece by piece needs no buffer of its
 /// own.
+#[derive(Clone)]
 pub struct ContentKeyHasher {
   hasher: Xxh3,
 }

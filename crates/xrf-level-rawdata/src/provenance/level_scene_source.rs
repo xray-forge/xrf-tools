@@ -6,6 +6,6 @@ use serde::{Deserialize, Serialize};
 pub struct LevelSceneSource {
   /// Its name in the level's directory, such as `level.ps_static`, or a library's file name.
   pub file: String,
-  /// Its SHA-256, lowercase hex.
-  pub sha256: String,
+  /// Its digest (`ContentKey`), lowercase hex.
+  pub digest: String,
 }

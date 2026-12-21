@@ -36,7 +36,7 @@ fn writes_only_what_changed_and_records_what_each_file_was_built_from() -> XrfRe
   let record: BuildRecord = BuildRecord::read(&trees.compiled)?.expect("a record");
   let file: BuildFile = BuildFile {
     path: RecordPath::from(&Trees::path("configs\\system.ltx")),
-    sha256: FileDigest::of(b"[mine__]"),
+    digest: FileDigest::of(b"[mine__]"),
   };
 
   assert_eq!(record.units.len(), 3);

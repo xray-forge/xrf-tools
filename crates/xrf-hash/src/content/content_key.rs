@@ -2,9 +2,9 @@ use xxhash_rust::xxh3::xxh3_128;
 
 use crate::content::content_key_hasher::ContentKeyHasher;
 
-/// The XXH3-128 of content, which a cache names data derived from it by. It takes about 0.09 of
-/// [`super::ContentHash`]'s time, but unlike it, content can be crafted to share a key, so a key is never trusted as
-/// proof of what it names: what a cache returns under it is checked as any other read.
+/// The XXH3-128 of content, which a cache names data derived from it by, a build its files and the GUIDs it writes
+/// ([`crate::ContentGuid`]). It takes about 0.09 of SHA-256's time, but content can be crafted to share a key, so a key
+/// is never trusted as proof of what it names: what is read under it is checked as any other read.
 pub struct ContentKey;
 
 impl ContentKey {

@@ -3,16 +3,16 @@ use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
 use xrf_error::{XrfError, XrfResult};
-use xrf_hash::{ContentHash, DigestHex};
+use xrf_hash::{ContentKey, DigestHex};
 
-/// The SHA-256 of a file's bytes, which records name its content by, in lowercase hex.
+/// The [`ContentKey`] of a file's bytes, which records name its content by, in lowercase hex.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
-pub struct FileDigest([u8; 32]);
+pub struct FileDigest([u8; 16]);
 
 impl FileDigest {
   pub fn of(bytes: &[u8]) -> Self {
-    Self(ContentHash::of(bytes))
+    Self(ContentKey::of(bytes))
   }
 }
 
@@ -26,8 +26,8 @@ impl FromStr for FileDigest {
   type Err = XrfError;
 
   fn from_str(text: &str) -> XrfResult<Self> {
-    let digest = || -> Option<[u8; 32]> {
-      let mut digest: [u8; 32] = [0; 32];
+    let digest = || -> Option<[u8; 16]> {
+      let mut digest: [u8; 16] = [0; 16];
 
       if text.len() != digest.len() * 2 || !text.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')) {
         return None;
@@ -42,7 +42,7 @@ impl FromStr for FileDigest {
 
     digest()
       .map(Self)
-      .ok_or_else(|| XrfError::invalid(format!("'{text}' is not a SHA-256 in lowercase hex")))
+      .ok_or_else(|| XrfError::invalid(format!("'{text}' is not a file digest, 32 lowercase hex digits")))
   }
 }
 

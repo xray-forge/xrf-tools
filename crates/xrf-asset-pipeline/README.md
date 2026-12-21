@@ -155,10 +155,10 @@ names; a file already in a tree keeps the spelling it has.
 
 ## Records
 
-| File               | Written by | Holds                                                                                           |
-| ------------------ | ---------- | ----------------------------------------------------------------------------------------------- |
-| `rawdata.xrf.json` | Decompile  | The tool version, what was excluded and kept, and the SHA-256 of each file as it was decompiled |
-| `build.xrf.json`   | Compile    | The tool version, the profile, and for each unit its rule's version and files                   |
+| File               | Written by | Holds                                                                                          |
+| ------------------ | ---------- | ---------------------------------------------------------------------------------------------- |
+| `rawdata.xrf.json` | Decompile  | The tool version, what was excluded and kept, and the digest of each file as it was decompiled |
+| `build.xrf.json`   | Compile    | The tool version, the profile, and for each unit its rule's version and files                  |
 
 A unit's files are those of rawdata it read, those other units gave and it used, those it wrote, and those it handed on
 to later units: a level's `build.*` files, which the game does not load. A `dev` compile keeps what it hands on in the

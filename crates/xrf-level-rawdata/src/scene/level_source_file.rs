@@ -41,7 +41,7 @@ impl LevelSourceFile {
   pub(crate) fn get_record(&self) -> LevelSceneSource {
     LevelSceneSource {
       file: self.name.clone(),
-      sha256: ProvenanceSidecar::get_sha256_hex(&self.bytes),
+      digest: ProvenanceSidecar::get_digest_hex(&self.bytes),
     }
   }
 }

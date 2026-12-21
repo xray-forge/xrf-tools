@@ -92,7 +92,7 @@ impl IncrementalCompile<'_> {
 
     for file in &unit.reads {
       match Self::digest(self.source, file)? {
-        Some(digest) if digest == file.sha256 => {}
+        Some(digest) if digest == file.digest => {}
         Some(_) => return stale(format!("{} changed", file.path)),
         None => return stale(format!("{} is gone", file.path)),
       }
@@ -101,13 +101,13 @@ impl IncrementalCompile<'_> {
     if let Some(file) = unit
       .uses
       .iter()
-      .find(|file| given.get(&file.path) != Some(&file.sha256))
+      .find(|file| given.get(&file.path) != Some(&file.digest))
     {
       return stale(format!("{} changed", file.path));
     }
 
     for file in &unit.writes {
-      if Self::digest(self.gamedata, file)? != Some(file.sha256) {
+      if Self::digest(self.gamedata, file)? != Some(file.digest) {
         return stale(format!("{} changed in the gamedata since it was compiled", file.path));
       }
     }

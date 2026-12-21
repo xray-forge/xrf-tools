@@ -252,7 +252,7 @@ impl<'a> CompileRun<'a> {
       record
         .writes
         .iter()
-        .map(|file| (file.path.clone(), file.sha256))
+        .map(|file| (file.path.clone(), file.digest))
         .collect()
     })
   }
@@ -277,7 +277,7 @@ impl<'a> CompileRun<'a> {
 
       reads.push(BuildFile {
         path: RecordPath::from(path),
-        sha256: FileDigest::of(&bytes),
+        digest: FileDigest::of(&bytes),
       });
       directory.insert(path.file_name(), bytes);
     }
@@ -304,7 +304,7 @@ impl<'a> CompileRun<'a> {
         uses: Vec::new(),
         writes: vec![BuildFile {
           path: RecordPath::from(&unit.asset),
-          sha256: FileDigest::of(&bytes),
+          digest: FileDigest::of(&bytes),
         }],
         gives: Vec::new(),
       },

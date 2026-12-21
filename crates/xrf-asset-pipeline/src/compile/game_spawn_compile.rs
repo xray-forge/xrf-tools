@@ -32,7 +32,7 @@ impl GameSpawnCompile<'_> {
       version: planned.unit.rule.get_version(),
       reads: vec![BuildFile {
         path: RecordPath::from(&path),
-        sha256: FileDigest::of(&recipe),
+        digest: FileDigest::of(&recipe),
       }],
       uses: Vec::new(),
       writes: Vec::new(),
@@ -45,7 +45,7 @@ impl GameSpawnCompile<'_> {
 
     record.writes.push(BuildFile {
       path: RecordPath::from(asset),
-      sha256: FileDigest::of(&bytes),
+      digest: FileDigest::of(&bytes),
     });
 
     Ok(CompiledUnit::Built {
@@ -80,7 +80,7 @@ impl GameSpawnCompile<'_> {
       {
         record.reads.push(BuildFile {
           path: RecordPath::from(path),
-          sha256: self.get_digest(path)?,
+          digest: self.get_digest(path)?,
         });
       }
     }
@@ -103,13 +103,13 @@ impl GameSpawnCompile<'_> {
     let files: GameSpawnLevelFiles = GameSpawnLevelFiles::of(name)?;
     let mut read = |path: &XrayLogicalPath| -> XrfResult<Option<Vec<u8>>> {
       let path_on_record: RecordPath = RecordPath::from(path);
-      let Some(sha256) = self.written.get(&path_on_record) else {
+      let Some(digest) = self.written.get(&path_on_record) else {
         return Ok(None);
       };
 
       record.uses.push(BuildFile {
         path: path_on_record,
-        sha256: *sha256,
+        digest: *digest,
       });
       self.writer.read(path)
     };

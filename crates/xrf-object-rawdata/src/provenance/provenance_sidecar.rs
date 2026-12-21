@@ -2,10 +2,10 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 use xrf_error::{XrfError, XrfResult};
-use xrf_hash::{ContentHash, DigestHex};
+use xrf_hash::{ContentKey, DigestHex};
 
 /// The convention every provenance sidecar follows: JSON beside the file it describes, named after it
-/// with `.xrf.json` added, and sources named by their file name and SHA-256, never by a host path.
+/// with `.xrf.json` added, and sources named by their file name and digest (`ContentKey`), never by a host path.
 pub struct ProvenanceSidecar;
 
 impl ProvenanceSidecar {
@@ -38,9 +38,9 @@ impl ProvenanceSidecar {
       .unwrap_or_default()
   }
 
-  /// The SHA-256 of `bytes`, lowercase hex, as a sidecar names a source by.
-  pub fn get_sha256_hex(bytes: &[u8]) -> String {
-    Self::format_hex(&ContentHash::of(bytes))
+  /// The digest of `bytes` (`ContentKey`), lowercase hex, as a sidecar names a source by.
+  pub fn get_digest_hex(bytes: &[u8]) -> String {
+    Self::format_hex(&ContentKey::of(bytes))
   }
 
   /// Bytes as a sidecar keeps them, lowercase hex.

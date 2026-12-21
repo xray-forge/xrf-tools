@@ -254,7 +254,7 @@ impl LevelGeometryStep {
 
       objects.push(LevelSceneLibraryObject {
         reference: reference.clone(),
-        sha256: ProvenanceSidecar::get_sha256_hex(&object),
+        digest: ProvenanceSidecar::get_digest_hex(&object),
       });
       files.push(LevelSceneLibraryFile {
         reference: reference.clone(),

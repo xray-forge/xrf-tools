@@ -30,7 +30,7 @@ impl LevelSceneSources {
       .iter()
       .map(|(name, bytes)| LevelSceneSource {
         file: name.clone(),
-        sha256: ProvenanceSidecar::get_sha256_hex(bytes),
+        digest: ProvenanceSidecar::get_digest_hex(bytes),
       })
       .collect();
 

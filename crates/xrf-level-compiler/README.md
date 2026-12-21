@@ -171,8 +171,8 @@ itself before writing it.
   each from one record under `RayRules::COVERS`, and the sums stay on the CPU, in its own pass's order.
 - The other nodes are mixed on the CPU (`ai/cover/mix/`), summing in the order of the engine's quadtree query.
 - The identity is the replaced map's while its graph stands (as many nodes, the same cell size, each at the same cell
-  with the same links), so the existing game spawn still loads the level. Otherwise it is the first 16 bytes of the
-  SHA-256 of that graph alone, so a compile changing only heights or covers takes the same identity whether or not it
+  with the same links), so the existing game spawn still loads the level. Otherwise it is the content key
+  (`ContentGuid`) of that graph alone, so a compile changing only heights or covers takes the same identity whether or not it
   replaces a map; xrAI draws a random one.
 
 On the kept SDK runs a draft compile is the SDK's `-draft` file byte for byte on `labx8` and `jupiter`, the identity and

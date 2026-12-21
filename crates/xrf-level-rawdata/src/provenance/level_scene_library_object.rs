@@ -6,6 +6,6 @@ use serde::{Deserialize, Serialize};
 pub struct LevelSceneLibraryObject {
   /// Its reference, the path it is copied to under `$objects$` without the extension.
   pub reference: String,
-  /// The SHA-256 of the file copied, lowercase hex.
-  pub sha256: String,
+  /// The digest of the file copied (`ContentKey`), lowercase hex.
+  pub digest: String,
 }
