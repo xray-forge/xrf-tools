@@ -3,23 +3,25 @@ use std::sync::Arc;
 
 use bytes::Bytes;
 use image::{Rgba, RgbaImage};
-use uuid::Uuid;
-use xrf_dds::{DdsEncoding, DdsFile, DdsMipChain, DdsMipmaps, Quality};
+use xrf_dds::{DdsEncoding, DdsFile, DdsMipChain, DdsMipmaps, DdsPng, Quality};
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::{AssetMountState, AssetSource};
+use xrf_editor_core::content::{ContentHold, ContentId, ContentStore};
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionId, SessionScope, SessionScopes};
+use xrf_icon_renderer::{IconQuality, IconRenderConfig, IconView, ItemRenders, ItemTree};
 use xrf_item::{INVENTORY_ICON_SHEET_REFERENCE, ItemIconSheet, ItemPlaceChange};
 use xrf_job::ExecutionRequest;
 use xrf_math::Rect;
 use xrf_sprite::{
   EquipmentItemPicture, EquipmentSheet, EquipmentSheetEntry, EquipmentSheetMoves, EquipmentSheetPicture,
-  EquipmentSheetSize, EquipmentSlotClaim, EquipmentSlotEdits, EquipmentSprite, SheetSlotContent, SlotKeptReason,
+  EquipmentSheetSize, EquipmentSheetSlot, EquipmentSlotClaim, EquipmentSlotEdits, EquipmentSprite, SheetSlotContent,
+  SlotKeptReason,
 };
 use xrf_testing::GeneratedTree;
 use xrf_vfs::{XrayInputRecord, XrayLogicalPath, XrayMountMode, XrayRoot, XrayRoots, XraySearch, XrayTransaction};
 
-use crate::draft::EquipmentSheetDraft;
+use crate::draft::{EquipmentCachedEntry, EquipmentSheetDraft, EquipmentSlotCache};
 use crate::items::EquipmentItemsSaved;
 use crate::request::{SpriteEquipmentSaveAsRequest, SpriteEquipmentSaveRequest};
 use crate::sprite::{
@@ -116,10 +118,16 @@ fn a_failed_reload_leaves_the_previous_sheet_and_binds_no_handle() {
 
 /// A draft of one cell in `colour` on a sheet of two, laid as `edits` say: in the first cell, else where they lay it.
 fn draft(colour: Rgba<u8>, edits: EquipmentSlotEdits) -> EquipmentSheetDraft {
+  draft_in(&ContentStore::new(ContentStore::BUDGET), colour, edits)
+}
+
+/// The same, its images held in `store`.
+fn draft_in(store: &ContentStore, colour: Rgba<u8>, edits: EquipmentSlotEdits) -> EquipmentSheetDraft {
   let cell_size: u32 = ItemIconSheet::default().cell_size;
   let cells: Rect<u32> = edits.place_of("wpn_pm", Rect::new(0, 0, 1, 1));
 
   EquipmentSheetDraft::new(
+    store,
     SessionId::generate(),
     cell_size,
     EquipmentSheet {
@@ -142,20 +150,106 @@ fn draft(colour: Rgba<u8>, edits: EquipmentSlotEdits) -> EquipmentSheetDraft {
   .unwrap()
 }
 
+/// The top left pixel of the image `id` names in `draft`.
+fn read_corner(draft: &EquipmentSheetDraft, id: ContentId) -> Rgba<u8> {
+  image::load_from_memory(&draft.read_image(id).unwrap())
+    .unwrap()
+    .to_rgba8()
+    .get_pixel(0, 0)
+    .to_owned()
+}
+
 #[test]
-fn a_draft_serves_its_ground_and_each_entry_by_an_id_of_its_own() {
-  let draft: EquipmentSheetDraft = draft(Rgba([255, 0, 0, 255]), EquipmentSlotEdits::default());
-  let read = |id: Uuid| {
-    image::load_from_memory(&draft.read_image(id).unwrap())
-      .unwrap()
-      .to_rgba8()
-      .get_pixel(0, 0)
-      .to_owned()
+fn drafts_serve_their_images_by_their_bytes_each_held_once() {
+  let store: ContentStore = ContentStore::new(ContentStore::BUDGET);
+  let red: EquipmentSheetDraft = draft_in(&store, Rgba([255, 0, 0, 255]), EquipmentSlotEdits::default());
+  let held: u64 = store.get_held_bytes();
+  let again: EquipmentSheetDraft = draft_in(&store, Rgba([255, 0, 0, 255]), EquipmentSlotEdits::default());
+  let blue: EquipmentSheetDraft = draft_in(&store, Rgba([0, 0, 255, 255]), EquipmentSlotEdits::default());
+
+  assert_eq!(read_corner(&red, red.metadata.ground_id), Rgba([0; 4]));
+  assert_eq!(
+    read_corner(&red, red.metadata.entries[0].image_id),
+    Rgba([255, 0, 0, 255])
+  );
+  assert_eq!(again.metadata.entries[0].image_id, red.metadata.entries[0].image_id);
+  assert_eq!(blue.metadata.ground_id, red.metadata.ground_id);
+  assert_ne!(blue.metadata.entries[0].image_id, red.metadata.entries[0].image_id);
+  assert!(red.read_image(blue.metadata.entries[0].image_id).is_err());
+
+  drop(blue);
+
+  assert_eq!(store.get_held_bytes(), held, "the same images are held once");
+
+  drop((red, again));
+
+  assert_eq!(store.get_held_bytes(), 0, "no image is held once no draft shows it");
+}
+
+#[test]
+fn a_draft_serves_an_image_the_store_let_go_encoded_again() {
+  // Over budget with any image, so the store lets each go as it is put.
+  let draft: EquipmentSheetDraft = draft_in(
+    &ContentStore::new(0),
+    Rgba([255, 0, 0, 255]),
+    EquipmentSlotEdits::default(),
+  );
+
+  assert_eq!(
+    read_corner(&draft, draft.metadata.entries[0].image_id),
+    Rgba([255, 0, 0, 255])
+  );
+  assert_eq!(read_corner(&draft, draft.metadata.ground_id), Rgba([0; 4]));
+}
+
+#[test]
+fn a_slot_composed_before_is_found_while_its_items_are_drawn_alike_and_its_image_held() {
+  let (_, open) = sheet_tree("slot-cache");
+  let tree: ItemTree = open.read_items(&AssetMountState::new()).unwrap();
+  let store: ContentStore = ContentStore::new(ContentStore::BUDGET);
+  let cache: Arc<EquipmentSlotCache> = EquipmentSlotCache::new(&store);
+  let slots: Vec<EquipmentSheetSlot<'_>> =
+    EquipmentSheetSlot::list(&tree.configs.ltx, &tree.list.items, &EquipmentSlotEdits::default());
+  let bread: &EquipmentSheetSlot<'_> = slots
+    .iter()
+    .find(|it| it.items.iter().any(|item| item.section == "bread"))
+    .unwrap();
+  let as_configured: ItemRenders<'_> = ItemRenders::new(&tree, IconQuality::default());
+  let mut drawn_otherwise: ItemRenders<'_> = ItemRenders::new(&tree, IconQuality::default());
+  let red: RgbaImage = RgbaImage::from_pixel(1, 1, Rgba([255, 0, 0, 255]));
+  let drafted: ContentHold = store.hold();
+  let image: ContentId = drafted.put(Arc::from(DdsPng::encode(&red).unwrap().bytes)).unwrap();
+  let picture: EquipmentSheetPicture = EquipmentSheetPicture {
+    cells: bread.cells,
+    sections: bread.list_sections(),
+    content: SheetSlotContent::Kept {
+      reason: SlotKeptReason::Unpictured,
+      is_blank: false,
+    },
   };
 
-  assert_eq!(read(draft.metadata.ground_id), Rgba([0; 4]));
-  assert_eq!(read(draft.metadata.entries[0].image_id), Rgba([255, 0, 0, 255]));
-  assert!(draft.read_image(Uuid::new_v4()).is_err());
+  drawn_otherwise.insert(bread.items[0], IconRenderConfig::from(IconView::BLADE));
+  cache.insert(bread, &as_configured, &picture, image);
+  drop(drafted);
+
+  assert!(
+    cache.find(bread, &drawn_otherwise).is_none(),
+    "drawn otherwise, it is composed again"
+  );
+
+  let moved: EquipmentSheetSlot<'_> = EquipmentSheetSlot {
+    cells: Rect::new(2, 0, 1, 1),
+    ..bread.clone()
+  };
+  let found: EquipmentCachedEntry = cache.find(&moved, &as_configured).expect("held once its draft went");
+
+  assert_eq!(found.image, image);
+  assert_eq!(found.entry.picture.cells, moved.cells, "laid where the slot now lies");
+  assert_eq!(found.entry.image.get_pixel(0, 0), &Rgba([255, 0, 0, 255]));
+
+  drop(cache);
+
+  assert_eq!(store.get_held_bytes(), 0);
 }
 
 #[test]

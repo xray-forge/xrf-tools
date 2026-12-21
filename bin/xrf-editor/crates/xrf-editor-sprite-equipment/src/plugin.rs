@@ -1,5 +1,6 @@
 use tauri::plugin::TauriPlugin;
 use tauri::{Manager, Runtime};
+use xrf_editor_core::content::ContentStore;
 use xrf_editor_core::session::SessionScopes;
 
 use crate::draft::EquipmentSheetDrafts;
@@ -21,6 +22,7 @@ impl SpriteEquipmentPlugin {
         application.manage(EquipmentSheetDrafts::new(
           "equipment sheet draft",
           &application.state::<SessionScopes>(),
+          ContentStore::clone(&application.state::<ContentStore>()),
         ));
         application.manage(EquipmentPastedPictures::new(
           "equipment pasted picture",

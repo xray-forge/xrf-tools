@@ -37,6 +37,26 @@ fn lets_go_what_a_holder_no_longer_reaches() {
 }
 
 #[test]
+fn names_content_by_its_hexadecimal_digits_and_refuses_any_other_text() {
+  let id: ContentId = ContentId::of(b"texels");
+  let text: String = id.to_string();
+
+  assert_eq!(text.len(), 32);
+  assert_eq!(text.parse::<ContentId>(), Ok(id));
+  assert_eq!(serde_json::to_string(&id).unwrap(), format!("\"{text}\""));
+  assert_eq!(serde_json::from_str::<ContentId>(&format!("\"{text}\"")).unwrap(), id);
+
+  for wrong in [
+    "",
+    &text[1..],
+    &format!("+{}", &text[1..]),
+    &text.to_uppercase().replace('A', "g"),
+  ] {
+    assert!(wrong.parse::<ContentId>().is_err(), "expect '{wrong}' refused");
+  }
+}
+
+#[test]
 fn lets_the_least_recently_reached_go_over_the_budget() {
   let store: ContentStore = ContentStore::new(250);
   let hold: ContentHold = store.hold();

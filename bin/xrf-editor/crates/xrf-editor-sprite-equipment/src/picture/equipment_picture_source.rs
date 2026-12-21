@@ -1,5 +1,5 @@
 use serde::Deserialize;
-use uuid::Uuid;
+use xrf_editor_core::content::ContentId;
 use xrf_editor_core::session::SessionId;
 use xrf_math::Rect;
 
@@ -14,7 +14,7 @@ pub enum EquipmentPictureSource {
   Sheet { sheet_id: SessionId, cells: Rect<u32> },
   /// One image of a new sheet held.
   #[serde(rename_all = "camelCase")]
-  Draft { draft_id: SessionId, image_id: Uuid },
+  Draft { draft_id: SessionId, image_id: ContentId },
   /// A pasted picture held.
   #[serde(rename_all = "camelCase")]
   Pasted { picture_id: SessionId },

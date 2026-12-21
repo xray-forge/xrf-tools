@@ -6,6 +6,7 @@ use uuid::Uuid;
 use xrf_collections::HashMap;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
+use xrf_editor_core::content::ContentStore;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::jobs::{JobRegistry, JobStart};
 use xrf_editor_core::session::SessionOpening;
@@ -58,6 +59,7 @@ pub(crate) async fn sprite_equipment_compose_sprite(
     .with_progress(progress);
   let assets: AssetMountState = AssetMountState::clone(&assets);
   let renderer: Renderer = Renderer::clone(&renderer);
+  let store: ContentStore = ContentStore::clone(drafts.get_store());
   let world: WorldState = WorldState::clone(&world);
 
   log::info!(
@@ -74,7 +76,7 @@ pub(crate) async fn sprite_equipment_compose_sprite(
         let mut icons: IconRenderer = renderer.attach_icons(&world, tree.files.get_search())?;
         let renders: ItemRenders<'_> =
           ItemRenders::of_configs(&tree, IconQuality::of_density(density.get())).with_unsaved(&unsaved);
-        let composed = EquipmentSheetDraft::compose(sheet_id, &renders, edits, &mut icons, job);
+        let composed = EquipmentSheetDraft::compose(&store, sheet_id, &renders, edits, &mut icons, job);
         let draft: EquipmentSheetDraft = match composed {
           Ok(draft) => draft,
           Err(XrfError::Cancelled { .. }) => {

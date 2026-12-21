@@ -80,7 +80,8 @@ export const spriteEquipmentCommands = {
     __TAURI_INVOKE<EquipmentItemsRead>(ESpriteEquipmentCommand.READ_ITEMS, { sheetId, sections }),
   /**
    * Draw items of a draft again as their configs now say or as they are not yet saved, and every other drawn with them,
-   * with every item laid and picked as the request says, held as a draft of its own; nothing is written.
+   * with every item laid and picked as the request says, held as a draft of its own; nothing is written. A slot composed
+   * before as it now would be is taken from the content store rather than drawn.
    */
   redrawDraft: (request: SpriteEquipmentRedrawRequest) =>
     __TAURI_INVOKE<EquipmentSheetDraftMetadata>(ESpriteEquipmentCommand.REDRAW_DRAFT, { request }),

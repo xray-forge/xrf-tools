@@ -83,9 +83,15 @@ impl<'a> ItemRenders<'a> {
       .or_else(|| item.visual.clone())
   }
 
+  /// How `item` is drawn, or why its configs do not say; `None` where it is not drawn. Two items alike in all else and
+  /// answering the same here are drawn alike from the same files.
+  pub fn get_render(&self, item: &Item) -> Option<&Result<IconRenderConfig, String>> {
+    self.renders.get(&item.section)
+  }
+
   /// How `item` is drawn, or `None` where it is not or its configs are wrong.
   pub(crate) fn find_render(&self, item: &Item) -> Option<&IconRenderConfig> {
-    self.renders.get(&item.section)?.as_ref().ok()
+    self.get_render(item)?.as_ref().ok()
   }
 
   /// Draws `item` with `icons`, waiting for it.

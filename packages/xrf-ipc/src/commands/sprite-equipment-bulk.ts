@@ -2,6 +2,7 @@
 
 import { IBulkCall } from "#/bulk/bulk-call";
 import { IIpcBulkRouteSignature } from "#/signature";
+import { ContentId } from "#/types/xrf-editor-core";
 import { SessionId } from "#/types/xrf-session";
 
 /** Every bulk route of the `sprite-equipment` plugin, as the transport serves it. */
@@ -13,7 +14,7 @@ export enum ESpriteEquipmentBulkRoute {
 
 /** Routes answering with bytes over the loopback transport, which Specta never sees. */
 export const spriteEquipmentBulkRoutes = {
-  readDraftImage: (sessionId: SessionId, imageId: string): IBulkCall => ({
+  readDraftImage: (sessionId: SessionId, imageId: ContentId): IBulkCall => ({
     args: { sessionId, imageId },
     route: ESpriteEquipmentBulkRoute.READ_DRAFT_IMAGE,
   }),

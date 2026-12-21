@@ -19,15 +19,9 @@ impl EquipmentSheetEntry {
     matches!(self.picture.content, SheetSlotContent::Kept { .. })
   }
 
-  /// Whether it shows what `slot` would be given: the slot has the same items, and the same one of them picked or none.
-  /// Where the items are drawn alike too, composing the slot again would make the same entry.
+  /// Whether it shows what `slot` would be given, as [`EquipmentSheetPicture::is_composed_as`] says.
   pub fn is_composed_as(&self, slot: &EquipmentSheetSlot<'_>) -> bool {
-    self.picture.content.find_picked() == slot.picked.map(|item| item.section.as_str())
-      && self
-        .picture
-        .sections
-        .iter()
-        .eq(slot.items.iter().map(|item| &item.section))
+    self.picture.is_composed_as(slot)
   }
 
   /// It laid in `cells`, as large as its own, with the same image.

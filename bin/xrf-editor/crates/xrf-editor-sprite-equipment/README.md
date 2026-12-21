@@ -19,10 +19,14 @@ One type to a file, grouped by concern:
 - `draft/`: a sheet redrawn from the items of an open one, kept separate from it.
   - `EquipmentSheetDraft` and `EquipmentSheetDraftMetadata`: the sheet and its slots. `compose` draws it, `redraw`
     redraws one item and `save` writes it.
-  - `EquipmentDraftEntry`, `EquipmentDraftImage` and `EquipmentDraftImages`: one slot, an image served by its own id,
-    and the set of images. A redraw replaces only the images it drew.
+  - `EquipmentDraftEntry` and `EquipmentDraftImages`: one slot, and the draft's images as PNGs in the content store,
+    each served by its bytes' `ContentId`, so drafts showing the same image hold and serve it once.
+  - `EquipmentSlotCache`, `EquipmentCachedSlot` and `EquipmentCachedEntry`: the slots a made sheet and the drafts
+    redrawn from it composed, by what they were composed of, so a redraw takes one composed as it was before (an undone
+    look) from the store instead of drawing it.
   - `EquipmentSheetDrafting`: how composing ended, with the draft unless it was stopped.
-  - `EquipmentSheetDrafts`: the held drafts, each owned by the tool that made it.
+  - `EquipmentSheetDrafts`: the held drafts, each owned by the tool that made it, and the content store they hold their
+    images in.
 - `request/`: the requests of the commands and the route, one to a file.
 - `commands/`: opening, restoring, reloading and closing a sheet, and packing every declared inventory icon into one
   sheet, and making, redrawing, saving and closing a draft.

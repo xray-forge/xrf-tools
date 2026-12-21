@@ -1,5 +1,5 @@
 use serde::Serialize;
-use uuid::Uuid;
+use xrf_editor_core::content::ContentId;
 use xrf_editor_core::session::SessionId;
 use xrf_sprite::{EquipmentSheetSize, EquipmentSlotEdits};
 
@@ -20,7 +20,7 @@ pub struct EquipmentSheetDraftMetadata {
   pub width: u32,
   pub height: u32,
   /// What to ask the image lying under every slot by, as large as the sheet.
-  pub ground_id: Uuid,
+  pub ground_id: ContentId,
   /// Every slot, from the lowest to the topmost where they lie over each other.
   pub entries: Vec<EquipmentDraftEntry>,
   /// Where its items lie, which each shared slot shows and its cells, as it was drawn.

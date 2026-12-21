@@ -50,12 +50,22 @@ export type AssetTextureShape = {
 };
 
 /**
+ * Content as the store names it: the XXH3-128 of its bytes, so the same bytes put twice are held once. A page names
+ * it by its lowercase hexadecimal digits, so content it decoded once under an id is never fetched again under it.
+ */
+export type ContentId = string;
+
+/**
  * What was read at a path, so a later write cannot overwrite a change it never saw and a reload can tell the file
- * moved.
+ * moved: the VFS's [`XrayFileStamp`] as the frontend carries it.
  */
 export type FileStamp = {
   size: number;
-  /** Milliseconds since the Unix epoch, as the platform reports the file's modification time. */
+  /**
+   * Milliseconds since the Unix epoch, as the platform reports the file's modification time; zero where it reports
+   * none, which leaves the size as the whole guard. The case is a network mount, and a file that changed size is the
+   * change worth catching either way.
+   */
   modifiedMs: number;
 };
 

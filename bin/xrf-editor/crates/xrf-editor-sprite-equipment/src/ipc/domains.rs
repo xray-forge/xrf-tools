@@ -21,7 +21,7 @@ macro_rules! for_each_sprite_equipment_domain {
         save_sheet_as => crate::commands::save_sheet_as::sprite_equipment_save_sheet_as,
       }
       @bulk {
-        read_draft_image(sessionId: "SessionId", imageId: "string") => crate::routes::read_draft_image::sprite_equipment_read_draft_image,
+        read_draft_image(sessionId: "SessionId", imageId: "ContentId") => crate::routes::read_draft_image::sprite_equipment_read_draft_image,
         read_pasted_picture(sessionId: "SessionId") => crate::routes::read_pasted_picture::sprite_equipment_read_pasted_picture,
         read_preview(sessionId: "SessionId") => crate::routes::read_preview::sprite_equipment_read_preview,
       }

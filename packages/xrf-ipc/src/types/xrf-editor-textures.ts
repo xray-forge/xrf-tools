@@ -279,8 +279,8 @@ export type TextureEncodingReport = {
   supportSummary: string;
   compatibility: Array<TextureRendererSupport>;
   /**
-   * Whether the document keeps the encode, so it can be chosen; one past the bytes a document holds is weighed and not
-   * kept.
+   * Whether the document keeps the encode, so it can be chosen; one the content store let go within its budget is
+   * weighed and not kept.
    */
   isKept: boolean;
 };

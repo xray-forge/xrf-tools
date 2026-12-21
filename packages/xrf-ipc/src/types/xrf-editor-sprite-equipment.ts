@@ -1,6 +1,6 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
-import { AssetSource } from "#/types/xrf-editor-core";
+import { AssetSource, ContentId } from "#/types/xrf-editor-core";
 import { IconRenderConfig, ItemIconSettings, ItemRenderChange } from "#/types/xrf-icon-renderer";
 import { JobOutcome } from "#/types/xrf-job";
 import { Rect } from "#/types/xrf-math";
@@ -16,8 +16,8 @@ export const SPRITE_EQUIPMENT_JOB_PACK = "sprite-equipment.pack" as const;
 
 /** One slot of a draft, and the image it shows. */
 export type EquipmentDraftEntry = {
-  /** What to ask its image by; another once it is drawn again. */
-  imageId: string;
+  /** What to ask its image by: its bytes' id, the same in every draft showing the same image. */
+  imageId: ContentId;
   picture: EquipmentSheetPicture;
 };
 
@@ -71,7 +71,7 @@ export type EquipmentPictureSource =
   /** The open sheet's pixels at `cells`, as its file holds them. */
   | { kind: "sheet"; sheetId: SessionId; cells: Rect<number> }
   /** One image of a new sheet held. */
-  | { kind: "draft"; draftId: SessionId; imageId: string }
+  | { kind: "draft"; draftId: SessionId; imageId: ContentId }
   /** A pasted picture held. */
   | { kind: "pasted"; pictureId: SessionId };
 
@@ -89,7 +89,7 @@ export type EquipmentSheetDraftMetadata = {
   width: number;
   height: number;
   /** What to ask the image lying under every slot by, as large as the sheet. */
-  groundId: string;
+  groundId: ContentId;
   /** Every slot, from the lowest to the topmost where they lie over each other. */
   entries: Array<EquipmentDraftEntry>;
   /** Where its items lie, which each shared slot shows and its cells, as it was drawn. */
