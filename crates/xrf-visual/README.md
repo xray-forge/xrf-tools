@@ -52,7 +52,6 @@ package does not prove every part is drawable.
 - `detail_levels` lists every range a consumer may draw, finest first and never empty; `get_default_level` picks the
   finest.
 - Do not draw the whole index buffer just because it is there: a progressive mesh stores several detail levels in it.
-- Geometry drawn as stored is also cut into `clusters`; skinned geometry is not.
 
 **Bounds.** The description keeps both the declared bounds (converted) and the computed bounds of the packed geometry.
 Computed bounds are absent when no submesh produced geometry.

@@ -115,7 +115,6 @@ fn model(name: &str) -> RenderSpawnModel {
         weights: section,
       }),
       detail_levels: vec![VisualDrawRange::default()],
-      clusters: None,
       bounds: bounds.clone(),
     }
     .into(),

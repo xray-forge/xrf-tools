@@ -90,7 +90,7 @@ impl<'a> GeometryClusters<'a> {
 
   /// The clusters, by their place in `ranges`, of the run of `count` indices at `start`, among those starting there.
   fn find_run(&self, start: u32, count: u32) -> Option<Range<usize>> {
-    VisualClusters::find_run_among(&self.ranges, self.starts.get(&start)?.iter().copied(), start, count)
+    VisualClusters::find_run(&self.ranges, self.starts.get(&start)?.iter().copied(), start, count)
   }
 
   /// A sphere holding every point: centred on their box, as far out as the farthest.

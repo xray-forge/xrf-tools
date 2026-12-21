@@ -65,18 +65,16 @@ fn raised() -> VisualRestPose {
 }
 
 #[test]
-fn moves_a_skinned_vertex_with_its_bone_and_cuts_the_posed_geometry_into_clusters() {
+fn moves_a_skinned_vertex_with_its_bone() {
   let package: VisualPackage = skinned_triangle();
 
   assert!(geometry(&package).skin.is_some());
-  assert!(geometry(&package).clusters.is_none());
 
   let posed: VisualPackage = VisualPoser::pose(&package, Some(&raised()));
   let before: Vec<f32> = positions(&package);
   let after: Vec<f32> = positions(&posed);
 
   assert!(geometry(&posed).skin.is_none());
-  assert!(geometry(&posed).clusters.is_some());
   assert_eq!(after.len(), before.len());
 
   for (moved, stored) in after.chunks(3).zip(before.chunks(3)) {

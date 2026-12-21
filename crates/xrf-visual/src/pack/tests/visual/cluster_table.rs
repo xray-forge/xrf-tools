@@ -107,13 +107,17 @@ fn finds_a_level_by_its_own_clusters_among_the_overlapping_levels_of_a_progressi
     table.push_run(&indices, &positions, *start, *count, VisualClusters::NO_DRAWABLE);
   }
 
-  let (words, _) = new_read(&table);
-  let ranges: Vec<[u32; 4]> = words.as_chunks::<4>().0.to_vec();
+  let ranges: &[[u32; 4]] = table.get_ranges();
+  let find = |start: u32, count: u32| {
+    let firsts = (0..ranges.len()).filter(|cluster| ranges[*cluster][0] == start);
+
+    VisualClusters::find_run(ranges, firsts, start, count)
+  };
 
   // Three clusters a level: 128, 128 and what is left.
-  assert_eq!(VisualClusters::find_run(&ranges, levels[0].0, levels[0].1), Some(0..3));
-  assert_eq!(VisualClusters::find_run(&ranges, levels[2].0, levels[2].1), Some(6..9));
+  assert_eq!(find(levels[0].0, levels[0].1), Some(0..3));
+  assert_eq!(find(levels[2].0, levels[2].1), Some(6..9));
   // A run cut nowhere, and one ending inside a cluster, find nothing.
-  assert_eq!(VisualClusters::find_run(&ranges, 3, 30), None);
-  assert_eq!(VisualClusters::find_run(&ranges, levels[0].0, levels[0].1 - 3), None);
+  assert_eq!(find(3, 30), None);
+  assert_eq!(find(levels[0].0, levels[0].1 - 3), None);
 }

@@ -115,7 +115,6 @@ export function mockPackedSubmesh(
         indices,
         skin: null,
         detailLevels: [{ start: 0, count: 3 }],
-        clusters: null,
         bounds: mockVisualBounds(),
         ...geometryOverrides,
       },

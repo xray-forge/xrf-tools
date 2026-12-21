@@ -7,7 +7,6 @@ use crate::data::visual::geometry::visual_section::VisualSection;
 /// Where a geometry's clusters sit in its buffer: runs of up to [`VisualClusters::MAX_TRIANGLES`] consecutive
 /// triangles of its index order, never crossing from one drawable into the next, which a renderer culls and draws each
 /// on its own.
-#[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VisualClusters {
@@ -28,20 +27,10 @@ impl VisualClusters {
   /// What a cluster names for its drawable where it is cut from a mesh many drawables stand in.
   pub const NO_DRAWABLE: u32 = u32::MAX;
 
-  /// The clusters, by their place in `ranges`, cut from the run of `count` indices at `start`; `None` where none was,
-  /// as for counts past `u32` that only damaged data holds.
-  pub fn find_run(ranges: &[[u32; 4]], start: u32, count: u32) -> Option<Range<usize>> {
-    let firsts = ranges
-      .iter()
-      .enumerate()
-      .filter(|(_, range)| range[0] == start)
-      .map(|(first, _)| first);
-
-    Self::find_run_among(ranges, firsts, start, count)
-  }
-
-  /// `find_run` over the clusters starting at `start` a reader already found, by their place in `ranges`, in order.
-  pub fn find_run_among(
+  /// The clusters, by their place in `ranges`, cut from the run of `count` indices at `start`, among `firsts`: the
+  /// places of those starting there, in order. `None` where none was, as for counts past `u32` that only damaged data
+  /// holds.
+  pub fn find_run(
     ranges: &[[u32; 4]],
     firsts: impl IntoIterator<Item = usize>,
     start: u32,

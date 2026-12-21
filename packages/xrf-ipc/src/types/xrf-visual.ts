@@ -42,21 +42,6 @@ export type VisualBounds = {
   boundingSphere: Sphere;
 };
 
-/**
- * Where a geometry's clusters sit in its buffer: runs of up to [`VisualClusters::MAX_TRIANGLES`] consecutive
- * triangles of its index order, never crossing from one drawable into the next, which a renderer culls and draws each
- * on its own.
- */
-export type VisualClusters = {
-  /**
-   * Four unsigned integers a cluster: its first index, in the geometry's indices; its triangles; the drawable it is
-   * cut from, by its index in the visuals run, or [`VisualClusters::NO_DRAWABLE`]; then nothing.
-   */
-  ranges: VisualSection;
-  /** Four floats a cluster: the centre and radius of a sphere holding its vertices, in the space of the positions. */
-  spheres: VisualSection;
-};
-
 /** Everything a visual needs from outside itself, resolved. */
 export type VisualDependencies = {
   textures: Array<VisualTextureDependency>;
@@ -106,11 +91,6 @@ export type VisualGeometry = {
   skin: VisualSkin | null;
   /** Every range a consumer may draw, finest first, and never empty. */
   detailLevels: Array<VisualDrawRange>;
-  /**
-   * The clusters every detail level is cut into, for geometry drawn as it is stored; `None` for skinned geometry,
-   * which moves with its bones.
-   */
-  clusters: VisualClusters | null;
   bounds: VisualBounds;
 };
 

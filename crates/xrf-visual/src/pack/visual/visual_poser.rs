@@ -8,12 +8,10 @@ use crate::data::visual::skeleton::visual_rest_pose::VisualRestPose;
 use crate::data::visual::skeleton::visual_transform::VisualTransform;
 use crate::data::visual::visual_description::VisualDescription;
 use crate::pack::buffer::visual_buffer_builder::VisualBufferBuilder;
-use crate::pack::buffer::visual_cluster_table::VisualClusterTable;
 use crate::pack::visual::visual_package::VisualPackage;
 
 /// Stands a packed visual still in a pose, as static geometry: every skinned vertex moved by the bones it hangs from,
-/// from their bind to the pose, weighted as its skin weights it, and every submesh cut into clusters as geometry drawn
-/// as stored is.
+/// from their bind to the pose, weighted as its skin weights it.
 pub struct VisualPoser;
 
 impl VisualPoser {
@@ -104,9 +102,6 @@ impl VisualPoser {
       }
     }
 
-    let table: VisualClusterTable =
-      VisualClusterTable::of_levels(&indices, positions.as_chunks::<3>().0, &geometry.detail_levels);
-
     VisualGeometry {
       positions: builder.push_f32_section(&positions),
       normals: builder.push_f32_section(&normals),
@@ -115,7 +110,6 @@ impl VisualPoser {
       uvs: builder.push_f32_section(&uvs),
       indices: builder.push_u16_section(&indices),
       skin: None,
-      clusters: Some(table.write_into(builder)),
       ..geometry.clone()
     }
   }

@@ -1,5 +1,4 @@
 use crate::data::visual::geometry::visual_clusters::VisualClusters;
-use crate::data::visual::geometry::visual_draw_range::VisualDrawRange;
 use crate::pack::buffer::visual_buffer_builder::VisualBufferBuilder;
 
 /// The clusters of one geometry under construction, cut from each run of its indices that is drawn: every packer's
@@ -13,25 +12,6 @@ pub struct VisualClusterTable {
 }
 
 impl VisualClusterTable {
-  /// The clusters of a model's geometry, cut from each of its detail levels; a model is no level's drawable, so none
-  /// of them names one.
-  pub fn of_levels(indices: &[u16], positions: &[[f32; 3]], levels: &[VisualDrawRange]) -> Self {
-    let indices: Vec<u32> = indices.iter().map(|index| u32::from(*index)).collect();
-    let mut table: Self = Self::default();
-
-    for level in levels {
-      table.push_run(
-        &indices,
-        positions,
-        level.start,
-        level.count,
-        VisualClusters::NO_DRAWABLE,
-      );
-    }
-
-    table
-  }
-
   /// Cuts a run of indices into clusters of consecutive triangles.
   ///
   /// # Arguments
@@ -64,7 +44,17 @@ impl VisualClusterTable {
 
   /// Clusters cut so far.
   pub fn get_count(&self) -> u32 {
-    (self.ranges.len() / VisualClusters::RANGE_WORDS) as u32
+    self.get_ranges().len() as u32
+  }
+
+  /// Each cluster cut so far, laid out as [`VisualClusters::ranges`] says.
+  pub fn get_ranges(&self) -> &[[u32; VisualClusters::RANGE_WORDS]] {
+    self.ranges.as_chunks().0
+  }
+
+  /// Each cluster's sphere, its centre then its radius, in the order of [`Self::get_ranges`].
+  pub fn get_spheres(&self) -> &[[f32; VisualClusters::SPHERE_FLOATS]] {
+    self.spheres.as_chunks().0
   }
 
   /// Writes the table into the buffer and says where it landed.

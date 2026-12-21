@@ -1,6 +1,8 @@
 use xrf_material::XraySurfaceDescriptor;
 use xrf_math::glam::{Vec3, Vec4};
-use xrf_visual::{SectorSurface, VisualClusters, VisualDrawRange, VisualGeometry, VisualPackage, VisualSkin};
+use xrf_visual::{
+  SectorSurface, VisualClusterTable, VisualClusters, VisualDrawRange, VisualGeometry, VisualPackage, VisualSkin,
+};
 
 use crate::model::section_bytes::read_pods;
 use crate::model::static_layout::StaticLayout;
@@ -32,7 +34,8 @@ pub struct StaticModel {
 impl StaticModel {
   /// A visual packed with each submesh at `detail` down its collapse chain, zero its finest level and one its coarsest,
   /// dressed by its descriptor; `color_id` picks the flat colour drawn without textures. A submesh that did not pack is
-  /// left out; one still carrying its skin keeps it, and is cut into clusters its whole model's sphere culls.
+  /// left out; one still carrying its skin keeps it, and is cut into clusters its whole model's sphere culls. Only the
+  /// level drawn is cut into clusters: a progressive mesh holds hundreds that no part draws.
   pub fn pack_at(package: &VisualPackage, descriptors: &[XraySurfaceDescriptor], color_id: u16, detail: f32) -> Self {
     let declared_box = &package.description.declared_bounds.bounding_box;
     let sphere = &package.description.declared_bounds.bounding_sphere;
@@ -57,15 +60,15 @@ impl StaticModel {
       let stored: Vec<u16> = read_pods(&package.buffer, &geometry.indices);
       let packed: Vec<u32> = StaticVertexWords::pack_model_words(geometry, &package.buffer);
       let vertices: usize = packed.len() / StaticLayout::STRIDE as usize;
-      let drawn: Vec<u16> = stored
+      let drawn: Vec<u32> = stored
         .iter()
         .skip(level.start as usize)
         .take(level.count as usize)
-        .copied()
+        .map(|index| u32::from(*index))
         .collect();
 
       // A part whose indices fall short of its count or past its vertices is left out: drawn, it would read another's.
-      if drawn.len() != level.count as usize || drawn.iter().any(|it| usize::from(*it) >= vertices) {
+      if drawn.len() != level.count as usize || drawn.iter().any(|it| *it as usize >= vertices) {
         log::warn!("Part {index} of a spawned model indexes past its vertices and is left out");
 
         continue;
@@ -76,19 +79,13 @@ impl StaticModel {
       }
 
       words.extend(packed);
-      indices.extend(drawn.iter().map(|it| u32::from(*it) + vertex_base));
+      indices.extend(drawn.iter().map(|it| it + vertex_base));
       parts.push(StaticModelPart {
         indices: index_base..index_base + level.count,
-        clusters: if !is_skinned {
-          Self::list_clusters(
-            geometry,
-            &package.buffer,
-            (level.start, level.count),
-            index_base,
-            sphere,
-          )
-        } else {
+        clusters: if is_skinned {
           Self::list_reaching_clusters(level.count, index_base, sphere)
+        } else {
+          Self::cut_clusters(&drawn, &read_pods(&package.buffer, &geometry.positions), index_base)
         },
         surface: SectorSurface {
           shader_id: color_id,
@@ -156,41 +153,27 @@ impl StaticModel {
       .collect()
   }
 
-  /// The clusters a geometry drawn as stored was cut into for its level, their first index moved to where the level's
-  /// indices now start; the level cut anew where its own are not found.
-  fn list_clusters(
-    geometry: &VisualGeometry,
-    buffer: &[u8],
-    (start, count): (u32, u32),
-    base: u32,
-    sphere: Vec4,
-  ) -> Vec<StaticMeshCluster> {
-    let Some(clusters) = &geometry.clusters else {
-      return Self::list_reaching_clusters(count, base, sphere);
-    };
-    let ranges: Vec<[u32; 4]> = read_pods(buffer, &clusters.ranges);
-    let spheres: Vec<Vec4> = read_pods(buffer, &clusters.spheres);
+  /// The clusters the indices drawn of a geometry drawn as stored are cut into, each culled by its own sphere; `base`
+  /// is where those indices start in the model's.
+  fn cut_clusters(drawn: &[u32], positions: &[[f32; 3]], base: u32) -> Vec<StaticMeshCluster> {
+    let mut table: VisualClusterTable = VisualClusterTable::default();
 
-    // A pack whose spheres are fewer than its ranges is culled whole, as one without clusters is.
-    if let Some(run) = VisualClusters::find_run(&ranges, start, count)
-      && let Some(run_spheres) = spheres.get(run.clone())
-    {
-      return ranges[run]
-        .iter()
-        .zip(run_spheres)
-        .map(|(range, sphere)| StaticMeshCluster {
-          first_index: range[0] - start + base,
-          triangles: range[1],
-          sphere: *sphere,
-        })
-        .collect();
-    }
+    table.push_run(drawn, positions, 0, drawn.len() as u32, VisualClusters::NO_DRAWABLE);
 
-    Self::list_reaching_clusters(count, base, sphere)
+    table
+      .get_ranges()
+      .iter()
+      .zip(table.get_spheres())
+      .map(|(range, sphere)| StaticMeshCluster {
+        first_index: range[0] + base,
+        triangles: range[1],
+        sphere: Vec4::from_array(*sphere),
+      })
+      .collect()
   }
 
   /// A level's indices cut into clusters in order, each culled by the model's whole sphere widened: what a geometry
-  /// that moves, or was never cut, is drawn by.
+  /// that moves is drawn by.
   fn list_reaching_clusters(count: u32, base: u32, sphere: Vec4) -> Vec<StaticMeshCluster> {
     let reach: Vec4 = sphere.truncate().extend(sphere.w * SKINNED_REACH);
     let triangles: u32 = count / 3;

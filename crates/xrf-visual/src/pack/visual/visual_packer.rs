@@ -3,7 +3,6 @@ use xrf_ogf::{OgfFile, OgfGeometry, OgfModelType, OgfSlideWindow, OgfVertex, Ogf
 use xrf_skeleton::SkeletonMotionBank;
 
 use crate::data::visual::bounds::visual_bounds::VisualBounds;
-use crate::data::visual::geometry::visual_clusters::VisualClusters;
 use crate::data::visual::geometry::visual_draw_range::VisualDrawRange;
 use crate::data::visual::geometry::visual_geometry::VisualGeometry;
 use crate::data::visual::geometry::visual_skin::VisualSkin;
@@ -11,7 +10,6 @@ use crate::data::visual::geometry::visual_submesh::VisualSubmesh;
 use crate::data::visual::geometry::visual_submesh_content::VisualSubmeshContent;
 use crate::data::visual::visual_description::VisualDescription;
 use crate::pack::buffer::visual_buffer_builder::VisualBufferBuilder;
-use crate::pack::buffer::visual_cluster_table::VisualClusterTable;
 use crate::pack::buffer::visual_index_run::VisualIndexRun;
 use crate::pack::buffer::visual_index_window::VisualIndexWindow;
 use crate::pack::visual::flat_skin::FlatSkin;
@@ -130,7 +128,7 @@ impl VisualPacker {
     }
   }
 
-  /// One built mesh's attributes, its tangent basis derived from its uvs, and its clusters.
+  /// One built mesh's attributes, its tangent basis derived from its uvs.
   fn pack_mesh(builder: &mut VisualBufferBuilder, mesh: &VisualMesh) -> Result<VisualGeometry, VisualSkip> {
     let count: usize = mesh.positions.len();
 
@@ -157,8 +155,6 @@ impl VisualPacker {
       start: 0,
       count: mesh.indices.len() as u32,
     };
-    let clusters: VisualClusters =
-      VisualClusterTable::of_levels(&mesh.indices, &mesh.positions, &[level]).write_into(builder);
 
     Ok(VisualGeometry {
       vertex_count: count as u32,
@@ -171,7 +167,6 @@ impl VisualPacker {
       indices: builder.push_u16_section(&mesh.indices),
       skin: None,
       detail_levels: vec![level],
-      clusters: Some(clusters),
       bounds,
     })
   }
@@ -297,12 +292,6 @@ impl VisualPacker {
 
     reverse_triangle_winding(&mut wound_indices);
 
-    // Skinned geometry moves with its bones, so only geometry drawn as stored is cut into clusters.
-    let clusters: Option<VisualClusters> = skin.is_none().then(|| {
-      VisualClusterTable::of_levels(&wound_indices, flat_positions.as_chunks::<3>().0, &detail_levels)
-        .write_into(builder)
-    });
-
     Ok(VisualGeometry {
       vertex_count: vertices.len() as u32,
       index_count: wound_indices.len() as u32,
@@ -317,7 +306,6 @@ impl VisualPacker {
         weights: builder.push_f32_section(&it.weights),
       }),
       detail_levels,
-      clusters,
       bounds,
     })
   }

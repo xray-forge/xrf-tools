@@ -14,8 +14,8 @@ use xrf_bench::{BenchmarkId, Criterion, Throughput, bench_main};
 use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_renderer_contract::StaticModel;
 use xrf_visual::{
-  VisualBone, VisualBounds, VisualBufferBuilder, VisualClusterTable, VisualDescription, VisualDrawRange,
-  VisualGeometry, VisualPackage, VisualPoser, VisualRestPose, VisualSkin, VisualSubmesh, VisualTransform,
+  VisualBone, VisualBounds, VisualBufferBuilder, VisualDescription, VisualDrawRange, VisualGeometry, VisualPackage,
+  VisualPoser, VisualRestPose, VisualSkin, VisualSubmesh, VisualTransform,
 };
 
 /// Submeshes of the visual, and vertices along a side of each.
@@ -41,7 +41,7 @@ fn bounds() -> VisualBounds {
   }
 }
 
-/// A sheet of two triangles a cell, its clusters cut as a rigid visual's are, or its vertices each hung from four bones.
+/// A sheet of two triangles a cell, drawn as it is stored, or its vertices each hung from four bones.
 fn sheet(builder: &mut VisualBufferBuilder, is_skinned: bool, levels: u32) -> VisualGeometry {
   let count: u32 = SIDE * SIDE;
   let positions: Vec<[f32; 3]> = (0..count)
@@ -98,7 +98,6 @@ fn sheet(builder: &mut VisualBufferBuilder, is_skinned: bool, levels: u32) -> Vi
       ),
       weights: builder.push_f32_section(&(0..count).flat_map(|_| [0.75, 0.25, 0.0, 0.0]).collect::<Vec<f32>>()),
     }),
-    clusters: (!is_skinned).then(|| VisualClusterTable::of_levels(&indices, &positions, &levels).write_into(builder)),
     detail_levels: levels,
     bounds: bounds(),
   }
