@@ -33,9 +33,8 @@ pub(crate) struct ObjectEstimates {
   requests: Vec<EstimateRequest>,
   sender: Sender<Vec<ObjectEstimate>>,
   receiver: LoaderReceiver<Vec<ObjectEstimate>>,
-  /// Requests made so far.
-  #[cfg(test)]
-  requested: usize,
+  /// Requests made so far, which numbers the next.
+  requested: u32,
 }
 
 impl ObjectEstimates {
@@ -60,25 +59,23 @@ impl ObjectEstimates {
       requests: Vec::new(),
       sender,
       receiver,
-      #[cfg(test)]
       requested: 0,
     }
   }
 
   /// Requests the lighting of `object` where it stands now, with its model's `sphere`, answered by a later
-  /// [`Self::take`].
-  pub(crate) fn request(&mut self, object: &mut WantedObject, sphere: Vec4) {
-    #[cfg(test)]
-    {
-      self.requested += 1;
-    }
-
+  /// [`Self::take`] under the number returned.
+  pub(crate) fn request(&mut self, object: &mut WantedObject, sphere: Vec4) -> u32 {
+    self.requested += 1;
     self.requests.push(EstimateRequest {
+      number: self.requested,
       key: object.key,
       transform: object.place.transform,
       sphere,
     });
     object.estimated_at = object.place.transform.w_axis.truncate();
+
+    self.requested
   }
 
   /// Forgets the requests not started and the answers on their way, keeping the estimator: the objects they were for
@@ -102,14 +99,13 @@ impl ObjectEstimates {
     }
 
     if let Some(ObjectModel::Posted { sphere, .. }) = models.get(&object.model) {
-      self.request(object, *sphere);
-      object.lighting = ObjectLighting::Updating;
+      object.lighting = ObjectLighting::Updating(self.request(object, *sphere));
     }
   }
 
   /// Returns the number of requests made so far.
   #[cfg(test)]
-  pub(crate) fn count_requested(&self) -> usize {
+  pub(crate) fn count_requested(&self) -> u32 {
     self.requested
   }
 
@@ -135,8 +131,8 @@ impl ObjectEstimates {
               requests
                 .iter()
                 .map(|request| ObjectEstimate {
+                  request: request.number,
                   key: request.key,
-                  transform: request.transform,
                   hemisphere: Some(Self::estimate(&estimator, request)),
                 })
                 .collect(),
@@ -144,8 +140,8 @@ impl ObjectEstimates {
           });
         }
         None => taken.extend(requests.iter().map(|request| ObjectEstimate {
+          request: request.number,
           key: request.key,
-          transform: request.transform,
           hemisphere: self.fallback,
         })),
       }

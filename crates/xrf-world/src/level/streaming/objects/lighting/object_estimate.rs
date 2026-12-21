@@ -1,4 +1,3 @@
-use xrf_math::glam::Mat4;
 use xrf_renderer_contract::StaticObjectHemisphere;
 
 use crate::host::object::world_object_key::WorldObjectKey;
@@ -7,9 +6,9 @@ use crate::host::object::world_object_key::WorldObjectKey;
 /// level estimator.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct ObjectEstimate {
+  /// The number of the request it answers, to tell an answer for an object since placed again under its key.
+  pub request: u32,
   pub key: WorldObjectKey,
-  /// Transform when requested, to detect answers for a position it has left.
-  pub transform: Mat4,
   /// `None` leaves the model's own vertex lighting.
   pub hemisphere: Option<StaticObjectHemisphere>,
 }

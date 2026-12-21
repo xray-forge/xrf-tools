@@ -27,14 +27,14 @@ impl LightingBlend {
     self.blending.clear();
   }
 
-  /// Settles the lighting of each object whose estimate returned while it is still `wanted`, and returns whether any
-  /// was its first, which lets the object stand.
+  /// Settles the lighting of each object still `wanted` whose own request was answered, wherever it moved meanwhile,
+  /// and returns whether any was its first, which lets the object stand.
   pub(crate) fn take(&mut self, wanted: &mut WantedObjects, estimates: Vec<ObjectEstimate>) -> bool {
     let mut is_any_first: bool = false;
 
     for ObjectEstimate {
+      request,
       key,
-      transform,
       hemisphere,
     } in estimates
     {
@@ -43,14 +43,13 @@ impl LightingBlend {
       };
 
       match object.lighting {
-        // A movable object takes the estimate wherever it stands by now: it would never settle while it moves.
-        ObjectLighting::Estimating if object.place.transform == transform || object.place.mobility.is_moving() => {
+        ObjectLighting::Estimating(number) if number == request => {
           object.place.lighting = hemisphere;
           object.estimate = hemisphere;
           object.lighting = ObjectLighting::Settled;
           is_any_first = true;
         }
-        ObjectLighting::Updating => {
+        ObjectLighting::Updating(number) if number == request => {
           let is_blending: bool = object.place.lighting != object.estimate;
 
           object.estimate = hemisphere;

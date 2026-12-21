@@ -832,7 +832,7 @@ fn estimates_a_movable_object_s_lighting_again_once_a_metre_away_one_request_at_
   streamed.stream(Duration::ZERO);
 
   assert_eq!(streamed.objects.count_estimate_requests(), 3, "a metre asks once");
-  assert_eq!(streamed.find(1).lighting, ObjectLighting::Updating);
+  assert!(matches!(streamed.find(1).lighting, ObjectLighting::Updating(_)));
 
   // The answer is taken after the frame's moves: the next frame's move still finds the request in flight.
   streamed.move_to(1, -26.0);
@@ -959,6 +959,31 @@ fn forgets_the_lighting_request_of_an_object_removed_while_it_runs() {
     1
   );
   assert!(streamed.objects.find_object(WorldObjectKey::new(1)).is_none());
+}
+
+// An object its host changes while its lighting is estimated stands again under its key: it takes the lighting of where
+// it stands now, not the answer still on its way for where it stood.
+#[test]
+fn lights_an_object_placed_again_where_it_stands_now() {
+  let crate_visual: Arc<str> = Arc::from("crate");
+  let mut covered: Streamed = Streamed::start(vec![movable(1, &crate_visual, 20.0)]);
+
+  covered.stream_until(|streamed| streamed.is_settled(1));
+
+  let mut streamed: Streamed = Streamed::start(vec![movable(1, &crate_visual, -30.0)]);
+
+  streamed.stream_until(|streamed| matches!(streamed.find(1).lighting, ObjectLighting::Estimating(_)));
+  streamed.provider.set(
+    2,
+    vec![WorldHostObject {
+      pick: 2,
+      ..movable(1, &crate_visual, 20.0)
+    }],
+  );
+  streamed.stream_until(|streamed| streamed.is_settled(1));
+
+  assert_eq!(streamed.find(1).place.object, 2);
+  assert_eq!(streamed.find(1).estimate, covered.find(1).estimate);
 }
 
 #[test]

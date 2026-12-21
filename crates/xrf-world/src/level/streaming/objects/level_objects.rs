@@ -214,7 +214,7 @@ impl LevelObjects {
       && self
         .wanted
         .iter()
-        .all(|object| object.lighting != ObjectLighting::Estimating)
+        .all(|object| !matches!(object.lighting, ObjectLighting::Estimating(_)))
   }
 
   /// Returns how many models were posted or failed, and how many were asked for so far.
@@ -224,7 +224,7 @@ impl LevelObjects {
 
   /// Returns the number of lighting estimates requested so far.
   #[cfg(test)]
-  pub(crate) fn count_estimate_requests(&self) -> usize {
+  pub(crate) fn count_estimate_requests(&self) -> u32 {
     self.estimates.count_requested()
   }
 
@@ -709,8 +709,7 @@ impl LevelObjects {
           object.estimate = None;
           object.lighting = ObjectLighting::Settled;
         } else {
-          estimates.request(object, *sphere);
-          object.lighting = ObjectLighting::Estimating;
+          object.lighting = ObjectLighting::Estimating(estimates.request(object, *sphere));
         }
       }
 
