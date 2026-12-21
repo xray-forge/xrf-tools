@@ -255,6 +255,8 @@ impl LevelObjects {
 
       *model = ObjectModel::Refused;
       self.model_handles.free(failure.handle);
+      // Out of the scene already, it has no grace to wait out: letting it go would forget that it was refused.
+      self.unused.retain(|(unused, _)| unused != name);
 
       for object in self.wanted.iter_mut().filter(|object| object.model == *name) {
         if let Some(handle) = object.standing.take() {
@@ -475,9 +477,16 @@ impl LevelObjects {
     self.is_unsettled = true;
   }
 
-  /// Reads `models` ahead of the host naming the objects that stand as them, at the detail the host's own read takes.
+  /// Reads `models` ahead of the host naming the objects that stand as them, at the detail the host's own read takes;
+  /// one already read that no object stands as waits a whole [`Self::UNUSED_MODEL_GRACE`] again.
   pub(crate) fn preload_models(&mut self, models: &[WorldObjectModel]) {
     self.ask_models(models);
+
+    let count: usize = self.unused.len();
+
+    self.unused.retain(|(name, _)| !models.contains(name));
+    // The next frame finds those unused afresh.
+    self.is_unsettled |= self.unused.len() < count;
   }
 
   /// The model of each of the spawn's visuals, in its order: a spawned object poses by its visual's own `idle`.

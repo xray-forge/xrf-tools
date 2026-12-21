@@ -9,10 +9,11 @@ use xrf_collections::HashMap;
 use xrf_geometry::BvhTracer;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{
-  LevelPart, RenderLevelSpawn, RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderSpawnCategory,
-  RenderSpawnGroup, RenderSpawnObject, RenderViewportId, RenderWorld, StaticModelMobility, StaticModelPlace,
-  StaticObjectHemisphere, StaticObjectLighting, StaticObjectTransform,
+  LevelPart, RenderLevelSpawn, RenderModel, RenderModelFailure, RenderSceneFrame, RenderSceneId, RenderSceneUpdate,
+  RenderSpawnCategory, RenderSpawnGroup, RenderSpawnObject, RenderViewportId, RenderWorld, StaticModelMobility,
+  StaticModelPlace, StaticObjectHemisphere, StaticObjectLighting, StaticObjectTransform,
 };
+use xrf_renderer_core::ProxyHandle;
 use xrf_streaming::LoadWorkers;
 use xrf_visual::{BoneVisibility, HemiEstimator};
 
@@ -1138,6 +1139,74 @@ fn lets_the_oldest_unused_models_past_the_cap_go_a_few_a_frame() {
     LevelObjects::UNUSED_MODELS_PER_FRAME,
     "the rest leave after their grace"
   );
+}
+
+// A model read ahead again while no object stands as it waits a whole grace more for the host that asked.
+#[test]
+fn keeps_an_unused_model_read_ahead_again_for_another_grace() {
+  let mut streamed: Streamed = Streamed::open(false);
+
+  streamed.objects.preload_models(&[crate_model()]);
+  streamed.stream_until(|streamed| streamed.objects.is_done());
+  streamed.objects.set_shown(true);
+
+  let read: Instant = Instant::now();
+  let again: Instant = read + Duration::from_secs(20);
+
+  streamed.stream_at(read, Duration::ZERO);
+  streamed.objects.preload_models(&[crate_model()]);
+  streamed.stream_at(again, Duration::ZERO);
+
+  assert_eq!(
+    count_removed_models(&streamed.stream_at(read + LevelObjects::UNUSED_MODEL_GRACE, Duration::ZERO)),
+    0,
+    "kept past the first grace"
+  );
+  assert_eq!(
+    count_removed_models(&streamed.stream_at(again + LevelObjects::UNUSED_MODEL_GRACE, Duration::ZERO)),
+    1,
+    "taken out after the second"
+  );
+}
+
+// A model the scene refuses before any object stands as it stays refused past its grace, so an object naming it later
+// neither reads it again nor has it refused again.
+#[test]
+fn reads_no_refused_model_again_once_its_grace_is_over() {
+  let crate_visual: Arc<str> = Arc::from("crate");
+  let mut streamed: Streamed = Streamed::open(false);
+
+  streamed.objects.preload_models(&[crate_model()]);
+
+  let handle: ProxyHandle<RenderModel> = streamed
+    .stream_until(|streamed| streamed.objects.is_done())
+    .iter()
+    .find_map(|update| match update {
+      RenderSceneUpdate::AddModel { handle, .. } => Some(*handle),
+      _ => None,
+    })
+    .expect("the model posted");
+  let read: Instant = Instant::now();
+
+  streamed.objects.set_shown(true);
+  streamed.stream_at(read, Duration::ZERO);
+  streamed.objects.forget_failed_models(
+    &mut streamed.animation,
+    vec![RenderModelFailure {
+      handle,
+      reason: String::from("no room"),
+    }],
+  );
+
+  let past: Instant = read + LevelObjects::UNUSED_MODEL_GRACE;
+
+  assert_eq!(count_removed_models(&streamed.stream_at(past, Duration::ZERO)), 0);
+
+  streamed.provider.set(1, vec![hosted(1, &crate_visual, -30.0)]);
+  streamed.stream_at(past, Duration::ZERO);
+
+  assert_eq!(streamed.objects.count_models(), (1, 1), "no model read again");
+  assert_eq!(streamed.objects.list_failures().len(), 1);
 }
 
 // An unshown scene keeps every model, the ones read ahead of any object above all.
