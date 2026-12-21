@@ -68,7 +68,7 @@ impl BitmaskFeature {
     self.search = BitmaskSearch::new(options, GpuTracing::of(device));
     self.written.set([false; 2]);
     self.indirect_light = options.features.indirect_light;
-    self.accumulation = settings.vbao.get_accumulation();
+    self.accumulation = settings.vbao.accumulation;
 
     let is_lit: bool = self.search.is_some_and(|search| search.is_lit);
     let is_accumulated: bool = self.search.is_some() && self.accumulation > 1;
@@ -117,7 +117,7 @@ impl BitmaskFeature {
         VbaoLight {
           intensity: self.indirect_light.intensity,
           radius: self.indirect_light.radius,
-          steps: self.indirect_light.get_steps(),
+          steps: self.indirect_light.steps,
         }
       } else {
         VbaoLight::default()

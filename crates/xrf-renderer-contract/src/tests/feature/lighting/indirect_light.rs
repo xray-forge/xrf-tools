@@ -1,3 +1,5 @@
+use xrf_setting_schema::SettingSchema;
+
 use crate::feature::lighting::render_indirect_light_mode::RenderIndirectLightMode;
 use crate::feature::lighting::render_indirect_light_settings::RenderIndirectLightSettings;
 
@@ -24,4 +26,21 @@ fn gathers_only_in_screen_space_with_an_intensity() {
     }
     .is_drawn()
   );
+}
+
+// The steps past the occlusion's radius are held to their range, never none.
+#[test]
+fn holds_its_steps_to_their_range() {
+  let held = |steps: u32| {
+    let mut settings: RenderIndirectLightSettings = RenderIndirectLightSettings {
+      steps,
+      ..screen_space()
+    };
+
+    settings.hold_to_bounds();
+
+    settings.steps
+  };
+
+  assert_eq!((held(0), held(100)), RenderIndirectLightSettings::STEPS_RANGE);
 }

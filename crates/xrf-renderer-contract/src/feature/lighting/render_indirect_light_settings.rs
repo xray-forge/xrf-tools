@@ -19,7 +19,12 @@ pub struct RenderIndirectLightSettings {
   #[setting(min = 0.5, max = 8)]
   pub radius: f32,
   /// Steps the search takes past the occlusion's radius out to the light's.
-  #[setting(min = 1, max = 8, recommended = [2, 4], wasted_above = 4)]
+  #[setting(
+    min = RenderIndirectLightSettings::STEPS_RANGE.0,
+    max = RenderIndirectLightSettings::STEPS_RANGE.1,
+    recommended = [2, 4],
+    wasted_above = 4
+  )]
   pub steps: u32,
 }
 
@@ -38,10 +43,6 @@ impl Default for RenderIndirectLightSettings {
 impl RenderIndirectLightSettings {
   /// The least and most steps past the occlusion's radius.
   pub const STEPS_RANGE: (u32, u32) = (1, 8);
-
-  pub fn get_steps(&self) -> u32 {
-    self.steps.clamp(Self::STEPS_RANGE.0, Self::STEPS_RANGE.1)
-  }
 
   /// Whether it is gathered at all: in screen space, and its intensity above none.
   pub fn is_drawn(&self) -> bool {

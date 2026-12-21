@@ -144,7 +144,7 @@ impl ReflectionFeature {
       } else {
         trace.trace_size
       },
-      steps: self.settings.get_steps(),
+      steps: self.settings.steps,
     });
   }
 

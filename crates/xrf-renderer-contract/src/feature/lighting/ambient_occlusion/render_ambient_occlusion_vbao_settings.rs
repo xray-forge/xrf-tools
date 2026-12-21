@@ -12,9 +12,19 @@ pub const RENDER_MAX_AMBIENT_OCCLUSION_ACCUMULATION: u32 = 32;
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderAmbientOcclusionVbaoSettings {
-  #[setting(min = 1, max = 4, recommended = [1, 2], wasted_above = 2)]
+  #[setting(
+    min = RenderAmbientOcclusionVbaoSettings::SLICES_RANGE.0,
+    max = RenderAmbientOcclusionVbaoSettings::SLICES_RANGE.1,
+    recommended = [1, 2],
+    wasted_above = 2
+  )]
   pub slices: u32,
-  #[setting(min = 2, max = 16, recommended = [4, 12], wasted_above = 12)]
+  #[setting(
+    min = RenderAmbientOcclusionVbaoSettings::STEPS_RANGE.0,
+    max = RenderAmbientOcclusionVbaoSettings::STEPS_RANGE.1,
+    recommended = [4, 12],
+    wasted_above = 12
+  )]
   pub steps: u32,
   /// Metres behind what the depth shows that it is taken to be solid: light passes behind anything thinner.
   // The renderer's own: past two metres a thickness lets nothing through that a horizon would not.
@@ -45,17 +55,4 @@ impl RenderAmbientOcclusionVbaoSettings {
   /// The least and most slices, and steps, it searches.
   pub const SLICES_RANGE: (u32, u32) = (1, 4);
   pub const STEPS_RANGE: (u32, u32) = (2, 16);
-
-  pub fn get_slices(&self) -> u32 {
-    self.slices.clamp(Self::SLICES_RANGE.0, Self::SLICES_RANGE.1)
-  }
-
-  pub fn get_steps(&self) -> u32 {
-    self.steps.clamp(Self::STEPS_RANGE.0, Self::STEPS_RANGE.1)
-  }
-
-  /// Frames each pixel's occlusion is averaged over: one at least, and never past the most there are.
-  pub fn get_accumulation(&self) -> u32 {
-    self.accumulation.clamp(1, RENDER_MAX_AMBIENT_OCCLUSION_ACCUMULATION)
-  }
 }

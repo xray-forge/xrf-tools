@@ -86,17 +86,6 @@ fn searches_once_for_whatever_the_bitmask_yields() {
   );
   assert_eq!(search(&shared).map(|it| it.get_names().search), Some("vbao + indirect"));
 
-  // The steps past the occlusion's radius are held to their range, never none.
-  let steps = |steps: u32| {
-    RenderIndirectLightSettings {
-      steps,
-      ..RenderIndirectLightSettings::default()
-    }
-    .get_steps()
-  };
-
-  assert_eq!((steps(0), steps(100)), RenderIndirectLightSettings::STEPS_RANGE);
-
   let mut unoccluded: RenderViewOptions = shared.clone();
 
   unoccluded.features.ambient_occlusion = RenderAmbientOcclusionSettings {

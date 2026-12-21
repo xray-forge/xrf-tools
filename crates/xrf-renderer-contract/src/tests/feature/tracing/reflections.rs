@@ -1,3 +1,5 @@
+use xrf_setting_schema::SettingSchema;
+
 use crate::feature::tracing::render_reflection_mode::RenderReflectionMode;
 use crate::feature::tracing::render_reflection_settings::RenderReflectionSettings;
 use crate::feature::tracing::render_trace_size::RenderTraceSize;
@@ -41,24 +43,24 @@ fn traces_only_in_screen_space_with_an_intensity_and_a_distance() {
 // The explicit parameters are held to their ranges, and the trace size halves the frame or keeps it.
 #[test]
 fn holds_the_parameters_to_their_ranges() {
-  let wild: RenderReflectionSettings = RenderReflectionSettings {
+  let mut wild: RenderReflectionSettings = RenderReflectionSettings {
     steps: 1000,
     water_steps: 0,
     trace_interval: 0,
     ..screen_space()
   };
+  let mut sparse: RenderReflectionSettings = RenderReflectionSettings {
+    trace_interval: 20,
+    ..screen_space()
+  };
 
-  assert_eq!(wild.get_steps(), RenderReflectionSettings::STEPS_RANGE.1);
-  assert_eq!(wild.get_water_steps(), RenderReflectionSettings::WATER_STEPS_RANGE.0);
-  assert_eq!(wild.get_trace_interval(), 1);
-  assert_eq!(
-    RenderReflectionSettings {
-      trace_interval: 20,
-      ..screen_space()
-    }
-    .get_trace_interval(),
-    RenderReflectionSettings::TRACE_INTERVAL_MOST
-  );
+  wild.hold_to_bounds();
+  sparse.hold_to_bounds();
+
+  assert_eq!(wild.steps, RenderReflectionSettings::STEPS_RANGE.1);
+  assert_eq!(wild.water_steps, RenderReflectionSettings::WATER_STEPS_RANGE.0);
+  assert_eq!(wild.trace_interval, 1);
+  assert_eq!(sparse.trace_interval, RenderReflectionSettings::TRACE_INTERVAL_MOST);
   assert_eq!(
     (RenderTraceSize::Half.get_ratio(), RenderTraceSize::Full.get_ratio()),
     (2, 1)

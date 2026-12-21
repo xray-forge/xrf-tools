@@ -179,18 +179,14 @@ impl WaterFeature {
           .is_some_and(|reflection| reflection.histories.is_valid()),
         trace: WaterReflectionTrace {
           distance: if is_traced { reflections.distance } else { 0.0 },
-          turns: if is_fully_traced {
-            1
-          } else {
-            reflections.get_trace_interval()
-          },
+          turns: if is_fully_traced { 1 } else { reflections.trace_interval },
           frame: self.frame,
           dim_turns: if reflections.is_ray_budgeted && !is_fully_traced {
             WaterReflection::DIM_TURNS
           } else {
             1
           },
-          march_steps: reflections.get_water_steps(),
+          march_steps: reflections.water_steps,
           is_full: is_fully_traced,
         },
       },

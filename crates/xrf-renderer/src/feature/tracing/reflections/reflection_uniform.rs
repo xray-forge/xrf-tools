@@ -49,7 +49,7 @@ impl ReflectionUniform {
     let [noise_x, noise_y] = NoiseTurn::get_r2(frame.frame, NoiseTurn::FRAMES);
 
     Self {
-      crossings: settings.get_steps(),
+      crossings: settings.steps,
       frame: frame.frame,
       intensity: settings.intensity.max(0.0),
       distance: settings.distance.max(0.0),
@@ -57,7 +57,7 @@ impl ReflectionUniform {
       ratio: trace.get_ratio() as f32,
       has_source: f32::from(u8::from(frame.has_source)),
       is_traced: f32::from(u8::from(settings.is_traced && frame.can_trace)),
-      trace_interleave: if trace.is_raw { 1 } else { settings.get_trace_interval() },
+      trace_interleave: if trace.is_raw { 1 } else { settings.trace_interval },
       trace_floor: if settings.is_dry_traced || frame.is_wet {
         Self::TRACE_FLOOR
       } else {

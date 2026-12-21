@@ -36,8 +36,8 @@ impl AmbientOcclusionUniform {
       // Clip x over view x at a metre is the projection's first element.
       spread: 2.0 / (projection.x_axis.x * width.max(1) as f32),
       reach: (height as f32 * MAX_REACH).max(1.0),
-      slices: settings.gtao.get_slices(),
-      steps: settings.gtao.get_steps(),
+      slices: settings.gtao.slices,
+      steps: settings.gtao.steps,
     }
   }
 }

@@ -6,9 +6,18 @@ use xrf_setting_schema::SettingSchema;
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderAmbientOcclusionGtaoSettings {
-  #[setting(min = 1, max = 9, recommended = [2, 6], wasted_above = 6)]
+  #[setting(
+    min = RenderAmbientOcclusionGtaoSettings::SLICES_RANGE.0,
+    max = RenderAmbientOcclusionGtaoSettings::SLICES_RANGE.1,
+    recommended = [2, 6],
+    wasted_above = 6
+  )]
   pub slices: u32,
-  #[setting(min = 1, max = 6, recommended = [2, 4])]
+  #[setting(
+    min = RenderAmbientOcclusionGtaoSettings::STEPS_RANGE.0,
+    max = RenderAmbientOcclusionGtaoSettings::STEPS_RANGE.1,
+    recommended = [2, 4]
+  )]
   pub steps: u32,
 }
 
@@ -23,12 +32,4 @@ impl RenderAmbientOcclusionGtaoSettings {
   /// The least and most slices, and steps, it searches.
   pub const SLICES_RANGE: (u32, u32) = (1, 9);
   pub const STEPS_RANGE: (u32, u32) = (1, 6);
-
-  pub fn get_slices(&self) -> u32 {
-    self.slices.clamp(Self::SLICES_RANGE.0, Self::SLICES_RANGE.1)
-  }
-
-  pub fn get_steps(&self) -> u32 {
-    self.steps.clamp(Self::STEPS_RANGE.0, Self::STEPS_RANGE.1)
-  }
 }

@@ -31,7 +31,12 @@ pub struct RenderReflectionSettings {
   /// The size the surfaces' rays are traced at.
   pub trace_size: RenderTraceSize,
   /// Cells of the depth pyramid a surface's ray crosses at most, half of them for a rough one.
-  #[setting(min = 16, max = 128, recommended = [32, 128], wasted_above = 96)]
+  #[setting(
+    min = RenderReflectionSettings::STEPS_RANGE.0,
+    max = RenderReflectionSettings::STEPS_RANGE.1,
+    recommended = [32, 128],
+    wasted_above = 96
+  )]
   pub steps: u32,
   /// How fine the reflection probe a ray meeting nothing on the screen reads is.
   pub probe: RenderReflectionProbeResolution,
@@ -54,7 +59,12 @@ pub struct RenderReflectionSettings {
   /// look.
   pub is_water_reflected: bool,
   /// Steps the water's reflection marches over the screen.
-  #[setting(min = 8, max = 32, recommended = [12, 24], wasted_above = 24)]
+  #[setting(
+    min = RenderReflectionSettings::WATER_STEPS_RANGE.0,
+    max = RenderReflectionSettings::WATER_STEPS_RANGE.1,
+    recommended = [12, 24],
+    wasted_above = 24
+  )]
   pub water_steps: u32,
   /// Whether a ray the screen does not answer is traced against the level's static geometry by hardware ray query,
   /// its hit lit, in place of the sky: the surfaces' while they are drawn, the water's while it reflects; a device
@@ -62,7 +72,7 @@ pub struct RenderReflectionSettings {
   pub is_traced: bool,
   /// Frames a pixel the screen does not answer waits between its traced rays, the last answer held between. Every
   /// interval trades how soon a reflection refreshes against the rays traced a frame, none advised over another.
-  #[setting(min = 1, max = 8)]
+  #[setting(min = 1, max = RenderReflectionSettings::TRACE_INTERVAL_MOST)]
   pub trace_interval: u32,
   /// Whether, while traced, the water traces every pixel every frame, hitting grass cards within their reach, with the
   /// screen answering only plants beyond them.
@@ -116,22 +126,5 @@ impl RenderReflectionSettings {
   /// Whether the surfaces' reflections are traced at all: in screen space, and their intensity and distance above none.
   pub fn is_drawn(&self) -> bool {
     self.mode == RenderReflectionMode::ScreenSpace && self.intensity > 0.0 && self.distance > 0.0
-  }
-
-  /// The surfaces' walk, held to its range.
-  pub fn get_steps(&self) -> u32 {
-    self.steps.clamp(Self::STEPS_RANGE.0, Self::STEPS_RANGE.1)
-  }
-
-  /// The water's march, held to its range.
-  pub fn get_water_steps(&self) -> u32 {
-    self
-      .water_steps
-      .clamp(Self::WATER_STEPS_RANGE.0, Self::WATER_STEPS_RANGE.1)
-  }
-
-  /// Frames between a missed pixel's traced rays, held to one to `TRACE_INTERVAL_MOST`.
-  pub fn get_trace_interval(&self) -> u32 {
-    self.trace_interval.clamp(1, Self::TRACE_INTERVAL_MOST)
   }
 }

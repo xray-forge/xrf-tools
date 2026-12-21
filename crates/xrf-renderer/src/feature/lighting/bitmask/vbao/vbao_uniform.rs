@@ -53,7 +53,7 @@ pub(crate) struct VbaoUniform {
 impl VbaoUniform {
   /// The settings over one `frame` of the search, gathering the indirect `light` beside the occlusion.
   pub(crate) fn new(settings: &RenderAmbientOcclusionSettings, light: VbaoLight, frame: VbaoFrame) -> Self {
-    let frames: u32 = settings.vbao.get_accumulation();
+    let frames: u32 = settings.vbao.accumulation;
     let (width, height): (u32, u32) = frame.size;
     let has_history: bool = frame.has_history && frames > 1;
     // A noise held still where nothing gathers it, so it never crawls.
@@ -73,10 +73,10 @@ impl VbaoUniform {
       intensity: light.intensity.max(0.0),
       has_light_history: f32::from(u8::from(frame.has_light_history && has_history)),
       light_radius: light.radius.max(settings.radius),
-      slices: settings.vbao.get_slices(),
-      steps: settings.vbao.get_steps(),
+      slices: settings.vbao.slices,
+      steps: settings.vbao.steps,
       light_steps: light.steps,
-      rays: settings.rtao.get_rays(),
+      rays: settings.rtao.rays,
     }
   }
 }
