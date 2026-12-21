@@ -554,7 +554,8 @@ fn says_a_movement_command_is_not_taken_while_a_recorded_session_replays() {
 
   let deadline: Instant = Instant::now() + WAIT;
 
-  while played.server.read_tick() < 30 {
+  // The loop marks the replay over as it starts the tick after its end, so the tick reaching 30 is not yet enough.
+  while played.server.get_loop().is_replaying() {
     assert!(Instant::now() < deadline, "the replay never ended");
     std::thread::sleep(Duration::from_millis(5));
   }
