@@ -7,6 +7,8 @@ use xrf_fs::format_path;
 use xrf_vfs::{XrayAsset, XrayLogicalPath, XraySearch, XrayTransaction};
 
 use crate::json::translation_json_writer::TranslationJsonWriter;
+use crate::project::describe::translation_file::TranslationFile;
+use crate::project::describe::translation_project_descriptor::TranslationProjectDescriptor;
 use crate::project::describe::translation_source::TranslationSource;
 use crate::text::translation_edit::TranslationEdit;
 use crate::xml::translation_xml_writer::TranslationXmlWriter;
@@ -36,7 +38,8 @@ impl TranslationEditor {
     }
   }
 
-  /// One transaction saving a file's pending edits, by language, over what `search` reads of each language's copy now.
+  /// One transaction saving the pending edits of every file `edits` names, keyed by file and then language, over what
+  /// `search` reads of each copy now: the files are written together or not at all.
   ///
   /// Each copy is rendered from its current bytes ([`Self::render_edits`]); a JSON source holds every language, so its
   /// languages apply one over the other, in language order so the file comes out the same however the edits arrived. A
@@ -45,46 +48,22 @@ impl TranslationEditor {
   ///
   /// # Errors
   ///
-  /// Returns a not-found error when a language has no copy, or its copy is no longer in `search`, and whatever reading
-  /// or rendering a copy answers.
+  /// Returns a not-found error when `project` holds no such file, a language has no copy, or its copy is no longer in
+  /// `search`, and whatever reading or rendering a copy answers.
   pub fn build_save_transaction(
     search: &XraySearch,
-    file: &str,
-    sources: &HashMap<String, TranslationSource>,
-    edits: &HashMap<String, Vec<TranslationEdit>>,
+    project: &TranslationProjectDescriptor,
+    edits: &HashMap<String, HashMap<String, Vec<TranslationEdit>>>,
   ) -> XrfResult<XrayTransaction> {
-    let mut languages: Vec<(&String, &Vec<TranslationEdit>)> =
-      edits.iter().filter(|(_, edits)| !edits.is_empty()).collect();
     let mut rewritten: BTreeMap<XrayLogicalPath, Vec<u8>> = BTreeMap::new();
 
-    languages.sort_by_key(|(language, _)| *language);
+    for (file, file_edits) in edits {
+      let entry: &TranslationFile = project
+        .files
+        .get(file)
+        .ok_or_else(|| XrfError::not_found(format!("Translations file '{file}' is not part of the project")))?;
 
-    for (language, language_edits) in languages {
-      let source: &TranslationSource = sources.get(language).ok_or_else(|| {
-        XrfError::not_found(format!(
-          "Translations file '{file}' has nothing on disk for '{language}'"
-        ))
-      })?;
-      let asset: XrayAsset = search.find(&source.logical_path)?.ok_or_else(|| {
-        XrfError::not_found(format!(
-          "Translations file '{}' is no longer in the mounted roots",
-          source.logical_path
-        ))
-      })?;
-
-      log::info!(
-        "Saving {} edits to {} ({language})",
-        language_edits.len(),
-        source.logical_path
-      );
-
-      let existing: Vec<u8> = match rewritten.remove(asset.get_logical_path()) {
-        Some(bytes) => bytes,
-        None => search.read_asset(&asset)?,
-      };
-      let bytes: Vec<u8> = Self::render_edits(asset.get_logical_path(), &existing, language, language_edits)?;
-
-      rewritten.insert(asset.get_logical_path().clone(), bytes);
+      Self::render_file(search, file, entry, file_edits, &mut rewritten)?;
     }
 
     rewritten.into_iter().try_fold(
@@ -121,5 +100,49 @@ impl TranslationEditor {
         "Translation '{logical_path}' is not a file this can write"
       ))),
     }
+  }
+
+  /// Renders one file's edits, by language, into `rewritten`, each over what an earlier language left of its copy.
+  fn render_file(
+    search: &XraySearch,
+    file: &str,
+    entry: &TranslationFile,
+    edits: &HashMap<String, Vec<TranslationEdit>>,
+    rewritten: &mut BTreeMap<XrayLogicalPath, Vec<u8>>,
+  ) -> XrfResult {
+    let mut languages: Vec<(&String, &Vec<TranslationEdit>)> =
+      edits.iter().filter(|(_, edits)| !edits.is_empty()).collect();
+
+    languages.sort_by_key(|(language, _)| *language);
+
+    for (language, language_edits) in languages {
+      let source: &TranslationSource = entry.sources.get(language).ok_or_else(|| {
+        XrfError::not_found(format!(
+          "Translations file '{file}' has nothing on disk for '{language}'"
+        ))
+      })?;
+      let asset: XrayAsset = search.find(&source.logical_path)?.ok_or_else(|| {
+        XrfError::not_found(format!(
+          "Translations file '{}' is no longer in the mounted roots",
+          source.logical_path
+        ))
+      })?;
+
+      log::info!(
+        "Saving {} edits to {} ({language})",
+        language_edits.len(),
+        source.logical_path
+      );
+
+      let existing: Vec<u8> = match rewritten.remove(asset.get_logical_path()) {
+        Some(bytes) => bytes,
+        None => search.read_asset(&asset)?,
+      };
+      let bytes: Vec<u8> = Self::render_edits(asset.get_logical_path(), &existing, language, language_edits)?;
+
+      rewritten.insert(asset.get_logical_path().clone(), bytes);
+    }
+
+    Ok(())
   }
 }

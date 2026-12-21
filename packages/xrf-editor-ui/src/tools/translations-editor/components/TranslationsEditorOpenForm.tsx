@@ -10,7 +10,7 @@ import { createRoots } from "@/core/assets/lib/roots";
 import { EToolId } from "@/core/routing/tool";
 import { PickerForm } from "@/core/shell/chrome/PickerForm";
 import { IPathField, PathFormRow, usePathField } from "@/core/ui/form";
-import { TranslationsService } from "@/tools/translations-editor/services/translations.service";
+import { TranslationsService } from "@/tools/translations-editor/services/translations";
 
 const MODE_OPTIONS: ReadonlyArray<IChoiceFormRowOption<TranslationProjectMode>> = [
   { value: "source", label: "Project sources" },

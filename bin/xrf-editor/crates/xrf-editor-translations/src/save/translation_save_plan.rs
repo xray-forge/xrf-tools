@@ -4,30 +4,21 @@ use xrf_collections::{HashMap, HashSet};
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};
-use xrf_translation::{
-  TranslationEdit, TranslationEditor, TranslationFile, TranslationProjectDescriptor, TranslationProjectMode,
-  TranslationSource,
-};
-use xrf_vfs::{XrayChangeSet, XrayInputKind, XrayInputRecord, XrayLogicalPath, XrayRoots, XraySearch};
+use xrf_translation::{TranslationEdit, TranslationEditor, TranslationProjectDescriptor};
+use xrf_vfs::{XrayChangeSet, XrayInputKind, XrayInputRecord, XrayLogicalPath, XraySearch};
 
 use crate::project::TranslationProjects;
 use crate::save::TranslationSaveOutcome;
 
-/// What one save was addressed to, taken as a single read before the filesystem work begins.
+/// The project one save was addressed to, taken as a single read before the filesystem work begins.
 #[derive(Debug)]
 pub struct TranslationSavePlan {
   pub project: Arc<SessionSnapshot<TranslationProjectDescriptor>>,
-  /// The logical file being saved, keyed as the project keys it.
-  pub file: String,
-  pub roots: XrayRoots,
-  pub prefix: String,
-  pub mode: TranslationProjectMode,
-  /// Language to the file holding it, for the one logical file being saved.
-  pub sources: HashMap<String, TranslationSource>,
 }
 
 impl TranslationSavePlan {
-  /// Writes `edits` into the project `id` holds and answers the project as the commit left it while it still is.
+  /// Writes `edits`, keyed by file and then language, into the project `id` holds, every file or none, and answers the
+  /// project as the commit left it while it still is.
   ///
   /// # Errors
   ///
@@ -36,10 +27,9 @@ impl TranslationSavePlan {
     projects: &TranslationProjects,
     assets: &AssetMountState,
     id: SessionId,
-    file: &str,
-    edits: &HashMap<String, Vec<TranslationEdit>>,
+    edits: &HashMap<String, HashMap<String, Vec<TranslationEdit>>>,
   ) -> TauriResult<TranslationSaveOutcome> {
-    let plan: Self = Self::begin(projects, id, file)?;
+    let plan: Self = Self::begin(projects, id)?;
     let changes: XrayChangeSet = plan.write(assets, edits)?;
 
     plan.settle(projects, &changes)
@@ -49,44 +39,33 @@ impl TranslationSavePlan {
   ///
   /// # Errors
   ///
-  /// Returns an error when `id` holds no project, or the project holds no `file`.
-  pub fn begin(projects: &TranslationProjects, id: SessionId, file: &str) -> TauriResult<Self> {
-    let project: Arc<SessionSnapshot<TranslationProjectDescriptor>> = projects.require(id)?;
-    let entry: &TranslationFile = project
-      .files
-      .get(file)
-      .ok_or_else(|| format!("Translations file '{file}' is not part of the open project"))?;
-
+  /// Returns an error when `id` holds no project.
+  pub fn begin(projects: &TranslationProjects, id: SessionId) -> TauriResult<Self> {
     Ok(Self {
-      file: file.to_owned(),
-      roots: project.roots.clone(),
-      prefix: project.prefix.clone(),
-      mode: project.mode,
-      sources: entry
-        .sources
-        .iter()
-        .map(|(language, source)| (language.clone(), source.clone()))
-        .collect(),
-      project,
+      project: projects.require(id)?,
     })
   }
 
-  /// Commits `edits` to the files the plan names as one transaction, touching no translations state: the commit moves
-  /// every open session along, this project's among them, which reads itself again.
+  /// Commits `edits` to the files the project holds as one transaction, touching no translations state: the commit
+  /// moves every open session along, this project's among them, which reads itself again.
   ///
   /// # Errors
   ///
-  /// Refused, with nothing written, when a file it writes changed since the plan's project read it, so a save never
-  /// overwrites what it did not see; a change to any other file of the project does not stand in its way.
+  /// Refused, with nothing written, when the project holds no file `edits` names, or a file it writes changed since
+  /// the plan's project read it, so a save never overwrites what it did not see; a change to any other file of the
+  /// project does not stand in its way.
   pub fn write(
     &self,
     assets: &AssetMountState,
-    edits: &HashMap<String, Vec<TranslationEdit>>,
+    edits: &HashMap<String, HashMap<String, Vec<TranslationEdit>>>,
   ) -> TauriResult<XrayChangeSet> {
-    let sources: XraySearch = assets.search(&self.roots)?.with_optional_prefix(Some(&self.prefix))?;
-    let written: HashSet<XrayLogicalPath> = self
-      .sources
-      .values()
+    let sources: XraySearch = assets
+      .search(&self.project.roots)?
+      .with_optional_prefix(Some(&self.project.prefix))?;
+    let written: HashSet<XrayLogicalPath> = edits
+      .keys()
+      .filter_map(|file| self.project.files.get(file))
+      .flat_map(|file| file.sources.values())
       .filter_map(|source| XrayLogicalPath::new(&source.logical_path).ok())
       .collect();
     let expected: XrayInputRecord = self
@@ -94,9 +73,7 @@ impl TranslationSavePlan {
       .inputs
       .to_filtered(|input| matches!(input.get_kind(), XrayInputKind::File(path) if written.contains(path)));
 
-    assets.commit(
-      &TranslationEditor::build_save_transaction(&sources, &self.file, &self.sources, edits)?.with_expected(&expected),
-    )
+    assets.commit(&TranslationEditor::build_save_transaction(&sources, &self.project, edits)?.with_expected(&expected))
   }
 
   /// How the save ended once its commit moved the session along: saved, as the project now reads, while the project it
@@ -112,9 +89,8 @@ impl TranslationSavePlan {
     };
 
     if !changes.get_changes().is_empty() && project.revision < changes.get_revision() {
-      return Err(format!(
-        "Saved '{}', but the project could not be read again from what the save left",
-        self.file
+      return Err(String::from(
+        "Saved the translations, but the project could not be read again from what the save left",
       ));
     }
 

@@ -1,4 +1,3 @@
-import { flowResult } from "@wirestate/mobx";
 import { useInjection } from "@wirestate/react";
 import { formatCount } from "@xrf/format";
 import { TranslationFinding, TranslationProjectDescriptor } from "@xrf/ipc/types/xrf-translation";
@@ -13,8 +12,10 @@ import { ReactElement, useCallback, useMemo } from "react";
 import { describeRoots } from "@/core/assets/lib/roots";
 import { EditorToolbar } from "@/core/shell/chrome/EditorToolbar";
 import { useShellPanels, useShellStatus } from "@/core/shell/contributions";
-import { TToolSaver, useToolLifecycle } from "@/core/shell/lifecycle";
-import { TranslationsService } from "@/tools/translations-editor/services/translations.service";
+import { useToolBusy, useToolDocument } from "@/core/shell/lifecycle";
+import { TranslationsService } from "@/tools/translations-editor/services/translations";
+import { TranslationsDocumentService } from "@/tools/translations-editor/services/translations-document";
+import { TranslationsSaveService } from "@/tools/translations-editor/services/translations-save";
 
 import { TranslationsEditorActions } from "./editor/TranslationsEditorActions";
 import { TranslationsFindingsPanel } from "./editor/TranslationsFindingsPanel";
@@ -24,10 +25,12 @@ export function TranslationsEditorWorkspace(): ReactElement {
   const log: Logger = useLogger(__MODULE_NAME__);
 
   const translationsService: TranslationsService = useInjection(TranslationsService);
+  const documentService: TranslationsDocumentService = useInjection(TranslationsDocumentService);
+  const saveService: TranslationsSaveService = useInjection(TranslationsSaveService);
 
   const project: Nullable<TranslationProjectDescriptor> = translationsService.project.value;
   const fileCount: number = Object.keys(project?.files ?? {}).length;
-  const dirtyCount: number = translationsService.dirtyFiles.length;
+  const changedCount: number = documentService.changedFiles.length;
 
   const findings: ReadonlyArray<TranslationFinding> = useMemo(() => project?.findings ?? [], [project]);
 
@@ -36,8 +39,6 @@ export function TranslationsEditorWorkspace(): ReactElement {
 
     await translationsService.close();
   }, [log, translationsService]);
-
-  const onSave: TToolSaver = useCallback(() => flowResult(translationsService.saveAll()), [translationsService]);
 
   useShellPanels(
     () => [
@@ -58,15 +59,13 @@ export function TranslationsEditorWorkspace(): ReactElement {
   useShellStatus([
     `${formatCount(fileCount)} ${fileCount === 1 ? "file" : "files"}`,
     `${formatCount(project?.languages.length ?? 0)} languages`,
-    ...(dirtyCount ? [`${formatCount(dirtyCount)} unsaved`] : []),
+    ...(changedCount ? [`${formatCount(changedCount)} unsaved`] : []),
     ...(findings.length ? [`${formatCount(findings.length)} problems`] : []),
   ]);
 
-  useToolLifecycle({
-    isBusy: translationsService.project.isLoading || translationsService.savingFile !== null,
-    dirtyCount,
-    save: project?.isEditable ? onSave : null,
-  });
+  useToolBusy(translationsService.project.isLoading);
+
+  useToolDocument(saveService.published);
 
   return (
     <EditorLayout

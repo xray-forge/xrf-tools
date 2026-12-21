@@ -9,13 +9,13 @@ use xrf_translation::TranslationEdit;
 use crate::project::TranslationProjects;
 use crate::save::{TranslationSaveOutcome, TranslationSavePlan};
 
-/// Write one logical file's pending edits, grouped by the language each belongs to, into the project `session_id` holds.
+/// Write the pending edits of every changed file, keyed by file and then language, into the project `session_id`
+/// holds: every file or none.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
-#[tauri::command(rename = "save_file")]
-pub(crate) async fn translations_save_file(
+#[tauri::command(rename = "save")]
+pub(crate) async fn translations_save(
   session_id: SessionId,
-  file: String,
-  edits: HashMap<String, Vec<TranslationEdit>>,
+  edits: HashMap<String, HashMap<String, Vec<TranslationEdit>>>,
   projects: State<'_, TranslationProjects>,
   assets: State<'_, AssetMountState>,
   execution: State<'_, ExecutionState>,
@@ -25,7 +25,7 @@ pub(crate) async fn translations_save_file(
   // Off the async runtime: the commit syncs every file to disk and moves every open session before it answers.
   execution
     .run_blocking("Saving translations", move || {
-      TranslationSavePlan::save(&projects, &assets, session_id, &file, &edits)
+      TranslationSavePlan::save(&projects, &assets, session_id, &edits)
     })
     .await?
 }

@@ -13,12 +13,12 @@ const FILES: Record<string, TranslationFile> = {
 };
 
 describe("TranslationsFilesMenu", () => {
-  it("highlights the keyboard result independently of the open file and preserves dirty markers", () => {
+  it("highlights the keyboard result independently of the open file and preserves unsaved markers", () => {
     const onSelect = jest.fn();
     const view = renderWithProviders(
       <TranslationsFilesMenu
         files={FILES}
-        dirtyFiles={["file_beta.xml"]}
+        changedFiles={["file_beta.xml"]}
         selected={"file_alpha.xml"}
         onSelect={onSelect}
       />

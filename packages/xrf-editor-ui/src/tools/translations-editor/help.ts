@@ -9,7 +9,8 @@ export const TRANSLATIONS_EDITOR_HELP: IToolHelp = {
       "or `Game data` for a text directory with language subdirectories.",
     "Open the project, choose a file and the reference and target languages, then filter by id or text if needed.",
     "Edit cells in the target column. Review reported problems and any character encoding errors on edited cells.",
-    "Use `Save translations` to write changed files, or `Discard translation edits` to discard all unsaved changes.",
+    "Undo and redo edits from the toolbar, the Edit menu or the keyboard; each shows the cell it changed. " +
+      "Use `Save translations` to write every changed file.",
   ],
   nuances: [
     "The root can be project sources, a gamedata tree, or an installation. The suggested layout is detected from " +
@@ -18,8 +19,8 @@ export const TRANSLATIONS_EDITOR_HELP: IToolHelp = {
     "Edits stay pending until saved. Target text is checked for characters the language's code page cannot " +
       "represent and for a length the game's XML reader cannot load. Game data is read in the code page the game " +
       "draws each language in, whatever a file declares, since shipped files often declare the wrong one.",
-    "Saving writes changed files one at a time and stops at the first refused or failed save. Files already saved " +
-      "stay written; unsaved edits remain available.",
+    "Saving writes every changed file together, or none of them: a save is refused when a file it writes changed " +
+      "on disk since the project read it, and the edits stay unsaved. Undo reaches past a save.",
     "The Problems panel reports issues found while reading the project; a clean read does not mean every id " +
       "has been translated into every language.",
   ],

@@ -13,7 +13,7 @@ import { EditorSearchableNavList } from "@/core/shell/chrome/EditorSearchableNav
 interface IFileEntry {
   name: string;
   entryCount: number;
-  isDirty: boolean;
+  isChanged: boolean;
 }
 
 /** Describes a file consistently in the default list and search results. */
@@ -23,7 +23,7 @@ function toFileRow(entry: IFileEntry): IEditorSearchResultRow {
     label: entry.name,
     description: `${formatCount(entry.entryCount)} entries`,
     // The 8px dot names no step of the type scale, so its size stays a raw value.
-    icon: entry.isDirty ? (
+    icon: entry.isChanged ? (
       <CircleIcon aria-label={"Unsaved changes"} className={"text-badge text-warning"} />
     ) : undefined,
   };
@@ -31,14 +31,15 @@ function toFileRow(entry: IFileEntry): IEditorSearchResultRow {
 
 export interface ITranslationsFilesMenuProps {
   files: Record<string, TranslationFile>;
-  dirtyFiles: ReadonlyArray<string>;
+  /** Files with unsaved changes. */
+  changedFiles: ReadonlyArray<string>;
   selected: Nullable<string>;
   onSelect: (file: string) => void;
 }
 
 export function TranslationsFilesMenu({
   files,
-  dirtyFiles,
+  changedFiles,
   selected,
   onSelect,
 }: ITranslationsFilesMenuProps): ReactElement {
@@ -47,9 +48,9 @@ export function TranslationsFilesMenu({
       Object.entries(files).map(([name, file]: [string, TranslationFile]) => ({
         name,
         entryCount: Object.keys(file.entries).length,
-        isDirty: dirtyFiles.includes(name),
+        isChanged: changedFiles.includes(name),
       })),
-    [dirtyFiles, files]
+    [changedFiles, files]
   );
 
   const sections: Array<IEditorNavListItem> = entries.map((entry: IFileEntry) => ({

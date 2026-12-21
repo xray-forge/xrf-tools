@@ -36,7 +36,7 @@ export enum ETranslationsCommand {
   OPEN_PROJECT = "plugin:translations|open_project",
   PARSE_PROJECT = "plugin:translations|parse_project",
   RESTORE_PROJECT = "plugin:translations|restore_project",
-  SAVE_FILE = "plugin:translations|save_file",
+  SAVE = "plugin:translations|save",
   VALIDATE_TEXT = "plugin:translations|validate_text",
   VERIFY_PROJECT = "plugin:translations|verify_project",
 }
@@ -78,9 +78,12 @@ export const translationsCommands = {
    */
   restoreProject: (tool: string) =>
     __TAURI_INVOKE<SessionRestore<TranslationProjectDescriptor>>(ETranslationsCommand.RESTORE_PROJECT, { tool }),
-  /** Write one logical file's pending edits, grouped by the language each belongs to, into the project `session_id` holds. */
-  saveFile: (sessionId: SessionId, file: string, edits: { [key in string]: Array<TranslationEdit> }) =>
-    __TAURI_INVOKE<TranslationSaveOutcome>(ETranslationsCommand.SAVE_FILE, { sessionId, file, edits }),
+  /**
+   * Write the pending edits of every changed file, keyed by file and then language, into the project `session_id`
+   * holds: every file or none.
+   */
+  save: (sessionId: SessionId, edits: { [key in string]: { [key in string]: Array<TranslationEdit> } }) =>
+    __TAURI_INVOKE<TranslationSaveOutcome>(ETranslationsCommand.SAVE, { sessionId, edits }),
   /**
    * Report why a language cannot hold a value — a character its code page lacks, or a text too long for the game to
    * load — or nothing when the value is writable.
@@ -114,10 +117,7 @@ export interface ITranslationsCommandSignatures {
     ["request", "jobId", "progress"]
   >;
   [ETranslationsCommand.RESTORE_PROJECT]: IIpcCommandSignature<typeof translationsCommands.restoreProject, ["tool"]>;
-  [ETranslationsCommand.SAVE_FILE]: IIpcCommandSignature<
-    typeof translationsCommands.saveFile,
-    ["sessionId", "file", "edits"]
-  >;
+  [ETranslationsCommand.SAVE]: IIpcCommandSignature<typeof translationsCommands.save, ["sessionId", "edits"]>;
   [ETranslationsCommand.VALIDATE_TEXT]: IIpcCommandSignature<
     typeof translationsCommands.validateText,
     ["sessionId", "language", "text"]

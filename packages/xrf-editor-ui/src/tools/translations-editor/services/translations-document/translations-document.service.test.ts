@@ -1,76 +1,41 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { Container, EventBus, WireEvent } from "@wirestate/core";
-import { flowResult } from "@wirestate/mobx";
 import { ETranslationsCommand } from "@xrf/ipc/commands/translations";
 import { SESSION_CHANGE_EVENT } from "@xrf/ipc/session";
-import { IpcCommandMocks, mockInvoke, mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
+import { mockInvoke, mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
 import { SessionChange } from "@xrf/ipc/types/xrf-editor-core";
 import { ETranslationSaveOutcome } from "@xrf/ipc/types/xrf-editor-translations";
 import { SessionSnapshot } from "@xrf/ipc/types/xrf-session";
 import { TranslationProjectDescriptor } from "@xrf/ipc/types/xrf-translation";
 
-import { createRoots } from "@/core/assets/lib/roots";
 import { EMIT_NOTIFICATION_EVENT, ENotificationSeverity, INotificationPayload } from "@/core/notifications/lib";
-import { mockSessionResponse, mockSessionSnapshot } from "@/fixtures/mocks/session.mocks";
-import { mockInjectedService } from "@/fixtures/utils/container";
+import { mockSessionSnapshot } from "@/fixtures/mocks/session.mocks";
 import { flush } from "@/fixtures/utils/promise";
+import {
+  MOCK_TRANSLATION_FILE,
+  MOCK_TRANSLATION_ID,
+  MOCK_TRANSLATION_LANGUAGE,
+  mockTranslationProject,
+  mockTranslationsEditor,
+} from "@/tools/translations-editor/fixtures/translations.mocks";
+import { ITranslationCell } from "@/tools/translations-editor/lib/translation-cell";
 
-import { TranslationsService } from "./translations.service";
-
-const FILE: string = "st_test.json";
-const ID: string = "st_test";
-const LANGUAGE: string = "eng";
-const ROOT: string = "C:\\project";
 const GET_PROJECT: string = ETranslationsCommand.RESTORE_PROJECT;
 
+const CELL: ITranslationCell = {
+  file: MOCK_TRANSLATION_FILE,
+  language: MOCK_TRANSLATION_LANGUAGE,
+  id: MOCK_TRANSLATION_ID,
+};
+
 function createProject(value: string): TranslationProjectDescriptor {
-  return {
-    mode: "source",
-    roots: createRoots([ROOT]),
-    prefix: "translations",
-    languages: [LANGUAGE],
-    encodings: { [LANGUAGE]: "windows-1251" },
-    isEditable: true,
-    files: {
-      [FILE]: {
-        sources: { [LANGUAGE]: { logicalPath: `translations\\${FILE}`, physicalPath: `${ROOT}\\${FILE}` } },
-        entries: { [ID]: { [LANGUAGE]: value } },
-      },
-    },
-    findings: [],
-  };
+  return mockTranslationProject({
+    [MOCK_TRANSLATION_FILE]: { [MOCK_TRANSLATION_ID]: { [MOCK_TRANSLATION_LANGUAGE]: value } },
+  });
 }
 
 function countReads(): number {
   return mockInvoke.mock.calls.filter(([name]) => name === GET_PROJECT).length;
-}
-
-interface IOpenedProject {
-  container: Container;
-  service: TranslationsService;
-  sessionId: string;
-}
-
-/** Provisions the editor, as its tool does, and opens a project whose one cell reads `opened`. */
-async function openProject(responses: IpcCommandMocks = {}): Promise<IOpenedProject> {
-  const { container, service } = mockInjectedService(TranslationsService);
-  let sessionId: string = "";
-
-  mockIpcCommands({
-    [GET_PROJECT]: null,
-    [ETranslationsCommand.OPEN_PROJECT]: mockSessionResponse((args?: Record<string, unknown>) => {
-      sessionId = (args?.request as { sessionId: string }).sessionId;
-
-      return createProject("opened");
-    }),
-    ...responses,
-  });
-
-  container.provision();
-  await flush();
-  await flowResult(service.open(createRoots([ROOT]), "source"));
-
-  return { container, service, sessionId };
 }
 
 function notify(container: Container, change: SessionChange): void {
@@ -81,26 +46,42 @@ function derived(sessionId: string, revision: number): SessionChange {
   return { sessionId, revision, root: { kind: "derived" }, staleParts: [], isViewRenewed: true };
 }
 
-describe("TranslationsService changes", () => {
+describe("TranslationsDocumentService", () => {
   beforeEach(() => {
     resetMockInvoke();
   });
 
-  it("reads the project again once a change derives it, showing an edit saved elsewhere", async () => {
-    const { container, service, sessionId } = await openProject();
+  it("reads the project again once a change derives it, keeping an edit over a cell nobody else touched", async () => {
+    const { container, document, sessionId, translations } = await mockTranslationsEditor(
+      mockTranslationProject({
+        [MOCK_TRANSLATION_FILE]: { [MOCK_TRANSLATION_ID]: { eng: "opened" }, st_other: { eng: "other" } },
+      })
+    );
     const before: number = countReads();
+    const other: ITranslationCell = { ...CELL, id: "st_other" };
 
-    mockIpcCommands({ [GET_PROJECT]: mockSessionSnapshot(createProject("saved elsewhere"), sessionId, 1) });
+    document.edit(other, "mine");
+    mockIpcCommands({
+      [GET_PROJECT]: mockSessionSnapshot(
+        mockTranslationProject({
+          [MOCK_TRANSLATION_FILE]: { [MOCK_TRANSLATION_ID]: { eng: "saved elsewhere" }, st_other: { eng: "other" } },
+        }),
+        sessionId,
+        1
+      ),
+    });
     notify(container, derived(sessionId, 1));
     await flush();
 
     expect(countReads() - before).toBe(1);
-    expect(service.resolveValue(FILE, LANGUAGE, ID)).toBe("saved elsewhere");
-    expect(service.isStale).toBe(false);
+    expect(document.getText(CELL)).toBe("saved elsewhere");
+    expect(document.getText(other)).toBe("mine");
+    expect(document.document.history.undoLabel).toBe("Edit st_other");
+    expect(translations.isStale).toBe(false);
   });
 
   it("reads nothing again for a change to another session, or one that kept the project", async () => {
-    const { container, service, sessionId } = await openProject();
+    const { container, document, sessionId, translations } = await mockTranslationsEditor(createProject("opened"));
     const before: number = countReads();
 
     notify(container, derived("another", 1));
@@ -108,12 +89,12 @@ describe("TranslationsService changes", () => {
     await flush();
 
     expect(countReads()).toBe(before);
-    expect(service.resolveValue(FILE, LANGUAGE, ID)).toBe("opened");
-    expect(service.isStale).toBe(false);
+    expect(document.getText(CELL)).toBe("opened");
+    expect(translations.isStale).toBe(false);
   });
 
   it("drops a read answering an older revision than the one shown", async () => {
-    const { container, service, sessionId } = await openProject();
+    const { container, document, sessionId, translations } = await mockTranslationsEditor(createProject("opened"));
     const reads: Array<(snapshot: SessionSnapshot<TranslationProjectDescriptor>) => void> = [];
 
     mockIpcCommands({ [GET_PROJECT]: () => new Promise((resolve) => reads.push(resolve)) });
@@ -123,39 +104,39 @@ describe("TranslationsService changes", () => {
     await flush();
 
     expect(reads).toHaveLength(2);
-    expect(service.isStale).toBe(true);
+    expect(translations.isStale).toBe(true);
 
     reads[1](mockSessionSnapshot(createProject("second"), sessionId, 2));
     await flush();
     reads[0](mockSessionSnapshot(createProject("first"), sessionId, 1));
     await flush();
 
-    expect(service.resolveValue(FILE, LANGUAGE, ID)).toBe("second");
-    expect(service.isStale).toBe(false);
+    expect(document.getText(CELL)).toBe("second");
+    expect(translations.isStale).toBe(false);
   });
 
   it("reads nothing again for the change its own save made", async () => {
-    const { container, service, sessionId } = await openProject({
-      [ETranslationsCommand.SAVE_FILE]: (args?: Record<string, unknown>) => ({
+    const { container, document, save, sessionId } = await mockTranslationsEditor(createProject("opened"), {
+      [ETranslationsCommand.SAVE]: (args?: Record<string, unknown>) => ({
         kind: ETranslationSaveOutcome.SAVED,
         project: mockSessionSnapshot(createProject("saved"), args?.sessionId as string, 1),
       }),
     });
     const before: number = countReads();
 
-    service.setEdit(FILE, LANGUAGE, ID, "saved");
+    document.edit(CELL, "saved");
 
-    expect(await flowResult(service.saveFile(FILE))).toBe(true);
+    expect(await save.save()).toBe(true);
 
     notify(container, derived(sessionId, 1));
     await flush();
 
     expect(countReads()).toBe(before);
-    expect(service.resolveValue(FILE, LANGUAGE, ID)).toBe("saved");
+    expect(document.getText(CELL)).toBe("saved");
   });
 
   it("keeps the project shown where it could not be derived again, and says why", async () => {
-    const { container, service, sessionId } = await openProject();
+    const { container, document, sessionId } = await mockTranslationsEditor(createProject("opened"));
     const notices: Array<INotificationPayload> = [];
 
     container
@@ -173,7 +154,7 @@ describe("TranslationsService changes", () => {
     });
     await flush();
 
-    expect(service.resolveValue(FILE, LANGUAGE, ID)).toBe("opened");
+    expect(document.getText(CELL)).toBe("opened");
     expect(notices).toEqual([
       expect.objectContaining({ details: "st_test.json: bad JSON", severity: ENotificationSeverity.WARNING }),
     ]);

@@ -3,41 +3,38 @@ import { useLogger } from "@xrf/logging/react";
 import { Nullable } from "@xrf/types";
 import { useCallback, useRef, useState } from "react";
 
-/** One cell's identity as a single key. `\0` occurs in no logical path, language tag, or translation id. */
-function toCellKey(file: string, language: string, id: string): string {
-  return `${file}\0${language}\0${id}`;
+/** One text in one language as a single key. `\0` occurs in no language tag. */
+function toTextKey(language: string, text: string): string {
+  return `${language}\0${text}`;
 }
 
 /** Reports the first character a language cannot hold, or `null` when the value is writable. */
 export type TValidateText = (language: string, text: string) => Promise<Nullable<string>>;
 
 export interface IUseTranslationValidationOptions {
-  /** Logical file whose cells are on screen. */
-  file: Nullable<string>;
-  /** Language being translated into, whose code page decides what a value may hold. */
+  /** Language being translated into, whose code page decides what a text may hold. */
   language: string;
   /** Performs the validation, usually the service call that reaches the backend. */
   validateText: TValidateText;
 }
 
 export interface ITranslationValidation {
-  /** What is wrong with a cell as it currently stands, or `null`. */
-  getErrorOf: (id: string) => Nullable<string>;
-  /** Validate a value just committed to a cell, superseding whatever that cell had in flight. */
-  validate: (id: string, value: string) => void;
+  /** What is wrong with a text in the language translated into, as last validated, or `null`. */
+  getErrorOf: (text: Nullable<string>) => Nullable<string>;
+  /** Validates a text just committed to a cell. */
+  validate: (text: string) => void;
 }
 
 /**
- * Validation errors for the cells on screen, which arrive too late to be believed on their own.
+ * Validation errors by text rather than by cell: whether a language can hold a text depends on nothing else, so a cell
+ * an undo or a redo puts back shows the error its text had.
  *
- * @param options - The cells in view and how to validate one.
- * @param options.file - Logical file whose cells are on screen.
+ * @param options - The language translated into and how to validate a text.
  * @param options.language - Language being translated into.
  * @param options.validateText - Performs the validation.
- * @returns Reading a cell's error, and validating a committed value.
+ * @returns Reading a text's error, and validating a committed text.
  */
 export function useTranslationValidation({
-  file,
   language,
   validateText,
 }: IUseTranslationValidationOptions): ITranslationValidation {
@@ -49,38 +46,22 @@ export function useTranslationValidation({
   // re-identify the commit handler with it.
   const validateTextRef = useRef<TValidateText>(validateText);
 
-  /** Commit number of the newest edit to each cell, stamped onto the request that edit started. */
-  const commitsRef = useRef<Map<string, number>>(new Map());
-
   validateTextRef.current = validateText;
 
   const getErrorOf = useCallback(
-    (id: string): Nullable<string> => (file ? (errors[toCellKey(file, language, id)] ?? null) : null),
-    [errors, file, language]
+    (text: Nullable<string>): Nullable<string> => (text === null ? null : (errors[toTextKey(language, text)] ?? null)),
+    [errors, language]
   );
 
   const validate = useCallback(
-    (id: string, value: string): void => {
-      if (!file) {
-        return;
-      }
-
-      const key: string = toCellKey(file, language, id);
-      const commit: number = (commitsRef.current.get(key) ?? 0) + 1;
-
-      commitsRef.current.set(key, commit);
+    (text: string): void => {
+      const key: string = toTextKey(language, text);
 
       validateTextRef
-        .current(language, value)
+        .current(language, text)
         .then((error: Nullable<string>) => {
-          if (commitsRef.current.get(key) !== commit) {
-            log.debug("Discarded a superseded translation validation:", file, language, id);
-
-            return;
-          }
-
           if (error) {
-            log.info("Translation value cannot be written:", file, language, id, error);
+            log.info("Translation value cannot be written:", language, error);
           }
 
           setErrors((current: Record<string, string>) => {
@@ -95,11 +76,11 @@ export function useTranslationValidation({
             return error ? { ...rest, [key]: error } : rest;
           });
         })
-        // Only an unexpected throw reaches this: the service answers `null` for a backend that refused, so a cell
+        // Only an unexpected throw reaches this: the service answers `null` for a backend that refused, so a text
         // whose validation broke is left reading as writable and the reason has nowhere else to go.
-        .catch((reason: unknown) => log.warn("Could not validate a translation value:", file, language, id, reason));
+        .catch((reason: unknown) => log.warn("Could not validate a translation value:", language, reason));
     },
-    [file, language, log]
+    [language, log]
   );
 
   return { getErrorOf, validate };

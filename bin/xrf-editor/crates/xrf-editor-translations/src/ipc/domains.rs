@@ -13,7 +13,7 @@ macro_rules! for_each_translations_domain {
         open_project => crate::commands::open_project::translations_open_project,
         parse_project => crate::commands::parse_project::translations_parse_project,
         restore_project => crate::commands::restore_project::translations_restore_project,
-        save_file => crate::commands::save_file::translations_save_file,
+        save => crate::commands::save::translations_save,
         validate_text => crate::commands::validate_text::translations_validate_text,
         verify_project => crate::commands::verify_project::translations_verify_project,
       }

@@ -5,7 +5,7 @@ import { SessionTool } from "@/core/session/components/SessionTool";
 
 import { TranslationsEditorOpenForm } from "./components/TranslationsEditorOpenForm";
 import { TranslationsEditorWorkspace } from "./components/TranslationsEditorWorkspace";
-import { TranslationsService } from "./services/translations.service";
+import { TranslationsService } from "./services/translations";
 
 /** Picker until a project is open, editor once it is. */
 export function TranslationsEditorTool(): ReactElement {

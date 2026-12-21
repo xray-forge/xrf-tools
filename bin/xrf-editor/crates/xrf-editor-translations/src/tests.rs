@@ -90,31 +90,51 @@ fn open_project(assets: &AssetMountState, state: &TranslationProjects, roots: &X
   Ok(())
 }
 
-/// Replace a file's only entry with `value`.
-fn edits(value: &str) -> HashMap<String, Vec<TranslationEdit>> {
-  HashMap::from([(
-    String::from(LANGUAGE),
-    vec![TranslationEdit::Set {
-      id: String::from(ID),
-      value: TranslationVariant::String(String::from(value)),
-    }],
-  )])
+/// Replace the only entry of each file with `value`.
+fn edits(files: &[&str], value: &str) -> HashMap<String, HashMap<String, Vec<TranslationEdit>>> {
+  files
+    .iter()
+    .map(|file| {
+      let languages: HashMap<String, Vec<TranslationEdit>> = HashMap::from([(
+        String::from(LANGUAGE),
+        vec![TranslationEdit::Set {
+          id: String::from(ID),
+          value: TranslationVariant::String(String::from(value)),
+        }],
+      )]);
+
+      (String::from(*file), languages)
+    })
+    .collect()
 }
 
 fn current_id(state: &TranslationProjects) -> SessionId {
   state.list_opened()[0].session_id
 }
 
-/// Writes and settles a save the plan was made for, as the command does once the plan is taken.
+/// Writes and settles a save of `file` the plan was made for, as the command does once the plan is taken.
 fn finish_save(
   assets: &AssetMountState,
   state: &TranslationProjects,
   plan: &TranslationSavePlan,
+  file: &str,
   value: &str,
 ) -> TauriResult<TranslationSaveOutcome> {
-  let changes: XrayChangeSet = plan.write(assets, &edits(value))?;
+  let changes: XrayChangeSet = plan.write(assets, &edits(&[file], value))?;
 
   plan.settle(state, &changes)
+}
+
+/// Someone else's commit to `file` of the project read through `roots`.
+fn commit_theirs(assets: &AssetMountState, roots: &XrayRoots, file: &str) -> TauriResult<()> {
+  let search: XraySearch = assets.search(roots)?;
+
+  assets.commit(&XrayTransaction::new(&search).with_write(
+    &format!("{PREFIX}\\{file}"),
+    format!(r#"{{"{ID}":{{"{LANGUAGE}":"theirs"}}}}"#),
+  )?)?;
+
+  Ok(())
 }
 
 #[test]
@@ -124,7 +144,7 @@ fn a_save_answers_the_project_as_its_commit_left_it() -> TauriResult<()> {
 
   open_project(&assets, &state, &roots)?;
 
-  match TranslationSavePlan::save(&state, &assets, current_id(&state), FILE, &edits("after"))? {
+  match TranslationSavePlan::save(&state, &assets, current_id(&state), &edits(&[FILE], "after"))? {
     TranslationSaveOutcome::Saved { project } => {
       assert_eq!(entry_of(&project), "after");
       assert_eq!(project.revision, assets.get_vfs().get_revision());
@@ -147,13 +167,13 @@ fn a_project_opened_during_a_save_stays_the_open_one() -> TauriResult<()> {
   open_project(&assets, &state, &first)?;
 
   // The save of the first project pauses here, holding everything it was addressed to.
-  let plan: TranslationSavePlan = TranslationSavePlan::begin(&state, current_id(&state), FILE)?;
+  let plan: TranslationSavePlan = TranslationSavePlan::begin(&state, current_id(&state))?;
 
   open_project(&assets, &state, &second)?;
 
   // ...and resumes, writing the project it started in, which is the right tree to write.
   assert!(matches!(
-    finish_save(&assets, &state, &plan, "first edited")?,
+    finish_save(&assets, &state, &plan, FILE, "first edited")?,
     TranslationSaveOutcome::Stale
   ));
 
@@ -172,12 +192,12 @@ fn a_close_during_a_save_is_not_undone_by_it() -> TauriResult<()> {
 
   open_project(&assets, &state, &roots)?;
 
-  let plan: TranslationSavePlan = TranslationSavePlan::begin(&state, current_id(&state), FILE)?;
+  let plan: TranslationSavePlan = TranslationSavePlan::begin(&state, current_id(&state))?;
 
   state.close(&[current_id(&state)]);
 
   assert!(matches!(
-    finish_save(&assets, &state, &plan, "after")?,
+    finish_save(&assets, &state, &plan, FILE, "after")?,
     TranslationSaveOutcome::Stale
   ));
   assert_eq!(value_on_disk(&roots, FILE)?, "after");
@@ -193,14 +213,14 @@ fn reopening_the_same_project_is_still_a_different_session() -> TauriResult<()> 
 
   open_project(&assets, &state, &roots)?;
 
-  let plan: TranslationSavePlan = TranslationSavePlan::begin(&state, current_id(&state), FILE)?;
+  let plan: TranslationSavePlan = TranslationSavePlan::begin(&state, current_id(&state))?;
 
   // The same tree, read again. Every field of the descriptor matches, which is exactly why identity is not derived
   // from them: this is a new opening, and the save that began before it no longer speaks for what is shown.
   open_project(&assets, &state, &roots)?;
 
   assert!(matches!(
-    finish_save(&assets, &state, &plan, "after")?,
+    finish_save(&assets, &state, &plan, FILE, "after")?,
     TranslationSaveOutcome::Stale
   ));
 
@@ -214,17 +234,13 @@ fn a_save_refuses_a_file_that_changed_since_its_project_read_it() -> TauriResult
 
   open_project(&assets, &state, &roots)?;
 
-  let plan: TranslationSavePlan = TranslationSavePlan::begin(&state, current_id(&state), FILE)?;
-  let search = assets.search(&roots)?;
+  let plan: TranslationSavePlan = TranslationSavePlan::begin(&state, current_id(&state))?;
 
   // Someone else's commit to the very file, after the plan's project read it.
-  assets.commit(&XrayTransaction::new(&search).with_write(
-    &format!("{PREFIX}\\{FILE}"),
-    format!(r#"{{"{ID}":{{"{LANGUAGE}":"theirs"}}}}"#),
-  )?)?;
+  commit_theirs(&assets, &roots, FILE)?;
 
   let error: String = plan
-    .write(&assets, &edits("mine"))
+    .write(&assets, &edits(&[FILE], "mine"))
     .expect_err("what the save writes moved");
 
   assert!(error.contains("stale"), "{error}");
@@ -246,15 +262,15 @@ fn saving_one_file_does_not_stand_in_the_way_of_another() -> TauriResult<()> {
   open_project(&assets, &state, &roots)?;
 
   // Both planned against the project as it opened, as two saves sent together are.
-  let first: TranslationSavePlan = TranslationSavePlan::begin(&state, current_id(&state), FILE)?;
-  let other: TranslationSavePlan = TranslationSavePlan::begin(&state, current_id(&state), OTHER_FILE)?;
+  let first: TranslationSavePlan = TranslationSavePlan::begin(&state, current_id(&state))?;
+  let other: TranslationSavePlan = TranslationSavePlan::begin(&state, current_id(&state))?;
 
   assert!(matches!(
-    finish_save(&assets, &state, &first, "first")?,
+    finish_save(&assets, &state, &first, FILE, "first")?,
     TranslationSaveOutcome::Saved { .. }
   ));
 
-  match finish_save(&assets, &state, &other, "other")? {
+  match finish_save(&assets, &state, &other, OTHER_FILE, "other")? {
     TranslationSaveOutcome::Saved { project } => {
       assert_eq!(entry_in(&project, FILE), "first");
       assert_eq!(entry_in(&project, OTHER_FILE), "other");
@@ -266,18 +282,59 @@ fn saving_one_file_does_not_stand_in_the_way_of_another() -> TauriResult<()> {
 }
 
 #[test]
-fn a_save_needs_an_open_project_holding_the_file() -> TauriResult<()> {
+fn a_save_writes_every_file_or_none_where_one_moved() -> TauriResult<()> {
   let (assets, state) = fixture();
-  let roots: XrayRoots = write_project("translations_state/absent", "before")?;
-
-  assert!(TranslationSavePlan::begin(&state, SessionId::generate(), FILE).is_err());
+  let roots: XrayRoots = write_project("translations_state/every_file", "before")?;
 
   open_project(&assets, &state, &roots)?;
 
+  let saved = TranslationSavePlan::save(&state, &assets, current_id(&state), &edits(&[FILE, OTHER_FILE], "mine"))?;
+
+  assert!(matches!(saved, TranslationSaveOutcome::Saved { .. }));
+  assert_eq!(value_on_disk(&roots, FILE)?, "mine");
+  assert_eq!(value_on_disk(&roots, OTHER_FILE)?, "mine");
+
+  let plan: TranslationSavePlan = TranslationSavePlan::begin(&state, current_id(&state))?;
+
+  commit_theirs(&assets, &roots, OTHER_FILE)?;
+
+  let error: String = plan
+    .write(&assets, &edits(&[FILE, OTHER_FILE], "again"))
+    .expect_err("one file the save writes moved");
+
+  assert!(error.contains("stale"), "{error}");
   assert_eq!(
-    TranslationSavePlan::begin(&state, current_id(&state), "st_missing.json").unwrap_err(),
-    "Translations file 'st_missing.json' is not part of the open project"
+    value_on_disk(&roots, FILE)?,
+    "mine",
+    "nothing is written where one file is refused"
   );
+  assert_eq!(value_on_disk(&roots, OTHER_FILE)?, "theirs");
+
+  Ok(())
+}
+
+#[test]
+fn a_save_needs_an_open_project_holding_every_file() -> TauriResult<()> {
+  let (assets, state) = fixture();
+  let roots: XrayRoots = write_project("translations_state/absent", "before")?;
+
+  assert!(TranslationSavePlan::begin(&state, SessionId::generate()).is_err());
+
+  open_project(&assets, &state, &roots)?;
+
+  let error: String = TranslationSavePlan::save(
+    &state,
+    &assets,
+    current_id(&state),
+    &edits(&[FILE, "st_missing.json"], "after"),
+  )
+  .expect_err("the project holds no such file");
+
+  assert!(
+    error.contains("'st_missing.json' is not part of the project"),
+    "{error}"
+  );
+  assert_eq!(value_on_disk(&roots, FILE)?, "before");
 
   Ok(())
 }

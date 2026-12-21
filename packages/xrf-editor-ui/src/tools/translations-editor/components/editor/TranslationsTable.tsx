@@ -1,10 +1,17 @@
 import { Nullable } from "@xrf/types";
-import { DataGrid, GridColDef, GridRenderCellParams, GridRowParams } from "@xrf/ui/data-grid";
+import {
+  DataGrid,
+  GridColDef,
+  GridPaginationModel,
+  GridRenderCellParams,
+  GridRowParams,
+  useGridApiRef,
+} from "@xrf/ui/data-grid";
 import { EditorFilterInput } from "@xrf/ui/editor/filter-input";
 import { Tooltip } from "@xrf/ui/overlay";
 import { pathColumn } from "@xrf/ui/table";
 import { Typography } from "@xrf/ui/typography";
-import { ReactElement, useMemo, useState } from "react";
+import { ReactElement, useEffect, useEffectEvent, useMemo, useState } from "react";
 
 /** One id, as the pair of languages currently in view sees it. */
 export interface ITranslationRow {
@@ -16,6 +23,8 @@ export interface ITranslationRow {
 }
 
 const EDITED_ROW_CLASS: string = "xrf-translation-row-edited";
+
+const PAGE_SIZES: Array<number> = [100, 250, 500];
 
 function renderValue(value: Nullable<string>): ReactElement {
   // Absent is not empty: the engine falls back to the id, so the gap is a real state worth seeing.
@@ -52,7 +61,10 @@ export function TranslationsTable({
   onSelect,
   selectedId,
 }: ITranslationsTableProps): ReactElement {
+  const apiRef = useGridApiRef();
+
   const [search, setSearch] = useState<string>("");
+  const [pagination, setPagination] = useState<GridPaginationModel>({ page: 0, pageSize: PAGE_SIZES[0] });
 
   const filtered: Array<ITranslationRow> = useMemo(() => {
     const query: string = search.trim().toLowerCase();
@@ -101,6 +113,31 @@ export function TranslationsTable({
     [isDisabled, targetLanguage]
   );
 
+  // Brings a row selected into view: one an undo shows may lie on another page, or behind the filter, which lets it go.
+  const onSelected = useEffectEvent((id: string) => {
+    const isFiltered: boolean = filtered.some((row: ITranslationRow) => row.id === id);
+    const index: number = (isFiltered ? filtered : rows).findIndex((row: ITranslationRow) => row.id === id);
+
+    if (index < 0) {
+      return;
+    }
+
+    if (!isFiltered) {
+      setSearch("");
+    }
+
+    setPagination({ ...pagination, page: Math.floor(index / pagination.pageSize) });
+    // Once the page holding it is drawn.
+    requestAnimationFrame(() => apiRef.current?.scrollToIndexes({ rowIndex: index % pagination.pageSize }));
+  });
+
+  // Keyed on the selection alone, so paging or filtering by hand afterwards stays where it is put.
+  useEffect(() => {
+    if (selectedId) {
+      onSelected(selectedId);
+    }
+  }, [selectedId]);
+
   return (
     <div className={"flex min-h-0 grow flex-col gap-2"}>
       <div className={"max-w-80"}>
@@ -113,6 +150,7 @@ export function TranslationsTable({
       </div>
 
       <DataGrid
+        apiRef={apiRef}
         className={"min-h-0 grow"}
         rows={filtered}
         columns={columns}
@@ -120,8 +158,9 @@ export function TranslationsTable({
         density={"compact"}
         disableRowSelectionOnClick={false}
         rowSelectionModel={selectedId ? { type: "include", ids: new Set([selectedId]) } : undefined}
-        initialState={{ pagination: { paginationModel: { pageSize: 100 } } }}
-        pageSizeOptions={[100, 250, 500]}
+        paginationModel={pagination}
+        pageSizeOptions={PAGE_SIZES}
+        onPaginationModelChange={setPagination}
         sx={{ [`& .${EDITED_ROW_CLASS}`]: { backgroundColor: "action.hover" } }}
         getRowClassName={(params: GridRowParams<ITranslationRow>) => (params.row.isEdited ? EDITED_ROW_CLASS : "")}
         processRowUpdate={(updated: ITranslationRow, original: ITranslationRow) => {

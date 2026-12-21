@@ -14,8 +14,10 @@ interface IPendingAnswer {
   answer: (error: Nullable<string>) => Promise<void>;
 }
 
-function renderValidation(initial: Omit<IUseTranslationValidationOptions, "validateText">): {
-  hook: RenderHookResult<ITranslationValidation, Omit<IUseTranslationValidationOptions, "validateText">>;
+type TValidationProps = Omit<IUseTranslationValidationOptions, "validateText">;
+
+function renderValidation(initial: TValidationProps): {
+  hook: RenderHookResult<ITranslationValidation, TValidationProps>;
   asked: Array<IPendingAnswer>;
 } {
   const asked: Array<IPendingAnswer> = [];
@@ -30,65 +32,39 @@ function renderValidation(initial: Omit<IUseTranslationValidationOptions, "valid
         });
       })
   );
-  const hook = renderHook(
-    (props: Omit<IUseTranslationValidationOptions, "validateText">) =>
-      useTranslationValidation({ ...props, validateText }),
-    { initialProps: initial }
-  );
+  const hook = renderHook((props: TValidationProps) => useTranslationValidation({ ...props, validateText }), {
+    initialProps: initial,
+  });
 
   return { hook, asked };
 }
 
 describe("useTranslationValidation", () => {
-  it("reports what the backend found wrong with a committed value, and clears it once fixed", async () => {
-    const { hook, asked } = renderValidation({ file: "text/eng/st_items.xml", language: "eng" });
+  it("reports what the backend found wrong with a committed text, and nothing for a writable one", async () => {
+    const { hook, asked } = renderValidation({ language: "eng" });
 
-    act(() => hook.result.current.validate("st_bread", "хлеб"));
-    await asked[0].answer("х");
-
-    expect(hook.result.current.getErrorOf("st_bread")).toBe("х");
-
-    act(() => hook.result.current.validate("st_bread", "bread"));
-    await asked[1].answer(null);
-
-    expect(hook.result.current.getErrorOf("st_bread")).toBeNull();
-  });
-
-  // Typing on outruns the backend: an answer for a value already replaced must not paint the cell.
-  it("discards an answer for a value edited again since", async () => {
-    const { hook, asked } = renderValidation({ file: "text/eng/st_items.xml", language: "eng" });
-
-    act(() => hook.result.current.validate("st_bread", "хлеб"));
-    act(() => hook.result.current.validate("st_bread", "bread"));
+    act(() => hook.result.current.validate("хлеб"));
+    act(() => hook.result.current.validate("bread"));
     await asked[1].answer(null);
     await asked[0].answer("х");
 
-    expect(hook.result.current.getErrorOf("st_bread")).toBeNull();
+    expect(hook.result.current.getErrorOf("хлеб")).toBe("х");
+    expect(hook.result.current.getErrorOf("bread")).toBeNull();
+    expect(hook.result.current.getErrorOf(null)).toBeNull();
   });
 
-  // The same id names another cell in another file or language, whose error is not this one's.
-  it("keeps a cell's error to its file and language", async () => {
-    const { hook, asked } = renderValidation({ file: "text/eng/st_items.xml", language: "eng" });
+  // A cell an undo puts back shows the error its text had, without asking again.
+  it("keeps a text's error for as long as the language stays", async () => {
+    const { hook, asked } = renderValidation({ language: "eng" });
 
-    act(() => hook.result.current.validate("st_bread", "хлеб"));
+    act(() => hook.result.current.validate("хлеб"));
     await asked[0].answer("х");
 
-    hook.rerender({ file: "text/eng/st_items.xml", language: "rus" });
-    expect(hook.result.current.getErrorOf("st_bread")).toBeNull();
+    hook.rerender({ language: "rus" });
+    expect(hook.result.current.getErrorOf("хлеб")).toBeNull();
 
-    hook.rerender({ file: "text/eng/st_dialogs.xml", language: "eng" });
-    expect(hook.result.current.getErrorOf("st_bread")).toBeNull();
-
-    hook.rerender({ file: "text/eng/st_items.xml", language: "eng" });
-    expect(hook.result.current.getErrorOf("st_bread")).toBe("х");
-  });
-
-  it("validates nothing while no file is open", () => {
-    const { hook, asked } = renderValidation({ file: null, language: "eng" });
-
-    act(() => hook.result.current.validate("st_bread", "хлеб"));
-
-    expect(asked).toHaveLength(0);
-    expect(hook.result.current.getErrorOf("st_bread")).toBeNull();
+    hook.rerender({ language: "eng" });
+    expect(hook.result.current.getErrorOf("хлеб")).toBe("х");
+    expect(asked).toHaveLength(1);
   });
 });
