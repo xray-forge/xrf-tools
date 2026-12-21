@@ -67,10 +67,10 @@ describe("EquipmentSaveService", () => {
     expect(document.document.source?.items.get("bread_old")?.configured.view.yaw).toBe(40);
     expect(service.published.unsavedCount).toBe(0);
 
-    service.published.history?.undo();
+    service.published.history.undo();
     expect(getYaw(document, "bread")).not.toBe(40);
     expect(service.published.unsavedCount).toBe(1);
-    expect(service.published.history?.undoLabel).toBe("Change yaw of wpn_ak74");
+    expect(service.published.history.undoLabel).toBe("Change yaw of wpn_ak74");
   });
 
   it("keeps what is changed where saving it is refused", async () => {

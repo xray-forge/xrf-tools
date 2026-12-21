@@ -37,7 +37,7 @@ export class ToolLifecycleService {
 
   /** How many edits of the active document are unsaved. */
   @Computed()
-  public get dirtyCount(): number {
+  public get unsavedCount(): number {
     return this.activeDocumentService.document?.unsavedCount ?? 0;
   }
 
@@ -278,10 +278,10 @@ export class ToolLifecycleService {
    * @param details - More for the console alone.
    */
   private report(decision: ELeaveDecision, ...details: Array<unknown>): void {
-    this.log.info("Leave decision:", decision, this.shellToolService.tool?.id, this.dirtyCount, ...details);
+    this.log.info("Leave decision:", decision, this.shellToolService.tool?.id, this.unsavedCount, ...details);
 
     systemCommands
-      .reportLeaveDecision(decision, this.dirtyCount)
+      .reportLeaveDecision(decision, this.unsavedCount)
       .catch((error: unknown) => this.log.warn("Cannot log leave decision:", decision, error));
   }
 }

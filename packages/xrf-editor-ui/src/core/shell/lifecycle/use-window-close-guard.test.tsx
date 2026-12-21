@@ -3,16 +3,20 @@ import { act, RenderResult, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { ESystemCommand } from "@xrf/ipc/commands/system";
 import { mockInvoke, mockIpcCommands } from "@xrf/ipc/testing";
-import { ReactElement } from "react";
+import { ReactElement, useState } from "react";
 
-import { useToolBusy, useToolDirty, useWindowCloseGuard } from "@/core/shell/lifecycle";
+import { IToolDocument } from "@/core/editing";
+import { mockToolDocument } from "@/core/editing/fixtures/edited-document.mocks";
+import { useToolBusy, useToolDocument, useWindowCloseGuard } from "@/core/shell/lifecycle";
 import { mockAppWindow, requestMockWindowClose } from "@/fixtures/mocks/tauri.mocks";
 import { renderWithProviders } from "@/fixtures/utils/render";
 
 const APPROVE: string = ESystemCommand.APPROVE_WINDOW_CLOSE;
 
-function Window({ dirtyCount = 0, isBusy = false }: { dirtyCount?: number; isBusy?: boolean }): ReactElement {
-  useToolDirty(dirtyCount);
+function Window({ unsavedCount = 0, isBusy = false }: { unsavedCount?: number; isBusy?: boolean }): ReactElement {
+  const [document] = useState<IToolDocument>(() => mockToolDocument(unsavedCount));
+
+  useToolDocument(document);
   useToolBusy(isBusy);
   useWindowCloseGuard();
 
@@ -79,7 +83,7 @@ describe("useWindowCloseGuard", () => {
   });
 
   it("asks about unsaved work before the window goes", async () => {
-    const { getByRole, getByText } = await renderWindow(<Window dirtyCount={1} />);
+    const { getByRole, getByText } = await renderWindow(<Window unsavedCount={1} />);
 
     await requestClose();
 

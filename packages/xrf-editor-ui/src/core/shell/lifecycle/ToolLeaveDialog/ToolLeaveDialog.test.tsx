@@ -1,42 +1,21 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { Nullable } from "@xrf/types";
 import { ReactElement } from "react";
 
 import { IToolDocument } from "@/core/editing";
-import { mockEditedDocument } from "@/core/editing/fixtures/edited-document.mocks";
-import { TToolSaver, useRequestLeave, useToolDirty, useToolDocument } from "@/core/shell/lifecycle";
+import { mockEditedDocument, mockToolDocument } from "@/core/editing/fixtures/edited-document.mocks";
+import { useRequestLeave, useToolDocument } from "@/core/shell/lifecycle";
 import { renderWithProviders } from "@/fixtures/utils/render";
 import { noop } from "@/lib/callbacks/noop";
 
-function Leaver({
-  dirtyCount,
-  onLeave,
-  save = null,
-}: {
-  dirtyCount: number;
-  onLeave: () => void;
-  save?: Nullable<TToolSaver>;
-}): ReactElement {
-  const requestLeave: (leave: () => void) => void = useRequestLeave();
-
-  useToolDirty(dirtyCount, save);
-
-  return (
-    <button type={"button"} onClick={() => requestLeave(onLeave)}>
-      Leave
-    </button>
-  );
-}
-
-function DocumentLeaver({ document }: { document: IToolDocument }): ReactElement {
+function Leaver({ document, onLeave = noop }: { document: IToolDocument; onLeave?: () => void }): ReactElement {
   const requestLeave: (leave: () => void) => void = useRequestLeave();
 
   useToolDocument(document);
 
   return (
-    <button type={"button"} onClick={() => requestLeave(noop)}>
+    <button type={"button"} onClick={() => requestLeave(onLeave)}>
       Leave
     </button>
   );
@@ -46,11 +25,7 @@ describe("ToolLeaveDialog", () => {
   it("leaves immediately when nothing is unsaved", async () => {
     const onLeave = jest.fn();
 
-    const { getByText } = renderWithProviders(
-      <>
-        <Leaver dirtyCount={0} onLeave={onLeave} />
-      </>
-    );
+    const { getByText } = renderWithProviders(<Leaver document={mockToolDocument(0)} onLeave={onLeave} />);
 
     await userEvent.click(getByText("Leave"));
 
@@ -61,27 +36,19 @@ describe("ToolLeaveDialog", () => {
   it("asks before discarding unsaved work, and says how much", async () => {
     const onLeave = jest.fn();
 
-    const { getByText } = renderWithProviders(
-      <>
-        <Leaver dirtyCount={3} onLeave={onLeave} />
-      </>
-    );
+    const { getByText } = renderWithProviders(<Leaver document={mockToolDocument(3)} onLeave={onLeave} />);
 
     await userEvent.click(getByText("Leave"));
 
     expect(getByText("Leave without saving?")).toBeInTheDocument();
-    expect(getByText(/3 files have edits/)).toBeInTheDocument();
+    expect(getByText(/^3 changes are not written to disk/)).toBeInTheDocument();
     expect(onLeave).not.toHaveBeenCalled();
   });
 
   it("stays put when the prompt is declined", async () => {
     const onLeave = jest.fn();
 
-    const { getByText, queryByText } = renderWithProviders(
-      <>
-        <Leaver dirtyCount={1} onLeave={onLeave} />
-      </>
-    );
+    const { getByText, queryByText } = renderWithProviders(<Leaver document={mockToolDocument(1)} onLeave={onLeave} />);
 
     await userEvent.click(getByText("Leave"));
     await userEvent.click(getByText("Stay"));
@@ -94,11 +61,7 @@ describe("ToolLeaveDialog", () => {
   it("goes through once the discard is confirmed", async () => {
     const onLeave = jest.fn();
 
-    const { getByText } = renderWithProviders(
-      <>
-        <Leaver dirtyCount={1} onLeave={onLeave} />
-      </>
-    );
+    const { getByText } = renderWithProviders(<Leaver document={mockToolDocument(1)} onLeave={onLeave} />);
 
     await userEvent.click(getByText("Leave"));
     await userEvent.click(getByText("Discard and leave"));
@@ -106,21 +69,17 @@ describe("ToolLeaveDialog", () => {
     expect(onLeave).toHaveBeenCalledTimes(1);
   });
 
-  it("phrases a single file as one", async () => {
-    const { getByText } = renderWithProviders(
-      <>
-        <Leaver dirtyCount={1} onLeave={jest.fn()} />
-      </>
-    );
+  it("phrases a single change as one", async () => {
+    const { getByText } = renderWithProviders(<Leaver document={mockToolDocument(1)} />);
 
     await userEvent.click(getByText("Leave"));
 
-    expect(getByText(/1 file has edits/)).toBeInTheDocument();
+    expect(getByText(/^1 change is not written to disk/)).toBeInTheDocument();
   });
 
-  it("counts changes for a document that holds them by value", async () => {
+  it("counts the changes an edited document holds by value", async () => {
     const { document, part, tool } = mockEditedDocument();
-    const { getByText } = renderWithProviders(<DocumentLeaver document={tool} />);
+    const { getByText } = renderWithProviders(<Leaver document={tool} />);
 
     document.edit("Set", () => part.change({ x: 1, y: 1 }));
     await userEvent.click(getByText("Leave"));
@@ -128,14 +87,10 @@ describe("ToolLeaveDialog", () => {
     expect(getByText(/^2 changes are not written to disk/)).toBeInTheDocument();
   });
 
-  it("offers no save for an editor that published nothing to save with", async () => {
+  it("offers no save for a document with nowhere to be written", async () => {
     // A file served out of an archive can be edited and read but has nowhere to be written, so the honest choice is
     // between discarding and staying rather than a button that would do nothing.
-    const { getByText, queryByText } = renderWithProviders(
-      <>
-        <Leaver dirtyCount={1} onLeave={jest.fn()} />
-      </>
-    );
+    const { getByText, queryByText } = renderWithProviders(<Leaver document={mockToolDocument(1)} />);
 
     await userEvent.click(getByText("Leave"));
 
@@ -146,11 +101,7 @@ describe("ToolLeaveDialog", () => {
     const onLeave = jest.fn();
     const save = jest.fn(async (): Promise<boolean> => true);
 
-    const { getByText } = renderWithProviders(
-      <>
-        <Leaver dirtyCount={1} onLeave={onLeave} save={save} />
-      </>
-    );
+    const { getByText } = renderWithProviders(<Leaver document={mockToolDocument(1, save)} onLeave={onLeave} />);
 
     await userEvent.click(getByText("Leave"));
     await userEvent.click(getByText("Save and leave"));
@@ -165,11 +116,7 @@ describe("ToolLeaveDialog", () => {
     const onLeave = jest.fn();
     const save = jest.fn(async (): Promise<boolean> => false);
 
-    const { getByText } = renderWithProviders(
-      <>
-        <Leaver dirtyCount={1} onLeave={onLeave} save={save} />
-      </>
-    );
+    const { getByText } = renderWithProviders(<Leaver document={mockToolDocument(1, save)} onLeave={onLeave} />);
 
     await userEvent.click(getByText("Leave"));
     await userEvent.click(getByText("Save and leave"));

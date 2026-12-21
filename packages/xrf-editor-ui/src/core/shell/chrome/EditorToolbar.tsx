@@ -45,7 +45,7 @@ export function EditorToolbar({
 
   const label: Nullable<string> = title ?? tool?.label ?? null;
 
-  const hasHistory: boolean = Boolean(activeDocumentService.document?.history);
+  const hasHistory: boolean = activeDocumentService.document !== null;
   const hasActions: boolean = Boolean(actions) || hasHistory;
 
   const onGoBack = useCallback(() => {

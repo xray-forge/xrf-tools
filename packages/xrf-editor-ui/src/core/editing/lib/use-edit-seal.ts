@@ -12,7 +12,7 @@ export function useEditSeal(): void {
 
   useEffect(() => {
     function onRelease(): void {
-      activeDocumentService.document?.history?.seal();
+      activeDocumentService.document?.history.seal();
     }
 
     function onKeyDown(event: KeyboardEvent): void {

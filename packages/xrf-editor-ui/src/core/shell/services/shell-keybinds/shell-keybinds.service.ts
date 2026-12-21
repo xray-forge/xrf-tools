@@ -25,12 +25,12 @@ export class ShellKeybindsService {
 
   /** Whether the open document has a step to take back. */
   public get canUndo(): boolean {
-    return this.history !== null && this.history.undoLabel !== null;
+    return Boolean(this.history?.undoLabel);
   }
 
   /** Whether the open document has a step to make again. */
   public get canRedo(): boolean {
-    return this.history !== null && this.history.redoLabel !== null;
+    return Boolean(this.history?.redoLabel);
   }
 
   /** Undo with the step it would take back: "Undo Move wpn_ak74". */

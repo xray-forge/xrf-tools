@@ -14,14 +14,12 @@ export interface IEditHistory {
 
 /** The open document as the shell sees it: what it has unsaved, how it is saved, and its history. */
 export interface IToolDocument {
+  /** The changes no file holds yet. */
   readonly unsavedCount: number;
-  /** What `unsavedCount` counts, as the leave prompt says it. */
-  readonly unsavedUnit: "change" | "file";
   readonly isSaving: boolean;
   /** Whether a save would write something now. */
   readonly canSave: boolean;
-  /** Null for a document that cannot be undone. */
-  readonly history: Nullable<IEditHistory>;
+  readonly history: IEditHistory;
   /**
    * @returns Whether nothing is left unsaved.
    */

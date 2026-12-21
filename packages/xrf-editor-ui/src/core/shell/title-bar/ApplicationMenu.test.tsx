@@ -1,18 +1,22 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { act, RenderResult, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { ReactElement, ReactNode } from "react";
+import { ReactElement, ReactNode, useState } from "react";
 import { useLocation } from "react-router-dom";
 
 import { IToolDocument, useEditSeal } from "@/core/editing";
-import { IMockEditedDocument, mockEditedDocument } from "@/core/editing/fixtures/edited-document.mocks";
+import {
+  IMockEditedDocument,
+  mockEditedDocument,
+  mockToolDocument,
+} from "@/core/editing/fixtures/edited-document.mocks";
 import { KeybindsDispatcher } from "@/core/keybinds";
 import { NotificationsService } from "@/core/notifications/services";
 import { SettingsDialog } from "@/core/settings-dialog/components/SettingsDialog";
 import { CLOSE_TOOL_KEYBIND_COMMAND } from "@/core/shell/commands";
 import { useShellMenus } from "@/core/shell/contributions";
 import { useShellToolRoute } from "@/core/shell/frame/use-shell-tool-route";
-import { useToolBusy, useToolDirty, useToolDocument } from "@/core/shell/lifecycle";
+import { useToolBusy, useToolDocument } from "@/core/shell/lifecycle";
 import { EMenuEntryKind, IMenuContribution } from "@/core/shell/menu/lib";
 import { useShellOwnMenus } from "@/core/shell/menu/use-shell-own-menus";
 import { ApplicationMenu } from "@/core/shell/title-bar/ApplicationMenu";
@@ -22,10 +26,11 @@ import { SPRITE_EQUIPMENT_EDITOR_MENU } from "@/tools/sprite-equipment-editor/me
 
 const PLANNED_ROUTE: string = "/level-compiler";
 
-function Location({ dirtyCount = 0, isBusy = false }: { dirtyCount?: number; isBusy?: boolean }): ReactElement {
+function Location({ unsavedCount = 0, isBusy = false }: { unsavedCount?: number; isBusy?: boolean }): ReactElement {
   const { pathname } = useLocation();
+  const [document] = useState<IToolDocument>(() => mockToolDocument(unsavedCount));
 
-  useToolDirty(dirtyCount);
+  useToolDocument(document);
   useToolBusy(isBusy);
 
   return <div>at {pathname}</div>;
@@ -144,7 +149,7 @@ describe("ApplicationMenu", () => {
   });
 
   it("asks before closing a tool that holds unsaved work", async () => {
-    const result: RenderResult = renderMenu(<Location dirtyCount={2} />, PLANNED_ROUTE);
+    const result: RenderResult = renderMenu(<Location unsavedCount={2} />, PLANNED_ROUTE);
 
     await openMenu(result, "File");
     await userEvent.click(result.getByRole("menuitem", { name: /^Close/ }));

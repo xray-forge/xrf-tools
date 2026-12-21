@@ -87,19 +87,19 @@ describe("TexturesEditorWorkspace", () => {
 
     edit(documentService);
 
-    expect(lifecycle.dirtyCount).toBe(1);
+    expect(lifecycle.unsavedCount).toBe(1);
 
-    act(() => active?.history?.undo());
+    act(() => active?.history.undo());
 
-    expect(lifecycle.dirtyCount).toBe(0);
+    expect(lifecycle.unsavedCount).toBe(0);
 
-    act(() => active?.history?.redo());
+    act(() => active?.history.redo());
 
     await act(async () => {
       expect(await active?.save()).toBe(true);
     });
 
-    expect(lifecycle.dirtyCount).toBe(0);
+    expect(lifecycle.unsavedCount).toBe(0);
     expect(documentService.form?.bumpName).toBe("ston\\other_bump");
   });
 

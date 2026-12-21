@@ -1,5 +1,3 @@
-import { Nullable } from "@xrf/types";
-
 import { EditedDocument, IDocumentWriter } from "./edited-document";
 import { IEditHistory, IToolDocument } from "./tool-document";
 
@@ -8,8 +6,6 @@ import { IEditHistory, IToolDocument } from "./tool-document";
  * a Save from the toolbar, a keybind or the leave prompt all go the same way.
  */
 export class WrittenDocument<S extends object> implements IToolDocument {
-  public readonly unsavedUnit = "change" as const;
-
   public constructor(
     private readonly document: EditedDocument<S>,
     private readonly writer: IDocumentWriter<S>
@@ -27,7 +23,7 @@ export class WrittenDocument<S extends object> implements IToolDocument {
     return this.document.canSaveWith(this.writer);
   }
 
-  public get history(): Nullable<IEditHistory> {
+  public get history(): IEditHistory {
     return this.document.history;
   }
 

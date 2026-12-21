@@ -1,7 +1,16 @@
 import { Logger } from "@xrf/logging";
 import { Nullable } from "@xrf/types";
 
-import { EditedDocument, IDocumentWriter, IEditedPart, IEditedPartOptions, WrittenDocument } from "@/core/editing";
+import {
+  EditedDocument,
+  IDocumentWriter,
+  IEditedPart,
+  IEditedPartOptions,
+  IEditHistory,
+  IToolDocument,
+  WrittenDocument,
+} from "@/core/editing";
+import { noop } from "@/lib/callbacks/noop";
 
 /** What the mocked files say; an absent name is a value like any other. */
 export interface IMockSource {
@@ -46,4 +55,24 @@ export function mockEditedDocument(
   document.open({ x: 0, y: 0 });
 
   return { document, part, tool: new WrittenDocument(document, writer) };
+}
+
+/** A history with no steps. */
+const NO_STEPS: IEditHistory = { undoLabel: null, redoLabel: null, undo: noop, redo: noop, seal: noop };
+
+/**
+ * A document as the shell sees it and nothing more, for the shell's own tests of what it asks and saves.
+ *
+ * @param unsavedCount - The changes it holds.
+ * @param save - How it is saved, which may throw; it offers no Save without one.
+ * @returns The document.
+ */
+export function mockToolDocument(unsavedCount: number, save?: () => Promise<boolean>): IToolDocument {
+  return {
+    unsavedCount,
+    isSaving: false,
+    canSave: save !== undefined,
+    history: NO_STEPS,
+    save: async () => (await save?.()) ?? false,
+  };
 }
