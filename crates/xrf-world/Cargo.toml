@@ -37,7 +37,7 @@ xrf-material = { workspace = true }
 xrf-ogf = { workspace = true, features = ["fixtures"] }
 xrf-skeleton = { workspace = true, features = ["fixtures"] }
 
-# One frame of a level's world: creatures posed, objects standing and merged, sounds played.
+# One frame of a level's world and of a viewport over it: objects, effects, sounds, camera and weather.
 [[bench]]
 name = "frame"
 harness = false

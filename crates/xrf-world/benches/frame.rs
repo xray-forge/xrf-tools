@@ -1,31 +1,46 @@
-//! What one frame of a level's world costs the render thread, over levels made here, each holding one kind of work.
+//! What one frame of a level's world costs the render thread, over levels made here, each holding one kind of work: the
+//! level's own frame first, then a viewport's.
 //!
 //! - **Posed.** 64 creatures of a stalker's 45 bones, each moved and playing a motion, and a weapon hung from a bone of
 //!   each: a crowded scene of the game's simulation.
 //! - **Standing.** 2048 hosted objects at rest, about a large level's spawn, its provider answering that nothing
 //!   changed.
 //! - **Merged.** The same objects at a revision a frame, as a simulation whose objects come and go answers.
+//! - **Churning.** The same objects with one of them leaving and coming back every other frame, which has every object
+//!   settled again.
+//! - **Orphaned.** The same objects at rest and one more hung from an object that never stands.
+//! - **Playing.** 128 zones and their particles, a quarter of them carried by a motion and an eighth campfires.
 //! - **Sounding.** 256 static sounds and 128 zones all looping, sent to an outlet that hands every frame back.
+//!
+//! A viewport's own frame is its camera and its weather, a day of 24 keyframes over a level of 8 modifiers.
+//!
+//! - **Running.** Its clock runs at the engine's time factor, so every frame is lit anew.
+//! - **Still.** Its clock is paused.
 
 use std::hint::black_box;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
+use xrf_animation_envelope::{AnimationEnvelope, AnimationKey, AnimationShape};
+use xrf_anm::AnmFile;
 use xrf_audio_scene::AudioSceneFrame;
 use xrf_bench::{Criterion, bench_main};
 use xrf_collections::HashMap;
-use xrf_environment::WeatherDescriptor;
+use xrf_engine_target::XrayEngine;
+use xrf_environment::{WeatherDescriptor, WeatherModifier};
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::testing::create_test_pool;
 use xrf_material::XraySurfaceDescriptor;
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_ogf::fixtures::OgfSkeletonFixture;
+use xrf_particles::{ParticleEngineProfile, ParticleLibrary};
 use xrf_renderer_contract::{
   LevelPart, RenderAssetSource, RenderLevelDetails, RenderLevelParticles, RenderLevelSource, RenderLevelSpawn,
-  RenderModelSkeleton, RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderSceneUpdate, RenderSpawnModel,
-  RenderSpawnModels, RenderViewportId, RenderWorld,
+  RenderModelSkeleton, RenderParticlePlacement, RenderParticleSource, RenderSceneFeedback, RenderSceneFrame,
+  RenderSceneId, RenderSceneUpdate, RenderSky, RenderSkyTextures, RenderSpawnModel, RenderSpawnModels, RenderViewFrame,
+  RenderViewInput, RenderViewOptions, RenderViewportId, RenderWorld, WeatherTextureKind,
 };
 use xrf_skeleton::fixtures::SkeletonMotionFixture;
 use xrf_streaming::LoadWorkers;
@@ -35,9 +50,10 @@ use xrf_visual::{
 };
 use xrf_world::{
   World, WorldEventSink, WorldHostAttachment, WorldHostCycle, WorldHostObject, WorldHostTransform, WorldLevelSounds,
-  WorldLevelSource, WorldLevelWeather, WorldObjectFrame, WorldObjectKey, WorldObjectMobility, WorldObjectModel,
-  WorldObjectProvider, WorldObjectRead, WorldSound, WorldSoundFrame, WorldSoundInfo, WorldSoundSink, WorldStaticSound,
-  WorldViewportEvent, WorldZoneSound,
+  WorldLevelSource, WorldLevelWeather, WorldLevelZones, WorldObjectFrame, WorldObjectKey, WorldObjectMobility,
+  WorldObjectModel, WorldObjectProvider, WorldObjectRead, WorldSound, WorldSoundFrame, WorldSoundInfo, WorldSoundSink,
+  WorldStaticSound, WorldViewportEvent, WorldWeatherControl, WorldWeatherPlay, WorldWeatherTransition, WorldZone,
+  WorldZoneSound,
 };
 
 /// Creatures posed, and the motions they play.
@@ -48,14 +64,24 @@ const MOTIONS: SkeletonMotionFixture = SkeletonMotionFixture::STALKER;
 const PROPS: u64 = 2048;
 const PROP_VISUALS: u64 = 128;
 
-/// Looping static sounds and zones.
+/// Looping static sounds, and zones, sounding in one level and playing particles in another.
 const STATIC_SOUNDS: u32 = 256;
 const ZONES: u16 = 128;
+
+/// Object motions the moving zones share.
+const ZONE_MOTIONS: u16 = 8;
+
+/// Keyframes of a day of weather, and the level's modifiers of it.
+const KEYFRAMES: u32 = 24;
+const MODIFIERS: u16 = 8;
 
 const STALKER: &str = "actors\\stalker";
 const WEAPON: &str = "weapons\\ak74";
 const MOTION: &str = "norm_walk_fwd_0";
 const HAND: &str = "bip01_bone_20";
+const CYCLE: &str = "day";
+
+const VIEWPORT: RenderViewportId = RenderViewportId(1);
 
 /// The time between two frames.
 const STEP: Duration = Duration::from_millis(16);
@@ -144,10 +170,14 @@ fn model(name: &str) -> RenderSpawnModel {
   }
 }
 
-/// A level without sectors or weather, reading every visual it is asked for and playing `sounds` to an outlet.
+/// A level without sectors, reading every visual it is asked for, playing `sounds` to an outlet and holding whatever
+/// else it is given.
+#[derive(Default)]
 struct Level {
-  skeleton: Arc<AnimatedSkeleton>,
   sounds: WorldLevelSounds,
+  zones: Vec<WorldZone>,
+  placements: Vec<RenderParticlePlacement>,
+  weather: Option<WorldLevelWeather>,
 }
 
 impl Level {
@@ -186,11 +216,11 @@ impl WorldLevelSource for Level {
   }
 
   fn read_weather(&self) -> XrfResult<WorldLevelWeather> {
-    Err(Self::none())
+    self.weather.clone().ok_or_else(Self::none)
   }
 
   fn read_weather_cycle(&self, _: &str) -> XrfResult<Vec<WeatherDescriptor>> {
-    Err(Self::none())
+    Ok((0..KEYFRAMES).map(keyframe).collect())
   }
 
   fn read_spawn(&self) -> XrfResult<RenderLevelSpawn> {
@@ -209,11 +239,28 @@ impl WorldLevelSource for Level {
   }
 
   fn read_particles(&self) -> XrfResult<Option<RenderLevelParticles>> {
-    Ok(None)
+    Ok((!self.placements.is_empty()).then(|| RenderLevelParticles {
+      library: Arc::new(ParticleLibrary::default()),
+      profile: ParticleEngineProfile::new(XrayEngine::Extended, ParticleEngineProfile::DEFAULT_UPDATE_COEFFICIENT),
+      placements: self.placements.clone(),
+      surfaces: HashMap::new(),
+      collider: None,
+    }))
+  }
+
+  fn read_zones(&self) -> XrfResult<WorldLevelZones> {
+    Ok(WorldLevelZones {
+      engine: XrayEngine::Extended,
+      zones: self.zones.clone(),
+    })
+  }
+
+  fn read_object_motion(&self, _: &str) -> XrfResult<AnmFile> {
+    Ok(motion())
   }
 
   fn read_animations(&self, _: &str) -> XrfResult<Arc<AnimatedSkeleton>> {
-    Ok(Arc::clone(&self.skeleton))
+    Ok(Arc::new(skeleton()))
   }
 
   fn read_sounds(&self) -> XrfResult<WorldLevelSounds> {
@@ -241,6 +288,17 @@ impl WorldSoundSink for Outlet {
   }
 }
 
+/// A renderer holding every sky it is asked for.
+struct Skies;
+
+impl RenderSkyTextures for Skies {
+  fn request_sky(&mut self, _: &RenderSky) -> bool {
+    true
+  }
+
+  fn prefetch(&mut self, _: &str, _: WeatherTextureKind) {}
+}
+
 /// A viewport's world events sent nowhere.
 struct Silent;
 
@@ -254,6 +312,8 @@ enum Revision {
   Held,
   /// A new one each read, though the objects stay the same.
   Running,
+  /// A new one each read, the last object gone in every other.
+  Churning,
 }
 
 /// What a level's host answers each frame: its objects, the animated ones moved and playing their motion.
@@ -297,14 +357,19 @@ impl WorldObjectProvider for Host {
 
     let revision: u64 = match self.revision {
       Revision::Held => 0,
-      Revision::Running => read,
+      Revision::Running | Revision::Churning => read,
     };
+    let is_last_gone: bool = matches!(self.revision, Revision::Churning) && read.is_multiple_of(2);
 
     if known == Some(revision) {
       return WorldObjectRead::Unchanged;
     }
 
-    frame.objects.extend(self.objects.iter().cloned());
+    frame.objects.extend(
+      self.objects[..self.objects.len() - usize::from(is_last_gone)]
+        .iter()
+        .cloned(),
+    );
 
     WorldObjectRead::Changed { revision }
   }
@@ -364,6 +429,167 @@ fn props() -> Vec<WorldHostObject> {
     .collect()
 }
 
+/// Every prop, and a weapon held by a creature the host never names.
+fn orphaned() -> Vec<WorldHostObject> {
+  let mut objects: Vec<WorldHostObject> = props();
+
+  objects.push(WorldHostObject {
+    attachment: Some(WorldHostAttachment {
+      parent: WorldObjectKey::new(PROPS + 1),
+      bone: Arc::from(HAND),
+      is_root_locked: false,
+    }),
+    ..hosted(PROPS, &Arc::from(WEAPON))
+  });
+  objects
+}
+
+/// Four seconds carrying a zone along x and back, turning it once.
+fn motion() -> AnmFile {
+  let envelope = |values: [f32; 3]| AnimationEnvelope {
+    keys: values
+      .into_iter()
+      .zip([0.0, 2.0, 4.0])
+      .map(|(value, time)| AnimationKey {
+        value,
+        time,
+        shape: AnimationShape::Linear,
+        ..AnimationKey::default()
+      })
+      .collect(),
+    ..AnimationEnvelope::default()
+  };
+
+  AnmFile {
+    name: String::new(),
+    frame_start: 0,
+    frame_end: 120,
+    fps: AnmFile::DEFAULT_FPS,
+    version: AnmFile::CURRENT_VERSION,
+    channels: [
+      envelope([0.0, 6.0, 0.0]),
+      envelope([0.0; 3]),
+      envelope([0.0; 3]),
+      envelope([0.0, 3.0, 6.0]),
+      envelope([0.0; 3]),
+      envelope([0.0; 3]),
+    ],
+  }
+}
+
+/// The motion carrying zone `id`, none for one that stands.
+fn zone_motion(id: u16) -> Option<String> {
+  (id % 4 == 1).then(|| format!("zones\\torrid_{}", id / 4 % ZONE_MOTIONS))
+}
+
+/// Where zone `id` spawned, on a grid eight metres apart.
+fn zone_place(id: u16) -> Mat4 {
+  Mat4::from_translation(Vec3::new(f32::from(id % 16) * 8.0, 0.0, f32::from(id / 16) * 8.0))
+}
+
+fn zones() -> Vec<WorldZone> {
+  (0..ZONES)
+    .map(|id| WorldZone {
+      id,
+      transform: zone_place(id),
+      motion: zone_motion(id),
+      center: Vec3::Y,
+      radius: 3.0,
+    })
+    .collect()
+}
+
+fn placements() -> Vec<RenderParticlePlacement> {
+  (0..ZONES)
+    .map(|id| RenderParticlePlacement {
+      source: if id % 8 == 0 {
+        RenderParticleSource::Campfire {
+          id,
+          idle: String::from("campfires\\idle"),
+          disabled: String::from("campfires\\disabled"),
+          enabling: String::from("campfires\\enabling"),
+        }
+      } else {
+        RenderParticleSource::Zone {
+          id,
+          idle: format!("anomalies\\idle_{}", id % 8),
+        }
+      },
+      transform: zone_place(id).to_cols_array(),
+      motion: zone_motion(id),
+    })
+    .collect()
+}
+
+/// The day's keyframe at `hour`, every value of it its own.
+fn keyframe(hour: u32) -> WeatherDescriptor {
+  let share: f32 = hour as f32 / KEYFRAMES as f32;
+
+  WeatherDescriptor {
+    time: hour * 3600,
+    sky_texture: format!("sky\\sky_{hour:02}"),
+    sky_texture_env: format!("sky\\sky_{hour:02}#small"),
+    sky_color: [share; 3],
+    sky_rotation: share,
+    clouds_texture: format!("sky\\clouds_{hour:02}"),
+    clouds_color: [share; 4],
+    clouds_rotation: share,
+    far_plane: 500.0 + share * 500.0,
+    fog_color: [share; 3],
+    fog_density: share,
+    fog_distance: 400.0 + share * 400.0,
+    rain_density: share,
+    rain_color: [share; 3],
+    wind_speed: share * 100.0,
+    wind_direction: share,
+    hemi_color: [share; 4],
+    sun_color: [share; 3],
+    ambient_color: [share; 3],
+    ambient: Some(String::from("ambient_day")),
+    sun: Some(String::from("sun_day")),
+    sun_direction: Some([share, -1.0, 0.0]),
+    is_sun_fixed: false,
+    sun_azimuth: 0.0,
+    sun_shafts_intensity: share,
+    water_intensity: share,
+    tree_amplitude: share,
+    tree_speed: share,
+    tree_rotation: share,
+    tree_wave: [share; 3],
+    thunderbolt_collection: None,
+    thunderbolt_period: 0.0,
+    thunderbolt_duration: 0.0,
+    hemi_vibrance: 1.0,
+    hemi_contrast: 1.0,
+    wet_surface_factor: 0.0,
+    volumetric_intensity_factor: 1.0,
+    volumetric_distance_factor: 1.0,
+    bloom_threshold: 3.5,
+    bloom_exposure: 3.0,
+    bloom_sky_intensity: 0.6,
+  }
+}
+
+fn weather() -> WorldLevelWeather {
+  WorldLevelWeather {
+    modifiers: (0..MODIFIERS)
+      .map(|index| WeatherModifier {
+        position: [f32::from(index) * 20.0, 0.0, 0.0],
+        radius: 60.0,
+        power: 1.0,
+        far_plane: 300.0,
+        fog_color: [0.5; 3],
+        fog_density: 0.5,
+        ambient: [0.1; 3],
+        sky_color: [0.5; 3],
+        hemi_color: [0.5; 3],
+        flags: WeatherModifier::ALL,
+      })
+      .collect(),
+    ..WorldLevelWeather::default()
+  }
+}
+
 fn sounds() -> WorldLevelSounds {
   let sound = |index: u32| WorldSound::new(&format!("ambient\\loop_{index:03}"), Some(WorldSoundInfo::default()));
 
@@ -399,31 +625,26 @@ fn sounds() -> WorldLevelSounds {
 struct Shown {
   world: World,
   now: Instant,
+  options: RenderViewOptions,
 }
 
 impl Shown {
-  /// Shows a level of `sounds` whose host is `host`, played until everything it opens with stands.
-  fn open(sounds: WorldLevelSounds, host: Host) -> Self {
-    let viewport: RenderViewportId = RenderViewportId(1);
+  /// Shows `level` whose host is `host`, played until everything it opens with stands.
+  fn open(level: Level, host: Host) -> Self {
     let mut world: World = World::new(LoadWorkers::new(Arc::new(create_test_pool(4))));
 
-    world.attach(viewport, Box::new(Silent));
+    world.attach(VIEWPORT, Box::new(Silent));
 
     let scene: RenderSceneId = world
-      .show_level(
-        viewport,
-        Some(Arc::new(Level {
-          skeleton: Arc::new(skeleton()),
-          sounds,
-        })),
-      )
+      .show_level(VIEWPORT, Some(Arc::new(level)))
       .expect("the viewport is attached");
 
-    world.set_object_provider(viewport, Arc::new(host));
+    world.set_object_provider(VIEWPORT, Arc::new(host));
 
     let mut shown: Self = Self {
       world,
       now: Instant::now(),
+      options: RenderViewOptions::default(),
     };
     let started: Instant = Instant::now();
     let mut warmed: usize = 0;
@@ -458,6 +679,55 @@ impl Shown {
       .next()
       .expect("the level plays")
   }
+
+  /// Shows a level of weather playing a day of it, whose clock runs unless it `is_paused`, until it lights the view.
+  fn open_view(is_paused: bool) -> Self {
+    let level: Level = Level {
+      weather: Some(weather()),
+      ..Level::default()
+    };
+    let mut shown: Self = Self::open(level, Host::new(Vec::new(), Revision::Held));
+
+    shown.world.play_weather(
+      VIEWPORT,
+      WorldWeatherPlay::Cycle {
+        name: String::from(CYCLE),
+      },
+      WorldWeatherTransition::Cut,
+    );
+    shown.world.set_weather_control(
+      VIEWPORT,
+      WorldWeatherControl {
+        is_paused,
+        ..WorldWeatherControl::default()
+      },
+    );
+
+    let started: Instant = Instant::now();
+
+    while shown.advance_view().lighting.fog.is_none() {
+      assert!(started.elapsed() < WAIT, "the weather never played");
+      std::thread::sleep(Duration::from_millis(1));
+    }
+
+    shown
+  }
+
+  /// The viewport's next frame.
+  fn advance_view(&mut self) -> RenderViewFrame {
+    self.now += STEP;
+    self.world.advance_view(
+      VIEWPORT,
+      RenderViewInput {
+        now: self.now,
+        delta: STEP,
+        height: 1080.0,
+        options: &self.options,
+        skies: &mut Skies,
+        sequence: None,
+      },
+    )
+  }
 }
 
 /// How many objects a frame poses, and how many it moves.
@@ -472,11 +742,36 @@ fn count_posed(frame: &RenderSceneFrame) -> (usize, usize) {
     })
 }
 
+/// How many particle systems a frame moves.
+fn count_moved_emitters(frame: &RenderSceneFrame) -> usize {
+  frame
+    .updates
+    .iter()
+    .filter(|update| matches!(update, RenderSceneUpdate::MoveEmitter { .. }))
+    .count()
+}
+
 fn bench_frame(criterion: &mut Criterion) {
-  let mut posed: Shown = Shown::open(WorldLevelSounds::default(), Host::new(creatures(), Revision::Held));
-  let mut standing: Shown = Shown::open(WorldLevelSounds::default(), Host::new(props(), Revision::Held));
-  let mut merged: Shown = Shown::open(WorldLevelSounds::default(), Host::new(props(), Revision::Running));
-  let mut sounding: Shown = Shown::open(sounds(), Host::new(Vec::new(), Revision::Held));
+  let mut posed: Shown = Shown::open(Level::default(), Host::new(creatures(), Revision::Held));
+  let mut standing: Shown = Shown::open(Level::default(), Host::new(props(), Revision::Held));
+  let mut merged: Shown = Shown::open(Level::default(), Host::new(props(), Revision::Running));
+  let mut churning: Shown = Shown::open(Level::default(), Host::new(props(), Revision::Churning));
+  let mut orphaned: Shown = Shown::open(Level::default(), Host::new(orphaned(), Revision::Held));
+  let mut playing: Shown = Shown::open(
+    Level {
+      zones: zones(),
+      placements: placements(),
+      ..Level::default()
+    },
+    Host::new(Vec::new(), Revision::Held),
+  );
+  let mut sounding: Shown = Shown::open(
+    Level {
+      sounds: sounds(),
+      ..Level::default()
+    },
+    Host::new(Vec::new(), Revision::Held),
+  );
   let creatures: usize = CREATURES as usize;
 
   assert_eq!(
@@ -485,8 +780,15 @@ fn bench_frame(criterion: &mut Criterion) {
     "every creature is posed and moved, the weapon it holds with it"
   );
   assert!(
-    standing.advance(HashMap::new()).updates.is_empty() && merged.advance(HashMap::new()).updates.is_empty(),
+    [&mut standing, &mut merged, &mut orphaned]
+      .into_iter()
+      .all(|shown| shown.advance(HashMap::new()).updates.is_empty()),
     "nothing at rest is posted"
+  );
+  assert_eq!(
+    count_moved_emitters(&playing.advance(HashMap::new())),
+    usize::from(ZONES / 4),
+    "every zone a motion carries moves"
   );
   assert_eq!(
     sounding.advance(HashMap::new()).sounding.len(),
@@ -500,6 +802,9 @@ fn bench_frame(criterion: &mut Criterion) {
     ("posed", &mut posed),
     ("standing", &mut standing),
     ("merged", &mut merged),
+    ("churning", &mut churning),
+    ("orphaned", &mut orphaned),
+    ("playing", &mut playing),
     ("sounding", &mut sounding),
   ] {
     group.bench_function(name, |bencher| {
@@ -510,4 +815,18 @@ fn bench_frame(criterion: &mut Criterion) {
   group.finish();
 }
 
-bench_main!(bench_frame);
+fn bench_view(criterion: &mut Criterion) {
+  let mut group = criterion.benchmark_group("view");
+
+  for (name, is_paused) in [("running", false), ("still", true)] {
+    let mut shown: Shown = Shown::open_view(is_paused);
+
+    group.bench_function(name, |bencher| {
+      bencher.iter(|| black_box(shown.advance_view()));
+    });
+  }
+
+  group.finish();
+}
+
+bench_main!(bench_frame, bench_view);
