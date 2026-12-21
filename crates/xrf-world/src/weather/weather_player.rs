@@ -197,6 +197,8 @@ impl WeatherPlayer {
 
     if ahead <= LONGEST_FOLLOW {
       self.run(ahead);
+      // Rounding across midnight could leave it past the host's clock, whose next reading would then be a step back.
+      self.time = WeatherTime::of_day(clock.time);
     } else {
       self.seek(clock.time);
     }

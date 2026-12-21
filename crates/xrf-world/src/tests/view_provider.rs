@@ -160,6 +160,17 @@ fn weather_follows_the_hosts_clock_running_on_or_seeking() {
   player.follow_clock(Some(clock(0.2)));
   assert!((player.get_time() - 0.2 * 3600.0).abs() < 1e-2);
 
+  // Run across midnight it stands at the host's very time, so the same clock read again, as while a game is paused, is
+  // no step back.
+  for seconds in [86_399.95, 0.1] {
+    player.follow_clock(Some(WorldHostClock {
+      time: seconds,
+      rate: 10.0,
+    }));
+  }
+
+  assert_eq!(player.get_time(), 0.1);
+
   // Let go, it runs its own clock, paused by default.
   player.follow_clock(None);
   assert_eq!(player.get_clock_rate(), 0.0);
