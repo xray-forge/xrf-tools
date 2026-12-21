@@ -2,11 +2,14 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xrf_game_loop::{LoopFrame, LoopPace};
 use xrf_game_movement::MovementMode;
-use xrf_game_state::{GamePauseReason, GameRules};
+use xrf_game_state::{GameFrame, GamePauseReason, GameRules};
 
 use crate::console::game_server_effect::GameServerEffect;
-use crate::fixtures::fixture_game_server::{create_played_server, create_server, wait_failure};
+use crate::fixtures::fixture_game_server::{
+  create_played_server, create_played_server_with, create_server, wait_failure,
+};
 use crate::flow::game_flow_stage::GameFlowStage;
 use crate::flow::game_server::GameServer;
 use crate::flow::game_server_notice::GameServerNotice;
@@ -252,4 +255,30 @@ fn holds_a_travel_and_its_loop_until_it_settles_or_fails() {
   assert_eq!(server.get_stage(), GameFlowStage::Playing);
   assert_eq!(simulation(&server).get_level(), "zaton");
   wait_load_pause(&server, false);
+}
+
+#[test]
+fn steps_a_game_started_held_once_so_its_level_stands_and_holds_it_there() {
+  let server: GameServer<ShownParts> = create_played_server_with("held-start", &[], |session| {
+    assert!(
+      !session.state.is_level_simulated(),
+      "a new game enters its level unsimulated"
+    );
+    session.loop_session.paused_by = Some(GamePauseReason::DEVELOPER);
+  });
+  let deadline: Instant = Instant::now() + WAIT;
+
+  while simulation(&server).get_pace()
+    != (LoopPace::Paused {
+      tick: 1,
+      holds: vec![GamePauseReason::DEVELOPER],
+    })
+  {
+    assert!(Instant::now() < deadline, "the held start never stepped its first tick");
+    std::thread::sleep(Duration::from_millis(1));
+  }
+
+  let latest: Arc<LoopFrame<GameFrame>> = simulation(&server).get_latest().expect("the step published a frame");
+
+  assert!(latest.state.is_level_simulated);
 }

@@ -21,7 +21,7 @@ pub struct GameReplayPlan {
 
 impl GameReplayPlan {
   /// Returns the load request of this replay on `tree`: the game its recording's header names, ending the run at the
-  /// recording's end when `is_exit_at_end`, held at its first tick when `is_paused`.
+  /// recording's end when `is_exit_at_end`, held from its start when `is_paused`.
   ///
   /// # Errors
   ///

@@ -359,8 +359,8 @@ impl McpTools {
               to its end with this build's state digests"),
             "paused": {
               "type": "boolean",
-              "description": "Start held at the first tick, drawing on, until `pause off` or `step`; false unless \
-                given; a development option, which a release run refuses"
+              "description": "Start held, drawing on, until `pause off` or `step`, once a step put the level's objects \
+                online; false unless given; a development option, which a release run refuses"
             },
             "fast_forward": {
               "type": "boolean",

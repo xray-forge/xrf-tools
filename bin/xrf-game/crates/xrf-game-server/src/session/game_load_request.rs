@@ -17,6 +17,7 @@ pub struct GameLoadRequest {
   pub mode: MovementMode,
   /// Recording to write or replay; `None` for an unrecorded session.
   pub recording: Option<GameRecordingRequest>,
-  /// Whether the loop starts under the developer pause, holding its first tick until resumed or stepped.
+  /// Whether the loop starts under the developer pause, holding until resumed or stepped; a level A-Life has not yet
+  /// updated is stepped once first, so its objects stand.
   pub is_paused: bool,
 }
