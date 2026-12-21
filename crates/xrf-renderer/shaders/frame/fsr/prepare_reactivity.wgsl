@@ -5,8 +5,8 @@
 // accumulation masks, the accumulation the next frame starts from, and the thin features to lock. FSR writes each lock
 // to the display pixel its sample falls in; the accumulation gathers it from here instead. The transparency and
 // composition mask is the plants (grass and leaves) the wind swayed this frame: the sway changes what an alpha-tested
-// card covers, which their motion does not carry, so their locks are taken off and their history clamped as AMD
-// advises for such surfaces. A plant standing still keeps its locks.
+// card covers, which their motion does not carry, so their locks wear away and their history is clamped closer as AMD
+// advises for such surfaces (`PLANT_COMPOSITION`). A plant standing still keeps its locks.
 
 #import "common/gbuffer_flags"
 @group(0) @binding(1) var dilated_depth: texture_2d<f32>;
@@ -28,8 +28,11 @@ const DEPTH_SEPARATION: f32 = 1.37e-5;
 const SIMILAR_THRESHOLD: f32 = 0.9;
 // The weakest thin feature locked.
 const LOCK_STRENGTH_MIN: f32 = 1.0 / 100.0;
-// The transparency and composition value of a plant: one removes its lock outright.
-const PLANT_COMPOSITION: f32 = 1.0;
+// The transparency and composition value of a plant the wind moved: its lock worn away within a few frames, its history
+// clamped to about twice the neighbourhood's spread. At one, which removes the lock outright and clamps tightest, a
+// cut-out's neighbourhood changing every frame left FSR almost nothing of its history at Performance: plants flickered
+// twice past the reference's own motion (1.55 against DLSS's 0.81, reeds at Zaton) and smeared no less.
+const PLANT_COMPOSITION: f32 = 0.3;
 
 struct PrepareReactivityOutput {
   @location(0) masks: vec4<f32>,
