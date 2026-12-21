@@ -17,6 +17,8 @@ pub enum GameSettingsGroup {
   Audio,
   /// The player's screens (`interface.`), read as each is built.
   Interface,
+  /// Level streaming (`streaming.`): which levels beside the one played are kept loaded.
+  Streaming,
 }
 
 impl GameSettingsGroup {
@@ -31,6 +33,7 @@ impl GameSettingsGroup {
       "input" => Some(Self::Input),
       "audio" => Some(Self::Audio),
       "interface" => Some(Self::Interface),
+      "streaming" => Some(Self::Streaming),
       _ => None,
     }
   }

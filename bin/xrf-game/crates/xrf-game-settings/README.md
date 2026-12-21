@@ -1,20 +1,21 @@
 # xrf-game-settings
 
-Game settings for rendering, the window, input, audio and interface: presets, the settings file, a run's overrides, and the store
-that holds them while the game runs. The game loads them at start; the console, and the bridge through it, change them
-in the store.
+Game settings for rendering, the window, input, audio, interface and level streaming: presets, the settings file, a
+run's overrides, and the store that holds them while the game runs. The game loads them at start; the console, and the
+bridge through it, change them in the store.
 
 ## Settings
 
 `GameSettings` reuses the renderer's settings types where they exist and adds the game's own groups:
 
-| Group                         | Contents                                                                                                                                        |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `render`, `view`, `upscaling` | Renderer settings.                                                                                                                              |
-| `window`                      | How the game window opens, its size from 640 by 360 to 16384 a side.                                                                            |
-| `input`                       | Mouse `sensitivity` (0.0025 rad per count), `lookout_toggle`, and key overrides.                                                                |
-| `audio`                       | `volumes`: master, music, ambience, world and previews, each from 0 to 1, all 1 by default.                                                     |
-| `interface`                   | `item_pictures`: where items' pictures come from (`source`: `sheet` or `model`) and how finely (`density`, `texture_filtering`, `texture_lod`). |
+| Group                         | Contents                                                                                                                                                    |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `render`, `view`, `upscaling` | Renderer settings.                                                                                                                                          |
+| `window`                      | How the game window opens, its size from 640 by 360 to 16384 a side.                                                                                        |
+| `input`                       | Mouse `sensitivity` (0.0025 rad per count), `lookout_toggle`, and key overrides.                                                                            |
+| `audio`                       | `volumes`: master, music, ambience, world and previews, each from 0 to 1, all 1 by default.                                                                 |
+| `interface`                   | `item_pictures`: where items' pictures come from (`source`: `sheet` or `model`) and how finely (`density`, `texture_filtering`, `texture_lod`).             |
+| `streaming`                   | `is_preloading` (off): preload a level once its changer lies within `preload_range` meters of game graph path (300, 50 to 2,000), let go past 1.5 times it. |
 
 - `lookout_toggle` off makes the lean keys lean while held; on, a press toggles the lean, as X-Ray's `g_lookout_toggle`.
 - `bindings` and `bindings_secondary` hold one optional SDL key name per X-Ray action, a choice of the key names the
@@ -27,6 +28,8 @@ in the store.
 - `item_pictures.density` is the most pixels a picture has on a side of a cell, as many as the screen shows unless set.
   `texture_filtering` and `texture_lod` are a drawn model's alone: 16x and full unless set, whatever `render` has.
 - The audio volumes replace X-Ray's `snd_volume_eff` and `snd_volume_music`.
+- `streaming.is_preloading` is off by default: Call of Pripyat moves the player between levels by guides, not changers.
+  Shadow of Chernobyl and Clear Sky cross at changers, where it makes travel seamless.
 
 ## Loading order
 

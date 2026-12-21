@@ -20,6 +20,7 @@ pub(crate) mod game_settings_paths;
 pub(crate) mod game_settings_save;
 pub(crate) mod game_settings_schema;
 pub(crate) mod game_settings_store;
+pub(crate) mod game_streaming_settings;
 pub(crate) mod game_window_mode;
 pub(crate) mod game_window_settings;
 #[cfg(test)]
@@ -38,5 +39,6 @@ pub use crate::game_settings::GameSettings;
 pub use crate::game_settings_changes::GameSettingsChanges;
 pub use crate::game_settings_group::GameSettingsGroup;
 pub use crate::game_settings_store::GameSettingsStore;
+pub use crate::game_streaming_settings::GameStreamingSettings;
 pub use crate::game_window_mode::GameWindowMode;
 pub use crate::game_window_settings::GameWindowSettings;

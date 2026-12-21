@@ -66,6 +66,10 @@ fn groups_a_path_by_its_first_part() {
     GameSettingsGroup::of_path("interface.item_pictures.source"),
     Some(GameSettingsGroup::Interface)
   );
+  assert_eq!(
+    GameSettingsGroup::of_path("streaming.preload_range"),
+    Some(GameSettingsGroup::Streaming)
+  );
   assert_eq!(GameSettingsGroup::of_path("sound.volume"), None);
 }
 

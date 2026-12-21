@@ -179,8 +179,8 @@ impl<'a> GamePlay<'a> {
   }
 
   /// Applies settings changed since the last frame by group: the view draws with them from this frame, the running game
-  /// rebinds keys and sets audio gains, and window settings wait for the next start. A game started later takes them
-  /// at start.
+  /// rebinds keys, sets audio gains and chooses the levels it keeps loaded afresh, and window settings wait for the
+  /// next start. A game started later takes them at start.
   fn apply_settings(&mut self) {
     let changes: GameSettingsChanges = self.context.settings.take_changes();
 
@@ -201,6 +201,12 @@ impl<'a> GamePlay<'a> {
 
     if changes.has(GameSettingsGroup::Audio) {
       self.set_audio();
+    }
+
+    if changes.has(GameSettingsGroup::Streaming)
+      && let Some(running) = self.context.flow.get_running_mut()
+    {
+      running.set_streaming(&self.context.settings.get().streaming);
     }
   }
 

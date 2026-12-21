@@ -6,7 +6,7 @@ use xrf_game_loop::LoopEvent;
 use xrf_game_objects::ObjectId;
 use xrf_game_platform::PlatformEvent;
 use xrf_game_server::{GameServerEntered, GameServerOpened, GameSimulation};
-use xrf_game_settings::{GameAudioSettings, GameInputSettings, GameSettings};
+use xrf_game_settings::{GameAudioSettings, GameInputSettings, GameSettings, GameStreamingSettings};
 use xrf_game_state::GameEvent;
 use xrf_game_weapons::WeaponEventKind;
 use xrf_level_source::LevelEnvironment;
@@ -128,7 +128,7 @@ impl GameRunning {
       hud_visibility: Arc::clone(hud_visibility),
       screens,
       objects: None,
-      streaming: GameLevelStreamingPolicy::new(graph),
+      streaming: GameLevelStreamingPolicy::new(graph, &settings.streaming),
       preloaded: Vec::new(),
       requested: Vec::new(),
     };
@@ -234,6 +234,11 @@ impl GameRunning {
     self.streaming.choose_again();
   }
 
+  /// Chooses the levels kept loaded as `settings` say from the next frame (`GameLevelStreamingPolicy`).
+  pub(crate) fn set_streaming(&mut self, settings: &GameStreamingSettings) {
+    self.streaming.set_settings(settings);
+  }
+
   /// Lets go in `view` of every level kept loaded, as the game stops.
   pub(crate) fn unload_levels(&mut self, view: &GameView) {
     for preloaded in self.preloaded.drain(..) {
@@ -286,9 +291,7 @@ impl GameRunning {
   fn stream_levels(&mut self, view: &GameView, shown: &str, distances: &GameLevelDistances) -> Vec<String> {
     let (kept, unwanted): (Vec<GamePreloadedLevel>, Vec<GamePreloadedLevel>) =
       std::mem::take(&mut self.preloaded).into_iter().partition(|preloaded| {
-        preloaded.is_pinned()
-          || preloaded.is_named(shown)
-          || GameLevelStreamingPolicy::is_kept(distances, preloaded.get_name())
+        preloaded.is_pinned() || preloaded.is_named(shown) || self.streaming.is_kept(distances, preloaded.get_name())
       });
 
     for preloaded in unwanted {
@@ -299,12 +302,14 @@ impl GameRunning {
     self.preloaded = kept;
 
     for preloaded in &mut self.preloaded {
-      let priority: StreamingPriority = GameLevelStreamingPolicy::prioritize(distances.find(preloaded.get_name()));
+      let priority: StreamingPriority = self.streaming.prioritize(distances.find(preloaded.get_name()));
 
       preloaded.set_priority(view, priority);
     }
 
-    let wanted: Vec<String> = GameLevelStreamingPolicy::list_wanted(distances)
+    let wanted: Vec<String> = self
+      .streaming
+      .list_wanted(distances)
       .filter(|name| {
         !name.eq_ignore_ascii_case(shown)
           && !self.preloaded.iter().any(|preloaded| preloaded.is_named(name))

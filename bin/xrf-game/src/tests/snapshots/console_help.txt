@@ -400,6 +400,9 @@ interface. is a group of 4 variables; `settings list interface.` lists them
 > help render
 render. is a group of 17 variables; `settings list render.` lists them
 
+> help streaming
+streaming. is a group of 2 variables; `settings list streaming.` lists them
+
 > help upscaling
 upscaling. is a group of 5 variables; `settings list upscaling.` lists them
 
