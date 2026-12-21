@@ -199,7 +199,7 @@ export class TextureDocumentService {
   }
 
   /** Lets the backend's document go of the pixels kept for readings nothing reaches any more. */
-  @LatestFlow("retain")
+  @LatestFlow()
   private *retain(reached: Nullable<ITextureReached>): TFlow {
     if (!reached) {
       return;

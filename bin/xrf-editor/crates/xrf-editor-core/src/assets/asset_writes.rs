@@ -1,7 +1,7 @@
 use std::io::{ErrorKind, Result as IoResult, Write};
 use std::path::{Path, PathBuf};
 
-use xrf_collections::HashMap;
+use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
 use xrf_fs::{File, StagedFile, format_path};
 use xrf_vfs::XrayInputRecord;
@@ -15,8 +15,9 @@ use crate::tauri_result::TauriResult;
 #[derive(Debug, Default)]
 pub struct AssetWrites {
   staged: Vec<StagedFile>,
-  /// Files read under a stamp, which must still carry it when published.
-  unchanged: HashMap<PathBuf, Option<FileStamp>>,
+  /// Files read under a stamp, which must still carry it when published; in path order, so a refusal names the same
+  /// file first every time.
+  unchanged: BTreeMap<PathBuf, Option<FileStamp>>,
 }
 
 impl AssetWrites {

@@ -154,6 +154,33 @@ fn refuses_a_write_whose_reads_moved_and_leaves_nothing_staged() {
 }
 
 #[test]
+fn refuses_inside_the_commit_a_mounted_file_changed_since_it_was_read() {
+  let (assets, root, _) = mounted_tree("write_unchanged", &["configs/system.ltx"]);
+  let target: PathBuf = root.join("configs/system.ltx");
+  let read: Option<FileStamp> = FileStamp::read(&target).expect("the stamp reads");
+  let mut writes: AssetWrites = AssetWrites::default();
+
+  writes.stage_bytes(&target, b"the author").expect("the file is staged");
+  writes.expect_unchanged(&target, read);
+
+  // Another writer, after the author read the file and before it publishes.
+  xrf_fs::write(&target, b"someone else, and longer").expect("another writer");
+
+  let error: String = writes.publish(&assets, None).expect_err("the file moved");
+
+  assert!(error.contains("changed on disk"), "{error}");
+  assert_eq!(
+    xrf_fs::read(&target).expect("the file reads"),
+    b"someone else, and longer"
+  );
+  assert_eq!(
+    list_names(&root.join("configs")),
+    ["system.ltx"],
+    "nothing staged is left"
+  );
+}
+
+#[test]
 fn writes_a_streamed_file_where_its_writer_names_it() {
   let (assets, root, _) = mounted_tree("write_staged_file", &["configs/system.ltx"]);
   let target: PathBuf = root.join("configs/system.ltx");

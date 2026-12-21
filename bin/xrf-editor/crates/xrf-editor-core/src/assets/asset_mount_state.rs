@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
 
 use tauri::ipc::Channel;
-use xrf_collections::HashMap;
+use xrf_collections::BTreeMap;
 use xrf_engine_target::{XrayEngineDetector, XrayEngineResolution};
 use xrf_error::XrfResult;
 use xrf_fs::{StagedFile, format_path};
@@ -175,7 +175,7 @@ impl AssetMountState {
     &self,
     files: Vec<StagedFile>,
     expected: Option<&XrayInputRecord>,
-    unchanged: &HashMap<PathBuf, Option<FileStamp>>,
+    unchanged: &BTreeMap<PathBuf, Option<FileStamp>>,
   ) -> TauriResult<Vec<PathBuf>> {
     let search: XraySearch = self.search_writable();
     let (mounted, loose): (Vec<StagedFile>, Vec<StagedFile>) =

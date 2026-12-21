@@ -29,6 +29,8 @@ pub struct TextureDocument {
   pub(crate) roots: XrayRoots,
   /// The texture's two files on disk, or none for one served out of an archive, which has nowhere to be written.
   pub(crate) files: Option<TextureFiles>,
+  store: ContentStore,
+  /// The readings' bytes; each comparison holds its encodes itself.
   contents: ContentHold,
   held: Mutex<TextureDocumentHeld>,
 }
@@ -83,6 +85,7 @@ impl TextureDocument {
       source: request.source.clone(),
       roots: request.roots.clone(),
       files,
+      store: store.clone(),
       contents: store.hold(),
       held: Mutex::default(),
     })
@@ -106,7 +109,7 @@ impl TextureDocument {
       None => self.read_file(assets, request.read)?,
     };
     let comparison: TextureComparison =
-      TextureComparison::measure(job, request.read, &bytes, mipmaps, request.quality, &self.contents)?;
+      TextureComparison::measure(job, request.read, &bytes, mipmaps, request.quality, &self.store)?;
     // Held after the encodes, so the store lets them go before the pixels a save writes back.
     let is_kept: bool = self.keep(request.read, bytes)?;
     let answer: TextureEncodingComparison = TextureEncodingComparison {
@@ -126,10 +129,8 @@ impl TextureDocument {
       );
     }
 
-    let mut held: MutexGuard<'_, TextureDocumentHeld> = self.lock();
-
-    held.comparison = Some(Arc::new(comparison));
-    self.hold_named(&held);
+    // The comparison before goes with its encodes once no save or draw still reads it.
+    self.lock().comparison = Some(Arc::new(comparison));
 
     Ok(answer)
   }
@@ -142,7 +143,9 @@ impl TextureDocument {
     held
       .readings
       .retain(|reading| reached.iter().any(|content| content.read == reading.stamp));
-    self.hold_named(&held);
+    self
+      .contents
+      .retain(held.readings.iter().map(|reading| reading.content));
   }
 
   /// What a save writes over the texture to make it hold `save.content`: a weighed encode of that reading, or the
@@ -161,7 +164,7 @@ impl TextureDocument {
         expected: save.expected,
         bytes: self
           .require_comparison(save.content.read)?
-          .require_for_save(format, has_alpha, &self.contents)?
+          .require_for_save(format, has_alpha)?
           .to_vec(),
         descriptor_format: format.to_thm_format(has_alpha),
       }),
@@ -185,7 +188,7 @@ impl TextureDocument {
   /// Returns an error when the document no longer holds what the content is made of, or it does not decode.
   pub(crate) fn draw(&self, content: &TextureContent) -> TauriResult<Vec<u8>> {
     let bytes: Arc<[u8]> = match content.format {
-      Some(format) => self.require_comparison(content.read)?.require(format, &self.contents)?,
+      Some(format) => self.require_comparison(content.read)?.require(format)?,
       None => self.require_reading(content.read)?,
     };
 
@@ -278,17 +281,6 @@ impl TextureDocument {
     }
 
     Ok(is_kept)
-  }
-
-  /// Holds what `held` names, letting go of the rest.
-  fn hold_named(&self, held: &TextureDocumentHeld) {
-    self.contents.retain(
-      held
-        .readings
-        .iter()
-        .map(|reading| reading.content)
-        .chain(held.comparison.iter().flat_map(|comparison| comparison.list_contents())),
-    );
   }
 
   /// The texture as its file holds it now, which must be the reading `read`.

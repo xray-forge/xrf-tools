@@ -5,7 +5,7 @@ use xrf_dds::{
 };
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::FileStamp;
-use xrf_editor_core::content::{ContentHold, ContentId};
+use xrf_editor_core::content::{ContentHold, ContentId, ContentStore};
 use xrf_job::{JobHandle, JobOutcome, JobScope};
 use xrf_texture::{TextureEncodingFormat, TextureEncodingQuality};
 
@@ -14,7 +14,8 @@ use crate::encoding::{TextureEncodingCurrent, TextureEncodingReport};
 
 /// The encodes one weighing made of one reading of a document's texture, named by the document until a newer weighing
 /// replaces them or the document closes: what a save of a chosen format writes, found again rather than made again.
-/// Their bytes are held in the content store, which lets the least recently reached go over its budget; the report
+/// Their bytes are held in the content store through a hold of the comparison's own, let go as the comparison drops
+/// (replaced, and no save or draw still reading it), and by the store before that where its budget is over; the report
 /// says which were held as the weighing ended.
 pub(crate) struct TextureComparison {
   /// The stamp of the reading the encodes were made of; `None` for a texture with no file of its own.
@@ -29,6 +30,7 @@ pub(crate) struct TextureComparison {
   /// BC1 with its one alpha bit cutting out texels below half, the `tfADXT1` a descriptor with alpha names; `None`
   /// where the comparison stopped first. The comparison shows the opaque BC1, identical wherever nothing is cut out.
   cut_out_bc1: Option<ContentId>,
+  contents: ContentHold,
 }
 
 impl TextureComparison {
@@ -37,7 +39,7 @@ impl TextureComparison {
   pub(crate) const PHASE_WEIGH: &str = "weigh";
 
   /// Weighs every candidate against the stored `bytes` of the reading `read`: decoded once, reduced once over
-  /// `mipmaps`, and encoded from those levels at `quality`, the encodes held in `contents`.
+  /// `mipmaps`, and encoded from those levels at `quality`, the encodes held in `store`.
   ///
   /// # Errors
   ///
@@ -48,7 +50,7 @@ impl TextureComparison {
     bytes: &[u8],
     mipmaps: DdsMipmaps,
     quality: TextureEncodingQuality,
-    contents: &ContentHold,
+    store: &ContentStore,
   ) -> TauriResult<Self> {
     let file: DdsFile = DdsFile::read_from_bytes(bytes)?;
     let base: RgbaImage = file.decode_rgba(0)?;
@@ -86,11 +88,11 @@ impl TextureComparison {
       outcome,
       attempts,
       cut_out_bc1,
-      contents,
+      store.hold(),
     )
   }
 
-  /// The comparison of `attempts` and the `cut_out_bc1` made beside them, their files held in `contents`.
+  /// The comparison of `attempts` and the `cut_out_bc1` made beside them, their files held in `contents`, which it keeps.
   ///
   /// # Errors
   ///
@@ -101,7 +103,7 @@ impl TextureComparison {
     outcome: JobOutcome,
     attempts: Vec<DdsEncodeAttempt>,
     cut_out_bc1: Option<DdsFile>,
-    contents: &ContentHold,
+    contents: ContentHold,
   ) -> TauriResult<Self> {
     let mut reports: Vec<TextureEncodingReport> = attempts.iter().map(TextureEncodingReport::of).collect();
     let encodes: Vec<TextureEncode> = attempts
@@ -131,12 +133,8 @@ impl TextureComparison {
       reports,
       encodes,
       cut_out_bc1,
+      contents,
     })
-  }
-
-  /// The ids of every encode this comparison names, for its document to keep holding.
-  pub(crate) fn list_contents(&self) -> impl Iterator<Item = ContentId> + '_ {
-    self.encodes.iter().map(|encode| encode.content).chain(self.cut_out_bc1)
   }
 
   /// The encoded file's bytes for one candidate.
@@ -144,14 +142,14 @@ impl TextureComparison {
   /// # Errors
   ///
   /// Returns an error when this comparison did not finish encoding that format, or the store let it go.
-  pub(crate) fn require(&self, format: TextureEncodingFormat, contents: &ContentHold) -> TauriResult<Arc<[u8]>> {
+  pub(crate) fn require(&self, format: TextureEncodingFormat) -> TauriResult<Arc<[u8]>> {
     let candidate: DdsEncodeCandidate = format.to_candidate();
 
     self
       .encodes
       .iter()
       .find(|encode| encode.candidate == candidate)
-      .and_then(|encode| contents.get(encode.content))
+      .and_then(|encode| self.contents.get(encode.content))
       .ok_or_else(|| String::from("The formats weighed do not keep that one; weigh them again"))
   }
 
@@ -161,18 +159,13 @@ impl TextureComparison {
   /// # Errors
   ///
   /// Returns an error when this comparison did not finish encoding that format, or the store let it go.
-  pub(crate) fn require_for_save(
-    &self,
-    format: TextureEncodingFormat,
-    has_alpha: bool,
-    contents: &ContentHold,
-  ) -> TauriResult<Arc<[u8]>> {
+  pub(crate) fn require_for_save(&self, format: TextureEncodingFormat, has_alpha: bool) -> TauriResult<Arc<[u8]>> {
     match (format, has_alpha) {
       (TextureEncodingFormat::Bc1, true) => self
         .cut_out_bc1
-        .and_then(|content| contents.get(content))
+        .and_then(|content| self.contents.get(content))
         .ok_or_else(|| String::from("The weighing kept no cut-out BC1; weigh the formats again")),
-      _ => self.require(format, contents),
+      _ => self.require(format),
     }
   }
 }
