@@ -45,8 +45,6 @@ pub struct GameView {
   /// Scene of the shown level, as showing it answered; [`GameRenderSink::NO_SCENE`] while none is shown. Only its load
   /// reports count, so a level hidden reports nothing more.
   scene: Arc<AtomicU64>,
-  /// Scene of the level preloaded, which the world keeps loaded beside the level shown; `None` with none.
-  preloaded: Mutex<Option<RenderSceneId>>,
   /// Whether the shown level became ready, as the renderer reported.
   ready: Arc<AtomicBool>,
   /// Load progress of the shown level, as last reported.
@@ -116,7 +114,6 @@ impl GameView {
       queue,
       world,
       scene: Arc::new(AtomicU64::new(GameRenderSink::NO_SCENE)),
-      preloaded: Mutex::new(None),
       ready: Arc::new(AtomicBool::new(false)),
       load: Arc::new(Mutex::new(None)),
       settle: Arc::new(Mutex::new(RenderSettleReport::default())),
@@ -388,58 +385,37 @@ impl GameView {
     world.open_one_shot_sounds(Self::VIEWPORT)
   }
 
-  /// Keeps `level` loaded beside the level shown, in place of any level preloaded before: the world streams it in with
-  /// nothing on it playing and no object placed, as the simulation has not entered it.
-  pub(crate) fn preload(&self, level: Arc<dyn WorldLevelSource>) {
-    let mut world: MutexGuard<'_, World> = self.lock_world();
-    let scene: RenderSceneId = world.load_level(level, Some(Arc::new(GameEmptyObjectProvider)));
-    let before: Option<RenderSceneId> = self
-      .preloaded
-      .lock()
-      .unwrap_or_else(PoisonError::into_inner)
-      .replace(scene);
-
-    if let Some(before) = before.filter(|before| *before != scene) {
-      world.unload_level(before);
-    }
+  /// Keeps `level` loaded beside the level shown, answering its scene: the world streams it in with nothing on it
+  /// playing and no object placed, as the simulation has not entered it, until [`Self::unload_level`].
+  pub(crate) fn load_level(&self, level: Arc<dyn WorldLevelSource>) -> RenderSceneId {
+    self
+      .lock_world()
+      .load_level(level, Some(Arc::new(GameEmptyObjectProvider)))
   }
 
-  /// Reads `models` into the level preloaded ahead of the objects that will stand as them (`World::preload_models`).
-  pub(crate) fn preload_models(&self, models: &[WorldObjectModel]) {
-    let preloaded: Option<RenderSceneId> = *self.preloaded.lock().unwrap_or_else(PoisonError::into_inner);
-
-    if let Some(scene) = preloaded {
-      self.lock_world().preload_models(scene, models);
-    }
+  /// Reads `models` into the kept level `scene` ahead of the objects that will stand as them
+  /// (`World::preload_models`).
+  pub(crate) fn preload_models(&self, scene: RenderSceneId, models: &[WorldObjectModel]) {
+    self.lock_world().preload_models(scene, models);
   }
 
-  /// Streams the level preloaded in at `priority`, until it is shown.
-  pub(crate) fn set_preload_priority(&self, priority: StreamingPriority) {
-    let preloaded: Option<RenderSceneId> = *self.preloaded.lock().unwrap_or_else(PoisonError::into_inner);
-
-    if let Some(scene) = preloaded {
-      self.lock_world().set_level_priority(scene, priority);
-    }
+  /// Streams the kept level `scene` in at `priority` while no viewport shows it.
+  pub(crate) fn set_level_priority(&self, scene: RenderSceneId, priority: StreamingPriority) {
+    self.lock_world().set_level_priority(scene, priority);
   }
 
-  /// Asks the renderer how far the level preloaded has loaded, answered on the render thread's next frame; `None` with
-  /// no level preloaded.
-  pub(crate) fn describe_preloaded_load(&self) -> Option<Receiver<Option<RenderLoadReport>>> {
-    let scene: RenderSceneId = (*self.preloaded.lock().unwrap_or_else(PoisonError::into_inner))?;
+  /// Asks the renderer how far `scene` has loaded, answered on the render thread's next frame.
+  pub(crate) fn describe_scene_load(&self, scene: RenderSceneId) -> Receiver<Option<RenderLoadReport>> {
     let (reply, answer) = mpsc::channel();
 
     self.queue.send(RenderCommand::DescribeSceneLoad { id: scene, reply });
 
-    Some(answer)
+    answer
   }
 
-  /// Lets go of the level preloaded, which the world drops unless it is shown.
-  pub(crate) fn unload_preloaded(&self) {
-    let preloaded: Option<RenderSceneId> = self.preloaded.lock().unwrap_or_else(PoisonError::into_inner).take();
-
-    if let Some(scene) = preloaded {
-      self.lock_world().unload_level(scene);
-    }
+  /// Lets go of the kept level `scene`, which the world releases unless it is shown.
+  pub(crate) fn unload_level(&self, scene: RenderSceneId) {
+    self.lock_world().unload_level(scene);
   }
 
   /// Hides the shown level: the world lets go of its scene, with the objects provider, and of the view provider, and

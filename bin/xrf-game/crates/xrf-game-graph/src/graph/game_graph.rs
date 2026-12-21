@@ -151,15 +151,35 @@ impl GameGraph {
     })
   }
 
-  /// Returns the path along the edges from vertex `from` to the nearest edge into graph level `level`, as far as a
-  /// level changer leading there, searched to `range` of path: zero where `from` stands on `level`, `None` past `range`
-  /// or where `from` is unknown.
-  pub fn find_level_distance(&self, from: GameVertexId, level: u8, range: f32) -> Option<f32> {
-    self.search_paths(from, range, |id, distance| {
-      let is_on_level = |id: GameVertexId| self.get_vertex(id).is_some_and(|vertex| vertex.level == level);
+  /// Lists each graph level an edge from `from`'s own level leads into within `range` of path from vertex `from`, with
+  /// the path along the edges to the nearest such edge, as far as a level changer leading there, nearest first, in one
+  /// search; empty where `from` is unknown. A level reached only through another is left out, as its changer stands on
+  /// that other level.
+  pub fn find_level_distances(&self, from: GameVertexId, range: f32) -> Vec<(u8, f32)> {
+    let Some(own) = self.get_vertex(from).map(|vertex| vertex.level) else {
+      return Vec::new();
+    };
+    let mut found: Vec<(u8, f32)> = Vec::new();
 
-      (is_on_level(id) || self.get_edges(id).iter().any(|edge| is_on_level(edge.to))).then_some(distance)
-    })
+    // The search reaches vertices shortest path first, so each level is first found at its nearest edge.
+    self.search_paths(from, range, |id, distance| {
+      if self.get_vertex(id).is_none_or(|vertex| vertex.level != own) {
+        return None;
+      }
+
+      for edge in self.get_edges(id) {
+        if let Some(level) = self.get_vertex(edge.to).map(|vertex| vertex.level)
+          && level != own
+          && !found.iter().any(|(known, _)| *known == level)
+        {
+          found.push((level, distance));
+        }
+      }
+
+      None::<()>
+    });
+
+    found
   }
 
   /// Searches the edges outward from `from`, shortest path first (Dijkstra), for the first vertex on `level` within

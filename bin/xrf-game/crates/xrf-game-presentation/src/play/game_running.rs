@@ -2,7 +2,6 @@ use std::sync::Arc;
 
 use xrf_audio::AudioServer;
 use xrf_game_contract::MovementHeading;
-use xrf_game_graph::GameGraph;
 use xrf_game_loop::LoopEvent;
 use xrf_game_objects::ObjectId;
 use xrf_game_platform::PlatformEvent;
@@ -11,6 +10,8 @@ use xrf_game_settings::{GameAudioSettings, GameInputSettings, GameSettings};
 use xrf_game_state::GameEvent;
 use xrf_game_weapons::WeaponEventKind;
 use xrf_level_source::LevelEnvironment;
+use xrf_renderer_contract::RenderSceneId;
+use xrf_streaming::StreamingPriority;
 use xrf_world::{WorldLevelSource, WorldOneShotSounds};
 
 use crate::console::context::game_console_game::GameConsoleGame;
@@ -23,6 +24,8 @@ use crate::input::game_controls::GameControls;
 use crate::load::game_presentation_host::GamePresentationHost;
 use crate::load::game_presentation_load::GamePresentationLoad;
 use crate::load::game_presentation_start::GamePresentationStart;
+use crate::play::game_level_distances::GameLevelDistances;
+use crate::play::game_level_streaming_policy::GameLevelStreamingPolicy;
 use crate::play::game_level_streaming_state::GameLevelStreamingState;
 use crate::play::game_preloaded_level::GamePreloadedLevel;
 use crate::play::game_streamed_level::GameStreamedLevel;
@@ -67,10 +70,13 @@ pub struct GameRunning {
   screens: GamePlayerScreens,
   /// Objects provider of the level shown, which the next level's follows; `None` before the first is shown.
   objects: Option<Arc<GameObjectProvider>>,
-  /// The game graph, which a level preloaded streams in along.
-  graph: Arc<GameGraph>,
-  /// The level kept loaded beside the one shown; `None` while none is.
-  preloaded: Option<GamePreloadedLevel>,
+  /// Which levels are kept loaded beside the one played, and how urgently each streams in.
+  streaming: GameLevelStreamingPolicy,
+  /// The levels kept loaded beside the one shown, the one shown among them once a travel took it there.
+  preloaded: Vec<GamePreloadedLevel>,
+  /// Levels the streaming policy asked the server to preload, until they are; one that does not read stays here, so
+  /// it is not asked again.
+  requested: Vec<String>,
 }
 
 impl GameRunning {
@@ -122,8 +128,9 @@ impl GameRunning {
       hud_visibility: Arc::clone(hud_visibility),
       screens,
       objects: None,
-      graph,
-      preloaded: None,
+      streaming: GameLevelStreamingPolicy::new(graph),
+      preloaded: Vec::new(),
+      requested: Vec::new(),
     };
 
     running.show(view, simulation, Arc::new(level), environment.as_deref());
@@ -203,15 +210,39 @@ impl GameRunning {
     self.weather.start(view);
   }
 
-  /// Keeps level `name`, read beside the one played, loaded in `view` in place of any before, followed each frame
-  /// ([`Self::follow_streaming`]).
+  /// Keeps level `name`, read beside the one played, loaded in `view`, followed each frame
+  /// ([`Self::follow_streaming`]): pinned unless the streaming policy asked for it, and in place of the same level kept
+  /// before. The policy chooses again, as the level may no longer be wanted.
   pub(crate) fn preload(&mut self, view: &GameView, name: &str, level: Arc<dyn WorldLevelSource>) {
-    view.preload(level);
-    self.preloaded = Some(GamePreloadedLevel::new(name, Arc::clone(&self.graph)));
+    let is_requested: bool = self
+      .requested
+      .iter()
+      .any(|requested| requested.eq_ignore_ascii_case(name));
+    let scene: RenderSceneId = view.load_level(level);
+
+    self.requested.retain(|requested| !requested.eq_ignore_ascii_case(name));
+
+    if let Some(index) = self.preloaded.iter().position(|preloaded| preloaded.is_named(name)) {
+      let before: GamePreloadedLevel = self.preloaded.swap_remove(index);
+
+      if before.get_scene() != scene {
+        before.unload(view);
+      }
+    }
+
+    self.preloaded.push(GamePreloadedLevel::new(name, scene, !is_requested));
+    self.streaming.choose_again();
   }
 
-  /// Lists the levels `view` holds: level `shown`, active once it stands ready, then the level preloaded beside it,
-  /// loaded once it stood ready, unless it is the one shown.
+  /// Lets go in `view` of every level kept loaded, as the game stops.
+  pub(crate) fn unload_levels(&mut self, view: &GameView) {
+    for preloaded in self.preloaded.drain(..) {
+      preloaded.unload(view);
+    }
+  }
+
+  /// Lists the levels `view` holds: level `shown`, active once it stands ready, then each level preloaded beside it,
+  /// loaded once it stood ready.
   pub fn list_levels(&self, view: &GameView, shown: &str) -> Vec<GameStreamedLevel> {
     let shown_level: GameStreamedLevel = GameStreamedLevel {
       name: shown.to_owned(),
@@ -220,20 +251,74 @@ impl GameRunning {
         false => GameLevelStreamingState::Loading,
       },
     };
-    let preloaded: Option<GameStreamedLevel> = self
-      .preloaded
-      .as_ref()
-      .filter(|preloaded| !preloaded.is_named(shown))
-      .map(GamePreloadedLevel::describe);
-
-    std::iter::once(shown_level).chain(preloaded).collect()
+    std::iter::once(shown_level)
+      .chain(
+        self
+          .preloaded
+          .iter()
+          .filter(|preloaded| !preloaded.is_named(shown))
+          .map(GamePreloadedLevel::describe),
+      )
+      .collect()
   }
 
-  /// Follows the level preloaded in `view` for the latest frame of `simulation` (`GamePreloadedLevel::follow`).
-  pub(crate) fn follow_streaming(&mut self, view: &GameView, simulation: &GameSimulation) {
-    if let Some(preloaded) = &mut self.preloaded {
+  /// Follows the levels kept loaded in `view` for the latest frame of `simulation`: once the player stands nearest
+  /// another vertex, those the streaming policy no longer wants go and the rest take their priority, then each follows
+  /// its arrival and readiness (`GamePreloadedLevel::follow`). Returns the levels the policy wants preloaded, for the
+  /// server to read.
+  pub(crate) fn follow_streaming(&mut self, view: &GameView, simulation: &GameSimulation) -> Vec<String> {
+    let wanted: Vec<String> = simulation
+      .get_latest()
+      .and_then(|frame| self.streaming.choose(&frame.state))
+      .map(|distances| self.stream_levels(view, simulation.get_level(), &distances))
+      .unwrap_or_default();
+
+    for preloaded in &mut self.preloaded {
       preloaded.follow(view, simulation, &self.object_visuals);
     }
+
+    wanted
+  }
+
+  /// Applies the levels the streaming policy chose by `distances` while level `shown` is played: lets go in `view` of
+  /// each level kept that it no longer wants, unless pinned or shown, sets each kept level's priority, and returns
+  /// those wanted that are neither kept, asked for nor shown, noting them asked for.
+  fn stream_levels(&mut self, view: &GameView, shown: &str, distances: &GameLevelDistances) -> Vec<String> {
+    let (kept, unwanted): (Vec<GamePreloadedLevel>, Vec<GamePreloadedLevel>) =
+      std::mem::take(&mut self.preloaded).into_iter().partition(|preloaded| {
+        preloaded.is_pinned()
+          || preloaded.is_named(shown)
+          || GameLevelStreamingPolicy::is_kept(distances, preloaded.get_name())
+      });
+
+    for preloaded in unwanted {
+      log::info!("Letting level '{}' go", preloaded.get_name());
+      preloaded.unload(view);
+    }
+
+    self.preloaded = kept;
+
+    for preloaded in &mut self.preloaded {
+      let priority: StreamingPriority = GameLevelStreamingPolicy::prioritize(distances.find(preloaded.get_name()));
+
+      preloaded.set_priority(view, priority);
+    }
+
+    let wanted: Vec<String> = GameLevelStreamingPolicy::list_wanted(distances)
+      .filter(|name| {
+        !name.eq_ignore_ascii_case(shown)
+          && !self.preloaded.iter().any(|preloaded| preloaded.is_named(name))
+          && !self
+            .requested
+            .iter()
+            .any(|requested| requested.eq_ignore_ascii_case(name))
+      })
+      .map(str::to_owned)
+      .collect();
+
+    self.requested.extend(wanted.iter().cloned());
+
+    wanted
   }
 
   /// Takes over from a save the loop put in place: the control rotation faces `heading`, where the loaded player faces,

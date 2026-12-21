@@ -5,6 +5,7 @@
 pub(crate) mod game_arrival_preload;
 pub(crate) mod game_cursor;
 pub(crate) mod game_flow;
+pub(crate) mod game_level_distances;
 pub(crate) mod game_level_streaming_policy;
 pub(crate) mod game_level_streaming_state;
 pub(crate) mod game_play;

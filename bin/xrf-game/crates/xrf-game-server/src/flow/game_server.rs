@@ -53,7 +53,8 @@ pub struct GameServer<P: GameLoadParts> {
   /// The load holding the game; `None` once it settled or failed, or with no load.
   load: Option<GameLoad<P>>,
   /// Level read while the running game plays on; `None` once told, or with none asked.
-  preload: Option<GamePreload<P>>,
+  /// Levels reading to preload, one per level.
+  preloads: Vec<GamePreload<P>>,
   /// Run's host: the mounted tree, configs, materials and the parts' host, kept from the first load that built it.
   host: Option<GameRunHost<P>>,
   /// Run's saves, which its save commands list, read and delete; `None` for a run that keeps none.
@@ -87,7 +88,7 @@ impl<P: GameLoadParts> GameServer<P> {
     Self {
       simulation: None,
       load: None,
-      preload: None,
+      preloads: Vec::new(),
       host: None,
       saves: None,
       collision_cache: None,
@@ -229,7 +230,7 @@ impl<P: GameLoadParts> GameServer<P> {
     let load: Option<GameLoad<P>> = self.load.take();
     let is_loading: bool = load.is_some();
 
-    self.preload = None;
+    self.preloads.clear();
     self.events.clear();
 
     if let Some(GameLoadWork::Restore(restore)) = load.and_then(|load| load.work) {
@@ -276,7 +277,7 @@ impl<P: GameLoadParts> GameServer<P> {
     }
 
     // A level still preloading is held by its reading alone, with nothing of it shown yet to swap in.
-    let is_preloading: bool = self.preload.as_ref().is_some_and(|preload| preload.get_name() == level);
+    let is_preloading: bool = self.preloads.iter().any(|preload| preload.get_name() == level);
     let is_seamless: bool = !is_preloading
       && self
         .simulation
@@ -287,20 +288,24 @@ impl<P: GameLoadParts> GameServer<P> {
   }
 
   /// Reads game graph level `level` on its own thread while the running game plays on, unheld, and tells it
-  /// `Preloaded`, for a run showing the game to keep loaded beside the level played. A preload asked before replaces
-  /// the one reading. A level that does not read is logged.
+  /// `Preloaded`, for a run showing the game to keep loaded beside the level played. Levels read side by side, each
+  /// asked again while it reads being read once. A level that does not read is logged.
   ///
   /// # Errors
   ///
   /// Returns an error with no game running, or when the reading thread cannot start.
-  pub(crate) fn preload(&mut self, level: &str) -> XrfResult<()> {
+  pub fn preload(&mut self, level: &str) -> XrfResult<()> {
     let (Some(simulation), Some(host)) = (&self.simulation, &self.host) else {
       return Err(XrfError::invalid("no game runs to preload a level for"));
     };
 
+    if self.preloads.iter().any(|preload| preload.get_name() == level) {
+      return Ok(());
+    }
+
     log::info!("Preloading level '{level}'");
 
-    self.preload = Some(GamePreload::start(
+    self.preloads.push(GamePreload::start(
       simulation.get_levels().clone(),
       Arc::clone(&host.parts),
       level.to_owned(),
@@ -404,7 +409,7 @@ impl<P: GameLoadParts> GameServer<P> {
     }
 
     self.advance_load();
-    self.advance_preload();
+    self.advance_preloads();
     self.follow_replay();
 
     Ok(())
@@ -450,21 +455,19 @@ impl<P: GameLoadParts> GameServer<P> {
     Ok(())
   }
 
-  /// Tells the level preloaded once read, a failure logged.
-  fn advance_preload(&mut self) {
-    let Some(ended) = self
-      .preload
-      .as_ref()
-      .and_then(|preload| preload.advance(&mut self.notices))
-    else {
-      return;
-    };
+  /// Tells each level preloaded once read, a failure logged, and forgets the reads ended.
+  fn advance_preloads(&mut self) {
+    let notices: &mut Vec<GameServerNotice<P>> = &mut self.notices;
 
-    self.preload = None;
+    self.preloads.retain(|preload| match preload.advance(notices) {
+      None => true,
+      Some(Ok(())) => false,
+      Some(Err(failure)) => {
+        log::error!("The level '{}' was not preloaded: {failure}", preload.get_name());
 
-    if let Err(failure) = ended {
-      log::error!("The level was not preloaded: {failure}");
-    }
+        false
+      }
+    });
   }
 
   /// Follows the load's work in the running game, its level change or the save put in place: work done ends, and a

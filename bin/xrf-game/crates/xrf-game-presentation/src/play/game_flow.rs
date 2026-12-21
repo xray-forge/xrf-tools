@@ -122,7 +122,11 @@ impl GameFlow {
           // The world's providers hold the stopped loop's frames, never the loop, so it lets them go here whatever
           // stopped the game.
           view.hide();
-          view.unload_preloaded();
+
+          if let Some(running) = &mut self.running {
+            running.unload_levels(view);
+          }
+
           self.let_go();
         }
         GameServerNotice::Replayed(verdict) => self.replayed = Some(verdict),
@@ -262,8 +266,15 @@ impl GameFlow {
       server.release(load);
     }
 
-    if let (Some(running), Some(simulation)) = (&mut self.running, server.get_simulation()) {
-      running.follow_streaming(view, simulation);
+    let wanted: Vec<String> = match (&mut self.running, server.get_simulation()) {
+      (Some(running), Some(simulation)) => running.follow_streaming(view, simulation),
+      _ => Vec::new(),
+    };
+
+    for level in wanted {
+      if let Err(error) = server.preload(&level) {
+        log::error!("The level '{level}' was not preloaded: {error}");
+      }
     }
 
     // The drawn frames read the cover with their camera; here it lifts once its cut settled and goes once faded.

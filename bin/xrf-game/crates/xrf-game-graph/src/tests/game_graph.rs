@@ -119,7 +119,8 @@ fn joined_graphs(crossing: f32) -> SpawnGraphsChunk {
     vertex(1, 30.0, 2),
     vertex(1, 70.0, 2),
     vertex(2, 900.0, 0),
-    vertex(2, 2000.0, 1),
+    vertex(2, 2000.0, 2),
+    vertex(3, 2100.0, 1),
   ];
   graphs.edges = vec![
     edge(1, 31.5),
@@ -128,6 +129,8 @@ fn joined_graphs(crossing: f32) -> SpawnGraphsChunk {
     edge(1, 42.0),
     edge(4, crossing),
     edge(2, crossing),
+    edge(5, 10.0),
+    edge(4, 10.0),
   ];
   graphs.derive_layout().expect("the test graph lays out");
   graphs
@@ -158,29 +161,37 @@ fn arrives_on_a_level_where_the_edges_lead_first_else_nearest_in_straight_line()
 
 // The path runs to the last vertex before the crossing, whatever the crossing's own length.
 #[test]
-fn measures_the_path_to_the_nearest_edge_into_a_level() {
+fn measures_the_path_to_the_nearest_edge_into_each_level_in_reach() {
   let joined: GameGraph = GameGraph::of_spawn(&joined_graphs(500.0)).expect("the graph reads");
 
-  assert_eq!(joined.find_level_distance(GameVertexId(0), 2, 300.0), Some(73.5));
-  assert_eq!(joined.find_level_distance(GameVertexId(2), 2, 300.0), Some(0.0));
   assert_eq!(
-    joined.find_level_distance(GameVertexId(4), 2, 300.0),
-    Some(0.0),
-    "on the level"
+    joined.find_level_distances(GameVertexId(0), 3000.0),
+    vec![(2, 73.5)],
+    "a level reached only through another left out"
   );
   assert_eq!(
-    joined.find_level_distance(GameVertexId(0), 2, 50.0),
-    None,
+    joined.find_level_distances(GameVertexId(2), 300.0),
+    vec![(2, 0.0)],
+    "beside the crossing"
+  );
+  assert_eq!(
+    joined.find_level_distances(GameVertexId(4), 300.0),
+    vec![(1, 0.0), (3, 0.0)],
+    "from the other side, its own level left out"
+  );
+  assert_eq!(
+    joined.find_level_distances(GameVertexId(0), 50.0),
+    Vec::new(),
     "past the range"
   );
   assert_eq!(
-    joined.find_level_distance(GameVertexId(0), 9, 300.0),
-    None,
-    "a level of no vertex"
+    joined.find_level_distances(GameVertexId(3), 300.0),
+    Vec::new(),
+    "no edge out"
   );
   assert_eq!(
-    joined.find_level_distance(GameVertexId(40), 2, 300.0),
-    None,
+    joined.find_level_distances(GameVertexId(40), 300.0),
+    Vec::new(),
     "an unknown start"
   );
 }
