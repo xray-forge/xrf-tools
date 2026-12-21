@@ -1,128 +1,163 @@
 # xrf-game-server
 
-The simulation's side of the game with no window, as X-Ray's in-process `xrServer` is to its client: nothing here is
-networked. It mounts the tree, opens, runs, records, replays and saves games, and answers the console and the reads
-about the game running. It names the simulation's crates and the state, never a window, presentation, the tools, the
-control endpoint's wire or the game's root, as its tier says ([crate tiers](../../README.md#how-it-fits-together)).
+Runs games with no window: mounts the tree, opens, runs, records, replays and saves games, and answers console commands
+and reads of the running game.
 
-## Parts
+It plays the role of X-Ray's in-process `xrServer`; nothing here is networked. As its tier requires
+([crate tiers](../../README.md#crate-tiers)), it depends on the simulation crates and the state, never on a window,
+presentation, the tools, the control endpoint's wire or the game's root crate.
 
-| Module     | Holds                                                                                                      |
-| ---------- | ---------------------------------------------------------------------------------------------------------- |
-| `console/` | The server's console family and line, the running game and pace lent to it, its effects and its commands.  |
-| `flow/`    | The server, its notices and flow stage, and the running game's simulation with its event log and history.  |
-| `host/`    | The tree: mounted with its target engine, its configs and materials, read once for every game and level.   |
-| `level/`   | A level opened from the tree: its data, start and weather, and the source its visuals are read through.    |
-| `load/`    | A load, its progress, task and parts: an opening, a level change, a preload, a save put in place.          |
-| `read/`    | Reads of the running game asked between two ticks, their reports, the panels' read and the A-Life history. |
-| `save/`    | The run's saves, the save job and its frame, the save answers; the save file itself (`file/`).             |
-| `session/` | A game's session opened from a load's request (`read/`), its recording and replay (`record/`), its levels. |
+## Modules
 
-An item is `pub` and exported at the crate root once presentation, `xrf-game-tools`, the root or a dependent crate's
-test names it, and `pub(crate)` otherwise; a type none of them names but a public item shows is `pub` alone.
+| Module     | Holds                                                                                                 |
+| ---------- | ----------------------------------------------------------------------------------------------------- |
+| `console/` | The server's console family, the line its commands receive, its effects and its commands.             |
+| `flow/`    | `GameServer`, its notices and flow stage, and `GameSimulation` with its event log and A-Life history. |
+| `host/`    | The mounted tree with its target engine, configs and materials, read once per run.                    |
+| `level/`   | One level opened from the tree: its data, player start, weather and visual source.                    |
+| `load/`    | Loads and their progress: an opening, a level change, a preload, a save restore.                      |
+| `read/`    | Reads of the running game between two ticks, their reports, panel reads and the A-Life history.       |
+| `save/`    | The run's saves, the save job and its thumbnail frame, save answers; the save file format in `file/`. |
+| `session/` | A session opened from a load request (`read/`), its recording and replay (`record/`), its levels.     |
 
-## The flow
+An item is `pub` and exported from the crate root when presentation, `xrf-game-tools`, the root crate or a dependent
+crate's tests name it; otherwise it is `pub(crate)`. A type that only appears in a public item's signature is `pub`
+without the root export.
 
-`GameServer<P>` runs one game at a time, from its opening to its stop:
+## Flow
 
-- It runs each opening, travel and preload as a load on the run's one queue (`GameLoadTask` over the `LoadWorkers` it is
-  handed), so a level the game reads shares the pool's bound with the view's loads and goes on while the server is
-  pumped. A load reads the parts `P` (`GameLoadParts`) a run showing the game reads beside it; a run with no view loads
-  `()`.
-- It holds a load unsettled until the server's part ended and its view released it, in either order.
-- It moves the game played between levels (`travel`). A replay's loop waits at the tick that enters a level, and the
-  pump reads that level by the same `GameTravel` and supplies it, with a view or without one; a level that does not read
-  faults the replay's loop, which ends the run. A level the world still holds travels seamlessly: the loop plays on
-  while it reads and enters it at its next tick.
-- It preloads a level (`preload`) for a run showing the game to keep loaded beside the level played: read under a handle
-  of its own behind the level played, its simulated part not read, and told `Preloaded`. A travel to a level still
-  preloading joins that read (`GamePreload::join`), raised to a shown level's priority, and is entered seamlessly once
-  read.
-- It puts a save a load read in place of the game settled on the save's spawn and level, or opens it from its spawn.
-- It stops a game by joining its loop.
-- It tells its owner what happened in notices (`GameServerNotice`), taken after each line's effects and once a frame
-  after its pump. `wait` blocks a run with no window until it has news, as the root's `verify` waits for its replay's
-  verdict (`Replayed`).
+`GameServer<P>` runs one game at a time, from opening to stop.
 
-The game it runs is a `GameSimulation`: its loop, level, seed, recording and save context, and the gameplay log and
-A-Life history (`GameAlifeHistory`) kept from the loop's events, which the server hands on for a run that shows the game
-to play. `GameLoadProgress` tells a load by the simulation's stages, and presentation's loading view follows it beside
-its own.
+- **Loads.** Each opening, level change and preload runs as a `GameLoadTask` on the run's single load queue, over the
+  `LoadWorkers` it is given. Level reads therefore share the pool's limit with the view's loads, and progress while the
+  server is pumped. A load also reads the parts `P` (`GameLoadParts`) that a windowed run needs; a run with no view
+  uses `()`.
+- **Settling.** A load stays unsettled until both the server's part has finished and the view has released it, in
+  either order.
+- **Level changes** (`travel`). A level the world still holds changes seamlessly: the loop keeps playing while the level
+  reads, and enters it at the next tick. During a replay, the loop waits at the tick that enters a level, and the pump
+  reads that level through the same `GameTravel`, with or without a view. A level that fails to read faults the
+  replay's loop, which ends the run.
+- **Preloads** (`preload`). A windowed run can keep a second level loaded beside the one played. The preload reads under
+  its own handle at lower priority, skips the simulated part, and ends with a `Preloaded` notice. A level change to a
+  level still preloading joins that read (`GamePreload::join`), raises it to the shown level's priority, and enters it
+  seamlessly once read.
+- **Restores.** A save is installed in place when the game already plays the save's spawn and level; otherwise it opens
+  as a new game from its spawn.
+- **Stop.** Stopping joins the game's loop.
+- **Notices.** The server reports to its owner through `GameServerNotice`, collected after each console line's effects
+  and once per frame after the pump. `wait` blocks a windowless run until a notice arrives; the root's `verify` uses it
+  to wait for the replay verdict (`Replayed`).
 
-## The console and the reads
+The running game is a `GameSimulation`: its loop, level, seed, recording, save context, gameplay log and
+`GameAlifeHistory`, built from the loop's events. A windowed run takes it over to play. `GameLoadProgress` reports a
+load by the simulation's stages; presentation's loading view shows them beside its own.
 
-`GameServerFamily` is the server's console family and `GameServerLine` what its commands are lent: the running game
-(`GameServerGame`: its loop, A-Life history and save context), the run's saves with the frame a save takes as its
-thumbnail, the run's level, whether a game is played and its game graph's levels as play tells them, the logger's
-levels, and the effects a line asks of play (`GameServerEffect`).
+## Console and reads
 
-Its commands (`GameServerCommands::create`) are those of play (start, stop, quit, travel, status, hooks), the rules,
-saves, the loop's pace, game time, the state's check, the log, A-Life, inventories, weapons, movement and patrols.
-Presentation wraps them into its own console and applies their effects once a line ran.
+`GameServerFamily` is the server's console family. Its commands receive a `GameServerLine` with:
 
-A `GameRead` is what the console, the panels and the bridge ask of the running game: A-Life, objects, finds,
-inventories, weapons, patrols, hooks, the rules and the state's archive; a panel polls one through `GamePanelRead`. A
-read's console lines are its own (`GameRead::describe`); the weapon report names a fire mode as the HUD shows it
-(`GameWeaponReport::format_fire_mode`).
+- the running game (`GameServerGame`: loop, A-Life history, save context);
+- the run's saves and the frame a save uses as its thumbnail;
+- the run's level, whether a game is playing, and the game graph's level names;
+- the logger's levels;
+- the effects a line requests from the play cycle (`GameServerEffect`).
 
-## The tree and its levels
+`GameServerCommands::create` builds the commands: play (start, stop, quit, travel, status, hooks), rules, saves, pace,
+game time, state check, log, A-Life, inventory, weapons, movement and patrols. Presentation wraps them into its own
+console and applies their effects after a line runs.
 
-`GameHost` holds what a run reads once and keeps for every game and level: the mounted tree (`GameFileSystem::mount`),
-its configs (`GameConfigs`, the `ConfigSource` every system reads by), its materials, and the cache levels keep what
-they derive in, their built collision among it (`derived_data`; none derives it anew each run). `GameLevel` opens one
-level of that tree as `xrf-level-source` reads it, with its player start and weather, for as long as the level is
-played. A level opened again while something still holds it, such as the world's scene of a level preloaded or left,
-shares its session and so that scene; the host's `GameLevelRegistry` finds it by name unless the tree changed since.
-`GameLevel::list_levels` names the tree's levels. `GameLevel::create_visuals` builds the state's `GameLevelVisuals`, one
-source for skeletons and shells that reads through the level's `LevelSpawnVisualsPart`, the cache the level's drawn
-source reads through too.
+A `GameRead` is a question the console, panels or bridge ask the running game: A-Life, objects, finds, inventories,
+weapons, patrols, hooks, rules or the state archive. A panel polls one through `GamePanelRead`. Each read formats its
+own console lines (`GameRead::describe`). `GameWeaponReport::format_fire_mode` formats a fire mode as the HUD shows it.
 
-## Opening a session
+## Tree and levels
 
-A load opens a session in two calls, on the run's host: `GameSpawnStart::of_spawn` over the spawn it read
-(`GameFileSystem::read_spawn`), then `GameSessionOpening::open` with the request, the host, the spawn's start and the
-run's build, on a `GameSessionReadContext` (the pool it reads on and the observer of its stages). It reads the actor's
-`GameLevel` beside `GameSessionRead::read` and opens `GameSession::open` over both with `GameSessionParts::of_level`
-(the start camera, the visuals bodies and shells read through, and the build the saves name), answering the session and
-the level the caller presents it by (`GameLevelSession`). The recording opens first, so one that does not read or write
-stops the read before any of the simulation's level files is read; the start then reads beside the level's physics and
-AI map. The read's error is told before the level's. Tests open a session over the same read with fixture parts. Later
-levels are read by `GameTravel` when the game or its replay enters them, their simulated part by `GameLevelLoader`.
+`GameHost` holds what a run reads once for every game and level:
 
-`GameRecorder` writes a session's commands, digests and loads; `GameReplay` reads one back and `GameReplayCheck`
-compares each `GameStateDigest`, ending in a `GameReplayVerdict`. The header names the state's fields, each digest line
-keeps their 32-bit values, and a parting names the fields that moved.
+- the mounted tree (`GameFileSystem::mount`);
+- its configs (`GameConfigs`, the `ConfigSource` every system reads);
+- its materials;
+- the cache for data levels derive, including built collision (`derived_data`), so no run rebuilds it.
+
+`GameLevel` opens one level through `xrf-level-source`, with its player start and weather, for as long as it is played.
+Opening a level that is still held, for example by the world's scene of a preloaded or departed level, shares that
+session and scene. `GameLevelRegistry` on the host finds it by name unless the tree has changed.
+
+- `GameLevel::list_levels` lists the tree's levels.
+- `GameLevel::create_visuals` builds the state's `GameLevelVisuals`, one source for skeletons and shells. It reads
+  through the level's `LevelSpawnVisualsPart`, the same cache the level's drawn source uses.
+
+## Sessions
+
+A load opens a session on the run's host in two calls:
+
+1. `GameSpawnStart::of_spawn` over the spawn read by `GameFileSystem::read_spawn`.
+2. `GameSessionOpening::open` with the request, host, spawn start and build, on a `GameSessionReadContext` (the read
+   pool and the stage observer).
+
+The opening reads the actor's `GameLevel` alongside `GameSessionRead::read`, then calls `GameSession::open` over both
+with `GameSessionParts::of_level` (start camera, visual bodies and shells, and the build saves record). It returns the
+session and the level to present (`GameLevelSession`).
+
+- The recording opens first, so a recording that cannot be read or written stops the load before any simulation level
+  file is read. The start then reads alongside the level's physics and AI map.
+- A session read error is reported before a level error.
+- Tests open a session over the same read with fixture parts.
+- Later levels are read by `GameTravel` when the game or its replay enters them; `GameLevelLoader` reads their
+  simulated part.
+
+`GameRecorder` writes a session's commands, digests and loads. `GameReplay` reads them back, and `GameReplayCheck`
+compares each `GameStateDigest`, ending in a `GameReplayVerdict`. The header names the state's fields, each digest
+line holds their 32-bit values, and a mismatch names the fields that differ.
 
 ## Saves
 
-`GameServerSaves` is the run's saves: the store, the save job, listings and deletions, and the saves loads read, which
-the server's pump puts in place or opens. The job writes the running game off the loop's thread, with the frame a run
-showing the game makes as the save's thumbnail (`GameSaveFrame`).
+`GameServerSaves` owns the run's saves: the store, the save job, listings, deletions, and the saves that loads read for
+the pump to install or open. The job writes the running game off the loop thread, with a windowed run's frame as the
+thumbnail (`GameSaveFrame`).
 
-The state turns itself into a saved form and back (`GameSaved`); `save/file/` turns that form into a file and back.
-`GameSaveSnapshot` is the copy taken between ticks and writes the header, `GameSaveContext` the origin a session's saves
-name, `GameSaveCodec` the whole save files a recording and a round trip keep. `GameSaveLoad::apply` reads a body
-(`GameState::read_saved`), compares its origin and proves its digest (`GameSaveProof`), and only then puts it in place,
-so a body refused leaves the running game as it was. `GameSaveRoundTrip` saves and loads a replay's state in place
-(`--save-every`).
+| Type                | Role                                                                        |
+| ------------------- | --------------------------------------------------------------------------- |
+| `GameSaved`         | Converts the state to its saved form and back (in `xrf-game-state`).        |
+| `save/file/`        | Converts the saved form to a file and back.                                 |
+| `GameSaveSnapshot`  | The copy taken between ticks; writes the header.                            |
+| `GameSaveContext`   | The origin a session's saves record.                                        |
+| `GameSaveCodec`     | Full save files, as recordings and round trips keep them.                   |
+| `GameSaveLoad`      | Reads a body, checks its origin and proves its digest before installing it. |
+| `GameSaveRoundTrip` | Saves and loads a replay's state in place (`--save-every`).                 |
+
+`GameSaveLoad::apply` reads the body (`GameState::read_saved`), compares its origin, proves its digest (`GameSaveProof`)
+and only then installs it, so a refused save leaves the running game unchanged.
 
 ## Fixtures
 
-The `fixtures` feature serves a dependent crate's tests (`fixtures::fixture_server`): a test game run with no window,
-its loop and A-Life history, which lends the server's line and the game to presentation's lends, with the loop's tick,
-pace and first frame read and waited for; a reply polled until answered; and a command's built line read back to its
-arguments. `fixtures::fixture_game_server` adds a server on a generated tree playing that test game, adopted with no
-spawn read, and the wait for a load's failure. `fixtures::fixture_saves` is the save context of a test session, made
-with an explicit test build, and `fixtures::fixture_alife_history` a history of four switches. The feature turns on
-`xrf-game-state`'s fixtures, whose test game it runs, and the generated tree's crates. Nothing in a normal build turns
-it on.
+The `fixtures` feature serves dependent crates' tests. A normal build never enables it. It enables `xrf-game-state`'s
+fixtures and the generated tree's crates.
+
+- `fixtures::fixture_server`: a windowless test game with its loop and A-Life history. It provides the server's line
+  and game to presentation's test wrappers, reads and waits for the loop's tick, pace and first frame, polls a reply
+  until answered, and parses a command's built line back to its arguments.
+- `fixtures::fixture_game_server`: a server on a generated tree playing that test game, adopted without reading a
+  spawn, plus a wait for a load failure.
+- `fixtures::fixture_saves`: a test session's save context, with an explicit test build.
+- `fixtures::fixture_alife_history`: a history of four switches.
 
 ## Checks
 
-Run `cargo test --locked -p xrf-game-server` from the repository root. Its tests run each read over a test game from
-`xrf-game-state`'s fixtures, and its commands through its own registry over that game with no window (`tests/console/`).
-Sessions are opened from a generated tree, recorded and replayed in `tests/session/`, a new game at the digest
-`xrf-game-state` pins. The tree's configs and level files are read in `tests/game_configs.rs` and
-`tests/game_file_system.rs`. A save's body is loaded, proved and refused in `tests/game_save_load.rs`, and a round trip
-runs in `tests/game_save_round_trip.rs`. Tests of how presentation wraps them, forwards their supplied lists or applies
-their effects stay in presentation.
+From the repository root:
+
+```sh
+cargo test --locked -p xrf-game-server
+```
+
+| Tests                                                | Cover                                                                                                              |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| read tests                                           | Each read over a test game from `xrf-game-state`'s fixtures.                                                       |
+| `tests/console/`                                     | Commands through the server's own registry, with no window.                                                        |
+| `tests/session/`                                     | Sessions opened from a generated tree, recorded and replayed; a new game reaches the digest `xrf-game-state` pins. |
+| `tests/game_configs.rs`, `tests/game_file_system.rs` | Reading the tree's configs and level files.                                                                        |
+| `tests/game_save_load.rs`                            | Loading, proving and refusing a save body.                                                                         |
+| `tests/game_save_round_trip.rs`                      | A save round trip.                                                                                                 |
+
+Tests of how presentation wraps commands, forwards their lists or applies their effects live in presentation.

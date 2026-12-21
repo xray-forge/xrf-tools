@@ -3,15 +3,16 @@
 The native game, an early prototype. It starts a new game from a spawn of an X-Ray game tree, as X-Ray's `start`
 command does, shows the actor's level in a window, and lets you walk the actor or fly a free camera.
 
-The simulation is [xrf-game-state](crates/xrf-game-state/README.md), which builds with no window, and the game's
-flow (opening and stopping games, the running simulation) and the reads of the running game are
-[xrf-game-server](crates/xrf-game-server/README.md)'s. Presentation, the play cycle with its
-console, input, screens, loading, sound, weather, visuals and view, is
-[xrf-game-presentation](crates/xrf-game-presentation/README.md); settings are
-[xrf-game-settings](crates/xrf-game-settings/README.md); the developer tools are
-[xrf-game-tools](crates/xrf-game-tools/README.md). The binary's library holds the rest except `main`: the arguments
-and launch plan, the description, directories, crash reports, logging and the run's assembly, so all of them are
-tested.
+| Concern                                                                         | Crate                                                           |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| The simulation, built with no window                                            | [xrf-game-state](crates/xrf-game-state/README.md)               |
+| Opening, running and stopping games; reads of the running game                  | [xrf-game-server](crates/xrf-game-server/README.md)             |
+| The play cycle: console, input, screens, loading, sound, weather, visuals, view | [xrf-game-presentation](crates/xrf-game-presentation/README.md) |
+| Settings                                                                        | [xrf-game-settings](crates/xrf-game-settings/README.md)         |
+| Developer tools                                                                 | [xrf-game-tools](crates/xrf-game-tools/README.md)               |
+
+This crate's library holds the rest except `main`: arguments and launch plan, the description, directories, crash
+reports, logging and the run's assembly. Keeping them out of `main` makes them testable.
 
 ## Quick start
 
@@ -30,11 +31,11 @@ The game takes a verb and its own arguments, as `xrf-cli` does. With no verb it 
 | Command                                      | Runs                                                                                                                          |
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `xrf-game [window options]`                  | The menu, with no game running. `--mode walk\|fly` sets how every game it later starts moves.                                 |
-| `xrf-game start <spawn> [seed] [difficulty]` | A new game from `spawns\<spawn>.spawn` (a name, not a path) at once, as the console's `start` does, stalker unless named.     |
+| `xrf-game start <spawn> [seed] [difficulty]` | A new game from `spawns\<spawn>.spawn` (a name, not a path), as the console's `start` does. Difficulty defaults to stalker.   |
 | `xrf-game load <file>`                       | A game opened from a save file at once, on the save's spawn with its seed and difficulty.                                     |
 | `xrf-game replay <file>`                     | A recording replayed in the window, taking its spawn, seed and mode from the file, then played on.                            |
 | `xrf-game verify <file>`                     | A recording replayed fast-forwarded to its end with no window, renderer, audio, settings or endpoint; exits with its verdict. |
-| `xrf-game console [file\|-]`                 | Console lines from a file or standard input against games with no window; answers on standard output. See below.             |
+| `xrf-game console [file\|-]`                 | Console lines from a file or standard input against games with no window; answers on standard output. See below.              |
 | `xrf-game export-shaders [directory]`        | The built-in shaders written as `.wgsl` files (default: `gamedata\shaders\xrf` under the tree), then exits.                   |
 | `xrf-game help [--json]`                     | This help, or with `--json` the game's description.                                                                           |
 
@@ -56,43 +57,56 @@ archives, a directory of volumes, or loose `gamedata`; it defaults to the direct
 | `--listen`               | window                    | Runs the endpoint on a loopback port for a game started by hand, and writes `attach.json` for the bridge's `game_attach`. Ignored with `--mcp`. |
 | `--window-input on\|off` | window                    | Whether keyboard, mouse and gamepads in the window play (default `on`). See [Window input](#window-input).                                      |
 | `--draw-hidden`          | window                    | Draws the window's frames while it is covered or minimised, so loads settle and captures answer.                                                |
-| `--offscreen`            | window                    | Draws without a window or a display. See [No window](#no-window).                                                                              |
+| `--offscreen`            | window                    | Draws without a window or a display. See [No window](#no-window).                                                                               |
 | `--development`          | window                    | Runs as a development run: development commands and options are taken. The default in `dev` and `dev-optimized` builds.                         |
 | `--no-development`       | window                    | Runs as a release run, refusing development commands and options. The default in a release build. The last of the two wins.                     |
 
-The window options go with the menu, `start`, `load` and `replay`; `verify`, `console` and `export-shaders` open no
-window and take none of them, though `console` takes `--development` and `--no-development`. A release run refuses a development option with the usage (exit 64), and a development console
-command, a line, a key or a bridge's call, with `'<command>' is a development command`; its `help` lists every
-command, the development ones marked `(development)`. Without `--mcp` or `--listen`, the game reads no endpoint input and opens no port.
+The window options go with the menu, `start`, `load` and `replay`. `verify`, `console` and `export-shaders` open no
+window and take none of them, except that `console` takes `--development` and `--no-development`. Without `--mcp` or
+`--listen`, the game reads no endpoint input and opens no port.
 
-`xrf-game help` prints the help and exits. `xrf-game help --json` prints the game's description instead, before
-anything else starts: its command line (each verb with its arguments and options) and console commands, their
-arguments and answers as JSON Schema, for documentation and tools to be generated from (`GameDescription` in
-[xrf-game-wire](../../crates/xrf-game-wire/README.md)).
+A release run refuses development features:
 
-The game alone judges its command line, reading it into one launch plan (`GameLaunchPlan`). Each verb takes only what
-its run serves, so an option beside a verb that does not take it (`--seed` with `load`, `--preset` with `verify`), an
-option of the menu before a verb, or an unknown verb is refused as an unknown option is. It also refuses:
+- a development option exits with the usage (code 64);
+- a development console command, from a line, a key or the bridge, answers `'<command>' is a development command`;
+- `help` lists every command and marks the development ones `(development)`.
 
+`xrf-game help --json` prints the game's description before anything else starts: each verb with its arguments and
+options, and each console command with its arguments and answer as JSON Schema. Documentation and tools are generated
+from it (`GameDescription` in [xrf-game-wire](../../crates/xrf-game-wire/README.md)).
+
+### Command line validation
+
+The game alone validates its command line and reads it into one launch plan (`GameLaunchPlan`). Each verb takes only
+the options its run uses. These are refused like an unknown option:
+
+- an option beside a verb that does not take it (`--seed` with `load`, `--preset` with `verify`);
+- a menu option placed before a verb;
+- an unknown verb;
 - `--record` naming the replayed file;
-- `--save-every` of 0, or beside `--record`, whose digests may move so the loads would prove nothing;
-- `start` naming no spawn of the tree's `spawns` directory.
+- `--save-every 0`, or `--save-every` beside `--record`, since re-recorded digests may move and the loads would prove
+  nothing;
+- `start` naming a spawn missing from the tree's `spawns` directory.
 
-A refused command line prints its reason and the usage on standard error and exits with code 64 (BSD's `EX_USAGE`,
-the wire's `GameLaunch::USAGE_EXIT_CODE`) before anything of a run starts. `--help`, `--version` and `help` print and
-exit 0.
+A refused command line prints its reason and the usage on standard error and exits with code 64 (`EX_USAGE`,
+`GameLaunch::USAGE_EXIT_CODE` in the wire) before the run starts. `--help`, `--version` and `help` print and exit 0.
 
-A run no one watches (`--mcp`, `--exit-at-end` or `verify`) whose game fails to start exits with code 1 rather than
-wait at the menu.
+An unattended run (`--mcp`, `--exit-at-end` or `verify`) whose game fails to start exits with code 1 instead of
+waiting at the menu.
 
-`xrf-game console [file|-] --root <path> [--saves <dir>] [--development|--no-development]` runs the server's console
-commands with no window, renderer, audio, settings or endpoint, one line at a time, each once the game has settled:
-`start all`, `pause on`, `step 1`, `travel jupiter`, `status`. Each line prints after `> `, then its answer; standard
-output carries nothing else, the log going to standard error and the log file. It exits 0 at `quit` or at the input's
-end, the game stopped, and 1 at the first line that fails, as a run that cannot run does: a failed answer, a game that
-does not open, a level change that fails, or a load that has not settled in 120 s. A command only the window runs (`weather
-set`, `camera`, `screenshot`, `menu`) answers that it needs one. With `--saves <dir>`, `save`, `saves`, `saves delete`
-and `load` run on the saves kept there, a save with no thumbnail; without it they answer that the run keeps no saves.
+### Console without a window
+
+`xrf-game console [file|-] --root <path> [--saves <dir>] [--development|--no-development]` runs server console
+commands with no window, renderer, audio, settings or endpoint. It runs one line at a time, each after the game has
+settled, for example `start all`, `pause on`, `step 1`, `travel jupiter`, `status`.
+
+- Standard output carries only each line after `> ` and its answer. The log goes to standard error and the log file.
+- It exits 0 at `quit` or at the end of input, after stopping the game.
+- It exits 1 at the first failing line: a failed answer, a game that does not open, a failed level change, or a load
+  not settled within 120 s.
+- Window-only commands (`weather set`, `camera`, `screenshot`, `menu`) answer that they need a window.
+- With `--saves <dir>`, `save`, `saves`, `saves delete` and `load` use the saves in that directory; saves made here
+  have no thumbnail. Without it they answer that the run keeps no saves.
 
 ## Controls
 
@@ -109,7 +123,7 @@ missing.
 | X                         | Toggle sprint.                                                                                           |
 | Q, E                      | Lean left or right while held, or toggle with `input.lookout_toggle`.                                    |
 | F                         | Take the item you look at within 2 m, or search an open box or a dead stalker or trader.                 |
-| G                         | Drop the item in hand half a metre ahead; never a quest item or a persistent slot's, as the knife.       |
+| G                         | Drop the item in hand 0.5 m ahead. Never drops quest items or persistent-slot items such as the knife.   |
 | 1 to 6                    | Take a slot in hand or put it away.                                                                      |
 | Left / right mouse button | Fire / aim down the sights.                                                                              |
 | R, Y                      | Reload; reload with the next ammo type.                                                                  |
@@ -127,8 +141,8 @@ missing.
 Notes:
 
 - **Taking** picks the nearest free-standing item within 1 m of the view ray, unless a solid face is in the way.
-  Passable faces such as bushes do not block it. The game finds what F meets at the tick the press lands, so a
-  recording keeps the press and a replay finds the same item.
+  Passable faces such as bushes do not block it. The target is found at the tick the press lands, so a replay of the
+  recorded press finds the same item.
 - **Searching** opens a window with your items beside the holder's, with take, put and take-all buttons. It closes
   when the holder is out of reach.
 - **Quick slots** each name an item section. Using one takes the first item of that section with uses left, from the
@@ -145,33 +159,31 @@ The HUD shows on the actor's own view, never over the menu or a loading screen:
 - **Bottom left:** health (marked while bleeding), stamina, satiety and radiation bars, with active effects, their
   stacks and seconds left above them.
 - **Bottom centre:** the quick slots, each with its number, section and how many you carry.
-- **With a firearm drawn:** X-Ray's crosshair from `[hud_cursor]`, widened by your current dispersion and hidden while
-  aiming, and bottom right the loaded and carried rounds, the fire mode (`A` for automatic, else shots per pull) and
-  the ammo section.
+- **With a firearm drawn:** the crosshair from `[hud_cursor]`, widened by current dispersion and hidden while aiming.
+  Bottom right shows loaded and carried rounds, the fire mode (`A` for automatic, else shots per pull) and the ammo
+  section.
 
-Console `weapon` prints the drawn weapon's state between two ticks, its recoil too, and its verbs (`weapon fire`,
-`weapon reload`) operate it like its keys.
+Console `weapon` prints the drawn weapon's state, recoil included, between two ticks. Its verbs (`weapon fire`,
+`weapon reload`) act like the matching keys.
 
 ## Console
 
-Grave opens the console drawer, in a release run too, where it refuses the development commands and F10 answers that
-tools mode is one of them. A line is a command with arguments, or a dotted setting path: alone it shows the value,
-with a value it sets it. The bridge's `game_console` tool runs the same lines. See
-[xrf-game-console](crates/xrf-game-console/README.md) for the registry.
+Grave opens the console drawer, in release runs too. There it refuses development commands, and F10 answers that tools
+mode is one. A line is either a command with arguments or a dotted setting path: the path alone shows the value, and a
+path with a value sets it. The bridge's `game_console` tool runs the same lines. The registry is described in
+[xrf-game-console](crates/xrf-game-console/README.md).
 
-- `help` lists commands, a group once with its verbs under it. `help <command>` shows its syntax and accepted words,
-  `help <group>` its verbs; `help <setting>` shows its value and accepted values. An unknown name suggests the nearest
-  ones.
-- A group is a noun with verbs (`time factor`, `saves delete`, `weather set`, `timings tick`): the noun alone shows
-  its state (`time` the day, `saves` the saves, `alife`, `weather`, `music`, `inventory`, `weapon`) or lists its
-  verbs (`settings`, `patrol`, `timings`, `camera`, `log`, `view`). A word that is no verb is the noun's value; where
-  the noun's command refuses a word near a verb, the refusal asks after it (`time faktor 3`: `did you mean 'time
-factor'?`). Near is up to two edits, one for a verb of four letters or fewer, two neighbouring letters swapped
-  counting as one.
+- `help` lists commands, each group once with its verbs. `help <command>` shows its syntax and accepted words,
+  `help <group>` its verbs, `help <setting>` its value and accepted values. An unknown name suggests the nearest ones.
+- A group is a noun with verbs (`time factor`, `saves delete`, `weather set`, `timings tick`). The noun alone either
+  shows its state (`time`, `saves`, `alife`, `weather`, `music`, `inventory`, `weapon`) or lists its verbs
+  (`settings`, `patrol`, `timings`, `camera`, `log`, `view`). A word that is not a verb is the noun's value.
+- A refused word close to a verb gets a suggestion: `time faktor 3` answers `did you mean 'time factor'?`. Close means
+  at most two edits, or one for verbs of four letters or fewer; swapping two neighbouring letters counts as one edit.
 - Tab completes command and group names, then a group's verbs, setting names and argument words.
-- A command that changes the game is sent to the game loop and answers once a tick takes it, or with
-  `Not taken: <reason>`. While paused, it answers `Taken once the game steps again`; refused then, the line shows again
-  with `Not taken: <reason>`, also logged as a warning.
+- A command that changes the game goes to the game loop and answers once a tick takes it, or with
+  `Not taken: <reason>`. While paused it answers `Taken once the game steps again`. If the tick then refuses it, the
+  line shows again with `Not taken: <reason>` and a warning is logged.
 - A line with no answer within 20 s answers that the game did not respond, so a stuck loop never blocks later lines.
 - Every line is logged at debug level under `xrf_game::console::line`.
 
@@ -227,9 +239,10 @@ In tools mode, a left click on the view selects the object under the cursor in t
 game and Quit; with no game, Start and Quit. With no game the menu is always shown; while a level loads, it is hidden
 and `menu` is refused.
 
-Each button runs a console line, shown as its hint, but Difficulty: beside Start or New game, it names the difficulty
-the game they start plays at (`start all <difficulty>`), stalker until clicked, each click the next. A game that fails to open returns to the menu and shows the error.
-Tools mode hides the menu window, and the drawer and F10 still work over it.
+Each button runs a console line, shown as its hint. The exception is Difficulty, beside Start and New game: it sets the
+difficulty of the game they start (`start all <difficulty>`). It shows stalker until clicked, and each click selects
+the next difficulty. A game that fails to open returns to the menu and shows the error. Tools mode hides the menu
+window; the drawer and F10 still work over it.
 
 ## Window input
 
@@ -246,33 +259,37 @@ read reports the state as `windowInput`.
 
 ## Hiding the HUD
 
-Console `hud [part] [on|off]` sets what of the player's HUD shows, for a clear view or a capture: `indicators` (the
-condition's bars and effects, the quick slots, the weapon's readout), `crosshair`, and `weapon` (the first-person hands
-and the weapon in them). `hud` alone lists them, `hud weapon` switches one, `hud off` and `hud on` set all. Release runs
-take it too. The inventory and search windows are no part of it. It changes nothing in the simulation, stays across
-levels and games, and is forgotten on exit. The status read and a capture's metadata list the parts hidden as
-`hudHidden`.
+Console `hud [part] [on|off]` hides HUD parts for a clear view or a capture. It works in release runs too.
+
+| Part         | Covers                                                |
+| ------------ | ----------------------------------------------------- |
+| `indicators` | Condition bars and effects, quick slots, ammo readout |
+| `crosshair`  | The crosshair                                         |
+| `weapon`     | First-person hands and the weapon in them             |
+
+`hud` alone lists the parts, `hud weapon` toggles one, and `hud off` or `hud on` sets all. The inventory and search
+windows are not affected. The setting changes nothing in the simulation, persists across levels and games, and is
+forgotten on exit. The status read and capture metadata list hidden parts as `hudHidden`.
 
 ## Hidden window
 
-On macOS a window covered by others, minimised or on another Space shows nothing. By default the game then draws
-nothing. A load ends once the level is ready rather than on its first settled frame. A capture of the window waits for
-it to show and fails after 10 s, and a `clean` capture is refused.
+On macOS a window that is covered, minimised or on another Space is hidden, and by default the game draws nothing into
+it. A load then ends once the level is ready instead of on its first settled frame. A window capture waits for the
+window to show and fails after 10 s; a `clean` capture is refused.
 
-`--draw-hidden` keeps drawing a hidden window's frames into an image of the window's size, at the background frame rate,
-and presents none of them. Loads settle and captures answer as if the window showed. Meanwhile the game holds a process
-activity, so macOS does not throttle it while covered (App Nap). The MCP bridge starts the game with it, and the status
-read reports it as `drawHidden`.
+`--draw-hidden` keeps drawing a hidden window's frames into an offscreen image of the window's size, at the background
+frame rate, without presenting them. Loads settle and captures work as if the window were visible. The game holds a
+process activity meanwhile, so App Nap does not throttle it. The MCP bridge starts the game with this option, and the
+status read reports it as `drawHidden`.
 
 On Windows only a minimised window is hidden. It has no client area, so it draws nothing either way.
 
 ## No window
 
-`--offscreen` opens no window and needs no display, so a check raises nothing on a desktop and a machine with nobody
-logged in can run one. The game draws into an image of the resolution its settings ask for, at the background frame
-rate, and plays as usual otherwise: the menu, loads, captures, recordings and the control endpoint. A GPU is still
-needed. Nothing can be typed into it, so window input starts off, and full screen is ignored. The status read reports it
-as `offscreen`. It cannot be combined with `--draw-hidden`, which is for a window that exists.
+`--offscreen` opens no window and needs no display, so checks run without popping up on a desktop or on a machine with
+nobody logged in. A GPU is still required. The game draws into an image at the resolution its settings select, at the
+background frame rate. The menu, loads, captures, recordings and the control endpoint work as usual. Window input starts
+off and full screen is ignored. The status read reports it as `offscreen`. It cannot be combined with `--draw-hidden`.
 
 ## Free camera
 
@@ -284,18 +301,26 @@ as `offscreen`. It cannot be combined with `--draw-hidden`, which is for a windo
 - A-Life still switches objects around the actor, so objects far from the actor are not drawn however far you fly;
 - a cyan post and ring mark where the actor stands.
 
-`camera goto <id>` places the free camera 4 m from an object, 2 m up, looking at it.
-`camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade]` moves the actor (a recorded command), or with `free` the free
-camera at once. The camera verbs are development commands, so only a development run starts a flight. The free camera
-works while paused and during a replay.
+- `camera goto <id>` places the free camera 4 m from an object and 2 m up, looking at it.
+- `camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade]` moves the actor as a recorded command, or with `free` moves
+  the free camera at once.
 
-Each drawn frame tells the jump since the frame before: a snap for a pose within 10 m, and a cut for a farther pose, a
-level entered, a load, and the free camera stood elsewhere or left. Starting the free camera is no jump: it flies on
-from the view. The view hands that jump to the world (`WorldHostView::jump`), so the renderer measures no motion
-across it and starts its histories over on a cut, and the listener crosses it at no speed. Each object drawn tells its
-own teleport since the frame drawn before, a tick no frame drew included.
+The camera verbs are development commands, so only development runs fly. The free camera works while paused and during
+a replay.
 
-The actor's own view adds a head bob while moving and a short camera animation when a move starts, from the tree's
+### Camera jumps
+
+Each drawn frame reports the camera jump since the previous frame:
+
+- a snap: a pose change within 10 m;
+- a cut: a farther pose change, a level change, a load, or leaving or repositioning the free camera.
+
+Starting the free camera is not a jump, since it continues from the current view. The view passes the jump to the
+world (`WorldHostView::jump`): the renderer measures no motion across it and resets its histories on a cut, and the
+sound listener crosses it at zero speed. Each drawn object also reports its own teleport since the previous drawn
+frame, including ticks no frame drew.
+
+The actor's view adds a head bob while moving and a short camera animation when a move starts, from the tree's
 `[bobbing_effector]` and `anims\camera_effects\actor_move`.
 
 ## Pausing and stepping
@@ -305,11 +330,10 @@ The actor's own view adds a head bob while moving and a short camera animation w
 - The Pause key, the Time menu and the weather panel run these lines. The menu holds its own pause, so closing it does
   not undo yours.
 
-While paused, A-Life, physics and game time stop. Drawing, panels, the console and sound keep running. The actor's
-movement, use, inventory and weapon keys do nothing, and those held, the trigger and the sights too, are let go until
-pressed again; a click in an open window is taken at the next tick. Losing window focus never pauses. Pauses and steps
-are not recorded. The readout shows
-`Tick 4210 · paused` or `Tick 4203 · stepping to 4210`.
+While paused, A-Life, physics and game time stop; drawing, panels, the console and sound keep running. Movement, use,
+inventory and weapon keys do nothing. Held keys, the trigger and the sights are released until pressed again. A click
+in an open window is taken at the next tick. Losing window focus never pauses. Pauses and steps are not recorded. The
+readout shows `Tick 4210 · paused` or `Tick 4203 · stepping to 4210`.
 
 ## Drawing and debug views
 
@@ -345,28 +369,34 @@ Screenshots work while paused, from a free camera and during a replay. They are 
 
 ## Saves
 
-Console `save [name]` and `load [name]`, F5 and F9, and the menu's Load last save save and load the game. The menu's
-Saves window lists every save with its thumbnail, level, time of day and age, scrolling past five, loads or deletes one
-(asking first), and saves the game played under a name typed; console `saves` and `saves delete <name>` do the same.
-The listing reads each save's front and decodes its thumbnail off the main thread.
+F5 and F9, console `save [name]` and `load [name]`, and the menu's Load last save button save and load the game. The
+menu's Saves window lists every save with its thumbnail, level, time of day and age, scrolling past five entries. It
+loads or deletes a save after asking, and saves the current game under a typed name. Console `saves` and
+`saves delete <name>` do the same. The listing reads save headers and decodes thumbnails off the main thread.
 
-- A save's name is the rest of the line, spaces and all, up to 64 characters, and is the same name whatever its case.
-  It is kept in the save's header. The file is `appdata/saves/<slot>.xrfgs`, with the previous write beside it as
-  `<slot>.xrfgs.bak`, which a load reads when the save is damaged. The slot is made from the name in characters every
-  host keeps (`Before the Bridge` is `before_the_bridge`), and a save under a name already used replaces that save.
-  Without a name, a save takes the oldest of `Quick save 1` to `Quick save 3` (slots `quicksave_1` and on), and a
-  load takes the last save written of any kind, as X-Ray's `load_last_save` does.
-- A save copies the state between two ticks, then encodes, compresses and writes it on a thread of its own, so the
-  game holds only for the copy. The frame drawn next becomes its thumbnail, read back only once the save is accepted.
-- A load reads the save off the main thread. On the spawn and level the game plays, it replaces the state between two
-  ticks and the game steps on from the save's tick; otherwise it opens the save from its spawn as a new game, on the
-  level the spawn starts on.
-- A save written by this build with the same game data proves its load: the state reads back to the digest the save
-  recorded, or the load is refused. A save of another build, spawn, level or game data loads with a warning for each
-  difference, and entries naming game data this game no longer has are dropped and listed.
-- Saves work while paused. A recording keeps each load with the state it put in place, and its replay loads it where it
-  was taken; a replay loads no save of its own until it ends. A recording of a game opened from a save starts from that
-  save, and so does its replay.
+**Names and files.**
+
+- A name is the rest of the line, spaces included, up to 64 characters, compared without case. It is stored in the
+  save's header.
+- The file is `appdata/saves/<slot>.xrfgs`. The slot is the name reduced to characters every host accepts
+  (`Before the Bridge` becomes `before_the_bridge`). Saving under an existing name replaces that save.
+- The previous write is kept as `<slot>.xrfgs.bak`, which a load reads when the save is damaged.
+- Without a name, a save overwrites the oldest of `Quick save 1` to `Quick save 3` (slots `quicksave_1` and on), and a
+  load takes the most recent save of any kind, as X-Ray's `load_last_save` does.
+
+**Saving and loading.**
+
+- A save copies the state between two ticks, then encodes, compresses and writes it on its own thread, so the game
+  pauses only for the copy. The next drawn frame becomes the thumbnail, read back only after the save is accepted.
+- A load reads the save off the main thread. If the game plays the save's spawn and level, the state is replaced
+  between two ticks and the game continues from the save's tick. Otherwise the save opens as a new game on its spawn,
+  starting on the spawn's first level.
+- A save written by this build with the same game data must reproduce its recorded digest, or the load is refused. A
+  save from another build, spawn, level or game data loads with one warning per difference; entries naming game data
+  that no longer exists are dropped and listed.
+- Saves work while paused. A recording stores each load with the state it installed, and the replay loads it at the
+  same tick. A replay loads no other save until it ends. A recording of a game opened from a save starts from that
+  save, as does its replay.
 
 ## Weather, music and grass
 
@@ -381,8 +411,8 @@ None of these affect the game state; they are never recorded or saved.
 
 ## Recording and replay
 
-A recording lets you reproduce a session exactly, which helps when debugging. It is not a save, though it keeps the
-saves the session loaded.
+A recording reproduces a session exactly, for debugging. It is not a save, though it keeps the saves the session
+loaded.
 
 ```powershell
 cargo make run-game start all 7 --root <tree> --record session.jsonl
@@ -391,11 +421,17 @@ cargo make run-game replay session.jsonl --root <tree>
 cargo make run-game verify session.jsonl --root <tree>
 ```
 
-- `--record` writes one JSON value per line: a header (format version, spawn, seed, the rules such as the difficulty,
-  mode, tick rate, and the state's fields such as `world.stores.intents`), the whole save the game opened from with
-  `load`, if any, each command with its tick, a state digest every 100 ticks with a 32-bit value of each field, each
-  load (F9, `load`, the saves window) with the whole save of the state it put in place, and the end tick. After a load
-  the ticks run on from the save's. A crash loses at most a second.
+- `--record` writes one JSON value per line, in this order:
+  - a header: format version, spawn, seed, rules such as the difficulty, mode, tick rate, and the state's fields such
+    as `world.stores.intents`;
+  - the full save the game opened from, when started with `load`;
+  - each command with its tick;
+  - a state digest every 100 ticks, with a 32-bit value per field;
+  - each load (F9, `load`, the Saves window) with the full save it installed; ticks then continue from the save's;
+  - the end tick.
+
+  A crash loses at most one second.
+
 - `replay` plays the recorded commands with live input ignored and compares every digest. The log reports
   `The replay followed its recording to its end at tick N: all M state digests matched`, or the tick of the first
   mismatch and the fields that moved there. A header naming no rules is refused at its line. Live input resumes after
@@ -403,23 +439,25 @@ cargo make run-game verify session.jsonl --root <tree>
 - `replay <old> --record <new>` records a replay again with this build's digests. Use it after a change that moves
   the digests on purpose.
 - With `--paused`, the replay starts held and you step it with `step`.
-- `verify <file>` checks a recording with the simulation alone, on the server every run plays on: no window, renderer,
-  audio, settings or control endpoint, so none of presentation's own log lines appear. It opens the recording's game,
-  steps it back to back to the recording's end and exits with the verdict's code, as a windowed `replay` with
-  `--exit-at-end` does. `--record` and `--save-every` go with it.
-- `--save-every <ticks>` checks saving, as Factorio's save-load tests do. Every so many ticks to the replay's end, the
-  state is written as a whole save file in memory, read back and loaded in its own place between two ticks; the
-  replay's digests after each load then tell whether the loaded game steps on as the saved one would. A load must
-  come back whole: the file reads, the reader skips, defaults and drops nothing, and the loaded state digests as the
-  saved one. A load that does not stops the game (exit code 1), naming the fields it parts in and keeping its save
-  beside the recording as `<recording>.tick-<n>.xrfgs`. A recording's own loads count their ticks again. A replay
-  stepping no tick the period divides is refused.
+- `verify <file>` checks a recording on the server alone, with no window, renderer, audio, settings or control
+  endpoint, so presentation logs nothing. It opens the recording's game, steps it back to back to the recording's end,
+  and exits with the verdict's code, like `replay --exit-at-end`. It takes `--record` and `--save-every`.
+- `--save-every <ticks>` tests save and load. Every that many ticks until the replay ends, the state is written as a
+  full save file in memory, read back, and loaded in place between two ticks. The replay's digests after each load
+  show whether the loaded game continues exactly as the saved one would.
+  - A load must be lossless: the file reads, the reader skips, defaults and drops nothing, and the loaded state has
+    the saved digest.
+  - A lossy load stops the game with exit code 1, names the differing fields, and keeps the save beside the recording
+    as `<recording>.tick-<n>.xrfgs`.
+  - The recording's own loads restart the tick count.
+  - A replay that never reaches a multiple of the period is refused.
 
-A recording only replays on the machine and build that made it, since math functions such as `sin` and `exp` differ
+A recording replays only on the machine and build that made it, since math functions such as `sin` and `exp` differ
 between platforms. The format stays at version 1, with no compatibility promise until the first release. A recording
-covers one game and ends when it stops.
+covers one game and ends when that game stops.
 
-`crates/xrf-game-state/src/tests/game_state_digest.rs` pins the digest of a fixed flight. When it changes, record kept replays again.
+`crates/xrf-game-state/src/tests/game_state_digest.rs` pins the digest of a fixed flight. When it changes, re-record
+kept replays.
 
 ## Shader overrides
 
@@ -431,7 +469,7 @@ The renderer's shaders are built into the game, and the release archive also shi
 - a module whose override fails to compile, or no longer matches the game's bindings, falls back to the built-in copy
   and logs the file names.
 
-`export-shaders` writes the built-in sources, which is a good starting point for editing.
+`export-shaders` writes the built-in sources as a starting point for edits.
 
 ## Files
 
@@ -488,8 +526,8 @@ Two threads do the work:
   arrives or something is due.
 
 Everything else is presentation: weather, music, panels, drawing, the free camera, pause, screenshots and window input.
-Presentation sends the loop nothing and is never recorded, so it works while paused and during a replay. Keeping this
-split is what lets recordings replay exactly.
+Presentation sends the loop nothing and is never recorded, so it works while paused and during a replay. This split
+lets recordings replay exactly.
 
 Data lives for one of three spans:
 
@@ -497,11 +535,18 @@ Data lives for one of three spans:
 - **The game:** the seed, game time, object registry, A-Life, the player and the script hooks. `stop` drops it.
 - **The level:** the physics world, obstacles, navigation grid and the level view. `travel` replaces it.
 
-The game's crates, in `crates/`, by tier. Each crate declares its tier in its manifest as `[package.metadata.xrf]`
-`tier`, and `src/tests/game_crate_tiers/` fails on a crate with no tier, one naming a tier its own may not, one of the
-six simulation tiers whose normal dependencies reach a windowed crate (renderer, audio, the window, egui), one below
-the tools naming the bridge's wire, or one below the server naming a crate that opens a tree (`xrf-vfs`,
-`xrf-ltx-project`, `xrf-level-source`, `xrf-session`).
+### Crate tiers
+
+The game's crates live in `crates/`. Each declares its tier as `tier` under `[package.metadata.xrf]` in its manifest.
+`src/tests/game_crate_tiers/` fails when a crate:
+
+- declares no tier;
+- depends on a tier its own may not name;
+- is in one of the six simulation tiers and reaches a windowed crate (renderer, audio, the window, egui) through
+  normal dependencies;
+- is below the tools tier and depends on the bridge's wire;
+- is below the server tier and depends on a crate that opens a tree (`xrf-vfs`, `xrf-ltx-project`,
+  `xrf-level-source`, `xrf-session`).
 
 **Foundation**, naming only foundation crates:
 
@@ -579,37 +624,42 @@ the tools naming the bridge's wire, or one below the server naming a crate that 
   endpoint's layer, the panels and menu bar, drawing, timing, memory, the screenshot writer, the overlay's developer
   half (the drawer, the tools' keys, readouts, panels and menu bar) and the reads only they answer.
 
-**Root**, this crate, naming every tier: the arguments and launch plan, the description, directories, crash reports,
-logging and the run's assembly in `src/run/`, which builds the console with the tools' commands, starts the endpoint
-and stacks the layers. `src/tests/game_module_direction.rs` refuses any other file of the root naming the tools'
-crates, with no exceptions. The game's overlay (in presentation) holds the player's half, the HUD, inventory, search,
-menu and screens, and reaches the tools only through the hooks of `GameOverlayTools`; `()` answers them for a game
-with no tools.
+**Root**, this crate, naming every tier: arguments and launch plan, the description, directories, crash reports,
+logging, and the run's assembly in `src/run/`. The assembly builds the console with the tools' commands, starts the
+endpoint and stacks the layers. `src/tests/game_module_direction.rs` fails if any other root file names a tools crate.
+
+The game's overlay in presentation holds the player's half (HUD, inventory, search, menu and screens). It reaches the
+tools only through the `GameOverlayTools` hooks; `()` implements them for a game without tools.
 
 ## Control endpoint
 
 With `--mcp` or `--listen`, the game takes requests from the [xrf-game-mcp](../xrf-game-mcp/README.md) bridge through
 [xrf-game-endpoint](crates/xrf-game-endpoint/README.md). The bridge's tools map to these requests:
 
-- **input** plays keys and mouse as if they came from the window, and answers once the last step has run;
-- **command** runs an exposed command with values, as `game_pose` runs `camera pose`: the actor moved (refused
-  during a replay, answered at the tick taking it) or with `free` the free camera, answered at once. The game judges
-  the call: a name its description offers no tool by, and values the command's signature refuses, in the console's
-  words;
-- **describe** answers the game's description, made once at the run's start from the console play runs lines on, as
-  `help --json` prints it, with the run's level (`development`) beside it; its digest and the level go on `ready` and
-  into `attach.json`, and the bridge lists only the tools the run's level offers;
-- **wait** waits for a tick, game time, a log line or a flow stage (`menu`, `loading`, `playing`);
-- **capture** takes a screenshot and answers its path, size and metadata;
-- **console** runs a line; **quit** quits;
-- **read** answers what a developer panel shows, as JSON: status, A-Life, events, a find, an object, the frame,
-  weather or sound. Each read is declared once in [xrf-game-tools](crates/xrf-game-tools/README.md) with what it takes,
-  which the description lists and the game reads a call by, refusing in the console's words.
+| Request    | Does                                                                                                               |
+| ---------- | ------------------------------------------------------------------------------------------------------------------ |
+| `input`    | Plays keys and mouse as if from the window; answers after the last step runs.                                      |
+| `command`  | Runs an exposed command with values, as `game_pose` runs `camera pose`.                                            |
+| `describe` | Answers the game's description with the run's level (`development`).                                               |
+| `wait`     | Waits for a tick, game time, a log line or a flow stage (`menu`, `loading`, `playing`).                            |
+| `capture`  | Takes a screenshot and answers its path, size and metadata.                                                        |
+| `console`  | Runs a console line.                                                                                               |
+| `read`     | Answers what a developer panel shows, as JSON: status, A-Life, events, a find, an object, frame, weather or sound. |
+| `quit`     | Quits.                                                                                                             |
 
-When a bridge leaves, the game releases every key it held and drops its unanswered requests. A console line, read or
-capture waits at most 35 s, longer than the bridge's own 30 s.
+- `command` validates the call like the console does: a name the description offers no tool for, or values the
+  command's signature refuses, are refused in the console's words. `camera pose` moves the actor, answers at the tick
+  that takes it, and is refused during a replay; with `free` it moves the free camera and answers at once.
+- The description is built once at start from the console the play cycle runs, exactly as `help --json` prints it.
+  Its digest and the run's level go into `ready` and `attach.json`, and the bridge lists only the tools that level
+  offers.
+- Each read is declared once in [xrf-game-tools](crates/xrf-game-tools/README.md) with its arguments. The description
+  lists them, and the game validates a call against that declaration.
 
-Every reading follows the same rules, which tests enforce:
+When a bridge disconnects, the game releases every key it held and drops its unanswered requests. A console line, read
+or capture waits at most 35 s, longer than the bridge's own 30 s timeout.
+
+Every read follows these rules, enforced by tests:
 
 - every field is present, an unknown value is `null`, and a list is always a list;
 - a missing value can have a reason in a field beside it named with `Absent` (`reportAbsent`), `null` when the value
@@ -618,6 +668,12 @@ Every reading follows the same rules, which tests enforce:
 
 ## Checks
 
-Run `cargo test --locked -p xrf-game` from the repository root for the binary's tests, `cargo test --locked
--p xrf-game-state` for the simulation's and its digest pins, or `cargo make check-game` for every game crate's tests and
-Clippy. Opening, drawing and closing a level are checked by running the game on a tree.
+From the repository root:
+
+```sh
+cargo test --locked -p xrf-game        # the binary
+cargo test --locked -p xrf-game-state  # the simulation and its digest pins
+cargo make check-game                  # tests and Clippy for every game crate
+```
+
+Opening, drawing and closing a level are checked by running the game on a tree.

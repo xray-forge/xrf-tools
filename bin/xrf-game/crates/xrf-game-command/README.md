@@ -1,15 +1,19 @@
 # xrf-game-command
 
-The game's command model: one declaration of a command that every caller (the console, the bridge, later scripts)
-reads, runs and describes it by. A command's signature is derived from its arguments' type; its values are read from a
-console line's words or from JSON; its help, usage and schema are written from it; and a command may give a typed
-answer beside its lines. The console registers declared commands in
-[xrf-game-console](../xrf-game-console/README.md); the derives are
+The game's command model. A command is declared once, and every caller (the console, the bridge, later scripts) reads,
+runs and describes it from that declaration.
+
+- The signature is derived from the command's arguments type.
+- Values are read from a console line's words or from JSON.
+- Help, usage and the JSON schema are generated from the signature.
+- A command may return a typed answer beside its text lines.
+
+The console registers declared commands in [xrf-game-console](../xrf-game-console/README.md). The derives live in
 [xrf-game-command-derive](../xrf-game-command-derive/README.md).
 
 ## Use
 
-Declare a command, read a line's words into its values and its arguments, and write its help and its line back:
+Declare a command, read a line's words into values and arguments, and write its help and line back:
 
 ```rust
 use serde::{Deserialize, Serialize};
@@ -41,28 +45,38 @@ assert_eq!(values.create_line(&Step::signature()), "step 10");
 
 ## Declaration and signature
 
-A command is a unit struct implementing `CommandDeclaration`: its `NAME`, a `GROUP` where it is a noun's verb
-(`weather set`), its `ABOUT` text, an `EXPOSURE` where agents reach it as a call of its own (a `CommandExposure`
-naming the call, `pose`, which the bridge offers as its tool `game_pose`), its `Availability` and its `Arguments`
-type, derived with `CommandArguments` beside serde's derives, so its arguments are declared once, as fields; one taking
-nothing takes `CommandNoArguments`. `signature()` gives its `CommandSignature`: each `CommandArgument`'s name, help
-(its field's doc), `CommandKind` with bounds (switch, keyword, choice, whole, real, text, point, supplied list, rest of
-the line) and `CommandPresence` (required, optional, repeated). A real's and a point's bounds are `CommandRealBounds`:
-each end a `CommandRealEnd`, taken itself, open, or undeclared and left to its type's own range, which no refusal,
-help or schema names (`factor is 0, past its bound above 0`), and the `f32` it narrows to where its type is one.
+A command is a unit struct implementing `CommandDeclaration`:
 
-A text word takes at most `CommandKind::LONGEST_WORD` characters and the rest of a line at most
-`CommandKind::LONGEST_REST` (32,768) unless its declaration says; a channel carrying lines holds its own bound at least
-that long.
+| Item           | Meaning                                                                                                         |
+| -------------- | --------------------------------------------------------------------------------------------------------------- |
+| `NAME`         | The command word.                                                                                               |
+| `GROUP`        | The noun when the command is a group verb (`weather set`).                                                      |
+| `ABOUT`        | One-line help.                                                                                                  |
+| `EXPOSURE`     | A `CommandExposure` naming a dedicated agent call, such as `pose`, which the bridge offers as `game_pose`.      |
+| `Availability` | `Release` or `Development`; see below.                                                                          |
+| `Arguments`    | A type deriving `CommandArguments` with serde's derives, one field per argument; `CommandNoArguments` for none. |
+
+`signature()` returns the `CommandSignature`. Each `CommandArgument` has a name, help (the field's doc comment), a
+`CommandKind` with bounds, and a `CommandPresence` (required, optional or repeated). Kinds are switch, keyword, choice,
+whole, real, text, point, supplied list and rest of line.
+
+Real and point bounds are `CommandRealBounds`. Each end is a `CommandRealEnd`: closed, open, or undeclared. An
+undeclared end is limited only by the type's own range and is never mentioned in refusals, help or schema. An open
+bound is refused as `factor is 0, past its bound above 0`. `is_single` marks values that narrow to `f32`.
+
+A text word holds at most `CommandKind::LONGEST_WORD` (128) characters, and a rest-of-line argument at most
+`CommandKind::LONGEST_REST` (32,768), unless the declaration says otherwise. Any channel carrying lines must accept at
+least that length.
 
 ## Availability
 
-A declaration names which runs hold it by type, `type Availability = Release;` or `Development`, the two markers of
-the sealed `CommandAvailabilityMarker`, with no default, so every declaration states it. The signature carries the
-marker's value, `CommandAvailability::{Release, Development}` (`release` and `development` in the game's
-description), which help and the description read. A caller requiring a level bounds by the type:
-`create_release_line` builds a line only for a `Release` declaration, so a player's line naming a development command
-is refused where it is written:
+Every declaration sets `type Availability` to `Release` or `Development`, the two markers of the sealed
+`CommandAvailabilityMarker`. There is no default. The signature carries the matching
+`CommandAvailability::{Release, Development}` value (`release` and `development` in the game's description), which help
+and the description read.
+
+Callers that require a level bound on the type. `create_release_line` builds a line only for a `Release` declaration,
+so code that writes a player line naming a development command does not compile:
 
 ```rust,compile_fail,E0271
 use serde::{Deserialize, Serialize};
@@ -89,26 +103,39 @@ let _ = Step::create_release_line(&StepArguments { ticks: None });
 
 ## Values and text
 
-`CommandValues` is a JSON object checked against a signature, read from a console line's words (`read_words`) or from
-JSON (`read_json`), written back to words (`create_line`) and read into the arguments' type (`read_arguments`).
-Refusals (`CommandRefusal`) are in the console's words. The signature writes `help`'s line and lists in the console's
-format (`format_help`, `describe`) and the bridge's tool schema (`create_schema`). A unit enum is a choice of the names
-serde reads it by, read from its own `Deserialize`, so `Difficulty` declares its values once. A choice's word is read
-in any ASCII case and held as serde names it (`draw SQUADS`), as consoles read words; its JSON is exact.
+`CommandValues` is a JSON object checked against a signature.
 
-A supplied list (`#[argument(supplied = ..)]`, `CommandKind::Supplied`) is a word of a list only the host knows at run
-time, named in the model (`levels`) and filled by the host: `hold_supplied` holds read values to the list the host
-gives by that name, in any case for words and exactly for JSON, refusing a word none matches naming the list, and
-leaves the word as given where the host gives no list now. Its schema stays a bounded string.
+- `read_words` reads it from a console line's words; `read_json` from JSON.
+- `create_line` writes it back to words; `read_arguments` reads it into the arguments type.
+- Refusals (`CommandRefusal`) use the console's wording.
+
+The signature writes the console's `help` line and listings (`format_help`, `describe`) and the bridge's tool schema
+(`create_schema`).
+
+A unit enum becomes a choice of the names serde uses for it, taken from its own `Deserialize`, so `Difficulty` declares
+its values once. Words match in any ASCII case and are stored as serde names them (`draw SQUADS`); JSON must match
+exactly.
+
+A supplied list (`#[argument(supplied = ..)]`, `CommandKind::Supplied`) is a word from a list only the host knows at run
+time. The model names the list (`levels`) and the host fills it. `hold_supplied` checks read values against the list the
+host gives under that name: words in any case, JSON exactly. A word matching nothing is refused with the list's name.
+When the host currently has no list, the word passes unchanged. The schema stays a bounded string.
 
 ## Answers
 
-A command answering a typed value beside its lines implements `CommandAnswering`, its `Answer` a struct deriving
-`CommandAnswer` (serde's `Serialize` beside it), declared after its `Arguments` in its command's file. Each field is
-named as written and described by its doc: a `bool`, a whole or real number, a `String` or a point, an `Option` one
-written as null when empty; every field is required, so its schema (`CommandAnswer::create_schema`) says what an agent reads.
-A command declaring none answers lines alone.
+A command that returns a typed value beside its lines implements `CommandAnswering`. Its `Answer` is a struct deriving
+`CommandAnswer` and serde's `Serialize`, declared after `Arguments` in the command's file.
+
+- Fields keep their written names and are described by their doc comments.
+- Field types are `bool`, whole or real numbers, `String`, points, or an `Option` of one, written as `null` when empty.
+- Every field is required, so the schema (`CommandAnswer::create_schema`) tells an agent exactly what to read.
+
+A command without an answer returns lines only.
 
 ## Checks
 
-Run `cargo test --locked -p xrf-game-command-derive -p xrf-game-command`.
+From the repository root:
+
+```sh
+cargo test --locked -p xrf-game-command-derive -p xrf-game-command
+```
