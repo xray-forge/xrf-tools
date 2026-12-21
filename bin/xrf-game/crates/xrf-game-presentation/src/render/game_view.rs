@@ -385,6 +385,13 @@ impl GameView {
     world.open_one_shot_sounds(Self::VIEWPORT)
   }
 
+  /// The scene of the level shown, none while none is.
+  pub(crate) fn get_scene(&self) -> Option<RenderSceneId> {
+    let scene: u64 = self.scene.load(Ordering::Acquire);
+
+    (scene != GameRenderSink::NO_SCENE).then_some(RenderSceneId(scene as u32))
+  }
+
   /// Keeps `level` loaded beside the level shown, answering its scene: the world streams it in with nothing on it
   /// playing and no object placed, as the simulation has not entered it, until [`Self::unload_level`].
   pub(crate) fn load_level(&self, level: Arc<dyn WorldLevelSource>) -> RenderSceneId {

@@ -164,7 +164,10 @@ impl GameRunning {
     view.hide();
     self.show(view, simulation, Arc::new(level), environment.as_deref());
 
-    log::info!("Showing level '{name}'");
+    match view.get_scene() {
+      Some(scene) => log::info!("Showing level '{name}' as scene {}", scene.0),
+      None => log::info!("Showing level '{name}'"),
+    }
   }
 
   /// Shows `source` in `view` with providers over the frames of `simulation`'s loop, and starts the weather of
