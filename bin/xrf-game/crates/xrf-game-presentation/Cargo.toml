@@ -24,8 +24,6 @@ egui = { workspace = true }
 image = { workspace = true }
 log = { workspace = true }
 png = { workspace = true }
-# Owned by `xrf-job`, which does not re-export its pool yet; the root declares it alike.
-rayon = "1.12.0"
 serde = { workspace = true }
 serde_json = { workspace = true }
 xrf-animation-envelope = { workspace = true }
@@ -63,6 +61,7 @@ xrf-game-weapons = { workspace = true }
 xrf-hash = { workspace = true }
 xrf-icon-renderer = { workspace = true }
 xrf-item = { workspace = true }
+xrf-job = { workspace = true }
 xrf-level-presentation = { workspace = true }
 xrf-level-source = { workspace = true }
 xrf-logging = { workspace = true }
