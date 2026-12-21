@@ -24,13 +24,14 @@ pub(crate) struct ContactShadowFeature {
 }
 
 impl ContactShadowFeature {
-  /// Takes this frame's contact shadows towards the sun as the frame's `lighting` gives it, for a frame `height` texels
-  /// tall, their noise turned by `noise_frame`.
+  /// Takes this frame's contact shadows towards the sun as the frame's `lighting` gives it, for a frame drawn `height`
+  /// texels tall and resolved `resolved_height` tall, their noise turned by `noise_frame`.
   pub(crate) fn prepare(
     &mut self,
     options: &RenderViewOptions,
     lighting: &LightingUniform,
     height: u32,
+    resolved_height: u32,
     noise_frame: u32,
   ) {
     let shadows: &RenderShadowSettings = &options.features.shadows;
@@ -44,10 +45,19 @@ impl ContactShadowFeature {
         height,
         noise_frame,
         Self::get_grass_reach(options),
+        shadows.contact.is_full_resolution || Self::is_half_scale_or_less(height, resolved_height),
       )
     } else {
       ContactShadowUniform::default()
     };
+  }
+
+  /// Whether a frame drawn `height` texels tall renders at half the scale of its resolved height or less (Performance,
+  /// Ultra Performance), where the sun's march takes the frame's full size: at half of it a march of a sixth of the
+  /// screen's texels each way set the grass's contact shadows jumping between frames, and at the full size it costs no
+  /// more than half of a frame drawn whole.
+  pub(crate) fn is_half_scale_or_less(height: u32, resolved_height: u32) -> bool {
+    height * 2 <= resolved_height + 1
   }
 
   /// Metres from the eye the grass hides contact shadows' rays to, and from where it fades out: none while it casts

@@ -2489,7 +2489,8 @@ export type RenderContactShadowSettings = {
   steps: number;
   /**
    * Whether the sun's are marched at the frame's size rather than half of it: at half, a temporal resolve's jitter
-   * moves a thin blade on and off the one texel each two by two is marched from, which flickers.
+   * moves a thin blade on and off the one texel each two by two is marched from, which flickers. A frame upscaled
+   * from half its size or less is marched at its full size either way.
    */
   isFullResolution: boolean;
   /** Local lights each pixel marches towards at most, the strongest there: none for the sun's alone. */

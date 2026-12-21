@@ -28,7 +28,8 @@ pub struct RenderContactShadowSettings {
   #[setting(min = 4, max = 64, recommended = [8, 32], wasted_above = 32)]
   pub steps: u32,
   /// Whether the sun's are marched at the frame's size rather than half of it: at half, a temporal resolve's jitter
-  /// moves a thin blade on and off the one texel each two by two is marched from, which flickers.
+  /// moves a thin blade on and off the one texel each two by two is marched from, which flickers. A frame upscaled
+  /// from half its size or less is marched at its full size either way.
   pub is_full_resolution: bool,
   /// Local lights each pixel marches towards at most, the strongest there: none for the sun's alone.
   #[setting(min = 0, max = RENDER_MAX_CONTACT_SHADOW_LIGHTS)]

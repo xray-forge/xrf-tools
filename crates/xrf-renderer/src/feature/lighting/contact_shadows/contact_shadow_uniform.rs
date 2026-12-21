@@ -37,13 +37,15 @@ pub(crate) struct ContactShadowUniform {
 
 impl ContactShadowUniform {
   /// The settings towards the sun and as many local lights as they march towards, over a drawing `height` pixels tall,
-  /// on the noise's `frame`, grass hiding a ray within `grass` metres (`ContactShadowUniform::grass`).
+  /// on the noise's `frame`, grass hiding a ray within `grass` metres (`ContactShadowUniform::grass`), the sun's at
+  /// the frame's size where `is_full_size`, else at half of it.
   pub(crate) fn new(
     settings: &RenderContactShadowSettings,
     to_sun: Vec4,
     height: u32,
     frame: u32,
     grass: Vec2,
+    is_full_size: bool,
   ) -> Self {
     let turn: u32 = frame % 4;
 
@@ -56,9 +58,9 @@ impl ContactShadowUniform {
       reach: (height as f32 * MAX_REACH).max(1.0),
       noise: NoiseTurn::get_gradient(frame, NoiseTurn::FRAMES),
       lights: settings.get_light_count(),
-      stride: if settings.is_full_resolution { 1 } else { 2 },
+      stride: if is_full_size { 1 } else { 2 },
       grass: grass.extend(0.0).extend(0.0),
-      phase: if settings.is_full_resolution {
+      phase: if is_full_size {
         UVec2::ZERO
       } else {
         UVec2::new(turn & 1, turn >> 1)

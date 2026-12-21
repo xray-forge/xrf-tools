@@ -59,7 +59,7 @@ impl LightingStage {
     self.combine.prepare(&shared.lighting, view.get_depth_range().1);
     self
       .contact_shadows
-      .prepare(options, &shared.lighting, height, resolve.noise_frame);
+      .prepare(options, &shared.lighting, height, frame.resolved.1, resolve.noise_frame);
     self.sun_trace.prepare(options, &shared.lighting, resolve);
   }
 
