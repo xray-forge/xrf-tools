@@ -14,6 +14,7 @@ use xrf_streaming::{LoadWorkers, LoaderReceiver};
 
 use crate::scene::streaming_pool::StreamingPool;
 use crate::scene::streaming_pool_candidate::StreamingPoolCandidate;
+use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::environment_slots::EnvironmentSlots;
 use crate::scene::texture::sequence::played_sequence::PlayedSequence;
 use crate::scene::texture::texture_cache::texture_binding::TextureBinding;
@@ -279,10 +280,15 @@ impl TextureCache {
     slot
   }
 
-  /// The scope a reference's slot is kept under: its source's for it, and for a terrain's heights, integrated from
-  /// their bump where they have no file of their own, its bump's beside it, so heights are shared only where both are.
+  /// The scope a reference's slot is kept under: its source's for it; a rebuilt cut-out's apart from the file's own, so
+  /// a diffuse of the same name keeps its colour as shipped; and for a terrain's heights, integrated from their bump
+  /// where they have no file of their own, its bump's beside it, so heights are shared only where both are.
   fn format_slot_scope<'a>(source: &'a dyn RenderAssetSource, reference: &str, role: TextureRole) -> Cow<'a, str> {
     let scope: &str = source.get_texture_scope(reference);
+
+    if role == TextureRole::CutOutBase {
+      return Cow::Owned(format!("{scope}\n{}", DecodedTexture::DERIVED_CUT_OUT_BUCKET));
+    }
 
     if role != TextureRole::TerrainHeight {
       return Cow::Borrowed(scope);

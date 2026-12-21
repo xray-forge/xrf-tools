@@ -80,7 +80,7 @@ impl GrassLevel {
       let base: u32 = (positions.len() / 3) as u32;
       let first_index: u32 = indices.len() as u32;
       let model_indices: Vec<u16> = read_pods(buffer, &model.indices);
-      let texture: u32 = textures.request(&model.texture, TextureRole::Base, source, &mut texture_slots);
+      let texture: u32 = textures.request(&model.texture, TextureRole::CutOutBase, source, &mut texture_slots);
       let reference: u8 = match details.surfaces.get(index).map(|it| it.draw) {
         Some(XraySurfaceDraw::AlphaTested { reference }) => reference,
         _ => XraySurfaceDraw::DEFERRED_ALPHA_REFERENCE,

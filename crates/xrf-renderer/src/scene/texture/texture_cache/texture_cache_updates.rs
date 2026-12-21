@@ -4,7 +4,6 @@ use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_cache::ready_texture::ReadyTexture;
 use crate::scene::texture::texture_cache::texture_load::TextureLoad;
 use crate::scene::texture::texture_cache::texture_slot::TextureSlot;
-use crate::scene::texture::texture_role::TextureRole;
 
 impl TextureCache {
   /// Records on `encoder` the copies of what the loaders staged since the last frame and binds it, then rebinds the
@@ -87,7 +86,7 @@ impl TextureCache {
 
     let held: &mut TextureSlot = &mut self.slots[slot as usize];
 
-    held.view = if held.role == TextureRole::Base {
+    held.view = if held.role.is_diffuse() {
       self.checker.clone()
     } else {
       self.neutral[held.role as usize].clone()

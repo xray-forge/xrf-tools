@@ -33,6 +33,7 @@ impl TextureReader {
   pub(super) fn read(&self) -> Result<Option<LoadedTexture>, String> {
     let texture: XrfResult<Option<LoadedTexture>> = match self.role {
       TextureRole::TerrainHeight => self.read_heights().map(|it| it.map(LoadedTexture::Still)),
+      TextureRole::CutOutBase => self.read_cut_out().map(|it| it.map(LoadedTexture::Still)),
       // A sequence's frame list wins over a texture of the same name, as `CTexture::Load` looks for it first.
       _ => match self.source.read_texture_sequence(&self.reference) {
         Ok(Some(bytes)) => self.read_sequence(&bytes),
@@ -86,6 +87,33 @@ impl TextureReader {
     let derived: DecodedTexture = DecodedTexture::from_bump_heights(&bump, dropped)?;
 
     derived_data.put(key, &derived.to_cached_height());
+
+    Ok(Some(derived))
+  }
+
+  /// A cut-out diffuse with its colour rebuilt (`DecodedTexture::from_cut_out`): what the cache kept from an earlier
+  /// run for the file's content where it holds it, rebuilt and kept for the next run where it does not.
+  fn read_cut_out(&self) -> XrfResult<Option<DecodedTexture>> {
+    let Some(bytes) = self.source.read_texture(&self.reference)? else {
+      return Ok(None);
+    };
+    let dropped: u32 = self.get_dropped_levels(&self.reference);
+    let Some(derived_data) = &self.derived_data else {
+      return DecodedTexture::from_cut_out(&bytes, dropped).map(Some);
+    };
+    let key: DerivedDataKey = DecodedTexture::get_cached_cut_out_key(&bytes, dropped);
+
+    if let Some(cached) = derived_data
+      .get(key)
+      .as_deref()
+      .and_then(DecodedTexture::from_cached_cut_out)
+    {
+      return Ok(Some(cached));
+    }
+
+    let derived: DecodedTexture = DecodedTexture::from_cut_out(&bytes, dropped)?;
+
+    derived_data.put(key, &derived.to_cached_cut_out());
 
     Ok(Some(derived))
   }

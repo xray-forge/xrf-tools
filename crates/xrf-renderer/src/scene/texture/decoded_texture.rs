@@ -1,3 +1,4 @@
+mod decoded_texture_cut_out;
 mod decoded_texture_dds;
 mod decoded_texture_heights;
 mod decoded_texture_staging;

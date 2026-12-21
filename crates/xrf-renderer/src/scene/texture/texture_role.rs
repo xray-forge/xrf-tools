@@ -3,6 +3,9 @@
 pub(crate) enum TextureRole {
   /// A diffuse, stood in for by a checker where it cannot be had, so the gap is seen.
   Base,
+  /// A cut-out diffuse with its colour rebuilt from its largest level (`DecodedTexture::from_cut_out`), stood in for
+  /// as a diffuse is.
+  CutOutBase,
   /// A detail, neutral at mid grey since it is applied doubled.
   Detail,
   /// A bump's normal and gloss, neutral along the surface normal.
@@ -29,8 +32,9 @@ pub(crate) enum TextureRole {
 
 impl TextureRole {
   /// Every role, in declaration order, so `role as usize` indexes what is kept a role.
-  pub(crate) const ALL: [Self; 11] = [
+  pub(crate) const ALL: [Self; 12] = [
     Self::Base,
+    Self::CutOutBase,
     Self::Detail,
     Self::Bump,
     Self::BumpCompanion,
@@ -56,10 +60,15 @@ impl TextureRole {
     )
   }
 
+  /// Whether it is a diffuse, as shipped or rebuilt, which a checker stands in for where it cannot be had.
+  pub(crate) const fn is_diffuse(self) -> bool {
+    matches!(self, Self::Base | Self::CutOutBase)
+  }
+
   /// The colour it is drawn as while its texture loads.
   pub(crate) const fn get_neutral(self) -> [u8; 4] {
     match self {
-      Self::Base | Self::Hemi | Self::Projector | Self::TerrainMask => [255, 255, 255, 255],
+      Self::Base | Self::CutOutBase | Self::Hemi | Self::Projector | Self::TerrainMask => [255, 255, 255, 255],
       Self::Detail | Self::TerrainHeight | Self::Distortion => [128, 128, 128, 128],
       Self::Bump => [23, 255, 128, 128],
       Self::BumpCompanion => [128, 128, 128, 0],
