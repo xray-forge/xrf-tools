@@ -1,11 +1,18 @@
 //! Runs a shader module's functions on the GPU over cases of two vectors each, for tests holding WGSL to Rust
 //! references or to what it must integrate to.
 
+use wgpu::util::DeviceExt;
 use xrf_math::glam::{Vec3, Vec4};
 
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
+use crate::frame::targets::depth_pyramid::DepthPyramid;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
+use crate::tests::support::test_depth_pyramid::TestDepthLevel;
+
+/// What makes the bind group a probe reads beside its cases, by the layout its shader asks for.
+type CreateProbeGroup<'a> =
+  &'a dyn Fn(&wgpu::Device, &wgpu::Queue, &mut wgpu::CommandEncoder, &wgpu::BindGroupLayout) -> wgpu::BindGroup;
 
 /// A compute entry over the cases: each case's two vectors as `first` and `second`, `body` setting `answer`, written
 /// back over the first.
@@ -36,7 +43,7 @@ fn cs_probe(@builtin(global_invocation_id) id: vec3<u32>) {{
 /// Runs `body` over each case after `module`'s functions (`probe`), answering each case's `answer`; none without a GPU
 /// to run it on (`create_test_context`). Panics where the probe does not validate.
 pub(crate) fn run_gpu_probe(module: &str, body: &str, cases: &[(Vec4, Vec4)]) -> Option<Vec<Vec3>> {
-  run(module, "", body, cases, &[])
+  run(module, "", body, cases, None)
 }
 
 /// `run_gpu_probe` with a depth map of a layer for each of `depths`, held all over it, which `body` reads as
@@ -55,11 +62,35 @@ pub(crate) fn run_mapped_gpu_probe(
 ",
     body,
     cases,
-    depths,
+    Some(&|device, _, encoder, layout| create_maps(device, encoder, layout, depths)),
   )
 }
 
-fn run(module: &str, declarations: &str, body: &str, cases: &[(Vec4, Vec4)], depths: &[f32]) -> Option<Vec<Vec3>> {
+/// `run_gpu_probe` with a depth pyramid of `levels`, which `body` reads as `probe_pyramid`.
+pub(crate) fn run_pyramid_gpu_probe(
+  module: &str,
+  levels: &[TestDepthLevel],
+  body: &str,
+  cases: &[(Vec4, Vec4)],
+) -> Option<Vec<Vec3>> {
+  run(
+    module,
+    "
+@group(1) @binding(0) var probe_pyramid: texture_2d<f32>;
+",
+    body,
+    cases,
+    Some(&|device, queue, _, layout| create_pyramid(device, queue, layout, levels)),
+  )
+}
+
+fn run(
+  module: &str,
+  declarations: &str,
+  body: &str,
+  cases: &[(Vec4, Vec4)],
+  create_group: Option<CreateProbeGroup<'_>>,
+) -> Option<Vec<Vec3>> {
   let context = create_test_context(&format!("to run {module}'s functions"))?;
   let (device, queue) = (&context.device, &context.queue);
   let scope: wgpu::ErrorScopeGuard = device.push_error_scope(wgpu::ErrorFilter::Validation);
@@ -102,8 +133,8 @@ fn run(module: &str, declarations: &str, body: &str, cases: &[(Vec4, Vec4)], dep
     }],
   });
   let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&Default::default());
-  let maps: Option<wgpu::BindGroup> =
-    (!depths.is_empty()).then(|| create_maps(device, &mut encoder, &pipeline.get_bind_group_layout(1), depths));
+  let read: Option<wgpu::BindGroup> =
+    create_group.map(|create| create(device, queue, &mut encoder, &pipeline.get_bind_group_layout(1)));
 
   {
     let mut pass: wgpu::ComputePass<'_> = encoder.begin_compute_pass(&Default::default());
@@ -111,8 +142,8 @@ fn run(module: &str, declarations: &str, body: &str, cases: &[(Vec4, Vec4)], dep
     pass.set_pipeline(&pipeline);
     pass.set_bind_group(0, &group, &[]);
 
-    if let Some(maps) = &maps {
-      pass.set_bind_group(1, maps, &[]);
+    if let Some(read) = &read {
+      pass.set_bind_group(1, read, &[]);
     }
 
     pass.dispatch_workgroups(cases.len() as u32, 1, 1);
@@ -174,5 +205,45 @@ fn create_maps(
         resource: wgpu::BindingResource::Sampler(&sampler),
       },
     ],
+  })
+}
+
+/// A depth pyramid holding `levels`, as `layout` binds it.
+fn create_pyramid(
+  device: &wgpu::Device,
+  queue: &wgpu::Queue,
+  layout: &wgpu::BindGroupLayout,
+  levels: &[TestDepthLevel],
+) -> wgpu::BindGroup {
+  let (width, height): (u32, u32) = levels[0].size;
+  let texels: Vec<f32> = levels.iter().flat_map(|level| level.texels.iter().copied()).collect();
+  let texture: wgpu::Texture = device.create_texture_with_data(
+    queue,
+    &wgpu::TextureDescriptor {
+      label: Some("gpu probe pyramid"),
+      size: wgpu::Extent3d {
+        width,
+        height,
+        depth_or_array_layers: 1,
+      },
+      mip_level_count: levels.len() as u32,
+      sample_count: 1,
+      dimension: wgpu::TextureDimension::D2,
+      format: DepthPyramid::FORMAT,
+      usage: wgpu::TextureUsages::TEXTURE_BINDING,
+      view_formats: &[],
+      texture_binding_view_dimension: None,
+    },
+    wgpu::util::TextureDataOrder::MipMajor,
+    bytemuck::cast_slice(&texels),
+  );
+
+  device.create_bind_group(&wgpu::BindGroupDescriptor {
+    label: Some("gpu probe pyramid"),
+    layout,
+    entries: &[wgpu::BindGroupEntry {
+      binding: 0,
+      resource: wgpu::BindingResource::TextureView(&texture.create_view(&Default::default())),
+    }],
   })
 }

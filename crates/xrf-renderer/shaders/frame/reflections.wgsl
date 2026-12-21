@@ -779,18 +779,33 @@ var<workgroup> budget_count: atomic<u32>;
 // The trace under ray budgets: a tile of traced pixels a workgroup, each invocation one quad's. Each quad finds what
 // its pixels show and how many rays they ask, writes its untraced pixels, gives each pixel its budget leaves to the
 // most alike of those it traces, and lists those; then the workgroup's invocations walk the listed rays packed, so a
-// quad tracing one ray holds no lanes idle, and each writes its answer to its pixel and the pixels it stands for.
+// quad tracing one ray holds no lanes idle, and each writes its answer to its pixel and the pixels it stands for. A
+// tile of the sky alone writes its pixels untraced by one read of the nearest depth's pyramid: finding each of them
+// empty reads the material and depth of every texel of its block.
 @compute @workgroup_size(64)
 fn cs_trace_budgeted(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_index) local: u32) {
+  let size: vec2<u32> = textureDimensions(traced_out);
+  let tile: vec2<u32> = group.xy * BUDGET_TILE;
+  let place: vec2<u32> = vec2<u32>(local % (BUDGET_TILE / 2u), local / (BUDGET_TILE / 2u)) * 2u;
+
+  if (is_sky_tile(nearest_depth, group.xy, BUDGET_TILE * u32(reflection.ratio))) {
+    for (var corner: u32 = 0u; corner < 4u; corner++) {
+      let pixel: vec2<u32> = tile + place + vec2<u32>(corner & 1u, corner >> 1u);
+
+      if (all(pixel < size)) {
+        store_trace(pixel, trace_targets(UNTRACED, END_UNTRACED));
+      }
+    }
+
+    return;
+  }
+
   if (local == 0u) {
     atomicStore(&budget_count, 0u);
   }
 
   workgroupBarrier();
 
-  let size: vec2<u32> = textureDimensions(traced_out);
-  let tile: vec2<u32> = group.xy * BUDGET_TILE;
-  let place: vec2<u32> = vec2<u32>(local % (BUDGET_TILE / 2u), local / (BUDGET_TILE / 2u)) * 2u;
   var starts: array<TraceStart, 4>;
   var needs: array<u32, 4> = array<u32, 4>(0u, 0u, 0u, 0u);
   var budget: u32 = 0u;

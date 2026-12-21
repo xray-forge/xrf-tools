@@ -123,6 +123,15 @@ fn ray_cell_depth(pyramid: texture_2d<f32>, cell: vec2<i32>, level: i32) -> f32 
   return textureLoad(pyramid, clamp(cell, vec2<i32>(0), size - 1), level).x;
 }
 
+// Whether a tile of the frame shows the sky alone, `side` texels a side, a power of two the pyramid's levels reach: the
+// nearest depth over it is none. At the frame's far edges the tile's cell stands over the texels past it too, so a tile
+// there may read as drawn where only they are, never the other way.
+fn is_sky_tile(pyramid: texture_2d<f32>, tile: vec2<u32>, side: u32) -> bool {
+  let level: i32 = min(i32(firstTrailingBit(side)), i32(textureNumLevels(pyramid)) - 1);
+
+  return ray_cell_depth(pyramid, vec2<i32>(tile), level) <= 0.0;
+}
+
 // Where a ray from a screen point along a screen direction ends against the frame's nearest depth, walked over at most
 // `crossings` cells of the pyramid: the standard hierarchical traversal. At each step the ray stands in a cell of some
 // level; in front of the cell's nearest depth it moves to the cell's far edge and climbs a level, so empty space is

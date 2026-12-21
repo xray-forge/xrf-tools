@@ -1,4 +1,5 @@
 pub(crate) mod test_context;
+pub(crate) mod test_depth_pyramid;
 pub(crate) mod test_gpu;
 pub(crate) mod test_libraries;
 pub(crate) mod test_random;
