@@ -1,28 +1,25 @@
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_skeleton::SkeletonBoneShapeKind;
 
+use crate::hit_box::body_ray::BodyRay;
 use crate::hit_box::hit_box::HitBox;
 
 impl HitBox {
   /// `fEpsilon` of `Fcylinder::intersect`, within which a ray runs along the axis or across it.
   const AXIS_EPSILON: f32 = 1e-12;
 
-  /// `CCF_Skeleton::_RayQuery`'s test of one element, unculled as a bullet's query asks: how far along the ray from
-  /// `start` heading unit `direction` it meets this shape stood on `bone` (its engine-space world transform), when
-  /// nearer than `range`. A ray starting inside a box meets it at once, inside a sphere or cylinder where it leaves. A
+  /// `CCF_Skeleton::_RayQuery`'s test of one element, unculled as a bullet's query asks: how far along `ray` it meets
+  /// this shape stood on `bone` (its engine-space world transform), when nearer than its range. A ray starting inside a box meets it at once, inside a sphere or cylinder where it leaves. A
   /// box whose transform cannot be inverted is met by nothing, as `BuildState` disables its bone.
-  pub fn cast_ray(&self, bone: &Mat4, (start, direction, range): (Vec3, Vec3, f32)) -> Option<f32> {
+  pub fn cast_ray(&self, bone: &Mat4, ray: BodyRay) -> Option<f32> {
     match self.shape.kind {
-      SkeletonBoneShapeKind::Box => self.cast_box(bone, (start, direction, range)),
+      SkeletonBoneShapeKind::Box => self.cast_box(bone, ray),
       SkeletonBoneShapeKind::Sphere => {
         let sphere = &self.shape.sphere;
 
-        Self::cast_sphere(
-          (bone.transform_point3(Vec3::from(sphere.center)), sphere.radius),
-          (start, direction, range),
-        )
+        Self::cast_sphere(bone.transform_point3(Vec3::from(sphere.center)), sphere.radius, ray)
       }
-      SkeletonBoneShapeKind::Cylinder => self.cast_cylinder(bone, (start, direction, range)),
+      SkeletonBoneShapeKind::Cylinder => self.cast_cylinder(bone, ray),
       // `_RayQuery`'s switch tests no other type.
       SkeletonBoneShapeKind::None | SkeletonBoneShapeKind::Unknown(_) => None,
     }
@@ -58,7 +55,12 @@ impl HitBox {
 
   /// `RAYvsOBB`: the ray taken into the box's own space by the inverse of its world transform (`Fobb::xform_get` on the
   /// bone), picked against its half sizes by `Fbox::Pick2`.
-  fn cast_box(&self, bone: &Mat4, (start, direction, range): (Vec3, Vec3, f32)) -> Option<f32> {
+  fn cast_box(&self, bone: &Mat4, ray: BodyRay) -> Option<f32> {
+    let BodyRay {
+      start,
+      direction,
+      range,
+    } = ray;
     let obb = &self.shape.obb;
     let [i, j, k] = obb.rotation.map(Vec3::from);
     let world: Mat4 = *bone
@@ -76,7 +78,7 @@ impl HitBox {
     let inverse: Mat4 = world.inverse();
     let local_start: Vec3 = inverse.transform_point3(start);
     let local_direction: Vec3 = inverse.transform_vector3(direction);
-    let point: Vec3 = Self::pick_box(Vec3::from(obb.half_extents), (local_start, local_direction))?;
+    let point: Vec3 = Self::pick_box(Vec3::from(obb.half_extents), local_start, local_direction)?;
     let distance: f32 = point.distance_squared(local_start);
 
     (distance < range * range).then(|| distance.sqrt())
@@ -84,7 +86,7 @@ impl HitBox {
 
   /// `Fbox::Pick2` on the box from `-half` to `half`: where the ray from `origin` along `direction` enters it, or
   /// `origin` itself inside it.
-  fn pick_box(half: Vec3, (origin, direction): (Vec3, Vec3)) -> Option<Vec3> {
+  fn pick_box(half: Vec3, origin: Vec3, direction: Vec3) -> Option<Vec3> {
     let mut is_inside: bool = true;
     let mut point: Vec3 = Vec3::ZERO;
     let mut times: Vec3 = Vec3::splat(-1.0);
@@ -137,7 +139,12 @@ impl HitBox {
   }
 
   /// `RAYvsSPHERE` by `Fsphere::intersect`: the nearer root ahead of the ray's start, or the farther from inside.
-  fn cast_sphere((center, radius): (Vec3, f32), (start, direction, range): (Vec3, Vec3, f32)) -> Option<f32> {
+  fn cast_sphere(center: Vec3, radius: f32, ray: BodyRay) -> Option<f32> {
+    let BodyRay {
+      start,
+      direction,
+      range,
+    } = ray;
     let offset: Vec3 = start - center;
     let a: f32 = range * range;
     let b: f32 = offset.dot(direction) * range;
@@ -173,12 +180,17 @@ impl HitBox {
 
   /// `RAYvsCYLINDER` by `Fcylinder::intersect`: the nearest of the ray's meetings with the caps and the wall ahead of
   /// its start.
-  fn cast_cylinder(&self, bone: &Mat4, (start, direction, range): (Vec3, Vec3, f32)) -> Option<f32> {
+  fn cast_cylinder(&self, bone: &Mat4, ray: BodyRay) -> Option<f32> {
+    let BodyRay {
+      start,
+      direction,
+      range,
+    } = ray;
     let cylinder = &self.shape.cylinder;
     let center: Vec3 = bone.transform_point3(Vec3::from(cylinder.center));
     let axis: Vec3 = bone.transform_vector3(Vec3::from(cylinder.direction));
 
-    Self::meet_cylinder((center, axis), (cylinder.height, cylinder.radius), (start, direction))
+    Self::meet_cylinder(center, axis, cylinder.height, cylinder.radius, start, direction)
       .into_iter()
       .filter(|time| *time >= 0.0 && *time < range)
       .min_by(f32::total_cmp)
@@ -186,11 +198,7 @@ impl HitBox {
 
   /// `Fcylinder::intersect`'s meetings of the line from `start` along `direction` with the cylinder about `axis`
   /// through `center`, `height` long and `radius` wide, in distances along the line, caps first, at most two.
-  fn meet_cylinder(
-    (center, axis): (Vec3, Vec3),
-    (height, radius): (f32, f32),
-    (start, direction): (Vec3, Vec3),
-  ) -> Vec<f32> {
+  fn meet_cylinder(center: Vec3, axis: Vec3, height: f32, radius: f32, start: Vec3, direction: Vec3) -> Vec<f32> {
     // Bone shapes carry unit axes; normalised again so a turned bone's rounding cannot skew the basis.
     let axis: Vec3 = axis.normalize_or(Vec3::Y);
     let (u, v): (Vec3, Vec3) = axis.any_orthonormal_pair();

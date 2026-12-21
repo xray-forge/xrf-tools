@@ -52,7 +52,7 @@ fn holding(section: &str) -> (ObjectRegistry, TestInventory, ObjectId, ObjectId)
 
   registry.set_creature(owner, ObjectCreature { health: 1.0 });
 
-  let held: ObjectId = inventory.edit().give(&mut registry, (owner, section)).expect("given");
+  let held: ObjectId = inventory.edit().give(&mut registry, owner, section).expect("given");
 
   (registry, inventory, owner, held)
 }
@@ -111,7 +111,7 @@ fn a_use_takes_one_and_releases_an_item_spent() {
   let (mut registry, mut inventory, owner, bread) = holding(BREAD);
   let first: ItemUse = inventory
     .edit()
-    .use_item((&mut registry, &InventoryHooks::default()), (owner, bread))
+    .use_item(&mut registry, &InventoryHooks::default(), owner, bread)
     .expect("used");
 
   assert_eq!(first.section, BREAD);
@@ -122,7 +122,7 @@ fn a_use_takes_one_and_releases_an_item_spent() {
 
   let second: ItemUse = inventory
     .edit()
-    .use_item((&mut registry, &InventoryHooks::default()), (owner, bread))
+    .use_item(&mut registry, &InventoryHooks::default(), owner, bread)
     .expect("used");
 
   assert!(second.is_spent);
@@ -137,7 +137,7 @@ fn a_spent_item_kept_refuses_another_use() {
   assert!(
     inventory
       .edit()
-      .use_item((&mut registry, &InventoryHooks::default()), (owner, flask))
+      .use_item(&mut registry, &InventoryHooks::default(), owner, flask)
       .expect("used")
       .is_spent
   );
@@ -145,7 +145,7 @@ fn a_spent_item_kept_refuses_another_use() {
   assert_eq!(
     inventory
       .edit()
-      .use_item((&mut registry, &InventoryHooks::default()), (owner, flask)),
+      .use_item(&mut registry, &InventoryHooks::default(), owner, flask),
     Err(InventoryRefusal::CannotUse)
   );
 }
@@ -153,22 +153,22 @@ fn a_spent_item_kept_refuses_another_use() {
 #[test]
 fn refuses_an_item_not_held_not_eatable_or_a_dead_owner() {
   let (mut registry, mut inventory, owner, bread) = holding(BREAD);
-  let rifle: ObjectId = inventory.edit().give(&mut registry, (owner, RIFLE)).expect("given");
+  let rifle: ObjectId = inventory.edit().give(&mut registry, owner, RIFLE).expect("given");
   let loose: ObjectId = item(&mut registry, BREAD);
 
   assert_eq!(
-    inventory.get().check_use(&registry, (owner, loose)),
+    inventory.get().check_use(&registry, owner, loose),
     Err(InventoryRefusal::NotHeld)
   );
   assert_eq!(
-    inventory.get().check_use(&registry, (owner, rifle)),
+    inventory.get().check_use(&registry, owner, rifle),
     Err(InventoryRefusal::CannotUse)
   );
 
   registry.set_creature(owner, ObjectCreature { health: 0.0 });
 
   assert_eq!(
-    inventory.get().check_use(&registry, (owner, bread)),
+    inventory.get().check_use(&registry, owner, bread),
     Err(InventoryRefusal::CannotUse)
   );
 }
@@ -205,7 +205,7 @@ fn a_use_the_guard_refuses_leaves_the_item_as_it_was() {
     .replace(Arc::new(|_: &ObjectRegistry, _: ObjectId, _: ObjectId| false));
 
   assert_eq!(
-    inventory.edit().use_item((&mut registry, &hooks), (owner, bread)),
+    inventory.edit().use_item(&mut registry, &hooks, owner, bread),
     Err(InventoryRefusal::UseRefused)
   );
   assert_eq!(inventory.get().get_uses_left(&registry, bread), 2);

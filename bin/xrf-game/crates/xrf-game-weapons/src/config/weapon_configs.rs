@@ -70,7 +70,7 @@ impl WeaponConfigs {
       else {
         continue;
       };
-      let config: WeaponConfig = WeaponConfig::read(&mut section, (kind, system.get_ltx()));
+      let config: WeaponConfig = WeaponConfig::read(&mut section, kind, system.get_ltx());
 
       if !config.hud.is_empty()
         && !huds.contains_key(&config.hud)

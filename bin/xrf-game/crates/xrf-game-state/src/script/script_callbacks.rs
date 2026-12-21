@@ -24,7 +24,7 @@ pub(crate) struct ScriptCallbacks {
 
 impl ScriptCallbacks {
   /// Sets `object`'s callback of `kind` to `function`, or clears it for `None`.
-  pub(crate) fn set(&mut self, (object, kind): (ObjectId, CallbackKind), function: Option<Arc<ScriptCallback>>) {
+  pub(crate) fn set(&mut self, object: ObjectId, kind: CallbackKind, function: Option<Arc<ScriptCallback>>) {
     match function {
       Some(function) => self.functions.insert((object, kind), function),
       None => self.functions.remove(&(object, kind)),

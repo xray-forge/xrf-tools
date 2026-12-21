@@ -4,6 +4,7 @@ use xrf_math::glam::{Mat4, Vec3};
 use xrf_math::{Cylinder, Obb, Sphere, Vector3d};
 use xrf_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind};
 
+use crate::hit_box::body_ray::BodyRay;
 use crate::hit_box::hit_box::HitBox;
 
 /// A shape of `kind` about the bone's origin: a box 1 m across, a sphere 0.5 m wide or a cylinder up `y` 2 m long and
@@ -39,7 +40,14 @@ fn hit_box(kind: SkeletonBoneShapeKind) -> HitBox {
 }
 
 fn cast(kind: SkeletonBoneShapeKind, (start, direction, range): (Vec3, Vec3, f32)) -> Option<f32> {
-  hit_box(kind).cast_ray(&Mat4::IDENTITY, (start, direction, range))
+  hit_box(kind).cast_ray(
+    &Mat4::IDENTITY,
+    BodyRay {
+      start,
+      direction,
+      range,
+    },
+  )
 }
 
 #[test]
@@ -62,7 +70,14 @@ fn a_ray_meets_a_box_where_it_enters_or_at_once_from_inside() {
 fn a_box_turned_and_moved_with_its_bone_is_met_where_it_stands() {
   let bone: Mat4 =
     Mat4::from_translation(Vec3::new(0.0, 0.0, 5.0)) * Mat4::from_rotation_y(std::f32::consts::FRAC_PI_4);
-  let met: Option<f32> = hit_box(SkeletonBoneShapeKind::Box).cast_ray(&bone, (Vec3::new(0.1, 0.0, 0.0), Vec3::Z, 10.0));
+  let met: Option<f32> = hit_box(SkeletonBoneShapeKind::Box).cast_ray(
+    &bone,
+    BodyRay {
+      start: Vec3::new(0.1, 0.0, 0.0),
+      direction: Vec3::Z,
+      range: 10.0,
+    },
+  );
 
   // Turned an eighth, its edge points back along the way half a diagonal short of its centre, and its faces fall back
   // from the edge at 45 degrees, so a ray 0.1 m beside the edge meets one 0.1 m further on.

@@ -135,7 +135,7 @@ impl Mover {
   /// eye height over them in either mode. Walking state of the old level is dropped, the sprint toggle kept, and the
   /// next walking step creates the actor in the new world. The game teleports the creature's record to the entered
   /// level, so the next step moves it on instead of counting another teleport.
-  pub fn enter_level(&mut self, config: &MovementConfig, (feet, heading): (Vec3, MovementHeading)) {
+  pub fn enter_level(&mut self, config: &MovementConfig, feet: Vec3, heading: MovementHeading) {
     let eye: f32 = config.modes.walk.get_eye_height(WalkStance::Standing);
 
     self.camera = MovementCamera::facing(feet + Vec3::Y * eye, heading);

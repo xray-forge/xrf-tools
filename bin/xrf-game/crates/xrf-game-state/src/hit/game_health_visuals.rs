@@ -20,7 +20,8 @@ impl GameHealthVisuals<'_> {
     let mut issues: ConfigIssues = ConfigIssues::default();
     let config: Arc<CreatureVisualConfig> = match self.configs.read_text(&body.visual, text) {
       Ok(user_data) => Arc::new(CreatureVisualConfig::read(
-        (self.configs.get_system(), &user_data),
+        self.configs.get_system(),
+        &user_data,
         &mut issues,
       )),
       Err(error) => {

@@ -237,7 +237,8 @@ fn a_standing_creature_idles_from_its_first_step() {
     Some(&CreatureMotion::begin(
       CreatureKind::Stalker,
       CreatureCycle::Idle,
-      (5, 1.0)
+      5,
+      1.0
     ))
   );
 }
@@ -264,10 +265,10 @@ fn chooses_the_cycle_by_speed_and_begins_it_when_it_changes() {
 
 #[test]
 fn plays_a_monster_at_its_speed_over_its_sections() {
-  let walking: (CreatureCycle, f32) = CreatureMotions::choose_cycle((CreatureKind::Monster, &DOG), 1.45);
-  let slow: (CreatureCycle, f32) = CreatureMotions::choose_cycle((CreatureKind::Monster, &DOG), 0.29);
-  let running: (CreatureCycle, f32) = CreatureMotions::choose_cycle((CreatureKind::Monster, &DOG), 5.2);
-  let stalker: (CreatureCycle, f32) = CreatureMotions::choose_cycle((CreatureKind::Stalker, &STALKER), 2.5);
+  let walking: (CreatureCycle, f32) = CreatureMotions::choose_cycle(CreatureKind::Monster, &DOG, 1.45);
+  let slow: (CreatureCycle, f32) = CreatureMotions::choose_cycle(CreatureKind::Monster, &DOG, 0.29);
+  let running: (CreatureCycle, f32) = CreatureMotions::choose_cycle(CreatureKind::Monster, &DOG, 5.2);
+  let stalker: (CreatureCycle, f32) = CreatureMotions::choose_cycle(CreatureKind::Stalker, &STALKER, 2.5);
 
   assert_eq!(walking, (CreatureCycle::Walk, 1.0));
   // A fifth of its walking speed plays half again as fast.
@@ -280,13 +281,13 @@ fn plays_a_monster_at_its_speed_over_its_sections() {
 
 #[test]
 fn keeps_how_far_a_cycle_played_when_its_rate_changes() {
-  let mut motion: CreatureMotion = CreatureMotion::begin(CreatureKind::Monster, CreatureCycle::Walk, (100, 1.0));
+  let mut motion: CreatureMotion = CreatureMotion::begin(CreatureKind::Monster, CreatureCycle::Walk, 100, 1.0);
 
-  motion.set_rate(2.0, (200, STEP));
+  motion.set_rate(2.0, 200, STEP);
 
   assert_eq!(motion.started, 100);
-  assert!((motion.get_played((200, STEP)) - 1.0).abs() < 1e-6);
-  assert!((motion.get_played((250, STEP)) - 2.0).abs() < 1e-6);
+  assert!((motion.get_played(200, STEP) - 1.0).abs() < 1e-6);
+  assert!((motion.get_played(250, STEP) - 2.0).abs() < 1e-6);
 }
 
 #[test]

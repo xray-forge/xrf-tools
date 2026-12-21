@@ -57,7 +57,7 @@ impl BulletTrajectory {
 
   /// `trajectory_pick_error`: how far the arc between `low` and `high` strays at its middle from the straight line
   /// between them.
-  pub fn get_pick_error(&self, config: &BallisticsConfig, (low, high): (f32, f32)) -> f32 {
+  pub fn get_pick_error(&self, config: &BallisticsConfig, low: f32, high: f32) -> f32 {
     let start: Vec3 = self.get_position(config, low);
     let target: Vec3 = self.get_position(config, high);
     let middle: Vec3 = self.get_position(config, low.midpoint(high));
@@ -97,7 +97,7 @@ impl BulletTrajectory {
 
   /// X-Ray's `clamp`: below `low` gives `low`, else above `high` gives `high`, so a range the wrong way round gives
   /// `low`.
-  pub(crate) fn clamp(value: f32, (low, high): (f32, f32)) -> f32 {
+  pub(crate) fn clamp(value: f32, low: f32, high: f32) -> f32 {
     if value < low {
       low
     } else if value > high {

@@ -90,7 +90,7 @@ fn a_stalker_whose_magazine_is_empty_reloads_from_what_it_carries_before_it_fire
   arm(&mut game, (stalker, 0));
   let (mut inventory, objects) = edit_inventory(&mut game);
 
-  inventory.give(objects, (stalker, "ammo_5.45x39_fmj")).expect("given");
+  inventory.give(objects, stalker, "ammo_5.45x39_fmj").expect("given");
 
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
   let events: Vec<GameEvent> = attack(&mut stepper, stalker);
@@ -133,12 +133,8 @@ fn the_next_ammo_type_unloads_the_loaded_rounds_into_a_box_the_inventory_carries
   arm(&mut game, (player_id(), 30));
   let (mut inventory, objects) = edit_inventory(&mut game);
 
-  inventory
-    .give(objects, (player_id(), "ammo_5.45x39_fmj"))
-    .expect("given");
-  inventory
-    .give(objects, (player_id(), "ammo_5.45x39_ap"))
-    .expect("given");
+  inventory.give(objects, player_id(), "ammo_5.45x39_fmj").expect("given");
+  inventory.give(objects, player_id(), "ammo_5.45x39_ap").expect("given");
 
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
   let switch = |stepper: &mut LoopStepper<GameState>| -> GameWeaponModel {

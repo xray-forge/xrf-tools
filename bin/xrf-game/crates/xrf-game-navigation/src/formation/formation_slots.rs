@@ -55,7 +55,7 @@ impl FormationSlots {
       slot.time_to_aim = slot.time_to_aim.saturating_sub(time.step);
 
       if stores.requests.contains(id) && !slot.time_to_aim.is_zero() {
-        Self::write_slot(&mut stores.slots, (id, slot), tick);
+        Self::write_slot(&mut stores.slots, id, slot, tick);
 
         continue;
       }
@@ -75,7 +75,7 @@ impl FormationSlots {
         tick,
       );
       slot.time_to_aim = Self::AIM_INTERVAL;
-      Self::write_slot(&mut stores.slots, (id, slot), tick);
+      Self::write_slot(&mut stores.slots, id, slot, tick);
     }
 
     for id in ended {
@@ -87,7 +87,7 @@ impl FormationSlots {
   /// Gives `commander`'s followers new slots of the default formation at `tick`: each of `followers` that is a living,
   /// online, unheld creature whose section has settings, in order, until the slots run out. The others stand. Followers
   /// it had before are released first, and each new one's move is aborted, so it is sent to its slot at the next step.
-  pub fn assign((commander, followers): (ObjectId, &[ObjectId]), context: FormationContext<'_>, tick: u64) {
+  pub fn assign(commander: ObjectId, followers: &[ObjectId], context: FormationContext<'_>, tick: u64) {
     let FormationContext {
       config,
       stores,
@@ -152,7 +152,7 @@ impl FormationSlots {
   }
 
   /// Writes `slot` as `id`'s at `tick` when it differs from the slot held, so an unchanged row keeps its tick.
-  fn write_slot(slots: &mut Store<FormationSlot, Online>, (id, slot): (ObjectId, FormationSlot), tick: u64) {
+  fn write_slot(slots: &mut Store<FormationSlot, Online>, id: ObjectId, slot: FormationSlot, tick: u64) {
     if let Some(mut row) = slots.get_mut(id, tick)
       && *row != slot
     {

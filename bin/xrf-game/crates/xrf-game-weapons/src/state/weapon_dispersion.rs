@@ -23,7 +23,7 @@ impl WeaponDispersion {
 
   /// `SetDispertion` then `Update`: a new `target` eases on from where it stands (from the target itself the first
   /// time), and the dispersion moves to where `now` puts it on the way at `inertion` seconds a radian.
-  pub fn ease(&mut self, target: f32, (now, inertion): (u64, f32)) {
+  pub fn ease(&mut self, target: f32, now: u64, inertion: f32) {
     if (target - self.end).abs() > Self::SIMILAR {
       self.start = if self.start.abs() <= Self::SIMILAR {
         target

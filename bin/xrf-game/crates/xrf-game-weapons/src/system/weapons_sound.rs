@@ -20,8 +20,11 @@ impl Weapons<'_> {
   /// own address of the weapon and `tick`, from where its holder stands. The actor's lines come first for the actor's
   /// weapons, as `CWeapon` loads them when its parent is the actor.
   pub(crate) fn choose_sounds(
-    (configs, events): (&WeaponConfigs, &[WeaponEvent]),
-    (objects, random, tick): (&ObjectRegistry, &mut RandomStreams, u64),
+    configs: &WeaponConfigs,
+    events: &[WeaponEvent],
+    objects: &ObjectRegistry,
+    random: &mut RandomStreams,
+    tick: u64,
     cues: &mut Vec<SoundCue>,
   ) {
     for event in events {

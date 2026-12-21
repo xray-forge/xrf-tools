@@ -94,7 +94,7 @@ impl BoneProtections {
   /// Returns the power a bullet of `power` and `armor_piercing` strikes `bone` with (`CAI_Stalker::Hit`): whole on a
   /// bone without armour; a piercing past the armour keeps the share it passes by over the AP scale, held between the
   /// hit fraction and whole; one that does not keeps the hit fraction alone.
-  pub fn take(&self, (power, armor_piercing): (f32, f32), bone: Option<&str>) -> f32 {
+  pub fn take(&self, power: f32, armor_piercing: f32, bone: Option<&str>) -> f32 {
     let armor: f32 = self.get_armor(bone);
 
     // `fis_zero` with `EPS`, X-Ray's 1e-7.
@@ -104,7 +104,7 @@ impl BoneProtections {
       let share: f32 = (armor_piercing - armor) / (armor_piercing * self.ap_scale);
 
       // A fraction above 1 wins.
-      power * clamp_least_first(share, (self.hit_fraction, 1.0))
+      power * clamp_least_first(share, self.hit_fraction, 1.0)
     } else {
       power * self.hit_fraction
     }

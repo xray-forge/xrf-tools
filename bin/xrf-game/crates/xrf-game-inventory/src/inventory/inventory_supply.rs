@@ -14,7 +14,8 @@ impl InventoryMut<'_> {
   pub fn supply(
     &mut self,
     registry: &mut ObjectRegistry,
-    (owner, list): (ObjectId, &SupplyList),
+    owner: ObjectId,
+    list: &SupplyList,
     roll: &mut SupplyRoll<'_>,
   ) -> usize {
     let mut sections: Vec<String> = Vec::new();
@@ -48,7 +49,7 @@ impl InventoryMut<'_> {
     let mut made: usize = 0;
 
     for section in &sections {
-      match self.give(registry, (owner, section)) {
+      match self.give(registry, owner, section) {
         Ok(_) => made += 1,
         Err(refusal) => log::debug!("Supply '{section}' left out of {owner}'s inventory: {refusal}"),
       }

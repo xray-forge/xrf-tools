@@ -77,7 +77,7 @@ impl GameState {
       stores: &mut stores.inventory,
       tick: self.progress.time.get_tick(),
     }
-    .give(objects, (owner, section))
+    .give(objects, owner, section)
     .map(|_| ())
   }
 
@@ -87,16 +87,18 @@ impl GameState {
     let values: AttributeValues<'_> =
       AttributeValues::new(&self.static_data.attributes, self.world.stores.attributes.get(owner));
 
-    Self::find_load((self.get_inventory(), &self.world.objects), (owner, values))
+    Self::find_load(self.get_inventory(), &self.world.objects, owner, values)
   }
 
   /// Returns what `owner` carries and wears by `inventory`, which stamina weighs before the owner moves, its carry
   /// weight boost raising both limits as `CActorCondition::BoostMaxWeight` raises the inventory's and the walk weight.
   pub(crate) fn find_load(
-    (inventory, objects): (Inventory<'_>, &ObjectRegistry),
-    (owner, values): (ObjectId, AttributeValues<'_>),
+    inventory: Inventory<'_>,
+    objects: &ObjectRegistry,
+    owner: ObjectId,
+    values: AttributeValues<'_>,
   ) -> StaminaLoad {
-    let worn = |slot: u8| -> Option<f32> { inventory.find_worn(objects, (owner, slot))?.power_loss };
+    let worn = |slot: u8| -> Option<f32> { inventory.find_worn(objects, owner, slot)?.power_loss };
     let boost: f32 = values.get_current(AttributeId::CARRY_WEIGHT, 0.0);
 
     StaminaLoad {

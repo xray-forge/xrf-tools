@@ -38,7 +38,7 @@ impl PatrolRoutes {
         object,
         patrol,
         route_type,
-      } => Self::follow(object, (&patrol, route_type), context),
+      } => Self::follow(object, &patrol, route_type, context),
       PatrolCommand::Stop { object } => Self::stop(object, context),
     }
   }
@@ -158,7 +158,8 @@ impl PatrolRoutes {
   /// behind it in member order, dropping any route of their own.
   fn follow(
     object: u64,
-    (patrol, route_type): (&str, PatrolRouteType),
+    patrol: &str,
+    route_type: PatrolRouteType,
     context: PatrolCommandContext<'_>,
   ) -> Result<(), PatrolError> {
     let PatrolCommandContext {
@@ -187,7 +188,8 @@ impl PatrolRoutes {
 
     Self::start(
       commander,
-      (patrol, route_type),
+      patrol,
+      route_type,
       PatrolCommandContext {
         config,
         patrols,
@@ -207,7 +209,8 @@ impl PatrolRoutes {
       }
 
       FormationSlots::assign(
-        (commander, followers),
+        commander,
+        followers,
         FormationContext {
           config,
           stores,
@@ -224,7 +227,8 @@ impl PatrolRoutes {
   /// formation slot it held is released.
   fn start(
     id: ObjectId,
-    (patrol, route_type): (&str, PatrolRouteType),
+    patrol: &str,
+    route_type: PatrolRouteType,
     context: PatrolCommandContext<'_>,
   ) -> Result<(), PatrolError> {
     let objects: &ObjectRegistry = context.objects;
@@ -249,7 +253,7 @@ impl PatrolRoutes {
       });
     }
 
-    let (game_patrol, record): (&GamePatrol, &ObjectRecord) = Self::find_patrol(&context, (id, patrol))?;
+    let (game_patrol, record): (&GamePatrol, &ObjectRecord) = Self::find_patrol(&context, id, patrol)?;
     let PatrolCommandContext {
       config, stores, tick, ..
     } = context;
@@ -286,7 +290,8 @@ impl PatrolRoutes {
   /// points on the creature's level.
   fn find_patrol<'a>(
     context: &PatrolCommandContext<'a>,
-    (id, patrol): (ObjectId, &str),
+    id: ObjectId,
+    patrol: &str,
   ) -> Result<(&'a GamePatrol, &'a ObjectRecord), PatrolError> {
     let PatrolCommandContext {
       patrols,

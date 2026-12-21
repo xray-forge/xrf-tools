@@ -27,7 +27,7 @@ impl CreatureVisualConfig {
   /// Reads a visual's `user_data` as `CAI_Stalker::reload` does, the sections it names from `system`: an `[immunities]`
   /// section requires its `immunities_sect`, a `bones_protection_sect` is read only when present. What is missing is
   /// an issue in `issues`.
-  pub fn read((system, user_data): (&ConfigFile, &ConfigFile), issues: &mut ConfigIssues) -> Self {
+  pub fn read(system: &ConfigFile, user_data: &ConfigFile, issues: &mut ConfigIssues) -> Self {
     let immunity_section: Option<String> = user_data
       .read_section(Self::IMMUNITIES_SECTION, issues)
       .and_then(|mut section| Self::require_name(&mut section, Self::IMMUNITIES_KEY));

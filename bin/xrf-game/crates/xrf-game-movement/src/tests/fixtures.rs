@@ -142,7 +142,7 @@ impl TestMover {
   /// Moves into another level standing at `feet`, facing `heading`.
   pub(crate) fn enter_level(&mut self, feet: Vec3, heading: MovementHeading) {
     self.heading = heading;
-    self.mover.enter_level(&self.config, (feet, heading));
+    self.mover.enter_level(&self.config, feet, heading);
   }
 
   pub(crate) fn get_camera(&self) -> &MovementCamera {

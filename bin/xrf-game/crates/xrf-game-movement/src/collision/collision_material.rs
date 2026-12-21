@@ -24,7 +24,7 @@ impl CollisionMaterial {
 
   /// `UpdateStaticDamage`: the speed a contact at `fall` m/s into the surface and `slide` along it counts at; one
   /// passed into counts the whole speed.
-  pub fn get_contact_speed(&self, (fall, slide): (f32, f32)) -> f32 {
+  pub fn get_contact_speed(&self, fall: f32, slide: f32) -> f32 {
     let speed: f32 = if self.is_passable {
       fall.hypot(slide)
     } else {

@@ -54,7 +54,7 @@ impl WeaponConfig {
 
   /// Reads a firearm of `kind` from its section in `ltx` as its class's `Load` does, its sound lines taking the layer
   /// sections they name from `ltx`. Keys X-Ray reads unconditionally are issues when missing and keep a default.
-  pub fn read(section: &mut ConfigReader<'_, '_>, (kind, ltx): (WeaponKind, &Ltx)) -> Self {
+  pub fn read(section: &mut ConfigReader<'_, '_>, kind: WeaponKind, ltx: &Ltx) -> Self {
     let rpm: f32 = Self::read_rpm(section, "rpm", None);
     let mode_rpm: f32 = Self::read_rpm(section, "rpm_mode_2", Some(rpm));
     let fire_modes: Vec<i8> = section
@@ -159,7 +159,7 @@ impl WeaponConfig {
   fn read_sounds(section: &str, ltx: &Ltx) -> BTreeMap<String, WeaponSound> {
     Self::SOUND_KEYS
       .into_iter()
-      .filter_map(|key| WeaponSound::read(ltx, (section, key)).map(|sound| (String::from(key), sound)))
+      .filter_map(|key| WeaponSound::read(ltx, section, key).map(|sound| (String::from(key), sound)))
       .collect()
   }
 }

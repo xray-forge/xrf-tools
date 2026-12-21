@@ -13,6 +13,7 @@ mod tests;
 pub use crate::body::creature_bodies::CreatureBodies;
 pub use crate::body::creature_bodies_context::CreatureBodiesContext;
 pub use crate::body::creature_body::CreatureBody;
+pub use crate::hit_box::body_ray::BodyRay;
 pub use crate::hit_box::hit_box::HitBox;
 pub use crate::hit_box::hit_box_cache::HitBoxCache;
 pub use crate::hit_box::hit_box_set::HitBoxSet;

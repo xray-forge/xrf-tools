@@ -64,7 +64,7 @@ fn a_quick_slot_uses_the_first_of_its_section_with_a_use_left_until_none_is() {
     );
     inventory
       .edit()
-      .use_item((&mut registry, &InventoryHooks::default()), (owner, flask))
+      .use_item(&mut registry, &InventoryHooks::default(), owner, flask)
       .expect("drunk");
   }
 

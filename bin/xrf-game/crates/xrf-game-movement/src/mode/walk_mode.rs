@@ -321,7 +321,7 @@ impl WalkMode {
       let slide: f32 = state.ground_velocity.length();
 
       events.push(MovementEvent::Landing(MovementLanding {
-        crash: self.get_crash((impact, slide), (&after, materials)),
+        crash: self.get_crash(impact, slide, &after, materials),
         ..landing
       }));
     }
@@ -357,14 +357,16 @@ impl WalkMode {
   /// share of the way to the most. Monolith counts every contact a step; only a landing nears the least speed.
   fn get_crash(
     &self,
-    (fall, slide): (f32, f32),
-    (after, materials): (&CharacterControllerState, &CollisionMaterials),
+    fall: f32,
+    slide: f32,
+    after: &CharacterControllerState,
+    materials: &CollisionMaterials,
   ) -> Option<MovementCrash> {
     let (speed, material): (f32, CollisionMaterial) = [after.ground_material, after.passable_material]
       .into_iter()
       .flatten()
       .map(|id| materials.get(id))
-      .map(|material| (material.get_contact_speed((fall, slide)), material))
+      .map(|material| (material.get_contact_speed(fall, slide), material))
       .max_by(|a, b| a.0.total_cmp(&b.0))?;
 
     (speed > self.crash_speed_min).then(|| MovementCrash {

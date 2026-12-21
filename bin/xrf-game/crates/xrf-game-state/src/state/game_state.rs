@@ -172,7 +172,7 @@ impl GameState {
     let player: ObjectId = self.world.player;
 
     if let Some(mut mover) = self.world.stores.movers.get_mut(player, tick) {
-      mover.enter_level(&self.static_data.movement, (place.position, Self::ARRIVAL_HEADING));
+      mover.enter_level(&self.static_data.movement, place.position, Self::ARRIVAL_HEADING);
     }
 
     if let Some(mut intent) = self.world.stores.intents.get_mut(player, tick) {
@@ -493,7 +493,7 @@ impl LoopState for GameState {
       script_callbacks,
     } = self;
 
-    if let Err(error) = Movement::forget((physics, &mut stores.movers), &lifecycle) {
+    if let Err(error) = Movement::forget(physics, &mut stores.movers, &lifecycle) {
       log::error!("Movers gone left their actors in the physics world: {error}");
     }
 
@@ -551,11 +551,8 @@ impl LoopState for GameState {
         MovementMode::Fly => 0.0,
       },
       gait: walk.footing.map(|footing| footing.pace),
-      is_limping: !Self::find_capabilities(
-        (&self.world.stores.stamina, &self.world.stores.health),
-        self.world.player,
-      )
-      .can_run,
+      is_limping: !Self::find_capabilities(&self.world.stores.stamina, &self.world.stores.health, self.world.player)
+        .can_run,
       // Read, never stepped: a frame is presentation's copy and changes nothing it reads.
       ground: walk
         .character

@@ -141,7 +141,7 @@ fn a_returning_recoil_relaxes_back_to_where_it_began() {
   let mut recoil: WeaponRecoil = WeaponRecoil::new(ObjectId::of_index(1), config);
   let mut stream: RandomStream = RandomStream::new(7, RandomAddress::default());
 
-  recoil.shot((1, 1.0, false), &mut stream);
+  recoil.shot(1, 1.0, false, &mut stream);
 
   let first: (f32, f32) = recoil.update(0.01);
 

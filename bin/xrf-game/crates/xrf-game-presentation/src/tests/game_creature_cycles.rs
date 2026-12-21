@@ -69,7 +69,7 @@ fn frame(tick: u64, motion: Option<CreatureMotion>, visual: Option<&str>) -> Loo
 
 /// A motion of `kind` and `cycle` begun on tick 40 at `rate`.
 fn motion(kind: CreatureKind, cycle: CreatureCycle, rate: f32) -> Option<CreatureMotion> {
-  Some(CreatureMotion::begin(kind, cycle, (40, rate)))
+  Some(CreatureMotion::begin(kind, cycle, 40, rate))
 }
 
 /// The cycles a dog wearing `visual` plays for `motion`, as `frames` publishes it: each motion, rate and start.
@@ -192,7 +192,8 @@ fn plays_a_death_motion_alone_from_its_start_with_its_kinds_fallback() {
 
   GameCreatureCycles::new().append(
     WorldObjectKey::new(0),
-    (dead.as_ref().expect("a motion"), false),
+    dead.as_ref().expect("a motion"),
+    false,
     &mut cued,
   );
 

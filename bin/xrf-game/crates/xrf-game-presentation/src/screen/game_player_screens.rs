@@ -107,7 +107,8 @@ impl GamePlayerScreens {
 
     GameHud::create(
       shown.leave_hidden(frame.visibility),
-      (&self.crosshair, frame.half_width_tangent),
+      &self.crosshair,
+      frame.half_width_tangent,
     )
   }
 }

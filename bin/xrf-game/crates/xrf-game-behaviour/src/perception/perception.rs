@@ -67,13 +67,14 @@ impl Perception {
         strength: hit.power,
       };
 
-      Self::remember((hit.target, stimulus), configs.get(&target.section).hits, memories);
+      Self::remember(hit.target, stimulus, configs.get(&target.section).hits, memories);
     }
   }
 
   /// Has `creature` remember `stimulus`, up to `cap` of its sense. A creature remembering none by it gets no row.
   pub(crate) fn remember(
-    (creature, stimulus): (ObjectId, Stimulus),
+    creature: ObjectId,
+    stimulus: Stimulus,
     cap: usize,
     memories: &mut Store<CreatureMemory, Online>,
   ) {

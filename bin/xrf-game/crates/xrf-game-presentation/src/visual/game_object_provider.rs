@@ -187,7 +187,7 @@ impl GameObjectProvider {
   /// blended a tick behind by the frames' factor, or the latest pose while the loop stands still. One teleported since
   /// the frame drawn before, on a tick no frame drew included, or only in the latest, snaps there as a teleport, as
   /// every object does across a load.
-  fn append_transforms(&self, (read, now): (&LoopRead<GameFrame>, Instant), transforms: &mut Vec<WorldHostTransform>) {
+  fn append_transforms(&self, read: &LoopRead<GameFrame>, now: Instant, transforms: &mut Vec<WorldHostTransform>) {
     let is_paused: bool = read.is_paused;
     let mut drawn: MutexGuard<'_, Option<Arc<LoopFrame<GameFrame>>>> =
       self.drawn.lock().unwrap_or_else(PoisonError::into_inner);
@@ -226,7 +226,7 @@ impl GameObjectProvider {
     *drawn = Some(Arc::clone(&read.latest));
 
     if let Some(hud) = &self.player_hud {
-      hud.append_transforms((&read.latest.state, now, is_paused), transforms);
+      hud.append_transforms(&read.latest.state, now, is_paused, transforms);
     }
   }
 
@@ -258,11 +258,11 @@ impl GameObjectProvider {
 
       self
         .cycles
-        .append(WorldObjectKey::new(pose.id.get_raw()), (motion, is_paused), cycles);
+        .append(WorldObjectKey::new(pose.id.get_raw()), motion, is_paused, cycles);
     }
 
     if let Some(hud) = &self.player_hud {
-      hud.append_cycles((&read.latest.state, is_paused), cycles);
+      hud.append_cycles(&read.latest.state, is_paused, cycles);
     }
   }
 
@@ -311,13 +311,13 @@ impl WorldObjectProvider for GameObjectProvider {
       WorldObjectRead::Changed { revision }
     };
 
-    self.append_transforms((&read, now), &mut frame.transforms);
+    self.append_transforms(&read, now, &mut frame.transforms);
     self.append_cycles(&read, &mut frame.cycles);
     self.append_grass_benders(&read.latest.state, &mut frame.grass_benders);
 
     if let Some(hud) = &self.player_hud {
       hud.take_effects(&mut frame.effects);
-      hud.append_lights((&read.latest.state, read.drawn_time), &mut frame.lights);
+      hud.append_lights(&read.latest.state, read.drawn_time, &mut frame.lights);
       hud.take_grass_shots(&read.latest.state, &mut frame.grass_shots);
     }
 

@@ -34,11 +34,11 @@ impl GameState {
     let eye: Vec3 = camera.position;
     let forward: Vec3 = camera.get_forward().try_normalize()?;
 
-    if let Some(holder) = self.find_holder_looked_at(creature, (eye, forward), holders) {
+    if let Some(holder) = self.find_holder_looked_at(creature, eye, forward, holders) {
       return Some(GameLookTarget::Holder(holder));
     }
 
-    self.find_item_looked_at((eye, forward)).map(GameLookTarget::Item)
+    self.find_item_looked_at(eye, forward).map(GameLookTarget::Item)
   }
 
   /// Returns whether `record` is of an item section that may be taken.
@@ -55,7 +55,8 @@ impl GameState {
   fn find_holder_looked_at(
     &self,
     creature: ObjectId,
-    (eye, forward): (Vec3, Vec3),
+    eye: Vec3,
+    forward: Vec3,
     holders: &[GameSearchableHolder],
   ) -> Option<ObjectId> {
     let wall: f32 = self
@@ -69,7 +70,7 @@ impl GameState {
       time: self.progress.time.get_loop_time(),
     };
     let bodies = targets
-      .cast_ray((eye, forward * wall), Some(creature))
+      .cast_ray(eye, forward * wall, Some(creature))
       .into_iter()
       .map(|hit| GameLookCandidate {
         object: hit.target.object,
@@ -79,7 +80,7 @@ impl GameState {
       .iter()
       .filter(|offered| self.world.stores.bodies.get(offered.holder).is_none())
       .filter_map(|offered| {
-        let distance: f32 = Self::meet_ball((eye, forward), offered.position)?;
+        let distance: f32 = Self::meet_ball(eye, forward, offered.position)?;
 
         (distance <= wall).then_some(GameLookCandidate {
           object: offered.holder,
@@ -93,7 +94,7 @@ impl GameState {
 
   /// The free-standing takeable item nearest the ray from `eye` along unit `forward`, within pickup reach and
   /// `RAY_RADIUS` off it, when no solid face hides it; X-Ray tries no other once the nearest is hidden.
-  fn find_item_looked_at(&self, (eye, forward): (Vec3, Vec3)) -> Option<ObjectId> {
+  fn find_item_looked_at(&self, eye: Vec3, forward: Vec3) -> Option<ObjectId> {
     let objects: &ObjectRegistry = &self.world.objects;
     let off_ray = |item: ObjectId| -> Option<GameLookCandidate> {
       let record: &ObjectRecord = objects.get_records().get(item)?;
@@ -126,7 +127,7 @@ impl GameState {
 
   /// How far along the ray from `eye` along unit `forward` it enters the `RAY_RADIUS` ball round `center`, zero from
   /// within it; `None` for a ball it misses or one behind the eye.
-  fn meet_ball((eye, forward): (Vec3, Vec3), center: Vec3) -> Option<f32> {
+  fn meet_ball(eye: Vec3, forward: Vec3, center: Vec3) -> Option<f32> {
     let offset: Vec3 = center - eye;
     let along: f32 = offset.dot(forward);
     let off_squared: f32 = offset.length_squared() - along * along;

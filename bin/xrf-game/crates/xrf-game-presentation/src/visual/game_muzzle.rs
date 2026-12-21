@@ -28,7 +28,7 @@ impl GameMuzzle {
   }
 
   /// `Random.randFs(spread, base)`: `base` strayed by up to `spread` either way, by xorshift.
-  pub(crate) fn vary(&mut self, (spread, base): (f32, f32)) -> f32 {
+  pub(crate) fn vary(&mut self, spread: f32, base: f32) -> f32 {
     self.random ^= self.random << 13;
     self.random ^= self.random >> 17;
     self.random ^= self.random << 5;

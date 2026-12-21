@@ -38,15 +38,13 @@ impl GameState {
       seed,
     };
     let (_, supply_issues): (usize, Vec<String>) = supplies.give_one(
-      (
-        &mut world.objects,
-        InventoryMut {
-          config: &static_data.inventory,
-          items: &static_data.items,
-          stores: &mut world.stores.inventory,
-          tick: progress.time.get_tick(),
-        },
-      ),
+      &mut world.objects,
+      InventoryMut {
+        config: &static_data.inventory,
+        items: &static_data.items,
+        stores: &mut world.stores.inventory,
+        tick: progress.time.get_tick(),
+      },
       id,
     );
 

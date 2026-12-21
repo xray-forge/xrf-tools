@@ -18,7 +18,8 @@ impl Weapons<'_> {
   pub(crate) fn kick(
     &mut self,
     hand: &WeaponHand,
-    (config, ammo): (&WeaponConfig, &AmmoConfig),
+    config: &WeaponConfig,
+    ammo: &AmmoConfig,
     random: &mut RandomStreams,
   ) {
     let camera: CameraRecoil = if hand.is_zoomed {
@@ -26,7 +27,7 @@ impl Weapons<'_> {
     } else {
       config.recoil
     };
-    let mode: u8 = self.get_item_or_new((hand.item, config)).fire_mode;
+    let mode: u8 = self.get_item_or_new(hand.item, config).fire_mode;
     let is_single_shot: bool = config.fire_modes.is_empty() || config.get_queue_size(mode) == 1;
     let mut stream: RandomStream = self.next_stream(Self::RECOIL_DOMAIN, hand.item, random);
     let recoil: &mut WeaponRecoil = match &mut self.recoil {
@@ -37,7 +38,7 @@ impl Weapons<'_> {
       other => other.insert(WeaponRecoil::new(hand.item, camera)),
     };
 
-    recoil.shot((hand.shots, ammo.camera_dispersion_factor, is_single_shot), &mut stream);
+    recoil.shot(hand.shots, ammo.camera_dispersion_factor, is_single_shot, &mut stream);
   }
 
   /// `CActor::update_camera`: the recoil updates over `seconds` and turns the holder's view by what changed, as game
@@ -51,7 +52,7 @@ impl Weapons<'_> {
     if (vertical != 0.0 || horizontal != 0.0)
       && let Some(view) = &mut context.view
     {
-      view.kick((-vertical, -horizontal));
+      view.kick(-vertical, -horizontal);
     }
 
     if !recoil.is_active {

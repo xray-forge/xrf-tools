@@ -23,8 +23,10 @@ impl Weapons<'_> {
   pub(crate) fn play(
     &mut self,
     hand: &mut WeaponHand,
-    (alias, state): (&str, WeaponState),
-    (config, context): (&WeaponConfig, &mut HolderContext<'_>),
+    alias: &str,
+    state: WeaponState,
+    config: &WeaponConfig,
+    context: &mut HolderContext<'_>,
   ) {
     let configs: &WeaponConfigs = self.share_configs();
     let Some(hud) = configs.get_hud(&config.hud) else {
@@ -82,53 +84,42 @@ impl Weapons<'_> {
   }
 
   /// `PlayAnimShow`: the empty draw where the magazine is empty, a double barrel's by its rounds.
-  pub(crate) fn play_show(
-    &mut self,
-    hand: &mut WeaponHand,
-    (config, context): (&WeaponConfig, &mut HolderContext<'_>),
-  ) {
-    let alias: String = self.pick_by_rounds(hand, ("anm_show", "anm_show_empty"), (config, context.objects));
+  pub(crate) fn play_show(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
+    let alias: String = self.pick_by_rounds(hand, "anm_show", "anm_show_empty", config, context.objects);
 
-    self.play(hand, (&alias, WeaponState::Showing), (config, context));
+    self.play(hand, &alias, WeaponState::Showing, config, context);
   }
 
   /// `PlayAnimHide`, chosen as the draw is.
-  pub(crate) fn play_hide(
-    &mut self,
-    hand: &mut WeaponHand,
-    (config, context): (&WeaponConfig, &mut HolderContext<'_>),
-  ) {
-    let alias: String = self.pick_by_rounds(hand, ("anm_hide", "anm_hide_empty"), (config, context.objects));
+  pub(crate) fn play_hide(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
+    let alias: String = self.pick_by_rounds(hand, "anm_hide", "anm_hide_empty", config, context.objects);
 
-    self.play(hand, (&alias, WeaponState::Hiding), (config, context));
+    self.play(hand, &alias, WeaponState::Hiding, config, context);
   }
 
   /// `PlayAnimIdle`, only while idle: the aimed idle while aiming, chosen as the draw is. The moving and sprinting
   /// idles loop as this does and end nothing; presentation picks them by how the player moves.
-  pub(crate) fn play_idle(
-    &mut self,
-    hand: &mut WeaponHand,
-    (config, context): (&WeaponConfig, &mut HolderContext<'_>),
-  ) {
+  pub(crate) fn play_idle(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     if hand.state != WeaponState::Idle {
       return;
     }
 
-    let pair: (&str, &str) = if hand.is_zoomed {
+    let (full, empty): (&str, &str) = if hand.is_zoomed {
       ("anm_idle_aim", "anm_idle_aim_empty")
     } else {
       ("anm_idle", "anm_idle_empty")
     };
-    let alias: String = self.pick_by_rounds(hand, pair, (config, context.objects));
+    let alias: String = self.pick_by_rounds(hand, full, empty, config, context.objects);
 
-    self.play(hand, (&alias, WeaponState::Idle), (config, context));
+    self.play(hand, &alias, WeaponState::Idle, config, context);
   }
 
   /// `switch2_StartAim` and `switch2_EndAim`: the raise or lower, its empty one where the magazine is empty.
   pub(crate) fn play_aim_edge(
     &mut self,
     hand: &mut WeaponHand,
-    (config, context): (&WeaponConfig, &mut HolderContext<'_>),
+    config: &WeaponConfig,
+    context: &mut HolderContext<'_>,
   ) {
     let base: &str = if hand.state == WeaponState::AimStart {
       "anm_idle_aim_start"
@@ -143,16 +134,12 @@ impl Weapons<'_> {
     };
     let state: WeaponState = hand.state;
 
-    self.play(hand, (alias, state), (config, context));
+    self.play(hand, alias, state, config, context);
   }
 
   /// `PlayAnimShoot` before the round leaves: the last round's motion where the section has one, the aimed ones while
   /// aiming; a double barrel's by the barrels loaded.
-  pub(crate) fn play_shot(
-    &mut self,
-    hand: &mut WeaponHand,
-    (config, context): (&WeaponConfig, &mut HolderContext<'_>),
-  ) {
+  pub(crate) fn play_shot(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     let rounds: u16 = Self::get_rounds(context.objects, hand.item);
     let alias: &str = match config.kind {
       WeaponKind::DoubleBarrel if rounds == 1 => "anm_shot_1",
@@ -168,23 +155,19 @@ impl Weapons<'_> {
       _ => "anm_shot_l",
     };
 
-    self.play(hand, (alias, WeaponState::Fire), (config, context));
+    self.play(hand, alias, WeaponState::Fire, config, context);
   }
 
   /// `PlayAnimReload`: a jam's clearing motion where the section has one, which only clears it, the empty reload where
   /// the magazine is empty; a double barrel loads one barrel or both by what it holds and carries.
-  pub(crate) fn play_reload(
-    &mut self,
-    hand: &mut WeaponHand,
-    (config, context): (&WeaponConfig, &mut HolderContext<'_>),
-  ) {
+  pub(crate) fn play_reload(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     let rounds: u16 = Self::get_rounds(context.objects, hand.item);
     let is_misfired: bool = self.is_misfired(hand.item);
     let alias: &str = if config.kind == WeaponKind::DoubleBarrel {
       let ammo_type: u8 = Self::get_ammo_type(context.objects, hand.item);
       let is_same_type: bool = hand.next_ammo_type.is_none_or(|next| next == ammo_type);
 
-      if (rounds == 1 || !self.has_cartridges(hand, (config, context), 2)) && is_same_type {
+      if (rounds == 1 || !self.has_cartridges(hand, config, context, 2)) && is_same_type {
         "anm_reload_1"
       } else {
         "anm_reload_2"
@@ -199,17 +182,17 @@ impl Weapons<'_> {
       "anm_reload"
     };
 
-    self.play(hand, (alias, WeaponState::Reload), (config, context));
+    self.play(hand, alias, WeaponState::Reload, config, context);
   }
 
   /// `OnZoomOut`: lowered from the sights, the idle playing anew while idle.
-  pub(crate) fn zoom_out(&mut self, hand: &mut WeaponHand, (config, context): (&WeaponConfig, &mut HolderContext<'_>)) {
+  pub(crate) fn zoom_out(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     if !hand.is_zoomed {
       return;
     }
 
     hand.is_zoomed = false;
-    self.play_idle(hand, (config, context));
+    self.play_idle(hand, config, context);
   }
 
   /// Hands on what the drawn weapon did.
@@ -237,8 +220,10 @@ impl Weapons<'_> {
   fn pick_by_rounds(
     &self,
     hand: &WeaponHand,
-    (full, empty): (&str, &str),
-    (config, objects): (&WeaponConfig, &ObjectRegistry),
+    full: &str,
+    empty: &str,
+    config: &WeaponConfig,
+    objects: &ObjectRegistry,
   ) -> String {
     let rounds: u16 = Self::get_rounds(objects, hand.item);
 

@@ -179,7 +179,8 @@ fn sends_a_follower_at_once_without_a_request_then_once_a_second_with_no_patrol(
     .stores
     .request_move(commander, walk_to(Vec3::new(0.0, 0.0, 50.0)), world.time.tick);
   FormationSlots::assign(
-    (commander, &[follower]),
+    commander,
+    &[follower],
     FormationContext {
       config: &world.config,
       stores: &mut world.stores,
@@ -448,7 +449,8 @@ fn leaves_a_formation_of_no_commander_request_without_moves() {
   let follower: ObjectId = stalker(&mut world, -3.0);
 
   FormationSlots::assign(
-    (commander, &[commander, follower]),
+    commander,
+    &[commander, follower],
     FormationContext {
       config: &world.config,
       stores: &mut world.stores,

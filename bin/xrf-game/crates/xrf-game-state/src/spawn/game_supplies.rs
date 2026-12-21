@@ -33,7 +33,8 @@ impl GameSupplies<'_> {
   /// read.
   pub(crate) fn give(
     &mut self,
-    (objects, mut inventory): (&mut ObjectRegistry, InventoryMut<'_>),
+    objects: &mut ObjectRegistry,
+    mut inventory: InventoryMut<'_>,
     player: ObjectId,
   ) -> (usize, Vec<String>) {
     let owners: Vec<ObjectId> = objects
@@ -46,7 +47,7 @@ impl GameSupplies<'_> {
     let mut issues: ConfigIssues = ConfigIssues::default();
     let made: usize = owners
       .into_iter()
-      .map(|owner| self.supply((objects, &mut inventory), owner, (&mut files, &mut issues)))
+      .map(|owner| self.supply(objects, &mut inventory, owner, &mut files, &mut issues))
       .sum();
 
     (made, issues.iter().map(ToString::to_string).collect())
@@ -57,7 +58,8 @@ impl GameSupplies<'_> {
   /// does.
   pub(crate) fn give_one(
     &mut self,
-    (objects, mut inventory): (&mut ObjectRegistry, InventoryMut<'_>),
+    objects: &mut ObjectRegistry,
+    mut inventory: InventoryMut<'_>,
     owner: ObjectId,
   ) -> (usize, Vec<String>) {
     if objects.get_traders().get(owner).is_none() {
@@ -65,7 +67,7 @@ impl GameSupplies<'_> {
     }
 
     let mut issues: ConfigIssues = ConfigIssues::default();
-    let made: usize = self.supply((objects, &mut inventory), owner, (&mut HashMap::new(), &mut issues));
+    let made: usize = self.supply(objects, &mut inventory, owner, &mut HashMap::new(), &mut issues);
 
     (made, issues.iter().map(ToString::to_string).collect())
   }
@@ -74,9 +76,11 @@ impl GameSupplies<'_> {
   /// reading each section's custom data file once into `files`; answers how many items were made.
   fn supply(
     &mut self,
-    (objects, inventory): (&mut ObjectRegistry, &mut InventoryMut<'_>),
+    objects: &mut ObjectRegistry,
+    inventory: &mut InventoryMut<'_>,
     owner: ObjectId,
-    (files, issues): (&mut HashMap<String, SupplyList>, &mut ConfigIssues),
+    files: &mut HashMap<String, SupplyList>,
+    issues: &mut ConfigIssues,
   ) -> usize {
     let Some(record) = objects.get_records().get(owner).cloned() else {
       return 0;
@@ -125,7 +129,7 @@ impl GameSupplies<'_> {
       level,
       random: &mut random,
     };
-    let pda: usize = match inventory.give(objects, (owner, Self::PDA)) {
+    let pda: usize = match inventory.give(objects, owner, Self::PDA) {
       Ok(_) => 1,
       Err(refusal) => {
         issues.push_file(&record.name, format!("is made with no PDA: {refusal}"));
@@ -134,9 +138,7 @@ impl GameSupplies<'_> {
       }
     };
 
-    pda
-      + inventory.supply(objects, (owner, &character), &mut roll)
-      + inventory.supply(objects, (owner, &own), &mut roll)
+    pda + inventory.supply(objects, owner, &character, &mut roll) + inventory.supply(objects, owner, &own, &mut roll)
   }
 
   /// Reads the supplies of the custom data file `record`'s section names, each file once; none for a section naming no

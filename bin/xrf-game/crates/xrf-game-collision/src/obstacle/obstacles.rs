@@ -61,7 +61,7 @@ impl Obstacles {
     let sweep: u64 = self.sweeps;
 
     for (id, _) in objects.get_online().iter() {
-      let Some(stand) = Self::find_stand((id, objects), creatures) else {
+      let Some(stand) = Self::find_stand(id, objects, creatures) else {
         continue;
       };
 
@@ -90,7 +90,7 @@ impl Obstacles {
 
           let obstacle: Option<ObstacleId> = stand
             .find_shape(shells, creatures)
-            .and_then(|shape| Self::create(physics, (id, &stand), &shape));
+            .and_then(|shape| Self::create(physics, id, &stand, &shape));
 
           self.entries.insert(
             id,
@@ -132,7 +132,7 @@ impl Obstacles {
       objects
         .get_online()
         .iter()
-        .filter_map(|(id, _)| Self::find_prop_visual((id, objects)))
+        .filter_map(|(id, _)| Self::find_prop_visual(id, objects))
         .map(|visual| &**visual),
     );
   }
@@ -150,7 +150,8 @@ impl Obstacles {
   /// What online object `id` stands as now; `None` for one standing as nothing: a creature dead or of a section with
   /// no form, or an object that is no prop.
   fn find_stand<'a>(
-    (id, objects): (ObjectId, &'a ObjectRegistry),
+    id: ObjectId,
+    objects: &'a ObjectRegistry,
     creatures: &CreatureShapes,
   ) -> Option<ObstacleStand<'a>> {
     let record: &ObjectRecord = objects.get_records().get(id)?;
@@ -163,7 +164,7 @@ impl Obstacles {
     }
 
     Some(ObstacleStand::Prop {
-      visual: Self::find_prop_visual((id, objects))?,
+      visual: Self::find_prop_visual(id, objects)?,
       position: record.position,
       direction: record.direction,
     })
@@ -171,7 +172,7 @@ impl Obstacles {
 
   /// The visual object `id` stands in as a prop, online or not: an item or an object of a shell-holding class, held by
   /// none, wearing one; `None` for any other.
-  pub fn find_prop_visual((id, objects): (ObjectId, &ObjectRegistry)) -> Option<&Arc<str>> {
+  pub fn find_prop_visual(id: ObjectId, objects: &ObjectRegistry) -> Option<&Arc<str>> {
     if objects.get_parent(id).is_some() || objects.get_creatures().get(id).is_some() {
       return None;
     }
@@ -188,7 +189,8 @@ impl Obstacles {
   /// Makes object `id`'s body of `shape` as `stand` places it; `None`, said once, when the world refuses it.
   fn create(
     physics: &mut PhysicsWorld,
-    (id, stand): (ObjectId, &ObstacleStand<'_>),
+    id: ObjectId,
+    stand: &ObstacleStand<'_>,
     shape: &ObstacleShape,
   ) -> Option<ObstacleId> {
     physics

@@ -70,7 +70,7 @@ impl GameInspectRead {
       creature: objects.get_creatures().get(id).copied(),
       damage_model: state
         .get_damage_model(id)
-        .map(|model| GameInspectDamageModel::of(&model, (objects, health.get_wounds(id)))),
+        .map(|model| GameInspectDamageModel::of(&model, objects, health.get_wounds(id))),
       memory: state.world.stores.memories.get(id).map(|memory| {
         memory
           .stimuli

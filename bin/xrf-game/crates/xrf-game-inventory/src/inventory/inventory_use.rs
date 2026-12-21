@@ -15,7 +15,8 @@ impl<'a> Inventory<'a> {
   pub fn check_use(
     self,
     registry: &ObjectRegistry,
-    (owner, item): (ObjectId, ObjectId),
+    owner: ObjectId,
+    item: ObjectId,
   ) -> Result<&'a ItemUsage, InventoryRefusal> {
     let usage: Option<&'a ItemUsage> = self
       .find_config(registry, item)

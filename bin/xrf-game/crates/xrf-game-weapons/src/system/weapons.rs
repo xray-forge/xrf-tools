@@ -110,7 +110,7 @@ impl<'a> Weapons<'a> {
         }
 
         weapons.update_dispersion(&context, seconds);
-        weapons.update((seconds, misfire), &mut context);
+        weapons.update(seconds, misfire, &mut context);
         weapons.update_recoil(seconds, &mut context);
 
         holder.hand = weapons.hand;
@@ -120,7 +120,7 @@ impl<'a> Weapons<'a> {
       });
     }
 
-    Self::choose_sounds((configs, &events[first..]), (objects, random, time.tick), cues);
+    Self::choose_sounds(configs, &events[first..], objects, random, time.tick, cues);
   }
 
   /// The configs, lent apart from the view so a step may hold one while it changes the hand.
@@ -133,7 +133,7 @@ impl<'a> Weapons<'a> {
   }
 
   /// The fire mode and jam of `weapon`, starting at its config's last mode unjammed.
-  pub(crate) fn get_item_or_new(&mut self, (weapon, config): (ObjectId, &WeaponConfig)) -> RowMut<'_, WeaponItem> {
+  pub(crate) fn get_item_or_new(&mut self, weapon: ObjectId, config: &WeaponConfig) -> RowMut<'_, WeaponItem> {
     if !self.items.contains(weapon) {
       self.items.insert(
         weapon,

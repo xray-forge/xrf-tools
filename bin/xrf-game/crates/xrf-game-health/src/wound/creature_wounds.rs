@@ -24,7 +24,7 @@ impl CreatureWounds {
   }
 
   /// Widens the wound on `bone` by `size` of `kind`, opening one there if there is none (`AddWound`).
-  pub fn open(&mut self, bone: Option<&str>, (kind, size): (HitKind, f32)) {
+  pub fn open(&mut self, bone: Option<&str>, kind: HitKind, size: f32) {
     let index: usize = match self.wounds.iter().position(|wound| wound.bone.as_deref() == bone) {
       Some(index) => index,
       None => {
@@ -33,7 +33,7 @@ impl CreatureWounds {
       }
     };
 
-    self.wounds[index].open((kind, size));
+    self.wounds[index].open(kind, size);
   }
 
   /// Returns what the creature bleeds by (`BleedingSpeed`): its wounds' sizes together by `factor` (`bleed_speed_k`),
@@ -47,9 +47,9 @@ impl CreatureWounds {
 
   /// Closes every wound by `amount`, a kind below `min_size` closing whole (`ChangeBleeding`), and forgets the closed
   /// ones (`UpdateWounds`).
-  pub fn close(&mut self, (amount, min_size): (f32, f32)) {
+  pub fn close(&mut self, amount: f32, min_size: f32) {
     for wound in &mut self.wounds {
-      wound.close((amount, min_size));
+      wound.close(amount, min_size);
     }
 
     self.wounds.retain(|wound| !wound.is_closed());

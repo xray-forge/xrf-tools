@@ -60,10 +60,7 @@ impl ArmorConfig {
   /// Reads an outfit or helmet section as `CCustomOutfit::Load` and `CHelmet::Load` do, with the `bones` and
   /// `immunities` its sections give: each protection and the hit fraction required, the other formula's numbers and
   /// `use_condition` optional.
-  pub fn read(
-    section: &mut ConfigReader<'_, '_>,
-    (bones, immunities): (Arc<BoneProtections>, Arc<HitImmunities>),
-  ) -> Self {
+  pub fn read(section: &mut ConfigReader<'_, '_>, bones: Arc<BoneProtections>, immunities: Arc<HitImmunities>) -> Self {
     let fallback: Self = Self::default();
     let protections: [f32; HitKind::ALL.len()] = HitKind::ALL.map(|kind| match kind.get_protection_key() {
       Some(key) => section.require_or(key, 0.0),
@@ -95,12 +92,7 @@ impl ArmorConfig {
   /// bone without armour whole and wearing nothing; else stopped keeping the hit fraction, or past it keeping the share
   /// it passes by over the AP scale, held between the hit fraction and whole. Any other kind loses its protection by
   /// the condition, a tenth of it for a kind but a strike, wound or explosion, never below none.
-  pub fn take(
-    &self,
-    (power, armor_piercing): (f32, f32),
-    (kind, bone): (HitKind, Option<&str>),
-    condition: f32,
-  ) -> (f32, f32) {
+  pub fn take(&self, power: f32, armor_piercing: f32, kind: HitKind, bone: Option<&str>, condition: f32) -> (f32, f32) {
     let kept: f32 = if kind == HitKind::FireWound {
       let armor: f32 = self.bones.get_armor(bone);
 
@@ -148,12 +140,13 @@ impl ArmorConfig {
           share /= first;
         }
 
-        clamp_least_first(share, (self.hit_fraction, 1.0))
+        clamp_least_first(share, self.hit_fraction, 1.0)
       }
       None if armor_piercing <= armor => self.hit_fraction,
       None => clamp_least_first(
         (armor_piercing - armor) / (armor_piercing * self.bones.ap_scale),
-        (self.hit_fraction, 1.0),
+        self.hit_fraction,
+        1.0,
       ),
     }
   }

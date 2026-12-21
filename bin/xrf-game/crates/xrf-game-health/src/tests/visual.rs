@@ -44,18 +44,18 @@ fn takes_bullets_through_bone_armour_by_piercing() {
     protections("[protection]\nhit_fraction_npc = 0.2\nap_scale = 0.5\nspine = 1, 0.3\n");
   let spine: Option<&str> = Some("spine");
 
-  assert_near(protections.take((1.0, 0.5), spine), 0.8);
-  assert_near(protections.take((1.0, 0.31), spine), 0.2);
-  assert_near(protections.take((1.0, 1.0), spine), 1.0);
-  assert_near(protections.take((1.0, 0.2), spine), 0.2);
-  assert_near(protections.take((1.0, 0.0), Some("head")), 1.0);
+  assert_near(protections.take(1.0, 0.5, spine), 0.8);
+  assert_near(protections.take(1.0, 0.31, spine), 0.2);
+  assert_near(protections.take(1.0, 1.0, spine), 1.0);
+  assert_near(protections.take(1.0, 0.2, spine), 0.2);
+  assert_near(protections.take(1.0, 0.0, Some("head")), 1.0);
 }
 
 #[test]
 fn keeps_a_hit_fraction_above_whole_as_x_ray_clamps() {
   let protections: BoneProtections = protections("[protection]\nhit_fraction_npc = 1.5\nspine = 1, 0.3\n");
 
-  assert_near(protections.take((1.0, 0.9), Some("spine")), 1.5);
+  assert_near(protections.take(1.0, 0.9, Some("spine")), 1.5);
 }
 
 #[test]

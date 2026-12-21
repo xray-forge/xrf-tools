@@ -36,10 +36,7 @@ impl GameInspectDamageModel {
   const ITEMS_PER_LINE: usize = 4;
 
   /// Copies `model`, its armour's sections read from `objects`, and the creature's open `wounds`.
-  pub(crate) fn of(
-    model: &CreatureDamageModel<'_>,
-    (objects, wounds): (&ObjectRegistry, Option<&CreatureWounds>),
-  ) -> Self {
+  pub(crate) fn of(model: &CreatureDamageModel<'_>, objects: &ObjectRegistry, wounds: Option<&CreatureWounds>) -> Self {
     Self {
       condition: model.config.condition.clone(),
       rank_factor: model.rank_factor,
@@ -97,7 +94,8 @@ impl GameInspectDamageModel {
     if let Some(protections) = &self.protections {
       lines.extend(Self::describe_protections(
         "armour (visual)",
-        (protections, protections.hit_fraction),
+        protections,
+        protections.hit_fraction,
       ));
     }
 
@@ -109,7 +107,8 @@ impl GameInspectDamageModel {
           armor.section,
           armor.condition
         ),
-        (&armor.config.bones, armor.config.hit_fraction),
+        &armor.config.bones,
+        armor.config.hit_fraction,
       ));
     }
 
@@ -187,7 +186,7 @@ impl GameInspectDamageModel {
 
   /// Returns the bone armour lines of what `label` names: how many bones stand at each armour but the default,
   /// strongest first, and the `hit_fraction` a stopped bullet keeps; one line for armour stopping nothing.
-  fn describe_protections(label: &str, (protections, hit_fraction): (&BoneProtections, f32)) -> Vec<String> {
+  fn describe_protections(label: &str, protections: &BoneProtections, hit_fraction: f32) -> Vec<String> {
     let default: f32 = protections.get_default_armor();
     let mut groups: Vec<(f32, usize)> = Vec::new();
 

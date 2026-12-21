@@ -6,6 +6,7 @@ use xrf_math::glam::{Mat4, Vec3};
 use xrf_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind};
 use xrf_visual::{AnimatedSkeleton, VisualTransform};
 
+use crate::hit_box::body_ray::BodyRay;
 use crate::hit_box::hit_box::HitBox;
 use crate::pose::pose_sampler::PoseSampler;
 
@@ -73,7 +74,7 @@ impl HitBoxSet {
 
   /// Each box's bone in engine-space world terms, in the order of [`Self::get_boxes`]: the skeleton posed by `sampler`
   /// and stood where the creature's `place` (engine-space position and spawn angles) puts it.
-  pub fn pose(&self, sampler: &PoseSampler<'_>, (position, direction): (Vec3, Vec3)) -> Vec<Mat4> {
+  pub fn pose(&self, sampler: &PoseSampler<'_>, position: Vec3, direction: Vec3) -> Vec<Mat4> {
     let place: Mat4 = PoseSampler::convert_to_engine(&VisualTransform::of_spawn(
       &Vector3d::from(position),
       &Vector3d::from(direction),
@@ -87,10 +88,9 @@ impl HitBoxSet {
       .collect()
   }
 
-  /// `CCF_Skeleton::_RayQuery` over the boxes stood on `bones` (as [`Self::pose`] gives them): each box the ray from
-  /// `start` heading unit `direction` meets nearer than `range`, by its index in [`Self::get_boxes`], with the
-  /// distance along the ray, in box order.
-  pub fn cast_ray(&self, bones: &[Mat4], ray: (Vec3, Vec3, f32)) -> Vec<(usize, f32)> {
+  /// `CCF_Skeleton::_RayQuery` over the boxes stood on `bones` (as [`Self::pose`] gives them): each box `ray` meets
+  /// nearer than its range, by its index in [`Self::get_boxes`], with the distance along the ray, in box order.
+  pub fn cast_ray(&self, bones: &[Mat4], ray: BodyRay) -> Vec<(usize, f32)> {
     self
       .boxes
       .iter()

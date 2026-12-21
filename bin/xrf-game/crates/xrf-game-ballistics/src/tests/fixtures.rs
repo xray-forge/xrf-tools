@@ -162,7 +162,7 @@ pub(crate) struct SphereBody {
 pub(crate) struct SphereBodies(pub(crate) Vec<SphereBody>);
 
 impl BulletTargets for SphereBodies {
-  fn cast_ray(&self, (start, line): (Vec3, Vec3), skipped: Option<ObjectId>) -> Vec<BodyRayHit> {
+  fn cast_ray(&self, start: Vec3, line: Vec3, skipped: Option<ObjectId>) -> Vec<BodyRayHit> {
     let length: f32 = line.length();
     let direction: Vec3 = line / length;
 

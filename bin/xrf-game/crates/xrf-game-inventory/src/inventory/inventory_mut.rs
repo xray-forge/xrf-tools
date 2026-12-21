@@ -121,23 +121,23 @@ impl<'a> InventoryMut<'a> {
         self.put_into(scene, search, find_id(item)?).map(|()| None)
       }
       InventoryCommand::Move { item, place } => self
-        .move_to(scene.registry, (owner, find_id(item)?), place)
+        .move_to(scene.registry, owner, find_id(item)?, place)
         .map(|()| None),
-      InventoryCommand::Drop { item } => self.drop_ahead(scene, (owner, find_id(item)?), false).map(|()| None),
+      InventoryCommand::Drop { item } => self.drop_ahead(scene, owner, find_id(item)?, false).map(|()| None),
       InventoryCommand::DropActive => {
         let item: ObjectId = self
           .get()
           .get_active_item(scene.registry, owner)
           .ok_or(InventoryRefusal::HandEmpty)?;
 
-        self.drop_ahead(scene, (owner, item), true).map(|()| None)
+        self.drop_ahead(scene, owner, item, true).map(|()| None)
       }
       InventoryCommand::Activate { slot } => self.activate(scene.registry, owner, slot).map(|_| None),
       // The item's effects are the game's, so a use is only checked here and made by `use_item` at the next tick.
       InventoryCommand::Use { item } => {
         let item: ObjectId = find_id(item)?;
 
-        self.get().check_use(scene.registry, (owner, item)).map(|_| ask(item))
+        self.get().check_use(scene.registry, owner, item).map(|_| ask(item))
       }
       InventoryCommand::SetQuick { slot, section } => self
         .set_quick(scene.registry, owner, QuickSlotChange { slot, section })
@@ -145,7 +145,7 @@ impl<'a> InventoryMut<'a> {
       InventoryCommand::UseQuick { slot } => {
         let item: ObjectId = self.get().find_quick_item(scene.registry, owner, slot)?;
 
-        self.get().check_use(scene.registry, (owner, item)).map(|_| ask(item))
+        self.get().check_use(scene.registry, owner, item).map(|_| ask(item))
       }
     }
   }
@@ -188,7 +188,7 @@ impl<'a> InventoryMut<'a> {
     Ok(
       registry
         .is_online(item)
-        .then(|| self.place(registry, (owner, kind), item)),
+        .then(|| self.place(registry, owner, kind, item)),
     )
   }
 
@@ -203,7 +203,8 @@ impl<'a> InventoryMut<'a> {
   pub fn give(
     &mut self,
     registry: &mut ObjectRegistry,
-    (owner, section): (ObjectId, &str),
+    owner: ObjectId,
+    section: &str,
   ) -> Result<ObjectId, InventoryRefusal> {
     let kind: InventoryOwner = Inventory::find_owner(registry, owner).ok_or(InventoryRefusal::NoOwner)?;
     let class: &ClsId = self.items.get_class(section).ok_or(InventoryRefusal::NoItem)?;
@@ -216,7 +217,7 @@ impl<'a> InventoryMut<'a> {
     registry.transfer(item, Some(owner), self.tick);
 
     if registry.is_online(item) {
-      self.place(registry, (owner, kind), item);
+      self.place(registry, owner, kind, item);
     }
 
     Ok(item)
@@ -232,7 +233,8 @@ impl<'a> InventoryMut<'a> {
   pub fn give_rounds(
     &mut self,
     registry: &mut ObjectRegistry,
-    (owner, section): (ObjectId, &str),
+    owner: ObjectId,
+    section: &str,
     rounds: u16,
   ) -> Result<Vec<ObjectId>, InventoryRefusal> {
     let box_size: u16 = self
@@ -246,7 +248,7 @@ impl<'a> InventoryMut<'a> {
 
     while left > 0 {
       let held: u16 = left.min(box_size);
-      let item: ObjectId = self.give(registry, (owner, section))?;
+      let item: ObjectId = self.give(registry, owner, section)?;
 
       registry.set_ammo(item, ObjectAmmo { rounds: held });
       boxes.push(item);
@@ -269,7 +271,7 @@ impl<'a> InventoryMut<'a> {
       .collect();
 
     for item in &unplaced {
-      self.place(registry, (owner, kind), *item);
+      self.place(registry, owner, kind, *item);
     }
 
     unplaced.len()
@@ -294,7 +296,8 @@ impl<'a> InventoryMut<'a> {
   pub fn move_to(
     &mut self,
     registry: &ObjectRegistry,
-    (owner, item): (ObjectId, ObjectId),
+    owner: ObjectId,
+    item: ObjectId,
     place: ItemPlace,
   ) -> Result<(), InventoryRefusal> {
     let kind: InventoryOwner = Inventory::find_owner(registry, owner).ok_or(InventoryRefusal::NoOwner)?;
@@ -312,10 +315,10 @@ impl<'a> InventoryMut<'a> {
     }
 
     match place {
-      ItemPlace::Slot(slot) if config.slot != Some(slot) || !read.can_put_in_slot(registry, (owner, kind), slot) => {
+      ItemPlace::Slot(slot) if config.slot != Some(slot) || !read.can_put_in_slot(registry, owner, kind, slot) => {
         return Err(InventoryRefusal::SlotRefused);
       }
-      ItemPlace::Belt if !read.can_put_in_belt(registry, (owner, kind), config) => {
+      ItemPlace::Belt if !read.can_put_in_belt(registry, owner, kind, config) => {
         return Err(InventoryRefusal::BeltRefused);
       }
       _ => {}
@@ -326,7 +329,7 @@ impl<'a> InventoryMut<'a> {
 
     if let ItemPlace::Slot(slot) = place {
       self.take_in_hand(owner, slot);
-      self.ruck_forbidden((registry, owner), (kind, slot));
+      self.ruck_forbidden(registry, owner, kind, slot);
     }
 
     Ok(())
@@ -342,7 +345,8 @@ impl<'a> InventoryMut<'a> {
   pub fn drop_item(
     &mut self,
     registry: &mut ObjectRegistry,
-    (owner, item): (ObjectId, ObjectId),
+    owner: ObjectId,
+    item: ObjectId,
     place: ObjectPlace,
   ) -> Result<(), InventoryRefusal> {
     if registry.get_parent(item) != Some(owner) {
@@ -390,7 +394,8 @@ impl<'a> InventoryMut<'a> {
   fn drop_ahead(
     &mut self,
     scene: InventorySceneMut<'_>,
-    (owner, item): (ObjectId, ObjectId),
+    owner: ObjectId,
+    item: ObjectId,
     is_from_hand: bool,
   ) -> Result<(), InventoryRefusal> {
     if scene.registry.get_parent(item) != Some(owner) {
@@ -398,7 +403,7 @@ impl<'a> InventoryMut<'a> {
     }
 
     let place: ObjectPlace = Self::find_drop_place(scene.get(), owner)?;
-    let refusal: Option<InventoryRefusal> = self.find_drop_refusal(scene.registry, (owner, item), is_from_hand);
+    let refusal: Option<InventoryRefusal> = self.find_drop_refusal(scene.registry, owner, item, is_from_hand);
     let drop: InventoryDrop = InventoryDrop {
       owner,
       item,
@@ -409,7 +414,7 @@ impl<'a> InventoryMut<'a> {
       return Err(refusal.unwrap_or(InventoryRefusal::DropRefused));
     }
 
-    self.drop_item(scene.registry, (owner, item), place)
+    self.drop_item(scene.registry, owner, item, place)
   }
 
   /// Why the game's rule keeps `owner`'s command from dropping `item`, as `CActor::g_PerformDrop` and the actor menu
@@ -417,7 +422,8 @@ impl<'a> InventoryMut<'a> {
   fn find_drop_refusal(
     &self,
     registry: &ObjectRegistry,
-    (owner, item): (ObjectId, ObjectId),
+    owner: ObjectId,
+    item: ObjectId,
     is_from_hand: bool,
   ) -> Option<InventoryRefusal> {
     let read: Inventory<'_> = self.get();
@@ -464,14 +470,15 @@ impl<'a> InventoryMut<'a> {
   pub(crate) fn place(
     &mut self,
     registry: &ObjectRegistry,
-    (owner, kind): (ObjectId, InventoryOwner),
+    owner: ObjectId,
+    kind: InventoryOwner,
     item: ObjectId,
   ) -> ItemPlace {
     let read: Inventory<'_> = self.get();
     let place: ItemPlace = match read.find_config(registry, item) {
       Some(config) if !config.is_ruck_default => match config.slot {
-        Some(slot) if read.can_put_in_slot(registry, (owner, kind), slot) => ItemPlace::Slot(slot),
-        _ if read.can_put_in_belt(registry, (owner, kind), config) => ItemPlace::Belt,
+        Some(slot) if read.can_put_in_slot(registry, owner, kind, slot) => ItemPlace::Slot(slot),
+        _ if read.can_put_in_belt(registry, owner, kind, config) => ItemPlace::Belt,
         _ => ItemPlace::Ruck,
       },
       _ => ItemPlace::Ruck,
@@ -481,7 +488,7 @@ impl<'a> InventoryMut<'a> {
 
     if let (ItemPlace::Slot(slot), InventoryOwner::Actor) = (place, kind) {
       self.take_in_hand(owner, slot);
-      self.ruck_forbidden((registry, owner), (kind, slot));
+      self.ruck_forbidden(registry, owner, kind, slot);
     }
 
     place
@@ -489,14 +496,14 @@ impl<'a> InventoryMut<'a> {
 
   /// `CCustomOutfit::OnMoveToSlot`: an outfit the actor puts on in `slot` moves to the ruck the helmet and backpack it
   /// leaves no room for.
-  fn ruck_forbidden(&mut self, (registry, owner): (&ObjectRegistry, ObjectId), (kind, slot): (InventoryOwner, u8)) {
+  fn ruck_forbidden(&mut self, registry: &ObjectRegistry, owner: ObjectId, kind: InventoryOwner, slot: u8) {
     if kind != InventoryOwner::Actor || slot != InventoryConfig::OUTFIT_SLOT {
       return;
     }
 
     let Some(outfit) = self
       .get()
-      .find_worn(registry, (owner, InventoryConfig::OUTFIT_SLOT))
+      .find_worn(registry, owner, InventoryConfig::OUTFIT_SLOT)
       .cloned()
     else {
       return;

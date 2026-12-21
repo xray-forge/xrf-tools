@@ -318,7 +318,7 @@ fn forgets_a_released_movers_actor_in_the_physics_world() {
 
   let lifecycle: ObjectLifecycle = objects.take_lifecycle();
 
-  Movement::forget((&mut physics, &mut movers), &lifecycle).expect("the actor removed");
+  Movement::forget(&mut physics, &mut movers, &lifecycle).expect("the actor removed");
 
   assert!(movers.is_empty());
   assert!(

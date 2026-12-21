@@ -146,7 +146,7 @@ impl GameState {
 
     for (id, mut mover) in movers.iter_mut(time.tick) {
       let values: AttributeValues<'_> = AttributeValues::new(&self.static_data.attributes, attributes.get(id));
-      let load: StaminaLoad = Self::find_load((inventory, &*objects), (id, values));
+      let load: StaminaLoad = Self::find_load(inventory, &*objects, id, values);
 
       if let Some(mut row) = stamina.get_mut(id, time.tick)
         && *row.get_load() != load
@@ -154,12 +154,12 @@ impl GameState {
         row.set_load(load, &self.static_data.stamina);
       }
 
-      let capabilities: MovementCapabilities = Self::find_capabilities((stamina, health), id);
+      let capabilities: MovementCapabilities = Self::find_capabilities(stamina, health, id);
       let (input, heading): (MovementInputState, MovementHeading) = intents.get(id).map_or(
         (MovementInputState::default(), mover.get_camera().get_heading()),
         |intent| (intent.input, intent.heading),
       );
-      let look: ViewState = Self::hold_look(views, (id, heading), time.tick);
+      let look: ViewState = Self::hold_look(views, id, heading, time.tick);
       let mut exertion: StaminaExertion = StaminaExertion::of_creature(id);
 
       // A mover standing still steps to where it stood.
@@ -191,11 +191,7 @@ impl GameState {
 
   /// `id`'s view, its pitch first held so the eye's never passes vertical over `heading`, as a kick past the camera's
   /// limit is lost; none for a creature without one.
-  fn hold_look(
-    views: &mut Store<ViewState, Online>,
-    (id, heading): (ObjectId, MovementHeading),
-    tick: u64,
-  ) -> ViewState {
+  fn hold_look(views: &mut Store<ViewState, Online>, id: ObjectId, heading: MovementHeading, tick: u64) -> ViewState {
     let Some(mut view): Option<RowMut<'_, ViewState>> = views.get_mut(id, tick) else {
       return ViewState::default();
     };

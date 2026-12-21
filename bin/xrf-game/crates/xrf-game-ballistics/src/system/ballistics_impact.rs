@@ -36,14 +36,15 @@ impl Ballistics<'_> {
   pub(crate) fn strike(
     &self,
     bullet: &mut Bullet,
-    (hit, position): (&BulletContact, Vec3),
+    hit: &BulletContact,
+    position: Vec3,
     context: &mut FlightContext<'_>,
   ) {
     let material: BulletMaterial = self.get_materials().get(hit.material);
     let direction: Vec3 = bullet.direction;
     let (normal, target): (Vec3, Option<BulletTarget>) = match hit.surface {
       BulletSurface::Face { normal } => {
-        Self::enter_face(bullet, (hit.distance, normal), material);
+        Self::enter_face(bullet, hit.distance, normal, material);
 
         (normal, None)
       }
@@ -70,7 +71,7 @@ impl Ballistics<'_> {
     let outcome: BulletHitOutcome = if BulletTrajectory::is_similar(material.shoot_factor, 0.0) {
       BulletHitOutcome::Passed
     } else {
-      self.deflect(bullet, (normal, material, pierced), context)
+      self.deflect(bullet, normal, material, pierced, context)
     };
     let lost: f32 = if outcome == BulletHitOutcome::Passed || speed <= 0.0 {
       0.0
@@ -97,7 +98,7 @@ impl Ballistics<'_> {
   /// `ObjectHit`'s density for a level face `distance` along the bullet's heading with front `normal`: the bullet loses
   /// speed to the material it was inside since it entered it, then is inside `material` if it meets the face's front,
   /// else outside any.
-  fn enter_face(bullet: &mut Bullet, (distance, normal): (f32, Vec3), material: BulletMaterial) {
+  fn enter_face(bullet: &mut Bullet, distance: f32, normal: Vec3, material: BulletMaterial) {
     let entered: Vec3 = bullet.position + bullet.direction * distance;
 
     if let Some(density) = bullet.density {
@@ -115,13 +116,15 @@ impl Ballistics<'_> {
   fn deflect(
     &self,
     bullet: &mut Bullet,
-    (normal, material, pierced): (Vec3, BulletMaterial, f32),
+    normal: Vec3,
+    material: BulletMaterial,
+    pierced: f32,
     context: &mut FlightContext<'_>,
   ) -> BulletHitOutcome {
     let config: &BallisticsConfig = self.get_config();
     let direction: Vec3 = bullet.direction;
     let reflected: Vec3 = direction - normal * (2.0 * normal.dot(direction));
-    let turned: Vec3 = Self::disperse(reflected, (Self::RICOCHET_SPREAD, &mut context.random));
+    let turned: Vec3 = Self::disperse(reflected, Self::RICOCHET_SPREAD, &mut context.random);
     let (low, high): (f32, f32) = Self::RICOCHET_DRAW;
     let draw: f32 = low + context.random.next_f32() * (high - low);
     let (scale, outcome): (f32, BulletHitOutcome) =
@@ -133,14 +136,15 @@ impl Ballistics<'_> {
         (
           BulletTrajectory::clamp(
             1.0 - direction.dot(normal).abs() * config.collision_energy_min,
-            (0.0, config.collision_energy_max),
+            0.0,
+            config.collision_energy_max,
           ),
           BulletHitOutcome::Ricocheted,
         )
       } else if pierced < Self::PIERCE_EPSILON {
         (0.0, BulletHitOutcome::Stuck)
       } else {
-        bullet.direction = Self::scatter(direction, (Self::PIERCE_SPREAD, &mut context.random));
+        bullet.direction = Self::scatter(direction, Self::PIERCE_SPREAD, &mut context.random);
 
         (pierced, BulletHitOutcome::Pierced)
       };

@@ -62,6 +62,6 @@ fn the_pick_error_is_the_arcs_sag_from_the_straight_line() {
     ..BallisticsConfig::default()
   };
 
-  assert!(TRAJECTORY.get_pick_error(&config, (0.0, 0.5)) < 1e-4);
-  assert!(TRAJECTORY.get_pick_error(&BallisticsConfig::default(), (0.0, 0.5)) > 0.1);
+  assert!(TRAJECTORY.get_pick_error(&config, 0.0, 0.5) < 1e-4);
+  assert!(TRAJECTORY.get_pick_error(&BallisticsConfig::default(), 0.0, 0.5) > 0.1);
 }

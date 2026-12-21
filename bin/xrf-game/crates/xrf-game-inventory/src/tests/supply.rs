@@ -37,7 +37,7 @@ fn supplied(list: &SupplyList, level: &str, seed: u64) -> Vec<String> {
     random: &mut random,
   };
 
-  inventory.edit().supply(&mut registry, (owner, list), &mut roll);
+  inventory.edit().supply(&mut registry, owner, list, &mut roll);
 
   let mut held: Vec<String> = registry
     .get_children(owner)

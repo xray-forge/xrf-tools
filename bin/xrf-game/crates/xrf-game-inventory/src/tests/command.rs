@@ -358,7 +358,7 @@ fn no_guard_is_asked_of_an_item_not_held_nor_by_a_drop_that_is_no_command() {
     kept
       .inventory
       .edit()
-      .drop_item(&mut kept.registry, (kept.owner, kept.statue), place),
+      .drop_item(&mut kept.registry, kept.owner, kept.statue, place),
     Ok(())
   );
   assert!(asked.lock().expect("the drops told").is_empty());

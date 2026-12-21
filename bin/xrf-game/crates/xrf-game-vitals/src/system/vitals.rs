@@ -35,7 +35,7 @@ impl Vitals {
     let ids: Vec<ObjectId> = stamina.iter().map(|(id, _)| id).collect();
 
     for id in ids {
-      Self::metabolize((metabolism, registry), attributes, (id, game_step.as_secs_f32(), tick));
+      Self::metabolize(metabolism, registry, attributes, id, game_step.as_secs_f32(), tick);
     }
 
     // Every mover exerts itself each tick, standing too, and a creature standing at full stamina spends none of it.
@@ -50,7 +50,7 @@ impl Vitals {
           row.jump(config);
         }
 
-        row.spend(config, (exertion.activity, exertion.game_seconds), restore);
+        row.spend(config, exertion.activity, exertion.game_seconds, restore);
       });
     }
 
@@ -77,9 +77,12 @@ impl Vitals {
   /// fed creature hungers by the satiety rate (`UpdateSatiety`) and alcohol changes by its rate (`m_fV_Alcohol`), each
   /// held within its range. Nothing is written where nothing changes.
   fn metabolize(
-    (metabolism, registry): (&MetabolismConfig, &AttributeRegistry),
+    metabolism: &MetabolismConfig,
+    registry: &AttributeRegistry,
     attributes: &mut Store<CreatureAttributes, Online>,
-    (id, seconds, tick): (ObjectId, f32, u64),
+    id: ObjectId,
+    seconds: f32,
+    tick: u64,
   ) {
     let values: AttributeValues<'_> = AttributeValues::new(registry, attributes.get(id));
     let satiety: f32 = values.get_value(AttributeId::SATIETY);

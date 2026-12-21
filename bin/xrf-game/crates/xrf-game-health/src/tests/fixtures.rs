@@ -191,7 +191,7 @@ pub(crate) fn configs() -> HealthConfigs {
 pub(crate) fn visual(user_data: &str) -> (CreatureVisualConfig, ConfigIssues) {
   let mut issues: ConfigIssues = ConfigIssues::default();
   let user_data: ConfigFile = ConfigFile::parse("visual", user_data).expect("parsed");
-  let config: CreatureVisualConfig = CreatureVisualConfig::read((&system(), &user_data), &mut issues);
+  let config: CreatureVisualConfig = CreatureVisualConfig::read(&system(), &user_data, &mut issues);
 
   (config, issues)
 }

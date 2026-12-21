@@ -1,6 +1,6 @@
 use xrf_game_animation::CreatureMotion;
 use xrf_game_ballistics::{BodyRayHit, BulletTarget, BulletTargets};
-use xrf_game_body::{CreatureBodies, CreatureBody, HitBoxCache, PoseClip, PoseSampler};
+use xrf_game_body::{BodyRay, CreatureBodies, CreatureBody, HitBoxCache, PoseClip, PoseSampler};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_game_world::{Online, Store};
@@ -19,14 +19,18 @@ pub(crate) struct GameBulletTargets<'a> {
 }
 
 impl BulletTargets for GameBulletTargets<'_> {
-  fn cast_ray(&self, (start, line): (Vec3, Vec3), skipped: Option<ObjectId>) -> Vec<BodyRayHit> {
+  fn cast_ray(&self, start: Vec3, line: Vec3, skipped: Option<ObjectId>) -> Vec<BodyRayHit> {
     let range: f32 = line.length();
 
     if range <= 0.0 {
       return Vec::new();
     }
 
-    let ray: (Vec3, Vec3, f32) = (start, line / range, range);
+    let ray: BodyRay = BodyRay {
+      start,
+      direction: line / range,
+      range,
+    };
     let mut hits: Vec<BodyRayHit> = Vec::new();
 
     for (id, body) in self.bodies.get_bodies().iter() {
@@ -38,11 +42,11 @@ impl BulletTargets for GameBulletTargets<'_> {
         continue;
       };
 
-      if !Self::is_within(ray, (record.position, body.hit_boxes.get_reach())) {
+      if !Self::is_within(ray, record.position, body.hit_boxes.get_reach()) {
         continue;
       }
 
-      hits.extend(self.cast_creature((id, body), record, ray));
+      hits.extend(self.cast_creature(id, body, record, ray));
     }
 
     hits
@@ -50,8 +54,13 @@ impl BulletTargets for GameBulletTargets<'_> {
 }
 
 impl GameBulletTargets<'_> {
-  /// Whether the line from `start` heading unit `direction`, `range` long, passes within `reach` of `center`.
-  fn is_within((start, direction, range): (Vec3, Vec3, f32), (center, reach): (Vec3, f32)) -> bool {
+  /// Whether `ray` passes within `reach` of `center`.
+  fn is_within(ray: BodyRay, center: Vec3, reach: f32) -> bool {
+    let BodyRay {
+      start,
+      direction,
+      range,
+    } = ray;
     let along: f32 = (center - start).dot(direction).clamp(0.0, range);
 
     (start + direction * along).distance_squared(center) <= reach * reach
@@ -69,20 +78,15 @@ impl GameBulletTargets<'_> {
         .into_iter()
         .map(|(name, fallback)| PoseClip { name, fallback })
         .collect(),
-      played: motion.get_played((self.time.tick, self.time.step)),
+      played: motion.get_played(self.time.tick, self.time.step),
     }
   }
 
   /// The bone shapes of creature `id` standing as `record` places it the ray meets.
-  fn cast_creature(
-    &self,
-    (id, body): (ObjectId, &CreatureBody),
-    record: &ObjectRecord,
-    ray: (Vec3, Vec3, f32),
-  ) -> Vec<BodyRayHit> {
+  fn cast_creature(&self, id: ObjectId, body: &CreatureBody, record: &ObjectRecord, ray: BodyRay) -> Vec<BodyRayHit> {
     let bones: Vec<Mat4> = body
       .hit_boxes
-      .pose(&self.get_sampler(id), (record.position, record.direction));
+      .pose(&self.get_sampler(id), record.position, record.direction);
 
     body
       .hit_boxes

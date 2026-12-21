@@ -42,14 +42,14 @@ impl CreatureWound {
   }
 
   /// Widens it by `size` of `kind` (`AddHit`), held between none and the most.
-  pub fn open(&mut self, (kind, size): (HitKind, f32)) {
+  pub fn open(&mut self, kind: HitKind, size: f32) {
     let wound: &mut f32 = &mut self.sizes[kind.get_index()];
 
     *wound = (*wound + size).clamp(0.0, Self::MAX_SIZE);
   }
 
   /// Closes every kind by `amount` (`Incarnation`), a kind left below `min_size` closing whole.
-  pub fn close(&mut self, (amount, min_size): (f32, f32)) {
+  pub fn close(&mut self, amount: f32, min_size: f32) {
     if self.is_closed() {
       self.sizes = [0.0; HitKind::ALL.len()];
 

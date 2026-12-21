@@ -21,8 +21,11 @@ impl Health<'_> {
   /// size drawn between half and one and a half of the harm's, from the target's next stream of the tick. Returns each
   /// harm's size opened, none for a harm opening none or a creature already dead.
   pub(crate) fn open_wounds(
-    (harms, wounds): (&[(&Hit, CreatureHarm)], &mut Store<CreatureWounds, Online>),
-    (objects, random, tick): (&ObjectRegistry, &mut RandomStreams, u64),
+    harms: &[(&Hit, CreatureHarm)],
+    wounds: &mut Store<CreatureWounds, Online>,
+    objects: &ObjectRegistry,
+    random: &mut RandomStreams,
+    tick: u64,
   ) -> Vec<f32> {
     harms
       .iter()
@@ -41,7 +44,7 @@ impl Health<'_> {
         }
 
         if let Some(mut opened) = wounds.get_mut(hit.target, tick) {
-          opened.open(hit.bone.as_deref(), (hit.kind.get_taken(), size));
+          opened.open(hit.bone.as_deref(), hit.kind.get_taken(), size);
         }
 
         size
@@ -54,10 +57,13 @@ impl Health<'_> {
   /// its bleeding rate and the radiation it holds by its radiation health rate, less its health restore rate and what
   /// its hunger gives, the rates as its attribute modifiers change them.
   pub(crate) fn bleed(
-    (configs, wounds): (&HealthConfigs, &Store<CreatureWounds, Online>),
-    (registry, attributes): (&AttributeRegistry, &Store<CreatureAttributes, Online>),
+    configs: &HealthConfigs,
+    wounds: &Store<CreatureWounds, Online>,
+    registry: &AttributeRegistry,
+    attributes: &Store<CreatureAttributes, Online>,
     losses: &mut BTreeMap<ObjectId, f32>,
-    (objects, game_step): (&ObjectRegistry, Duration),
+    objects: &ObjectRegistry,
+    game_step: Duration,
   ) {
     let seconds: f32 = game_step.as_secs_f32();
 
@@ -74,7 +80,7 @@ impl Health<'_> {
         continue;
       }
 
-      let Some(condition) = Self::find_condition(configs, (id, objects)) else {
+      let Some(condition) = Self::find_condition(configs, id, objects) else {
         continue;
       };
       let bleeding: f32 = open.map_or(0.0, |open| open.get_bleeding(condition.bleeding_factor));
@@ -98,22 +104,25 @@ impl Health<'_> {
   /// Closes the `wounds` of each living creature over `game_step` by its wound healing rate a game second, as its
   /// attribute modifiers change it (`ChangeBleeding`), at `tick`, forgetting a creature whose wounds all closed.
   pub(crate) fn close_wounds(
-    (configs, wounds): (&HealthConfigs, &mut Store<CreatureWounds, Online>),
-    (registry, attributes): (&AttributeRegistry, &Store<CreatureAttributes, Online>),
+    configs: &HealthConfigs,
+    wounds: &mut Store<CreatureWounds, Online>,
+    registry: &AttributeRegistry,
+    attributes: &Store<CreatureAttributes, Online>,
     objects: &ObjectRegistry,
-    (game_step, tick): (Duration, u64),
+    game_step: Duration,
+    tick: u64,
   ) {
     let seconds: f32 = game_step.as_secs_f32();
     let mut closed: Vec<ObjectId> = Vec::new();
 
     for (id, mut open) in wounds.iter_mut(tick) {
       if objects.is_alive(id)
-        && let Some(condition) = Self::find_condition(configs, (id, objects))
+        && let Some(condition) = Self::find_condition(configs, id, objects)
       {
         let rate: f32 = AttributeValues::new(registry, attributes.get(id))
           .get_current(AttributeId::WOUNDS_HEALING, condition.wound_healing_rate);
 
-        open.close((rate * seconds, condition.min_wound_size));
+        open.close(rate * seconds, condition.min_wound_size);
       }
 
       if open.is_empty() {
@@ -129,7 +138,8 @@ impl Health<'_> {
   /// Returns the condition `configs` give creature `id`'s section; `None` for one without a creature section.
   pub(crate) fn find_condition<'c>(
     configs: &'c HealthConfigs,
-    (id, objects): (ObjectId, &ObjectRegistry),
+    id: ObjectId,
+    objects: &ObjectRegistry,
   ) -> Option<&'c CreatureCondition> {
     let section: &str = &objects.get_records().get(id)?.section;
 

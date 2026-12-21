@@ -13,10 +13,12 @@ impl Health<'_> {
   /// close at once by its size (`ChangeBleeding`, `CWound::Incarnation`), a creature whose wounds all closed forgotten.
   /// The dead take none, as `UpdateCondition` leaves them alone; changes to other attributes are their keepers'.
   pub(crate) fn take_changes(
-    (configs, wounds): (&HealthConfigs, &mut Store<CreatureWounds, Online>),
+    configs: &HealthConfigs,
+    wounds: &mut Store<CreatureWounds, Online>,
     changes: &[CreatureAttributeChange],
     losses: &mut BTreeMap<ObjectId, f32>,
-    (objects, tick): (&ObjectRegistry, u64),
+    objects: &ObjectRegistry,
+    tick: u64,
   ) {
     for change in changes {
       let id: ObjectId = change.creature;
@@ -27,7 +29,7 @@ impl Health<'_> {
 
       match change.attribute {
         AttributeId::HEALTH => *losses.entry(id).or_default() -= change.amount,
-        AttributeId::WOUNDS => Self::close_by((configs, wounds), (id, change.amount), (objects, tick)),
+        AttributeId::WOUNDS => Self::close_by(configs, wounds, id, change.amount, objects, tick),
         _ => {}
       }
     }
@@ -35,16 +37,19 @@ impl Health<'_> {
 
   /// Closes each kind of each of creature `id`'s wounds by `size` at `tick`, forgetting it once all closed.
   fn close_by(
-    (configs, wounds): (&HealthConfigs, &mut Store<CreatureWounds, Online>),
-    (id, size): (ObjectId, f32),
-    (objects, tick): (&ObjectRegistry, u64),
+    configs: &HealthConfigs,
+    wounds: &mut Store<CreatureWounds, Online>,
+    id: ObjectId,
+    size: f32,
+    objects: &ObjectRegistry,
+    tick: u64,
   ) {
-    let Some(condition) = Self::find_condition(configs, (id, objects)) else {
+    let Some(condition) = Self::find_condition(configs, id, objects) else {
       return;
     };
     let is_closed: bool = match wounds.get_mut(id, tick) {
       Some(mut open) if size > 0.0 => {
-        open.close((size, condition.min_wound_size));
+        open.close(size, condition.min_wound_size);
 
         open.is_empty()
       }

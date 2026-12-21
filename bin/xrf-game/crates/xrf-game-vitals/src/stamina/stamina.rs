@@ -89,7 +89,7 @@ impl Stamina {
   /// Spends stamina over `game_seconds` of `activity` (`ConditionWalk`, `ConditionStand`) and restores `restore` a
   /// game second, what satiety gives (`UpdateSatiety`), walking's cost through what the creature wears
   /// (`HitPowerEffect`).
-  pub fn spend(&mut self, config: &StaminaConfig, (activity, game_seconds): (StaminaActivity, f32), restore: f32) {
+  pub fn spend(&mut self, config: &StaminaConfig, activity: StaminaActivity, game_seconds: f32, restore: f32) {
     let factor: f32 = match activity {
       StaminaActivity::Standing => 0.0,
       StaminaActivity::Walking => 1.0,

@@ -46,7 +46,7 @@ impl WeaponRecoil {
   /// times the round's `factor` plus the increment for each shot before it, its share past the fraction drawn either
   /// way, up to the most; at the most a draw keeps it within 4%. The swing draws either way by the share of the most
   /// climbed.
-  pub fn shot(&mut self, (shot, factor, is_single_shot): (u32, f32, bool), stream: &mut RandomStream) {
+  pub fn shot(&mut self, shot: u32, factor: f32, is_single_shot: bool, stream: &mut RandomStream) {
     let config: CameraRecoil = self.config;
     let previous: u32 = shot.saturating_sub(1);
 

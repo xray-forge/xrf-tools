@@ -45,7 +45,7 @@ impl HealthConfigs {
     let mut armors: HashMap<String, ArmorConfig> = HashMap::new();
 
     for name in system.get_section_names() {
-      if let Some(armor) = Self::read_armor(system, name, (&mut immunities, &mut bones, &mut issues)) {
+      if let Some(armor) = Self::read_armor(system, name, &mut immunities, &mut bones, &mut issues) {
         armors.insert(String::from(name), armor);
 
         continue;
@@ -119,11 +119,9 @@ impl HealthConfigs {
   fn read_armor<'f>(
     system: &'f ConfigFile,
     name: &'f str,
-    (immunities, bones, issues): (
-      &mut SharedReadings<'f, HitImmunities>,
-      &mut SharedReadings<'f, BoneProtections>,
-      &mut ConfigIssues,
-    ),
+    immunities: &mut SharedReadings<'f, HitImmunities>,
+    bones: &mut SharedReadings<'f, BoneProtections>,
+    issues: &mut ConfigIssues,
   ) -> Option<ArmorConfig> {
     // Only presence is asked here; the reading below reports what it misses.
     let mut ignored: ConfigIssues = ConfigIssues::default();
@@ -154,7 +152,7 @@ impl HealthConfigs {
 
     system
       .read_section(name, issues)
-      .map(|mut section| ArmorConfig::read(&mut section, (item_bones, item_immunities)))
+      .map(|mut section| ArmorConfig::read(&mut section, item_bones, item_immunities))
   }
 
   /// Returns what outfit or helmet section `section` gives the hits on its wearer; `None` for a section that is

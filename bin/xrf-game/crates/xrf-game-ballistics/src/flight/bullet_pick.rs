@@ -14,8 +14,8 @@ impl Bullet {
 
   /// `trajectory_select_pick_time`: the furthest time from `low` toward `high` the bullet may trace in one straight
   /// line, short of its range left and of straying further than [`Self::PICK_ERROR`] from its arc.
-  pub(crate) fn pick_time(&self, config: &BallisticsConfig, (low, high): (f32, f32)) -> f32 {
-    let (picked, is_final): (f32, bool) = self.pick_ranges(config, (low, high));
+  pub(crate) fn pick_time(&self, config: &BallisticsConfig, low: f32, high: f32) -> f32 {
+    let (picked, is_final): (f32, bool) = self.pick_ranges(config, low, high);
 
     if is_final {
       return picked.min(high);
@@ -28,7 +28,7 @@ impl Bullet {
         break;
       }
 
-      if self.trajectory.get_pick_error(config, (low, check)) < Self::PICK_ERROR {
+      if self.trajectory.get_pick_error(config, low, check) < Self::PICK_ERROR {
         near = check;
       } else {
         far = check;
@@ -42,29 +42,29 @@ impl Bullet {
 
   /// `trajectory_select_pick_ranges`: the furthest time within the range left, in the part of the arc `low` starts
   /// in, and whether that time stands as picked, which it does where the bullet only falls from `low`.
-  fn pick_ranges(&self, config: &BallisticsConfig, (low, high): (f32, f32)) -> (f32, bool) {
+  fn pick_ranges(&self, config: &BallisticsConfig, low: f32, high: f32) -> (f32, bool) {
     let resistance: f32 = config.air_resistance;
 
     if resistance * (low + BulletTrajectory::FALL_EPSILON) >= 1.0 {
-      return (self.pick_falling(config, (low, high)), true);
+      return (self.pick_falling(config, low, high), true);
     }
 
     if resistance * (high + BulletTrajectory::FALL_EPSILON) < 1.0 {
-      return (self.pick_parabolic(config, (low, high)), false);
+      return (self.pick_parabolic(config, low, high), false);
     }
 
     let fall_time: f32 = (1.0 / resistance - BulletTrajectory::FALL_EPSILON).max(0.0);
 
     if BulletTrajectory::is_similar(fall_time, low) {
-      (self.pick_falling(config, (fall_time, high)), false)
+      (self.pick_falling(config, fall_time, high), false)
     } else {
-      (self.pick_parabolic(config, (low, fall_time)), false)
+      (self.pick_parabolic(config, low, fall_time), false)
     }
   }
 
   /// `trajectory_select_pick_gravity`: `high` if falling from `low` takes the bullet no further than its range left,
   /// else when falling at its speed would reach it.
-  fn pick_falling(&self, config: &BallisticsConfig, (low, high): (f32, f32)) -> f32 {
+  fn pick_falling(&self, config: &BallisticsConfig, low: f32, high: f32) -> f32 {
     let left: f32 = self.max_distance - self.distance;
     let span: f32 = high - low;
     let flight: f32 = (self.trajectory.start_velocity * span + config.get_gravity() * (span * span * 0.5)).length();
@@ -80,12 +80,12 @@ impl Bullet {
       left / self.speed
     };
 
-    BulletTrajectory::clamp(low + time, (low, high))
+    BulletTrajectory::clamp(low + time, low, high)
   }
 
   /// `trajectory_select_pick_parabolic`: the furthest time toward `high` at which the arc from `low`, measured through
   /// its middle, is still shorter than the range left.
-  fn pick_parabolic(&self, config: &BallisticsConfig, (low, high): (f32, f32)) -> f32 {
+  fn pick_parabolic(&self, config: &BallisticsConfig, low: f32, high: f32) -> f32 {
     let left: f32 = self.max_distance - self.distance;
     let start: Vec3 = self.trajectory.get_position(config, low);
     let (mut near, mut far, mut check): (f32, f32, f32) = (low, high, high);

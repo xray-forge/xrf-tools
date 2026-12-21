@@ -21,14 +21,15 @@ impl Weapons<'_> {
   pub(crate) fn update_fire(
     &mut self,
     hand: &mut WeaponHand,
-    (delta, misfire): (f32, &WeaponMisfireModifier),
+    delta: f32,
+    misfire: &WeaponMisfireModifier,
     context: &mut HolderContext<'_>,
   ) {
     let configs: &WeaponConfigs = self.share_configs();
     let Some(config) = configs.get(&hand.section) else {
       return;
     };
-    let queue: i8 = config.get_queue_size(self.get_item_or_new((hand.item, config)).fire_mode);
+    let queue: i8 = config.get_queue_size(self.get_item_or_new(hand.item, config).fire_mode);
 
     while Self::get_rounds(context.objects, hand.item) > 0
       && hand.shot_timer < 0.0
@@ -39,8 +40,8 @@ impl Weapons<'_> {
       hand.shot_timer = config.get_shot_time(queue, hand.shots);
       hand.shots += 1;
 
-      if self.fire_round(hand, (config, misfire), context) {
-        self.stop_shooting(hand, (config, context));
+      if self.fire_round(hand, config, misfire, context) {
+        self.stop_shooting(hand, config, context);
 
         return;
       }
@@ -51,7 +52,7 @@ impl Weapons<'_> {
         self.on_magazine_empty(hand, context);
       }
 
-      self.stop_shooting(hand, (config, context));
+      self.stop_shooting(hand, config, context);
     } else {
       hand.shot_timer -= delta;
     }
@@ -59,7 +60,7 @@ impl Weapons<'_> {
 
   /// `StopShooting`: the trigger let go, and the weapon idles at once unless a shot's motion plays out first;
   /// `FireEnd` tells the recoil its pull stopped.
-  fn stop_shooting(&mut self, hand: &mut WeaponHand, (config, context): (&WeaponConfig, &mut HolderContext<'_>)) {
+  fn stop_shooting(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     if hand.motion.is_none() || !self.is_full_shot_motion(config) {
       self.switch_state(hand, WeaponState::Idle, context);
     }
@@ -78,7 +79,8 @@ impl Weapons<'_> {
   fn fire_round(
     &mut self,
     hand: &mut WeaponHand,
-    (config, misfire): (&WeaponConfig, &WeaponMisfireModifier),
+    config: &WeaponConfig,
+    misfire: &WeaponMisfireModifier,
     context: &mut HolderContext<'_>,
   ) -> bool {
     let condition: f32 = context
@@ -93,7 +95,7 @@ impl Weapons<'_> {
       < chance;
 
     if is_misfired {
-      self.get_item_or_new((hand.item, config)).is_misfired = true;
+      self.get_item_or_new(hand.item, config).is_misfired = true;
       hand.is_working = false;
     }
 
@@ -105,7 +107,7 @@ impl Weapons<'_> {
       },
       context,
     );
-    self.play_shot(hand, (config, context));
+    self.play_shot(hand, config, context);
 
     let Some(mut row): Option<ObjectWeapon> = context.objects.get_weapons().get(hand.item).copied() else {
       return is_misfired;
@@ -119,7 +121,7 @@ impl Weapons<'_> {
 
     // Only a holder with a view of its own kicks, as only the actor's camera carries `CWeaponShotEffector`.
     if context.view.is_some() {
-      self.kick(hand, (config, &ammo), context.random);
+      self.kick(hand, config, &ammo, context.random);
     }
 
     let worn: f32 = (condition - config.get_wear(hand.shots) * ammo.impair).clamp(0.0, 1.0);
@@ -129,7 +131,7 @@ impl Weapons<'_> {
     context.objects.set_item(hand.item, ObjectItem { condition: worn });
 
     // A jammed shot still leaves: `FireTrace` runs before the jam stops the weapon.
-    self.fire_trace(hand, (config, (section, &ammo)), (worn, context));
+    self.fire_trace(hand, config, section, &ammo, worn, context);
 
     is_misfired
   }
@@ -142,8 +144,11 @@ impl Weapons<'_> {
   fn fire_trace(
     &self,
     hand: &WeaponHand,
-    (config, (section, ammo)): (&WeaponConfig, (&str, &AmmoConfig)),
-    (condition, context): (f32, &mut HolderContext<'_>),
+    config: &WeaponConfig,
+    section: &str,
+    ammo: &AmmoConfig,
+    condition: f32,
+    context: &mut HolderContext<'_>,
   ) {
     let ballistics: &WeaponBallistics = &config.ballistics;
 
@@ -152,7 +157,7 @@ impl Weapons<'_> {
       shooter: context.holder,
       ammo: String::from(section),
       aim: context.shooter.aim,
-      dispersion: Self::get_weapon_dispersion(ballistics, (ammo, condition)) + self.dispersion.holder,
+      dispersion: Self::get_weapon_dispersion(ballistics, ammo, condition) + self.dispersion.holder,
       speed: ballistics.bullet_speed * ammo.speed_factor,
       power: ballistics.get_hit_power(self.difficulty) * ammo.hit_factor,
       impulse: ballistics.hit_impulse * ammo.impulse_factor,

@@ -21,7 +21,7 @@ impl Weapons<'_> {
 
   /// `CWeapon::unlimited_ammo`: whether `weapon` in the holder's hands loads from nothing, a living holder whose trader
   /// row says so (`CAI_Stalker::unlimited_ammo`) and a loaded round that may be (`can_be_unlimited`).
-  pub(crate) fn is_unlimited(&self, context: &HolderContext<'_>, (config, weapon): (&WeaponConfig, ObjectId)) -> bool {
+  pub(crate) fn is_unlimited(&self, context: &HolderContext<'_>, config: &WeaponConfig, weapon: ObjectId) -> bool {
     let is_holder_unlimited: bool = context
       .objects
       .get_traders()
@@ -38,7 +38,7 @@ impl Weapons<'_> {
 
   /// The first box of ammo type `ammo_type` the holder carries with rounds left, in the inventory's order
   /// (`CInventory::GetAny`).
-  pub(crate) fn find_box(context: &HolderContext<'_>, (config, ammo_type): (&WeaponConfig, u8)) -> Option<ObjectId> {
+  pub(crate) fn find_box(context: &HolderContext<'_>, config: &WeaponConfig, ammo_type: u8) -> Option<ObjectId> {
     let section: &str = config.ammo_classes.get(usize::from(ammo_type))?;
 
     context
@@ -49,7 +49,7 @@ impl Weapons<'_> {
   }
 
   /// Rounds of ammo type `ammo_type` the holder carries in all its boxes.
-  pub(crate) fn count_rounds(context: &HolderContext<'_>, (config, ammo_type): (&WeaponConfig, u8)) -> u32 {
+  pub(crate) fn count_rounds(context: &HolderContext<'_>, config: &WeaponConfig, ammo_type: u8) -> u32 {
     let Some(section) = config.ammo_classes.get(usize::from(ammo_type)) else {
       return 0;
     };
@@ -72,10 +72,11 @@ impl Weapons<'_> {
   /// as `CWeaponAmmo::Get` and `ReloadMagazine` do. Answers the rounds taken; `None` with no box.
   pub(crate) fn take_rounds(
     context: &mut HolderContext<'_>,
-    (config, ammo_type): (&WeaponConfig, u8),
+    config: &WeaponConfig,
+    ammo_type: u8,
     wanted: u16,
   ) -> Option<u16> {
-    let ammo: ObjectId = Self::find_box(context, (config, ammo_type))?;
+    let ammo: ObjectId = Self::find_box(context, config, ammo_type)?;
     let left: u16 = context.objects.get_ammo().get(ammo)?.rounds;
     let taken: u16 = left.min(wanted);
 
@@ -90,7 +91,7 @@ impl Weapons<'_> {
 
   /// `UnloadMagazine` into the boxes: `rounds` of `section` go to the first box of it with room, then to new boxes made
   /// in the holder's hands as `SpawnAmmo` makes them, or, for an unlimited holder, nowhere.
-  pub(crate) fn unload(&self, context: &mut HolderContext<'_>, (section, rounds): (&str, u16), is_unlimited: bool) {
+  pub(crate) fn unload(&self, context: &mut HolderContext<'_>, section: &str, rounds: u16, is_unlimited: bool) {
     let size: u16 = context.inventory.get_box_size(section).unwrap_or(0);
 
     if size == 0 {

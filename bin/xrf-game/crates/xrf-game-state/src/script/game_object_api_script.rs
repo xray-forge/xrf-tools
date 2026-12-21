@@ -101,7 +101,7 @@ impl GameObjectApi<'_> {
       sets.insert(id, set, tick);
     }
 
-    self.callbacks.set((id, kind), callback);
+    self.callbacks.set(id, kind, callback);
 
     true
   }

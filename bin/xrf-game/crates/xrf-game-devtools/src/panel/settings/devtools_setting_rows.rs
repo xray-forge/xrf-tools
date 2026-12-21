@@ -1,3 +1,5 @@
+use std::ops::RangeInclusive;
+
 use xrf_setting_schema::{SettingKind, SettingNumber, SettingValue};
 
 use crate::panel::devtools_combo::DevtoolsCombo;
@@ -155,7 +157,7 @@ impl DevtoolsSettingRows {
           Some(SettingValue::Flag(is_on)) => Some(is_on.to_string()),
           _ => None,
         };
-        let picked: Option<Option<String>> = Self::show_choice(ui, key, &choices, (word.as_deref(), Some(none)), width);
+        let picked: Option<Option<String>> = Self::show_choice(ui, key, &choices, word.as_deref(), Some(none), width);
 
         picked.map(|word| word.map(|word| SettingValue::Flag(word == true.to_string())))
       }
@@ -178,10 +180,10 @@ impl DevtoolsSettingRows {
           return Self::show_text(ui, setting);
         }
 
-        Self::show_choice(ui, key, &setting.choices, (word, none), width).map(|word| word.map(SettingValue::Choice))
+        Self::show_choice(ui, key, &setting.choices, word, none, width).map(|word| word.map(SettingValue::Choice))
       }
       (&SettingKind::List { min, max, least, most }, Some(SettingValue::List(entries))) if none.is_none() => {
-        Self::show_list(ui, key, entries, (min, max), (least, most), last, next)
+        Self::show_list(ui, key, entries, min..=max, least..=most, last, next)
           .map(|list| Some(SettingValue::List(list)))
       }
       _ => Self::show_text(ui, setting),
@@ -260,7 +262,8 @@ impl DevtoolsSettingRows {
     ui: &mut egui::Ui,
     key: &str,
     choices: &[DevtoolsSettingChoice],
-    (word, none): (Option<&str>, Option<&str>),
+    word: Option<&str>,
+    none: Option<&str>,
     width: f32,
   ) -> Option<Option<String>> {
     let labels: Vec<String> = choices.iter().map(|choice| choice.label.clone()).collect();
@@ -286,16 +289,16 @@ impl DevtoolsSettingRows {
     }
   }
 
-  /// Draws a list as a value per entry, each dragged within `min` to `max` and keyed by `key` and its place, then a
-  /// button adding one like the last while it holds fewer than `most`, and one taking the last away while it holds more
-  /// than `least`: none for one that holds its count, as a colour's channels do. `last` holds the previous build's
+  /// Draws a list as a value per entry, each dragged within `range` and keyed by `key` and its place, then a button
+  /// adding one like the last while it holds fewer than the most of `counts`, and one taking the last away while it
+  /// holds more than the least: none for one that holds its count, as a colour's channels do. `last` holds the previous build's
   /// dragged value, `next` receives this build's. Returns the list changed.
   fn show_list(
     ui: &mut egui::Ui,
     key: &str,
     entries: &[f32],
-    (min, max): (f32, f32),
-    (least, most): (u32, u32),
+    range: RangeInclusive<f32>,
+    counts: RangeInclusive<u32>,
     last: Option<&DevtoolsDragged>,
     next: &mut Option<DevtoolsDragged>,
   ) -> Option<Vec<f32>> {
@@ -307,8 +310,8 @@ impl DevtoolsSettingRows {
         let drag: DevtoolsDrag<'_> = DevtoolsDrag {
           key: &entry_key,
           value: *entry,
-          range: min..=max,
-          speed: f64::from((max - min) / Self::ENTRY_DRAG),
+          range: range.clone(),
+          speed: f64::from((range.end() - range.start()) / Self::ENTRY_DRAG),
         };
 
         if let Some(value) = drag.show(ui, last, next) {
@@ -319,12 +322,12 @@ impl DevtoolsSettingRows {
         }
       }
 
-      if entries.len() < most as usize && ui.small_button("+").clicked() {
-        changed = Some([entries, &[entries.last().copied().unwrap_or(min)]].concat());
+      if entries.len() < *counts.end() as usize && ui.small_button("+").clicked() {
+        changed = Some([entries, &[entries.last().copied().unwrap_or(*range.start())]].concat());
       }
 
       if let Some((_, kept)) = entries.split_last()
-        && entries.len() > least as usize
+        && entries.len() > *counts.start() as usize
         && ui.small_button("-").clicked()
       {
         changed = Some(kept.to_vec());

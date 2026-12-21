@@ -36,7 +36,7 @@ fn keeps_the_recoil_the_view_was_saved_with() {
     .views
     .get_mut(player_id(), 0)
     .expect("the player's view")
-    .kick((0.05, -0.02));
+    .kick(0.05, -0.02);
 
   let saved: GameStateDigest = GameStateDigest::of(1, &state);
 

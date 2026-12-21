@@ -130,13 +130,13 @@ fn regains_health_unwounded_and_leaves_the_whole_and_the_dead_alone() {
 fn closes_a_wound_kind_by_kind() {
   let mut wound: CreatureWound = CreatureWound::new(None);
 
-  wound.open((HitKind::FireWound, 0.5));
-  wound.open((HitKind::Explosion, 0.2));
-  wound.open((HitKind::Wound, 20.0));
+  wound.open(HitKind::FireWound, 0.5);
+  wound.open(HitKind::Explosion, 0.2);
+  wound.open(HitKind::Wound, 20.0);
 
   assert_near(wound.get_size_of(HitKind::Wound), CreatureWound::MAX_SIZE);
 
-  wound.close((0.15, 0.1));
+  wound.close(0.15, 0.1);
 
   assert_near(wound.get_size_of(HitKind::FireWound), 0.35);
   assert_near(wound.get_size_of(HitKind::Explosion), 0.0);

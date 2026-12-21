@@ -26,7 +26,7 @@ impl Ballistics<'_> {
   /// `process_bullet`: flies `bullet` `delta` seconds on from its life time, a picked straight line at a time; a line
   /// meeting a face starts the trajectory again where it met it, with what remains of the step. Answers whether the
   /// bullet flies on.
-  pub(crate) fn fly(&self, bullet: &mut Bullet, (delta, context): (f32, &mut FlightContext<'_>)) -> XrfResult<bool> {
+  pub(crate) fn fly(&self, bullet: &mut Bullet, delta: f32, context: &mut FlightContext<'_>) -> XrfResult<bool> {
     let config: &BallisticsConfig = self.get_config();
     let mut low: f32 = bullet.life_time;
     let mut high: f32 = low + delta;
@@ -37,13 +37,13 @@ impl Ballistics<'_> {
         return Ok(false);
       }
 
-      let time: f32 = bullet.pick_time(config, (low, high));
+      let time: f32 = bullet.pick_time(config, low, high);
 
       if time == low {
         return Ok(false);
       }
 
-      if let Some(collide_time) = self.trace(bullet, (low, time), context)? {
+      if let Some(collide_time) = self.trace(bullet, low, time, context)? {
         restarts += 1;
         low = 0.0;
         high -= collide_time;
@@ -73,12 +73,7 @@ impl Ballistics<'_> {
   /// met it, heading as the hit left it. Another's bullet that reaches the living player draws once whether it hits it,
   /// and flies on as if no body stood there where it does not. Answers the seconds from `low`'s start to the meeting,
   /// `None` when the line meets nothing.
-  fn trace(
-    &self,
-    bullet: &mut Bullet,
-    (low, high): (f32, f32),
-    context: &mut FlightContext<'_>,
-  ) -> XrfResult<Option<f32>> {
+  fn trace(&self, bullet: &mut Bullet, low: f32, high: f32, context: &mut FlightContext<'_>) -> XrfResult<Option<f32>> {
     let config: &BallisticsConfig = self.get_config();
     let start: Vec3 = bullet.trajectory.get_position(config, low);
     let line: Vec3 = bullet.trajectory.get_position(config, high) - start;
@@ -91,7 +86,7 @@ impl Ballistics<'_> {
     bullet.has_ricocheted = false;
     bullet.direction = line / length;
 
-    let crossed: Vec<BulletContact> = Self::find_contacts(bullet, (start, line), context)?;
+    let crossed: Vec<BulletContact> = Self::find_contacts(bullet, start, line, context)?;
     let mut met: Option<(f32, Vec3)> = None;
     let mut nearest: Option<f32> = None;
     let mut is_player_missed: Option<bool> = None;
@@ -108,7 +103,7 @@ impl Ballistics<'_> {
       // The bullet's heading changes with each meeting, so later contacts are placed along the heading the last left,
       // as X-Ray places them.
       let point: Vec3 = bullet.position + bullet.direction * hit.distance;
-      let (time, position): (f32, Vec3) = self.collide(bullet, (point, high));
+      let (time, position): (f32, Vec3) = self.collide(bullet, point, high);
 
       met = Some((time, position));
 
@@ -120,7 +115,7 @@ impl Ballistics<'_> {
         continue;
       }
 
-      self.strike(bullet, (hit, position), context);
+      self.strike(bullet, hit, position, context);
 
       break;
     }
@@ -146,7 +141,8 @@ impl Ballistics<'_> {
   /// the bullet ricocheted, but clears that before every query, so the distance alone decides.
   fn find_contacts(
     bullet: &Bullet,
-    (start, line): (Vec3, Vec3),
+    start: Vec3,
+    line: Vec3,
     context: &FlightContext<'_>,
   ) -> XrfResult<Vec<BulletContact>> {
     let skipped: Option<ObjectId> = (bullet.distance < Self::OWNER_IGNORE_DISTANCE).then_some(bullet.owner);
@@ -161,7 +157,7 @@ impl Ballistics<'_> {
       });
     let bodies = context
       .targets
-      .cast_ray((start, line), skipped)
+      .cast_ray(start, line, skipped)
       .into_iter()
       .map(|hit: BodyRayHit| BulletContact {
         distance: hit.distance,
@@ -199,16 +195,16 @@ impl Ballistics<'_> {
   /// `update_bullet`: when `bullet` meets the point `position` on the traced line, no later than `high`, setting its
   /// speed and heading to its trajectory's then; answers that time and where the meeting stands, which on the arc's
   /// first part is the arc's own point at that time.
-  fn collide(&self, bullet: &mut Bullet, (position, high): (Vec3, f32)) -> (f32, Vec3) {
+  fn collide(&self, bullet: &mut Bullet, position: Vec3, high: f32) -> (f32, Vec3) {
     let config: &BallisticsConfig = self.get_config();
     let resistance: f32 = config.air_resistance;
     let trajectory: BulletTrajectory = bullet.trajectory;
     let (time, position): (f32, Vec3) = if resistance * (bullet.life_time + BulletTrajectory::FALL_EPSILON) >= 1.0 {
       let fall_time: f32 = (1.0 / resistance - BulletTrajectory::FALL_EPSILON).max(0.0);
 
-      (self.find_falling_time(bullet, (position, high), fall_time), position)
+      (self.find_falling_time(bullet, position, high, fall_time), position)
     } else if trajectory.is_vertical() {
-      (self.find_falling_time(bullet, (position, high), 0.0), position)
+      (self.find_falling_time(bullet, position, high, 0.0), position)
     } else {
       let across: f32 = BulletTrajectory::get_across(position - trajectory.start_position).length();
       let speed: f32 = BulletTrajectory::get_across(trajectory.start_velocity).length();
@@ -217,7 +213,7 @@ impl Ballistics<'_> {
       } else {
         across / speed
       };
-      let time: f32 = BulletTrajectory::clamp(time, (bullet.life_time, high));
+      let time: f32 = BulletTrajectory::clamp(time, bullet.life_time, high);
 
       (time, trajectory.get_position(config, time))
     };
@@ -231,7 +227,7 @@ impl Ballistics<'_> {
 
   /// `update_bullet_gravitation`: when `bullet`, only falling from `fall_time` on, meets `position`, no later than
   /// `high`: by the way it goes across the ground, or straight down by gravity when it goes none.
-  fn find_falling_time(&self, bullet: &Bullet, (position, high): (Vec3, f32), fall_time: f32) -> f32 {
+  fn find_falling_time(&self, bullet: &Bullet, position: Vec3, high: f32, fall_time: f32) -> f32 {
     let config: &BallisticsConfig = self.get_config();
     let fall_position: Vec3 = bullet.trajectory.get_position(config, fall_time);
     let fall_velocity: Vec3 = bullet.trajectory.get_velocity(config, fall_time);
@@ -250,7 +246,7 @@ impl Ballistics<'_> {
       fall_time + BulletTrajectory::get_across(position - fall_position).length() / across
     };
 
-    BulletTrajectory::clamp(time, (bullet.life_time, high))
+    BulletTrajectory::clamp(time, bullet.life_time, high)
   }
 
   /// `try_update_bullet`: moves `bullet` to its trajectory's point at `time`, counting the way it flew, unless that

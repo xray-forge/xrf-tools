@@ -80,13 +80,13 @@ impl<'a> Health<'a> {
 
     for hit in hits {
       let values: AttributeValues<'_> = AttributeValues::new(registry, attributes.get(hit.target));
-      let Some(harm) = Health::new(configs, visuals, stores).take(hit, (objects, modify, equipment), values) else {
+      let Some(harm) = Health::new(configs, visuals, stores).take(hit, objects, modify, equipment, values) else {
         continue;
       };
 
       // Worn before the next hit meets it, as each hit wears it in turn.
       for (item, wear) in &harm.wear {
-        Self::wear(objects, (*item, *wear));
+        Self::wear(objects, *item, *wear);
       }
 
       *losses.entry(hit.target).or_default() += harm.lost;
@@ -94,22 +94,20 @@ impl<'a> Health<'a> {
       harms.push((hit, harm));
     }
 
-    Self::tell_killed((&mut stores.killed, &*objects), (&last_hits, &mut *deaths));
+    Self::tell_killed(&mut stores.killed, &*objects, &last_hits, &mut *deaths);
     // Before the tick's hits open their wounds, as a use comes between frames.
-    Self::take_changes(
-      (configs, &mut stores.wounds),
-      changes,
-      &mut losses,
-      (objects, time.tick),
-    );
+    Self::take_changes(configs, &mut stores.wounds, changes, &mut losses, objects, time.tick);
 
-    let opened: Vec<f32> = Self::open_wounds((&harms, &mut stores.wounds), (objects, random, time.tick));
+    let opened: Vec<f32> = Self::open_wounds(&harms, &mut stores.wounds, objects, random, time.tick);
 
     Self::bleed(
-      (configs, &stores.wounds),
-      (registry, &*attributes),
+      configs,
+      &stores.wounds,
+      registry,
+      &*attributes,
       &mut losses,
-      (objects, game_step),
+      objects,
+      game_step,
     );
 
     for (id, loss) in losses {
@@ -130,9 +128,13 @@ impl<'a> Health<'a> {
 
       let left: ObjectCreature = ObjectCreature {
         health: Self::apply_loss(
-          (&mut stores.spared, id, loss),
-          (creature, &config.condition),
-          (time.tick, time.step),
+          &mut stores.spared,
+          id,
+          loss,
+          creature,
+          &config.condition,
+          time.tick,
+          time.step,
         ),
       };
 
@@ -150,13 +152,16 @@ impl<'a> Health<'a> {
     }
 
     Self::close_wounds(
-      (configs, &mut stores.wounds),
-      (registry, &*attributes),
+      configs,
+      &mut stores.wounds,
+      registry,
+      &*attributes,
       objects,
-      (game_step, time.tick),
+      game_step,
+      time.tick,
     );
     // After the losses, as `UpdateRadiation` harms by what the creature held as the tick began.
-    Self::irradiate((configs, registry, attributes), &harms, (objects, game_step, time.tick));
+    Self::irradiate(configs, registry, attributes, &harms, objects, game_step, time.tick);
     damages.extend(harms.into_iter().zip(opened).map(|((hit, harm), wound)| {
       CreatureDamage {
         hit: hit.clone(),
@@ -170,7 +175,7 @@ impl<'a> Health<'a> {
       }
     }));
     Self::forget_ended(&mut stores.spared, time.tick);
-    Self::limp((configs, &mut stores.limping), objects, time.tick);
+    Self::limp(configs, &mut stores.limping, objects, time.tick);
   }
 
   pub(crate) fn get_configs(&self) -> &'a HealthConfigs {
@@ -194,7 +199,7 @@ impl<'a> Health<'a> {
 
   /// Wears `item`'s condition by `wear`, held between broken and new (`ChangeCondition`); nothing for an item with no
   /// row.
-  fn wear(objects: &mut ObjectRegistry, (item, wear): (ObjectId, f32)) {
+  fn wear(objects: &mut ObjectRegistry, item: ObjectId, wear: f32) {
     if let Some(row) = objects.get_items().get(item).copied() {
       objects.set_item(
         item,
@@ -209,8 +214,10 @@ impl<'a> Health<'a> {
   /// last hit on it as monolith takes who hit it last, and forgets them all. A creature with no health left at the
   /// step's start takes no other death from its hits.
   fn tell_killed(
-    (killed, objects): (&mut Store<u64, Persistent>, &ObjectRegistry),
-    (last_hits, deaths): (&BTreeMap<ObjectId, &Hit>, &mut Vec<CreatureDeath>),
+    killed: &mut Store<u64, Persistent>,
+    objects: &ObjectRegistry,
+    last_hits: &BTreeMap<ObjectId, &Hit>,
+    deaths: &mut Vec<CreatureDeath>,
   ) {
     let ids: Vec<ObjectId> = killed.iter().map(|(id, _)| id).collect();
 
@@ -238,9 +245,13 @@ impl<'a> Health<'a> {
   /// last-chance health and spares it its invulnerable time, and any other is taken whole; health is held within its
   /// bounds. Returns the health it stands at.
   fn apply_loss(
-    (spared, id, loss): (&mut Store<u64, Persistent>, ObjectId, f32),
-    (creature, condition): (ObjectCreature, &CreatureCondition),
-    (tick, step): (u64, Duration),
+    spared: &mut Store<u64, Persistent>,
+    id: ObjectId,
+    loss: f32,
+    creature: ObjectCreature,
+    condition: &CreatureCondition,
+    tick: u64,
+    step: Duration,
   ) -> f32 {
     let mut health: f32 = creature.health;
     let is_spared: bool = spared.get(id).is_some_and(|until| tick <= *until);
@@ -276,13 +287,13 @@ impl<'a> Health<'a> {
 
   /// Starts in `limping` each online creature whose health stands below where its section starts its limp, and ends
   /// each above where it ends it (`CActorCondition::IsLimping`); between the two each keeps as it was.
-  fn limp((configs, limping): (&HealthConfigs, &mut Store<(), Online>), objects: &ObjectRegistry, tick: u64) {
+  fn limp(configs: &HealthConfigs, limping: &mut Store<(), Online>, objects: &ObjectRegistry, tick: u64) {
     for (id, _) in objects.get_online().iter() {
       let Some(creature) = objects.get_creatures().get(id) else {
         continue;
       };
       let Some(CreatureLimp { begin, end }) =
-        Self::find_condition(configs, (id, objects)).and_then(|condition| condition.limp)
+        Self::find_condition(configs, id, objects).and_then(|condition| condition.limp)
       else {
         continue;
       };

@@ -70,15 +70,15 @@ fn takes_bullets_through_a_hide_by_piercing() {
     hit_fraction: 0.2,
   };
 
-  assert_eq!(skin.take((1.0, 0.2)), (0.2, false));
-  assert_eq!(skin.take((1.0, 0.6)), (0.5, true));
+  assert_eq!(skin.take(1.0, 0.2), (0.2, false));
+  assert_eq!(skin.take(1.0, 0.6), (0.5, true));
   assert_eq!(
-    skin.take((1.0, 0.33)).0,
+    skin.take(1.0, 0.33).0,
     0.2,
     "a share under the fraction keeps the fraction"
   );
   assert_eq!(
-    SkinArmor::default().take((1.0, 1.0)),
+    SkinArmor::default().take(1.0, 1.0),
     (0.1, false),
     "no hide stops every bullet to its fraction"
   );

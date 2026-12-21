@@ -27,7 +27,8 @@ impl GameHud {
   /// them.
   pub(crate) fn create(
     frame: GameHudFrame<'_>,
-    (config, half_width_tangent): (&GameCrosshairConfig, f32),
+    config: &GameCrosshairConfig,
+    half_width_tangent: f32,
   ) -> Option<UiHud> {
     let GameHudFrame {
       hand,
@@ -48,7 +49,7 @@ impl GameHud {
 
     if let Some(hand) = hand {
       hud.crosshair = (!hand.hand.is_zoomed).then(|| UiCrosshair {
-        radius: config.get_radius((hand.dispersion, half_width_tangent)),
+        radius: config.get_radius(hand.dispersion, half_width_tangent),
         length: config.length,
         color: config.get_rgba(),
       });

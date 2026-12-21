@@ -17,7 +17,7 @@ impl GameHudOffset {
   const EPSILON: f32 = 1e-7;
 
   /// This offset moved `step` seconds toward `target` over a weapon turning in `rotate_time` seconds, never past it.
-  pub(crate) fn eased(self, target: Self, (step, rotate_time): (f32, f32)) -> Self {
+  pub(crate) fn eased(self, target: Self, step: f32, rotate_time: f32) -> Self {
     let share: f32 = if rotate_time > 0.0 {
       (step / rotate_time * Self::RATE).clamp(0.0, 1.0)
     } else {

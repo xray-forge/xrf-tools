@@ -15,7 +15,7 @@ impl WeaponSound {
   const LAYER_SUFFIX: &'static str = "_layer";
 
   /// Reads line `key` of section `section` in `ltx`; `None` where the section lacks it or no layer has a sound.
-  pub fn read(ltx: &Ltx, (section, key): (&str, &str)) -> Option<Self> {
+  pub fn read(ltx: &Ltx, section: &str, key: &str) -> Option<Self> {
     let line: &str = ltx.section(section)?.get(key)?;
     let first: &str = Self::get_item(line, 0).unwrap_or_default();
     let layers: Vec<Vec<WeaponSoundVariant>> = match ltx.section(first) {

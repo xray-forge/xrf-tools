@@ -34,7 +34,7 @@ impl SkinArmor {
   /// Returns the power a bullet of `power` and `armor_piercing` strikes through the hide with (`CBaseMonster::Hit`),
   /// and whether it went through: a piercing past the armour keeps the share it passes by, never less than the hit
   /// fraction; one that does not keeps the hit fraction alone.
-  pub fn take(&self, (power, armor_piercing): (f32, f32)) -> (f32, bool) {
+  pub fn take(&self, power: f32, armor_piercing: f32) -> (f32, bool) {
     // `fis_zero` with `EPS`, X-Ray's 1e-7.
     if self.armor.abs() >= 1e-7 && armor_piercing > self.armor {
       let share: f32 = ((armor_piercing - self.armor) / armor_piercing).max(self.hit_fraction);

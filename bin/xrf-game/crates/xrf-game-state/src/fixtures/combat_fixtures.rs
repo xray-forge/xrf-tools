@@ -159,7 +159,7 @@ fn arm_game(mut game: GameState) -> GameState {
 /// Gives `owner` the rifle loaded with `rounds` in its hands.
 pub fn arm(game: &mut GameState, (owner, rounds): (ObjectId, u16)) {
   let (mut inventory, objects) = edit_inventory(game);
-  let rifle: ObjectId = inventory.give(objects, (owner, "wpn_ak74")).expect("given");
+  let rifle: ObjectId = inventory.give(objects, owner, "wpn_ak74").expect("given");
 
   game.world.objects.set_weapon(
     rifle,

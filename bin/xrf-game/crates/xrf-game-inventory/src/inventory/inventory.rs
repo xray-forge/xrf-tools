@@ -123,7 +123,7 @@ impl<'a> Inventory<'a> {
         })
         .fold(0.0, |total, weight| total + weight),
       Some(InventoryOwner::Stalker) => self
-        .find_worn(registry, (owner, InventoryConfig::OUTFIT_SLOT))
+        .find_worn(registry, owner, InventoryConfig::OUTFIT_SLOT)
         .map_or(0.0, |config| config.extra_weight_npc),
       None => 0.0,
     }
@@ -149,7 +149,7 @@ impl<'a> Inventory<'a> {
     }
 
     self
-      .find_worn(registry, (owner, InventoryConfig::OUTFIT_SLOT))
+      .find_worn(registry, owner, InventoryConfig::OUTFIT_SLOT)
       .map_or(0, |config| config.belt_width)
   }
 
@@ -158,7 +158,8 @@ impl<'a> Inventory<'a> {
   pub(crate) fn can_put_in_slot(
     self,
     registry: &ObjectRegistry,
-    (owner, kind): (ObjectId, InventoryOwner),
+    owner: ObjectId,
+    kind: InventoryOwner,
     slot: u8,
   ) -> bool {
     if self.config.get_slot(slot).is_none() || self.get_slot_item(registry, owner, slot).is_some() {
@@ -169,7 +170,7 @@ impl<'a> Inventory<'a> {
       return false;
     }
 
-    let outfit: Option<&ItemConfig> = self.find_worn(registry, (owner, InventoryConfig::OUTFIT_SLOT));
+    let outfit: Option<&ItemConfig> = self.find_worn(registry, owner, InventoryConfig::OUTFIT_SLOT);
 
     match slot {
       InventoryConfig::HELMET_SLOT => outfit.is_none_or(|outfit| outfit.is_helmet_allowed),
@@ -183,7 +184,8 @@ impl<'a> Inventory<'a> {
   pub(crate) fn can_put_in_belt(
     self,
     registry: &ObjectRegistry,
-    (owner, kind): (ObjectId, InventoryOwner),
+    owner: ObjectId,
+    kind: InventoryOwner,
     config: &ItemConfig,
   ) -> bool {
     if kind != InventoryOwner::Actor || !config.is_belt {
@@ -200,7 +202,7 @@ impl<'a> Inventory<'a> {
   }
 
   /// The config of the item in `owner`'s `slot`; `None` for an empty slot.
-  pub fn find_worn(self, registry: &ObjectRegistry, (owner, slot): (ObjectId, u8)) -> Option<&'a ItemConfig> {
+  pub fn find_worn(self, registry: &ObjectRegistry, owner: ObjectId, slot: u8) -> Option<&'a ItemConfig> {
     self
       .get_slot_item(registry, owner, slot)
       .and_then(|item| self.find_config(registry, item))

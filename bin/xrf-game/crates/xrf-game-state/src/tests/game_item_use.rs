@@ -97,7 +97,7 @@ fn holding_a_medkit() -> (GameState, ObjectId) {
     .set_value(0.5, &config);
 
   let (mut inventory, objects) = edit_inventory(&mut game);
-  let held: ObjectId = inventory.give(objects, (player_id(), MEDKIT)).expect("given");
+  let held: ObjectId = inventory.give(objects, player_id(), MEDKIT).expect("given");
 
   (game, held)
 }
@@ -198,7 +198,7 @@ fn a_stalker_no_controller_drives_uses_an_item_too() {
   game.world.objects.set_creature(stalker, ObjectCreature { health: 0.5 });
 
   let (mut inventory, objects) = edit_inventory(&mut game);
-  let medkit: ObjectId = inventory.give(objects, (stalker, MEDKIT)).expect("given");
+  let medkit: ObjectId = inventory.give(objects, stalker, MEDKIT).expect("given");
 
   assert!(
     game.world.stores.intents.get(stalker).is_none(),

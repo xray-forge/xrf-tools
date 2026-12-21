@@ -27,6 +27,6 @@ impl HolderInventory for GameHolderInventory<'_> {
   }
 
   fn give(&mut self, objects: &mut ObjectRegistry, holder: ObjectId, section: &str) -> Option<ObjectId> {
-    self.inventory.give(objects, (holder, section)).ok()
+    self.inventory.give(objects, holder, section).ok()
   }
 }

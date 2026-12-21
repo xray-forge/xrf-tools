@@ -54,7 +54,7 @@ impl GameCrosshairConfig {
   /// Returns the gap the crosshair shows for `dispersion` radians seen through a lens whose half width has
   /// `half_width_tangent`, as `CHUDCrosshair::SetDispersion` projects it: X-Ray's narrowest gap plus the dispersion's
   /// own, `sin(dispersion)` across the half width, clamped low first and high second as its `clamp` does.
-  pub(crate) fn get_radius(&self, (dispersion, half_width_tangent): (f32, f32)) -> f32 {
+  pub(crate) fn get_radius(&self, dispersion: f32, half_width_tangent: f32) -> f32 {
     let target: f32 = dispersion.sin().abs() / (2.0 * half_width_tangent);
     let clamped: f32 = if target < self.min_radius {
       self.min_radius

@@ -59,7 +59,7 @@ impl MaterialSounds {
     for contact in contacts {
       let modify: &SoundCueModifier = hooks.get(contact.kind).get();
       let mut stream: RandomStream = random.next(Self::RANDOM_DOMAIN, contact.object, time.tick);
-      let chosen: Vec<SoundCue> = Self::choose((table, config), (contact, &mut *last_steps, time.tick), &mut stream);
+      let chosen: Vec<SoundCue> = Self::choose(table, config, contact, &mut *last_steps, time.tick, &mut stream);
 
       cues.extend(modify(contact, chosen));
     }
@@ -68,8 +68,11 @@ impl MaterialSounds {
   /// Returns the default cues of `contact` by `table` and `config`'s volumes, drawing from `random` and keeping the
   /// step sound played in `last_steps` at `tick`.
   fn choose(
-    (table, config): (&MaterialSoundTable, &MaterialSoundsConfig),
-    (contact, last_steps, tick): (&MaterialContact, &mut Store<LastStepSound, Persistent>, u64),
+    table: &MaterialSoundTable,
+    config: &MaterialSoundsConfig,
+    contact: &MaterialContact,
+    last_steps: &mut Store<LastStepSound, Persistent>,
+    tick: u64,
     random: &mut RandomStream,
   ) -> Vec<SoundCue> {
     let Some(material) = contact.material else {
@@ -96,7 +99,7 @@ impl MaterialSounds {
     };
     let mut cues: Vec<SoundCue> = Vec::new();
 
-    if let Some(step) = Self::pick_step((contact, set), (last_steps, tick), random) {
+    if let Some(step) = Self::pick_step(contact, set, last_steps, tick, random) {
       cues.push(cue(SoundKind::Step, &set.steps[step], power));
     }
 
@@ -118,8 +121,10 @@ impl MaterialSounds {
   /// Picks the step sound `contact`'s object makes on its material from `set`: any at first or on another material,
   /// then any but the last in `last_steps`, which keeps the pick at `tick`; `None` without a material or a step sound.
   fn pick_step(
-    (contact, set): (&MaterialContact, &MaterialSoundSet),
-    (last_steps, tick): (&mut Store<LastStepSound, Persistent>, u64),
+    contact: &MaterialContact,
+    set: &MaterialSoundSet,
+    last_steps: &mut Store<LastStepSound, Persistent>,
+    tick: u64,
     random: &mut RandomStream,
   ) -> Option<usize> {
     let MaterialContact { object, material, .. } = *contact;

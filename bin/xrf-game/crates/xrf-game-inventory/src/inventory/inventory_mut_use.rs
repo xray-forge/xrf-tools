@@ -18,10 +18,12 @@ impl InventoryMut<'_> {
   /// Refuses what `Inventory::check_use` refuses, and a use the guard refuses, leaving the item as it was.
   pub fn use_item(
     &mut self,
-    (registry, hooks): (&mut ObjectRegistry, &InventoryHooks),
-    (owner, item): (ObjectId, ObjectId),
+    registry: &mut ObjectRegistry,
+    hooks: &InventoryHooks,
+    owner: ObjectId,
+    item: ObjectId,
   ) -> Result<ItemUse, InventoryRefusal> {
-    let usage: ItemUsage = self.get().check_use(registry, (owner, item))?.clone();
+    let usage: ItemUsage = self.get().check_use(registry, owner, item)?.clone();
 
     if !(hooks.before_use.get())(registry, owner, item) {
       return Err(InventoryRefusal::UseRefused);

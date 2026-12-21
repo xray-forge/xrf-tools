@@ -21,33 +21,33 @@ impl Weapons<'_> {
     match command {
       WeaponCommand::Fire { is_down } if hand.is_pending => {
         if is_down {
-          self.stop_tri_state(hand, (config, context));
+          self.stop_tri_state(hand, config, context);
         }
       }
-      WeaponCommand::Fire { is_down: true } => self.press_trigger(hand, (config, context)),
+      WeaponCommand::Fire { is_down: true } => self.press_trigger(hand, config, context),
       WeaponCommand::Fire { is_down: false } => hand.is_working = false,
-      WeaponCommand::Aim { is_down } => self.aim(hand, is_down, (config, context)),
+      WeaponCommand::Aim { is_down } => self.aim(hand, is_down, config, context),
       WeaponCommand::Reload if !hand.is_pending => {
         let rounds: u16 = Self::get_rounds(context.objects, hand.item);
         let is_misfired: bool = self.is_misfired(hand.item);
 
         if rounds < config.magazine_size || is_misfired {
-          self.reload(hand, (config, context));
+          self.reload(hand, config, context);
         }
       }
       WeaponCommand::FireMode { is_next } if !hand.is_pending => {
         hand.is_next_mode = is_next;
-        self.switch_fire_mode(hand, (config, context));
+        self.switch_fire_mode(hand, config, context);
       }
-      WeaponCommand::NextAmmoType if !hand.is_pending => self.switch_ammo_type(hand, (config, context)),
+      WeaponCommand::NextAmmoType if !hand.is_pending => self.switch_ammo_type(hand, config, context),
       WeaponCommand::Reload | WeaponCommand::FireMode { .. } | WeaponCommand::NextAmmoType => {}
     }
   }
 
   /// The trigger pressed on a free weapon: a jammed one clicks, an empty one clicks when idle, a loaded one fires
   /// unless it is drawing, putting away or reloading (`CWeapon::Action`, `CWeaponMagazined::FireStart`).
-  fn press_trigger(&mut self, hand: &mut WeaponHand, (config, context): (&WeaponConfig, &mut HolderContext<'_>)) {
-    let is_misfired: bool = self.get_item_or_new((hand.item, config)).is_misfired;
+  fn press_trigger(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
+    let is_misfired: bool = self.get_item_or_new(hand.item, config).is_misfired;
 
     if is_misfired {
       self.emit(hand, WeaponEventKind::EmptyClick { is_misfired: true }, context);
@@ -91,21 +91,21 @@ impl Weapons<'_> {
 
   /// `CWeaponShotgun::Action`: the trigger during a shell-by-shell reload adds one more cartridge and closes after the
   /// motion playing.
-  fn stop_tri_state(&mut self, hand: &mut WeaponHand, (config, context): (&WeaponConfig, &mut HolderContext<'_>)) {
+  fn stop_tri_state(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     let is_adding: bool = matches!(
       hand.reload_stage,
       WeaponReloadStage::AddCartridge | WeaponReloadStage::CloseEmpty
     );
 
     if config.is_tri_state_reload && hand.state == WeaponState::Reload && is_adding {
-      self.add_cartridge(hand, (config, context));
+      self.add_cartridge(hand, config, context);
       hand.reload_stage = WeaponReloadStage::Close;
     }
   }
 
   /// `kWPN_ZOOM` held: raised to the sights while free, through the raise motion where the section has one, and
   /// lowered on release through the lower motion.
-  fn aim(&mut self, hand: &mut WeaponHand, is_down: bool, (config, context): (&WeaponConfig, &mut HolderContext<'_>)) {
+  fn aim(&mut self, hand: &mut WeaponHand, is_down: bool, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     if !config.is_zoom_enabled {
       return;
     }
@@ -120,19 +120,19 @@ impl Weapons<'_> {
       }
 
       hand.is_zoomed = true;
-      self.play_idle(hand, (config, context));
+      self.play_idle(hand, config, context);
     } else if hand.is_zoomed {
       if hand.state != WeaponState::AimEnd && self.has_motion(config, "anm_idle_aim_end") {
         self.switch_state(hand, WeaponState::AimEnd, context);
       }
 
-      self.zoom_out(hand, (config, context));
+      self.zoom_out(hand, config, context);
     }
   }
 
   /// `PlayAnimFireModeSwitch`: an idle weapon of several modes turns its mode at the switch motion's end, or at once
   /// where the section has none.
-  fn switch_fire_mode(&mut self, hand: &mut WeaponHand, (config, context): (&WeaponConfig, &mut HolderContext<'_>)) {
+  fn switch_fire_mode(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     if config.fire_modes.len() <= 1 || hand.state != WeaponState::Idle {
       return;
     }
@@ -146,7 +146,7 @@ impl Weapons<'_> {
         };
 
       hand.is_pending = true;
-      self.play(hand, (alias, WeaponState::SwitchMode), (config, context));
+      self.play(hand, alias, WeaponState::SwitchMode, config, context);
     } else {
       self.turn_fire_mode(hand, config);
     }

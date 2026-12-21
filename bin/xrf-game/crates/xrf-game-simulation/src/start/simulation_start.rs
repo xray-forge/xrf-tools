@@ -63,7 +63,7 @@ impl SimulationStart<'_> {
         continue;
       };
 
-      if let Err(issue) = self.create_squad(objects, (&start.squad, smart), made, &mut report) {
+      if let Err(issue) = self.create_squad(objects, &start.squad, smart, made, &mut report) {
         report
           .issues
           .push(format!("Start squad [{}] at '{}' {issue}", start.squad, start.smart));
@@ -77,7 +77,8 @@ impl SimulationStart<'_> {
   fn create_squad(
     &self,
     objects: &mut ObjectRegistry,
-    (section, smart): (&str, ObjectId),
+    section: &str,
+    smart: ObjectId,
     made: &mut dyn FnMut(&mut ObjectRegistry, ObjectId) -> Vec<String>,
     report: &mut SimulationStartReport,
   ) -> Result<(), String> {

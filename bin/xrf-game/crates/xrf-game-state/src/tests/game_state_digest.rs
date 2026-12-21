@@ -486,7 +486,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
       let (mut inventory, objects) = edit_inventory(game);
 
       inventory
-        .give(objects, (player, "wpn_test"))
+        .give(objects, player, "wpn_test")
         .expect("the player takes a given item");
     },
   );
@@ -517,7 +517,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
       .views
       .get_mut(game.world.player, tick)
       .expect("the player's view")
-      .kick((0.1, 0.0));
+      .kick(0.1, 0.0);
   });
   moves(&["world.stores.attacks"], |game| {
     let player: ObjectId = game.world.player;
@@ -916,7 +916,7 @@ fn leaves_the_physics_world_and_the_hooks_out_of_the_digest() {
 
       game
         .script_callbacks
-        .set((player, CallbackKind::Hit), Some(Arc::new(|_, _, _| {})));
+        .set(player, CallbackKind::Hit, Some(Arc::new(|_, _, _| {})));
     }),
     base
   );

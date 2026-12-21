@@ -50,7 +50,7 @@ impl GameState {
       if objects.get_creatures().get(id).is_some() {
         creatures.extend(objects.get_visuals().get(id).map(|visual| &*visual.name));
       } else {
-        props.extend(Obstacles::find_prop_visual((id, objects)).map(|visual| &**visual));
+        props.extend(Obstacles::find_prop_visual(id, objects).map(|visual| &**visual));
       }
     }
 

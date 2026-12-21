@@ -127,7 +127,7 @@ impl InventoryMut<'_> {
     Ok(
       registry
         .is_online(item)
-        .then(|| self.place(registry, (owner, kind), item)),
+        .then(|| self.place(registry, owner, kind, item)),
     )
   }
 }

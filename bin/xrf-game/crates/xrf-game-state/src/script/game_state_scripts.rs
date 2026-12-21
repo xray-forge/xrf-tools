@@ -23,8 +23,10 @@ impl GameState {
   /// Opens the world to scripts at `tick` until the API is closed.
   pub(crate) fn open_scripts(&mut self, tick: u64) -> GameObjectApi<'_> {
     GameObjectApi::new(
-      (&mut self.world, &self.static_data.items),
-      (&self.hooks, &mut self.script_callbacks),
+      &mut self.world,
+      &self.static_data.items,
+      &self.hooks,
+      &mut self.script_callbacks,
       tick,
     )
   }
@@ -81,7 +83,7 @@ impl GameState {
       channels,
       ..
     } = self;
-    let mut api: GameObjectApi<'_> = GameObjectApi::new((world, &static_data.items), (hooks, script_callbacks), tick);
+    let mut api: GameObjectApi<'_> = GameObjectApi::new(world, &static_data.items, hooks, script_callbacks, tick);
     let listeners: &MovementListeners = &api.hooks.movement;
 
     for told in channels.movement_events.get() {

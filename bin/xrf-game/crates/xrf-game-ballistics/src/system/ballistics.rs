@@ -52,7 +52,7 @@ impl Ballistics<'_> {
       let mut spread: RandomStream = random.next(Self::SPREAD_DOMAIN, shot.weapon, time.tick);
 
       for _ in 0..shot.pellets {
-        let direction: Vec3 = Self::disperse(shot.aim.direction, (shot.dispersion, &mut spread));
+        let direction: Vec3 = Self::disperse(shot.aim.direction, shot.dispersion, &mut spread);
 
         bullets.push(Bullet::fire(shot, direction));
       }
@@ -70,7 +70,7 @@ impl Ballistics<'_> {
         hits: &mut *hits,
       };
 
-      if ballistics.fly(&mut bullet, (delta, &mut flight))? {
+      if ballistics.fly(&mut bullet, delta, &mut flight)? {
         bullets.push(bullet);
       }
     }

@@ -74,7 +74,7 @@ impl Perception {
   /// Has each listener of `heard` remember what it heard, up to the count of sounds its section names.
   pub(crate) fn remember_heard(heard: &[HeardSound<'_>], memories: &mut Store<CreatureMemory, Online>) {
     for HeardSound { listener, stimulus } in heard {
-      Self::remember((listener.id, *stimulus), listener.config.sounds, memories);
+      Self::remember(listener.id, *stimulus, listener.config.sounds, memories);
     }
   }
 

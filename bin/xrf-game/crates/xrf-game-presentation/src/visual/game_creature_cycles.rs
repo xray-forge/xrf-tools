@@ -37,7 +37,8 @@ impl GameCreatureCycles {
   pub(crate) fn append(
     &self,
     key: WorldObjectKey,
-    (motion, is_paused): (&CreatureMotion, bool),
+    motion: &CreatureMotion,
+    is_paused: bool,
     cycles: &mut Vec<WorldHostCycle>,
   ) {
     let rate: f32 = if is_paused { 0.0 } else { motion.rate };

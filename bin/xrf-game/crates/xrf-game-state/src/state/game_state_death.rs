@@ -131,11 +131,11 @@ impl GameState {
     for make in &plan.made {
       let given: Result<usize, String> = match make {
         LootMake::Items { section, count } => (0..*count)
-          .map(|_| inventory.give(objects, (body, section)).map(|_| 1))
+          .map(|_| inventory.give(objects, body, section).map(|_| 1))
           .sum::<Result<usize, _>>()
           .map_err(|refusal| format!("{count} '{section}': {refusal}")),
         LootMake::Rounds { section, rounds } => inventory
-          .give_rounds(objects, (body, section), *rounds)
+          .give_rounds(objects, body, section, *rounds)
           .map(|boxes| boxes.len())
           .map_err(|refusal| format!("{rounds} rounds of '{section}': {refusal}")),
       };

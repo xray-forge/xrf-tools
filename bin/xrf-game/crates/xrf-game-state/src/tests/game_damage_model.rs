@@ -52,7 +52,7 @@ fn weighs_a_creatures_hits_by_the_outfit_it_wears_and_never_by_one_it_carries() 
   )]));
 
   let (mut inventory, objects): (InventoryMut<'_>, &mut ObjectRegistry) = edit_inventory(&mut game);
-  let outfit: ObjectId = inventory.give(objects, (player, OUTFIT)).expect("given to the ruck");
+  let outfit: ObjectId = inventory.give(objects, player, OUTFIT).expect("given to the ruck");
   let list_armors = |game: &GameState| -> Vec<ObjectId> {
     let model: CreatureDamageModel<'_> = game.get_damage_model(player).expect("a creature");
 
@@ -64,7 +64,7 @@ fn weighs_a_creatures_hits_by_the_outfit_it_wears_and_never_by_one_it_carries() 
   let (mut inventory, objects): (InventoryMut<'_>, &mut ObjectRegistry) = edit_inventory(&mut game);
 
   inventory
-    .move_to(objects, (player, outfit), ItemPlace::Slot(InventoryConfig::OUTFIT_SLOT))
+    .move_to(objects, player, outfit, ItemPlace::Slot(InventoryConfig::OUTFIT_SLOT))
     .expect("put on");
 
   assert_eq!(list_armors(&game), [outfit]);

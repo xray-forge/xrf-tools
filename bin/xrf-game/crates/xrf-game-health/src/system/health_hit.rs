@@ -22,7 +22,8 @@ impl<'a> Health<'a> {
   pub fn get_damage_model(
     &self,
     id: ObjectId,
-    (objects, equipment): (&ObjectRegistry, &dyn CreatureEquipment),
+    objects: &ObjectRegistry,
+    equipment: &dyn CreatureEquipment,
   ) -> Option<CreatureDamageModel<'a>> {
     objects.get_creatures().get(id)?;
 
@@ -65,10 +66,12 @@ impl<'a> Health<'a> {
   pub(crate) fn take(
     &self,
     hit: &Hit,
-    (objects, modify, equipment): (&ObjectRegistry, &HealthHitModifier, &dyn CreatureEquipment),
+    objects: &ObjectRegistry,
+    modify: &HealthHitModifier,
+    equipment: &dyn CreatureEquipment,
     values: AttributeValues<'_>,
   ) -> Option<CreatureHarm> {
-    let model: CreatureDamageModel<'_> = self.get_damage_model(hit.target, (objects, equipment))?;
+    let model: CreatureDamageModel<'_> = self.get_damage_model(hit.target, objects, equipment)?;
     let config: &CreatureHealthConfig = model.config;
     let kind: HitKind = hit.kind.get_taken();
     let mut power: f32 = hit.power;
@@ -82,22 +85,20 @@ impl<'a> Health<'a> {
 
     if kind == HitKind::FireWound {
       if let Some(protections) = model.protections {
-        power = protections.take((power, hit.armor_piercing), hit.bone.as_deref());
+        power = protections.take(power, hit.armor_piercing, hit.bone.as_deref());
       }
 
       if let Some(skin) = config.skin {
-        (power, is_pierced) = skin.take((power, hit.armor_piercing));
+        (power, is_pierced) = skin.take(power, hit.armor_piercing);
       }
     }
 
     for armor in &model.armors {
       let worn: f32;
 
-      (power, worn) = armor.config.take(
-        (power, hit.armor_piercing),
-        (kind, hit.bone.as_deref()),
-        armor.condition,
-      );
+      (power, worn) = armor
+        .config
+        .take(power, hit.armor_piercing, kind, hit.bone.as_deref(), armor.condition);
 
       if worn > 0.0 {
         wear.push((armor.item, worn));

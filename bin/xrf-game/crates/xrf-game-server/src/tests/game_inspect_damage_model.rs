@@ -16,7 +16,7 @@ use crate::read::inspect::game_inspect_damage_model_reading::GameInspectDamageMo
 fn stalker() -> GameInspectDamageModel {
   let mut wounds: CreatureWounds = CreatureWounds::default();
 
-  wounds.open(Some("bip01_spine"), (HitKind::FireWound, 0.5));
+  wounds.open(Some("bip01_spine"), HitKind::FireWound, 0.5);
 
   GameInspectDamageModel {
     condition: CreatureCondition {
@@ -61,7 +61,8 @@ fn armors(condition: f32) -> Vec<GameInspectArmor> {
   let mut read = |name: &str, bones: Arc<BoneProtections>| {
     ArmorConfig::read(
       &mut file.read_section(name, &mut issues).expect("the section"),
-      (bones, Arc::clone(&wear)),
+      bones,
+      Arc::clone(&wear),
     )
   };
 

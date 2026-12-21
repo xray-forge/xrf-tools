@@ -75,7 +75,7 @@ fn cast(state: &GameState, (start, tick): (Vec3, u64)) -> Vec<ObjectId> {
       step: Duration::from_millis(10),
     },
   }
-  .cast_ray((start, Vec3::new(0.0, 0.0, 20.0)), None);
+  .cast_ray(start, Vec3::new(0.0, 0.0, 20.0), None);
 
   hits.into_iter().map(|hit| hit.target.object).collect()
 }

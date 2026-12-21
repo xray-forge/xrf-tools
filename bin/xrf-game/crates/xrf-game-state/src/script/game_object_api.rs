@@ -36,8 +36,10 @@ impl<'w> GameObjectApi<'w> {
   /// Opens `world` to scripts at `tick`, with the item sections created objects are made by, and the `hooks` and
   /// `callbacks` scripts bind binders and set callbacks with.
   pub(crate) fn new(
-    (world, items): (&'w mut GameWorld<GameStores>, &'w ItemConfigs),
-    (hooks, callbacks): (&'w ResolvedHooks, &'w mut ScriptCallbacks),
+    world: &'w mut GameWorld<GameStores>,
+    items: &'w ItemConfigs,
+    hooks: &'w ResolvedHooks,
+    callbacks: &'w mut ScriptCallbacks,
     tick: u64,
   ) -> Self {
     let subject: ObjectId = world.player;

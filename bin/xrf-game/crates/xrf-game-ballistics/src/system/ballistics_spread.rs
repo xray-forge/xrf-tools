@@ -11,8 +11,8 @@ impl Ballistics<'_> {
 
   /// `random_dir` in `WeaponFire.cpp`: `direction` turned off by an angle drawn about normally with a third of
   /// `dispersion` as its deviation, cut at `dispersion`, toward a side drawn evenly about it.
-  pub(crate) fn disperse(direction: Vec3, (dispersion, random): (f32, &mut RandomStream)) -> Vec3 {
-    let angle: f32 = Self::draw_normal((dispersion / 3.0, random)).clamp(-dispersion, dispersion);
+  pub(crate) fn disperse(direction: Vec3, dispersion: f32, random: &mut RandomStream) -> Vec3 {
+    let angle: f32 = Self::draw_normal(dispersion / 3.0, random).clamp(-dispersion, dispersion);
     let side: f32 = random.next_f32() * PI;
     let radius: f32 = angle.tan();
     let (up, right): (Vec3, Vec3) = Self::get_basis(direction);
@@ -22,7 +22,7 @@ impl Ballistics<'_> {
 
   /// `Fvector::random_dir` about an axis: `axis` turned off toward a direction drawn evenly on the sphere, by up to the
   /// tangent of `angle`.
-  pub(crate) fn scatter(axis: Vec3, (angle, random): (f32, &mut RandomStream)) -> Vec3 {
+  pub(crate) fn scatter(axis: Vec3, angle: f32, random: &mut RandomStream) -> Vec3 {
     let z: f32 = (random.next_f32() * PI).cos();
     let around: f32 = random.next_f32() * TAU;
     let radius: f32 = (1.0 - z * z).sqrt();
@@ -33,7 +33,7 @@ impl Ballistics<'_> {
 
   /// `_nrand`: a draw about normal with `deviation`, by rejection from the exponential, its sign drawn evenly; zero for
   /// none.
-  fn draw_normal((deviation, random): (f32, &mut RandomStream)) -> f32 {
+  fn draw_normal(deviation: f32, random: &mut RandomStream) -> f32 {
     if deviation == 0.0 {
       return 0.0;
     }

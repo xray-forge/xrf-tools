@@ -12,7 +12,7 @@ pub struct ViewState {
 
 impl ViewState {
   /// Turns the look by a kick of `pitch` and `yaw` radians.
-  pub fn kick(&mut self, (pitch, yaw): (f32, f32)) {
+  pub fn kick(&mut self, pitch: f32, yaw: f32) {
     self.pitch += pitch;
     self.yaw += yaw;
   }

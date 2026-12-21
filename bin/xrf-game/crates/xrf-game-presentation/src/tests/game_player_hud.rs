@@ -206,10 +206,10 @@ fn eases_the_hands_toward_the_sights_while_aiming() {
   let lift = |transforms: &[WorldHostTransform]| -> f32 { transforms[0].transform.w_axis.y + 0.2 };
   let mut transforms: Vec<WorldHostTransform> = Vec::new();
 
-  hud.append_transforms((&frame, start, false), &mut transforms);
-  hud.append_transforms((&frame, start + Duration::from_millis(80), false), &mut transforms);
-  hud.append_transforms((&frame, start + Duration::from_millis(500), true), &mut transforms);
-  hud.append_transforms((&frame, start + Duration::from_millis(1000), false), &mut transforms);
+  hud.append_transforms(&frame, start, false, &mut transforms);
+  hud.append_transforms(&frame, start + Duration::from_millis(80), false, &mut transforms);
+  hud.append_transforms(&frame, start + Duration::from_millis(500), true, &mut transforms);
+  hud.append_transforms(&frame, start + Duration::from_millis(1000), false, &mut transforms);
 
   let lifts: Vec<f32> = transforms.chunks(1).map(lift).collect();
 
@@ -226,8 +226,8 @@ fn plays_the_weapon_state_s_motion_on_the_hands_and_the_weapon() {
   let hud: GamePlayerHud = player_hud();
   let mut cycles: Vec<WorldHostCycle> = Vec::new();
 
-  hud.append_cycles((&drawn(5_000, false), false), &mut cycles);
-  hud.append_cycles((&drawn(5_000, false), true), &mut cycles);
+  hud.append_cycles(&drawn(5_000, false), false, &mut cycles);
+  hud.append_cycles(&drawn(5_000, false), true, &mut cycles);
 
   assert_eq!(
     cycles
@@ -263,10 +263,10 @@ fn flames_smokes_and_flashes_each_shot_at_the_fire_point() {
     offset: Vec3::new(0.0, 0.042, -0.684),
   };
 
-  hud.append_lights((&frame, start), &mut lights);
+  hud.append_lights(&frame, start, &mut lights);
   assert!(lights.is_empty(), "no flash before a shot");
 
-  hud.shoot(("wpn_ak74", 7, start));
+  hud.shoot("wpn_ak74", 7, start);
   hud.take_effects(&mut effects);
   hud.take_effects(&mut effects);
 
@@ -286,10 +286,10 @@ fn flames_smokes_and_flashes_each_shot_at_the_fire_point() {
     ]
   );
 
-  hud.append_lights((&frame, start), &mut lights);
-  hud.append_lights((&frame, start + Duration::from_millis(100)), &mut lights);
-  hud.append_lights((&frame, start + Duration::from_millis(200)), &mut lights);
-  hud.append_lights((&fixture_states::latest_frame(1).state, start), &mut lights);
+  hud.append_lights(&frame, start, &mut lights);
+  hud.append_lights(&frame, start + Duration::from_millis(100), &mut lights);
+  hud.append_lights(&frame, start + Duration::from_millis(200), &mut lights);
+  hud.append_lights(&fixture_states::latest_frame(1).state, start, &mut lights);
 
   assert_eq!(lights.len(), 2, "faded at its time, none undrawn: {lights:?}");
   assert_eq!(lights[0].socket, socket);
@@ -316,8 +316,8 @@ fn pushes_the_grass_ahead_of_the_eye_once_a_shot() {
   let frame: GameFrame = drawn(0, false);
   let mut shots: Vec<WorldHostGrassShot> = Vec::new();
 
-  hud.shoot(("wpn_ak74", 7, Duration::ZERO));
-  hud.shoot(("wpn_unknown", 9, Duration::ZERO));
+  hud.shoot("wpn_ak74", 7, Duration::ZERO);
+  hud.shoot("wpn_unknown", 9, Duration::ZERO);
   hud.take_grass_shots(&frame, &mut shots);
   hud.take_grass_shots(&frame, &mut shots);
 
@@ -341,11 +341,11 @@ fn forgets_the_shots_no_level_took() {
   let mut shots: Vec<WorldHostGrassShot> = Vec::new();
   let mut lights: Vec<WorldHostLight> = Vec::new();
 
-  hud.shoot(("wpn_ak74", 7, Duration::ZERO));
+  hud.shoot("wpn_ak74", 7, Duration::ZERO);
   hud.forget_shots();
   hud.take_effects(&mut effects);
   hud.take_grass_shots(&frame, &mut shots);
-  hud.append_lights((&frame, Duration::ZERO), &mut lights);
+  hud.append_lights(&frame, Duration::ZERO, &mut lights);
 
   assert!(effects.is_empty() && shots.is_empty() && lights.is_empty());
 }

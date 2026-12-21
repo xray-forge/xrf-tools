@@ -161,7 +161,8 @@ fn reads_one_object_with_its_relations_schedule_and_concern_tables() {
     motion: Some(CreatureMotion::begin(
       CreatureKind::Stalker,
       CreatureCycle::Walk,
-      (12, 1.0),
+      12,
+      1.0,
     )),
     ..member.clone()
   };
@@ -169,7 +170,8 @@ fn reads_one_object_with_its_relations_schedule_and_concern_tables() {
     motion: Some(CreatureMotion::begin(
       CreatureKind::Stalker,
       CreatureCycle::Death(Arc::from("norm_death_0")),
-      (40, 1.0),
+      40,
+      1.0,
     )),
     ..member
   };

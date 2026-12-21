@@ -58,7 +58,7 @@ impl Weapons<'_> {
   /// Moves the drawn weapon's motion and queue on by `delta` seconds, `CHudItem::UpdateCL` then
   /// `CWeaponMagazined::UpdateCL`, a shot's misfire chance as `misfire` leaves it; a weapon whose hide ended goes and
   /// the next shows.
-  pub(crate) fn update(&mut self, (delta, misfire): (f32, &WeaponMisfireModifier), context: &mut HolderContext<'_>) {
+  pub(crate) fn update(&mut self, delta: f32, misfire: &WeaponMisfireModifier, context: &mut HolderContext<'_>) {
     let Some(mut hand) = self.hand.take() else {
       return;
     };
@@ -70,7 +70,7 @@ impl Weapons<'_> {
     }
 
     match hand.state {
-      WeaponState::Fire => self.update_fire(&mut hand, (delta, misfire), context),
+      WeaponState::Fire => self.update_fire(&mut hand, delta, misfire, context),
       WeaponState::Showing | WeaponState::Hiding | WeaponState::Reload | WeaponState::Idle => {
         hand.shot_timer = (hand.shot_timer - delta).max(0.0);
       }
@@ -138,7 +138,7 @@ impl Weapons<'_> {
     };
 
     if state == WeaponState::Reload && config.is_tri_state_reload {
-      self.on_tri_state_end(hand, (config, context));
+      self.on_tri_state_end(hand, config, context);
 
       return true;
     }
@@ -146,7 +146,7 @@ impl Weapons<'_> {
     match state {
       WeaponState::Reload => {
         if hand.needs_reload {
-          self.reload_magazine(hand, (config, context));
+          self.reload_magazine(hand, config, context);
         }
 
         self.switch_state(hand, WeaponState::Idle, context);
@@ -159,7 +159,7 @@ impl Weapons<'_> {
       WeaponState::Showing | WeaponState::AimStart | WeaponState::AimEnd => {
         self.switch_state(hand, WeaponState::Idle, context);
       }
-      WeaponState::Idle => self.enter_idle(hand, (config, context)),
+      WeaponState::Idle => self.enter_idle(hand, config, context),
       WeaponState::Fire => {
         if !hand.is_working || Self::get_rounds(context.objects, hand.item) == 0 {
           self.switch_state(hand, WeaponState::Idle, context);
@@ -185,7 +185,7 @@ impl Weapons<'_> {
     hand.state = state;
 
     match state {
-      WeaponState::Idle => self.enter_idle(hand, (config, context)),
+      WeaponState::Idle => self.enter_idle(hand, config, context),
       WeaponState::Fire => {
         hand.is_single_shot = true;
         hand.shots = 0;
@@ -195,36 +195,36 @@ impl Weapons<'_> {
           hand.is_working = false;
         }
       }
-      WeaponState::Reload if config.is_tri_state_reload => self.enter_tri_state(hand, (config, context)),
-      WeaponState::Reload => self.enter_reload(hand, (config, context)),
+      WeaponState::Reload if config.is_tri_state_reload => self.enter_tri_state(hand, config, context),
+      WeaponState::Reload => self.enter_reload(hand, config, context),
       WeaponState::Showing => {
         self.emit(hand, WeaponEventKind::Show, context);
         hand.is_pending = true;
-        self.play_show(hand, (config, context));
+        self.play_show(hand, config, context);
       }
       WeaponState::Hiding if previous != WeaponState::Hiding => {
         // `on_weapon_hide`: the recoil stops where it stands.
         self.recoil = None;
-        self.zoom_out(hand, (config, context));
+        self.zoom_out(hand, config, context);
         hand.is_working = false;
         self.emit(hand, WeaponEventKind::Hide, context);
-        self.play_hide(hand, (config, context));
+        self.play_hide(hand, config, context);
         hand.is_pending = true;
       }
       WeaponState::Hiding | WeaponState::SwitchMode => {}
-      WeaponState::AimStart | WeaponState::AimEnd => self.play_aim_edge(hand, (config, context)),
+      WeaponState::AimStart | WeaponState::AimEnd => self.play_aim_edge(hand, config, context),
     }
   }
 
   /// `switch2_Idle`: the pull's count reset, free to act, the idle playing.
-  fn enter_idle(&mut self, hand: &mut WeaponHand, (config, context): (&WeaponConfig, &mut HolderContext<'_>)) {
+  fn enter_idle(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     hand.shots = 0;
     hand.is_pending = false;
-    self.play_idle(hand, (config, context));
+    self.play_idle(hand, config, context);
   }
 
   /// `switch2_Reload`: the trigger let go, the magazine owed its fill, the reload sound and motion.
-  fn enter_reload(&mut self, hand: &mut WeaponHand, (config, context): (&WeaponConfig, &mut HolderContext<'_>)) {
+  fn enter_reload(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     let rounds: u16 = Self::get_rounds(context.objects, hand.item);
     let is_misfired: bool = self.is_misfired(hand.item);
 
@@ -239,16 +239,16 @@ impl Weapons<'_> {
       },
       context,
     );
-    self.play_reload(hand, (config, context));
+    self.play_reload(hand, config, context);
     hand.is_pending = true;
   }
 
   /// `CWeaponShotgun::OnStateSwitch` for a reload: a full tube or no cartridge closes at once, else the stage plays.
-  fn enter_tri_state(&mut self, hand: &mut WeaponHand, (config, context): (&WeaponConfig, &mut HolderContext<'_>)) {
+  fn enter_tri_state(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     let rounds: u16 = Self::get_rounds(context.objects, hand.item);
 
-    if rounds >= config.magazine_size || !self.has_cartridges(hand, (config, context), 1) {
-      self.close_action(hand, (config, context));
+    if rounds >= config.magazine_size || !self.has_cartridges(hand, config, context, 1) {
+      self.close_action(hand, config, context);
       hand.reload_stage = WeaponReloadStage::Close;
 
       return;
@@ -258,20 +258,20 @@ impl Weapons<'_> {
       WeaponReloadStage::Open => {
         hand.was_empty = rounds == 0;
         self.emit(hand, WeaponEventKind::Open, context);
-        self.play(hand, ("anm_open", WeaponState::Reload), (config, context));
+        self.play(hand, "anm_open", WeaponState::Reload, config, context);
         hand.is_pending = true;
       }
       WeaponReloadStage::AddCartridge => {
         self.emit(hand, WeaponEventKind::AddCartridge, context);
-        self.play(hand, ("anm_add_cartridge", WeaponState::Reload), (config, context));
+        self.play(hand, "anm_add_cartridge", WeaponState::Reload, config, context);
         hand.is_pending = true;
       }
-      WeaponReloadStage::Close | WeaponReloadStage::CloseEmpty => self.close_action(hand, (config, context)),
+      WeaponReloadStage::Close | WeaponReloadStage::CloseEmpty => self.close_action(hand, config, context),
     }
   }
 
   /// `switch2_EndReload`: free again, the close sound and motion, the empty one where the reload began empty.
-  fn close_action(&mut self, hand: &mut WeaponHand, (config, context): (&WeaponConfig, &mut HolderContext<'_>)) {
+  fn close_action(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     let alias: &str = if hand.was_empty && self.has_motion(config, "anm_close_empty") {
       "anm_close_empty"
     } else {
@@ -286,19 +286,19 @@ impl Weapons<'_> {
       },
       context,
     );
-    self.play(hand, (alias, WeaponState::Reload), (config, context));
+    self.play(hand, alias, WeaponState::Reload, config, context);
   }
 
   /// `CWeaponShotgun::OnAnimationEnd` for a reload: open leads to adding, each added cartridge to the next until none
   /// goes in, and the close to idle.
-  fn on_tri_state_end(&mut self, hand: &mut WeaponHand, (config, context): (&WeaponConfig, &mut HolderContext<'_>)) {
+  fn on_tri_state_end(&mut self, hand: &mut WeaponHand, config: &WeaponConfig, context: &mut HolderContext<'_>) {
     match hand.reload_stage {
       WeaponReloadStage::Open => {
         hand.reload_stage = WeaponReloadStage::AddCartridge;
         self.switch_state(hand, WeaponState::Reload, context);
       }
       WeaponReloadStage::AddCartridge => {
-        if !self.add_cartridge(hand, (config, context)) {
+        if !self.add_cartridge(hand, config, context) {
           hand.reload_stage = WeaponReloadStage::Close;
         } else if hand.was_empty && config.is_empty_close {
           hand.reload_stage = WeaponReloadStage::CloseEmpty;
@@ -326,7 +326,7 @@ impl Weapons<'_> {
       return;
     }
 
-    let mut item: RowMut<'_, WeaponItem> = self.get_item_or_new((hand.item, config));
+    let mut item: RowMut<'_, WeaponItem> = self.get_item_or_new(hand.item, config);
     let step: usize = if hand.is_next_mode { 1 } else { count - 1 };
 
     item.fire_mode = u8::try_from((usize::from(item.fire_mode) + step) % count).unwrap_or(0);

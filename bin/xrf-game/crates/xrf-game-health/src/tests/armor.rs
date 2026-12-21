@@ -126,7 +126,7 @@ fn weighs_a_bullet_by_the_other_formula_when_both_its_numbers_are_given() {
   let outfit: &ArmorConfig = configs.get_armor("jurko_outfit").expect("the outfit");
   let take = |armor_piercing: f32| {
     outfit
-      .take((1.0, armor_piercing), (HitKind::FireWound, Some("bip01_spine")), 1.0)
+      .take(1.0, armor_piercing, HitKind::FireWound, Some("bip01_spine"), 1.0)
       .0
   };
 

@@ -117,7 +117,7 @@ impl Scene {
   /// Returns what weighs creature `id`'s hits now.
   pub(crate) fn get_damage_model(&self, id: ObjectId) -> CreatureDamageModel<'_> {
     Health::new(&self.configs, &self.visuals, &self.stores)
-      .get_damage_model(id, (&self.objects, &self.equipment))
+      .get_damage_model(id, &self.objects, &self.equipment)
       .expect("a model")
   }
 

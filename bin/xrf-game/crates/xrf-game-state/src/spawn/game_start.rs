@@ -208,15 +208,13 @@ impl GameStart {
     // `CALifeSimulatorBase::create` calls `spawn_supplies` on each spawn object.
     let spawn_issues: Vec<String> = picker.pick_all(&mut objects);
     let (spawn_made, spawn_supply_issues): (usize, Vec<String>) = supplies.give(
-      (
-        &mut objects,
-        InventoryMut {
-          config: &inventory,
-          items: &items,
-          stores: &mut inventory_stores,
-          tick: 0,
-        },
-      ),
+      &mut objects,
+      InventoryMut {
+        config: &inventory,
+        items: &items,
+        stores: &mut inventory_stores,
+        tick: 0,
+      },
       player,
     );
 
@@ -251,15 +249,13 @@ impl GameStart {
     }
     .create(&mut objects, &mut |objects: &mut ObjectRegistry, member: ObjectId| {
       let (made, issues): (usize, Vec<String>) = supplies.give_one(
-        (
-          objects,
-          InventoryMut {
-            config: &inventory,
-            items: &items,
-            stores: &mut inventory_stores,
-            tick: 0,
-          },
-        ),
+        objects,
+        InventoryMut {
+          config: &inventory,
+          items: &items,
+          stores: &mut inventory_stores,
+          tick: 0,
+        },
         member,
       );
 

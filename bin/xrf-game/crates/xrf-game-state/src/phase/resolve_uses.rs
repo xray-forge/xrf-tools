@@ -22,7 +22,7 @@ impl GameState {
 
     for (user, items) in uses {
       for item in items {
-        if let Err(refusal) = self.make_use(phase, (user, item), tick) {
+        if let Err(refusal) = self.make_use(phase, user, item, tick) {
           log::debug!("{user} does not use {item}: {refusal}");
         }
       }
@@ -37,7 +37,8 @@ impl GameState {
   fn make_use(
     &mut self,
     phase: &ResolvePhase,
-    (user, item): (ObjectId, ObjectId),
+    user: ObjectId,
+    item: ObjectId,
     tick: u64,
   ) -> Result<(), InventoryRefusal> {
     let Self {
@@ -59,7 +60,7 @@ impl GameState {
       stores: inventory,
       tick,
     };
-    let used: ItemUse = held.use_item((objects, &hooks.inventory), (user, item))?;
+    let used: ItemUse = held.use_item(objects, &hooks.inventory, user, item)?;
     Effects::apply(
       EffectApplication {
         target: user,

@@ -41,7 +41,7 @@ impl CreatureBodies {
 
   /// Creature `id`'s body from the visual its record names; why it has none when it names none or the visual's
   /// skeleton does not read.
-  fn attach((id, objects): (ObjectId, &ObjectRegistry), hit_boxes: &mut HitBoxCache) -> Result<CreatureBody, String> {
+  fn attach(id: ObjectId, objects: &ObjectRegistry, hit_boxes: &mut HitBoxCache) -> Result<CreatureBody, String> {
     let visual: &ObjectVisual = objects
       .get_visuals()
       .get(id)
@@ -60,7 +60,7 @@ impl CreatureBodies {
   }
 
   /// Whether creature `id` needs its body read: it has none and no kept reason, or wears another visual than its body.
-  fn needs_body(&self, (id, objects): (ObjectId, &ObjectRegistry)) -> bool {
+  fn needs_body(&self, id: ObjectId, objects: &ObjectRegistry) -> bool {
     match self.bodies.get(id) {
       Some(body) => objects
         .get_visuals()
@@ -90,11 +90,11 @@ impl LoopSystem for CreatureBodies {
     CreatureBodiesContext { objects, hit_boxes }: CreatureBodiesContext<'_>,
   ) -> XrfResult<()> {
     for (id, _) in objects.get_online().iter() {
-      if objects.get_creatures().get(id).is_none() || !self.needs_body((id, objects)) {
+      if objects.get_creatures().get(id).is_none() || !self.needs_body(id, objects) {
         continue;
       }
 
-      match Self::attach((id, objects), hit_boxes) {
+      match Self::attach(id, objects, hit_boxes) {
         Ok(body) => {
           self.bodies.insert(id, body, time.tick);
         }

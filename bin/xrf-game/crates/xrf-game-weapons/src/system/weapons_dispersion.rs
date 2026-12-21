@@ -48,21 +48,22 @@ impl Weapons<'_> {
       .map(|section| configs.get_ammo(section).into_owned())
       .unwrap_or_default();
     let holder: f32 = Self::get_shooter_dispersion(
-      (configs.get_accuracy(), &config.ballistics),
-      (&context.shooter, &ammo),
-      (angular_speed, hand.is_zoomed),
+      configs.get_accuracy(),
+      &config.ballistics,
+      &context.shooter,
+      &ammo,
+      angular_speed,
+      hand.is_zoomed,
     );
-    let target: f32 = Self::get_weapon_dispersion(&config.ballistics, (&ammo, condition)) + holder;
+    let target: f32 = Self::get_weapon_dispersion(&config.ballistics, &ammo, condition) + holder;
     let now: u64 = self.now;
 
     self.dispersion.holder = holder;
-    self
-      .dispersion
-      .ease(target, (now, config.ballistics.crosshair_inertion));
+    self.dispersion.ease(target, now, config.ballistics.crosshair_inertion);
   }
 
   /// `CWeapon::GetBaseDispersion`: the base, by the round's factor, widened as wear takes the condition from 1.
-  pub fn get_weapon_dispersion(ballistics: &WeaponBallistics, (ammo, condition): (&AmmoConfig, f32)) -> f32 {
+  pub fn get_weapon_dispersion(ballistics: &WeaponBallistics, ammo: &AmmoConfig, condition: f32) -> f32 {
     ballistics.dispersion_base
       * ammo.dispersion_factor
       * (1.0 + ballistics.dispersion_condition_factor * (1.0 - condition))
@@ -72,9 +73,12 @@ impl Weapons<'_> {
   /// turning at `angular_speed` radians a second and by speed, by moving fast or standing, and by crouching, still the
   /// more, then by buckshot.
   pub fn get_shooter_dispersion(
-    (accuracy, ballistics): (&ShooterAccuracy, &WeaponBallistics),
-    (shooter, ammo): (&WeaponShooter, &AmmoConfig),
-    (angular_speed, is_aiming): (f32, bool),
+    accuracy: &ShooterAccuracy,
+    ballistics: &WeaponBallistics,
+    shooter: &WeaponShooter,
+    ammo: &AmmoConfig,
+    angular_speed: f32,
+    is_aiming: bool,
   ) -> f32 {
     if is_aiming {
       return accuracy.aim;

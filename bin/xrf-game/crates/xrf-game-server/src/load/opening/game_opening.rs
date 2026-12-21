@@ -4,6 +4,7 @@ use std::time::Instant;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_state::GameSpawnStart;
+use xrf_gamemtl::GameMtlFile;
 use xrf_job::parallel::ThreadPool;
 use xrf_streaming::{LoadPriority, LoadWorkers};
 
@@ -25,6 +26,14 @@ use crate::load::opening::game_run_host::GameRunHost;
 /// reads, the parts `P` reads beside each step. Dropped early, its thread finishes alone and its result is discarded.
 pub(crate) struct GameOpening<P: GameLoadParts> {
   task: GameLoadTask<GameOpened<P>>,
+}
+
+/// What building a host reads from its tree beside the spawn: its configs, its materials and the parts' host, joined
+/// with the tree once the spawn's read lets it go.
+struct GameHostRead<P: GameLoadParts> {
+  configs: GameConfigs,
+  materials: GameMtlFile,
+  parts: P::Host,
 }
 
 impl<P: GameLoadParts> GameOpening<P> {
@@ -118,13 +127,17 @@ impl<P: GameLoadParts> GameOpening<P> {
       pool.install(|| GameFileSystem::mount(&request.tree))
     })?;
 
-    let (host_parts, spawn) = pool.join(
+    let (host_read, spawn) = pool.join(
       || {
         xrf_profiler::scope!("load host");
         let configs: GameConfigs = tree.open_configs()?;
         let (materials, parts) = pool.join(|| tree.read_materials(), || P::read_host(&tree, &configs));
 
-        XrfResult::Ok((configs, materials?, parts?))
+        XrfResult::Ok(GameHostRead::<P> {
+          configs,
+          materials: materials?,
+          parts: parts?,
+        })
       },
       || {
         progress.run(GameLoadStage::Spawn, || {
@@ -133,7 +146,11 @@ impl<P: GameLoadParts> GameOpening<P> {
         })
       },
     );
-    let (configs, materials, parts) = host_parts?;
+    let GameHostRead {
+      configs,
+      materials,
+      parts,
+    } = host_read?;
     let host: GameRunHost<P> = GameRunHost {
       game: Arc::new(GameHost::new(tree, configs, materials).with_derived_data(derived_data.clone())),
       parts: Arc::new(parts),

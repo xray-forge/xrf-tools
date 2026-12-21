@@ -20,7 +20,8 @@ impl GameState {
   /// Returns what creature `id`'s stamina and health together let its body do: what its stamina permits, without a run
   /// while it limps on low health.
   pub(crate) fn find_capabilities(
-    (stamina, health): (&Store<Stamina, Online>, &HealthStores),
+    stamina: &Store<Stamina, Online>,
+    health: &HealthStores,
     id: ObjectId,
   ) -> MovementCapabilities {
     let permitted: MovementCapabilities = stamina
@@ -38,10 +39,8 @@ impl GameState {
   pub fn get_damage_model(&self, id: ObjectId) -> Option<CreatureDamageModel<'_>> {
     self.get_health().get_damage_model(
       id,
-      (
-        &self.world.objects,
-        &GameCreatureEquipment::new(&self.static_data, &self.world.stores.inventory),
-      ),
+      &self.world.objects,
+      &GameCreatureEquipment::new(&self.static_data, &self.world.stores.inventory),
     )
   }
 }

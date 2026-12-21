@@ -60,13 +60,13 @@ impl HandsMotions {
           None => None,
         }
       })
-      .map(|(name, motion)| Self::time(alias, (name, motion)))
+      .map(|(name, motion)| Self::time(alias, name, motion))
       .collect()
   }
 
   /// Times one variant as `CHudItem::PlayHUDMotion` does: a motion holding at its end lasts its length over its own and
   /// the alias's rate, rounded to milliseconds, less the alias's early end.
-  fn time(alias: &HudMotionAlias, (name, motion): (String, &HandsMotion)) -> HudMotion {
+  fn time(alias: &HudMotionAlias, name: String, motion: &HandsMotion) -> HudMotion {
     let speed: f32 = alias.get_speed(1.0);
     let rate: f32 = motion.speed * speed;
     let duration: Option<u32> = (motion.is_stopped_at_end && rate > 0.0).then(|| {

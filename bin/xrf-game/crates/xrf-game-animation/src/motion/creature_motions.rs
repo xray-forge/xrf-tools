@@ -74,13 +74,10 @@ impl CreatureMotions {
           let motion: CreatureMotion = match corpses.remove(id).filter(|motion| motion.kind == kind) {
             Some(fallen) => fallen,
             None => {
-              let cycle: CreatureCycle = CreatureCycle::Death(Self::choose_death(
-                config,
-                (kind, &record.section),
-                (seed, id, time.tick),
-              ));
+              let cycle: CreatureCycle =
+                CreatureCycle::Death(Self::choose_death(config, kind, &record.section, seed, id, time.tick));
 
-              CreatureMotion::begin(kind, cycle, (time.tick, 1.0))
+              CreatureMotion::begin(kind, cycle, time.tick, 1.0)
             }
           };
 
@@ -98,18 +95,18 @@ impl CreatureMotions {
         }
         _ => 0.0,
       };
-      let (cycle, rate): (CreatureCycle, f32) = Self::choose_cycle((kind, gait), speed);
+      let (cycle, rate): (CreatureCycle, f32) = Self::choose_cycle(kind, gait, speed);
 
       match current {
         Some(motion) if motion.cycle == cycle => {
           if motion.rate != rate
             && let Some(mut motion) = motions.get_mut(id, time.tick)
           {
-            motion.set_rate(rate, (time.tick, time.step));
+            motion.set_rate(rate, time.tick, time.step);
           }
         }
         _ => {
-          motions.insert(id, CreatureMotion::begin(kind, cycle, (time.tick, rate)), time.tick);
+          motions.insert(id, CreatureMotion::begin(kind, cycle, time.tick, rate), time.tick);
         }
       }
     }
@@ -119,8 +116,11 @@ impl CreatureMotions {
   /// drawn evenly (`rnd_motion::motion`'s `Random.randI(0, size)`), else its kind's own.
   fn choose_death(
     config: &AnimationConfig,
-    (kind, section): (CreatureKind, &str),
-    (seed, id, tick): (u64, ObjectId, u64),
+    kind: CreatureKind,
+    section: &str,
+    seed: u64,
+    id: ObjectId,
+    tick: u64,
   ) -> Arc<str> {
     let motions: &[Arc<str>] = config.deaths.get(section);
 
@@ -148,7 +148,7 @@ impl CreatureMotions {
   /// below [`Self::STANDING_SPEED`], else walking up to halfway between its walking and running speeds, else running.
   /// A stalker plays at rate 1; a monster at its speed over its section's, half again as fast below
   /// [`Self::SLOW_MONSTER_RATE`], as `CControlAnimationBase` scales it.
-  pub fn choose_cycle((kind, gait): (CreatureKind, &CreatureGait), speed: f32) -> (CreatureCycle, f32) {
+  pub fn choose_cycle(kind: CreatureKind, gait: &CreatureGait, speed: f32) -> (CreatureCycle, f32) {
     let cycle: CreatureCycle = if speed < Self::STANDING_SPEED {
       CreatureCycle::Idle
     } else if speed < f32::midpoint(gait.walk_speed, gait.run_speed) {

@@ -70,7 +70,7 @@ impl GamePlayerHud {
   /// do at its first-person fire point: its flame, following the muzzle, its smoke, left where it starts, and its
   /// flash, its colour and range varied by their spreads; and the push it gives the grass ahead. A weapon whose hud
   /// section names no fire point leaves only the push.
-  pub(crate) fn shoot(&self, (section, key, at): (&str, u64, Duration)) {
+  pub(crate) fn shoot(&self, section: &str, key: u64, at: Duration) {
     self
       .muzzle
       .lock()
@@ -103,11 +103,11 @@ impl GamePlayerHud {
 
     if let Some(light) = &config.light {
       let color: Vec3 = Vec3::new(
-        muzzle.vary((light.color_spread, light.color.x)),
-        muzzle.vary((light.color_spread, light.color.y)),
-        muzzle.vary((light.color_spread, light.color.z)),
+        muzzle.vary(light.color_spread, light.color.x),
+        muzzle.vary(light.color_spread, light.color.y),
+        muzzle.vary(light.color_spread, light.color.z),
       );
-      let range: f32 = muzzle.vary((light.range_spread, light.range));
+      let range: f32 = muzzle.vary(light.range_spread, light.range);
 
       muzzle.light = Some(GameShotLight {
         lit: at,
@@ -149,7 +149,7 @@ impl GamePlayerHud {
 
   /// Appends the last shot's flash at the fire point of the weapon `frame` draws while it has not faded at the loop's
   /// time `now`.
-  pub(crate) fn append_lights(&self, (frame, now): (&GameFrame, Duration), lights: &mut Vec<WorldHostLight>) {
+  pub(crate) fn append_lights(&self, frame: &GameFrame, now: Duration, lights: &mut Vec<WorldHostLight>) {
     let Some(fire_point) = self.find_drawn(frame).and_then(|(_, _, hud)| hud.fire_point.as_ref()) else {
       return;
     };
@@ -263,7 +263,9 @@ impl GamePlayerHud {
   /// while `is_paused`.
   pub(crate) fn append_transforms(
     &self,
-    (frame, now, is_paused): (&GameFrame, Instant, bool),
+    frame: &GameFrame,
+    now: Instant,
+    is_paused: bool,
     transforms: &mut Vec<WorldHostTransform>,
   ) {
     let Some((hand, config, hud)) = self.find_drawn(frame) else {
@@ -283,7 +285,7 @@ impl GamePlayerHud {
 
     offset.0 = offset
       .0
-      .eased(GameHudOffset { position, rotation }, (step, config.zoom_rotate_time));
+      .eased(GameHudOffset { position, rotation }, step, config.zoom_rotate_time);
     offset.1 = Some(now);
     transforms.push(WorldHostTransform {
       key: WorldObjectKey::new(Self::HANDS_KEY),
@@ -294,7 +296,7 @@ impl GamePlayerHud {
 
   /// Appends the hud motion `frame`'s weapon plays, on the hands and on the weapon, from its start each time it starts;
   /// every rate is nothing while `is_paused`.
-  pub(crate) fn append_cycles(&self, (frame, is_paused): (&GameFrame, bool), cycles: &mut Vec<WorldHostCycle>) {
+  pub(crate) fn append_cycles(&self, frame: &GameFrame, is_paused: bool, cycles: &mut Vec<WorldHostCycle>) {
     let Some((hand, _, hud)) = self.find_drawn(frame) else {
       return;
     };

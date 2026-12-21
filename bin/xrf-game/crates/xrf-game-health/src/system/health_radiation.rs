@@ -15,13 +15,13 @@ impl Health<'_> {
   /// `m_fRadiation`: an online one's leaves over `game_step` by its radiation rate as its modifiers change it, then
   /// what each of `harms` brought is added, held within its attribute's range.
   pub(crate) fn irradiate(
-    (configs, registry, attributes): (
-      &HealthConfigs,
-      &AttributeRegistry,
-      &mut Store<CreatureAttributes, Online>,
-    ),
+    configs: &HealthConfigs,
+    registry: &AttributeRegistry,
+    attributes: &mut Store<CreatureAttributes, Online>,
     harms: &[(&Hit, CreatureHarm)],
-    (objects, game_step, tick): (&ObjectRegistry, Duration, u64),
+    objects: &ObjectRegistry,
+    game_step: Duration,
+    tick: u64,
   ) {
     let seconds: f32 = game_step.as_secs_f32();
     let mut changes: BTreeMap<ObjectId, f32> = BTreeMap::new();
@@ -34,7 +34,7 @@ impl Health<'_> {
         continue;
       }
 
-      if let Some(condition) = Self::find_condition(configs, (id, objects)) {
+      if let Some(condition) = Self::find_condition(configs, id, objects) {
         let rate: f32 = values.get_current(AttributeId::RADIATION_DECAY, condition.radiation_rate);
 
         *changes.entry(id).or_default() -= rate * seconds;

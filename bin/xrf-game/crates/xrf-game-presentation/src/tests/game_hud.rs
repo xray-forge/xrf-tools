@@ -80,7 +80,7 @@ fn opens_the_gap_by_the_dispersion_through_the_lens_plus_its_narrowest() {
       max_radius,
       ..GameCrosshairConfig::default()
     }
-    .get_radius((dispersion, 1.0))
+    .get_radius(dispersion, 1.0)
   };
   let wide: f32 = 0.1_f32.asin();
 
@@ -97,10 +97,9 @@ fn opens_the_gap_by_the_dispersion_through_the_lens_plus_its_narrowest() {
 #[test]
 fn shows_the_crosshair_and_the_rounds_fire_mode_and_ammo_of_the_drawn_firearm() {
   let config: GameCrosshairConfig = GameCrosshairConfig::default();
-  let lens: (&GameCrosshairConfig, f32) = (&config, 1.0);
   let hand: GameHandFrame = fixture_states::drawn_rifle();
   let create =
-    |fire_mode: Option<i8>| GameHud::create(of_weapon(&hand, &fixture_states::loaded_rifle(fire_mode)), lens);
+    |fire_mode: Option<i8>| GameHud::create(of_weapon(&hand, &fixture_states::loaded_rifle(fire_mode)), &config, 1.0);
 
   assert_eq!(
     create(Some(-1)),
@@ -133,7 +132,7 @@ fn hides_the_crosshair_down_the_sights_and_shows_nothing_with_no_firearm_drawn()
   aimed.hand.is_zoomed = true;
 
   assert_eq!(
-    GameHud::create(of_weapon(&aimed, &loaded), (&config, 1.0)).map(|hud| hud.crosshair),
+    GameHud::create(of_weapon(&aimed, &loaded), &config, 1.0).map(|hud| hud.crosshair),
     Some(None)
   );
   assert_eq!(
@@ -142,12 +141,13 @@ fn hides_the_crosshair_down_the_sights_and_shows_nothing_with_no_firearm_drawn()
         weapon: Some(&loaded),
         ..GameHudFrame::default()
       },
-      (&config, 1.0)
+      &config,
+      1.0
     ),
     None,
     "a model standing a tick past the firearm put away shows nothing"
   );
-  assert_eq!(GameHud::create(GameHudFrame::default(), (&config, 1.0)), None);
+  assert_eq!(GameHud::create(GameHudFrame::default(), &config, 1.0), None);
 }
 
 #[test]
@@ -172,7 +172,7 @@ fn shows_the_players_condition_as_bars_under_its_lasting_effects_health_marked_w
       },
     ],
   };
-  let hud: UiHud = GameHud::create(of_condition(&condition), (&config, 1.0)).expect("a HUD");
+  let hud: UiHud = GameHud::create(of_condition(&condition), &config, 1.0).expect("a HUD");
   let bars: Vec<(&str, f32, Option<&str>)> = hud
     .bars
     .iter()
@@ -201,7 +201,7 @@ fn shows_the_players_condition_as_bars_under_its_lasting_effects_health_marked_w
     bleeding: 0.005,
     ..condition
   };
-  let hud: UiHud = GameHud::create(of_condition(&seeping), (&config, 1.0)).expect("a HUD");
+  let hud: UiHud = GameHud::create(of_condition(&seeping), &config, 1.0).expect("a HUD");
 
   assert_eq!(hud.bars[0].mark, None, "under the mark");
 }
@@ -221,7 +221,7 @@ fn shows_each_quick_slot_naming_a_section_by_its_number_and_count_even_with_none
   };
 
   assert_eq!(
-    GameHud::create(frame, (&config, 1.0)).map(|hud| hud.quick),
+    GameHud::create(frame, &config, 1.0).map(|hud| hud.quick),
     Some(vec![String::from("1 medkit x2"), String::from("4 bread x0")])
   );
 }
@@ -260,7 +260,7 @@ fn leaves_out_the_crosshair_or_every_indicator_hidden_the_hands_being_no_part_of
 
     visibility.set_shown(hidden, false);
 
-    GameHud::create(frame.leave_hidden(&visibility), (&config, 1.0))
+    GameHud::create(frame.leave_hidden(&visibility), &config, 1.0)
   };
   let whole: UiHud = create(&[]).expect("a HUD");
 

@@ -56,7 +56,7 @@ fn spends_by_activity_through_the_worn_loss() {
   let spent_by = |activity: StaminaActivity| -> f32 {
     let mut stamina: Stamina = Stamina::default();
 
-    stamina.spend(&config, (activity, 100.0), config.satiety_restore);
+    stamina.spend(&config, activity, 100.0, config.satiety_restore);
 
     1.0 - stamina.get_value()
   };
@@ -83,7 +83,7 @@ fn heavy_armour_drains_walking_faster() {
       },
       &config,
     );
-    stamina.spend(&config, (StaminaActivity::Running, 100.0), config.satiety_restore);
+    stamina.spend(&config, StaminaActivity::Running, 100.0, config.satiety_restore);
 
     1.0 - stamina.get_value()
   };
@@ -104,12 +104,12 @@ fn restores_standing_and_by_satiety_and_never_past_full() {
   let mut stamina: Stamina = Stamina::default();
 
   stamina.set_value(0.5, &config);
-  stamina.spend(&config, (StaminaActivity::Standing, 10.0), config.satiety_restore);
+  stamina.spend(&config, StaminaActivity::Standing, 10.0, config.satiety_restore);
 
   // stand_power -0.005 and satiety_power_v 0.00325 a game second.
   assert!((stamina.get_value() - (0.5 + 0.0825)).abs() < 1e-5);
 
-  stamina.spend(&config, (StaminaActivity::Standing, 1000.0), config.satiety_restore);
+  stamina.spend(&config, StaminaActivity::Standing, 1000.0, config.satiety_restore);
   assert!((stamina.get_value() - 1.0).abs() < f32::EPSILON);
 }
 
@@ -221,7 +221,7 @@ fn a_load_adds_to_walking_and_more_past_the_carry_limit() {
   let spent_walking = |carried: f32| -> f32 {
     let mut stamina: Stamina = carrying(carried, 0.0);
 
-    stamina.spend(&config, (StaminaActivity::Walking, 100.0), config.satiety_restore);
+    stamina.spend(&config, StaminaActivity::Walking, 100.0, config.satiety_restore);
 
     1.0 - stamina.get_value()
   };
