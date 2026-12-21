@@ -50,7 +50,7 @@ archives, a directory of volumes, or loose `gamedata`; it defaults to the direct
 | `--save-every <ticks>`   | `replay`, `verify`        | Saves the replay's state in memory every so many ticks and loads it back in place. See [Recording and replay](#recording-and-replay).           |
 | `--fast-forward`         | `replay`                  | Runs the replayed ticks back to back, without sounds or shot flashes, then continues at normal speed.                                           |
 | `--exit-at-end`          | `replay`                  | Exits when the replay ends: code 0 if it matched or was recorded again, 2 if it diverged.                                                       |
-| `--paused`               | `start`, `load`, `replay` | Starts the game or replay paused at its first tick. `pause off`, the Pause key or `step` runs it. Development runs only.                        |
+| `--paused`               | `start`, `load`, `replay` | Starts paused; a new game first ticks once, so its objects come online. `pause off`, the Pause key or `step` runs it. Development runs only.    |
 | `--preset <name>`        | window                    | Starts from a settings preset.                                                                                                                  |
 | `--set <path>=<value>`   | window                    | Overrides one setting for this run without saving it. Repeatable.                                                                               |
 | `--mcp`                  | window                    | Runs the control endpoint on standard input and output. The [xrf-game-mcp](../xrf-game-mcp/README.md) bridge starts the game this way.          |
