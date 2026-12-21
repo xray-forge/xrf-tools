@@ -33,7 +33,7 @@ assert_eq!(FxBuildHasher.hash_one("wpn_ak74"), FxBuildHasher.hash_one("wpn_ak74"
 `ContentKey::of` returns the 16 little-endian bytes of XXH3-128. `of_parts` prefixes each part with its length, so
 moving bytes between parts changes the key. `ContentKeyHasher` gives the same key as `of` for content fed in pieces.
 
-A key costs about 0.09 of SHA-256's time, but content can be crafted to collide. A key never proves what it names:
+A key costs under a tenth of SHA-256's time, but content can be crafted to collide. A key never proves what it names:
 validate data read under a key as any other read.
 
 ## Content GUIDs
