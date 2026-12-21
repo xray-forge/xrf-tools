@@ -238,12 +238,14 @@ impl Scene {
     self.get_player().hand.as_ref().expect("a weapon drawn")
   }
 
-  pub(crate) fn get_rounds(&self, weapon: ObjectId) -> (u16, u8) {
-    self
-      .objects
-      .get_weapons()
-      .get(weapon)
-      .map_or((0, 0), |row| (row.rounds, row.ammo_type))
+  /// Returns the rounds in `weapon`'s magazine, none for an item that is no weapon.
+  pub(crate) fn get_rounds(&self, weapon: ObjectId) -> u16 {
+    self.objects.get_weapons().get(weapon).map_or(0, |row| row.rounds)
+  }
+
+  /// Returns the loaded rounds' place in `weapon`'s `ammo_class` list, the first for an item that is no weapon.
+  pub(crate) fn get_ammo_type(&self, weapon: ObjectId) -> u8 {
+    self.objects.get_weapons().get(weapon).map_or(0, |row| row.ammo_type)
   }
 
   /// The boxes of `section` the actor carries, by their rounds in the inventory's order.

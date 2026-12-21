@@ -48,7 +48,7 @@ fn automatic_fire_spends_a_round_each_shot_time_until_let_go() {
   scene.command(WeaponCommand::Fire { is_down: false });
   scene.run(0.3);
 
-  let (rounds, _) = scene.get_rounds(rifle);
+  let rounds: u16 = scene.get_rounds(rifle);
   let spent: usize = usize::from(30 - rounds);
 
   assert!(
@@ -85,14 +85,14 @@ fn a_single_shot_mode_fires_once_a_pull_and_a_burst_its_count() {
   scene.run(0.5);
   scene.command(WeaponCommand::Fire { is_down: false });
   scene.run(0.1);
-  assert_eq!(scene.get_rounds(rifle).0, 29);
+  assert_eq!(scene.get_rounds(rifle), 29);
 
   scene.command(WeaponCommand::FireMode { is_next: true });
   scene.command(WeaponCommand::Fire { is_down: true });
   scene.run(0.5);
   scene.command(WeaponCommand::Fire { is_down: false });
   scene.run(0.1);
-  assert_eq!(scene.get_rounds(rifle).0, 26, "a burst of three");
+  assert_eq!(scene.get_rounds(rifle), 26, "a burst of three");
 }
 
 #[test]
@@ -108,7 +108,7 @@ fn a_reload_fills_from_the_boxes_in_order_and_throws_an_emptied_one_away() {
   assert_eq!(scene.get_hand().state, WeaponState::Reload);
   assert!(scene.get_hand().is_pending);
   assert_eq!(
-    scene.get_rounds(rifle).0,
+    scene.get_rounds(rifle),
     25,
     "the magazine fills at the motion's mark, not at once"
   );
@@ -116,7 +116,7 @@ fn a_reload_fills_from_the_boxes_in_order_and_throws_an_emptied_one_away() {
   scene.run(1.5);
 
   assert_eq!(scene.get_hand().state, WeaponState::Idle);
-  assert_eq!(scene.get_rounds(rifle), (30, 0));
+  assert_eq!(scene.get_rounds(rifle), 30);
   assert_eq!(scene.list_boxes(FMJ), [28]);
   assert!(!scene.objects.get_records().contains(first), "the emptied box is gone");
   assert_eq!(
@@ -144,7 +144,7 @@ fn a_full_magazine_or_no_box_of_its_type_does_not_reload() {
     WeaponState::Idle,
     "rounds loaded keep their type"
   );
-  assert_eq!(other.get_rounds(rifle), (12, 0));
+  assert_eq!(other.get_rounds(rifle), 12);
 }
 
 /// Makes the actor a holder whose trader row loads from nothing, as a stalker's does, at `health`.
@@ -175,7 +175,7 @@ fn an_unlimited_holder_reloads_full_from_nothing_and_its_box_takes_back_what_was
   scene.run(1.6);
 
   assert_eq!(scene.get_hand().state, WeaponState::Idle);
-  assert_eq!(scene.get_rounds(rifle), (30, 0));
+  assert_eq!(scene.get_rounds(rifle), 30);
   // The box fills with what was loaded, the rest gone rather than boxed, as `UnloadMagazine` spawns none.
   assert_eq!(scene.list_boxes(FMJ), [30]);
 
@@ -184,7 +184,7 @@ fn an_unlimited_holder_reloads_full_from_nothing_and_its_box_takes_back_what_was
   make_unlimited(&mut empty, 1.0);
   empty.command(WeaponCommand::Reload);
   empty.run(1.6);
-  assert_eq!(empty.get_rounds(rifle), (30, 0), "no box carried at all");
+  assert_eq!(empty.get_rounds(rifle), 30, "no box carried at all");
 }
 
 #[test]
@@ -194,7 +194,7 @@ fn a_dead_holder_or_a_round_that_may_not_be_unlimited_loads_only_from_boxes() {
   make_unlimited(&mut dead, 0.0);
   dead.command(WeaponCommand::Reload);
   dead.run(1.6);
-  assert_eq!(dead.get_rounds(rifle), (12, 0), "the dead are not unlimited");
+  assert_eq!(dead.get_rounds(rifle), 12, "the dead are not unlimited");
 
   let mut scene: Scene = Scene::new();
   let pump: ObjectId = scene.give(PUMP);
@@ -204,7 +204,7 @@ fn a_dead_holder_or_a_round_that_may_not_be_unlimited_loads_only_from_boxes() {
   scene.run(0.6);
   scene.command(WeaponCommand::Reload);
   scene.run(3.0);
-  assert_eq!(scene.get_rounds(pump), (0, 0), "buckshot says it can not be unlimited");
+  assert_eq!(scene.get_rounds(pump), 0, "buckshot says it can not be unlimited");
 }
 
 #[test]
@@ -216,7 +216,8 @@ fn the_next_ammo_type_unloads_the_loaded_rounds_into_a_new_box() {
   scene.run(1.6);
 
   assert_eq!(scene.get_hand().state, WeaponState::Idle);
-  assert_eq!(scene.get_rounds(rifle), (30, 1));
+  assert_eq!(scene.get_rounds(rifle), 30);
+  assert_eq!(scene.get_ammo_type(rifle), 1);
   assert_eq!(scene.list_boxes(FMJ), [12], "the unloaded rounds in a box of their own");
   assert!(scene.list_boxes(AP).is_empty());
 }
@@ -231,7 +232,7 @@ fn a_jammed_weapon_clicks_until_a_reload_clears_it() {
   scene.run(0.5);
   scene.command(WeaponCommand::Fire { is_down: false });
 
-  assert_eq!(scene.get_rounds(rifle).0, 9, "the jamming round is spent");
+  assert_eq!(scene.get_rounds(rifle), 9, "the jamming round is spent");
   assert_eq!(scene.get_item(rifle).map(|it| it.is_misfired), Some(true));
   assert_eq!(
     scene.count_events(|kind| matches!(kind, WeaponEventKind::Shot { is_misfired: true, .. })),
@@ -250,7 +251,7 @@ fn a_jammed_weapon_clicks_until_a_reload_clears_it() {
   scene.run(1.6);
 
   assert_eq!(scene.get_item(rifle).map(|it| it.is_misfired), Some(false));
-  assert_eq!(scene.get_rounds(rifle).0, 30);
+  assert_eq!(scene.get_rounds(rifle), 30);
 }
 
 #[test]
@@ -285,7 +286,7 @@ fn a_pump_opens_loads_shell_by_shell_and_closes() {
   scene.run(3.0);
 
   assert_eq!(scene.get_hand().state, WeaponState::Idle);
-  assert_eq!(scene.get_rounds(pump), (4, 0));
+  assert_eq!(scene.get_rounds(pump), 4);
   assert_eq!(scene.list_boxes(BUCK), [6]);
   assert_eq!(scene.count_events(|kind| *kind == WeaponEventKind::Open), 1);
   assert_eq!(scene.count_events(|kind| *kind == WeaponEventKind::AddCartridge), 4);
@@ -305,14 +306,14 @@ fn the_trigger_stops_a_shell_by_shell_reload_after_one_more_shell() {
   scene.run(0.6);
   scene.command(WeaponCommand::Reload);
   scene.run(0.9);
-  assert_eq!(scene.get_rounds(pump).0, 1, "open, then one shell added");
+  assert_eq!(scene.get_rounds(pump), 1, "open, then one shell added");
 
   scene.command(WeaponCommand::Fire { is_down: true });
   scene.command(WeaponCommand::Fire { is_down: false });
   scene.run(0.5);
 
   assert_eq!(scene.get_hand().state, WeaponState::Idle);
-  assert_eq!(scene.get_rounds(pump).0, 2);
+  assert_eq!(scene.get_rounds(pump), 2);
 }
 
 #[test]

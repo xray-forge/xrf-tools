@@ -7,18 +7,32 @@ use crate::hit::creature_damage::CreatureDamage;
 use crate::hit::creature_damage_model::CreatureDamageModel;
 use crate::tests::fixtures::configs;
 use crate::tests::scene::{Scene, bullet};
+use crate::tests::scene_worn::SceneWorn;
 
 fn assert_near(actual: f32, expected: f32) {
   assert!((actual - expected).abs() < 1e-5, "{actual} is not {expected}");
 }
 
-/// A stalker taking hits whole for its rank, wearing the vest outfit and, when asked, the bare helmet.
-fn wearer(is_helmeted: bool) -> (Scene, ObjectId, (ObjectId, Option<ObjectId>)) {
+/// A stalker taking hits whole for its rank in its scene, wearing the vest outfit and, when asked, the bare helmet.
+struct Wearer {
+  scene: Scene,
+  stalker: ObjectId,
+  outfit: ObjectId,
+  helmet: Option<ObjectId>,
+}
+
+/// Returns a [`Wearer`], its helmet on where `is_helmeted`.
+fn wearer(is_helmeted: bool) -> Wearer {
   let mut scene: Scene = Scene::new();
   let stalker: ObjectId = scene.add_stalker(50);
-  let (outfit, helmet) = scene.wear(stalker, Some("vest_outfit"), is_helmeted.then_some("bare_helmet"));
+  let worn: SceneWorn = scene.wear(stalker, Some("vest_outfit"), is_helmeted.then_some("bare_helmet"));
 
-  (scene, stalker, (outfit.expect("an outfit"), helmet))
+  Wearer {
+    scene,
+    stalker,
+    outfit: worn.outfit.expect("an outfit"),
+    helmet: worn.helmet,
+  }
 }
 
 /// A hit of `kind` and `power` on `target`'s spine.
@@ -55,7 +69,12 @@ fn reads_outfit_and_helmet_sections() {
 
 #[test]
 fn keeps_the_hit_fraction_of_a_bullet_the_outfit_stops_and_wears_it() {
-  let (mut scene, stalker, (outfit, _)) = wearer(false);
+  let Wearer {
+    mut scene,
+    stalker,
+    outfit,
+    ..
+  } = wearer(false);
   let damages: Vec<CreatureDamage> = scene.step(&[bullet(stalker, Some("bip01_spine"), 1.0, 0.3)]);
 
   // The vest keeps 0.4, the immunity halves, the body counts three quarters.
@@ -65,7 +84,12 @@ fn keeps_the_hit_fraction_of_a_bullet_the_outfit_stops_and_wears_it() {
 
 #[test]
 fn lets_a_bullet_past_the_armour_its_condition_leaves() {
-  let (mut scene, stalker, (outfit, _)) = wearer(false);
+  let Wearer {
+    mut scene,
+    stalker,
+    outfit,
+    ..
+  } = wearer(false);
   let whole: Vec<CreatureDamage> = scene.step(&[bullet(stalker, Some("bip01_spine"), 1.0, 1.0)]);
 
   scene.set_condition(outfit, 0.5);
@@ -79,7 +103,12 @@ fn lets_a_bullet_past_the_armour_its_condition_leaves() {
 
 #[test]
 fn passes_a_bullet_on_a_bone_without_armour_whole_and_unworn() {
-  let (mut scene, stalker, (outfit, _)) = wearer(false);
+  let Wearer {
+    mut scene,
+    stalker,
+    outfit,
+    ..
+  } = wearer(false);
   let damages: Vec<CreatureDamage> = scene.step(&[bullet(stalker, Some("bip01_l_thigh"), 1.0, 0.3)]);
 
   assert_near(damages[0].lost, 0.375);
@@ -88,7 +117,12 @@ fn passes_a_bullet_on_a_bone_without_armour_whole_and_unworn() {
 
 #[test]
 fn wears_the_outfit_before_the_next_hit_of_the_tick() {
-  let (mut scene, stalker, (outfit, _)) = wearer(false);
+  let Wearer {
+    mut scene,
+    stalker,
+    outfit,
+    ..
+  } = wearer(false);
   let shot: Hit = bullet(stalker, Some("bip01_spine"), 1.0, 0.45);
   let damages: Vec<CreatureDamage> = scene.step(&[shot.clone(), shot]);
 
@@ -99,7 +133,12 @@ fn wears_the_outfit_before_the_next_hit_of_the_tick() {
 
 #[test]
 fn meets_the_helmet_after_the_outfit() {
-  let (mut scene, stalker, (outfit, helmet)) = wearer(true);
+  let Wearer {
+    mut scene,
+    stalker,
+    outfit,
+    helmet,
+  } = wearer(true);
   let damages: Vec<CreatureDamage> = scene.step(&[bullet(stalker, Some("bip01_head"), 0.2, 0.3)]);
 
   // No outfit armour on the head; the helmet stops it, keeping half, and has no condition to wear.
@@ -110,7 +149,12 @@ fn meets_the_helmet_after_the_outfit() {
 
 #[test]
 fn takes_its_protection_off_other_kinds() {
-  let (mut scene, stalker, (outfit, _)) = wearer(false);
+  let Wearer {
+    mut scene,
+    stalker,
+    outfit,
+    ..
+  } = wearer(false);
   let damages: Vec<CreatureDamage> =
     scene.step(&[hit(stalker, HitKind::Strike, 0.5), hit(stalker, HitKind::Burn, 0.5)]);
 
@@ -138,7 +182,12 @@ fn weighs_a_bullet_by_the_other_formula_when_both_its_numbers_are_given() {
 
 #[test]
 fn tells_the_outfit_then_the_helmet_worn_and_leaves_out_other_items() {
-  let (mut scene, stalker, (outfit, helmet)) = wearer(true);
+  let Wearer {
+    mut scene,
+    stalker,
+    outfit,
+    helmet,
+  } = wearer(true);
 
   scene.set_condition(outfit, 0.7);
 

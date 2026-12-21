@@ -5,5 +5,6 @@ mod fixtures;
 mod health;
 mod scene;
 mod scene_equipment;
+mod scene_worn;
 mod visual;
 mod wound;

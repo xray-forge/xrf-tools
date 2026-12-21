@@ -60,6 +60,13 @@ struct Body {
   medkit: ObjectId,
 }
 
+/// What a body holds: the sections of its items, sorted, and the rounds of its ammo.
+#[derive(Debug, PartialEq)]
+struct BodyHeld {
+  sections: Vec<String>,
+  rounds: u32,
+}
+
 impl Body {
   fn new() -> Self {
     let mut game: GameState = state();
@@ -133,8 +140,8 @@ impl Body {
     id
   }
 
-  /// The sections the body holds, sorted, beside the rounds of its ammo.
-  fn held(&self) -> (Vec<String>, u32) {
+  /// What the body holds.
+  fn held(&self) -> BodyHeld {
     let objects: &ObjectRegistry = &self.game.world.objects;
     let mut sections: Vec<String> = objects
       .get_children(self.body)
@@ -151,7 +158,7 @@ impl Body {
 
     sections.sort();
 
-    (sections, rounds)
+    BodyHeld { sections, rounds }
   }
 }
 
@@ -169,8 +176,8 @@ fn a_dead_stalker_keeps_its_medkit_wears_its_rifle_loses_its_pda_and_takes_its_c
   assert_eq!(objects.get_parent(scene.medkit), Some(scene.body));
   assert_eq!(
     scene.held(),
-    (
-      vec![
+    BodyHeld {
+      sections: vec![
         String::from(AMMO),
         String::from(AMMO),
         String::from(MEDKIT),
@@ -178,8 +185,8 @@ fn a_dead_stalker_keeps_its_medkit_wears_its_rifle_loses_its_pda_and_takes_its_c
         String::from(MEDKIT),
         String::from(RIFLE)
       ],
-      45
-    )
+      rounds: 45,
+    }
   );
 }
 
@@ -192,8 +199,8 @@ fn a_dead_stalker_takes_the_drops_counted_at_the_games_difficulty() {
 
   assert_eq!(
     scene.held(),
-    (
-      vec![
+    BodyHeld {
+      sections: vec![
         String::from(MEDKIT),
         String::from(MEDKIT),
         String::from(MEDKIT),
@@ -201,8 +208,8 @@ fn a_dead_stalker_takes_the_drops_counted_at_the_games_difficulty() {
         String::from(MEDKIT),
         String::from(RIFLE)
       ],
-      0
-    ),
+      rounds: 0,
+    },
     "four medkits beside its own and no ammo, as the master's counts give"
   );
 }
@@ -229,7 +236,7 @@ fn the_same_seed_body_and_tick_wear_the_rifle_the_same() {
 #[test]
 fn custom_data_its_section_names_keeps_a_body_as_it_was_and_drops_nothing() {
   let mut scene: Body = Body::new();
-  let before: (Vec<String>, u32) = scene.held();
+  let before: BodyHeld = scene.held();
   let condition: Option<f32> = scene
     .game
     .world
@@ -270,7 +277,7 @@ fn custom_data_its_section_names_keeps_a_body_as_it_was_and_drops_nothing() {
 #[test]
 fn the_death_loot_hook_decides_what_the_body_takes() {
   let mut scene: Body = Body::new();
-  let before: (Vec<String>, u32) = scene.held();
+  let before: BodyHeld = scene.held();
 
   scene
     .game

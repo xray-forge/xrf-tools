@@ -24,6 +24,7 @@ use crate::system::health::Health;
 use crate::system::health_context::HealthContext;
 use crate::tests::fixtures::{configs, visual};
 use crate::tests::scene_equipment::SceneEquipment;
+use crate::tests::scene_worn::SceneWorn;
 use crate::wound::creature_wounds::CreatureWounds;
 
 /// Online creatures of the fixture's sections at full health, stepped tick by tick, game time standing still unless a
@@ -84,13 +85,8 @@ impl Scene {
   }
 
   /// Puts on `wearer` a new outfit of `outfit` and a new helmet of `helmet`, each item of its section at whole
-  /// condition, returning their ids.
-  pub(crate) fn wear(
-    &mut self,
-    wearer: ObjectId,
-    outfit: Option<&str>,
-    helmet: Option<&str>,
-  ) -> (Option<ObjectId>, Option<ObjectId>) {
+  /// condition, returning them.
+  pub(crate) fn wear(&mut self, wearer: ObjectId, outfit: Option<&str>, helmet: Option<&str>) -> SceneWorn {
     let mut create = |section: &str| {
       let item: ObjectId = self.create(section, ClsId::EStlk);
 
@@ -98,7 +94,10 @@ impl Scene {
 
       item
     };
-    let worn: (Option<ObjectId>, Option<ObjectId>) = (outfit.map(&mut create), helmet.map(&mut create));
+    let worn: SceneWorn = SceneWorn {
+      outfit: outfit.map(&mut create),
+      helmet: helmet.map(&mut create),
+    };
 
     self.equipment.worn.insert(wearer, worn);
 
