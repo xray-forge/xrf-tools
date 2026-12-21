@@ -30,7 +30,7 @@ pub struct SimulationConfig {
 }
 
 impl SimulationConfig {
-  /// Start squad config under `configs`, in the places trees keep it: Anomaly's `misc`, then xrf-engine's
+  /// Start squad config under `configs`, in the places trees keep it: `misc`, then xrf-engine's
   /// `managers\simulation`; the first held is read (`ConfigSource::read_first`).
   pub const START_FILES: [&'static str; 2] = ["misc\\simulation.ltx", "managers\\simulation\\simulation.ltx"];
 
@@ -234,7 +234,7 @@ impl SimulationConfig {
 
   /// Reads the start squads: vanilla's `[start_position_<level>]` sections in graph order, each line a squad and its
   /// smarts (`sim_board:fill_start_position`, which stopped at the first missing level; here it is skipped). Trees
-  /// without them use Anomaly's per-smart sections of squad and count lines.
+  /// without them keep a section per smart, each line a squad and its count.
   fn read_start(&mut self, file: &ConfigFile, levels: &[String]) -> Vec<StartSquad> {
     let mut lines: Vec<StartSquad> = Vec::new();
     let mut is_vanilla: bool = false;

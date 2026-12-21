@@ -11,7 +11,7 @@ pub type HealthHitModifier = dyn Fn(&ObjectRegistry, &Hit, f32) -> f32 + Send + 
 /// Health's hooks, each holding a default that keeps the game's own numbers until a script replaces it.
 #[derive(Clone, Debug)]
 pub struct HealthHooks {
-  /// A hit's power once armour and immunity weakened it, as monolith hands `_G.CBeforeHitAfterCalcs` the hit.
+  /// A hit's power once armour and immunity weakened it, as the engine hands `_G.CBeforeHitAfterCalcs` the hit.
   pub after_hit_calcs: Hook<HealthHitModifier>,
 }
 

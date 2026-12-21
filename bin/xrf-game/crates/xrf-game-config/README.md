@@ -30,7 +30,7 @@ The reader follows X-Ray:
 | Always (`r_float` and similar, which abort when missing) | `require`, `require_or` | Is an issue.       |
 
 A key of the wrong type is always an issue. Where X-Ray would abort, the game logs the issue and continues with the
-default, which the owning system documents as Call of Pripyat's or Anomaly's value.
+owning system's default.
 
 ## Checks
 

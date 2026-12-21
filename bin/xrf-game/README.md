@@ -18,7 +18,7 @@ reports, logging and the run's assembly. Keeping them out of `main` makes them t
 
 ```powershell
 cargo make build-game
-cargo make run-game start all --root C:\Games\anomaly
+cargo make run-game start all --root C:\Games\stalker
 ```
 
 `build-game` builds the game and its MCP bridge with the `dev-optimized` profile into `target/dev-optimized`.

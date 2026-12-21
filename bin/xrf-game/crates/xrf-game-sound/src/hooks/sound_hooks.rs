@@ -13,7 +13,7 @@ pub type SoundCueModifier = dyn Fn(&MaterialContact, Vec<SoundCue>) -> Vec<Sound
 /// Hooks deciding the sounds of objects meeting materials, each keeping the game's choice until a script replaces it.
 #[derive(Clone, Debug)]
 pub struct SoundHooks {
-  /// A footstep's sounds, as monolith's `CActor__FootstepCallback` may refuse the actor's.
+  /// A footstep's sounds, which a script's `CActor__FootstepCallback` may refuse for the actor.
   pub footstep: Hook<SoundCueModifier>,
   /// A jump's sounds, which X-Ray leaves to `CActor_on_jump`'s scripts.
   pub jump: Hook<SoundCueModifier>,

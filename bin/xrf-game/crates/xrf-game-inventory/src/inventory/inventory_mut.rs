@@ -19,7 +19,7 @@ use crate::scene::inventory_scene::InventoryScene;
 use crate::scene::inventory_scene_mut::InventorySceneMut;
 use crate::search::holder_search::HolderSearch;
 
-/// A change of every owner's inventory at `tick`, monolith's `CInventory` rules writing the world's `InventoryStores`
+/// A change of every owner's inventory at `tick`, X-Ray's `CInventory` rules writing the world's `InventoryStores`
 /// with the tree's configs: taking, giving, moving, dropping and activating items, and placing what owners brought
 /// online hold. Reads go through [`Self::get`].
 #[derive(Debug)]
@@ -31,7 +31,7 @@ pub struct InventoryMut<'a> {
 }
 
 impl<'a> InventoryMut<'a> {
-  /// How far an owner's eye reaches an item it takes, in metres: monolith's pickup ray range and its call-of-duty
+  /// How far an owner's eye reaches an item it takes, in metres: the engine's pickup ray range and its call-of-duty
   /// pickup's distance (`Actor.cpp`, `Actor_Feel.cpp`).
   pub const PICKUP_REACH: f32 = 2.0;
 

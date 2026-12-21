@@ -6,7 +6,7 @@ impl StaminaConfig {
   /// Key of the actor section naming its condition section (`condition_sect`); the actor section itself where unset.
   pub const CONDITION_SECTION_KEY: &'static str = "condition_sect";
 
-  /// Reads stamina from the actor's condition section. Missing or invalid keys are issues and keep Anomaly's values, as
+  /// Reads stamina from the actor's condition section. Missing or invalid keys are issues and keep the defaults, as
   /// X-Ray reads each unconditioned.
   pub fn read(section: &mut ConfigReader<'_, '_>) -> Self {
     let defaults: Self = Self::default();

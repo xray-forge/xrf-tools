@@ -46,7 +46,7 @@ Each step applies the heading first, then moves.
   straight up and down, at `speed` m/s times `boost` with the accelerate key held. Diagonals are not faster. Its `step`
   is public, so the game's free camera flies by the same rule.
 - **`WalkMode`** moves like X-Ray's actor, with settings from the tree's `[actor]` section (missing or invalid keys keep
-  Anomaly's values and are logged). Call of Pripyat's actor runs at 3.8 m/s, Anomaly's at 2.77 m/s.
+  the defaults and are logged). Call of Pripyat's actor runs at 3.8 m/s, the defaults' at 2.77 m/s.
   - Control acceleration is `walk_accel` times the pace factors (run, back, standing strafe, sprint), and speed is
     capped at a tenth of it. In the air the actor barely steers (`air_control_param`).
   - Sprint applies while running forward, or sideways while standing, as in `Actor_Movement.cpp`; it adds nothing to
@@ -76,7 +76,7 @@ to scripts' `CActor_on_jump` and `CActor_on_land` listeners.
 **Fall damage:** the impact speed is the fall speed or the slide speed times `fPHFriction`, whichever is larger (the
 whole speed on a passable material), times the material's `fBounceDamageFactor`. Above `[actor]` `ph_crash_speed_min`,
 the landing carries a `MovementCrash` with power scaled towards `ph_crash_speed_max`: radiation on an injurious
-material, else a strike. Monolith counts every contact, but walking never reaches the minimum, so only landings count.
+material, else a strike. The engine counts every contact, but walking never reaches the minimum, so only landings count.
 
 **Falling out of the level:** a fall accelerates up to 150 m/s, X-Ray's character speed limit. Once the feet are 10 m
 below the level's lowest face, a warning names the spot and the actor is placed back where it last stood on solid

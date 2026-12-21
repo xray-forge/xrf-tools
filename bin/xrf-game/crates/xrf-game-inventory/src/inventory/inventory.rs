@@ -10,7 +10,7 @@ use crate::item::item_configs::ItemConfigs;
 use crate::item::item_entry::ItemEntry;
 use crate::item::item_place::ItemPlace;
 
-/// A read of every owner's inventory, monolith's `CInventory` queries over the world's `InventoryStores` with the
+/// A read of every owner's inventory, X-Ray's `CInventory` queries over the world's `InventoryStores` with the
 /// tree's configs: where each item stands, what is in hand, and what an owner carries and may carry. `InventoryMut`
 /// changes the rows by the same rules.
 #[derive(Clone, Copy, Debug)]
@@ -179,8 +179,8 @@ impl<'a> Inventory<'a> {
     }
   }
 
-  /// `CInventory::CanPutInBelt`, without the free-room check Anomaly removed: the actor's belt, an item that hangs
-  /// there, and room left of its outfit's count.
+  /// `CInventory::CanPutInBelt` without a free-room check: the actor's belt, an item that hangs there, and room left
+  /// of its outfit's count.
   pub(crate) fn can_put_in_belt(
     self,
     registry: &ObjectRegistry,

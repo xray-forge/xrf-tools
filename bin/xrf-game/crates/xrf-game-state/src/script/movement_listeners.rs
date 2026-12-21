@@ -9,9 +9,9 @@ use crate::script::game_object_api::GameObjectApi;
 /// its movement left it.
 pub(crate) type MovementListener = dyn Fn(&mut GameObjectApi<'_>, &MovementEvent) + Send + Sync;
 
-/// The listeners monolith calls by global name as the actor moves: on a jump (`CActor_on_jump`, `Actor_Movement.cpp`)
-/// and on a landing, told its speed (`CActor_on_land`, `Actor_Movement.cpp`). Each does nothing until a script
-/// replaces it.
+/// The listeners the engine calls by global name as the actor moves: on a jump (`CActor_on_jump`,
+/// `Actor_Movement.cpp`) and on a landing, told its speed (`CActor_on_land`, `Actor_Movement.cpp`). Each does nothing
+/// until a script replaces it.
 #[derive(Clone, Debug)]
 pub(crate) struct MovementListeners {
   on_jump: Hook<MovementListener>,
@@ -39,7 +39,7 @@ impl MovementListeners {
     }
   }
 
-  /// Returns the listener monolith calls by global `name`; `None` for a name no listener has.
+  /// Returns the listener the engine calls by global `name`; `None` for a name no listener has.
   pub(crate) fn find_by_name(&mut self, name: &str) -> Option<&mut Hook<MovementListener>> {
     [&mut self.on_jump, &mut self.on_land]
       .into_iter()

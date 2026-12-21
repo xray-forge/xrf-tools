@@ -2,7 +2,7 @@
 name = "xrf-game-weapons"
 version = "0.1.0"
 publish = false
-description = "XRF game: firearms, their configs, hud motions and state machine, by monolith's rules"
+description = "XRF game: firearms, their configs, hud motions and state machine, by X-Ray's rules"
 authors = ["Neloreck"]
 edition.workspace = true
 rust-version.workspace = true

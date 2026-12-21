@@ -1,7 +1,7 @@
 use xrf_game_archive::Archived;
 
 /// Stamina's settings from the actor's condition section (`CActorCondition::LoadCondition`). Powers are shares of full
-/// stamina; rates are per game second. Defaults are Anomaly's `[actor_condition]`.
+/// stamina; rates are per game second. Defaults stand in for missing or invalid keys.
 #[derive(Clone, Copy, Debug, PartialEq, Archived)]
 pub struct StaminaConfig {
   /// Spent a second walking (`walk_power`).

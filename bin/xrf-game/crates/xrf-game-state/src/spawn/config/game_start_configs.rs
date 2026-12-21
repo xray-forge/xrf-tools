@@ -40,7 +40,7 @@ impl GameStartConfigs {
     }
   }
 
-  /// Reads the collide sound volumes from `system.ltx` `[sound]`, Anomaly's where it fails, each failure an issue.
+  /// Reads the collide sound volumes from `system.ltx` `[sound]`, the defaults where it fails, each failure an issue.
   pub(crate) fn read_material_sounds(configs: &dyn ConfigSource, issues: &mut ConfigIssues) -> MaterialSoundsConfig {
     configs
       .get_system()
@@ -50,7 +50,7 @@ impl GameStartConfigs {
       })
   }
 
-  /// Reads what bullets fly by from `[bullet_manager]`, Anomaly's where it fails, each failure an issue.
+  /// Reads what bullets fly by from `[bullet_manager]`, the defaults where it fails, each failure an issue.
   pub(crate) fn read_ballistics(configs: &dyn ConfigSource, issues: &mut ConfigIssues) -> BallisticsConfig {
     configs
       .get_system()

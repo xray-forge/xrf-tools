@@ -1,6 +1,6 @@
 # xrf-game-inventory
 
-Inventories as monolith's `CInventory` keeps them. The crate keeps no state: `InventoryStores` holds every owner's item
+Inventories as X-Ray's `CInventory` keeps them. The crate keeps no state: `InventoryStores` holds every owner's item
 places and is saved with the world, and `InventoryConfig` and `ItemConfigs` are read once into the game's static data.
 `Inventory` reads them; `InventoryMut` changes the stores during a tick.
 
@@ -9,7 +9,7 @@ places and is saved with the world, and `InventoryConfig` and `ItemConfigs` are 
 - **Who holds what** is the object registry's parent relation. The inventory only keeps where each held item sits
   (`ItemPlace`: a slot, the belt or the ruck) and which slot each owner has in hand.
 - Every move hands the item over with the registry's `transfer`, so it goes online or offline with its new holder.
-- Places exist while the item is online. An owner going offline loses its items' places, as monolith clears their
+- Places exist while the item is online. An owner going offline loses its items' places, as the engine clears their
   client data; `place_online` restores them when it returns.
 - **Owners** are the actor, stalkers and traders. The actor always uses its belt. A stalker carries up to its
   section's `inv_max_weight` (else `[inventory]` `max_weight`) and never puts an outfit or PDA in its slots.
@@ -102,8 +102,8 @@ Random draws come from the caller's `SupplyRoll`.
 
 ## Configs
 
-- `InventoryConfig` reads `[inventory]`: the slots (while `slot_persistent_N` and `slot_active_N` exist, as Anomaly
-  defines them) and `max_weight`.
+- `InventoryConfig` reads `[inventory]`: the slots (while `slot_persistent_N` and `slot_active_N` exist) and
+  `max_weight`.
 - `ItemConfigs` reads every section whose class is an inventory item, including worn gear's `power_loss` (read by
   stamina) and the `visual`.
 - `ItemConfigs::fill_made` gives an item made during play the rows its class would start with: new condition, its

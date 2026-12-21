@@ -9,8 +9,8 @@ impl WalkMode {
   pub const ACTOR_SECTION: &'static str = "actor";
 
   /// Reads walking from the tree's `[actor]` (`CActor::Load`): acceleration, pace factors, air control, jump, eye,
-  /// crash speeds, box heights and mass. Missing or invalid keys are issues and keep Anomaly's values, except strafe
-  /// factors, which default to 1.
+  /// crash speeds, box heights and mass. Missing or invalid keys are issues and keep the defaults, strafe factors
+  /// 1.
   pub fn read(section: &mut ConfigReader<'_, '_>) -> Self {
     let defaults: Self = Self::default();
     let mode: Self = Self {

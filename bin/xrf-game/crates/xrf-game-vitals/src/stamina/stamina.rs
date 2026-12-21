@@ -53,7 +53,7 @@ impl Stamina {
     !self.is_winded
   }
 
-  /// Returns whether the creature may jump, which monolith ties to sprinting (`CanJump`).
+  /// Returns whether the creature may jump, which the engine ties to sprinting (`CanJump`).
   pub fn can_jump(&self) -> bool {
     !self.is_winded
   }

@@ -11,8 +11,8 @@ use crate::sound::game_sound_view::GameSoundView;
 /// the world lock, joined with the audio scene description as xrf-editor joins them.
 ///
 /// Both halves are read in place: the world lock covers a copy of a few dozen voices, and the audio control thread
-/// answers on wake within its current tick, never waiting on the device. On Anomaly Zaton both took under 0.2 ms at
-/// worst.
+/// answers on wake within its current tick, never waiting on the device. On a populated level both took under 0.2 ms
+/// at worst.
 pub struct GameSoundRead {
   /// Minimum time between two reads.
   period: Duration,

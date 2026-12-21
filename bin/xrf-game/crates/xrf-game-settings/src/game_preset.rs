@@ -100,9 +100,9 @@ impl GamePreset {
     view.mip_chain_bloom.mode = RenderBloomMode::MipChain;
     view.fog.mode = RenderFogMode::Height;
     view.glass.mode = RenderGlassMode::Refractive;
-    // The flow-field foliage motion, each tuft stood along its ground's slope, planted to 250 m (at 150 m, GAMMA's
-    // extreme, the far slopes seen from a rise stand bare; 250 m costs 0.1 to 0.25 ms more) and casting its own shadows
-    // in the sun's two nearest cascades out to 75 m, where a third cascade's cards cost more than they show.
+    // The flow-field foliage motion, each tuft stood along its ground's slope, planted to 250 m (at 150 m the far
+    // slopes seen from a rise stand bare; 250 m costs 0.1 to 0.25 ms more) and casting its own shadows in the sun's two
+    // nearest cascades out to 75 m, where a third cascade's cards cost more than they show.
     view.grass.foliage.mode = RenderFoliageMode::FlowField;
     view.grass.is_aligned = true;
     view.grass.is_shadowed = true;
@@ -114,7 +114,7 @@ impl GamePreset {
     // The opaque surfaces' depth drawn first, so a pixel under stacked walls, decks and trunks is shaded once.
     view.is_depth_prepassed = true;
     view.is_occlusion_culled = true;
-    // Anomaly's soft shadows for the lights.
+    // The lights' shadows filtered soft.
     view.lights.shadow_filter = RenderLightShadowFilter::Soft;
     // Trees stand in as impostors twice as far as the engine's: a clump's screen area falls with its distance squared
     // and the thresholds are squared, so half the engine's `r_ssaLOD_A` and `r_ssaLOD_B`.
@@ -153,7 +153,7 @@ impl GamePreset {
     view.water.mode = RenderWaterMode::Refractive;
 
     settings.render.texture_filtering = RenderTextureFiltering::Anisotropic16;
-    // The engine's full quality, `texture_lod 0`, as Anomaly's extreme preset sets it.
+    // The engine's full texture quality, `texture_lod 0`, skipping no mip level.
     settings.render.texture_lod = 0;
     // NVIDIA Reflex Low Latency where the GPU has it; Boost left to the player, as it costs power.
     settings.render.low_latency = RenderLowLatency::On;

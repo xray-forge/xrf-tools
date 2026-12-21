@@ -13,7 +13,7 @@ use crate::state::game_stores::GameStores;
 
 /// The world as a script sees it at a yield point (`game_object` and `alife()`), over `&mut` world access: a setter
 /// writes its store at once, so the script reads its own writes in the same call. Created objects get their id and
-/// record at once; their other rows join when the yield ends (`close`), as monolith's spawn queue spawns them after
+/// record at once; their other rows join when the yield ends (`close`), as the engine's spawn queue spawns them after
 /// the script returns (`Level_network_spawn.cpp`). Scripts draw from the script stream of the object they run for.
 /// Methods are grouped by domain beside this file.
 pub struct GameObjectApi<'w> {

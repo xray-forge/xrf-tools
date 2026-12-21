@@ -12,7 +12,7 @@ from each tree.
 `SimulationConfig::read` reads everything once per game start:
 
 - **Start squads** (`StartSquad`) from `simulation.ltx`: vanilla's `[start_position_<level>]` sections in graph order,
-  one line per squad and its smarts. Trees without them use Anomaly's per-smart sections.
+  one line per squad and its smarts. Trees without them keep a section per smart, one line per squad and its count.
 - **Squad sections** (`SquadDescription`, from `squad_descr*.ltx`): faction, fixed and weighted random members with
   their count, spawn point, script target and behaviour. Each squad and member section's class and visual and
   `character_profile` are read too (`SimulationCreature`).
@@ -22,8 +22,8 @@ from each tree.
   condlist, respawn sections, respawn radius, idle time and arrival distance. Every `se_smart_terrain` in the spawn is
   an input.
 
-The three simulation files live under `misc` in Anomaly and `managers\simulation` in xrf-engine; each is read from
-whichever the tree has.
+The three simulation files live under `misc` or, in xrf-engine, `managers\simulation`; each is read from whichever the
+tree has.
 
 Section lines follow engine order: X-Ray's `CInifile` sorts keys and keeps each once. Vanilla Zaton writes 37 start
 lines with repeated keys, so it starts with 33 squads.

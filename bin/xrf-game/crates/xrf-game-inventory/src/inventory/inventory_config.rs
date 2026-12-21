@@ -10,8 +10,8 @@ pub struct InventoryConfig {
   pub slots: Vec<InventorySlot>,
   /// Kilograms (`max_weight`).
   pub max_weight: f32,
-  /// Kilograms each owner section carries in place of `max_weight` (`inv_max_weight`, `CInventoryOwner::Load`), as
-  /// Anomaly's stalkers carry 10,000,000.
+  /// Kilograms each owner section carries in place of `max_weight` (`inv_max_weight`, `CInventoryOwner::Load`), up
+  /// to 10,000,000 for some trees' stalkers.
   pub owner_weights: HashMap<String, f32>,
 }
 
@@ -50,7 +50,7 @@ impl InventoryConfig {
 }
 
 impl Default for InventoryConfig {
-  /// Anomaly's `[inventory]`: fourteen slots, the bolt's and the scripted animation's persistent, the outfit's,
+  /// An `[inventory]` of fourteen slots, the bolt's and the scripted animation's persistent, the outfit's,
   /// detector's, torch's, helmet's and backpack's never in hand; 35 kg.
   fn default() -> Self {
     let slots: Vec<InventorySlot> = (1..=14_u8)

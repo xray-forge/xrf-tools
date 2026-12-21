@@ -38,7 +38,7 @@ the hit kind, the power and the armour piercing. Its power is reduced in this or
 3. by the worn outfit, then the helmet;
 4. for radiation, by radiation protection;
 5. by the immunity to its kind, as modifiers change it;
-6. by the `health.hit` modifier hook (monolith's `CBeforeHitAfterCalcs`).
+6. by the `health.hit` modifier hook (a script's `CBeforeHitAfterCalcs`).
 
 The health lost is that power times the condition's health share, and for burns and wounds also times the bone's hit
 scale. Radiation takes no health; it adds its power as radiation instead. A wound, cut or explosion also opens a wound

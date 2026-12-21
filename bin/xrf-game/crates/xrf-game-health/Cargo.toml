@@ -2,7 +2,7 @@
 name = "xrf-game-health"
 version = "0.1.0"
 publish = false
-description = "XRF game: every creature's health, lost to hits by monolith's armour, bone scales and immunities"
+description = "XRF game: every creature's health, lost to hits by X-Ray's armour, bone scales and immunities"
 authors = ["Neloreck"]
 edition.workspace = true
 rust-version.workspace = true

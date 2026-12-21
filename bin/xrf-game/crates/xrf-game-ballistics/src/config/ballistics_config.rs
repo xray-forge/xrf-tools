@@ -19,7 +19,7 @@ pub struct BallisticsConfig {
 }
 
 impl Default for BallisticsConfig {
-  /// Anomaly's values.
+  /// The values a missing or invalid key keeps.
   fn default() -> Self {
     Self {
       gravity: 9.81,
@@ -35,7 +35,7 @@ impl BallisticsConfig {
   /// Section holding the values.
   pub const SECTION: &'static str = "bullet_manager";
 
-  /// Reads the values from `section`; missing or invalid keys are issues and keep Anomaly's values.
+  /// Reads the values from `section`; missing or invalid keys are issues and keep the defaults.
   pub fn read(section: &mut ConfigReader<'_, '_>) -> Self {
     let defaults: Self = Self::default();
 

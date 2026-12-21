@@ -7,10 +7,10 @@ use xrf_spawn::AlifeClass;
 use crate::script::game_object_api::GameObjectApi;
 
 /// A before-hit guard (`_G.<class>__BeforeHitCallback`): given the hit its target is about to take, it may rewrite the
-/// hit in place, and refuses it by returning false, as monolith returns before `ApplyScriptHit`.
+/// hit in place, and refuses it by returning false, as the engine returns before `ApplyScriptHit`.
 pub(crate) type BeforeHitGuard = dyn Fn(&mut GameObjectApi<'_>, &mut Hit) -> bool + Send + Sync;
 
-/// The before-hit guards by the class of the creature hit, each under the global name monolith calls: the actor's
+/// The before-hit guards by the class of the creature hit, each under the global name the engine calls: the actor's
 /// (`Actor.cpp:686`), a stalker's (`ai_stalker_fire.cpp:413`) and a monster's (`base_monster.cpp:474`). Each holds a
 /// guard letting every hit through until a script replaces it.
 #[derive(Clone, Debug)]
@@ -43,7 +43,7 @@ impl BeforeHitGuards {
     }
   }
 
-  /// Returns the guard monolith calls by global `name`; `None` for a name no guard has.
+  /// Returns the guard the engine calls by global `name`; `None` for a name no guard has.
   pub(crate) fn find_by_name(&mut self, name: &str) -> Option<&mut Hook<BeforeHitGuard>> {
     [&mut self.actor, &mut self.stalker, &mut self.monster]
       .into_iter()

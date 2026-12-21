@@ -1,7 +1,7 @@
 use xrf_game_objects::ObjectId;
 use xrf_game_script::CallbackKind;
 
-/// What an event callback is told, by its kind, with the arguments monolith passes after the object it fires on.
+/// What an event callback is told, by its kind, with the arguments the engine passes after the object it fires on.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ScriptEvent {
   /// The object took a hit (`eHit`): its power, who struck and on which bone. A hit carries no direction yet.

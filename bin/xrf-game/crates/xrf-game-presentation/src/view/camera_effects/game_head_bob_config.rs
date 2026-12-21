@@ -1,7 +1,7 @@
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
 
 /// Head bob settings from `[bobbing_effector]` (`CEffectorBobbing`): the view's swing in radians and metres, and its
-/// pace in radians a second, walking, running and limping. Defaults are Anomaly's, the limp's Call of Pripyat's.
+/// pace in radians a second, walking, running and limping. Defaults stand in for missing or invalid keys.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GameHeadBobConfig {
   /// Swing walking (`walk_amplitude`).
@@ -36,14 +36,14 @@ impl GameHeadBobConfig {
   pub(crate) const SECTION: &'static str = "bobbing_effector";
 
   /// Reads the head bob from `system`'s `[bobbing_effector]`; a missing section is an issue in `issues` and keeps
-  /// Anomaly's values, as is each missing or invalid key.
+  /// the defaults, as does each missing or invalid key.
   pub(crate) fn of_system(system: &ConfigFile, issues: &mut ConfigIssues) -> Self {
     system
       .require_section(Self::SECTION, issues)
       .map_or_else(Self::default, |mut section| Self::read(&mut section))
   }
 
-  /// Reads the head bob from its section. Missing or invalid keys are issues and keep Anomaly's values, as X-Ray reads
+  /// Reads the head bob from its section. Missing or invalid keys are issues and keep the defaults, as X-Ray reads
   /// each unconditioned.
   pub(crate) fn read(section: &mut ConfigReader<'_, '_>) -> Self {
     let defaults: Self = Self::default();

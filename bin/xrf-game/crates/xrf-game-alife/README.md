@@ -46,7 +46,7 @@ Not implemented yet: objects on other levels going offline on a level change.
 ## Schedule
 
 Each update, `AlifeSchedule::update` updates a fixed number of offline objects across all levels: `objects_per_update`,
-10 in Call of Pripyat and 20 in Anomaly.
+10 where the tree sets none, as in Call of Pripyat.
 
 - Stalkers, monsters, smart terrains and squads can be scheduled.
 - An object needs an update while it is offline and not a squad member: a creature when alive and under A-Life

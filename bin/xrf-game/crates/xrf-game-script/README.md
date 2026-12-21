@@ -9,7 +9,7 @@ with no system and no script runtime. Game crates may depend on it alongside `xr
   last real save. A replay digest reads those bytes as they are and never calls `save`.
 - **`NamedStore`** holds values mods keep on an object by name (`ScriptValue`): bool, number, string, object id, vector,
   or a table ordered by key, so saves always read them in one order.
-- **`CallbackKind`** lists X-Ray's `GameObject::ECallbackType` in monolith's order, including every optional kind its
+- **`CallbackKind`** lists X-Ray's `GameObject::ECallbackType` in its order, including every optional kind the engine's
   build enables (58 in all), each found by its `callback` table name. A `CallbackSet` holds one bit per kind. A save
   keeps only the kinds, not the callback functions, so a load clears the functions.
 

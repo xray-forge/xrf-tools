@@ -55,7 +55,7 @@ impl<'a> Weapons<'a> {
   /// Moves the clock on, then steps each holder in id order: draws or puts away the weapon its hand asks for, takes its
   /// commands of the context in order, then moves its motion, queue and recoil on. Each thing done goes to the events,
   /// then to its sounds; a recoil turns the holder's view where it has one. The player's shots carry the game's
-  /// difficulty's hit power, every other holder's the master's, as monolith's NPCs fire `fvHitPower[egdMaster]`.
+  /// difficulty's hit power, every other holder's the master's, as X-Ray's NPCs fire `fvHitPower[egdMaster]`.
   pub fn step(time: &LoopTime, context: WeaponsContext<'_>) {
     let WeaponsContext {
       configs,

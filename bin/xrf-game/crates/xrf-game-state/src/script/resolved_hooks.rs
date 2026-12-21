@@ -20,8 +20,8 @@ use crate::script::script_function::ScriptFunction;
 use crate::script::script_module::ScriptModule;
 
 /// Every hook the game calls, as typed fields resolved once at game start: each system's own, the before-hit guards
-/// scripts bind by monolith's global names, the global event callbacks by kind, and the binder classes by name. A step
-/// calls the function a field holds, with no type check, and looks up by name only a bound object's binder class.
+/// scripts bind by the engine's global names, the global event callbacks by kind, and the binder classes by name. A
+/// step calls the function a field holds, with no type check, and looks up by name only a bound object's binder class.
 #[derive(Clone, Default)]
 pub struct ResolvedHooks {
   pub alife: AlifeHooks,
@@ -31,7 +31,7 @@ pub struct ResolvedHooks {
   pub(crate) functions: SimulationFunctions,
   pub(crate) health: HealthHooks,
   pub inventory: InventoryHooks,
-  /// The actor's jump and landing listeners, by monolith's global names.
+  /// The actor's jump and landing listeners, by the engine's global names.
   pub(crate) movement: MovementListeners,
   pub(crate) sound: SoundHooks,
   pub(crate) weapons: WeaponHooks,

@@ -31,10 +31,10 @@ lives again.
 - The motion is drawn from the section's `random_death_animations`, keyed by the creature and tick.
 - A section naming none uses its kind's default: `norm_death_0` for a stalker, `stand_die_0` for a monster, else
   `death_init` if the visual lacks those.
-- Anomaly's death motions stop at their last frame, which becomes the corpse's pose for drawing and for hits alike.
+- Death motions stop at their last frame, which becomes the corpse's pose for drawing and for hits alike.
 - A creature that comes online already dead plays its fall once.
 
-Not modelled: monolith's hit-specific death motions (`kill_burst`, `kill_headshot`, ...) and ragdolls.
+Not modelled: hit-specific death motions (`kill_burst`, `kill_headshot`, ...) and ragdolls.
 
 ## Lifecycle
 

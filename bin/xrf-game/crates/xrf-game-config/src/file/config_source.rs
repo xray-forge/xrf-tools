@@ -25,7 +25,7 @@ pub trait ConfigSource: Send + Sync {
   /// the text has one.
   fn read_text(&self, name: &str, text: &str) -> XrfResult<ConfigFile>;
 
-  /// Reads a config that trees keep in different places, such as Anomaly's `misc\simulation.ltx` and xrf-engine's
+  /// Reads a config that trees keep in different places, such as `misc\simulation.ltx` and xrf-engine's
   /// `managers\simulation\simulation.ltx`, from the first of `paths` the tree holds; a held one that does not resolve
   /// ends the search, so a broken file is never hidden behind a missing one.
   ///

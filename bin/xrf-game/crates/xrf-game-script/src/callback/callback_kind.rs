@@ -1,5 +1,5 @@
-/// A kind of event a script sets a callback for on an object (`GameObject::ECallbackType`), in monolith's order with
-/// every optional kind its build enables, each known to scripts by its `callback` table name.
+/// A kind of event a script sets a callback for on an object (`GameObject::ECallbackType`), in the enum's order with
+/// every optional kind the engine's build enables, each known to scripts by its `callback` table name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(u8)]
 pub enum CallbackKind {
@@ -64,7 +64,7 @@ pub enum CallbackKind {
 }
 
 impl CallbackKind {
-  /// Every kind, in monolith's order.
+  /// Every kind, in `ECallbackType`'s order.
   pub const ALL: [Self; 58] = [
     Self::TradeStart,
     Self::TradeStop,
@@ -126,7 +126,7 @@ impl CallbackKind {
     Self::NetSpawnAfter,
   ];
 
-  /// Returns the kind's place in monolith's order.
+  /// Returns the kind's place in `ECallbackType`'s order.
   pub fn get_index(self) -> u8 {
     self as u8
   }

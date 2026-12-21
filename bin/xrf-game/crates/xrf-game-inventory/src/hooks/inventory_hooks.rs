@@ -19,7 +19,7 @@ pub type InventoryDropGuard = dyn Fn(&ObjectRegistry, InventoryDrop) -> bool + S
 /// The inventory's hooks, each holding a default that keeps the game's own rules until a script replaces it.
 #[derive(Clone, Debug)]
 pub struct InventoryHooks {
-  /// Whether a checked use goes ahead, asked before its effects apply. Monolith asks `_G.CInventory__eat` after them,
+  /// Whether a checked use goes ahead, asked before its effects apply. The engine asks `_G.CInventory__eat` after them,
   /// so its refusal only keeps the menu's item; asked first, a refusal leaves the item and its owner untouched.
   pub before_use: Hook<InventoryUseGuard>,
   /// Whether a search of a box or a body goes ahead, asked once before a command moves items in or out

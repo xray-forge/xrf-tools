@@ -217,7 +217,7 @@ impl Movement {
   }
 
   /// Stops an actor fallen out of the level with no ground it ever stood on where it is, its record left at the feet
-  /// the last step moved it to, as monolith disables a character below the level's floor (`PhOutOfBoundaries`); a
+  /// the last step moved it to, as the engine disables a character below the level's floor (`PhOutOfBoundaries`); a
   /// pose or flight moves it on. Warns once, as the fall stops.
   fn hold_out_of_level(mover: &mut Mover) {
     if mover.walk.fall != 0.0 || mover.walk.ground_velocity != Vec3::ZERO {

@@ -28,8 +28,8 @@ use crate::mode::walk_state::WalkState;
 /// On-foot movement like X-Ray's actor: move along the ground facing the view, running unless accel walks; a toggled
 /// sprint runs faster; up jumps; down crouches, low with accel; a lean key leans from cover, walking; a ladder looked
 /// at and walked into is climbed. The control acceleration is `walk_accel` times the pace factors
-/// (`g_cl_CheckControls`), and speed is capped at a tenth of it (`SetMaximumVelocity`). Defaults are Anomaly's
-/// `[actor]`.
+/// (`g_cl_CheckControls`), and speed is capped at a tenth of it (`SetMaximumVelocity`). Defaults stand in for missing
+/// or invalid keys.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct WalkMode {
   /// Walking control acceleration in m/s² (`walk_accel`).
@@ -47,7 +47,7 @@ pub struct WalkMode {
   pub climb: f32,
   /// Strafe factor walking (`walk_strafe_coef`), applied to any move with a sideways key held, diagonals included, but
   /// never crouched; `run_strafe` is `run_strafe_coef` and `sprint_strafe` is `sprint_strafe_coef`. 1 when unset, as
-  /// in Call of Pripyat and Anomaly.
+  /// Call of Pripyat leaves it.
   pub walk_strafe: f32,
   pub run_strafe: f32,
   pub sprint_strafe: f32,
@@ -137,7 +137,7 @@ impl WalkMode {
   /// Moves the actor in the context's physics along `camera`'s heading by the held input for the step, creating it at
   /// the camera's feet when `state` has none, writes what it did to the context's exertion for stamina to spend, and
   /// pushes a jump or a landing to the context's events. The context's capabilities refuse a sprint, a run, a jump
-  /// or any move as monolith's stamina does, and a lean refuses a run.
+  /// or any move as the engine's stamina does, and a lean refuses a run.
   /// A ladder of the context's the actor touches is held and climbed as `CElevatorState` climbs it: along its run at
   /// the climbing factor, without gravity, standing, walking and never jumping. The camera ends at the actor's upright
   /// eye with its heading kept; the lean bends only the drawn view (`MovementCamera::leaned`), as far as the level
@@ -354,7 +354,7 @@ impl WalkMode {
 
   /// `UpdateStaticDamage` and `UpdateCollisionDamage` for a landing at `fall` m/s down and `slide` along the ground on
   /// what `after` stands on and in: the fastest any material counts its contact at, past the least crash speed, as a
-  /// share of the way to the most. Monolith counts every contact a step; only a landing nears the least speed.
+  /// share of the way to the most. The engine counts every contact a step; only a landing nears the least speed.
   fn get_crash(
     &self,
     fall: f32,

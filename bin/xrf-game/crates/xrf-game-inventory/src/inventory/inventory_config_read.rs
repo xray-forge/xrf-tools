@@ -13,7 +13,7 @@ impl InventoryConfig {
 
   /// Reads `[inventory]` of `system` as `CInventory`'s constructor does: slots from 1 while both `slot_persistent_N`
   /// and `slot_active_N` exist, and `max_weight`; then every section's own `inv_max_weight`. A missing section is an
-  /// issue and keeps Anomaly's slots and weight.
+  /// issue and keeps the default slots and weight.
   pub fn read(system: &ConfigFile, issues: &mut ConfigIssues) -> Self {
     let owner_weights: HashMap<String, f32> = system
       .get_section_names()

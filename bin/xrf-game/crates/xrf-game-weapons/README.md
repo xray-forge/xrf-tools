@@ -1,6 +1,6 @@
 # xrf-game-weapons
 
-Firearms as monolith's `CWeapon`, `CWeaponMagazined`, `CWeaponShotgun` and `CWeaponBM16` model them.
+Firearms as X-Ray's `CWeapon`, `CWeaponMagazined`, `CWeaponShotgun` and `CWeaponBM16` model them.
 
 ## Kinds and configs
 
@@ -39,14 +39,14 @@ Firearms as monolith's `CWeapon`, `CWeaponMagazined`, `CWeaponShotgun` and `CWea
   `impair`, and draws a misfire from the condition curve. A jammed weapon clicks until a reload clears it. Each round
   fired leaves as a `Shot` ([xrf-game-contract](../xrf-game-contract/README.md)) aimed from the shooter's eye, with its
   pellets, dispersion, speed, hit power, impulse, range and piercing. The player's hit power is the game's
-  `Difficulty`'s, which the step's context carries; every other holder's is the master's, as monolith's NPCs fire.
+  `Difficulty`'s, which the step's context carries; every other holder's is the master's, as X-Ray's NPCs fire.
 - **Dispersion** eases as X-Ray's `CFireDispertionController` does, at the weapon's `crosshair_inertion`, toward the
   weapon's base (widened by wear) plus the holder's. Aiming holds it at `disp_aim`; otherwise turning, speed, moving
   fast, standing, crouching and buckshot scale `disp_base`. A shot uses the current target value, not the eased one the
   crosshair shows.
 - **Recoil** follows X-Ray's `CWeaponShotEffector`: each shot climbs the view by the weapon's `cam_*` values (or
   `zoom_cam_*` while aiming) times the round's `k_cam_dispersion`, more with each shot of a burst, and swings it
-  sideways. A returning recoil relaxes back; one that never returns (`cam_return = 0`, as most of Anomaly's) ends with
+  sideways. A returning recoil relaxes back; one that never returns (`cam_return = 0`, as many sections set) ends with
   each shot unless firing single shots. Each step's turn goes onto the holder's `ViewState`.
 - **Ammo** lives in the registry's weapon row (rounds and one ammo type). A reload draws from the player's ammo boxes of
   that type, discards emptied boxes, and first unloads rounds of another type into boxes.
@@ -54,7 +54,7 @@ Firearms as monolith's `CWeapon`, `CWeaponMagazined`, `CWeaponShotgun` and `CWea
     `can_be_unlimited`, returns the rounds it held to its boxes, and makes no new box.
   - Shotguns load one cartridge at a time when `tri_state_reload` says so; the tube holds one ammo type, where X-Ray
     would stack both. The BM16 plays its own sound when reloading a single barrel.
-- **Sounds** are chosen in the step as monolith's `PlaySound` does, the actor's variant first (`snd_shoot_actor_first`,
+- **Sounds** are chosen in the step as X-Ray's `PlaySound` does, the actor's variant first (`snd_shoot_actor_first`,
   `snd_shoot_actor`, then `snd_shoot`, and likewise for misfire, empty, reload, draw, holster, mode switch and the
   shotgun's open, add and close). Every layer of a layered line plays at once, with one numbered variant drawn per
   layer, as `SoundCue`s ([xrf-game-contract](../xrf-game-contract/README.md)) at the holder's head. Each cue's

@@ -7,7 +7,7 @@ use crate::wound::creature_wounds::CreatureWounds;
 /// Creatures' condition beyond the registry's health in the game world: the last tick each spared creature takes no
 /// harm until, past which harm reaches it again, each wounded online creature's open wounds, each online creature
 /// limping on low health, and the tick each creature was set to no health outside a hit, whose death the next step
-/// tells as monolith's update kills a creature no longer alive (`CEntityAlive::shedule_Update`).
+/// tells as the engine's update kills a creature no longer alive (`CEntityAlive::shedule_Update`).
 #[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct HealthStores {
   pub spared: Store<u64, Persistent>,

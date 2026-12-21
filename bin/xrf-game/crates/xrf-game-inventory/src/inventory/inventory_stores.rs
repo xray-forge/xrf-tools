@@ -5,13 +5,13 @@ use xrf_game_world::{Online, Persistent, Store};
 use crate::item::item_entry::ItemEntry;
 use crate::quick::quick_slots::QuickSlots;
 
-/// Every owner's inventory as monolith's `CInventory` keeps it, as rows of the world: where each held item stands (a
+/// Every owner's inventory as X-Ray's `CInventory` keeps it, as rows of the world: where each held item stands (a
 /// slot, the belt or the ruck) and each owner's slot in hand. Who holds an item is the registry's parent relation;
 /// these keep only places, so an item the registry gives an owner stands nowhere until placed, as a spawned child does
 /// until its owner takes it.
 ///
-/// Places live while their item is online: an item taken offline with its owner loses its place, as monolith clears its
-/// client data, and is placed again when it comes back.
+/// Places live while their item is online: an item taken offline with its owner loses its place, as the engine clears
+/// its client data, and is placed again when it comes back.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Archived)]
 pub struct InventoryStores {
   pub places: Store<ItemEntry, Online>,

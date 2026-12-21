@@ -90,7 +90,7 @@ impl GameFileSystem {
     self.host.search(&self.roots)
   }
 
-  /// Returns the config dialect: DLTX for extended engines (Anomaly), else standard.
+  /// Returns the config dialect: DLTX for a tree targeting the extended engine, else standard.
   pub(crate) fn get_dialect(&self) -> Arc<dyn LtxDialect> {
     DltxDialect::select(self.engine.engine == XrayEngine::Extended)
   }

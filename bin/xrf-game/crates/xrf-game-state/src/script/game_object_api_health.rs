@@ -15,8 +15,8 @@ impl GameObjectApi<'_> {
   }
 
   /// Sets creature `id`'s health at once (`game_object.health = ...`), held within its bounds; false for an object
-  /// with no creature row. Taking a living creature to no health leaves its death to health's next step, as monolith's
-  /// update kills it.
+  /// with no creature row. Taking a living creature to no health leaves its death to health's next step, as the
+  /// engine's update kills it.
   pub fn set_health(&mut self, id: ObjectId, health: f32) -> bool {
     let Some(was): Option<ObjectCreature> = self.world.objects.get_creatures().get(id).copied() else {
       return false;

@@ -19,7 +19,7 @@ use crate::state::health_stores::HealthStores;
 use crate::system::health_context::HealthContext;
 use crate::wound::creature_wounds::CreatureWounds;
 
-/// Every creature's health as hits and wounds take it, monolith's `CEntityAlive::Hit` and `CEntityCondition` for
+/// Every creature's health as hits and wounds take it, X-Ray's `CEntityAlive::Hit` and `CEntityCondition` for
 /// creatures with a creature row and a creature section: each hit weakened by the creature's rank and bone armour or
 /// hide, the outfit and helmet it wears, which it wears in turn, its immunity and its bone's scale, opening a wound
 /// where it cuts; an online creature bleeding by its wounds, which close, and regaining health; the tick's losses then
@@ -211,7 +211,7 @@ impl<'a> Health<'a> {
   }
 
   /// Tells the death of each creature in `killed` still without health, in id order, its killer the owner of the tick's
-  /// last hit on it as monolith takes who hit it last, and forgets them all. A creature with no health left at the
+  /// last hit on it as the engine takes who hit it last, and forgets them all. A creature with no health left at the
   /// step's start takes no other death from its hits.
   fn tell_killed(
     killed: &mut Store<u64, Persistent>,

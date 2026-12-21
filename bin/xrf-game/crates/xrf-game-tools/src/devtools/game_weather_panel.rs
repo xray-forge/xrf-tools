@@ -95,8 +95,8 @@ impl GameWeatherPanel {
     lines
   }
 
-  /// Creates the mix table from `report`, grouped as OpenXRay's weather editor groups a keyframe: sun, sky, fog, rain,
-  /// wind, thunderbolts and ambient, then modifiers reaching the camera.
+  /// Creates the mix table from `report`, grouped as the engine's weather editor groups a keyframe: sun, sky, fog,
+  /// rain, wind, thunderbolts and ambient, then modifiers reaching the camera.
   fn create_mix(report: &WorldWeatherReport) -> DevtoolsTable {
     let mut table: DevtoolsTable = DevtoolsTable::new(vec![
       DevtoolsTableColumn::text("value"),

@@ -1,6 +1,6 @@
 # xrf-game-vitals
 
-Creature condition beyond health, as monolith's `CActorCondition` keeps it: stamina, hunger and alcohol. `Vitals` keeps
+Creature condition beyond health, as X-Ray's `CActorCondition` keeps it: stamina, hunger and alcohol. `Vitals` keeps
 no state; it steps the game's `Stamina` and `CreatureAttributes` rows using `StaminaConfig`, `MetabolismConfig` and the
 `AttributeRegistry`.
 
@@ -40,9 +40,9 @@ A mover with no row may do all four.
 
 ## Worn gear and load
 
-- **Gear:** walking and jumping costs are scaled by monolith's power-loss factor: the mean `power_loss` of the worn
+- **Gear:** walking and jumping costs are scaled by the engine's power-loss factor: the mean `power_loss` of the worn
   outfit, helmet and backpack (nearly zero for slots not worn), halved and raised by a quarter. Bare skin pays a
-  quarter, and Anomaly's 0.1 outfits pay less. Standing restores in full.
+  quarter, and outfits of `power_loss` 0.1 pay less. Standing restores in full.
 - **Load:** the game sets each row's `StaminaLoad` before its mover steps: carried weight, `max_weight`, the outfit's,
   backpack's and artefacts' additions, and the worn gear. Walking and jumping cost more by the share of the carry limit
   used, times `overweight_walk_k` or `overweight_jump_k` beyond it. Carrying more than `max_walk_weight` plus the

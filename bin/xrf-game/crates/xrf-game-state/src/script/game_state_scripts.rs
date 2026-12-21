@@ -31,7 +31,7 @@ impl GameState {
     )
   }
 
-  /// Puts each of the tick's `hits` to the before-hit guard of its target's class, in order, as monolith asks before
+  /// Puts each of the tick's `hits` to the before-hit guard of its target's class, in order, as the engine asks before
   /// `ApplyScriptHit`: a guard may rewrite its hit and refuses it by returning false. The hits are listed before the
   /// world opens, so a guard runs with `&mut` access and no copy of them; with every guard at its default the world
   /// never opens. Returns the hits kept, as their guards left them.
@@ -68,7 +68,7 @@ impl GameState {
   }
 
   /// Tells the movement listeners each jump and landing of the actor in the tick's movement events, in order, as
-  /// monolith calls `CActor_on_jump` and `CActor_on_land` from the actor's movement. The events are read from their
+  /// the engine calls `CActor_on_jump` and `CActor_on_land` from the actor's movement. The events are read from their
   /// channel beside the open world, with no copy; with every listener at its default the world never opens.
   pub(crate) fn tell_movement(&mut self, tick: u64) {
     if self.hooks.movement.is_default() {

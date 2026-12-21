@@ -2,7 +2,7 @@
 name = "xrf-game-inventory"
 version = "0.1.0"
 publish = false
-description = "XRF game: inventories, what each owner holds and where, by monolith's rules"
+description = "XRF game: inventories, what each owner holds and where, by X-Ray's rules"
 authors = ["Neloreck"]
 edition.workspace = true
 rust-version.workspace = true

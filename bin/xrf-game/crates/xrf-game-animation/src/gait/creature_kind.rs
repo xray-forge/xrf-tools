@@ -24,15 +24,15 @@ impl CreatureKind {
   /// A monster's whole-body motion for each cycle, the first of each in its stand chain (`eAnimStandIdle` and on).
   const MONSTER_MOTIONS: [[&'static str; 1]; 3] = [["stand_idle_0"], ["stand_walk_fwd_0"], ["stand_run_fwd_0"]];
 
-  /// A stalker's death motion where its section draws none: monolith's stalkers fall as ragdolls, Anomaly's sections
-  /// naming no `death_anims` motion, and this is the stalker library's own fall.
+  /// A stalker's death motion where its section draws none, as one naming no `death_anims` motion, which the engine
+  /// leaves to a ragdoll: the stalker library's own fall.
   const STALKER_DEATH: &'static str = "norm_death_0";
 
-  /// A monster's death motion, the first of its `eAnimDie` chain (`stand_die_`), which monolith registers but never
+  /// A monster's death motion, the first of its `eAnimDie` chain (`stand_die_`), which the engine registers but never
   /// plays.
   const MONSTER_DEATH: &'static str = "stand_die_0";
 
-  /// The pose a monster lacking `stand_die_0` falls to: `death_init`, which monolith plays for one spawned dead.
+  /// The pose a monster lacking `stand_die_0` falls to: `death_init`, which the engine plays for one spawned dead.
   const MONSTER_DEATH_FALLBACK: &'static str = "death_init";
 
   /// Returns the motions a creature of this kind plays for a cycle by speed, each on its own partition: a stalker's

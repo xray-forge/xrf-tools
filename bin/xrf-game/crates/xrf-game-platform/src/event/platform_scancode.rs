@@ -1,4 +1,4 @@
-/// Physical key numbered as SDL and the USB HID usage tables do, as X-Ray 16 and OpenXRay key codes use: `4` is where a
+/// Physical key numbered as SDL and the USB HID usage tables do, as X-Ray 16's key codes use: `4` is where a
 /// US layout prints A. Keys the game reads directly are named here; others come from SDL or `from_name`.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct PlatformScancode(pub u16);
