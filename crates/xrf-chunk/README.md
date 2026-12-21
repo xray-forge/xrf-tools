@@ -136,8 +136,8 @@ remaining budget return errors. `ensure_read` fails when a reader has bytes left
 consumed a whole payload.
 
 `read_children` fails on the first malformed header. `read_children_with_trailing` returns `ChunkChildren`: the
-well-formed children and, where the walk stopped early, a `ChunkTrailing` with the unaccounted bytes and the error a strict walk would raise, leaving the decision to the
-format.
+well-formed children and, where the walk stopped early, a `ChunkTrailing` with the unaccounted bytes and the error a
+strict walk would raise. The format decides what to do with them.
 
 A chunk whose ID carries `CHUNK_ID_COMPRESSED_MASK` (bit 31) holds a compressed payload. Ordinary child reads reject
 it. `read_children_including_compressed` returns the marked ID and the stored bytes without decoding them; the caller

@@ -78,8 +78,8 @@ stores its plane in. They compute as SDK 0.7's xrCore does: the table at x87 ext
 precision, the sum `(z + y) + x`, a sign bit forced on rather than negated. All 65,536 values round trip through
 decompression, normalisation and compression as SDK 0.7's xrAI saves them.
 
-`Vector2d<T = f32>` is the same for two components: `new`, `ZERO`, `to_array`, and `x,y` through `Display` and `FromStr`.
-It holds a texture coordinate or a sprite's size on its sheet.
+`Vector2d<T = f32>` is the same for two components: `new`, `ZERO`, `to_array`, and `x,y` through `Display` and
+`FromStr`. It holds a texture coordinate or a sprite's size on its sheet.
 
 ## Matrices
 
@@ -103,14 +103,14 @@ parse, misaligning every later read.
 
 ## Vectors of plain numbers
 
-`xrf_math::simd` is [`fearless_simd`](https://docs.rs/fearless_simd), for the few loops over bytes or floats worth
-writing as vectors by hand: a bump's normal search, the edges of two textures compared, a voice resampled. Enter one
-with `dispatch!(Level::new(), simd => kernel(simd, ..))` and mark the kernel `#[inline(always)]`, or it is compiled
-without the processor's instructions.
+`xrf_math::simd` re-exports [`fearless_simd`](https://docs.rs/fearless_simd) for the few loops over bytes or floats
+worth vectorizing by hand, such as a bump's normal search, a comparison of two textures' edges, or voice resampling.
 
-- Measure such a loop in a built program, not only its bench. A program linked at `opt-level = "s"` has no plain loop
-  turned into vectors, whatever level the loop's crate is built at, while a bench has them all.
-- Keep the operations and their order, and the answer keeps its bits: `a * b + c` stays two roundings.
+- Enter a kernel with `dispatch!(Level::new(), simd => kernel(simd, ..))` and mark it `#[inline(always)]`. Without the
+  attribute it compiles without the processor's vector instructions.
+- Measure such a loop in a built program, not only in its bench. A program linked at `opt-level = "s"` auto-vectorizes
+  no plain loop, whatever level the loop's crate is built at; a bench vectorizes them all.
+- Keep the operations and their order so the result stays bit-identical: `a * b + c` stays two roundings.
 
 ## Colour and rotation
 
@@ -177,8 +177,8 @@ measure, so the measure agrees with what the renderer draws.
 
 - `typescript-bindings` derives Specta types for every type except `Matrix4x4`.
 - `fixtures` exports `Vector3d::new_mock()`, the vector this crate's tests use, for dependants' tests.
-- `xrf_math::glam` is the math every runtime crate computes with (`Vec3`, `Mat4`, `Quat` and the rest): this crate is the
-  only one that depends on `glam`, so the version, its features and the conversions have one owner. `Vector3d` and
+- `xrf_math::glam` is the math every runtime crate computes with (`Vec3`, `Mat4`, `Quat` and the rest). This crate is
+  the only one that depends on `glam`, so the version, its features and the conversions have one owner. `Vector3d` and
   `Vector2d` convert to and from `glam`'s `Vec3` and `Vec2` with `From`, and their `f64` forms to and from `DVec3` and
   `DVec2`; the copy is component-wise and changes no space, so any change of space stays visible where it is written.
   Convert through it rather than by components.

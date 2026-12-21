@@ -42,7 +42,7 @@ README is also its crate's rustdoc page.
 
 | Crate                                            | Purpose                                                                         |
 | ------------------------------------------------ | ------------------------------------------------------------------------------- |
-| [xrf-archive](xrf-archive/README.md)             | Read `.db` and `.xrfdb` volume headers, entries, and payloads                   |
+| [xrf-archive](xrf-archive/README.md)             | Read and write `.db`, `.xdb` and `.xrfdb` volumes: entries and payloads         |
 | [xrf-archive-pack](xrf-archive-pack/README.md)   | Pack, extract, and patch archive volumes or extract mounted assets              |
 | [xrf-archive-stats](xrf-archive-stats/README.md) | Break an archive subject down by extension, directory, size, volume, and origin |
 | [xrf-extension](xrf-extension/README.md)         | Split file extensions and name the ones X-Ray game data ships                   |
@@ -72,6 +72,7 @@ README is also its crate's rustdoc page.
 | Crate                                              | Purpose                                                     |
 | -------------------------------------------------- | ----------------------------------------------------------- |
 | [xrf-asset-pipeline](xrf-asset-pipeline/README.md) | Decompile a whole gamedata into rawdata and compile it back |
+| [xrf-character](xrf-character/README.md)           | Read NPC profiles and specific characters                   |
 | [xrf-gamedata](xrf-gamedata/README.md)             | Validate assembled game data and asset references           |
 | [xrf-icon-renderer](xrf-icon-renderer/README.md)   | Draw inventory icons from models, with no window            |
 | [xrf-item](xrf-item/README.md)                     | Read inventory items: their sort, icon, model and addons    |
@@ -91,9 +92,11 @@ README is also its crate's rustdoc page.
 | [xrf-renderer-contract](xrf-renderer-contract/README.md)   | What the renderer is told and tells back: settings, reports, host traits     |
 | [xrf-renderer-core](xrf-renderer-core/README.md)           | The frame graph and wgpu-level core a renderer builds on, format-agnostic    |
 | [xrf-renderer-derive](xrf-renderer-derive/README.md)       | The derives `xrf-renderer-core` re-exports                                   |
+| [xrf-renderer-host](xrf-renderer-host/README.md)           | Window hosts, native libraries and texture resolution for a renderer's host  |
 | [xrf-world](xrf-world/README.md)                           | Run what moves in a level each frame and hand it to the renderer             |
 | [xrf-level-presentation](xrf-level-presentation/README.md) | Draw and play an opened level: its render source, sound, objects and helpers |
 | [xrf-dlss](xrf-dlss/README.md)                             | NVIDIA DLSS for the renderer's views; without the `sdk` feature, none        |
+| [xrf-reflex](xrf-reflex/README.md)                         | NVIDIA Reflex Low Latency for the renderer's D3D12 device                    |
 
 ### Sound
 
@@ -112,26 +115,36 @@ README is also its crate's rustdoc page.
 
 ### Shared infrastructure
 
-| Crate                                        | Purpose                                                                |
-| -------------------------------------------- | ---------------------------------------------------------------------- |
-| [xrf-bench](xrf-bench/README.md)             | Share the benches' runner, template and generated inputs               |
-| [xrf-build-info](xrf-build-info/README.md)   | Record and expose binary build provenance                              |
-| [xrf-cache](xrf-cache/README.md)             | Keep application caches on disk, pruned by age and size                |
-| [xrf-cpu-check](xrf-cpu-check/README.md)     | Tell a user whose processor is too old for the build                   |
-| [xrf-directories](xrf-directories/README.md) | Resolve an application's data and log directories                      |
-| [xrf-enum-derive](xrf-enum-derive/README.md) | Derive text and the variant list for fieldless enums                   |
-| [xrf-env-flags](xrf-env-flags/README.md)     | Declare and read every environment variable the workspace honours      |
-| [xrf-error](xrf-error/README.md)             | Share typed errors and results                                         |
-| [xrf-fs](xrf-fs/README.md)                   | Read at an offset, check host paths taken from data, and publish files |
-| [xrf-game-wire](xrf-game-wire/README.md)     | Share the native game's control protocol with its MCP bridge           |
-| [xrf-geometry](xrf-geometry/README.md)       | Trace rays and boxes against triangles as the engine's CDB does        |
-| [xrf-job](xrf-job/README.md)                 | Report progress, request cancellation, and plan worker limits          |
-| [xrf-logging](xrf-logging/README.md)         | Log to the console and per-run log files                               |
-| [xrf-math](xrf-math/README.md)               | Vectors, matrices and shapes in the engine's layout                    |
-| [xrf-output](xrf-output/README.md)           | Route live messages and ordered worker output                          |
-| [xrf-profiler](xrf-profiler/README.md)       | Start the Tracy client a profiling build streams its zones to          |
-| [xrf-report](xrf-report/README.md)           | Finalize checks and findings into deterministic reports                |
-| [xrf-testing](xrf-testing/README.md)         | Share test resources and assertions                                    |
+| Crate                                                            | Purpose                                                                |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [xrf-bench](xrf-bench/README.md)                                 | Share the benches' runner, template and generated inputs               |
+| [xrf-build-info](xrf-build-info/README.md)                       | Record and expose binary build provenance                              |
+| [xrf-cache](xrf-cache/README.md)                                 | Keep application caches on disk, pruned by age and size                |
+| [xrf-collections](xrf-collections/README.md)                     | Share the workspace's maps, sets, queues and their hasher              |
+| [xrf-cpu-check](xrf-cpu-check/README.md)                         | Tell a user whose processor is too old for the build                   |
+| [xrf-directories](xrf-directories/README.md)                     | Resolve an application's data and log directories                      |
+| [xrf-enum-derive](xrf-enum-derive/README.md)                     | Derive text and the variant list for fieldless enums                   |
+| [xrf-env-flags](xrf-env-flags/README.md)                         | Declare and read every environment variable the workspace honours      |
+| [xrf-error](xrf-error/README.md)                                 | Share typed errors and results                                         |
+| [xrf-fs](xrf-fs/README.md)                                       | Read at an offset, check host paths taken from data, and publish files |
+| [xrf-game-wire](xrf-game-wire/README.md)                         | Share the native game's control protocol with its MCP bridge           |
+| [xrf-geometry](xrf-geometry/README.md)                           | Trace rays and boxes against triangles as the engine's CDB does        |
+| [xrf-hash](xrf-hash/README.md)                                   | Compute every hash the workspace uses: content keys, CRC-32, FNV-1a    |
+| [xrf-job](xrf-job/README.md)                                     | Report progress, request cancellation, and plan worker limits          |
+| [xrf-logging](xrf-logging/README.md)                             | Log to the console and per-run log files                               |
+| [xrf-math](xrf-math/README.md)                                   | Vectors, matrices and shapes in the engine's layout                    |
+| [xrf-output](xrf-output/README.md)                               | Route live messages and ordered worker output                          |
+| [xrf-physics](xrf-physics/README.md)                             | Run game physics on Jolt: level collision, characters, obstacles       |
+| [xrf-profiler](xrf-profiler/README.md)                           | Start the Tracy client a profiling build streams its zones to          |
+| [xrf-random](xrf-random/README.md)                               | Generate repeatable random numbers for simulations                     |
+| [xrf-report](xrf-report/README.md)                               | Finalize checks and findings into deterministic reports                |
+| [xrf-session](xrf-session/README.md)                             | Keep immutable snapshots of values opened from game data               |
+| [xrf-setting-schema](xrf-setting-schema/README.md)               | Describe settings once, beside the fields that hold them               |
+| [xrf-setting-schema-derive](xrf-setting-schema-derive/README.md) | The `SettingSchema` derive `xrf-setting-schema` re-exports             |
+| [xrf-streaming](xrf-streaming/README.md)                         | Run background loads on one shared pool, ordered by priority           |
+| [xrf-testing](xrf-testing/README.md)                             | Share test resources and assertions                                    |
+| [xrf-text](xrf-text/README.md)                                   | Read and write text: code pages, line endings, natural order           |
+| [xrf-units](xrf-units/README.md)                                 | Durations, byte sizes and the wall clock, formatted as the UI does     |
 
 ## Develop
 

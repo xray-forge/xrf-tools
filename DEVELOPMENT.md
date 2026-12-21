@@ -21,8 +21,8 @@ and, for the `package-*` tasks, `cargo-about`, at the versions `.github/actions/
 | Build the editor for local use         | `cargo make build-editor`         |
 | Run the complete pre-push check suite  | `cargo make verify`               |
 
-`dev-editor` starts the Tauri backend and the Vite UI in watch mode. Use `serve-backend` or `serve-ui` when working on
-one layer independently or need to attach debugger.
+`dev-editor` starts the Tauri backend and the Vite UI in watch mode. Use `serve-backend` or `serve-ui` to work on one
+layer alone or to attach a debugger.
 
 Local development and tests use Rust optimization level 0 and line tables only for faster builds: panics and backtraces
 name files and lines, but a debugger cannot inspect variables. `serve-backend` and the IDE run configuration
@@ -86,9 +86,9 @@ the libraries it shares and adds `SDL3.dll`; it ships no other game data.
 | `verify`          | Runs the CI-gated suite: format check, lint, workspace tests, derive diagnostics, doc examples, UI. |
 
 The Cargo check tasks build the host's check packages, `CHECK_PACKAGES`, with the features in `CHECK_FEATURES`.
-`Makefile.toml` chooses both by host. Every host but Linux checks the whole workspace with DLSS. Linux leaves out the desktop
-application, its frontend bindings, the game and the physics, because it lacks their native libraries, and it leaves out
-their features with them.
+`Makefile.toml` chooses both by host. Every host but Linux checks the whole workspace with DLSS. Linux leaves out the
+desktop application, its frontend bindings, the game and the physics, and their features, because it lacks their native
+libraries.
 
 Change the scope in `Makefile.toml`. CI follows, because every job runs these tasks: Windows runs `lint`, `test` and
 `test-doc-native`, and Linux runs `check-format`, `test`, `test-derive` and `test-doc`.
@@ -130,11 +130,12 @@ acoustics:
   `.cargo/config.toml` points `STEAMAUDIO_LIB_DIR` there.
 - Its bindings need libclang: `.cargo/config.toml` points `LIBCLANG_PATH` at `.sdks/libclang`, the fetched one on
   Windows and a link to the system's elsewhere (Xcode's command line tools, libclang-dev or LLVM).
-- The library loads when the audio starts, so where it is missing or broken sound plays dry and the Sound panel says
-  why. On Windows every binary delay-loads `phonon.dll` (`.cargo/config.toml`, whose flags the editor's and the game's
-  build scripts add back when a set `RUSTFLAGS` drops them); on macOS those scripts link it weakly. On Linux the game
-  needs it to start and finds it in the `bin/` beside the executable. `tauri.windows.conf.json` and
-  `tauri.macos.conf.json` copy it into `bin/` and its notices into `licenses/`.
+- The library loads when audio starts. If it is missing or broken, sound plays dry and the Sound panel says why.
+  - On Windows every binary delay-loads `phonon.dll`, set in `.cargo/config.toml`. When a `RUSTFLAGS` variable
+    replaces those flags, the editor's and the game's build scripts add them back.
+  - On macOS those build scripts link it weakly.
+  - On Linux the game needs it to start and loads it from the `bin/` directory beside the executable.
+  - `tauri.windows.conf.json` and `tauri.macos.conf.json` copy it into `bin/` and its notices into `licenses/`.
 - `xrf-audio` builds without it when its `steam-audio` feature is off, playing dry; Linux CI tests it that way.
 
 The native game uses SDL 3 (zlib licence, through the `sdl3` crate) for its window and input, linked against SDL's own
@@ -165,8 +166,8 @@ setup below. `build-editor-release`, `dev-editor-optimized`, `dev-editor-profili
 - `cargo make fetch-sdks` checks the DLSS SDK and Vulkan's C headers out into `.sdks/`, each pinned to a commit, only
   the files the build reads, and on Windows places LLVM's libclang there for bindgen. Whatever is already there at the
   pinned commit or hash is left alone and said to be up to date, so it fetches nothing on a second run. Every task that
-  builds with DLSS runs it first. `.cargo/config.toml` points `DLSS_SDK`, `VULKAN_SDK` and `LIBCLANG_PATH` there; any set
-  in the environment wins.
+  builds with DLSS runs it first. `.cargo/config.toml` points `DLSS_SDK`, `VULKAN_SDK` and `LIBCLANG_PATH` there; a
+  value set in the environment wins.
 - Elsewhere than Windows, `.sdks/libclang` links the system's libclang (libclang-dev or LLVM), relinked only when it is
   missing or points at another library, or set `LIBCLANG_PATH`. On Linux the archives are unpacked with `unzip`, which
   must be installed.

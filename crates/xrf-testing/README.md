@@ -82,7 +82,7 @@ directory; operations ending in `path` or `root` answer absolute paths.
 | `GeneratedTree::create`, `write`, `get_root`    | An empty generated directory, and files written below it         |
 | `GeneratedTree::fill`                           | A cleared directory of files with their contents, as its path    |
 | `GeneratedTree::fill_with`                      | The same for files that all hold one content                     |
-| `SyntheticNoise::hash`                          | 32 bits of noise from two numbers, the same on every host         |
+| `SyntheticNoise::hash`                          | 32 bits of noise from two numbers, the same on every host        |
 | `HostFilesystem::host_path`                     | A Windows path literal written as the host writes paths          |
 | `HostFilesystem::link_directory`, `link_file`   | Create a link for a containment test                             |
 | `HostFilesystem::non_unicode_file_name`         | A file name the host accepts and `Path::to_str` refuses          |
@@ -104,24 +104,22 @@ directory; operations ending in `path` or `root` answer absolute paths.
 
 ### Snapshot files
 
-A snapshot file is committed output a test holds what it produced to. It is one of two kinds, kept the same way:
+A snapshot file is a committed file that a test compares its output against. There are two kinds, handled the same way:
 
 - a snapshot beside its test, under the crate's `src/tests/snapshots/`, such as a printed help text;
 - a generated file at its own path, such as the repository's `ENVIRONMENT.md` or a generated shader.
 
-`SnapshotFile::new(path, contents).keep()` compares `contents` with the committed file, its line endings read as `\n`.
-`SnapshotFile::keep_all(files)` does the same for many and fails once, naming every stale file.
+`SnapshotFile::new(path, contents).keep()` compares `contents` with the committed file, reading its line endings as
+`\n`. `SnapshotFile::keep_all(files)` checks many files and fails once, naming every stale one.
 
-- A missing or differing file fails the test and is left as it is; the failure shows the first differing lines and
-  says how to update.
-- Updating is opt-in: with `SnapshotFile::VARIABLE` (`XRF_TEST_UPDATE_SNAPSHOTS`) set to anything but `0`, a stale file
-  is written, with its directories, and the test passes, saying so on stderr. Review the diff before committing it, so
-  no rerun accepts a changed output unasked.
-- The caller names the whole path, such as
-  `concat!(env!("CARGO_MANIFEST_DIR"), "/src/tests/snapshots/game_help.txt")`; the file is committed, unlike generated
-  resources.
-- A generator that also runs outside tests, as a command writing the files, keeps its own writer; its test holds the
-  files with `SnapshotFile`.
+- A missing or different file fails the test and is left unchanged. The failure shows the first differing lines and
+  how to update.
+- Updating is opt-in. With `SnapshotFile::VARIABLE` (`XRF_TEST_UPDATE_SNAPSHOTS`) set to anything but `0`, a stale file
+  is written, with its directories, and the test passes with a note on stderr. Review the diff before committing it.
+- The caller passes the full path, such as `concat!(env!("CARGO_MANIFEST_DIR"), "/src/tests/snapshots/game_help.txt")`.
+  Unlike generated resources, the file is committed.
+- A generator that also runs outside tests, such as a command that writes the files, keeps its own writer. Its test
+  checks the files with `SnapshotFile`.
 
 ### Paths and links
 

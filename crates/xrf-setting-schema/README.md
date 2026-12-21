@@ -1,9 +1,9 @@
 # xrf-setting-schema
 
-Settings described once, beside each field of the type that holds them: what each takes (a flag, a number between
-bounds, a choice, a choice of what a host lists at run time, a list) and the code holding a received value to it. Whatever edits settings reads the description
-rather than restating it: the editor's page (`RENDER_FEATURE_SCHEMA` in the bindings), the game's graphics and audio
-panels and its console's help.
+Describes settings once, beside each field of the type that holds them: what each takes (a flag, a number between
+bounds, a choice, a choice from what a host lists at run time, a list) and the code that checks a received value
+against it. Whatever edits settings reads this description rather than restating it: the editor's page
+(`RENDER_FEATURE_SCHEMA` in the bindings), the game's graphics and audio panels and its console's help.
 
 | Item             | What it is                                                                              |
 | ---------------- | --------------------------------------------------------------------------------------- |

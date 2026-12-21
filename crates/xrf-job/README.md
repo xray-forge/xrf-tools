@@ -67,16 +67,15 @@ created, and the current `detail`.
 
 ### Spans
 
-A span is a named stretch of a job's work, timed by the job's clock: `in_span(name, work)` runs `work` as a profiler zone
-on its thread, then records the span's `start` and `duration` (`JobSpan`). Use one per phase a report names, never one
-per unit.
+A span is a named, timed part of a job's work, measured on the job's clock. `in_span(name, work)` runs `work` inside a
+profiler zone on the current thread, then records a `JobSpan` with its `start` and `duration`. Use one span per phase a
+report names, never one per unit.
 
-- A handle's clones and its `without_progress` handles record into one record, from any thread, so work run beside
-  other work records spans that overlap.
-- `recording_spans` gives a handle of the same run (progress, cancellation, clock) with a record of its own, which is
-  how a step's report takes only its own spans: `take_spans` answers them in the order they started and empties the
-  record.
-- Scopes are not timed: a `JobScope` may leave on another thread, where a profiler zone may not end, and its id names a
+- A handle, its clones and its `without_progress` handles share one record and may write to it from any thread. Work
+  that runs in parallel records overlapping spans.
+- `recording_spans` returns a handle of the same run (progress, cancellation, clock) with a separate record, so a step's
+  report holds only its own spans. `take_spans` returns them in start order and empties the record.
+- Scopes are not timed. A `JobScope` may be left on another thread, where a profiler zone cannot end, and its id names a
   progress bar, not a phase.
 
 ### Sinks
@@ -147,20 +146,19 @@ build theirs from an `ExecutionPlan`, and tests from `xrf_job::testing::create_t
 
 ### `PoolOnceLock`
 
-`PoolOnceLock` is a value built once that pool workers may wait on while its build fans out over
-Rayon.
+`PoolOnceLock` is a value built once, which pool workers may wait on while its build fans out over Rayon.
 
-A plain `OnceLock` deadlocks there: the worker building it takes other jobs while waiting in its own `join`, and one of
-those waits on the lock it is filling. `PoolOnceLock::get_or_init` runs the build on a pool of its own while the
+A plain `OnceLock` deadlocks there. The worker building it takes other jobs while waiting in its own `join`, and one of
+those jobs waits on the lock being filled. `PoolOnceLock::get_or_init` runs the build on a separate pool while the
 caller's worker sleeps.
 
-That pool is as wide as the caller's, so a large build keeps its parallelism on the cores its waiting workers leave
-idle; while the caller's other workers stay busy, the process briefly runs more threads than its plan.
-`single_threaded` builds on one thread, for a value built often whose build is small. Off every pool, a build takes one
-thread.
+- The separate pool is as wide as the caller's, so a large build uses the cores of the waiting workers. While the
+  caller's other workers stay busy, the process briefly runs more threads than its plan.
+- `single_threaded` builds on one thread, for a small value built often.
+- Called outside any pool, the build runs on one thread.
 
 Use a plain `OnceLock` for a value whose build never reaches Rayon, since each `PoolOnceLock` build starts its pool's
-threads. Within a build, a plain `OnceLock` whose own build fans out over Rayon deadlocks on that pool as on any other.
+threads. Inside a build, a plain `OnceLock` whose own build fans out over Rayon deadlocks on that pool too.
 
 ### `ReadAhead`
 

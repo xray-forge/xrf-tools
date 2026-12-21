@@ -19,23 +19,23 @@ grouped like the sections below: `access/`, `binary/`, `host_path/`, `source/`, 
 
 ## The standard library's calls
 
-Crates take `std::fs` from here too, tests included: `xrf_fs::read_dir`, `xrf_fs::create_dir_all`, `xrf_fs::File`. Where
-nothing is added, the item is `std::fs`'s own, re-exported in [lib.rs](src/lib.rs), and a call that gains behaviour is
-replaced there without its callers changing their import.
+Crates import `std::fs` items from here, tests included: `xrf_fs::read_dir`, `xrf_fs::create_dir_all`, `xrf_fs::File`.
+Most are plain re-exports from [lib.rs](src/lib.rs). An item that needs extra behaviour is replaced there, and callers
+keep the same import.
 
-- Reach for the crate's own first: `read_file` and `open_file` name the file they could not read, and `StagedFile` never
-  leaves a half-written one, where `read`, `File::open` and `write` do neither.
-- Build scripts keep `std::fs`, as do `xrf-error` and `xrf-collections`, which this crate depends on.
+- Prefer the crate's own calls. `read_file` and `open_file` name the file in their error, and `StagedFile` never leaves
+  a half-written file. `read`, `File::open` and `write` do neither.
+- Build scripts, `xrf-error` and `xrf-collections` use `std::fs` directly; this crate depends on the last two.
 
 ## Opening a file
 
-`open_file(path, failure)` opens a file for reading and `read_file(path, failure)` reads one whole. `failure` says which
-kind of file was not read and starts the error, which then names the path and the system's reason:
+`open_file(path, failure)` opens a file for reading, and `read_file(path, failure)` reads it whole. `failure` names the
+kind of file and starts the error message, followed by the path and the system's reason:
 
 > IO error: OGF file was not read: meshes/actor.ogf, error: No such file or directory (os error 2)
 
-The error is `XrfError::Io` and keeps the `ErrorKind`, so a caller tells a missing file (`NotFound`) from one it may
-not read. Every format crate's `read_from_path` opens through these.
+The error is `XrfError::Io` and keeps the `ErrorKind`, so a caller can tell `NotFound` from a permission failure. Every
+format crate's `read_from_path` opens files through these functions.
 
 ## Reading at an offset
 
@@ -63,9 +63,9 @@ through these types:
 - `HostLinkPolicy::Follow` (the default) writes through links, junctions and mod-manager overlays. `Refuse` refuses any
   link below the root, and on Windows any reparse point, for an untrusted destination. The root itself is never
   inspected.
-- `HostFileIdentity::is_same_file(left, right)` says whether two host paths reach one file: by device and inode (on
-  Windows the resolved final path) where both exist, by components compared without case where either does not, as the
-  disks the game reads ignore case. A write refusing to land over a file uses it rather than comparing paths.
+- `HostFileIdentity::is_same_file(left, right)` tells whether two host paths reach the same file. When both exist it
+  compares device and inode (on Windows, the resolved final path). Otherwise it compares path components without case,
+  because the disks the game reads ignore case. Use it, not a path comparison, to keep a write off its own input.
 
 ```rust
 use std::path::Path;

@@ -55,9 +55,10 @@ rawdata it is compiled from.
   worth its faces the model is drawn whole at any distance, which a comparison counts and calls no difference.
 - A file its rule does not read is refused, and so is a stray file in a file's directory, or a sidecar without its
   object.
-- A decompile told to keep a file, or a level by its directory, holds it as it is though a rule has sources for it: for
-  a kind edited as the game's own file. The record remembers what was kept, as it does what was excluded. A game spawn is
-  kept only with its levels: one compiled anew cuts its glass in other frames, which the kept spawn does not place.
+- A decompile can be told to keep a file, or a level by its directory, as it is, even when a rule has sources for it.
+  Use this for a kind edited as the game's own file. The record lists what was kept, as it lists what was excluded.
+- A game spawn is kept only together with its levels. A level compiled anew cuts its glass into other frames, which the
+  kept spawn does not place.
 - A tree holding a file in one form refuses the other until the first is deleted: nothing is ever deleted for it.
 
 An SDK source anywhere but where its rule looks, such as a `.level` outside `levels/`, is refused, so that a tree never
@@ -89,10 +90,10 @@ own texture before the shared one.
   bakes no light; one to the details or the AI map rebuilds that part alone.
 - The levels compile beside the other units, as none reads what another unit writes, and the game spawns after them.
   Where the CPU traces the rays, two levels compile at once: one level leaves some threads idle, and a second fills
-  them. Each holds its scene in memory, so no more than two. Where a GPU
-  traces them, one at a time, as two lights would share that GPU and its memory. A level's parts settle in order, and
-  where one fails no other level is started. The AI map compiles beside the geometry and its light from the moment the
-  geometry has made `build.cform`, seconds in, and waits in memory for its turn.
+  them. Each holds its scene in memory, so no more than two. Where a GPU traces them, levels compile one at a time,
+  because two lights would share that GPU and its memory. A level's parts finish in order, and when one fails no other
+  level is started. The AI map compiles alongside the geometry and its light once the geometry has written
+  `build.cform`, seconds in, and waits in memory for its turn.
 - A level whose scene would lose a shipped breakable part is kept as its files: the parts are numbered in the scene's
   order, and each number after the lost one would name another. A part no breakable places is no loss: its glass is
   held as an object the scene does not place, and the compile writes no file for it.

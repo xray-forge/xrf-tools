@@ -2,8 +2,8 @@
 
 Packs, unpacks and patches X-Ray archive volumes: the engine's `.db` and these tools' `.xrfdb`.
 
-- Reading and writing one volume of either format is [xrf-archive](../xrf-archive/README.md)'s job; resolving engine
-  paths across loose files and archives is [xrf-vfs](../xrf-vfs/README.md)'s.
+- [xrf-archive](../xrf-archive/README.md) reads and writes single volumes of either format.
+  [xrf-vfs](../xrf-vfs/README.md) resolves engine paths across loose files and archives.
 - This crate writes: volumes from a directory tree, files out of a volume set or a mounted search, and patch volumes
   holding what one tree changed against another.
 
@@ -29,7 +29,7 @@ let config: ArchivePackConfig = ArchivePackConfig::new("C:\\work\\gamedata", "C:
   .with_config_file("C:\\work\\pack.ltx")?;
 let packed = ArchivePacker::pack(&config)?;
 
-let project: ArchiveProject = ArchiveProject::new("C:\\Games\\Anomaly\\db")?;
+let project: ArchiveProject = ArchiveProject::new("C:\\Games\\Stalker\\db")?;
 let unpacked = ArchiveUnpacker::unpack(&project, "C:\\work\\unpacked")?;
 
 println!("packed {} files; unpacked {} volumes", packed.files_total, unpacked.archives.len());
@@ -82,16 +82,16 @@ println!("packed {} files; unpacked {} volumes", packed.files_total, unpacked.ar
 
 **Compression and naming.**
 
-- `ArchiveVolumeExtension` picks the format. `Db`, the default, and `Xdb` are the engine's; `Xrfdb` is read by these
-  tools and the native game alone.
-- In the default `ArchivePackMode::Compress`, a `.db` set compresses only `ltx`, `xml` and `script` files, with LZO as
-  xrCompress does, and an `.xrfdb` set any file, with LZ4; either way only when it saves enough. `Store` stores
-  everything.
+- `ArchiveVolumeExtension` picks the format. `Db` (the default) and `Xdb` are engine formats; only these tools and the
+  native game read `Xrfdb`.
+- The default `ArchivePackMode::Compress` compresses a file only when that saves enough. A `.db` set compresses only
+  `ltx`, `xml` and `script` files with LZO, as xrCompress does. An `.xrfdb` set compresses any file with LZ4. `Store`
+  stores everything raw.
 - A file whose payload equals one already in the same volume costs only a row in the file list (`files_aliased`).
-- A set of one volume is named `<name>.db`; a larger one `<name>.db0`, `<name>.db1`, and so on, with `.xdb` or `.xrfdb`
-  in its place for the others.
-- Entries are read and encoded on the Rayon pool ahead of the writer, 32 MB at a time, and placed in order on the calling
-  thread, so the volumes are the same bytes on any number of workers.
+- A set of one volume is named `<name>.db`, a larger one `<name>.db0`, `<name>.db1`, and so on. The other formats use
+  `.xdb` or `.xrfdb` in the same way.
+- Workers of the Rayon pool read and encode entries ahead of the writer, up to 32 MB or 4096 entries at a time. The
+  calling thread writes them in order, so the output is byte-identical for any number of workers.
 
 ### Unpacking and extraction
 
@@ -114,9 +114,9 @@ println!("packed {} files; unpacked {} volumes", packed.files_total, unpacked.ar
 - `unpack` and `extract_directory` follow existing symlinks, junctions and reparse points under the destination. For an
   untrusted destination, `ArchiveExtractOptions::with_link_policy(HostLinkPolicy::Refuse)` refuses them
   (`xrf_fs::HostLinkPolicy`).
-- Every file written from an archive is held to the checksum its volume recorded, however it is stored.
-- Extraction can leave completed files behind after a failure or cancellation, never the one that failed: a file whose
-  copy or checksum failed is removed before the error is returned, since it can lie there at its full length.
+- Every file written from an archive is checked against the CRC32 its volume recorded, in every coding.
+- A failure or cancellation can leave completed files behind. The file whose copy or checksum failed is removed before
+  the error is returned, because it may already have its full length.
 
 ## Build a patch
 
@@ -131,7 +131,7 @@ use xrf_archive_pack::{ArchivePatchConfig, ArchivePatchResult, ArchivePatcher};
 
 # fn main() -> xrf_error::XrfResult {
 // The installation's volumes against its own loose gamedata.
-let config: ArchivePatchConfig = ArchivePatchConfig::new("C:\\Games\\Anomaly", "C:\\work\\patches", "patch_02");
+let config: ArchivePatchConfig = ArchivePatchConfig::new("C:\\Games\\Stalker", "C:\\work\\patches", "patch_02");
 
 let preview: ArchivePatchResult = ArchivePatcher::compare(&config)?;
 
@@ -172,15 +172,15 @@ that is `gamedata` or an alias followed by a path ending in a separator, such as
 (`ArchiveMetadata::is_mountable_entry_point`); otherwise the engine stops on load, reads past the value, or joins the
 path's last directory onto every entry name.
 
-An `.xrfdb` volume records where it mounts, which the header's `entry_point` decides (`gamedata\` without a header), and
-no other entry of it. `ArchiveVolumeSettings::list_unstored_header_keys` names the ones left out.
+An `.xrfdb` volume stores only its mount prefix, taken from the header's `entry_point` (`gamedata\` without a header).
+`ArchiveVolumeSettings::list_unstored_header_keys` lists the header keys it drops.
 
 **Size cap.** `max_volume_size` caps each finished volume, counting chunk headers, header text, payloads and the
 descriptor table. Unlike xrCompress's `XRP_TARGET_SIZE`, the next file or the final table cannot push past it.
 
-- Without one, `get_volume_cap` answers `ArchiveVolumeSettings::VOLUME_SIZE_MAX` for a `.db` set, the engine's
-  `XRP_MAX_SIZE`, and nothing for an `.xrfdb` set, which is then always one volume. `with_max_volume_size` refuses a cap
-  below `VOLUME_SIZE_MIN`, and for `.db` one above the engine's.
+- Without a cap, `get_volume_cap` returns `ArchiveVolumeSettings::VOLUME_SIZE_MAX` (the engine's `XRP_MAX_SIZE`) for a
+  `.db` set, and `None` for an `.xrfdb` set, which is then always one volume.
+- `with_max_volume_size` refuses a cap below `VOLUME_SIZE_MIN`, and for `.db` a cap above the engine's.
 - For an engine fork with a higher limit, call `with_oversized_volumes(true)` before `with_max_volume_size`.
   `VOLUME_SIZE_HARD_MAX`, the most a volume's 32-bit sizes and offsets declare, still applies.
 - A cap too small for the headers, directory rows and one entry is rejected before writing.

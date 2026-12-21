@@ -1,18 +1,18 @@
 # xrf-hash
 
-Every hash the workspace computes, and the one crate that depends on `xxhash-rust`, `crc32fast` and `rustc-hash`: other
-crates take their hashes from here and declare none of them.
+Provides every hash the workspace computes. It is the only crate that depends on `xxhash-rust`, `crc32fast` and
+`rustc-hash`; other crates take their hashes from here.
 
-**Start here.** Pick the hash by what it names, not by speed alone:
+Choose a hash by what it identifies:
 
-| Type                             | Is                                                                                                                         |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `ContentKey`, `ContentKeyHasher` | XXH3-128 of content, of several inputs (`of_parts`), or streamed: what names a file, its derived data or a build's sources |
-| `ContentGuid`                    | The `ContentKey` of what a build wrote, the GUID it gives that content                                                     |
-| `Crc32`, `Crc32Hasher`           | The CRC-32 the engine's formats record beside the bytes they check                                                         |
-| `Fnv1a`                          | 64-bit FNV-1a, computed at compile time, for names the tools give                                                          |
-| `FxHasher`, `FxBuildHasher`      | `rustc-hash`'s Fx, for map keys and values hashed in memory (`std::hash::Hash`)                                            |
-| `DigestHex`                      | A digest written as lowercase hexadecimal digits, as names and records carry it                                            |
+| Type                             | Algorithm       | Use                                                                                    |
+| -------------------------------- | --------------- | -------------------------------------------------------------------------------------- |
+| `ContentKey`, `ContentKeyHasher` | XXH3-128        | Names a file, data derived from it, or a build's sources; whole, in parts, or streamed |
+| `ContentGuid`                    | XXH3-128        | The GUID a build gives content it wrote                                                |
+| `Crc32`, `Crc32Hasher`           | CRC-32 (IEEE)   | The checksum engine formats store beside the bytes they check                          |
+| `Fnv1a`                          | 64-bit FNV-1a   | Names the tools define, computed at compile time                                       |
+| `FxHasher`, `FxBuildHasher`      | `rustc-hash` Fx | Map keys and other in-memory hashing through `std::hash::Hash`                         |
+| `DigestHex`                      | -               | Formats a digest as lowercase hexadecimal, two digits per byte                         |
 
 ```rust
 use std::hash::BuildHasher;
@@ -28,21 +28,35 @@ assert_ne!(DOMAIN, Fnv1a::of(b"alife.encounter"));
 assert_eq!(FxBuildHasher.hash_one("wpn_ak74"), FxBuildHasher.hash_one("wpn_ak74"));
 ```
 
-- **Content keys.** `ContentKey` takes about 0.09 of SHA-256's time, but content can be crafted to share a key, so a key
-  is never proof of what it names: what is read under it is checked as any other read.
-- **Content GUIDs.** `ContentGuid` is the identity a build gives content it wrote, so a rebuild of the same input keeps
-  its GUID. It names content and never vouches for it. Write the content with its own GUID field nil; the engine
-  compares that field, not the bytes behind it. `ContentGuid::of(bytes)` hashes a buffer; as a `Write`, or through
-  `update` and `finish`, it takes the content as a chunk writer streams it.
-- **In memory.** Hash a value for a lookup with `FxHasher`, never `std::hash::DefaultHasher`, which Clippy refuses: Fx
-  is built for the short names, indices and handles the workspace keys by, and nothing here chooses keys against it. Its
-  output may change with `rustc-hash`'s version, so never write it to a file.
-- **Written down.** A hash a file or another process reads (a GUID, a digest, a domain) is `ContentGuid`, `Fnv1a` or a
-  `ContentKey`, whose values are fixed by their algorithms; each has a test pinning a published value.
+## Content keys
+
+`ContentKey::of` returns the 16 little-endian bytes of XXH3-128. `of_parts` prefixes each part with its length, so
+moving bytes between parts changes the key. `ContentKeyHasher` gives the same key as `of` for content fed in pieces.
+
+A key costs about 0.09 of SHA-256's time, but content can be crafted to collide. A key never proves what it names:
+validate data read under a key as any other read.
+
+## Content GUIDs
+
+`ContentGuid` is the `ContentKey` of what a build wrote, so rebuilding the same input keeps the same GUID. It names
+content and never vouches for it.
+
+- Write the content with its own GUID field set to nil. The engine compares that field, not the bytes behind it.
+- `ContentGuid::of(bytes)` hashes a buffer.
+- As a `Write`, or through `update` and `finish`, it hashes content as a chunk writer streams it.
+
+## In-memory and persisted hashes
+
+Hash in-memory values with `FxHasher`. Clippy refuses `std::hash::DefaultHasher`. Fx is fast for the short names,
+indices and handles the workspace uses as keys, and nothing here takes keys from an adversary. Its output may change
+between `rustc-hash` versions, so never write it to a file.
+
+A hash that a file or another process reads (a GUID, a digest, a domain constant) uses `ContentGuid`, `Fnv1a` or
+`ContentKey`. Their values are fixed by the algorithm, and tests pin published reference values.
 
 ## Checks
 
-Run `cargo test --locked -p xrf-hash` from the repository root, and `cargo bench -p xrf-hash` for what a content GUID
-costs whole and streamed.
+Run `cargo test --locked -p xrf-hash` from the repository root. `cargo bench -p xrf-hash` measures a content GUID over
+whole and streamed input.
 
 Sources: [content hashes](src/content), [checksums](src/checksum) and [exports](src/lib.rs).

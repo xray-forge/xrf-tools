@@ -1,10 +1,14 @@
 # xrf-cpu-check
 
-Tells a user whose processor is too old for the build, where the program would otherwise stop at an illegal instruction
-without a word. x86-64 builds need AVX2 and FMA (`.cargo/config.toml`); a build for an older processor, or for another
-architecture, checks nothing.
+Tells the user that the processor is too old for the build, instead of letting the program die on an illegal
+instruction.
 
-`main` checks before anything else and leaves the rest to a function of its own, so no code built for AVX2 runs first:
+x86-64 builds target `x86-64-v3` and need AVX2 and FMA (see `.cargo/config.toml`). The check reads CPUID for AVX2, FMA
+and OS support of the wide registers. A build without AVX2, or for another architecture, checks nothing and always
+passes.
+
+Call it first in `main`, and keep the rest of the program in a separate function marked `#[inline(never)]`, so no
+AVX2 code runs before the check:
 
 ```rust
 use std::process::ExitCode;
@@ -21,6 +25,13 @@ fn run() -> ExitCode {
 }
 ```
 
-`report_to_dialog` also shows an error box on Windows, for a program started without a console.
+| Function            | On an unsupported processor                                                      |
+| ------------------- | -------------------------------------------------------------------------------- |
+| `report_to_console` | Prints the reason to standard error and returns `Some(ExitCode::FAILURE)`        |
+| `report_to_dialog`  | Does the same and, on Windows, shows an error box for programs without a console |
 
-It is a courtesy, not a guarantee: a linked library that uses AVX2 before `main` still stops the program in silence.
+Both return `None` when the processor is supported.
+
+The check cannot help when a linked library runs AVX2 code before `main`; the program still stops without a message.
+
+Run `cargo test --locked -p xrf-cpu-check` from the repository root.

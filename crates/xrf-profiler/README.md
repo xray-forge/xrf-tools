@@ -21,8 +21,8 @@ Cargo unifies features across a build. When a binary turns on `tracy` here (whic
 for it.
 
 A [`GpuTimeline`] puts GPU work on its own timeline beside the threads: the renderer sends each frame's passes as
-[`GpuZone`]s between the timestamps the GPU wrote. Skip the work of naming them when [`IS_ENABLED`] is `false`; the check
-folds away.
+[`GpuZone`]s between the timestamps the GPU wrote. Skip the work of naming them when [`IS_ENABLED`] is `false`; the
+check folds away.
 
 Keep scopes coarse:
 
@@ -36,7 +36,7 @@ Worker threads are already named (`xrf-worker-<n>`, `xrf-once`), and the capture
 
 1. Call [`start`] first thing in `main`, before any thread opens a zone.
 2. Build with the `tracy` profile, which inherits `profiling` (release code with line tables) in its own target
-  directory:
+   directory:
 
    ```text
    cargo build --profile tracy -p xrf-cli --features tracy

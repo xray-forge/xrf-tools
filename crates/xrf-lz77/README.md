@@ -1,8 +1,12 @@
 # xrf-lz77
 
-Finds and copies the repeated bytes an LZ77 codec replaces with references to earlier ones. Three codecs build on it:
-[xrf-lzhuf](../xrf-lzhuf/README.md) over a 4 KB window, [xrf-lzo](../xrf-lzo/README.md) over 48 KB and
-[xrf-lz4](../xrf-lz4/README.md) over 64 KB. How a match is chosen and written is each codec's own.
+Finds repeated bytes and copies matches for LZ77-family codecs. Each codec decides how to choose and encode a match.
+
+| Codec                               | Window |
+| ----------------------------------- | ------ |
+| [xrf-lzhuf](../xrf-lzhuf/README.md) | 4 KB   |
+| [xrf-lzo](../xrf-lzo/README.md)     | 48 KB  |
+| [xrf-lz4](../xrf-lz4/README.md)     | 64 KB  |
 
 ```rust
 use xrf_lz77::{MatchBytes, MatchChains};
@@ -28,10 +32,23 @@ MatchBytes::copy(&mut target, start, 8, length);
 assert_eq!(&target[..15], source);
 ```
 
-- `MatchChains` links the positions whose next bytes hash alike, newest first: three of them, or as many as the shortest
-  match its codec takes. `start` forgets an earlier source without clearing the tables, so one value serves any number
-  of small files.
-- `MatchBytes` compares and copies in steps of 8 to 32 bytes, which the compiler turns into vector instructions on
-  every target, so neither needs code of its own per processor.
+## `MatchChains`
+
+Hash chains of earlier positions, keyed by the next `LENGTH_MIN` bytes and returned newest first.
+
+- `WINDOW` is the farthest distance back, a power of two up to 65,536.
+- `LENGTH_MIN` is the codec's shortest match, 3 to 8 bytes, default 3.
+- Candidates may share only the hash; compare each one.
+- `start` switches to a new source without clearing the tables, so one value serves any number of small files. It
+  panics on a source of 4 GiB or more.
+
+## `MatchBytes`
+
+- `common_prefix` compares 8 bytes, then 32 at a time.
+- `copy` handles overlapping matches, where the length exceeds the distance. It may write up to 15 bytes past the copy,
+  so the bytes after it must not be written yet. It panics when `from` is not before `to` or the copy ends past the
+  buffer.
+
+Both are portable code that the compiler vectorizes on every target.
 
 Run `cargo test --locked -p xrf-lz77` from the repository root.

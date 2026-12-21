@@ -33,9 +33,9 @@ fn main() {
 }
 ```
 
-It is given the package's own sources, as files or directories relative to it, and adds the workspace's: its `crates`,
-manifest, lock file, toolchain and Cargo configuration. Name a package's sources one by one where its directory also
-holds files a build writes, as those would run the script on every build.
+Pass the package's own sources, as files or directories relative to the package. The emitter adds the workspace's
+`crates` directory, manifest, lock file, toolchain file and Cargo configuration. If the package directory also holds
+files a build writes, list the sources one by one; otherwise those files rerun the script on every build.
 
 In the binary:
 
@@ -82,9 +82,9 @@ Output helpers:
   use `print!`.
 - `short_commit()` returns the first seven characters of the commit, or `None`. A `GITHUB_SHA` override is not checked
   to be a hash.
-- `get_tool_version()` is the version a record of what the binary made names as its tool's: `<version> (<short commit>)`,
-  or the version alone without a commit. Compiled files and decompile sidecars never hold it, so they stay the same bytes
-  whichever build makes them.
+- `get_tool_version()` returns the tool version that records of the binary's output name: `<version> (<short commit>)`,
+  or the version alone without a commit. Compiled files and decompile sidecars never hold it, so they stay the same
+  bytes whichever build makes them.
 - `BuildInfo` and `BuildKind` serialize in camelCase (`builtAt`, `"development"`). The `typescript-bindings` feature
   adds Specta types for the frontend.
 
@@ -113,17 +113,17 @@ The optimization summary is a hint, not a full account:
 Git is optional. Without it, a build still records version, time and Cargo metadata. A detached checkout reports `HEAD`
 as its reference; no history or revision count is needed.
 
-The dirty flag always comes from the local checkout, asked about the binary's sources alone:
+The dirty flag always comes from the local checkout and covers only the binary's sources:
 
 - It can be true in CI, even when the commit comes from GitHub variables.
-- It counts untracked files among the sources, whether or not they reach the binary, and never ignored ones.
-- Every crate in the workspace's `crates` counts, one the binary does not depend on too; another binary's package does
-  not.
-- It is true when Git cannot answer, so `false` means the sources are the commit's.
+- It counts untracked files among the sources, whether or not they reach the binary. Ignored files never count.
+- Every crate under the workspace's `crates` counts, including ones the binary does not depend on. Another binary's
+  package does not.
+- It is true when Git cannot answer, so `false` means the sources match the commit.
 
 The emitter reruns when one of those sources changes, when one of its environment inputs changes, and when Git's `HEAD`
-or `logs/HEAD` changes (a checkout or a commit). A build that compiles an edited source thus takes the flag and the time
-again, and one with nothing changed builds nothing.
+or `logs/HEAD` changes (a checkout or a commit). A build that compiles an edited source therefore records a fresh flag
+and time; a build with nothing changed does not rerun it.
 
 Without the emitter, the macro still compiles and reads the version. Other fields come from any `XRF_BUILD_*` values
 present at compilation, with `kind: Local` and `is_dirty: false`.

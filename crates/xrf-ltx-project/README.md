@@ -64,10 +64,14 @@ the project keeps it for every later read.
 
 ## Change fields
 
-`LtxTreeEditor` writes fields and sections of a tree resolved with `resolve_explained`, each into the file declaring it,
-and hands every changed file over as one `XrayTransaction`; one that reads as it did is left out. Comments, order and
-alignment stay as they were. The commit is refused where a file is archived, or where what a recording search read has
-moved since. It edits standard LTX: which of a tree's DLTX patches should win is not its to decide.
+`LtxTreeEditor` changes fields and sections of a tree resolved with `resolve_explained`. Each change goes into the file
+that declares the section.
+
+- `into_transaction` returns every changed file as one `XrayTransaction`. A file whose text ends up unchanged is left
+  out.
+- Comments, order and alignment of untouched lines stay as written.
+- The commit is refused when a file is archived, or when a recording search sees that a file it read has changed.
+- It edits standard LTX only. It does not choose which of a tree's DLTX patches should hold a change.
 
 ## Format
 

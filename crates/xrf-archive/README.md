@@ -1,19 +1,20 @@
 # xrf-archive
 
-Opens X-Ray archive volumes, lists their entries, and reads or copies their unpacked contents. A **volume** is one file,
+Opens X-Ray archive volumes, lists their entries, reads or copies their unpacked contents, and writes single volumes.
+A **volume** is one file,
 such as `configs.db0` or `patch.xdb`. A **volume set** is a group of volumes merged into one name table through
 `ArchiveProject`.
 
 Volumes come in two formats, both read through the same calls:
 
-| Format  | Extensions      | Read by                              | Payloads                            |
-| ------- | --------------- | ------------------------------------ | ----------------------------------- |
-| `Db`    | `.db*`, `.xdb*` | X-Ray engines and these tools        | LZO1X, each entry compressed whole  |
-| `Xrfdb` | `.xrfdb*`       | These tools and the native game only | LZ4 blocks, each decompressed alone |
+| Format  | Extensions      | Read by                              | Payloads                                 |
+| ------- | --------------- | ------------------------------------ | ---------------------------------------- |
+| `Db`    | `.db*`, `.xdb*` | X-Ray engines and these tools        | LZO1X, each entry compressed whole       |
+| `Xrfdb` | `.xrfdb*`       | These tools and the native game only | LZ4 blocks, each decompressed on its own |
 
 Use [xrf-vfs](../xrf-vfs/README.md) to resolve assets across loose files and archives with installation-level
 precedence. Use [xrf-archive-pack](../xrf-archive-pack/README.md) to pack a tree into a volume set or extract files and
-directories to disk; this crate writes one volume of either format.
+directories to disk.
 
 ## Open a volume set and read a file
 
@@ -40,16 +41,19 @@ that every file can be decompressed.
 | `ArchiveProject::new_shallow(path)`      | One file, or archive volumes directly inside a directory         |
 | `ArchiveProject::discover_volumes(path)` | The paths `new` would open, in merge order, without reading them |
 
-Directory discovery recognizes extensions beginning with `db`, `xdb` or `xrfdb`, ignoring case, including `.db0`,
-`.xdb1` and `.xrfdb0`. A directly named file is opened as a volume regardless of its extension. Opening fails when no
-volume is found, a volume cannot be parsed or holds no file list, or any entry below the directory cannot be walked; an
-unreadable subdirectory is an error rather than a set quietly missing its volumes. Discovery alone may return an empty
-list.
+Directory discovery recognizes extensions beginning with `db`, `xdb` or `xrfdb`, ignoring case, such as `.db0`, `.xdb1`
+and `.xrfdb0`. A file named directly is opened as a volume whatever its extension. Opening fails when:
 
-The extension says which format a volume is, and `ArchiveDescriptor::format` carries it; a file of any other extension
-is taken for a `.db` one. A file that starts as the other format does is refused, and so is a set holding volumes of
-both, with an error naming one of each. `ArchiveVolumeFormat::ensure_single` is that second check for a caller that
-opens volumes one by one.
+- no volume is found;
+- a volume cannot be parsed or holds no file list;
+- any entry below the directory cannot be walked, so an unreadable subdirectory is an error, not a silently smaller set.
+
+Discovery alone may return an empty list.
+
+The extension decides the format, which `ArchiveDescriptor::format` reports. Any other extension is read as `.db`.
+Opening refuses a file whose contents start as the other format, and a set that mixes both formats; the error names one
+volume of each. `ArchiveVolumeFormat::ensure_single` runs the mixed-set check for callers that open volumes one at a
+time.
 
 `project.get_root()` is the tightest path holding exactly these volumes: the volume itself when one file was named,
 otherwise the volumes' common parent directory.
@@ -89,8 +93,8 @@ engine path) keeps positions rather than copies of the descriptors. `ArchiveProj
 already in memory exactly as opening them would, for tests and fixtures.
 
 Each `ArchiveFileDescriptor` carries its name, stored and unpacked sizes, coding, CRC32, payload offset, and volume
-index. `coding` says how the payload is stored: `Raw`, `Lzo`, `Lz4`, or `Unknown` for a number these tools do not know,
-whose entry is listed and refused only when it is read. A `.db` volume has no such field, and equal sizes mean raw.
+index. `coding` is `Raw`, `Lzo`, `Lz4`, or `Unknown` for an unrecognized value. An `Unknown` entry is listed, and
+reading it fails. A `.db` volume stores no coding: equal stored and unpacked sizes mean raw, otherwise LZO.
 `project.get_volume_of(entry)` returns the corresponding `ArchiveDescriptor`. Keep descriptors with the project that
 owns them: a volume index refers to a position in that project's `list_archives()`.
 
@@ -165,9 +169,9 @@ fields do not automatically constrain byte reads or copies; consumers must apply
 ## Reuse open volumes for multiple reads
 
 For a batch, call `project.open_volumes()` once. The returned `ArchiveOpenVolumes` borrows the project and holds one
-file handle per volume until it is dropped, and fails before any read when a volume will not open. A single read needs
-only the volume its entry sits in: `read_file_bytes` opens that one for each call, as `project.open_volume_of(entry)`
-does for a descriptor in hand, and holds nothing open between calls.
+file handle per volume until it is dropped. It fails before any read when a volume does not open. For a single read,
+`read_file_bytes` and `project.open_volume_of(entry)` open only the entry's volume and keep nothing open between
+calls.
 
 ```rust,no_run
 use xrf_archive::ArchiveProject;
@@ -189,20 +193,21 @@ fn main() -> xrf_error::XrfResult {
 }
 ```
 
-| Method                             | Result                                                              |
-| ---------------------------------- | ------------------------------------------------------------------- |
-| `read_bytes(entry)`                | The unpacked contents                                               |
-| `read_range(entry, start, target)` | `target` filled with the unpacked bytes from `start` on             |
-| `read_verified(entry)`             | The unpacked contents, held to their CRC32 however they are stored  |
-| `write_verified(target, entry)`    | The unpacked contents copied into an open file, held to their CRC32 |
+| Method                             | Result                                                                    |
+| ---------------------------------- | ------------------------------------------------------------------------- |
+| `read_bytes(entry)`                | The unpacked contents                                                     |
+| `read_range(entry, start, target)` | `target` filled with the unpacked bytes from `start` on, without a CRC32  |
+| `read_verified(entry)`             | The unpacked contents, checked against their CRC32 in every coding        |
+| `write_verified(target, entry)`    | The unpacked contents copied into an open file, checked against the CRC32 |
 
-A range of a raw entry reads only its own bytes, and one of an LZ4 entry only the blocks it lies in. An LZO entry is
-decompressed whole for any range of it.
+A range of a raw entry reads only those bytes, and a range of an LZ4 entry reads only the blocks it covers. An LZO entry
+is decompressed whole for any range.
 
-Every one of these runs on the calling thread alone, so it is safe under a lock. `read_bytes_parallel(entry)` reads as
-`read_bytes` does, but decompresses an LZ4 entry of 1 MiB or more on every worker of the Rayon pool it is called on. A
-worker waiting for the rest takes up the pool's other jobs, so a caller must hold no lock that another job of the pool
-may wait for, a `OnceLock` being filled included: that job would never return.
+These methods run on the calling thread only, so they are safe under a lock. `read_bytes_parallel(entry)` returns what
+`read_bytes` does, but decompresses an LZ4 entry of 1 MiB or more on every worker of the Rayon pool it runs on. Called
+outside a pool, it reads on the calling thread. While it waits, the calling thread runs other jobs from that pool. Do
+not hold a lock that another job of the pool may wait for, including a `OnceLock` being initialized, or the call
+deadlocks.
 
 `volumes.read_bytes(entry)` can also read a descriptor from `project.list_shadowed()` when an older copy is needed.
 `volumes.get_unpack_root_of(entry)` returns its volume's unpack root.
@@ -213,17 +218,22 @@ Raw and LZ4 entries are copied through a bounded buffer; LZO entries are decompr
 method copies a payload out of an archive. Archive creation and extraction-path handling belong to `xrf-archive-pack`. A
 failed copy can leave a partially written target.
 
-The codecs of both formats live here for both directions, so no other crate depends on
-[xrf-lzo](../xrf-lzo/README.md) or [xrf-lz4](../xrf-lz4/README.md) for an archive, or computes the checksum itself.
-`ArchiveCompressor` compresses a payload as a `.db` volume stores it, and `XrfdbEncoder` as an `.xrfdb` one does; each
-keeps its working tables between entries, so make one per packing worker. `ArchiveFileDescriptor::crc_of` gives the
-CRC32 a descriptor records.
+This crate owns archive compression in both directions. Other crates use it instead of depending on
+[xrf-lzo](../xrf-lzo/README.md) or [xrf-lz4](../xrf-lz4/README.md), or computing the checksum themselves.
+
+- `ArchiveCompressor` compresses a payload for a `.db` volume.
+- `XrfdbEncoder` encodes a payload for an `.xrfdb` volume.
+- Both keep their working tables between entries: create one per packing worker.
+- `ArchiveFileDescriptor::crc_of` returns the CRC32 a descriptor records.
 
 ## Write a `.db` volume
 
-`DbVolumeWriter` writes the volume xray16 reads: chunk 666 with the `[header]` text where one is given, the payloads,
-and the descriptor table, which it compresses with LZHUF in a headed volume where that shrinks it and keeps plain in a
-headless one, as `CLocatorAPI::LoadArchive` takes a compressed table there for an enciphered one.
+`DbVolumeWriter` writes a volume the engine reads, in this order:
+
+1. Chunk 666 with the `[header]` text, when one is given.
+2. The payloads.
+3. The descriptor table. A volume with a header gets an LZHUF-compressed table when that is smaller. A volume without
+   one keeps the table plain, because `CLocatorAPI::LoadArchive` treats a compressed table there as enciphered.
 
 ```rust,no_run
 use xrf_archive::{ArchiveCompressor, ArchiveFileDescriptor, DbPayload, DbPayloadLocation, DbVolumeWriter};
@@ -253,14 +263,15 @@ fn main() -> xrf_error::XrfResult {
 }
 ```
 
-Which entries to compress is the caller's choice: the reader tells an LZO payload from a stored one by its sizes alone,
-so a compressed payload must be smaller than its contents. Offsets and sizes are 32-bit, so `write_entry` refuses a
-payload past 4 GiB of volume. `get_closed_size_with`, `measure_rows` and `ROW_SIZE_MIN` bound what a volume takes, as
-for an `.xrfdb` volume below; a volume dropped before `finish` keeps a data chunk of size zero.
+- The caller decides which entries to compress. A reader tells LZO from raw by the sizes alone, so a compressed payload
+  must be smaller than its contents.
+- Offsets and sizes are 32-bit: `write_entry` refuses a payload that would end past 4 GiB of volume.
+- `get_closed_size_with`, `measure_rows` and `ROW_SIZE_MIN` bound the volume size, as described for `.xrfdb` below.
+- A volume dropped before `finish` keeps a data chunk of size zero, which the engine does not mount.
 
 ## Write an `.xrfdb` volume
 
-Encoding is apart from writing, so entries can be encoded on several threads and written by one, in any order.
+Encoding is separate from writing, so several threads can encode entries while one writes them, in any order.
 
 ```rust,no_run
 use xrf_archive::{XrfdbEncoder, XrfdbPayload, XrfdbPayloadLocation, XrfdbVolumeWriter};
@@ -281,13 +292,16 @@ fn main() -> xrf_error::XrfResult {
 }
 ```
 
-`encode` picks blocks or raw by what compressing saves; `XrfdbPayload::new_raw` stores contents raw without trying. The
-mount prefix is what `ArchiveMetadata::resolve_mount_prefix` makes of an entry point. The writer keeps no names, so
-telling equal contents and repeated names apart is its caller's work.
-
-To split a set by size, ask `get_closed_size_with(name, payload)` before each write: it bounds from above what the
-volume takes if it is finished right after that entry. `XrfdbVolumeWriter::measure_rows` says the same of rows that
-every volume repeats before one exists. A volume dropped before `finish` is refused when it is read.
+- `encode` stores LZ4 blocks when they take at most 0.875 of the contents' size, and raw bytes otherwise. Each block
+  that does not shrink is stored raw. `XrfdbPayload::new_raw` stores raw without trying.
+- `XrfdbEncoder::encode_parallel` gives the same payload, compressing blocks on every worker of the Rayon pool. The
+  lock rule of `read_bytes_parallel` applies.
+- Get the mount prefix from an entry point with `ArchiveMetadata::resolve_mount_prefix`.
+- The writer does not track names. The caller detects repeated names and shares equal contents through `write_alias`.
+- To split a set by size, call `get_closed_size_with(name, payload)` before each write. It returns an upper bound on
+  the volume size if the volume is finished right after that entry. `XrfdbVolumeWriter::measure_rows` returns the same
+  bound for rows that every volume repeats, before any volume exists.
+- A volume dropped before `finish` is refused when read.
 
 ## The `.xrfdb` layout
 

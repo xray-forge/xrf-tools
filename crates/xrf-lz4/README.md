@@ -1,7 +1,6 @@
 # xrf-lz4
 
-Compresses and decompresses LZ4 blocks, the format every LZ4 library calls a raw block: no frame, no size and no
-checksum around it.
+Compresses and decompresses raw LZ4 blocks: no frame, size or checksum around the data.
 
 ```rust
 use xrf_lz4::{Lz4Decoder, Lz4Encoder};
@@ -15,15 +14,18 @@ assert_eq!(Lz4Decoder::decompress_into(&block, &mut target).unwrap(), source.len
 assert_eq!(target, source);
 ```
 
-- A block holds neither its size nor a checksum: whoever stores it keeps both.
-- Keep one `Lz4Encoder` per worker. It holds about 260 KB of tables, and a block never depends on the sources before
-  it.
-- The encoder takes its time so that the decoder need not. It passes over matches too short to be worth a reader's
-  while, and its blocks come out both smaller and faster to read than the reference library's fast mode makes them.
-- The decoder rejects any malformed block with an error and never reads or writes outside its slices.
-- A block need not match another encoder's byte for byte: any LZ4 decoder reads it.
+- The caller stores the uncompressed size and any checksum; the block holds neither.
+- Keep one `Lz4Encoder` per worker and reuse it. It holds about 260 KB of tables. Each block is independent of earlier
+  ones.
+- The encoder trades compression speed for smaller blocks that decode faster. It skips matches shorter than 6 bytes,
+  although the format allows 4.
+- `compress` panics on a source of 4 GiB or more. Data with no repeats compresses to a block longer than the source.
+- `decompress_into` writes into the start of `target` and returns the number of bytes produced. It may write to bytes
+  past that count. It returns an error when the block ends early, refers to a byte before the start, or does not fit
+  in `target`.
+- Blocks are standard LZ4: any LZ4 decoder reads them, though another encoder may produce different bytes.
 
-The format is in [lz4_constants.rs](src/lz4_constants.rs). Finding and copying matches is shared with the X-Ray codecs
-in [xrf-lz77](../xrf-lz77/README.md).
+The format constants are in [lz4_constants.rs](src/lz4_constants.rs). Match finding and copying come from
+[xrf-lz77](../xrf-lz77/README.md).
 
-Run `cargo test --locked -p xrf-lz4` from the repository root, and `cargo bench -p xrf-lz4` for its speed.
+Run `cargo test --locked -p xrf-lz4` from the repository root. `cargo bench -p xrf-lz4` measures its speed.
