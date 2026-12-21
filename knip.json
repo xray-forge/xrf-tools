@@ -20,7 +20,7 @@
       "ignoreDependencies": ["@tauri-apps/cli", "mobx-react-observer", "tailwindcss"]
     },
     "cli": {
-      "entry": ["package/*.mjs"]
+      "entry": ["package/*.mjs", "prune/prune.mjs"]
     },
     "packages/xrf-ui": {
       "entry": ["cli/*.mjs"],

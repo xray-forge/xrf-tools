@@ -440,6 +440,15 @@ args = [
 
 # Maintenance.
 
+[tasks.prune]
+description = """\
+  Remove what earlier builds left in the target directory and no build takes any more, keeping what the current ones \
+  use. --dry-run lists it by crate and removes nothing; --days <n> sets after how long unused output goes too \
+  (default 3)."""
+category = "Maintenance"
+command = "node"
+args = ["cli/prune/prune.mjs", "${@}"]
+
 [tasks.clean]
 description = "Remove workspace build artifacts."
 category = "Maintenance"

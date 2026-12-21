@@ -105,9 +105,16 @@ Change the scope in `Makefile.toml`. CI follows, because every job runs these ta
 
 ### Maintenance
 
-| Task    | What it does                       |
-| ------- | ---------------------------------- |
-| `clean` | Removes workspace build artifacts. |
+| Task    | What it does                                                          |
+| ------- | --------------------------------------------------------------------- |
+| `prune` | Removes build output no build takes any more, keeping what is in use. |
+| `clean` | Removes workspace build artifacts.                                    |
+
+Cargo keeps every copy of a crate it has built, and a changed dependency or feature set makes new copies of everything
+above it, so `target/` grows without end. Run `cargo make prune` when it does: it removes copies a later build replaced
+or that need a dependency `Cargo.lock` no longer holds, and output no build has written or built against for 3 days
+(`--days <n>` changes that), so a profile left alone that long is built whole again. Add `--dry-run` to list what would
+go. A profile being built is left alone.
 
 ## Prerequisites
 
