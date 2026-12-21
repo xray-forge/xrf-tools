@@ -3,6 +3,7 @@ use std::time::UNIX_EPOCH;
 
 use serde::{Deserialize, Serialize};
 use xrf_fs::{Metadata, format_path};
+use xrf_vfs::XrayFileStamp;
 
 use crate::tauri_result::TauriResult;
 
@@ -43,6 +44,11 @@ impl FileStamp {
     }
 
     Err(format!("'{}' changed on disk, reload before saving", format_path(path)))
+  }
+
+  /// The stamp as the VFS compares one inside a commit ([`XrayFileStamp::get_fingerprint`]).
+  pub fn get_fingerprint(&self) -> u64 {
+    XrayFileStamp::fingerprint_of(self.size, self.modified_ms)
   }
 
   fn of(metadata: &Metadata) -> Self {

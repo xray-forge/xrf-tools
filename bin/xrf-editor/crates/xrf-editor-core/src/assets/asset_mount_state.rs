@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
 
 use tauri::ipc::Channel;
+use xrf_collections::HashMap;
 use xrf_engine_target::{XrayEngineDetector, XrayEngineResolution};
 use xrf_error::XrfResult;
 use xrf_fs::{StagedFile, format_path};
@@ -12,7 +13,7 @@ use xrf_vfs::{
 };
 
 use crate::assets::change::{AssetChangeOrder, AssetChangeTicket};
-use crate::assets::{AssetChangeEvent, AssetChangeSubscriber, AssetFanOut};
+use crate::assets::{AssetChangeEvent, AssetChangeSubscriber, AssetFanOut, FileStamp};
 use crate::session::{SessionChange, SessionSubscriber};
 use crate::tauri_result::TauriResult;
 
@@ -163,8 +164,8 @@ impl AssetMountState {
   }
 
   /// Publishes staged files as [`crate::assets::AssetWrites::publish`] describes: files in a writable loose mount as
-  /// one all-or-nothing commit, refused when `expected` inputs changed, then files outside every mount by individual
-  /// rename. Returns every written file, mounted ones first.
+  /// one all-or-nothing commit, refused when `expected` inputs changed or a file of `unchanged` no longer carries its
+  /// stamp, then files outside every mount by individual rename. Returns every written file, mounted ones first.
   ///
   /// # Errors
   ///
@@ -174,16 +175,27 @@ impl AssetMountState {
     &self,
     files: Vec<StagedFile>,
     expected: Option<&XrayInputRecord>,
+    unchanged: &HashMap<PathBuf, Option<FileStamp>>,
   ) -> TauriResult<Vec<PathBuf>> {
     let search: XraySearch = self.search_writable();
     let (mounted, loose): (Vec<StagedFile>, Vec<StagedFile>) =
       files.into_iter().partition(|file| search.holds_file(file.get_target()));
     let mut written: Vec<PathBuf> = mounted.iter().map(|file| file.get_target().to_path_buf()).collect();
 
-    if !mounted.is_empty() {
-      let transaction: XrayTransaction = mounted
-        .into_iter()
-        .fold(XrayTransaction::new(&search), XrayTransaction::with_staged_file_write);
+    if mounted.is_empty() {
+      // No commit to check them in: as close to the moves as they can be.
+      for (path, stamp) in unchanged {
+        FileStamp::check_unchanged(path, *stamp)?;
+      }
+    } else {
+      let transaction: XrayTransaction = unchanged.iter().fold(
+        mounted
+          .into_iter()
+          .fold(XrayTransaction::new(&search), XrayTransaction::with_staged_file_write),
+        |transaction, (path, stamp)| {
+          transaction.with_unchanged_file(path, stamp.as_ref().map(FileStamp::get_fingerprint))
+        },
+      );
 
       self.commit(&match expected {
         Some(expected) => transaction.with_expected(expected),

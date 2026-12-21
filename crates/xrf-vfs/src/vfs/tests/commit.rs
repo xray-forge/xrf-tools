@@ -13,7 +13,7 @@ use crate::input::{XrayInput, XrayInputKind, XrayInputRecord, XrayRevision};
 use crate::mount::XrayMountId;
 use crate::path::XrayLogicalPath;
 use crate::search::{XrayLookupScope, XraySearch, XraySearchKey};
-use crate::source::XrayDirectorySource;
+use crate::source::{XrayDirectorySource, XrayFileStamp};
 use crate::vfs::tests::fixtures::{FakeArchiveSource, directory};
 use crate::vfs::{XrayCachePolicy, XrayVfs, XrayVfsHost};
 
@@ -477,6 +477,50 @@ fn refuses_a_transaction_whose_reads_moved() {
 
   assert!(error.contains("stale"), "{error}");
   assert_eq!(text(&after, SYSTEM_LTX), "someone else");
+}
+
+#[test]
+fn refuses_a_file_changed_on_disk_since_its_author_read_it() {
+  let root: PathBuf = directory("commit_unchanged_file", &["configs/system.ltx"]);
+  let file: PathBuf = root.join("configs/system.ltx");
+  let mut vfs: XrayVfs = XrayVfs::new();
+
+  vfs.mount_directory("", &root).expect("the tree mounts");
+
+  let before: XraySearch = search(vfs);
+  let read: Option<u64> = XrayFileStamp::read(&file)
+    .expect("the stamp reads")
+    .map(|stamp| stamp.get_fingerprint());
+
+  xrf_fs::write(&file, "someone else, and longer").expect("another writer");
+
+  let error: String = before
+    .get_vfs()
+    .commit(
+      &XrayTransaction::new(&before)
+        .with_write(SYSTEM_LTX, "the author")
+        .unwrap()
+        .with_unchanged_file(&file, read),
+    )
+    .expect_err("the file the author read changed")
+    .to_string();
+
+  assert!(error.contains("changed on disk"), "{error}");
+  assert_eq!(xrf_fs::read_to_string(&file).unwrap(), "someone else, and longer");
+
+  let read: Option<u64> = XrayFileStamp::read(&file)
+    .expect("the stamp reads")
+    .map(|stamp| stamp.get_fingerprint());
+
+  before
+    .get_vfs()
+    .commit(
+      &XrayTransaction::new(&before)
+        .with_write(SYSTEM_LTX, "the author")
+        .unwrap()
+        .with_unchanged_file(&file, read),
+    )
+    .expect("the file is as the author read it");
 }
 
 #[test]

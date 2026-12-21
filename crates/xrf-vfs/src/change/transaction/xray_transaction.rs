@@ -2,12 +2,13 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::StagedFile;
+use xrf_fs::{StagedFile, format_path};
 
-use crate::change::transaction::{XrayTransactionTarget, XrayTransactionWrite, XrayWriteContent};
+use crate::change::transaction::{XrayTransactionTarget, XrayTransactionWrite, XrayUnchangedFile, XrayWriteContent};
 use crate::input::XrayInputRecord;
 use crate::path::XrayLogicalPath;
 use crate::search::{XrayLookupScope, XraySearch, XraySearchKey};
+use crate::source::XrayFileStamp;
 use crate::vfs::XrayVfs;
 
 /// One gesture's writes and deletes, committed all at once or not at all through [`XrayVfs::commit`].
@@ -18,6 +19,7 @@ pub struct XrayTransaction {
   key: XraySearchKey,
   writes: Vec<XrayTransactionWrite>,
   expected: Option<XrayInputRecord>,
+  unchanged: Vec<XrayUnchangedFile>,
   is_in_place: bool,
 }
 
@@ -28,6 +30,7 @@ impl XrayTransaction {
       key: XraySearchKey::of(search.get_search_paths()),
       writes: Vec::new(),
       expected: None,
+      unchanged: Vec::new(),
       is_in_place: false,
     }
   }
@@ -82,6 +85,18 @@ impl XrayTransaction {
     self
   }
 
+  /// Refuses the commit unless the file at `file` still looks as its author read it: `fingerprint` as
+  /// [`XrayFileStamp::get_fingerprint`] gave it then, or `None` where nothing was there. For an author that names files
+  /// on disk by the stamp it read them under, outside any [`XrayInputRecord`].
+  pub fn with_unchanged_file(mut self, file: impl Into<PathBuf>, fingerprint: Option<u64>) -> Self {
+    self.unchanged.push(XrayUnchangedFile {
+      file: file.into(),
+      fingerprint,
+    });
+
+    self
+  }
+
   /// Refuses the commit unless a writable loose copy answers for every logical path it writes, so each lands in the
   /// file the search answers with rather than in a new one created ahead of an archived copy.
   pub fn with_write_in_place(mut self) -> Self {
@@ -106,8 +121,19 @@ impl XrayTransaction {
     &self.writes
   }
 
-  /// Fails when what the author read no longer answers as it did in `vfs`.
+  /// Fails when what the author read no longer answers as it did in `vfs`, or a file it read changed on disk.
   pub(crate) fn check_expected(&self, vfs: &XrayVfs) -> XrfResult<()> {
+    for unchanged in &self.unchanged {
+      let fingerprint: Option<u64> = XrayFileStamp::read(&unchanged.file)?.map(|stamp| stamp.get_fingerprint());
+
+      if fingerprint != unchanged.fingerprint {
+        return Err(XrfError::invalid(format!(
+          "refusing a stale change: '{}' changed on disk since it was read",
+          format_path(&unchanged.file)
+        )));
+      }
+    }
+
     let Some(expected) = &self.expected else {
       return Ok(());
     };

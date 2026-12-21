@@ -1,11 +1,12 @@
 use std::io::{ErrorKind, Result as IoResult, Write};
 use std::path::{Path, PathBuf};
 
+use xrf_collections::HashMap;
 use xrf_error::XrfResult;
 use xrf_fs::{File, StagedFile, format_path};
 use xrf_vfs::XrayInputRecord;
 
-use crate::assets::AssetMountState;
+use crate::assets::{AssetMountState, FileStamp};
 use crate::tauri_result::TauriResult;
 
 /// Files a run writes, staged beside their targets and published together; the only way the application writes into a
@@ -14,9 +15,18 @@ use crate::tauri_result::TauriResult;
 #[derive(Debug, Default)]
 pub struct AssetWrites {
   staged: Vec<StagedFile>,
+  /// Files read under a stamp, which must still carry it when published.
+  unchanged: HashMap<PathBuf, Option<FileStamp>>,
 }
 
 impl AssetWrites {
+  /// Refuses the publish unless the file at `path` still carries `expected`, the stamp it was read under, or is still
+  /// absent where that is `None`. Checked inside the commit for a file in a writable loose mount, and just before its
+  /// move for one outside every mount.
+  pub fn expect_unchanged(&mut self, path: &Path, expected: Option<FileStamp>) {
+    self.unchanged.insert(path.to_path_buf(), expected);
+  }
+
   /// Stages in-memory `bytes` for `path`.
   ///
   /// # Errors
@@ -88,7 +98,7 @@ impl AssetWrites {
   /// Returns an error, writing no mounted file, when the commit is refused or fails; an unmovable file outside the
   /// mounts is reported and stops the remaining ones.
   pub fn publish(self, assets: &AssetMountState, expected: Option<&XrayInputRecord>) -> TauriResult<Vec<PathBuf>> {
-    assets.write_files(self.staged, expected)
+    assets.write_files(self.staged, expected, &self.unchanged)
   }
 
   /// Stages every file a writer left in `staging` beside its place under `destination`, in path order; `staging` itself

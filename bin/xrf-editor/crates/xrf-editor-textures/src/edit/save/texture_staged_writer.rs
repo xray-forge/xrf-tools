@@ -3,7 +3,7 @@ use std::path::Path;
 
 use xrf_dds::DdsFile;
 use xrf_editor_core::TauriResult;
-use xrf_editor_core::assets::{AssetMountState, AssetWrites};
+use xrf_editor_core::assets::{AssetMountState, AssetWrites, FileStamp};
 use xrf_error::{XrfError, XrfResult};
 use xrf_texture::TextureFileWriter;
 
@@ -22,6 +22,11 @@ impl TextureStagedWriter {
   /// As [`AssetWrites::stage_bytes`].
   pub(crate) fn stage_bytes(&mut self, path: &Path, bytes: &[u8]) -> TauriResult {
     self.writes.stage_bytes(path, bytes)
+  }
+
+  /// As [`AssetWrites::expect_unchanged`].
+  pub(crate) fn expect_unchanged(&mut self, path: &Path, expected: Option<FileStamp>) {
+    self.writes.expect_unchanged(path, expected);
   }
 
   /// Publishes everything staged, returning every written file.
