@@ -509,6 +509,19 @@ fn a_save_writes_a_slot_moved_into_the_sheet_and_the_configs_at_once() {
 }
 
 #[test]
+fn a_save_is_refused_under_dltx_and_writes_nothing() {
+  let (root, open) = sheet_tree("dltx");
+  let config: PathBuf = root.join("configs/system.ltx");
+  let read: String = xrf_fs::read_to_string(&config).unwrap();
+  let assets: AssetMountState = AssetMountState::new();
+  let open: EquipmentSpriteOpen = EquipmentSpriteOpen { is_dltx: true, ..open };
+  let refusal: String = save_moving_bread(&EquipmentSpriteDocument::read(&assets, open).unwrap(), &assets).unwrap_err();
+
+  assert!(refusal.contains("DLTX"), "{refusal}");
+  assert_eq!(xrf_fs::read_to_string(&config).unwrap(), read);
+}
+
+#[test]
 fn a_save_moving_slots_is_refused_once_the_sheet_changed_since_it_was_opened() {
   let (root, open) = sheet_tree("refused");
   let assets: AssetMountState = AssetMountState::new();

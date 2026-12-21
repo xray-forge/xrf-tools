@@ -65,11 +65,11 @@ declaration order, with the sheet texture and its cell size. A caller that reads
 `ItemList::read_configs` and the items from `ItemList::of_configs`. `of_configs` fails on an
 `[inv_icon_render_defaults]` key that names no category.
 
-`ItemPlaceEdit` writes new sheet places (`inv_grid_x`, `inv_grid_y`) through an `LtxTreeEditor`. It needs configs read
-with field origins (`ItemList::explain_configs`). A line shared through a parent is edited in place when every section
-it places moves together; otherwise each moved item gets its own line, and sections that stay keep their place. It
-fails when an item has no sheet place, moves twice or to cells of another size, or its configs changed since they were
-read.
+`ItemPlaceEdit` writes new sheet places (`inv_grid_x`, `inv_grid_y`) through an `LtxTreeEditor`, opened over configs
+read with field origins (`ItemList::explain_configs`). A line shared through a parent is edited in place when every
+section it places moves together; otherwise each moved item gets its own line, and sections that stay keep their place.
+It fails when an item has no sheet place, moves twice or to cells of another size, or its configs changed since they
+were read.
 
 ## Categories
 

@@ -72,7 +72,7 @@ impl Configs {
 
   /// Saves `changes` into `tree`.
   fn save_read(&self, tree: &ItemTree, changes: &[ItemRenderChange]) -> XrfResult<Vec<String>> {
-    let mut editor: LtxTreeEditor<'_> = LtxTreeEditor::new(&tree.configs, tree.files.get_search());
+    let mut editor: LtxTreeEditor<'_> = LtxTreeEditor::new(&tree.configs, tree.files.get_search())?;
 
     ItemRenderEdit::new(tree).apply(&mut editor, changes)?;
 

@@ -38,7 +38,7 @@ impl Tree {
   fn edit(&self, change: impl FnOnce(&mut LtxTreeEditor<'_>) -> XrfResult, meanwhile: impl FnOnce(&Self)) -> XrfResult {
     let search: XraySearch = self.vfs.search(&self.roots)?.with_recording(&XrayInputRecord::new());
     let configs: LtxResolution = self.resolve(&search)?;
-    let mut editor: LtxTreeEditor<'_> = LtxTreeEditor::new(&configs, &search);
+    let mut editor: LtxTreeEditor<'_> = LtxTreeEditor::new(&configs, &search)?;
 
     change(&mut editor)?;
     meanwhile(self);
@@ -80,7 +80,7 @@ fn a_file_that_reads_as_it_did_is_left_alone() -> XrfResult {
   let tree: Tree = Tree::new("same");
   let search: XraySearch = tree.vfs.search(&tree.roots)?;
   let configs: LtxResolution = tree.resolve(&search)?;
-  let mut editor: LtxTreeEditor<'_> = LtxTreeEditor::new(&configs, &search);
+  let mut editor: LtxTreeEditor<'_> = LtxTreeEditor::new(&configs, &search)?;
 
   editor.set("bread", "cost", "10")?;
   editor.set("vodka", "cost", "2")?;
@@ -114,4 +114,38 @@ fn a_section_no_file_declares_is_refused() {
       .edit(|editor| editor.set("medkit", "cost", "1"), |_| {})
       .is_err()
   );
+}
+
+#[test]
+fn a_section_added_is_there_to_change_and_added_once() {
+  let tree: Tree = Tree::new("added");
+
+  tree
+    .edit(
+      |editor| {
+        editor.set_section("icon_bread", "bread", &[(String::from("yaw"), String::from("1"))])?;
+        editor.set("Icon_Bread", "pitch", "2")?;
+        editor.set_section("icon_bread", "vodka", &[(String::from("yaw"), String::from("3"))])?;
+        editor.set_section("icon_vodka", "icon_bread", &[])
+      },
+      |_| {},
+    )
+    .expect("it commits");
+
+  assert_eq!(
+    tree.read("system.ltx"),
+    format!("{SYSTEM}\r\n[icon_bread]\r\nyaw = 3\r\n\r\n[icon_vodka]\r\n")
+  );
+  assert_eq!(tree.read("items.ltx"), ITEMS);
+}
+
+#[test]
+fn configs_not_saying_where_a_field_comes_from_are_refused() -> XrfResult {
+  let tree: Tree = Tree::new("unexplained");
+  let search: XraySearch = tree.vfs.search(&tree.roots)?;
+  let configs: LtxResolution = LtxResolution::new_plain(tree.resolve(&search)?.ltx);
+
+  assert!(LtxTreeEditor::new(&configs, &search).is_err());
+
+  Ok(())
 }

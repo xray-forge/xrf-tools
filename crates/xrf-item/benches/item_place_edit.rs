@@ -84,7 +84,6 @@ fn bench_item_place_edit(criterion: &mut Criterion) {
   let configs: LtxResolution =
     ItemList::explain_configs(&search, tree.get_root(), LtxProjectOptions::default().dialect)
       .expect("the configs resolve");
-  let edit: ItemPlaceEdit<'_> = ItemPlaceEdit::new(&configs);
 
   assert_eq!(configs.ltx.len(), SLOTS * FAMILY);
 
@@ -98,17 +97,17 @@ fn bench_item_place_edit(criterion: &mut Criterion) {
     ("item_alone", move_items(&configs, SLOTS, 0..1)),
     ("sheet", move_items(&configs, SLOTS, 0..FAMILY)),
   ] {
-    let mut edited: LtxTreeEditor<'_> = LtxTreeEditor::new(&configs, &search);
+    let mut edited: LtxTreeEditor<'_> = LtxTreeEditor::new(&configs, &search).expect("the configs are explained");
 
-    edit.apply(&mut edited, &changes).expect("the items move");
+    ItemPlaceEdit::apply(&mut edited, &changes).expect("the items move");
     assert!(edited.list_files().count() > 0, "{name} changes a config");
 
     group.throughput(Throughput::Elements(changes.len() as u64));
     group.bench_function(BenchmarkId::new("apply", name), |bencher| {
       bencher.iter_batched(
-        || LtxTreeEditor::new(&configs, &search),
+        || LtxTreeEditor::new(&configs, &search).expect("the configs are explained"),
         |mut editor| {
-          edit.apply(&mut editor, black_box(&changes)).expect("the items move");
+          ItemPlaceEdit::apply(&mut editor, black_box(&changes)).expect("the items move");
           editor
         },
         BatchSize::LargeInput,

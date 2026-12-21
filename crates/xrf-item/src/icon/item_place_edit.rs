@@ -44,33 +44,25 @@ impl<'a> ItemPlaceEdit<'a> {
     },
   ];
 
-  /// Writes into the files `configs` were resolved from, which have to say where each field comes from.
-  pub fn new(configs: &'a LtxResolution) -> Self {
-    Self { configs }
-  }
-
-  /// Has `editor` write every one of `changes`.
+  /// Has `editor` write every one of `changes` into the configs it edits.
   ///
   /// # Errors
   ///
   /// Returns an error naming the item when it lies on no slot, is moved twice or to cells of another size, or its
-  /// configs no longer say what was read of them; and when the configs were read without saying where each field comes
-  /// from, as the line to write would be a guess.
-  pub fn apply(&self, editor: &mut LtxTreeEditor<'_>, changes: &[ItemPlaceChange]) -> XrfResult {
+  /// configs no longer say what was read of them.
+  pub fn apply(editor: &mut LtxTreeEditor<'a>, changes: &[ItemPlaceChange]) -> XrfResult {
     if changes.is_empty() {
       return Ok(());
     }
 
-    if self.configs.provenance.is_empty() {
-      return Err(XrfError::invalid(
-        "The configs were read without where each field comes from, so no line can be chosen to move an item by",
-      ));
-    }
+    let edit: Self = Self {
+      configs: editor.get_configs(),
+    };
 
-    self.require_current(changes)?;
+    edit.require_current(changes)?;
 
     for axis in &Self::AXES {
-      for (section, value) in self.plan(axis, changes) {
+      for (section, value) in edit.plan(axis, changes) {
         editor.set(section, axis.key, &value.to_string())?;
       }
     }

@@ -71,7 +71,9 @@ that declares the section.
   out.
 - Comments, order and alignment of untouched lines stay as written.
 - The commit is refused when a file is archived, or when a recording search sees that a file it read has changed.
-- It edits standard LTX only. It does not choose which of a tree's DLTX patches should hold a change.
+- A section it added can be changed again, and is not added twice.
+- It edits standard LTX only: `new` refuses a tree resolved under DLTX, as it does not choose which of the patches
+  should hold a change, and one resolved without field origins.
 
 ## Format
 

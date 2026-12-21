@@ -29,6 +29,16 @@ impl LtxProvenance {
     self.sections.is_empty()
   }
 
+  /// Whether the fields won a load-order contest ([`LtxFieldOrigin::Loaded`]), under a dialect that ranks statements.
+  /// Such a dialect records every field so, patched or not, and any other none, so one answers for all.
+  pub fn is_ranked(&self) -> bool {
+    self
+      .sections
+      .values()
+      .find_map(|fields| fields.values().next())
+      .is_some_and(|origin| matches!(origin, LtxFieldOrigin::Loaded { .. }))
+  }
+
   /// How many sections carry a record.
   pub fn len(&self) -> usize {
     self.sections.len()

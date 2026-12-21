@@ -60,8 +60,8 @@ impl EquipmentSpriteDocument {
   ///
   /// # Errors
   ///
-  /// As [`ItemRenderEdit::apply`], [`ItemPlaceEdit::apply`] and [`EquipmentSheetMoves::new`], and an error under DLTX:
-  /// which patch file should win is not the editor's to guess.
+  /// As [`LtxTreeEditor::new`], which refuses configs read under DLTX, [`ItemRenderEdit::apply`],
+  /// [`ItemPlaceEdit::apply`] and [`EquipmentSheetMoves::new`].
   pub(crate) fn save(
     &self,
     assets: &AssetMountState,
@@ -70,13 +70,6 @@ impl EquipmentSpriteDocument {
     pictures: Vec<EquipmentItemPicture>,
   ) -> TauriResult<EquipmentItemsSaved> {
     let open: &EquipmentSpriteOpen = &self.metadata.open;
-
-    if open.is_dltx {
-      return Err(String::from(
-        "The configs are patched by DLTX files, where saving an item is not supported",
-      ));
-    }
-
     let edits: &EquipmentSlotEdits = &request.edits;
     let is_sheet_written: bool =
       draft.is_some() || !edits.places.is_empty() || edits.size.is_some() || !pictures.is_empty();
@@ -90,10 +83,10 @@ impl EquipmentSpriteDocument {
 
     let tree: ItemTree = open.read_items_recording(assets, &record)?;
     let search: &XraySearch = tree.files.get_search();
-    let mut editor: LtxTreeEditor<'_> = LtxTreeEditor::new(&tree.configs, search);
+    let mut editor: LtxTreeEditor<'_> = LtxTreeEditor::new(&tree.configs, search)?;
 
     ItemRenderEdit::new(&tree).apply(&mut editor, &request.renders)?;
-    ItemPlaceEdit::new(&tree.configs).apply(&mut editor, &edits.places)?;
+    ItemPlaceEdit::apply(&mut editor, &edits.places)?;
 
     let mut files: Vec<XrayLogicalPath> = editor.list_files().cloned().collect();
     let mut transaction: XrayTransaction = editor.into_transaction()?;

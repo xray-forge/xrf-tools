@@ -77,6 +77,16 @@ impl LtxSourceEditor {
     text
   }
 
+  /// Whether the file stands as `text`, told without building it.
+  pub fn is_text(&self, text: &str) -> bool {
+    self
+      .sections
+      .iter()
+      .flat_map(LtxSourceSection::get_lines)
+      .try_fold(text, |rest, line| rest.strip_prefix(line.get_text()))
+      .is_some_and(str::is_empty)
+  }
+
   /// Writes `value` as the field `key` of `section`: in its line where the section has one, else in a line of its own
   /// after the section's last field.
   ///

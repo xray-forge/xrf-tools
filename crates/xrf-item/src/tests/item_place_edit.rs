@@ -42,9 +42,9 @@ fn save(case: &str, moves: &[(&str, u32, u32)]) -> XrfResult<String> {
       }
     })
     .collect();
-  let mut editor: LtxTreeEditor<'_> = LtxTreeEditor::new(&configs, &search);
+  let mut editor: LtxTreeEditor<'_> = LtxTreeEditor::new(&configs, &search)?;
 
-  ItemPlaceEdit::new(&configs).apply(&mut editor, &changes)?;
+  ItemPlaceEdit::apply(&mut editor, &changes)?;
   vfs.commit(&editor.into_transaction()?)?;
 
   Ok(xrf_fs::read_to_string(root.join("configs/system.ltx"))?)
@@ -99,12 +99,12 @@ fn refuses_an_item_moved_in_its_configs_since_they_were_read() {
   let configs: LtxResolution = LtxProject::open_lean_at_search_opt(&root, &search, None, LtxProjectOptions::default())
     .and_then(|project| project.resolve_explained(&XrayLogicalPath::new("configs\\system.ltx")?))
     .expect("the configs resolve");
-  let mut editor: LtxTreeEditor<'_> = LtxTreeEditor::new(&configs, &search);
+  let mut editor: LtxTreeEditor<'_> = LtxTreeEditor::new(&configs, &search).expect("the configs are explained");
   let change: ItemPlaceChange = ItemPlaceChange {
     section: String::from("pm"),
     read: Rect::new(4, 2, 1, 1),
     place: Rect::new(8, 2, 1, 1),
   };
 
-  assert!(ItemPlaceEdit::new(&configs).apply(&mut editor, &[change]).is_err());
+  assert!(ItemPlaceEdit::apply(&mut editor, &[change]).is_err());
 }
