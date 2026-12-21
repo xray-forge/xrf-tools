@@ -37,12 +37,12 @@ impl GameSoundView for PlayingView {
         game_time: 9 * 3_600_000 + 30 * 60_000,
         voices: self.voices.clone(),
         music: Some(WorldSoundMusicReport {
-          track: Some(String::from("zaton_1")),
+          track: Some(String::from("shore_1")),
           position: Duration::from_secs(72),
           length: Duration::from_secs(180),
           wait: Duration::ZERO,
           chosen: None,
-          tracks: vec![String::from("zaton_1"), String::from("zaton_2")],
+          tracks: vec![String::from("shore_1"), String::from("shore_2")],
         }),
         ambient: Some(String::from("zat_day")),
         channels: vec![WorldSoundChannelReport {
@@ -247,7 +247,7 @@ fn offers_the_levels_tracks_from_the_report_and_says_why_none_can_be_picked_with
     Instant::now(),
   );
 
-  assert_eq!(shown.tracks, ["zaton_1", "zaton_2"]);
+  assert_eq!(shown.tracks, ["shore_1", "shore_2"]);
   assert_eq!(shown.chosen, None, "the schedule picks");
   assert_eq!(shown.music_unavailable, None);
 
@@ -269,7 +269,7 @@ fn makes_a_track_picked_and_auto_the_console_lines_that_set_them() {
   let mut panel: GameAudioPanel = GameAudioPanel::default();
   let audio = panel.get_view_mut().get_audio_mut();
 
-  audio.ask(DevtoolsAudioRequest::Track(Some(String::from("zaton_2"))));
+  audio.ask(DevtoolsAudioRequest::Track(Some(String::from("shore_2"))));
   audio.ask(DevtoolsAudioRequest::Track(None));
 
   let lines: Vec<String> = panel
@@ -278,7 +278,7 @@ fn makes_a_track_picked_and_auto_the_console_lines_that_set_them() {
     .map(|GamePanelAsk::Console(line)| line)
     .collect();
 
-  assert_eq!(lines, ["music set zaton_2", "music set auto"]);
+  assert_eq!(lines, ["music set shore_2", "music set auto"]);
 }
 
 #[test]
@@ -288,12 +288,12 @@ fn refuses_a_track_no_line_takes_under_the_list_until_one_is_taken() {
   panel
     .get_view_mut()
     .get_audio_mut()
-    .ask(DevtoolsAudioRequest::Track(Some(String::from("zaton 3"))));
+    .ask(DevtoolsAudioRequest::Track(Some(String::from("shore 3"))));
 
   assert!(panel.take_asks().is_empty(), "no line holds a track of two words");
   assert_eq!(
     panel.get_view_mut().get_audio_mut().music_refusal.as_deref(),
-    Some("track is one word, not 'zaton 3'")
+    Some("track is one word, not 'shore 3'")
   );
 
   panel
@@ -453,7 +453,7 @@ fn lists_the_voices_loudest_first_those_not_heard_after_with_every_section_made(
   assert_eq!(
     shown.music,
     [
-      "Track zaton_1 at 1:12 of 3:00",
+      "Track shore_1 at 1:12 of 3:00",
       "Picked by the schedule from 2 tracks",
       "Ambient zat_day"
     ]

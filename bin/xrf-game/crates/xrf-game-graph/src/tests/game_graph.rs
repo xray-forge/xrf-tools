@@ -39,7 +39,7 @@ fn level(id: u8, name: &str) -> GraphLevel {
   }
 }
 
-/// Creates three linked vertices in a line on `zaton` and a lone one on `jupiter`.
+/// Creates three linked vertices in a line on `shore` and a lone one on `hilltop`.
 fn graphs() -> SpawnGraphsChunk {
   let mut graphs: SpawnGraphsChunk = SpawnGraphsChunk {
     header: GraphHeader {
@@ -50,7 +50,7 @@ fn graphs() -> SpawnGraphsChunk {
       guid: Uuid::nil(),
       levels_count: 0,
     },
-    levels: vec![level(1, "zaton"), level(2, "jupiter")],
+    levels: vec![level(1, "shore"), level(2, "hilltop")],
     vertices: vec![
       vertex(1, 0.0, 1),
       vertex(1, 30.0, 2),
@@ -72,10 +72,10 @@ fn reads_vertices_edges_and_levels_from_the_spawns_graph() {
 
   assert_eq!(graph.len(), 4);
   assert_eq!(graph.count_edges(), 4);
-  assert_eq!(graph.find_level("ZATON").map(|level| level.id), Some(1));
+  assert_eq!(graph.find_level("SHORE").map(|level| level.id), Some(1));
   assert_eq!(
-    graph.find_level("jupiter").map(|level| level.section.as_str()),
-    Some("level_jupiter")
+    graph.find_level("hilltop").map(|level| level.section.as_str()),
+    Some("level_hilltop")
   );
 
   let middle = graph.get_vertex(GameVertexId(1)).expect("the middle vertex");
@@ -110,7 +110,7 @@ fn measures_straight_lines_between_game_points() {
   assert_eq!(graph.get_distance(GameVertexId(0), GameVertexId(4)), None);
 }
 
-/// Creates `graphs()` with a far `jupiter` vertex 4 joined to `zaton`'s end by an edge `crossing` long, past the lone
+/// Creates `graphs()` with a far `hilltop` vertex 4 joined to `shore`'s end by an edge `crossing` long, past the lone
 /// one at 900 m in straight line.
 fn joined_graphs(crossing: f32) -> SpawnGraphsChunk {
   let mut graphs: SpawnGraphsChunk = graphs();

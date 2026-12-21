@@ -51,7 +51,7 @@ fn play(mut endpoint: GameEndpoint, taken: &Sender<GameEndpointMessage>, stop: &
         if let GameEndpointMessage::Request(GameRequest { id, kind }) = &message {
           endpoint.answer(&match kind {
             GameRequestKind::Read { name, .. } if name == "status" => {
-              GameResponse::succeed(id, json!({ "level": "zaton" }))
+              GameResponse::succeed(id, json!({ "level": "shore" }))
             }
             GameRequestKind::Describe => GameResponse::succeed(id, json!(endpoint.get_described())),
             GameRequestKind::Command { name, .. } if name == "camera pose" => {
@@ -191,7 +191,7 @@ fn a_bridge_attaches_by_the_token_written_beside_the_game_and_a_stranger_does_no
       )
       .expect("answered");
 
-    assert!(response.ok && response.result == Some(json!({ "level": "zaton" })));
+    assert!(response.ok && response.result == Some(json!({ "level": "shore" })));
     bridge.leave();
     assert!(matches!(game.take(), GameEndpointMessage::Request(_)));
     assert_eq!(game.take(), GameEndpointMessage::Left);

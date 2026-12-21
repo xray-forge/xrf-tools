@@ -54,7 +54,7 @@ fn prioritizes_a_kept_level_by_the_path_to_its_changer_within_the_range() {
 }
 
 // Levels are chosen once per vertex the player stands nearest, and again when asked; the travel state stands the player
-// beside the changer to Jupiter.
+// beside the changer to Hilltop.
 #[test]
 fn chooses_the_levels_in_reach_once_per_vertex() {
   let game: GameState = travel_state();
@@ -62,9 +62,9 @@ fn chooses_the_levels_in_reach_once_per_vertex() {
   let mut policy: GameLevelStreamingPolicy = policy(true, 300);
   let distances: GameLevelDistances = policy.choose(&frame).expect("a first choice");
 
-  assert_eq!(distances.rank("JUPITER"), Some(0), "the nearest, named in any case");
-  assert!(distances.find("jupiter").is_some_and(|distance| distance <= 50.0));
-  assert!(distances.find("zaton").is_none(), "the level stood on is out");
+  assert_eq!(distances.rank("HILLTOP"), Some(0), "the nearest, named in any case");
+  assert!(distances.find("hilltop").is_some_and(|distance| distance <= 50.0));
+  assert!(distances.find("shore").is_none(), "the level stood on is out");
   assert_eq!(policy.choose(&frame), None, "the same vertex");
 
   policy.choose_again();

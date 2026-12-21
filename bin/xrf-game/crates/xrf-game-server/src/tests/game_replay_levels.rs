@@ -37,7 +37,7 @@ use crate::session::record::game_replay_verdict::{GameReplayVerdict, GameReplayV
 use crate::tests::fixtures::ShownParts;
 use crate::tests::session::fixtures::{collision_bytes, geometry_bytes, level_bytes};
 
-/// Ticks the test replay enters `jupiter` and then `zaton` again at.
+/// Ticks the test replay enters `hilltop` and then `shore` again at.
 const ENTERED_AT: [u64; 2] = [50, 150];
 
 /// Tick the test replay ends at.
@@ -46,24 +46,24 @@ const END: u64 = 260;
 /// Returns the files of both levels of the test graph, each the fixtures' floor with nothing drawn.
 fn level_files() -> [(&'static str, Vec<u8>); 6] {
   [
-    ("levels/zaton/level", level_bytes()),
-    ("levels/zaton/level.geom", geometry_bytes()),
-    ("levels/zaton/level.cform", collision_bytes()),
-    ("levels/jupiter/level", level_bytes()),
-    ("levels/jupiter/level.geom", geometry_bytes()),
-    ("levels/jupiter/level.cform", collision_bytes()),
+    ("levels/shore/level", level_bytes()),
+    ("levels/shore/level.geom", geometry_bytes()),
+    ("levels/shore/level.cform", collision_bytes()),
+    ("levels/hilltop/level", level_bytes()),
+    ("levels/hilltop/level.geom", geometry_bytes()),
+    ("levels/hilltop/level.cform", collision_bytes()),
   ]
 }
 
-/// Returns the replay of a session that only entered `jupiter` and then `zaton` again.
+/// Returns the replay of a session that only entered `hilltop` and then `shore` again.
 fn replay() -> LoopReplay<GameState> {
   let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
 
   log
-    .push_awaited(ENTERED_AT[0], String::from("jupiter"))
+    .push_awaited(ENTERED_AT[0], String::from("hilltop"))
     .expect("in order");
   log
-    .push_awaited(ENTERED_AT[1], String::from("zaton"))
+    .push_awaited(ENTERED_AT[1], String::from("shore"))
     .expect("in order");
   log.end_at(END);
 
@@ -154,7 +154,7 @@ fn wait_entered<P: GameLoadParts>(server: &mut GameServer<P>) -> String {
 
 /// Runs `server`'s fast-forwarded replay to its end, each level asked for and entered at its tick.
 fn run_to_end(server: &mut GameServer<()>) {
-  for (tick, level) in ENTERED_AT.into_iter().zip(["jupiter", "zaton"]) {
+  for (tick, level) in ENTERED_AT.into_iter().zip(["hilltop", "shore"]) {
     assert_eq!(wait_level(server).1, level);
     // The loop stands at the tick that takes the level until a pump supplies it.
     assert_eq!(read_tick(server), tick, "asked for at its tick and not before");
@@ -219,7 +219,7 @@ fn replays_two_level_changes_to_every_digest_saved_and_loaded_back_and_recorded_
 
   let text: String = xrf_fs::read_to_string(&file).expect("the recording reads");
 
-  assert!(text.contains(r#"{"replace_level":{"level":"jupiter"}}"#), "{text}");
+  assert!(text.contains(r#"{"replace_level":{"level":"hilltop"}}"#), "{text}");
   assert_eq!(xrf_fs::read_to_string(&again).expect("the recording again reads"), text);
 }
 
@@ -231,7 +231,7 @@ fn holds_a_replay_one_tick_into_each_level_it_enters_until_its_view_releases_it(
       session.loop_session.is_fast_forward = true;
     });
 
-  for (tick, level) in ENTERED_AT.into_iter().zip(["jupiter", "zaton"]) {
+  for (tick, level) in ENTERED_AT.into_iter().zip(["hilltop", "shore"]) {
     let (load, name) = wait_level(&mut server);
 
     assert_eq!(name, level);
@@ -306,7 +306,7 @@ fn ends_a_developers_step_at_a_live_level_change_as_at_a_replayed_one() {
       .get_loop()
       .step(GamePauseReason::DEVELOPER, 1_000_000),
   );
-  server.travel("jupiter").expect("the level is read");
+  server.travel("hilltop").expect("the level is read");
 
   let (load, _) = wait_level(&mut server);
 
@@ -358,7 +358,7 @@ fn ends_a_replay_whose_level_does_not_read_with_the_reason() {
   };
 
   assert!(failure.contains("faulted at tick 50"), "{failure}");
-  assert!(failure.contains("jupiter"), "{failure}");
+  assert!(failure.contains("hilltop"), "{failure}");
   assert!(matches!(
     simulation(&server).get_status(),
     LoopStatus::Faulted { tick: 50, .. }
@@ -378,7 +378,7 @@ fn refuses_to_travel_in_a_replay() {
 
   assert!(
     server
-      .travel("jupiter")
+      .travel("hilltop")
       .expect_err("refused")
       .to_string()
       .contains("only where its recording did")
@@ -390,9 +390,9 @@ fn refuses_to_travel_in_a_replay() {
 fn travels_seamlessly_to_a_level_still_held_the_loop_playing_on_and_the_view_told_first() {
   let mut server: GameServer<ShownParts> = create_played_server_with("seamless-travel", &level_files(), |_| {});
   let host: Arc<GameHost> = Arc::clone(simulation(&server).get_levels().get_host());
-  let held: GameLevel = GameLevel::open(&host, "jupiter", &create_test_pool(1)).expect("the level opens");
+  let held: GameLevel = GameLevel::open(&host, "hilltop", &create_test_pool(1)).expect("the level opens");
 
-  server.travel("jupiter").expect("a settled game travels");
+  server.travel("hilltop").expect("a settled game travels");
 
   let load: GameLoadId = match server.take_notices().as_slice() {
     [
@@ -432,7 +432,7 @@ fn travels_seamlessly_to_a_level_still_held_the_loop_playing_on_and_the_view_tol
     ["entering", "entered"],
     "the view is told before the loop takes the level"
   );
-  assert_eq!(simulation(&server).get_level(), "jupiter");
+  assert_eq!(simulation(&server).get_level(), "hilltop");
 
   server.release(load);
 
@@ -445,10 +445,10 @@ fn joins_a_travel_to_a_level_still_preloading_and_moves_seamlessly_once_it_is_re
   let mut server: GameServer<ShownParts> = create_played_server_with("preloading-travel", &level_files(), |_| {});
   let host: Arc<GameHost> = Arc::clone(simulation(&server).get_levels().get_host());
   // The test parts keep nothing of a level read, so this stands in for the view's preloaded level holding it.
-  let held: GameLevel = GameLevel::open(&host, "jupiter", &create_test_pool(1)).expect("the level opens");
+  let held: GameLevel = GameLevel::open(&host, "hilltop", &create_test_pool(1)).expect("the level opens");
 
-  server.preload("jupiter").expect("a played game preloads");
-  server.travel("jupiter").expect("a settled game travels");
+  server.preload("hilltop").expect("a played game preloads");
+  server.travel("hilltop").expect("a settled game travels");
 
   assert!(
     server.take_notices().is_empty(),
@@ -458,7 +458,7 @@ fn joins_a_travel_to_a_level_still_preloading_and_moves_seamlessly_once_it_is_re
   let deadline: Instant = Instant::now() + WAIT;
   let mut told: Vec<GameLoadKind> = Vec::new();
 
-  while simulation(&server).get_level() != "jupiter" {
+  while simulation(&server).get_level() != "hilltop" {
     server.wait(WAIT);
     server.pump().expect("the game runs on");
 

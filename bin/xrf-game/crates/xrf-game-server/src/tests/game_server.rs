@@ -181,7 +181,7 @@ fn applies_its_own_effects_and_hands_back_the_rest() {
 #[test]
 fn refuses_to_travel_unless_the_game_is_settled() {
   let mut server: GameServer<()> = server();
-  let refusal = |server: &mut GameServer<()>| server.travel("jupiter").expect_err("refused").to_string();
+  let refusal = |server: &mut GameServer<()>| server.travel("hilltop").expect_err("refused").to_string();
 
   assert!(refusal(&mut server).contains("a level changes only in a game played, with no load running"));
 
@@ -200,7 +200,7 @@ fn preloads_a_level_beside_the_game_played_holding_neither_the_game_nor_its_loop
 
   assert!(
     idle
-      .preload("jupiter")
+      .preload("hilltop")
       .expect_err("refused")
       .to_string()
       .contains("no game runs to preload a level for")
@@ -208,21 +208,21 @@ fn preloads_a_level_beside_the_game_played_holding_neither_the_game_nor_its_loop
 
   let mut server: GameServer<ShownParts> = create_played_server("preload");
 
-  server.preload("jupiter").expect("a played game preloads");
+  server.preload("hilltop").expect("a played game preloads");
 
   assert!(server.take_notices().is_empty(), "a preload is no load");
   assert_eq!(server.get_stage(), GameFlowStage::Playing);
   assert!(!simulation(&server).get_pace().is_held_by(GamePauseReason::LOAD));
 
   // A travel is not refused for it.
-  server.travel("jupiter").expect("a game preloading travels");
+  server.travel("hilltop").expect("a game preloading travels");
 }
 
 #[test]
 fn holds_a_travel_and_its_loop_until_it_settles_or_fails() {
   let mut server: GameServer<ShownParts> = create_played_server("travel-hold");
 
-  server.travel("jupiter").expect("a settled game travels");
+  server.travel("hilltop").expect("a settled game travels");
 
   let load: GameLoadId = match server.take_notices().as_slice() {
     [
@@ -233,7 +233,7 @@ fn holds_a_travel_and_its_loop_until_it_settles_or_fails() {
         ..
       },
     ] => {
-      assert_eq!(name, "jupiter");
+      assert_eq!(name, "hilltop");
 
       *load
     }
@@ -241,7 +241,7 @@ fn holds_a_travel_and_its_loop_until_it_settles_or_fails() {
   };
 
   assert_eq!(server.get_stage(), GameFlowStage::Loading);
-  assert!(server.travel("jupiter").is_err(), "a travel running refuses another");
+  assert!(server.travel("hilltop").is_err(), "a travel running refuses another");
   wait_load_pause(&server, true);
 
   // A view giving way while the level reads settles nothing.
@@ -254,7 +254,7 @@ fn holds_a_travel_and_its_loop_until_it_settles_or_fails() {
 
   assert!(failure.starts_with("The level did not load: "), "{failure}");
   assert_eq!(server.get_stage(), GameFlowStage::Playing);
-  assert_eq!(simulation(&server).get_level(), "zaton");
+  assert_eq!(simulation(&server).get_level(), "shore");
   wait_load_pause(&server, false);
 }
 

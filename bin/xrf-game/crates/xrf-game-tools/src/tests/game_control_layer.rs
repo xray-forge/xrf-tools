@@ -83,7 +83,7 @@ fn answers_a_capture_only_once_its_file_is_written_with_its_mode_by_the_readings
   let path: PathBuf = PathBuf::from(result["path"].as_str().expect("a path"));
 
   assert!(path.is_file(), "written once answered: {response}");
-  assert!(path.starts_with(&directory) && path.ends_with("capture_2026-11-30_14-03-22_(zaton).png"));
+  assert!(path.starts_with(&directory) && path.ends_with("capture_2026-11-30_14-03-22_(shore).png"));
   assert_eq!(result["widthPx"], 4);
   assert_eq!(result["heightPx"], 3);
   assert_eq!(result["sizeBytes"], xrf_fs::metadata(&path).expect("the file").len());
@@ -434,18 +434,18 @@ fn meets_a_level_wait_once_the_level_stands_there_or_past_it() {
     )
   };
   let mut loaded: GameWait = wait(GameWaitUntil::LevelLoaded {
-    level: String::from("Jupiter"),
+    level: String::from("Hilltop"),
   });
   let mut active: GameWait = wait(GameWaitUntil::LevelActive {
-    level: String::from("jupiter"),
+    level: String::from("hilltop"),
   });
   let streaming: [GameStreamedLevel; 2] = [
-    level("zaton", GameLevelStreamingState::Active),
-    level("jupiter", GameLevelStreamingState::Loading),
+    level("shore", GameLevelStreamingState::Active),
+    level("hilltop", GameLevelStreamingState::Loading),
   ];
   let kept: [GameStreamedLevel; 2] = [
-    level("zaton", GameLevelStreamingState::Active),
-    level("jupiter", GameLevelStreamingState::Loaded),
+    level("shore", GameLevelStreamingState::Active),
+    level("hilltop", GameLevelStreamingState::Loaded),
   ];
 
   assert_eq!(loaded.check(GameFlowStage::Playing, &streaming, None, taken), None);
@@ -461,7 +461,7 @@ fn meets_a_level_wait_once_the_level_stands_there_or_past_it() {
   assert!(matches!(
     active.check(
       GameFlowStage::Playing,
-      &[level("jupiter", GameLevelStreamingState::Active)],
+      &[level("hilltop", GameLevelStreamingState::Active)],
       None,
       taken
     ),
@@ -469,7 +469,7 @@ fn meets_a_level_wait_once_the_level_stands_there_or_past_it() {
   ));
   assert_eq!(
     active.goal.describe(),
-    "the level jupiter active",
+    "the level hilltop active",
     "named in its failure as asked"
   );
 }

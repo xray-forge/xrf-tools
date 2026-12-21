@@ -68,7 +68,7 @@ fn leases_no_image_whose_pixels_do_not_fill_its_size() {
 fn uploads_the_loading_picture_with_the_load_and_frees_it_after() {
   let mut host: OverlayHost = OverlayHost::new(OverlaySetup::default());
   let loading: OverlayLoading = OverlayLoading {
-    title: String::from("Loading zaton"),
+    title: String::from("Loading shore"),
     detail: String::new(),
     progress: 0.5,
   };

@@ -236,7 +236,7 @@ fn refuses_travel_and_saves_while_a_save_is_put_in_place() {
 
   assert!(
     server
-      .travel("jupiter")
+      .travel("hilltop")
       .expect_err("refused")
       .to_string()
       .contains("a level changes only in a game played, with no load running")
@@ -290,8 +290,8 @@ fn puts_a_save_in_place_of_a_paused_game_which_stays_paused_at_its_tick() {
 #[test]
 fn opens_a_save_of_another_spawn_or_level_from_its_spawn() {
   for (name, spawn, level) in [
-    ("restore-other-spawn", "other", "zaton"),
-    ("restore-other-level", "all", "jupiter"),
+    ("restore-other-spawn", "other", "shore"),
+    ("restore-other-level", "all", "hilltop"),
   ] {
     let (mut server, _): (GameServer<()>, u64) = create_saved_server(name);
     let (mut read, answer) = read(&server);

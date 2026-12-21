@@ -18,7 +18,7 @@ const SCALE: f32 = 1.5;
 /// Moves in the bridge's `drag`: 300 ms at one move per 25 ms.
 const DRAG_MOVES: usize = 12;
 
-/// The five real panels, audio and A-Life filled as on Zaton, with the panel windows in their own context in a
+/// The five real panels, audio and A-Life filled as on Shore, with the panel windows in their own context in a
 /// 4K work area.
 struct Opening {
   context: egui::Context,

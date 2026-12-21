@@ -545,7 +545,7 @@ fn records_a_level_change_by_name_and_replays_it_on_the_level_supplied_at_its_ti
   // Kept by the level's name, which the replay asks for at the tick that enters it.
   let text: String = xrf_fs::read_to_string(&file).expect("the recording reads");
 
-  assert!(text.contains(r#"{"replace_level":{"level":"jupiter"}}"#), "{text}");
+  assert!(text.contains(r#"{"replace_level":{"level":"hilltop"}}"#), "{text}");
 
   let LoopSession { replay, .. } = GameReplay::read(&file)
     .expect("the recording reads back")
@@ -561,7 +561,7 @@ fn records_a_level_change_by_name_and_replays_it_on_the_level_supplied_at_its_ti
     let mut commands: Vec<GameCommand> = log.take_at(tick).collect();
     let awaited: Option<String> = log.take_awaited(tick);
 
-    assert_eq!(awaited.as_deref(), (tick == ENTERED_AT).then_some("jupiter"));
+    assert_eq!(awaited.as_deref(), (tick == ENTERED_AT).then_some("hilltop"));
 
     if awaited.is_some() {
       commands.push(enter_next_level());

@@ -91,7 +91,7 @@ fn create_audio() -> DevtoolsAudio {
   ]);
 
   voices.push(vec![String::from("ambient\\wind1"), String::from("0.50")]);
-  channels.push(vec![String::from("zaton_day"), String::from("3.0")]);
+  channels.push(vec![String::from("shore_day"), String::from("3.0")]);
 
   let mut audio: DevtoolsAudio = DevtoolsAudio::default();
 
@@ -102,7 +102,7 @@ fn create_audio() -> DevtoolsAudio {
   audio.listener = vec![String::from("Heard from this view")];
   audio.voices = voices;
   audio.unlisted = Some(String::from("3 quieter voices not listed"));
-  audio.music = vec![String::from("Track zaton_1 at 0:12 of 3:00")];
+  audio.music = vec![String::from("Track shore_1 at 0:12 of 3:00")];
   audio.channels = channels;
   audio.mixer = vec![String::from("Real voices 1 of 1024 targets")];
   audio.findings = vec![String::from("missing\\sound: not found")];
@@ -141,8 +141,8 @@ fn opens_with_the_listener_and_the_voices_the_rest_under_their_headers() {
   }
 
   for text in [
-    "Track zaton_1",
-    "zaton_day",
+    "Track shore_1",
+    "shore_day",
     "Real voices",
     "missing\\sound",
     "The acoustics run",
@@ -169,8 +169,8 @@ fn shows_a_shut_section_once_its_header_is_clicked() {
   for text in [
     "Real voices 1 of 1024 targets",
     "missing\\sound: not found",
-    "Track zaton_1 at 0:12 of 3:00",
-    "zaton_day",
+    "Track shore_1 at 0:12 of 3:00",
+    "shore_day",
   ] {
     assert!(has(&painted, text), "'{text}' in {painted:?}");
   }
@@ -294,7 +294,7 @@ fn asks_a_setting_once_its_slider_is_released_drawing_each_by_its_path() {
 fn create_music(unavailable: Option<&str>) -> DevtoolsAudio {
   let mut audio: DevtoolsAudio = create_audio();
 
-  audio.tracks = vec![String::from("zaton_1"), String::from("zaton_2")];
+  audio.tracks = vec![String::from("shore_1"), String::from("shore_2")];
   audio.music_unavailable = unavailable.map(String::from);
   audio
 }
@@ -307,15 +307,15 @@ fn asks_a_track_picked_from_its_list_and_auto_for_the_schedule() {
   context.all_styles_mut(|style| style.animation_time = 0.0);
   click(&mut panel, &context, "Music and ambient");
   click(&mut panel, &context, "auto");
-  click(&mut panel, &context, "zaton_2");
+  click(&mut panel, &context, "shore_2");
 
   assert_eq!(
     panel.get_audio_mut().take_asked(),
-    [DevtoolsAudioRequest::Track(Some(String::from("zaton_2")))]
+    [DevtoolsAudioRequest::Track(Some(String::from("shore_2")))]
   );
 
-  panel.get_audio_mut().chosen = Some(String::from("zaton_2"));
-  click(&mut panel, &context, "zaton_2");
+  panel.get_audio_mut().chosen = Some(String::from("shore_2"));
+  click(&mut panel, &context, "shore_2");
   click(&mut panel, &context, "auto");
 
   assert_eq!(panel.get_audio_mut().take_asked(), [DevtoolsAudioRequest::Track(None)]);
@@ -333,7 +333,7 @@ fn draws_the_track_list_disabled_under_the_reason_while_none_can_be_picked() {
   let painted: Vec<String> = paint_texts(&mut panel, &context);
 
   assert!(has(&painted, "No game runs yet"), "{painted:?}");
-  assert!(!has(&painted, "zaton_2"), "the list does not open: {painted:?}");
+  assert!(!has(&painted, "shore_2"), "the list does not open: {painted:?}");
   assert!(panel.get_audio_mut().take_asked().is_empty());
 }
 
@@ -341,7 +341,7 @@ fn draws_the_track_list_disabled_under_the_reason_while_none_can_be_picked() {
 fn draws_why_a_track_picked_was_refused_under_the_list_left_live() {
   let mut audio: DevtoolsAudio = create_music(None);
 
-  audio.music_refusal = Some(String::from("track is one word, not 'zaton 3'"));
+  audio.music_refusal = Some(String::from("track is one word, not 'shore 3'"));
 
   let mut panel: DevtoolsAudioPanel = create_panel(audio);
   let context: egui::Context = egui::Context::default();
@@ -351,14 +351,14 @@ fn draws_why_a_track_picked_was_refused_under_the_list_left_live() {
 
   let painted: Vec<String> = paint_texts(&mut panel, &context);
 
-  assert!(has(&painted, "track is one word, not 'zaton 3'"), "{painted:?}");
+  assert!(has(&painted, "track is one word, not 'shore 3'"), "{painted:?}");
 
   click(&mut panel, &context, "auto");
-  click(&mut panel, &context, "zaton_2");
+  click(&mut panel, &context, "shore_2");
 
   assert_eq!(
     panel.get_audio_mut().take_asked(),
-    [DevtoolsAudioRequest::Track(Some(String::from("zaton_2")))],
+    [DevtoolsAudioRequest::Track(Some(String::from("shore_2")))],
     "a refusal shown leaves the list live"
   );
 }

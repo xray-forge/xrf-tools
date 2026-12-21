@@ -53,7 +53,7 @@ fn supplied(list: &SupplyList, level: &str, seed: u64) -> Vec<String> {
 #[test]
 fn reads_loadouts_spawn_lines_and_the_character_switch() {
   let read: SupplyList = list(
-    "[spawn_loadout]\nwpn_ak74 = 2, ammo_type=1\nwpn_pm = level=zaton jupiter\n\
+    "[spawn_loadout]\nwpn_ak74 = 2, ammo_type=1\nwpn_pm = level=shore hilltop\n\
      [spawn_loadout2]\ndevice_torch\n\
      [spawn_loadout4]\nnever = 1\n\
      [spawn]\nbandage = 3, prob=0.5\nmedkit = prob=0\n\
@@ -74,7 +74,7 @@ fn reads_loadouts_spawn_lines_and_the_character_switch() {
       levels: None,
     }
   );
-  assert!(read.loadouts[0][1].is_offered_on("zaton"));
+  assert!(read.loadouts[0][1].is_offered_on("shore"));
   assert!(!read.loadouts[0][1].is_offered_on("escape"));
   assert_eq!(
     read.items,
@@ -102,7 +102,7 @@ fn gives_a_loadout_weapon_with_its_ammo_type_and_every_sure_spawn_line() {
   ));
 
   assert_eq!(
-    supplied(&given, "zaton", 7),
+    supplied(&given, "shore", 7),
     vec![
       String::from(SECOND_AMMO),
       String::from(SECOND_AMMO),
@@ -117,12 +117,12 @@ fn gives_a_loadout_weapon_with_its_ammo_type_and_every_sure_spawn_line() {
 
 #[test]
 fn picks_one_loadout_line_among_those_offered_on_the_level_and_keeps_the_pick_per_seed() {
-  let given: SupplyList = list(&format!("[spawn_loadout]\n{RIFLE} = level=jupiter\n{PDA} = 1\n"));
+  let given: SupplyList = list(&format!("[spawn_loadout]\n{RIFLE} = level=hilltop\n{PDA} = 1\n"));
 
   assert_eq!(
-    supplied(&given, "zaton", 7),
+    supplied(&given, "shore", 7),
     vec![String::from(PDA)],
-    "only the PDA is offered on zaton"
+    "only the PDA is offered on shore"
   );
-  assert_eq!(supplied(&given, "jupiter", 3), supplied(&given, "jupiter", 3));
+  assert_eq!(supplied(&given, "hilltop", 3), supplied(&given, "hilltop", 3));
 }

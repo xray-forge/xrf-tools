@@ -27,7 +27,7 @@ const TOOLS: OverlayHolds = OverlayHolds {
 
 fn create_loading() -> OverlayLoading {
   OverlayLoading {
-    title: String::from("Loading zaton"),
+    title: String::from("Loading shore"),
     detail: String::from("Reading the level"),
     progress: 0.5,
   }

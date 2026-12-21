@@ -16,7 +16,7 @@ fn lists_every_difference_in_order() {
   let mut current: SaveOrigin = sample::origin();
 
   current.build.commit = Some("1111111aaaa".to_owned());
-  current.spawn = "zaton".to_owned();
+  current.spawn = "shore".to_owned();
   current.level.identity = 7;
   current.key_spaces[0].keys = vec!["bleeding".to_owned(), "burning".to_owned(), "shock".to_owned()];
 
@@ -27,8 +27,8 @@ fn lists_every_difference_in_order() {
     lines,
     [
       "Saved by build 0.1.0 (0b51ea0), loaded by 0.1.0 (1111111)",
-      "Saved from spawn 'all', loaded on 'zaton'",
-      "Saved on level zaton (1f2e3d4c5b6a7980), now zaton (0000000000000007)",
+      "Saved from spawn 'all', loaded on 'shore'",
+      "Saved on level shore (1f2e3d4c5b6a7980), now shore (0000000000000007)",
       "The game's effects changed: 2 gone (radiation, psy), what named them dropped; 2 added",
     ]
   );

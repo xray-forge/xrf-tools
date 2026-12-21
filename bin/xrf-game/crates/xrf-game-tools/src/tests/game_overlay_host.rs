@@ -124,7 +124,7 @@ fn paints_the_players_screens_over_the_game_above_the_camera_readout_and_never_o
   let mut layer: DevtoolsLayer = DevtoolsLayer::default();
   let camera: [String; 1] = [String::from("x 1.0 y 2.0 z 3.0")];
   let loading: OverlayLoading = OverlayLoading {
-    title: String::from("Zaton"),
+    title: String::from("Shore"),
     detail: String::new(),
     progress: 0.5,
   };

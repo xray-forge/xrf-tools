@@ -546,7 +546,7 @@ pub fn next_level(graph_level: Option<u8>, navigation_grid: Option<NavigationGri
   GameLevelEntry {
     visuals: fixture_visuals(),
     level: GameLevelState {
-      name: String::from("jupiter"),
+      name: String::from("hilltop"),
       physics: PhysicsWorld::new().expect("a world"),
       obstacles: Obstacles::default(),
       graph_level,
@@ -568,7 +568,7 @@ pub fn fixture_visuals() -> GameLevelVisuals {
 
 /// Creates the test graph with its levels named as the travel tests name them.
 fn graph() -> GameGraph {
-  graph_named("zaton", "jupiter")
+  graph_named("shore", "hilltop")
 }
 
 /// Creates a game graph of a vertex at the origin of the test level, named `level`, and one at [`ARRIVAL`] on

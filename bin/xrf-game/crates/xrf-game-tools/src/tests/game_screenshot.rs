@@ -55,11 +55,11 @@ fn a_screenshot_is_named_by_its_level_and_local_time() {
   let name: GameScreenshotName = GameScreenshotName {
     place: GameScreenshotPlace::Screenshots,
     time: SCREENSHOT_TIME,
-    level: Some(String::from("zaton")),
+    level: Some(String::from("shore")),
   };
 
-  assert_eq!(name.format_file_name(1), "ss_2026-11-30_14-03-22_(zaton).png");
-  assert_eq!(name.format_file_name(2), "ss_2026-11-30_14-03-22_(zaton)-2.png");
+  assert_eq!(name.format_file_name(1), "ss_2026-11-30_14-03-22_(shore).png");
+  assert_eq!(name.format_file_name(2), "ss_2026-11-30_14-03-22_(shore)-2.png");
 
   let capture: GameScreenshotName = GameScreenshotName {
     place: GameScreenshotPlace::Captures,
@@ -74,13 +74,13 @@ fn a_screenshot_is_named_by_its_level_and_local_time() {
   );
 
   let escaping: GameScreenshotName = GameScreenshotName {
-    level: Some(String::from("../l01 escape")),
+    level: Some(String::from("../shore 2")),
     ..name
   };
 
   assert_eq!(
     escaping.format_file_name(1),
-    "ss_2026-11-30_14-03-22_(___l01_escape).png",
+    "ss_2026-11-30_14-03-22_(___shore_2).png",
     "no level's name reaches outside the directory"
   );
 }
@@ -91,7 +91,7 @@ fn two_screenshots_in_one_second_never_replace_each_other() {
   let name: GameScreenshotName = GameScreenshotName {
     place: GameScreenshotPlace::Screenshots,
     time: SCREENSHOT_TIME,
-    level: Some(String::from("zaton")),
+    level: Some(String::from("shore")),
   };
   let first: PathBuf = name.write(&directory, b"first").expect("written");
   let second: PathBuf = name.write(&directory, b"second").expect("written");
@@ -99,8 +99,8 @@ fn two_screenshots_in_one_second_never_replace_each_other() {
   assert_eq!(
     list_files(&directory),
     [
-      "ss_2026-11-30_14-03-22_(zaton)-2.png",
-      "ss_2026-11-30_14-03-22_(zaton).png"
+      "ss_2026-11-30_14-03-22_(shore)-2.png",
+      "ss_2026-11-30_14-03-22_(shore).png"
     ],
     "two names and no staged file left beside them"
   );
@@ -238,7 +238,7 @@ fn the_writer_ends_with_the_game_answering_what_waits_and_leaving_no_temporary_f
   );
   assert_eq!(
     list_files(&directory),
-    ["ss_2026-11-30_14-03-22_(zaton).png"],
+    ["ss_2026-11-30_14-03-22_(shore).png"],
     "the one written, and no staged file"
   );
 

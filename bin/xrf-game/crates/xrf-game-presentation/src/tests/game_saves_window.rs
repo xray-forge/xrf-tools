@@ -29,7 +29,7 @@ fn write_save(store: &SaveStore, name: &str) {
     header: SaveHeader {
       name: String::from(name),
       origin: context.create_origin(SaveLevel {
-        name: String::from("zaton"),
+        name: String::from("shore"),
         identity: game.level.identity,
       }),
       moment: SaveMoment {
@@ -90,7 +90,7 @@ fn lists_as_it_opens_with_each_thumbnail_leased_and_again_once_a_save_is_deleted
   assert_eq!(rows.len(), 2);
   assert!(rows.iter().all(|row| row.is_readable), "{rows:?}");
   assert!(
-    rows.iter().all(|row| row.detail.starts_with("zaton, 09:00, tick 40, ")),
+    rows.iter().all(|row| row.detail.starts_with("shore, 09:00, tick 40, ")),
     "{rows:?}"
   );
   assert!(

@@ -187,8 +187,8 @@ fn helps_with_completes_and_supplies_the_servers_commands_as_its_own() {
       .any(|line| line.starts_with("  alife status - where A-Life stands"))
   );
   assert_eq!(played.complete("alife s").line, "alife status ");
-  assert_eq!(played.complete("travel JU").line, "travel jupiter ");
-  assert_eq!(played.run("help travel").lines[1], "level: zaton, jupiter");
+  assert_eq!(played.complete("travel HI").line, "travel hilltop ");
+  assert_eq!(played.run("help travel").lines[1], "level: shore, hilltop");
 }
 
 #[test]

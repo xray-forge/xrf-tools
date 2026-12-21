@@ -75,7 +75,7 @@ fn show(presentation_status: GamePresentationStatus) -> GameStatusShown {
   }
 }
 
-/// Creates presentation state with a game on `zaton`, actor view, window input playing, nothing drawn, normal picture,
+/// Creates presentation state with a game on `shore`, actor view, window input playing, nothing drawn, normal picture,
 /// tools off, no memory read, no tick times and no main thread timing.
 fn show_nothing() -> GameStatusShown {
   show(presentation_status(Some(presentation_status_game())))
@@ -403,7 +403,7 @@ fn answers_the_status_read_with_the_level_tick_and_camera() {
   let game: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let status: Value = read_status(&game, &show_nothing());
 
-  assert_eq!(status["level"], "zaton");
+  assert_eq!(status["level"], "shore");
   assert!(status["tick"].is_u64());
   assert_eq!(status["timeOfDay"].as_str().map(str::len), Some(5), "{status}");
   assert_eq!(status["camera"]["positionM"], json!([0.0, 0.0, 0.0]));

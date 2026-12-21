@@ -613,7 +613,7 @@ fn reads_the_objects_that_come_online_where_a_jump_arrives() {
   objects.transfer(held, Some(near), 0);
 
   let arrival: GameArrivalModel = GameArrivalModelRead {
-    level: String::from("jupiter"),
+    level: String::from("hilltop"),
   }
   .build(&game);
 
@@ -707,13 +707,13 @@ fn refuses_a_level_the_graph_leads_to_no_vertex_of_keeping_the_level_played() {
   assert_eq!(
     refusal(travel_state(), None),
     GameError::Level(GameLevelError::LevelOffGraph {
-      level: String::from("jupiter")
+      level: String::from("hilltop")
     })
   );
   assert_eq!(
     refusal(travel_state(), Some(NEXT_LEVEL + 1)),
     GameError::Level(GameLevelError::ArrivalNotFound {
-      level: String::from("jupiter")
+      level: String::from("hilltop")
     })
   );
   // A graph holding no vertex the player stands on, nor one on the played level.

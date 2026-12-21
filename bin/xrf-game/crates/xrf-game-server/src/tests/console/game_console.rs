@@ -182,23 +182,23 @@ fn refuses_a_start_with_no_spawn_name_a_seed_that_is_no_number_or_extra_words_as
 #[test]
 fn asks_play_to_travel_to_a_level_of_its_graph_named_in_any_case() {
   let mut played: ServerConsole = ServerConsole::running(LoopSession::default());
-  let moved: ConsoleAnswer = played.run("travel JUPITER");
+  let moved: ConsoleAnswer = played.run("travel HILLTOP");
 
   assert!(!moved.is_failed, "{moved:?}");
-  assert_eq!(moved.lines, ["Moving to level 'jupiter'"]);
+  assert_eq!(moved.lines, ["Moving to level 'hilltop'"]);
   assert!(matches!(
     played.take_effects().as_slice(),
-    [GameServerEffect::JumpToLevel { level }] if level == "jupiter"
+    [GameServerEffect::JumpToLevel { level }] if level == "hilltop"
   ));
 
   // Completed and listed from the game's own levels, a word none is refused naming them.
-  assert_eq!(played.complete("travel JU").line, "travel jupiter ");
-  assert_eq!(played.run("help travel").lines[1], "level: zaton, jupiter");
+  assert_eq!(played.complete("travel HI").line, "travel hilltop ");
+  assert_eq!(played.run("help travel").lines[1], "level: shore, hilltop");
 
-  let unknown: ConsoleAnswer = played.run("travel pripyat");
+  let unknown: ConsoleAnswer = played.run("travel nowhere");
 
   assert!(unknown.is_failed);
-  assert_eq!(unknown.lines, ["'pripyat' is no level: one of zaton, jupiter"]);
+  assert_eq!(unknown.lines, ["'nowhere' is no level: one of shore, hilltop"]);
 
   // With no game played, or one replaying its own level changes, nothing is asked.
   let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
@@ -212,12 +212,12 @@ fn asks_play_to_travel_to_a_level_of_its_graph_named_in_any_case() {
   let mut idle: ServerConsole = ServerConsole::default();
 
   for played in [&mut replaying, &mut idle] {
-    assert!(played.run("travel jupiter").is_failed);
+    assert!(played.run("travel hilltop").is_failed);
     assert!(played.take_effects().is_empty());
   }
 
   assert_eq!(
-    idle.run("travel jupiter").lines,
+    idle.run("travel hilltop").lines,
     ["No game is played: travel moves a game once it plays"]
   );
 }
@@ -225,19 +225,19 @@ fn asks_play_to_travel_to_a_level_of_its_graph_named_in_any_case() {
 #[test]
 fn asks_play_to_preload_a_level_of_its_graph_only_while_a_game_plays() {
   let mut played: ServerConsole = ServerConsole::running(LoopSession::default());
-  let preloaded: ConsoleAnswer = played.run("preload Jupiter");
+  let preloaded: ConsoleAnswer = played.run("preload Hilltop");
 
-  assert_eq!(preloaded.lines, ["Preloading level 'jupiter'"]);
+  assert_eq!(preloaded.lines, ["Preloading level 'hilltop'"]);
   assert!(matches!(
     played.take_effects().as_slice(),
-    [GameServerEffect::PreloadLevel { level }] if level == "jupiter"
+    [GameServerEffect::PreloadLevel { level }] if level == "hilltop"
   ));
-  assert!(played.run("preload pripyat").is_failed);
+  assert!(played.run("preload nowhere").is_failed);
 
   let mut idle: ServerConsole = ServerConsole::default();
 
   assert_eq!(
-    idle.run("preload jupiter").lines,
+    idle.run("preload hilltop").lines,
     ["No game is played: preload reads a level once a game plays"]
   );
   assert!(idle.take_effects().is_empty());

@@ -57,7 +57,7 @@ fn config(start: &str) -> SimulationConfig {
         ("misc\\simulation_objects_props.ltx", ""),
       ],
     ),
-    &[String::from("zaton")],
+    &[String::from("shore")],
     &smarts,
   )
 }
@@ -102,7 +102,7 @@ fn start(config: &SimulationConfig, seed: u64) -> Started {
 
 #[test]
 fn creates_each_start_squad_then_its_members_at_its_smart_and_assigns_it() {
-  let config: SimulationConfig = config("[start_position_zaton]\nstalker_novice = zat_sim_1\n");
+  let config: SimulationConfig = config("[start_position_shore]\nstalker_novice = zat_sim_1\n");
   let Started { objects, report } = start(&config, 7);
   let members: Vec<ObjectId> = objects.get_group_members(ObjectId::of_index(2)).to_vec();
 
@@ -162,7 +162,7 @@ fn reads_the_start_from_xrf_engines_place_where_anomalys_is_missing() {
       &[
         (
           "managers\\simulation\\simulation.ltx",
-          "[start_position_zaton]\nstalker_novice = zat_sim_1\n",
+          "[start_position_shore]\nstalker_novice = zat_sim_1\n",
         ),
         (
           "managers\\simulation\\squad_behaviours.ltx",
@@ -171,7 +171,7 @@ fn reads_the_start_from_xrf_engines_place_where_anomalys_is_missing() {
         ("managers\\simulation\\simulation_objects_props.ltx", ""),
       ],
     ),
-    &[String::from("zaton")],
+    &[String::from("shore")],
     &smarts,
   );
 
@@ -182,7 +182,7 @@ fn reads_the_start_from_xrf_engines_place_where_anomalys_is_missing() {
 
 #[test]
 fn draws_the_same_members_for_the_same_seed_and_others_for_another() {
-  let config: SimulationConfig = config("[start_position_zaton]\nstalker_novice = zat_base, zat_sim_1\n");
+  let config: SimulationConfig = config("[start_position_shore]\nstalker_novice = zat_base, zat_sim_1\n");
   let sections = |objects: &ObjectRegistry| -> Vec<String> {
     objects
       .get_records()
@@ -198,7 +198,7 @@ fn draws_the_same_members_for_the_same_seed_and_others_for_another() {
 
 #[test]
 fn creates_fixed_members_once_and_puts_a_squad_spawning_at_a_missing_patrol_at_its_smart() {
-  let config: SimulationConfig = config("[start_position_zaton]\nstory_squad = zat_base\n");
+  let config: SimulationConfig = config("[start_position_shore]\nstory_squad = zat_base\n");
   let Started { objects, report } = start(&config, 1);
   let members: Vec<String> = objects
     .get_group_members(ObjectId::of_index(2))
@@ -223,7 +223,7 @@ fn creates_fixed_members_once_and_puts_a_squad_spawning_at_a_missing_patrol_at_i
 
 #[test]
 fn dresses_a_created_member_in_its_sections_visual() {
-  let config: SimulationConfig = config("[start_position_zaton]\ndog_squad = zat_base\n");
+  let config: SimulationConfig = config("[start_position_shore]\ndog_squad = zat_base\n");
   let Started { objects, .. } = start(&config, 1);
   let worn: Vec<(String, String)> = objects
     .get_visuals()
@@ -239,7 +239,7 @@ fn dresses_a_created_member_in_its_sections_visual() {
 
 #[test]
 fn makes_each_member_as_it_is_created_before_the_next_takes_an_id() {
-  let config: SimulationConfig = config("[start_position_zaton]\nstory_squad = zat_base\n");
+  let config: SimulationConfig = config("[start_position_shore]\nstory_squad = zat_base\n");
   let mut objects: ObjectRegistry = ObjectRegistry::default();
 
   objects.create(smart("zat_base", 10.0), Some(1));
@@ -283,7 +283,7 @@ fn makes_each_member_as_it_is_created_before_the_next_takes_an_id() {
 
 #[test]
 fn reports_a_start_squad_whose_smart_the_spawn_lacks() {
-  let config: SimulationConfig = config("[start_position_zaton]\nstalker_novice = zat_base\n");
+  let config: SimulationConfig = config("[start_position_shore]\nstalker_novice = zat_base\n");
   let mut objects: ObjectRegistry = ObjectRegistry::default();
   let hooks: CharacterHooks = CharacterHooks::default();
   let characters: Characters = Characters::default();

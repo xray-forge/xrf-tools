@@ -83,7 +83,7 @@ fn create_table(columns: Vec<DevtoolsTableColumn>, rows: &[&[&str]]) -> Devtools
   table
 }
 
-/// Creates Zaton's heard sound as the game fills it.
+/// Creates Shore's heard sound as the game fills it.
 pub(super) fn create_audio() -> DevtoolsAudio {
   let voice = |sound: &'static str, metres: &'static str| -> [&'static str; 9] {
     [
@@ -164,7 +164,7 @@ pub(super) fn create_audio() -> DevtoolsAudio {
     ],
     &rows,
   );
-  audio.music = vec![String::from("Track zaton_day_1 at 0:12 of 3:00, the schedule's pick")];
+  audio.music = vec![String::from("Track shore_day_1 at 0:12 of 3:00, the schedule's pick")];
   audio.channels = create_table(
     vec![
       DevtoolsTableColumn::text("channel"),
@@ -183,7 +183,7 @@ pub(super) fn create_audio() -> DevtoolsAudio {
   audio
 }
 
-/// Creates Zaton's A-Life as the game fills it, with nearest online objects.
+/// Creates Shore's A-Life as the game fills it, with nearest online objects.
 pub(super) fn create_alife() -> DevtoolsAlife {
   let object = |id: &'static str, section: &'static str, name: &'static str| -> [&'static str; 5] {
     [id, section, name, "66.5", "0"]

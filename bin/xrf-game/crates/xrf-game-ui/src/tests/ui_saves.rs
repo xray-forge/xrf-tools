@@ -10,7 +10,7 @@ use crate::tests::fixtures;
 fn create_saves(can_save: bool) -> RefCell<UiSaves> {
   let mut saves: UiSaves = UiSaves::default();
 
-  saves.set_rows(vec![UiSavesRow::new("quicksave_1", "zaton, 09:01, 2 min ago", true)]);
+  saves.set_rows(vec![UiSavesRow::new("quicksave_1", "shore, 09:01, 2 min ago", true)]);
   saves.set_can_save(can_save);
 
   RefCell::new(saves)

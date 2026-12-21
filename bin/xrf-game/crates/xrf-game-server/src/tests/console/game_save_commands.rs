@@ -46,11 +46,11 @@ fn lists_the_saves_newest_first_and_deletes_one_by_its_name_whatever_the_case() 
 
   assert_eq!(listed.len(), 2, "{listed:?}");
   assert!(
-    listed[0].starts_with("quicksave_1: zaton, 09:00, tick 40, "),
+    listed[0].starts_with("quicksave_1: shore, 09:00, tick 40, "),
     "{listed:?}"
   );
   assert!(
-    listed[1].starts_with("first light: zaton, 09:00, tick 40, "),
+    listed[1].starts_with("first light: shore, 09:00, tick 40, "),
     "{listed:?}"
   );
   assert_eq!(

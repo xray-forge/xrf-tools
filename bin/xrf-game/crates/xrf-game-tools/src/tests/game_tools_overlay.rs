@@ -512,7 +512,7 @@ fn keeps_no_click_while_nothing_picks_or_a_load_shows() {
 
   let mut tools: ToolsHost = create_open_drawer();
   let loading: OverlayLoading = OverlayLoading {
-    title: String::from("Zaton"),
+    title: String::from("Shore"),
     progress: 0.5,
     detail: String::from("sectors"),
   };
@@ -643,7 +643,7 @@ fn lays_the_bar_the_drawer_and_the_panels_room_out_from_the_top_between_the_read
   let camera: [String; 3] = [
     String::from("Position 1 2 3"),
     String::from("Direction 0 0 1"),
-    String::from("Level zaton"),
+    String::from("Level shore"),
   ];
   let mut tools: ToolsHost = ToolsHost::default();
 

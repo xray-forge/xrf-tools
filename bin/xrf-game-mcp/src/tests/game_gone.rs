@@ -47,7 +47,7 @@ fn play_dying_game(listener: TcpListener) {
 
   let request: GameRequest = serde_json::from_str(&lines.next().expect("a request").expect("read")).expect("parsed");
   let answer: String =
-    serde_json::to_string(&GameResponse::succeed(&request.id, json!({ "level": "zaton" }))).expect("written");
+    serde_json::to_string(&GameResponse::succeed(&request.id, json!({ "level": "shore" }))).expect("written");
 
   writeln!(writer, "{answer}")
     .and_then(|()| writer.flush())

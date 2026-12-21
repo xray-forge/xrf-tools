@@ -38,12 +38,12 @@ impl MusicView {
   fn playing() -> Self {
     Self {
       music: Some(WorldSoundMusicReport {
-        track: Some(String::from("music\\zaton_1")),
+        track: Some(String::from("music\\shore_1")),
         position: Duration::from_secs(72),
         length: Duration::from_secs(180),
         wait: Duration::ZERO,
         chosen: None,
-        tracks: vec![String::from("music\\zaton_1"), String::from("music\\zaton_2")],
+        tracks: vec![String::from("music\\shore_1"), String::from("music\\shore_2")],
       }),
       played: RefCell::default(),
     }
@@ -134,13 +134,13 @@ fn says_what_plays_and_lists_the_levels_tracks() {
   assert_eq!(
     lines(&played.run(&view, "music")),
     [
-      "Track music\\zaton_1 at 1:12 of 3:00",
+      "Track music\\shore_1 at 1:12 of 3:00",
       "Picked by the schedule from 2 tracks"
     ]
   );
   assert_eq!(
     lines(&played.run(&view, "music list")),
-    ["music\\zaton_1", "music\\zaton_2"]
+    ["music\\shore_1", "music\\shore_2"]
   );
 }
 
@@ -150,8 +150,8 @@ fn plays_a_track_by_its_name_and_hands_the_music_back_to_the_schedule_with_auto(
   let mut played: Played = Played::new(Some(LoopSession::default()));
 
   assert_eq!(
-    lines(&played.run(&view, "music set MUSIC\\zaton_2")),
-    ["Music music\\zaton_2 plays, again each time it ends, until music set auto"]
+    lines(&played.run(&view, "music set MUSIC\\shore_2")),
+    ["Music music\\shore_2 plays, again each time it ends, until music set auto"]
   );
   assert_eq!(
     lines(&played.run(&view, "music set auto")),
@@ -161,7 +161,7 @@ fn plays_a_track_by_its_name_and_hands_the_music_back_to_the_schedule_with_auto(
     *view.played.borrow(),
     [
       WorldMusicCommand::Play {
-        track: String::from("music\\zaton_2")
+        track: String::from("music\\shore_2")
       },
       WorldMusicCommand::Schedule
     ],
@@ -183,8 +183,8 @@ fn refuses_a_track_the_level_has_not_no_track_no_level_and_no_game() {
   };
 
   assert_eq!(
-    refusal(played.run(&view, "music set zaton_9")),
-    "The level has no music track 'zaton_9': music list names them"
+    refusal(played.run(&view, "music set shore_9")),
+    "The level has no music track 'shore_9': music list names them"
   );
   assert_eq!(
     refusal(played.run(&view, "music set")),
@@ -226,7 +226,7 @@ fn plays_a_track_while_a_replay_lets_live_commands_go_and_sends_the_loop_nothing
     played.run(&view, "noclip").is_failed,
     "a live command is let go while the replay plays"
   );
-  assert!(!played.run(&view, "music set music\\zaton_2").is_failed);
+  assert!(!played.run(&view, "music set music\\shore_2").is_failed);
   assert!(!played.run(&view, "music set auto").is_failed);
 
   // Some ticks pass, each seen by the observer a recording writes through.

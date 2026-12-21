@@ -1,6 +1,6 @@
 use crate::{SaveBuild, SaveFile, SaveHeader, SaveKeySpace, SaveLevel, SaveMoment, SaveOrigin, SavePart, SavePlayer};
 
-/// A save's origin as a clean build on Zaton makes it.
+/// A save's origin as a clean build on Shore makes it.
 pub(crate) fn origin() -> SaveOrigin {
   SaveOrigin {
     build: SaveBuild {
@@ -10,7 +10,7 @@ pub(crate) fn origin() -> SaveOrigin {
     },
     spawn: "all".to_owned(),
     level: SaveLevel {
-      name: "zaton".to_owned(),
+      name: "shore".to_owned(),
       identity: 0x1f2e_3d4c_5b6a_7980,
     },
     key_spaces: vec![SaveKeySpace {

@@ -33,7 +33,7 @@ fn save(game: &GameState, store: &SaveStore, name: Option<&str>, frame: Option<G
       },
       seed: 0,
       level: SaveLevel {
-        name: String::from("zaton"),
+        name: String::from("shore"),
         identity: game.level.identity,
       },
     })

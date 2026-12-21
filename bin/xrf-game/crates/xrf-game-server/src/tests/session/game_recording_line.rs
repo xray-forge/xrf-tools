@@ -97,7 +97,7 @@ fn forms() -> Vec<GameRecordedCommand> {
     }),
     GameWorldCommand::Patrol(PatrolCommand::Stop { object: 7311 }),
     GameWorldCommand::ReplaceLevel(GameRecordedLevel {
-      level: String::from("jupiter"),
+      level: String::from("hilltop"),
     }),
     GameWorldCommand::Spawn(GameSpawnCommand {
       section: String::from("stalker"),

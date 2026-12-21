@@ -313,7 +313,7 @@ fn takes_every_line_the_tools_keys_and_panels_build_none_refused_for_how_it_is_w
     .expect("a time line in its bounds"),
     GameTimeFactorCommand::create_line(&GameTimeFactorArguments { factor: Some(10.0) })
       .expect("a factor line in its bounds"),
-    GameMusicSetCommand::create_track_line(Some("zaton_2")).expect("a track line in its bounds"),
+    GameMusicSetCommand::create_track_line(Some("shore_2")).expect("a track line in its bounds"),
     GameMusicSetCommand::create_track_line(None).expect("an auto line in its bounds"),
   ]);
 

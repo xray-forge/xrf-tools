@@ -176,13 +176,13 @@ fn reads_a_wait_of_each_goal() {
     "a flow the game has no stage of"
   );
   assert_eq!(
-    wait(r#"{"id":"10","kind":"wait","goal":"level_loaded","level":"jupiter","console":"preload jupiter"}"#),
+    wait(r#"{"id":"10","kind":"wait","goal":"level_loaded","level":"hilltop","console":"preload hilltop"}"#),
     Some(GameRequestKind::Wait(GameWaitRequest {
       until: GameWaitUntil::LevelLoaded {
-        level: String::from("jupiter")
+        level: String::from("hilltop")
       },
       timeout_ms: None,
-      console: Some(String::from("preload jupiter")),
+      console: Some(String::from("preload hilltop")),
     }))
   );
   assert_eq!(
@@ -571,9 +571,9 @@ fn tells_an_answer_from_an_event_and_skips_anything_else() {
   let digest: Option<GameDescriptionDigest> = GameDescriptionDigest::parse("04eef5df12975628").ok();
 
   assert_eq!(
-    GameLine::parse(r#"{"event":"ready","level":"zaton","description_digest":"04eef5df12975628","development":true}"#),
+    GameLine::parse(r#"{"event":"ready","level":"shore","description_digest":"04eef5df12975628","development":true}"#),
     digest.map(|description_digest| GameLine::Event(GameEvent::Ready {
-      level: Some(String::from("zaton")),
+      level: Some(String::from("shore")),
       description_digest,
       is_development: true,
     }))
@@ -589,9 +589,9 @@ fn tells_an_answer_from_an_event_and_skips_anything_else() {
   );
 
   for line in [
-    r#"{"event":"ready","level":"zaton"}"#,
-    r#"{"event":"ready","level":"zaton","description_digest":"04eef5df12975628"}"#,
-    r#"{"event":"ready","level":"zaton","development":true}"#,
+    r#"{"event":"ready","level":"shore"}"#,
+    r#"{"event":"ready","level":"shore","description_digest":"04eef5df12975628"}"#,
+    r#"{"event":"ready","level":"shore","development":true}"#,
   ] {
     assert_eq!(GameLine::parse(line), None, "a ready says its digest and level: {line}");
   }
@@ -611,7 +611,7 @@ fn tells_an_answer_from_an_event_and_skips_anything_else() {
 fn writes_a_ready_event_and_an_attach_file_with_the_digest_as_its_digits_and_the_runs_level() {
   let digest: GameDescriptionDigest = GameDescriptionDigest::parse("04eef5df12975628").expect("sixteen digits");
   let ready: GameEvent = GameEvent::Ready {
-    level: Some(String::from("zaton")),
+    level: Some(String::from("shore")),
     description_digest: digest,
     is_development: false,
   };
@@ -625,7 +625,7 @@ fn writes_a_ready_event_and_an_attach_file_with_the_digest_as_its_digits_and_the
 
   assert_eq!(
     serde_json::to_value(&ready).expect("written"),
-    json!({ "event": "ready", "level": "zaton", "description_digest": "04eef5df12975628", "development": false })
+    json!({ "event": "ready", "level": "shore", "description_digest": "04eef5df12975628", "development": false })
   );
   assert_eq!(digest.to_string(), "04eef5df12975628", "written as it displays");
   assert_eq!(

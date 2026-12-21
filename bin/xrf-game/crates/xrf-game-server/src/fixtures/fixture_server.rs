@@ -91,7 +91,7 @@ impl GameServerFixture {
   /// Returns the test graph's levels while a game runs, as play lends them.
   pub fn list_levels(&self) -> Vec<String> {
     if self.is_played() {
-      vec![String::from("zaton"), String::from("jupiter")]
+      vec![String::from("shore"), String::from("hilltop")]
     } else {
       Vec::new()
     }
@@ -188,7 +188,7 @@ pub fn saves_directory(name: &str) -> PathBuf {
 }
 
 /// Writes the save named `name` into the saves of `directory`, in the slot the store gives it: one of spawn `all` on
-/// Zaton, written at `written_unix_ms`, with no thumbnail and an empty body, so it lists and reads but puts nothing
+/// Shore, written at `written_unix_ms`, with no thumbnail and an empty body, so it lists and reads but puts nothing
 /// in place. Returns its file.
 pub fn write_save(directory: &Path, name: &str, written_unix_ms: u64) -> PathBuf {
   let store: SaveStore = SaveStore::new(directory.to_path_buf());
@@ -203,7 +203,7 @@ pub fn write_save(directory: &Path, name: &str, written_unix_ms: u64) -> PathBuf
         },
         spawn: String::from("all"),
         level: SaveLevel {
-          name: String::from("zaton"),
+          name: String::from("shore"),
           identity: 0,
         },
         key_spaces: Vec::new(),

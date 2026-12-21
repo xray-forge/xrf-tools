@@ -6,12 +6,12 @@ use xrf_game_presentation::{GameCameraReading, GameScreenshotKind, GameScreensho
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
 
-/// Creates the metadata of a `kind` shot on `zaton` at tick 597 with no frame reported: every field set, or null when
+/// Creates the metadata of a `kind` shot on `shore` at tick 597 with no frame reported: every field set, or null when
 /// unknown.
 pub(crate) fn screenshot_metadata(kind: GameScreenshotKind) -> GameScreenshotMetadata {
   GameScreenshotMetadata {
     kind: kind.get_name(),
-    level: Some(String::from("zaton")),
+    level: Some(String::from("shore")),
     taken_at_utc: String::from("2026-11-30T13:03:22.250Z"),
     game_absent: None,
     tick: Some(597),
@@ -41,10 +41,10 @@ pub(crate) fn screenshot_metadata(kind: GameScreenshotKind) -> GameScreenshotMet
   }
 }
 
-/// Creates a saved `kind` screenshot on `zaton`, 3840 by 2160 pixels.
+/// Creates a saved `kind` screenshot on `shore`, 3840 by 2160 pixels.
 pub fn screenshot_saved(kind: GameScreenshotKind) -> GameScreenshotSaved {
   GameScreenshotSaved {
-    path: PathBuf::from("screenshots").join("ss_2026-11-30_14-03-22_(zaton).png"),
+    path: PathBuf::from("screenshots").join("ss_2026-11-30_14-03-22_(shore).png"),
     width_px: 3840,
     height_px: 2160,
     size_bytes: 14_123_456,

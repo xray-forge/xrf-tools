@@ -92,7 +92,7 @@ fn reads_every_presentation_commands_built_line_back_to_its_arguments() {
     });
   }
 
-  for track in ["music\\zaton_2", "auto"] {
+  for track in ["music\\shore_2", "auto"] {
     read_back::<GameMusicSetCommand>(&GameMusicSetArguments {
       track: String::from(track),
     });

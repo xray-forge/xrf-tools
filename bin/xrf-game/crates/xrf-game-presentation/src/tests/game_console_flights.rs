@@ -116,7 +116,7 @@ fn toasts_the_answer_of_a_line_the_tools_ran_alone() {
       GameConsoleSource::Screenshot,
       ConsoleAnswer::succeed(
         GameScreenshotSaved {
-          path: PathBuf::from("screenshots").join("ss_2026-11-30_14-03-22_(zaton).png"),
+          path: PathBuf::from("screenshots").join("ss_2026-11-30_14-03-22_(shore).png"),
           width_px: 3840,
           height_px: 2160,
           size_bytes: 14_123_456,
@@ -127,7 +127,7 @@ fn toasts_the_answer_of_a_line_the_tools_ran_alone() {
     )
     .create_toast(now)
     .map(|toast| toast.line),
-    Some(String::from("Screenshot saved: ss_2026-11-30_14-03-22_(zaton).png")),
+    Some(String::from("Screenshot saved: ss_2026-11-30_14-03-22_(shore).png")),
     "the screenshot key's saved picture shows nowhere else"
   );
   assert_eq!(

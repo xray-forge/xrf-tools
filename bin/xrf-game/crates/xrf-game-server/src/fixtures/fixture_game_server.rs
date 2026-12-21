@@ -82,7 +82,7 @@ pub(crate) fn create_played_server_with<P: GameLoadParts<Start = (), Level = ()>
   wait_failure(&mut server);
 
   let host: GameRunHost<P> = server.get_host().cloned().expect("the start built the run's host");
-  let level: String = String::from("zaton");
+  let level: String = String::from("shore");
   let mut state: GameState = travel_state();
 
   // One name for the session and its state, as an opening reads both from the spawn.

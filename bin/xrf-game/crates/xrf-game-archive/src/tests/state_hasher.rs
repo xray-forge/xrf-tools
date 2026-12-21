@@ -33,12 +33,12 @@ fn hash_of_bytes(bytes: &[u8]) -> u64 {
 fn pins_the_hash_of_nothing_a_byte_and_more_than_a_word() {
   assert_eq!(StateHasher::default().get_hash(), PINNED_EMPTY);
   assert_eq!(hash_of_bytes(b"a"), PINNED_A);
-  assert_eq!(hash_of_bytes(b"stalker_zaton"), PINNED_LONGER);
+  assert_eq!(hash_of_bytes(b"stalker_shore"), PINNED_LONGER);
 }
 
 const PINNED_EMPTY: u64 = 0x832f_f0d4_5093_5050;
 const PINNED_A: u64 = 0x71f5_4ed1_5c2c_7cc8;
-const PINNED_LONGER: u64 = 0xeeae_b0d4_dcd7_d269;
+const PINNED_LONGER: u64 = 0x5efe_aed1_283f_a0d0;
 
 #[test]
 fn hashes_the_byte_stream_whatever_writes_it_arrives_in() {

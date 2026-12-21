@@ -43,7 +43,7 @@ fn screenshot_takes_clean_or_tools_and_refuses_anything_else() {
     assert_eq!(
       wait_line(&mut reply).lines,
       [
-        String::from("Screenshot saved: ss_2026-11-30_14-03-22_(zaton).png"),
+        String::from("Screenshot saved: ss_2026-11-30_14-03-22_(shore).png"),
         format!(
           "In {}: 3840 x 2160 px, 14123456 bytes",
           std::path::Path::new("screenshots").display()

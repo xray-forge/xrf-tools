@@ -49,7 +49,7 @@ impl Body {
     }
   }
 
-  /// Plans the body's loot as a stalker dead on Zaton at the stalker difficulty, its scene changed by `change`.
+  /// Plans the body's loot as a stalker dead on Shore at the stalker difficulty, its scene changed by `change`.
   fn plan<'a>(&'a self, config: &'a DeathLootConfig, change: impl FnOnce(&mut DeathLootScene<'a>)) -> DeathLootPlan {
     let mut random: RandomStream = RandomStream::new(
       7,
@@ -65,7 +65,7 @@ impl Body {
       config,
       body: self.body,
       community: Some("stalker"),
-      level: "zaton",
+      level: "shore",
       difficulty: Difficulty::Stalker,
       custom_data: None,
     };
@@ -110,7 +110,7 @@ fn drops_ammo_for_a_held_weapon_alone_and_nothing_a_level_multiplies_away() {
   let body: Body = Body::new();
   let plan: DeathLootPlan = body.plan(&config(), |_| ());
 
-  // The rifle's rounds drop, the pistol's do not, and Zaton multiplies medkits to none; bandages drop at 0.
+  // The rifle's rounds drop, the pistol's do not, and Shore multiplies medkits to none; bandages drop at 0.
   let [LootMake::Rounds { section, rounds }] = plan.made.as_slice() else {
     panic!("one ammo drop: {:?}", plan.made);
   };

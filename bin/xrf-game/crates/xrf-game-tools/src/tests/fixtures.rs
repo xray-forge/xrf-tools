@@ -88,12 +88,12 @@ pub(crate) fn create_lent<'a>(
   }
 }
 
-/// Creates the running game status: `zaton`, seed 7, running, cycle `w_clear1`, no frame yet, live and not recording.
+/// Creates the running game status: `shore`, seed 7, running, cycle `w_clear1`, no frame yet, live and not recording.
 pub(crate) fn presentation_status_game() -> GamePresentationStatusGame {
   GamePresentationStatusGame {
-    level: String::from("zaton"),
+    level: String::from("shore"),
     levels: vec![GameStreamedLevel {
-      name: String::from("zaton"),
+      name: String::from("shore"),
       state: GameLevelStreamingState::Active,
     }],
     seed: 7,
@@ -171,7 +171,7 @@ pub(crate) fn screenshot_copy(width: u32, height: u32) -> RenderCaptureCopy {
   RenderCaptureCopy::new(move || Ok(screenshot_frame(width, height)))
 }
 
-/// Creates a `kind` screenshot job filed at `place` on `zaton` at 14:03:22 on 30 November 2026, asked now, with its
+/// Creates a `kind` screenshot job filed at `place` on `shore` at 14:03:22 on 30 November 2026, asked now, with its
 /// frame and answer channels.
 pub(crate) fn screenshot_job(kind: GameScreenshotKind, place: GameScreenshotPlace) -> GameScreenshotJobFixture {
   let (frame, frame_taken): (
@@ -186,7 +186,7 @@ pub(crate) fn screenshot_job(kind: GameScreenshotKind, place: GameScreenshotPlac
       name: GameScreenshotName {
         place,
         time: SCREENSHOT_TIME,
-        level: Some(String::from("zaton")),
+        level: Some(String::from("shore")),
       },
       metadata: screenshot_metadata(kind),
       asked: Instant::now(),

@@ -243,10 +243,10 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
     section: String::from("bloodsucker_normal"),
   });
   read_back::<GameTravelCommand>(&GameTravelArguments {
-    level: String::from("jupiter"),
+    level: String::from("hilltop"),
   });
   read_back::<GamePreloadCommand>(&GamePreloadArguments {
-    level: String::from("jupiter"),
+    level: String::from("hilltop"),
   });
   read_back::<GameWeaponCommand>(&CommandNoArguments {});
   read_back::<GameWeaponFireCommand>(&CommandNoArguments {});

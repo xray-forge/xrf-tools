@@ -191,7 +191,7 @@ fn lists_and_deletes_the_saves_kept_where_the_run_names() {
   assert_eq!(lines.len(), 6, "{lines:?}");
   assert_eq!(lines[0], "> saves");
   assert!(
-    lines[1].starts_with("first light: zaton, 09:00, tick 40, "),
+    lines[1].starts_with("first light: shore, 09:00, tick 40, "),
     "{lines:?}"
   );
   assert_eq!(

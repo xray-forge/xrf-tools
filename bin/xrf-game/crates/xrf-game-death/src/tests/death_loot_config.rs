@@ -48,24 +48,24 @@ fn counts_a_drop_by_its_levels_multiplier_the_defaults_for_a_level_naming_none_a
   let config: DeathLootConfig = config();
 
   assert_eq!(
-    config.find_count(Difficulty::Stalker, "zaton", "bandage"),
+    config.find_count(Difficulty::Stalker, "shore", "bandage"),
     Some(DropCount { min: 1.0, max: 3.0 }),
     "inherited counts and multipliers"
   );
   assert_eq!(
-    config.find_count(Difficulty::Novice, "zaton", "medkit"),
+    config.find_count(Difficulty::Novice, "shore", "medkit"),
     Some(DropCount { min: 0.0, max: 0.0 })
   );
   assert_eq!(
-    config.find_count(Difficulty::Novice, "jupiter", "medkit"),
+    config.find_count(Difficulty::Novice, "hilltop", "medkit"),
     Some(DropCount { min: 1.0, max: 1.0 })
   );
   assert_eq!(
-    config.find_count(Difficulty::Veteran, "zaton", "medkit"),
+    config.find_count(Difficulty::Veteran, "shore", "medkit"),
     None,
     "no veteran counts"
   );
-  assert_eq!(config.find_count(Difficulty::Novice, "zaton", "af_medusa"), None);
+  assert_eq!(config.find_count(Difficulty::Novice, "shore", "af_medusa"), None);
 }
 
 #[test]

@@ -241,7 +241,7 @@ fn makes_a_portable_slot_of_any_name() {
   for (typed, made) in [
     ("Before the Bridge", "before_the_bridge"),
     ("  a/b\\c:d?*e  ", "a_b_c_d_e"),
-    ("--Zaton--", "--zaton--"),
+    ("--Shore--", "--shore--"),
     ("Перед мостом", "save"),
     ("Перед мостом 2", "2"),
     ("con", "save_con"),
