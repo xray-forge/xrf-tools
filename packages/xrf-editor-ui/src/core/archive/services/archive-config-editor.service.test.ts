@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from "@jest/globals";
+import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { save } from "@tauri-apps/plugin-dialog";
 import { EventBus, Injectable } from "@wirestate/core";
 import { flowResult } from "@wirestate/mobx";
 import { BYTES_PER_MEGABYTE } from "@xrf/format";
@@ -44,15 +45,16 @@ class TestConfigEditorService extends ArchiveConfigEditorService<ITestConfig, st
   public listing: (config: ITestConfig) => Promise<Array<string>> = () => Promise.resolve([]);
 
   public constructor() {
-    super(new Logger(__MODULE_NAME__), [ARCHIVES_JOB_PACK], ETestSection.FIRST);
+    super(new Logger(__MODULE_NAME__), {
+      kinds: [ARCHIVES_JOB_PACK],
+      section: ETestSection.FIRST,
+      noun: "test configuration",
+      savedKeys: ["name", "header", "mode", "maxVolumeSize", "volumeExtension", "rule"],
+    });
   }
 
-  protected override onExported(path: string): void {
+  protected override onWritten(path: string): void {
     this.exported.push(path);
-  }
-
-  protected override toSavedState(config: ITestConfig): string {
-    return JSON.stringify({ ...config, path: null });
   }
 
   protected override readConfig(path: string, current: ITestConfig): Promise<ITestConfig> {
@@ -80,7 +82,7 @@ function mockEditor(): IInjectedServiceMockDescriptor<TestConfigEditorService> {
   const descriptor: IInjectedServiceMockDescriptor<TestConfigEditorService> =
     mockInjectedService(TestConfigEditorService);
 
-  descriptor.service.config = { ...CONFIG };
+  descriptor.service.open({ ...CONFIG });
 
   return descriptor;
 }
@@ -155,7 +157,7 @@ describe("ArchiveConfigEditorService configuration files", () => {
     expect(service.files.get("C:\\work\\rules.ltx")).toEqual({ ...CONFIG, rule: "scripts" });
     expect(service.configName).toBe("rules.ltx");
     expect(service.exported).toEqual(["C:\\work\\rules.ltx"]);
-    expect(service.isDirty).toBe(false);
+    expect(service.published.unsavedCount).toBe(0);
   });
 
   it("reports a failed write without remembering the file or telling the subclass", async () => {
@@ -206,12 +208,58 @@ describe("ArchiveConfigEditorService configuration files", () => {
 describe("ArchiveConfigEditorService edits", () => {
   beforeEach(resetMockInvoke);
 
-  it("counts nothing as unsaved until a file has been read or written", () => {
+  it("asks where to save a configuration no file holds yet, and saves nothing where the dialog is dismissed", async () => {
     const { service } = mockEditor();
 
     service.patchConfig({ rule: "scripts" });
 
-    expect(service.isDirty).toBe(false);
+    expect(service.published.unsavedCount).toBe(1);
+
+    jest.mocked(save).mockResolvedValueOnce(null);
+
+    await expect(service.published.save()).resolves.toBe(false);
+    expect(service.files.size).toBe(0);
+
+    jest.mocked(save).mockResolvedValueOnce("C:\\work\\rules");
+
+    await expect(service.published.save()).resolves.toBe(true);
+    expect(service.files.get("C:\\work\\rules.ltx")).toEqual({ ...CONFIG, rule: "scripts" });
+    expect(service.configPath).toBe("C:\\work\\rules.ltx");
+  });
+
+  it("saves to the file last read without asking, and keeps the step so an undo goes past the save", async () => {
+    const { service } = mockEditor();
+
+    service.files.set("rules.ltx", {});
+
+    await service.importConfig("rules.ltx");
+
+    service.patchConfig({ rule: "scripts" });
+    jest.mocked(save).mockClear();
+
+    await service.published.save();
+
+    expect(save).not.toHaveBeenCalled();
+    expect(service.files.get("rules.ltx")).toEqual({ ...CONFIG, rule: "scripts" });
+    expect(service.published.unsavedCount).toBe(0);
+
+    service.document.history.undo();
+
+    expect(service.config?.rule).toBe(CONFIG.rule);
+    expect(service.published.unsavedCount).toBe(1);
+  });
+
+  it("lets an import's edits and steps go", async () => {
+    const { service } = mockEditor();
+
+    service.files.set("rules.ltx", { rule: "scripts" });
+    service.patchConfig({ rule: "edited" });
+
+    await service.importConfig("rules.ltx");
+
+    expect(service.config?.rule).toBe("scripts");
+    expect(service.published.unsavedCount).toBe(0);
+    expect(service.document.history.undoLabel).toBeNull();
   });
 
   it("counts an edit after a read as unsaved, and editing it back as saved", async () => {
@@ -223,11 +271,11 @@ describe("ArchiveConfigEditorService edits", () => {
 
     service.patchConfig({ rule: "scripts" });
 
-    expect(service.isDirty).toBe(true);
+    expect(service.published.unsavedCount).toBe(1);
 
     service.patchConfig({ rule: CONFIG.rule });
 
-    expect(service.isDirty).toBe(false);
+    expect(service.published.unsavedCount).toBe(0);
   });
 
   it("does not count what its subclass leaves out of a file as an edit", async () => {
@@ -239,7 +287,7 @@ describe("ArchiveConfigEditorService edits", () => {
 
     service.patchConfig({ path: "C:\\out" });
 
-    expect(service.isDirty).toBe(false);
+    expect(service.published.unsavedCount).toBe(0);
   });
 
   it("ignores an edit while no configuration is open", () => {

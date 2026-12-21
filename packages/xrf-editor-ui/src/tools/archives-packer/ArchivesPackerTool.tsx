@@ -134,7 +134,6 @@ export function ArchivesPackerTool(): ReactElement {
       actions={
         <ArchiveConfigToolbarActions
           editor={packerService}
-          noun={"packing configuration"}
           exportDescription={"Export these rules as a packing configuration"}
           isBusy={isBusy || isPacking}
         >

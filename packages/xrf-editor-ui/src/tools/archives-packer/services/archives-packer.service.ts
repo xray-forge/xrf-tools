@@ -13,8 +13,6 @@ import { EToolId } from "@/core/routing/tool";
 import { describePackOutcome } from "@/tools/archives-packer/lib/describe-pack-outcome";
 import { FALLBACK_PACK_CONFIG } from "@/tools/archives-packer/lib/pack-config";
 
-import { toSavedState } from "./archives-packer.service.utils";
-
 /** Sections of the packing configuration, in the order they are edited. */
 export enum EPackerSection {
   OUTPUT = "output",
@@ -27,7 +25,7 @@ export enum EPackerSection {
  * The packing configuration being edited, and what was done with it.
  *
  * A service rather than editor state because the shell draws the section navigation outside this
- * tool's tree, and because import, export and the dirty rule are worth testing without a
+ * tool's tree, and because import, export and what counts as unsaved are worth testing without a
  * rendered editor around them.
  */
 @Injectable()
@@ -37,7 +35,12 @@ export class ArchivesPackerService extends ArchiveConfigEditorService<
   EPackerSection
 > {
   public constructor(private readonly eventBus: EventBus = inject(EventBus)) {
-    super(new Logger(__MODULE_NAME__), [ARCHIVES_JOB_PACK], EPackerSection.OUTPUT);
+    super(new Logger(__MODULE_NAME__), {
+      kinds: [ARCHIVES_JOB_PACK],
+      section: EPackerSection.OUTPUT,
+      noun: "packing configuration",
+      savedKeys: ["includeDirectories", "includeFiles", "excludeDirectories", "excludeExtensions", "header"],
+    });
   }
 
   /**
@@ -56,11 +59,11 @@ export class ArchivesPackerService extends ArchiveConfigEditorService<
   @LeadingFlow("isBusy")
   private *restore(): TFlow {
     try {
-      this.config = yield* call(archivesCommands.defaultPackConfig());
+      this.open(yield* call(archivesCommands.defaultPackConfig()));
     } catch (error: unknown) {
       this.log.error("Could not read packing defaults:", error);
 
-      this.config = FALLBACK_PACK_CONFIG;
+      this.open(FALLBACK_PACK_CONFIG);
     }
   }
 
@@ -92,17 +95,13 @@ export class ArchivesPackerService extends ArchiveConfigEditorService<
     }
   }
 
-  protected override onExported(path: string): void {
+  protected override onWritten(path: string): void {
     emitNotification(this.eventBus, {
       details: path,
       severity: ENotificationSeverity.SUCCESS,
       source: EToolId.ARCHIVES_PACKER,
-      title: "Exported packing configuration",
+      title: "Saved packing configuration",
     });
-  }
-
-  protected override toSavedState(config: ArchivePackConfig): string {
-    return toSavedState(config);
   }
 
   protected override readConfig(path: string, current: ArchivePackConfig): Promise<ArchivePackConfig> {

@@ -32,7 +32,7 @@ const CONFIG: ArchivePatchConfig = {
 function mockPatcherService(config: ArchivePatchConfig = CONFIG): ArchivesPatcherService {
   const { service } = mockInjectedService(ArchivesPatcherService);
 
-  service.config = { ...config };
+  service.open({ ...config });
 
   return service;
 }
@@ -58,12 +58,12 @@ describe("ArchivesPatcherService configuration", () => {
     expect(mockPatcherService().section).toBe(EPatcherSection.COMPARISON);
   });
 
-  it("counts nothing as unsaved until a file has been read or written", () => {
+  it("counts an edit of the defaults as unsaved", () => {
     const service: ArchivesPatcherService = mockPatcherService();
 
     service.patchConfig({ include: ["configs"] });
 
-    expect(service.isDirty).toBe(false);
+    expect(service.published.unsavedCount).toBe(1);
   });
 
   it("counts an edit after an import as unsaved", async () => {
@@ -73,12 +73,12 @@ describe("ArchivesPatcherService configuration", () => {
 
     await service.importConfig("C:\\work\\patch.json");
 
-    expect(service.isDirty).toBe(false);
+    expect(service.published.unsavedCount).toBe(0);
     expect(service.configName).toBe("patch.json");
 
     service.patchConfig({ ignore: ["configs\\text"] });
 
-    expect(service.isDirty).toBe(true);
+    expect(service.published.unsavedCount).toBe(1);
   });
 
   it("does not count a path as an edit, since a file never carries one", async () => {
@@ -91,7 +91,7 @@ describe("ArchivesPatcherService configuration", () => {
 
     service.patchConfig({ input: "C:\\Games\\Anomaly", destination: "C:\\out", name: "mypatch" });
 
-    expect(service.isDirty).toBe(false);
+    expect(service.published.unsavedCount).toBe(0);
   });
 
   it("sends the whole configuration when exporting, and remembers the file", async () => {
@@ -108,7 +108,7 @@ describe("ArchivesPatcherService configuration", () => {
       expect.objectContaining({ path: "C:\\work\\patch.json" })
     );
     expect(service.configName).toBe("patch.json");
-    expect(service.isDirty).toBe(false);
+    expect(service.published.unsavedCount).toBe(0);
   });
 
   it("reports an import failure without losing the open configuration", async () => {

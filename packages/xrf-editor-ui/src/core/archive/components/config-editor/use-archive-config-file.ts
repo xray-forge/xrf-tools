@@ -21,8 +21,6 @@ function toImportFilters(noun: string): Array<IFileFilter> {
 
 export interface IArchiveConfigFileOptions {
   editor: IArchiveConfigEditor;
-  /** What the configuration is called in the dialogs' titles, such as "packing configuration". */
-  noun: string;
 }
 
 export interface IArchiveConfigFile {
@@ -36,22 +34,22 @@ export interface IArchiveConfigFile {
  * The native dialogs in front of an archive configuration's import and export, which open at the file last read or
  * written. The dialogs stay outside the editor's busy lane: an unanswered dialog is not configuration I/O.
  */
-export function useArchiveConfigFile({ editor, noun }: IArchiveConfigFileOptions): IArchiveConfigFile {
+export function useArchiveConfigFile({ editor }: IArchiveConfigFileOptions): IArchiveConfigFile {
   const askToImport = useCallback(async () => {
     const selected: Nullable<string> = await askToOpen({
-      title: `Import ${noun}`,
+      title: `Import ${editor.noun}`,
       start: editor.configPath,
-      filters: toImportFilters(noun),
+      filters: toImportFilters(editor.noun),
     });
 
     if (selected) {
       await editor.importConfig(selected);
     }
-  }, [editor, noun]);
+  }, [editor]);
 
   const askToExport = useCallback(async () => {
     const selected: Nullable<string> = await askToSave({
-      title: `Export ${noun}`,
+      title: `Export ${editor.noun}`,
       start: editor.configPath,
       filters: ARCHIVE_CONFIG_EXPORT_FILTERS,
     });
@@ -59,7 +57,7 @@ export function useArchiveConfigFile({ editor, noun }: IArchiveConfigFileOptions
     if (selected) {
       await editor.exportConfig(withArchiveConfigExtension(selected));
     }
-  }, [editor, noun]);
+  }, [editor]);
 
   return { askToImport, askToExport };
 }

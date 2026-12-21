@@ -14,8 +14,6 @@ import { IArchiveConfigEditor } from "@/core/archive/services/archive-config-edi
 
 interface IArchiveConfigToolbarActionsProps extends BaseComponentProps {
   editor: IArchiveConfigEditor;
-  /** What the configuration is called, such as "packing configuration". */
-  noun: string;
   /** What exporting writes, in the export action's tooltip. */
   exportDescription: string;
   isBusy: boolean;
@@ -31,12 +29,11 @@ export function ArchiveConfigToolbarActions({
   id,
   className,
   editor,
-  noun,
   exportDescription,
   isBusy,
   children,
 }: IArchiveConfigToolbarActionsProps): ReactElement {
-  const file: IArchiveConfigFile = useArchiveConfigFile({ editor, noun });
+  const file: IArchiveConfigFile = useArchiveConfigFile({ editor });
 
   return (
     <Stack
@@ -47,15 +44,15 @@ export function ArchiveConfigToolbarActions({
       spacing={0.5}
     >
       <EditorIconAction
-        label={`Import ${noun}`}
-        description={`Import a ${noun}`}
+        label={`Import ${editor.noun}`}
+        description={`Import a ${editor.noun}`}
         icon={<FileOpenIcon />}
         isDisabled={isBusy}
         onClick={() => void file.askToImport()}
       />
 
       <EditorIconAction
-        label={`Export ${noun}`}
+        label={`Export ${editor.noun}`}
         description={exportDescription}
         icon={<SaveAltIcon />}
         isDisabled={isBusy}

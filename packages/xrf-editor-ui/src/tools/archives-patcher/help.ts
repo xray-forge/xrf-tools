@@ -17,6 +17,8 @@ export const ARCHIVES_PATCHER_HELP: IToolHelp = {
       "confirmation first, showing what is about to be compared and, for a patch, what the output already holds.",
     "`Import` and `Export` carry the comparison scope and the header between machines. What is compared, where it " +
       "is published and under what name stay with the run.",
+    "Undo and redo edits of the scope and the header. Save writes them to the file last imported or exported, and " +
+      "asks where for a configuration no file holds yet.",
   ],
   nuances: [
     "The game alone is the whole configuration. `fsgame.ltx` is read for every root it declares, and that one plan " +

@@ -10,8 +10,6 @@ import { ArchiveConfigEditorService } from "@/core/archive/services/archive-conf
 import { IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { describePatchOutcome } from "@/tools/archives-patcher/lib/describe-patch-outcome";
 
-import { toSavedState } from "./archives-patcher.service.utils";
-
 /** Sections of the patching configuration, in the order they are edited. */
 export enum EPatcherSection {
   COMPARISON = "comparison",
@@ -31,7 +29,12 @@ export class ArchivesPatcherService extends ArchiveConfigEditorService<
   EPatcherSection
 > {
   public constructor() {
-    super(new Logger(__MODULE_NAME__), [ARCHIVES_JOB_COMPARE, ARCHIVES_JOB_PATCH], EPatcherSection.COMPARISON);
+    super(new Logger(__MODULE_NAME__), {
+      kinds: [ARCHIVES_JOB_COMPARE, ARCHIVES_JOB_PATCH],
+      section: EPatcherSection.COMPARISON,
+      noun: "patching configuration",
+      savedKeys: ["include", "ignore", "excludeExtensions", "header"],
+    });
   }
 
   /**
@@ -44,7 +47,7 @@ export class ArchivesPatcherService extends ArchiveConfigEditorService<
       return;
     }
 
-    this.config = yield* call(archivesCommands.defaultPatchConfig());
+    this.open(yield* call(archivesCommands.defaultPatchConfig()));
   }
 
   /**
@@ -86,10 +89,6 @@ export class ArchivesPatcherService extends ArchiveConfigEditorService<
           : archivesCommands.compareArchives(request, id, progress),
       describe: (outcome: IJobOutcome<ArchivePatchResult>): IJobNotice => describePatchOutcome(config, outcome),
     });
-  }
-
-  protected override toSavedState(config: ArchivePatchConfig): string {
-    return toSavedState(config);
   }
 
   protected override readConfig(path: string, current: ArchivePatchConfig): Promise<ArchivePatchConfig> {

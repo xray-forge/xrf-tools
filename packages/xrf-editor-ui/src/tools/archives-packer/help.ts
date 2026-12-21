@@ -15,11 +15,13 @@ export const ARCHIVES_PACKER_HELP: IToolHelp = {
       "for compression, volume size, and extension.",
     "`Pack` writes the volumes and reports what it produced. The two icons beside it import and export the " +
       "selection rules, in whichever of the two formats the chosen file names.",
+    "Undo and redo edits of the selection rules and the header. Save writes them to the file last imported or " +
+      "exported, and asks where for a configuration no file holds yet.",
   ],
   nuances: [
     "A configuration file carries only the selection rules and the header. Source, output, name, compression " +
       "mode, volume size, extension, and the skip-list switch are per run and never written to one, which is " +
-      "also why changing them never raises `unsaved changes`.",
+      "also why changing them never raises `unsaved changes` and Undo never takes them back.",
     "Importing layers over what is open rather than replacing it: a section the file does not carry keeps the " +
       "value it already had.",
     "Selecting nothing packs the whole source directory. An empty selection is not an empty archive - it is " +

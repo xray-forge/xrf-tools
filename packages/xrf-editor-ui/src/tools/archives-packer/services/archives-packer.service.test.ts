@@ -17,7 +17,7 @@ import { ArchivesPackerService } from "@/tools/archives-packer/services/archives
 function mockPackerService(config: ArchivePackConfig = FALLBACK_PACK_CONFIG): ArchivesPackerService {
   const { service } = mockInjectedService(ArchivesPackerService);
 
-  service.config = config;
+  service.open(config);
 
   return service;
 }
@@ -108,7 +108,7 @@ describe("ArchivesPackerService volume ceiling", () => {
 
     expect(service.operation.result).toBeNull();
     expect(service.error).toBeNull();
-    expect(service.isDirty).toBe(false);
+    expect(service.published.unsavedCount).toBe(0);
   });
 
   it("clears the previous failure when the ceiling changes", async () => {
@@ -128,7 +128,7 @@ describe("ArchivesPackerService volume ceiling", () => {
 
     expect(service.operation.result).toBeNull();
     expect(service.error).toBeNull();
-    expect(service.isDirty).toBe(false);
+    expect(service.published.unsavedCount).toBe(0);
   });
 
   it("packs a .db set with the engine's maximum while nothing is typed", () => {
@@ -202,12 +202,12 @@ describe("ArchivesPackerService configuration files", () => {
     resetMockInvoke();
   });
 
-  it("is not unsaved before a file is involved", () => {
+  it("counts an edit of the defaults as unsaved, with no file to name", () => {
     const service: ArchivesPackerService = mockPackerService();
 
     service.patchConfig({ excludeExtensions: [".thm"] });
 
-    expect(service.isDirty).toBe(false);
+    expect(service.published.unsavedCount).toBe(1);
     expect(service.configName).toBeNull();
   });
 
@@ -220,12 +220,12 @@ describe("ArchivesPackerService configuration files", () => {
 
     await service.importConfig("C:\\configs\\pack.ltx");
 
-    expect(service.isDirty).toBe(false);
+    expect(service.published.unsavedCount).toBe(0);
     expect(service.configName).toBe("pack.ltx");
 
     service.patchConfig({ excludeExtensions: [".thm", ".tga"] });
 
-    expect(service.isDirty).toBe(true);
+    expect(service.published.unsavedCount).toBe(1);
   });
 
   it("does not count the paths a run chooses as unsaved edits", async () => {
@@ -237,7 +237,7 @@ describe("ArchivesPackerService configuration files", () => {
 
     service.patchConfig({ name: "renamed", source: "C:\\in", destination: "C:\\out" });
 
-    expect(service.isDirty).toBe(false);
+    expect(service.published.unsavedCount).toBe(0);
   });
 
   it("settles the configuration once it is written back", async () => {
@@ -249,11 +249,11 @@ describe("ArchivesPackerService configuration files", () => {
 
     service.patchConfig({ excludeExtensions: [".thm"] });
 
-    expect(service.isDirty).toBe(true);
+    expect(service.published.unsavedCount).toBe(1);
 
     await service.exportConfig("C:\\configs\\other.ltx");
 
-    expect(service.isDirty).toBe(false);
+    expect(service.published.unsavedCount).toBe(0);
     expect(service.configName).toBe("other.ltx");
     expect(mockInvoke).toHaveBeenCalledWith(EArchivesCommand.EXPORT_PACK_CONFIG, {
       path: "C:\\configs\\other.ltx",
@@ -274,15 +274,15 @@ describe("ArchivesPackerService configuration files", () => {
 
     expect(service.config).toStrictEqual(imported);
     expect(service.configName).toBe(`pack.${extension}`);
-    expect(service.isDirty).toBe(false);
+    expect(service.published.unsavedCount).toBe(0);
 
     service.patchConfig({ excludeExtensions: [".thm", ".tga"] });
 
-    expect(service.isDirty).toBe(true);
+    expect(service.published.unsavedCount).toBe(1);
 
     await service.exportConfig(`C:\\configs\\other.${extension}`);
 
-    expect(service.isDirty).toBe(false);
+    expect(service.published.unsavedCount).toBe(0);
     expect(service.configName).toBe(`other.${extension}`);
     expect(mockInvoke).toHaveBeenCalledWith(EArchivesCommand.EXPORT_PACK_CONFIG, {
       path: `C:\\configs\\other.${extension}`,

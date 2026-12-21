@@ -197,7 +197,6 @@ export function ArchivesPatcherTool(): ReactElement {
       actions={
         <ArchiveConfigToolbarActions
           editor={patcherService}
-          noun={"patching configuration"}
           exportDescription={"Export this scope and header as a patching configuration"}
           isBusy={isBusy}
         >

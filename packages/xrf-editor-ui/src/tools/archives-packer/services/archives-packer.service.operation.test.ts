@@ -21,7 +21,7 @@ const RESULT: ArchivePackResult = mockArchivePackResult();
 function mockPacker() {
   const descriptor = mockInjectedService(ArchivesPackerService);
 
-  descriptor.service.config = CONFIG;
+  descriptor.service.open(CONFIG);
 
   return descriptor;
 }

@@ -7,7 +7,7 @@ import {
 } from "@/core/archive/components/config-editor/ArchiveConfigSectionsMenu";
 import { IArchiveConfigEditor } from "@/core/archive/services/archive-config-editor.service";
 import { useShellPanels, useShellStatus } from "@/core/shell/contributions";
-import { useToolLifecycle } from "@/core/shell/lifecycle";
+import { useToolBusy, useToolDocument } from "@/core/shell/lifecycle";
 
 export interface IArchiveConfigEditorShellOptions<TSection extends string> {
   editor: IArchiveConfigEditor<TSection>;
@@ -23,8 +23,8 @@ export interface IArchiveConfigEditorShellOptions<TSection extends string> {
 
 /**
  * What an archive configuration editor publishes to the shell: the section navigation as a left panel, the
- * configuration's name and state in the status bar, and the busy and unsaved state that holds the tool open. Leaving
- * offers no save, as unsaved edits can only go to a file the user picks.
+ * configuration's name and state in the status bar, and the busy state and the document that hold the tool open.
+ * Leaving with unsaved edits offers Save, which asks where for a configuration no file holds yet.
  */
 export function useArchiveConfigEditorShell<TSection extends string>({
   editor,
@@ -50,13 +50,11 @@ export function useArchiveConfigEditorShell<TSection extends string>({
 
   useShellStatus([
     editor.configName ?? "no configuration",
-    ...(editor.isDirty ? ["unsaved changes"] : []),
+    ...(editor.published.unsavedCount ? ["unsaved changes"] : []),
     ...resultStatus,
   ]);
 
-  useToolLifecycle({
-    isBusy,
-    dirtyCount: editor.isDirty ? 1 : 0,
-    save: null,
-  });
+  useToolBusy(isBusy);
+
+  useToolDocument(editor.published);
 }
