@@ -7,12 +7,16 @@ use crate::feature::lighting::shadows::cascades::cascade_split_state::CascadeSpl
 use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCascadeView;
 use crate::feature::lighting::shadows::cascades::shadow_prefetch::ShadowPrefetch;
 use crate::feature::lighting::shadows::level_shadows::{LevelShadows, SWEEP_MOST, SWEEP_SLICES};
+use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
 use crate::feature::lighting::shadows::shadow_sway::ShadowSway;
+use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
 use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
 use crate::feature::scene::drawable::casters::shadow_caster_culling::ShadowCasterCulling;
 use crate::feature::scene::drawable::casters::shadow_update_mode::ShadowUpdateMode;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::feature::scene::grass::cards::grass_shadow_casters::GrassShadowCasters;
+use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
+use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
@@ -21,6 +25,7 @@ use crate::lighting::sun::sun_view_rays::SunViewRays;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::level_time::LevelTime;
 use crate::scene::static_scene::static_change_log::StaticChangeLog;
+use crate::scene::static_scene::static_scene::StaticScene;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_time::at;
 
@@ -636,7 +641,7 @@ fn composes_a_far_cascade_s_map_from_its_kept_layer_through_sweeps_and_waits() {
       60 => {
         current = fit(2);
         cascade.static_fit = current;
-        cascade.is_swapped = true;
+        cascade.static_layer = 5;
         static_layer = Some(2);
       }
       260 => is_left = true,
@@ -666,7 +671,7 @@ fn composes_a_far_cascade_s_map_from_its_kept_layer_through_sweeps_and_waits() {
       ),
       is_held,
       is_changed,
-      is_stale: cascade.drawn.is_none() || !is_held || cascade.is_swapped || is_left,
+      is_stale: cascade.drawn.is_none() || !is_held || cascade.is_swapped() || is_left,
       is_swayed: sway.is_redrawn_every(20.0, 0.1, cascade.drawn_at, interval),
       sweep: cascade.sway_sweep.map(|(_, next)| next),
       due: sway.get_swept(started, interval, SWEEP_SLICES).min(first + SWEEP_MOST),
@@ -972,25 +977,21 @@ fn names_the_static_layer_its_map_was_drawn_over() {
   };
 
   assert_eq!(cascade.shown_static, None, "never drawn");
+  assert!(!cascade.is_swapped());
 
   draw(&mut cascade, CascadeDraw::Static);
   assert_eq!(cascade.shown_static, Some(2));
 
   cascade.static_layer = 4;
-  cascade.is_swapped = true;
-  assert_eq!(cascade.shown_static, Some(2), "swapped, its map yet to show it");
+  assert!(cascade.is_swapped(), "its map yet to show it");
 
   draw(&mut cascade, CascadeDraw::Cached);
   assert_eq!(cascade.shown_static, Some(2), "its kept layer copied");
-
-  cascade.note_drawn_ahead(4);
-  assert_eq!(cascade.shown_static, Some(2), "another layer drawn over");
-
-  cascade.note_drawn_ahead(2);
-  assert_eq!(cascade.shown_static, None, "drawn over by the next");
+  assert!(cascade.is_swapped());
 
   draw(&mut cascade, CascadeDraw::Swaying);
   assert_eq!(cascade.shown_static, Some(4));
+  assert!(!cascade.is_swapped());
 
   draw(&mut cascade, CascadeDraw::Full);
   assert_eq!(cascade.shown_static, None, "drawn whole, over none");
@@ -998,6 +999,68 @@ fn names_the_static_layer_its_map_was_drawn_over() {
   draw(&mut cascade, CascadeDraw::Static);
   cascade.abandon();
   assert_eq!(cascade.shown_static, None, "a frame not submitted");
+}
+
+// A camera flying over swaying trees under a scheduler with no budget, the far cascades drawing their next static
+// layers ahead over and over: once drawn, each names a static layer every frame, and no band is drawn over the one its
+// map shows (`commit_band` asserts it).
+#[test]
+fn names_a_static_layer_every_frame_the_camera_moves() {
+  let Some(context) = create_test_context("to hold the cascades") else {
+    return;
+  };
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let layout: wgpu::BindGroupLayout = ViewBinding::create_layout(device);
+  let statics: StaticScene = StaticScene::new(device, queue);
+  let settings: RenderShadowSettings = RenderShadowSettings::default();
+  let count: usize = settings.get_cascade_count();
+  let mut culls: ShadowCulls = ShadowCulls::new(device);
+  let mut shadows: LevelShadows = LevelShadows::default();
+  let mut swaps: u32 = 0;
+  let mut last: Option<[u32; RENDER_MAX_SHADOW_CASCADES]> = None;
+
+  shadows.prepare(device, Some(256));
+
+  for frame in 0..600_u32 {
+    let view: CameraView = camera(Vec3::new(0.0, 0.0, frame as f32 * -0.35), (0.0, 10.0), 67.5);
+    let shadow: ShadowFrame<'_> = ShadowFrame {
+      scene: &statics,
+      camera: &view,
+      settings: &settings,
+      sun_direction: Vec3::new(0.3, -1.0, 0.2),
+      is_sunlit: true,
+      switches: Vec4::ONE,
+      sway: ShadowSway {
+        amplitude: 1.0,
+        reach: 20.0,
+        time: at(f64::from(frame) / 120.0),
+        places: &[],
+      },
+      casters: &[],
+    };
+    let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
+    let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+
+    scheduler.begin(0.0, &[], &[]);
+    shadows.prepare_cascades(device, &layout, &shadow, &mut scheduler);
+    scheduler.grant();
+    culls.begin(statics.cull.get_list_bytes());
+    shadows.commit_cascades(&mut encoder, &shadow, (&scheduler, &mut culls));
+
+    let layers: [u32; RENDER_MAX_SHADOW_CASCADES] = shadows.get_values().static_layers.to_array();
+
+    if let Some(last) = last {
+      assert!(
+        !layers[..count].contains(&ShadowUniform::NO_STATIC_LAYER),
+        "frame {frame}: {layers:?}"
+      );
+      swaps += u32::from(last != layers);
+    }
+
+    last = Some(layers);
+  }
+
+  assert!(swaps > 10, "{swaps} layers drawn ahead and shown");
 }
 
 /// The default cascades fitted, nearest first, to a camera at the origin looking north and down a little, the light

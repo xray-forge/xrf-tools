@@ -262,6 +262,12 @@ impl LevelShadows {
 
     let layer: u32 = Self::get_hidden_layer(index, cascade.static_layer);
 
+    debug_assert_ne!(
+      cascade.shown_static,
+      Some(layer),
+      "a band over the static layer its map shows"
+    );
+
     self.bands.push(BandDue {
       index,
       band,
@@ -269,7 +275,6 @@ impl LevelShadows {
       slot,
     });
     prefetch.bands += 1;
-    cascade.note_drawn_ahead(layer);
   }
 
   /// Readies the cut of `rows` of a map `resolution` texels across drawn at `fit` (`ready`).

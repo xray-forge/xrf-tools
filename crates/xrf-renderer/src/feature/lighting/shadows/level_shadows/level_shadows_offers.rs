@@ -290,7 +290,7 @@ impl LevelShadows {
       is_dynamic_current,
       is_held,
       is_changed,
-      is_stale: cascade.drawn.is_none() || !is_held || cascade.is_swapped || is_left,
+      is_stale: cascade.drawn.is_none() || !is_held || cascade.is_swapped() || is_left,
       is_swayed: frame.settings.is_swaying(index)
         && frame
           .sway
@@ -406,8 +406,8 @@ impl LevelShadows {
 
   /// Offers a band of a far cascade's next static layer, drawn ahead once its fit strayed past `PREFETCH_HOLD` of what
   /// its static layer holds, at the fit it strayed to; started again where the fit strays as far from that or the scene
-  /// changes under it. Answers whether it did: not while its static layer holds well, or is drawn
-  /// again whole this frame.
+  /// changes under it. Answers whether it did: not while its static layer holds well, is drawn again whole this frame,
+  /// or was swapped in since its map was drawn, the map still sampled beside the one its next would be drawn into.
   fn offer_band(
     index: usize,
     cascade: &mut ShadowCascadeView,
@@ -418,7 +418,7 @@ impl LevelShadows {
     let current: SunCascade = cascade.cascade;
     let is_static_drawn: bool = cascade.drawn_static.is_some() && current.is_held_by(&cascade.static_fit);
 
-    if !is_static_drawn || current.is_held_within(&cascade.static_fit, PREFETCH_HOLD) {
+    if !is_static_drawn || cascade.is_swapped() || current.is_held_within(&cascade.static_fit, PREFETCH_HOLD) {
       cascade.prefetch = None;
 
       return false;
@@ -493,7 +493,8 @@ impl LevelShadows {
       .collect()
   }
 
-  /// Shows a cascade's static layer drawn ahead in place of the one shown, once every band of it is drawn.
+  /// Takes a cascade's static layer drawn ahead in place of its current, once every band of it is drawn; its map shows
+  /// the last until its next draw (`ShadowCascadeView::is_swapped`).
   fn swap_prefetched(index: usize, cascade: &mut ShadowCascadeView) {
     let Some(prefetch) = cascade.prefetch.filter(|prefetch| prefetch.bands == BANDS) else {
       return;
@@ -503,14 +504,13 @@ impl LevelShadows {
     cascade.static_fit = prefetch.fit;
     cascade.drawn_static = Some(prefetch.contents);
     cascade.prefetch = None;
-    cascade.is_swapped = true;
   }
 
-  /// The static layer a far cascade draws ahead into, the one of its two it does not show.
-  pub(super) fn get_hidden_layer(index: usize, shown: u32) -> u32 {
+  /// The static layer far cascade `index` draws ahead into, the one of its two that is not its `current`.
+  pub(super) fn get_hidden_layer(index: usize, current: u32) -> u32 {
     let second: u32 = (RENDER_MAX_SHADOW_CASCADES + index - BANDED_FROM) as u32;
 
-    if shown == index as u32 { second } else { index as u32 }
+    if current == index as u32 { second } else { index as u32 }
   }
 
   /// The region of a map `resolution` texels across that slices `first` to before `last` of `slices` cover: every

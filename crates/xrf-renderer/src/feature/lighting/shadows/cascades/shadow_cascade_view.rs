@@ -38,20 +38,17 @@ pub(crate) struct ShadowCascadeView {
   pub received_at: Option<(Vec3, Vec3)>,
   /// The level's clock a sweep of its trees' sway started at and the slice it draws next, while one runs.
   pub sway_sweep: Option<(LevelTime, u32)>,
-  /// The layer of the static layers it shows, and the contents its static layer was drawn at, none before it was or
-  /// since it went stale; and the fit it was drawn at.
+  /// The layer of the static layers its next draw takes, and the contents it was drawn at, none before it was or since
+  /// it went stale; and the fit it was drawn at.
   pub static_layer: u32,
   pub drawn_static: Option<usize>,
   pub static_fit: SunCascade,
-  /// The static layer its map was last drawn over, which holds what stands still in it at the map's own fit: the one
-  /// before `static_layer` while one swapped in is still to be shown, none where the map was drawn whole or the next
-  /// layer is drawn over it.
+  /// The static layer its map was last drawn over, which holds what stands still in it at the map's own fit and is
+  /// sampled beside it, so nothing is drawn ahead into it; none where the map was drawn whole.
   pub shown_static: Option<u32>,
   /// Its next static layer, while one is drawn ahead, and the view its bands are culled and drawn by.
   pub prefetch: Option<ShadowPrefetch>,
   pub band: Option<ViewBinding>,
-  /// Whether its static layer was just replaced by the one drawn ahead, which its map has yet to show.
-  pub is_swapped: bool,
 }
 
 impl ShadowCascadeView {
@@ -75,7 +72,6 @@ impl ShadowCascadeView {
       shown_static: None,
       prefetch: None,
       band: None,
-      is_swapped: false,
     }
   }
 
@@ -91,15 +87,14 @@ impl ShadowCascadeView {
   ) {
     self.drawn = Some((fit.version, contents));
 
-    // A kept layer's copy shows the trees as last drawn, so their interval runs on from that draw, and a static layer
-    // swapped in is still to be shown; a sweep's interval runs from its start, once its last slice is drawn.
+    // A kept layer's copy shows the trees as last drawn, so their interval runs on from that draw; a sweep's runs from
+    // its start, once its last slice is drawn.
     match draw {
       CascadeDraw::Cached => {}
       CascadeDraw::Banded(_, last) => {
         let started: LevelTime = self.sway_sweep.map_or(time, |(started, _)| started);
 
         self.sway_sweep = (last < SWEEP_SLICES).then_some((started, last));
-        self.is_swapped = false;
 
         if self.sway_sweep.is_none() {
           self.drawn_at = started;
@@ -108,10 +103,10 @@ impl ShadowCascadeView {
       _ => {
         self.drawn_at = time;
         self.sway_sweep = None;
-        self.is_swapped = false;
       }
     }
 
+    // A kept layer's copy shows the static layer that was drawn over, one swapped in since still to be shown.
     match draw {
       CascadeDraw::Cached => {}
       CascadeDraw::Full => self.shown_static = None,
@@ -129,9 +124,9 @@ impl ShadowCascadeView {
     }
   }
 
-  /// Notes that a band of its next static layer is drawn into `layer`, which its map shows no more.
-  pub(crate) fn note_drawn_ahead(&mut self, layer: u32) {
-    self.shown_static = self.shown_static.filter(|shown| *shown != layer);
+  /// Whether its static layer was replaced by the one drawn ahead since its map was drawn, which still shows the last.
+  pub(crate) fn is_swapped(&self) -> bool {
+    self.shown_static.is_some_and(|shown| shown != self.static_layer)
   }
 
   /// Lets go of what it holds, its band's view, and of what its map was drawn at: drawn afresh once it is asked for
@@ -159,7 +154,6 @@ impl ShadowCascadeView {
   pub(crate) fn cut(&mut self) {
     self.abandon();
     self.prefetch = None;
-    self.is_swapped = false;
   }
 
   /// Forgets its static layer: drawn again before it is read, from the cascade's own layer.
@@ -168,7 +162,6 @@ impl ShadowCascadeView {
     self.drawn_static = None;
     self.shown_static = None;
     self.prefetch = None;
-    self.is_swapped = false;
     self.is_kept = false;
     self.drawn_dynamic = None;
     self.received_at = None;
