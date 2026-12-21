@@ -31,8 +31,10 @@ impl RenderStreamingPools {
   pub const TEXTURES_LEAST: u32 = 1024;
   /// The most texture pool set or sized, past two levels' textures many times over.
   pub const TEXTURES_MOST: u32 = 16 * 1024;
-  /// The least texture pool sized from the GPU: two levels' textures and a margin, within an 8 GB card.
-  pub const TEXTURES_FLOOR: u32 = 3 * 1024;
+  /// The least texture pool sized from the GPU, and its size where the driver tells nothing: two levels' textures, about
+  /// 1.25 GiB with those both sample held once, and a margin. With the geometry floor and the renderer's own 1.3 GiB at
+  /// High it leaves room on the 6 GB card and the 8 GB unified machine the defaults are sized for.
+  pub const TEXTURES_FLOOR: u32 = 2 * 1024;
   /// The least geometry pool set, about two levels' sectors.
   pub const GEOMETRY_LEAST: u32 = 256;
   /// The most geometry pool set or sized.
