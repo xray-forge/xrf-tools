@@ -40,11 +40,13 @@ impl Item {
   /// somewhere in its chain.
   pub fn read(ltx: &Ltx, name: &str, has_file: &dyn Fn(&XrayLogicalPath) -> bool) -> Option<Self> {
     let section: &Section = ltx.section(name)?;
+    // First, as most sections of a tree have none and nothing else is read of them.
+    let icon: ItemIcon = ItemIcon::read(name, section, has_file)?;
 
     Some(Self {
       section: String::from(name),
       category: ItemCategory::of_section(section),
-      icon: ItemIcon::read(name, section, has_file)?,
+      icon,
       visual: section
         .get("visual")
         .map(str::trim)
