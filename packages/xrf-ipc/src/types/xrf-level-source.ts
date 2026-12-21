@@ -79,8 +79,8 @@ export type EnvironmentCycleEntry = {
 };
 
 /**
- * Console lighting, exposure and colour settings: the installation's `user.ltx` over the shipped defaults (Anomaly's
- * `default_controls.ltx`). `None` leaves a setting to the engine.
+ * Console lighting, exposure and colour settings: the installation's `user.ltx` over the shipped defaults (the
+ * extended tree's `default_controls.ltx`). `None` leaves a setting to the engine.
  */
 export type LevelConsoleDefaults = {
   /** Whether the game ships console defaults. */
@@ -163,8 +163,8 @@ export type LevelSpawnObjectDetails = {
 };
 
 /**
- * Reason a new game releases a spawned object before the actor first enters its level, as Anomaly's
- * `game_setup.script` does.
+ * Reason a new game releases a spawned object before the actor first enters its level, as the extended
+ * tree's `game_setup.script` does.
  */
 export enum ELevelSpawnRelease {
   /** Removed outright by `[remove_objects]` in `configs/plugins/new_game_setup.ltx`. */
@@ -231,7 +231,7 @@ export type LevelWeatherDescription = {
   effects: Array<LevelWeatherCycle>;
   /** Every thunderbolt collection, available to hand-set keyframes besides the level's own. */
   thunderboltCollections: Array<ThunderboltCollection>;
-  /** Monolith's sun position table, midnight first; `None` on OpenXRay. */
+  /** The extended engine's sun position table, midnight first; `None` on the vanilla engine. */
   sunTable: Array<SunPosition> | null;
   /** Level-local overrides from `level.env_mod`; empty when absent. */
   modifiers: Array<LevelEnvModifier>;
@@ -239,7 +239,10 @@ export type LevelWeatherDescription = {
   skies: Array<LevelWeatherTexture>;
   /** Every clouds texture they name. */
   clouds: Array<LevelWeatherTexture>;
-  /** Every lens flare a keyframe can name by `sun`: `suns.ltx` sections, plus any `system.ltx` section on OpenXRay. */
+  /**
+   * Every lens flare a keyframe can name by `sun`: `suns.ltx` sections, plus any `system.ltx` section on the vanilla
+   * engine.
+   */
   suns: Array<string>;
 };
 

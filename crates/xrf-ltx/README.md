@@ -4,8 +4,8 @@ Parses, resolves and formats X-Ray LTX configs, including `#include`s, section i
 
 LTX is the INI-like format of everything under `gamedata\configs`. A config is resolved from an entry point such as
 `system.ltx`: includes are read in, and a section written `[child]:parent` copies the fields of its parents. This crate
-owns that model for the standard (vanilla) rules; [xrf-dltx](../xrf-dltx/README.md) adds Monolith's DLTX patch dialect
-through the same `LtxDialect` trait.
+owns that model for the standard (vanilla) rules; [xrf-dltx](../xrf-dltx/README.md) adds the extended engine's DLTX
+patch dialect through the same `LtxDialect` trait.
 
 It is the format alone, with no VFS. A whole tree read through an installation's volumes, with its verify and format
 runs, is [xrf-ltx-project](../xrf-ltx-project/README.md).

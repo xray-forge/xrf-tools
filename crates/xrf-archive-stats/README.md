@@ -89,7 +89,7 @@ impl ArchiveWorldStatisticsEntry for WorldEntry {
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
   let search: XraySearch = XraySearchPlan::new()
-    .with_root_mode("game", "C:\\Games\\Anomaly", XrayMountMode::Installation)?
+    .with_root_mode("game", "C:\\Games\\Stalker", XrayMountMode::Installation)?
     .open()?;
   let entries: Vec<WorldEntry> = search.list_shadowing_entries().into_iter().map(WorldEntry).collect();
   let statistics = ArchiveStatistics::of_world(&entries, &search.list_roots(), &search.list_containers());

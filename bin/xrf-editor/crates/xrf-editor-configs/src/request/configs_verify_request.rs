@@ -10,7 +10,7 @@ pub(crate) struct ConfigsVerifyRequest {
   pub roots: XrayRoots,
   /// Scope inside those trees, or nothing for all of them.
   pub prefix: Option<String>,
-  /// Whether to resolve with the Monolith/Anomaly DLTX patch dialect.
+  /// Whether to resolve with the extended engine's DLTX patch dialect.
   pub is_dltx: bool,
   /// Whether to check what only a case-sensitive file system breaks on too, such as an include naming a file in
   /// another case, which the vanilla game data does.

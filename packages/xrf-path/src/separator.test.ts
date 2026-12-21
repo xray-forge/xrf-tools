@@ -101,7 +101,7 @@ describe("toComparablePath", () => {
   });
 
   it("tells different paths apart", () => {
-    expect(toComparablePath("C:\\gamedata")).not.toBe(toComparablePath("C:\\gamedata-anomaly"));
+    expect(toComparablePath("C:\\gamedata")).not.toBe(toComparablePath("C:\\gamedata-extended"));
   });
 
   it("leaves repeated separators inside a path alone, so a unc prefix survives", () => {
@@ -115,7 +115,7 @@ describe("isSamePath", () => {
   });
 
   it("tells two paths apart", () => {
-    expect(isSamePath("C:\\gamedata", "C:\\gamedata-anomaly")).toBe(false);
+    expect(isSamePath("C:\\gamedata", "C:\\gamedata-extended")).toBe(false);
   });
 });
 
@@ -126,7 +126,7 @@ describe("truncatePathHead", () => {
 
   it("cuts the front, because the tail is what tells two paths apart", () => {
     const left: string = truncatePathHead("C:\\Projects\\stalker\\gamedata\\configs", 20);
-    const right: string = truncatePathHead("C:\\Projects\\stalker\\gamedata-anomaly\\configs", 20);
+    const right: string = truncatePathHead("C:\\Projects\\stalker\\gamedata-extended\\configs", 20);
 
     expect(left.startsWith("…")).toBe(true);
     expect(left).not.toBe(right);

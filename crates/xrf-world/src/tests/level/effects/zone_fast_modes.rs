@@ -66,8 +66,8 @@ fn outside(metres: f32) -> Vec3 {
   Vec3::new(5.0 + metres, 1.0, 0.0)
 }
 
-// OpenXRay slows a zone 50 m outside its sphere and Monolith 100 m; past it the zone runs slow, and fast again once the
-// camera comes back.
+// The vanilla engine slows a zone 50 m outside its sphere and the extended one 100 m; past it the zone runs slow, and
+// fast again once the camera comes back.
 #[test]
 fn slows_a_zone_past_its_engines_fast_distance_outside_its_sphere() {
   for (engine, distance) in [(XrayEngine::Vanilla, 50.0), (XrayEngine::Extended, 100.0)] {
@@ -87,9 +87,10 @@ fn slows_a_zone_past_its_engines_fast_distance_outside_its_sphere() {
   }
 }
 
-// Slowed, Monolith stops a zone's idle particles and sound; OpenXRay's slowing puts out a torrid zone's light alone.
+// Slowed, the extended engine stops a zone's idle particles and sound; the vanilla engine's slowing puts out a torrid
+// zone's light alone.
 #[test]
-fn stops_a_slow_zones_idle_on_monolith_alone() {
+fn stops_a_slow_zones_idle_on_the_extended_engine_alone() {
   for (engine, is_stopped) in [(XrayEngine::Vanilla, false), (XrayEngine::Extended, true)] {
     let workers: LoadWorkers = create_workers();
     let source: Arc<dyn WorldLevelSource> = source(engine, vec![zone()]);

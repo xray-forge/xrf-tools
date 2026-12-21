@@ -23,11 +23,11 @@ const SPEED_MIN: f32 = 40.0;
 const SPEED_MAX: f32 = 80.0;
 
 /// `ssfx_rain_drops_setup`: drops at the heaviest. Each of its 2500 streaks carries two drops, where each of ours
-/// carries one, falling on its own; and Monolith's drops are born again as they land, where a stateless fall waits out
-/// its turn, about a quarter of it: so 6000 for its 5000 drops.
+/// carries one, falling on its own; and the extended engine's drops are born again as they land, where a stateless fall
+/// waits out its turn, about a quarter of it: so 6000 for its 5000 drops.
 const ENHANCED_DROPS: f32 = 6000.0;
 
-/// The share of landing drops that splash: `CEffect_Rain::Hit`'s half of Monolith's 2500, among the 6000.
+/// The share of landing drops that splash: `CEffect_Rain::Hit`'s half of the extended engine's 2500, among the 6000.
 const ENHANCED_SPLASHING: f32 = 0.21;
 
 /// `ssfx_rain_1`'s half width and speed's scale, and a streak of one drop, as long as each of its two drops drew on
@@ -36,7 +36,7 @@ const ENHANCED_LENGTH: f32 = 0.55;
 const ENHANCED_WIDTH: f32 = 0.1;
 const ENHANCED_SPEED: f32 = 0.6;
 
-/// `ssfx_rain_2`'s cover, brightness, refraction and reflection: G.A.M.M.A.'s refraction and reflection (its MCM
+/// `ssfx_rain_2`'s cover, brightness, refraction and reflection: a modpack's refraction and reflection (its MCM
 /// values), a cover well below its 0.65 as a motion-blurred drop's is, and the share of the light it scatters in
 /// place of its brightness (0.205 of the hemisphere added), low enough that rain does not draw the eye.
 const ENHANCED_LOOK: Vec4 = Vec4::new(0.35, 0.2, 1.2, 0.5);
@@ -53,8 +53,8 @@ const ENHANCED_SPLASH_LOOK: Vec4 = Vec4::new(0.08, 0.5, 0.0, ENHANCED_SPLASHING)
 pub(crate) struct RainUniform {
   /// `rain_color`, then `factor / 2 + .5`, which the streaks are drawn long by and the engine's covered by.
   pub color: Vec4,
-  /// The way the rain falls, in renderer space, then the widest a drop strays from it, in radians, as Monolith's
-  /// `random_dir` call scatters it.
+  /// The way the rain falls, in renderer space, then the widest a drop strays from it, in radians, as the extended
+  /// engine's `random_dir` call scatters it.
   pub axis: Vec4,
   /// The cover's centre in `x` and `z`, its half width, and the height it is seen from; then its texels across and
   /// the metres it reaches down, the rest unused.

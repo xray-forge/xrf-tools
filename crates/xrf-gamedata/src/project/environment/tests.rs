@@ -169,7 +169,7 @@ fn reports_a_sky_the_game_does_not_hold() {
   assert_eq!(result.get_summary(), "4/5 environment configs valid");
 }
 
-// Anomaly's cycles name no clouds at all, which draws none rather than a missing texture.
+// The extended tree's cycles name no clouds at all, which draws none rather than a missing texture.
 #[test]
 fn takes_an_empty_clouds_texture_for_none() {
   let clear: String =

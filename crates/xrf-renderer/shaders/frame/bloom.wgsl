@@ -5,8 +5,8 @@
 // engine's are, so each stage clamps to one.
 
 // The source and its sampler, and the draw's `Bloom`: for the build, z the threshold; for a filter, x, y one texel of
-// the target along its way and z one where only the side behind is read, as Anomaly's `bloom_filter.ps` reads it;
-// then `CalcGauss_wave`'s weights, the taps one to four out, then five to seven out and the centre.
+// the target along its way and z one where only the side behind is read, as the extended engine's `bloom_filter.ps`
+// reads it; then `CalcGauss_wave`'s weights, the taps one to four out, then five to seven out and the centre.
 #import "generated/frame/bloom"
 
 // `BLOOM_size_X`, `BLOOM_size_Y`.

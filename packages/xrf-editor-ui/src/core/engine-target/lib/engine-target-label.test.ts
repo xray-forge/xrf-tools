@@ -7,13 +7,13 @@ describe("engine target labels", () => {
   it("says what Auto found and why", () => {
     expect(
       toAutoEngineLabel(
-        { engine: EXrayEngine.EXTENDED, evidence: EXrayEngineEvidence.ANOMALY_EXECUTABLES, subject: "bin" },
+        { engine: EXrayEngine.EXTENDED, evidence: EXrayEngineEvidence.EXTENDED_EXECUTABLES, subject: "bin" },
         false
       )
-    ).toBe("Auto: Extended (Anomaly executables found)");
+    ).toBe("Auto: Extended (extended engine executables found)");
     expect(
       toAutoEngineLabel({ engine: EXrayEngine.VANILLA, evidence: EXrayEngineEvidence.NO_SIGNS, subject: null }, false)
-    ).toBe("Auto: Vanilla (no Anomaly or Atmosfear signs)");
+    ).toBe("Auto: Vanilla (no extended engine signs)");
   });
 
   it("says Auto alone while detection runs or where it could not answer", () => {

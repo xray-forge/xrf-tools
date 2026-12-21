@@ -14,10 +14,10 @@ use crate::load::dltx_source_path::DltxSourcePath;
 use crate::resolve::dltx_resolve_result::DltxResolveResult;
 use crate::resolve::dltx_resolver::DltxResolver;
 
-/// The Monolith and Anomaly DLTX patch dialect.
+/// The extended engine's DLTX patch dialect.
 ///
 /// Reproduces the values that engine loads, and says what it does silently. Not vanilla LTX: base data resolves
-/// differently here even with no patch file present, so this is never the right choice for a vanilla or OpenXRay
+/// differently here even with no patch file present, so this is never the right choice for a vanilla
 /// tree.
 #[derive(Debug, Default)]
 pub struct DltxDialect;
@@ -27,7 +27,7 @@ impl LtxDialect for DltxDialect {
     "dltx"
   }
 
-  /// Yes: the loader lowercases section names, as Monolith's engine does; parents stay as written.
+  /// Yes: the loader lowercases section names, as the extended engine does; parents stay as written.
   fn is_folding_section_names(&self) -> bool {
     true
   }
@@ -40,7 +40,7 @@ impl LtxDialect for DltxDialect {
     let mut attachments: Vec<String> = Vec::new();
 
     // Grouped, because a listing is not cheap: it walks every entry the scope holds, so asking once per config asked
-    // 3,126 times for the 137 answers an Anomaly tree has. What a config's mod files are named depends only on the
+    // 3,126 times for the 137 answers the extended tree has. What a config's mod files are named depends only on the
     // directory it sits in.
     let mut by_directory: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
 
@@ -84,8 +84,8 @@ impl LtxDialect for DltxDialect {
       diagnostics: Self::lower_diagnostics(&resolved),
       ltx: Self::lower_ltx(&resolved, &loaded, root),
       // The resolver tracks the winning statement either way - it has to, to pick one - but folding that into a map
-      // over every field of the tree is the caller's cost to ask for. An Anomaly sweep resolves thousands of roots
-      // and reads none of it.
+      // over every field of the tree is the caller's cost to ask for. An extended tree sweep resolves thousands of
+      // roots and reads none of it.
       provenance: if request.is_with_provenance() {
         Self::lower_provenance(&resolved)
       } else {
@@ -121,7 +121,7 @@ impl DltxDialect {
       let target: &mut Section = ltx.entry(String::from(&**section)).or_insert_with(Default::default);
 
       // Shared rather than inserted as text: the loader interned every key and value once, and `insert` would
-      // allocate a second copy of each - two per field, over half a million of them on an Anomaly root.
+      // allocate a second copy of each - two per field, over half a million of them on an extended tree root.
       target.reserve(fields.len());
 
       for (key, value) in fields {

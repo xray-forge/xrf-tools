@@ -13,7 +13,7 @@ pub(crate) struct WetUniform {
   pub density: f32,
   /// Seconds the rain has fallen, within `RainUniform::CLOCK_PERIOD`.
   pub time: f32,
-  /// One on Anomaly's engine.
+  /// One on the extended engine.
   pub is_extended: f32,
   /// One where the surfaces are wetted as the puddled rain wets them.
   pub is_puddled: f32,

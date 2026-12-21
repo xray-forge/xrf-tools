@@ -71,7 +71,7 @@ distance, maximum distance, base volume, game type, and maximum AI distance.
 
 - no comment;
 - a first comment whose version is not one of the three;
-- or a first comment cut short (GAMMA's re-encoded sounds carry two bytes, which the engine reads past).
+- or a first comment cut short (a modpack's re-encoded sounds carry two bytes, which the engine reads past).
 
 It describes the absence of recognized metadata, not values the author wrote. `get_parameters` returns the parameters
 the sound plays with either way. `XraySoundParameters::default()` is the engine's set, which the SDK's sound editor

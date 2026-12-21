@@ -37,8 +37,8 @@ fn sun_specular_is_linear_past_one() {
   assert_eq!(lighting.get_sun_specular(&RenderLightScales::default()), 6.0);
 }
 
-// Anomaly's `r2_sun_lumscale 2`: the sun twice as bright, its specular from the scaled colour (linear past one); the
-// hemisphere and ambient by their own.
+// The shipped console's `r2_sun_lumscale 2`: the sun twice as bright, its specular from the scaled colour (linear past
+// one); the hemisphere and ambient by their own.
 #[test]
 fn the_games_console_scales_the_sun_hemisphere_and_ambient() {
   let lighting: RenderLighting = RenderLighting::default();

@@ -48,9 +48,9 @@ impl LtxFindingAnchor {
       ));
     }
 
-    // Keys above the first header of a config that has headers. Nothing loads them: Anomaly's ini loader drops a key
-    // it reads before any header, and vanilla hands the null section to `insert_item`. So what this tool resolves and
-    // what the game makes of the same file differ, silently.
+    // Keys above the first header of a config that has headers. Nothing loads them: the extended engine's ini loader
+    // drops a key it reads before any header, and vanilla hands the null section to `insert_item`. So what this tool
+    // resolves and what the game makes of the same file differ, silently.
     //
     // Judged on the shape rather than on whether anything includes the file. A config that declares no section at all
     // is a list - a roll of names read by the console or by a script rather than loaded as an ini - and reporting that
@@ -70,7 +70,8 @@ impl LtxFindingAnchor {
           structure.sections.first().map_or("", |section| section.name.as_str())
         ),
         Some(String::from(
-          "Anomaly's ini loader drops keys read before the first section header; vanilla X-Ray dereferences a null section",
+          "the extended engine's ini loader drops keys read before the first section header; vanilla X-Ray \
+           dereferences a null section",
         )),
       ));
     }

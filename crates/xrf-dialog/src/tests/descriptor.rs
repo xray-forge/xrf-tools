@@ -122,7 +122,7 @@ fn projects_text_and_final_without_dropping_the_elements_they_came_from() -> Xrf
 
 #[test]
 fn reports_a_scripted_line_as_having_no_key_rather_than_a_missing_one() -> XrfResult {
-  // Anomaly does this 107 times, so absent text is a state and not a defect.
+  // The extended tree does this 107 times, so absent text is a state and not a defect.
   let descriptor: DialogDescriptor = describe()?;
   let entry: DialogPhraseDescriptor = phrase(&descriptor, "1");
 

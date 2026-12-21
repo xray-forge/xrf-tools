@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
 use xrf_setting_schema::SettingSchema;
 
-/// Which shadowed lamps draw shafts: those the view's engine gives them, as the game does, or every one, as Monolith
-/// forces them on, so a level whose data asks for none can be seen with them.
+/// Which shadowed lamps draw shafts: those the view's engine gives them, as the game does, or every one, as the
+/// extended engine forces them on, so a level whose data asks for none can be seen with them.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]

@@ -7,7 +7,7 @@ use xrf_math::{Aabb, Sphere, Vector3d};
 use crate::chunks::skeleton::ogf_kinematics_chunk::OgfKinematicsChunk;
 use crate::chunks::visual::ogf_header_chunk::OgfHeaderChunk;
 
-/// The four references shipped Anomaly zombied faces declare.
+/// The four references the extended tree's shipped zombied faces declare.
 pub(crate) const DECLARED_REFS: [&str; 4] = [
   "actors\\stalker_animation",
   "actors\\stalker_scripts_animation",
@@ -88,7 +88,7 @@ pub(crate) fn well_formed() -> XrfResult<Vec<u8>> {
   Ok(bytes)
 }
 
-/// The Anomaly zombied face shape: a fifth reference split across the declared bounds of chunk 24.
+/// The extended tree's zombied face shape: a fifth reference split across the declared bounds of chunk 24.
 pub(crate) fn split_motion_ref() -> XrfResult<Vec<u8>> {
   let mut full: Vec<u8> = SPLIT_REF.as_bytes().to_vec();
 
@@ -187,7 +187,7 @@ pub(crate) fn with_refs(refs: &[&str]) -> XrfResult<Vec<u8>> {
 }
 
 /// The legacy motion refs chunk, one comma-joined string, ending the file with a size four bytes larger than it is:
-/// the shape GAMMA's weapon HUDs ship in.
+/// the shape a modpack's weapon HUDs ship in.
 pub(crate) fn overstated_last_chunk() -> XrfResult<(Vec<u8>, Vec<u8>)> {
   let payload: &[u8] = b"anomaly_weapons\\hud_animation\\wpn_axe_hud_animation\0";
   let mut overstated: Vec<u8> = header_bytes()?;

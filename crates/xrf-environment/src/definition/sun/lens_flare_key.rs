@@ -10,7 +10,7 @@ declare_environment_keys! {
   /// The keys of a `suns.ltx` section, `CLensFlareDescriptor` (`xrEngine/xr_efflensflare.cpp`): the sun's sprite, its
   /// flares and its gradient, which a keyframe names by `sun`.
   pub enum LensFlareKey {
-    /// Shadow of Chernobyl's name for the sprite switch, which OpenXRay reads before `sun`.
+    /// Shadow of Chernobyl's name for the sprite switch, which the vanilla engine reads before `sun`.
     Source = "source": Flag, vanilla: Conditional(Flag(false)), extended: Unread;
     SourceShader = "source_shader": Text, vanilla: Conditional(Text("")), extended: Unread;
     SourceTexture = "source_texture": Text, vanilla: Conditional(Text("")), extended: Unread;
@@ -72,7 +72,8 @@ impl LensFlareKey {
     let engine: XrayEngine = reader.get_engine();
     let flare: LensFlare = reader.read::<Self>(name, section);
 
-    // OpenXRay reads `source` where it is written, then `sun` over it where that is written too; `sun` alone otherwise.
+    // The vanilla engine reads `source` where it is written, then `sun` over it where that is written too; `sun` alone
+    // otherwise.
     if engine == XrayEngine::Vanilla && flare.has(Self::Source) {
       Self::require_parts(reader, &flare, Self::Source, &Self::SOURCE_PARTS);
 
@@ -80,7 +81,8 @@ impl LensFlareKey {
         Self::require_parts(reader, &flare, Self::Sun, &Self::SUN_PARTS);
       }
     } else {
-      // Required outright on Monolith, which the table already says; on OpenXRay only for want of `source`.
+      // Required outright on the extended engine, which the table already says; on the vanilla engine only for want
+      // of `source`.
       if engine == XrayEngine::Vanilla {
         reader.require(&flare, Self::Sun);
       }

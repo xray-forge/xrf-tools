@@ -14,14 +14,15 @@ pub struct RenderBloomSettings {
   /// `r2_ls_bloom_kernel_g`: the blur's radius, in texels of its 256-square target.
   #[setting(min = 1, max = 7)]
   pub radius: f32,
-  /// `r2_ls_bloom_kernel_scale`: how strong the blur is, from Anomaly's least (OpenXRay's is 0.5).
+  /// `r2_ls_bloom_kernel_scale`: how strong the blur is, from the extended engine's least (the vanilla engine's is
+  /// 0.5).
   #[setting(min = 0.05, max = 2)]
   pub strength: f32,
 }
 
 impl RenderBloomSettings {
-  /// OpenXRay's console defaults, which bloom the whole frame.
-  pub const OPENXRAY: Self = Self {
+  /// The vanilla engine's console defaults, which bloom the whole frame.
+  pub const VANILLA: Self = Self {
     is_enabled: true,
     threshold: 0.00001,
     radius: 3.0,
@@ -34,7 +35,7 @@ impl Default for RenderBloomSettings {
   fn default() -> Self {
     Self {
       is_enabled: false,
-      ..Self::OPENXRAY
+      ..Self::VANILLA
     }
   }
 }

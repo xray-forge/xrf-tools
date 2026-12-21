@@ -47,7 +47,7 @@ fn naming_one_key_adds_it_to_the_default_rather_than_replacing_it() {
   assert_eq!(
     merged.entries()[1].value,
     "$fs_root$\\gamedata\\",
-    "the entry point Anomaly's own template marks 'do not change !' survives"
+    "the entry point the extended tree's own template marks 'do not change !' survives"
   );
 }
 

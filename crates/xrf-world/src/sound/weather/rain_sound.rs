@@ -12,8 +12,8 @@ use crate::sound::weather::rain_frame::RainFrame;
 /// `CEffect_Rain`'s loop, `ambient\rain`: started once the rain's factor rises above `EPS_L`, stopped at once when it
 /// falls back, played at the level's origin over a range, its volume the factor eased by how open the camera stands.
 ///
-/// OpenXRay's factor is the rain's density, its volume at least a tenth of it; Monolith's is half density and half the
-/// wind (only while it rains), its volume held within a tenth and one, and its range halved.
+/// The vanilla engine's factor is the rain's density, its volume at least a tenth of it; the extended engine's is half
+/// density and half the wind (only while it rains), its volume held within a tenth and one, and its range halved.
 #[derive(Default)]
 pub(crate) struct RainSound {
   emitter: Option<u64>,

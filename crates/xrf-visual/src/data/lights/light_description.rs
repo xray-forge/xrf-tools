@@ -33,6 +33,6 @@ pub struct LightDescription {
   /// Light source with its source-specific data.
   pub source: LightSource,
   /// What its owner sets of its shafts; None for a light whose owner never does (the level file's own lights, a zone's
-  /// idle light that does not ask for them), which even Monolith's forcing leaves without.
+  /// idle light that does not ask for them), which even the extended engine's forcing leaves without.
   pub volumetric: Option<LightVolumetric>,
 }

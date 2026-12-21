@@ -27,7 +27,7 @@ const PCSS_PIXEL: f32 = 5.0;
 const PCSS_PIXEL_MIN: f32 = 1.0;
 const PCSS_WIDTH: f32 = 150.0;
 
-// Anomaly's `poissonDisk`: the first twelve, which its `shadow_pcss` takes at its default quality.
+// The extended engine's `poissonDisk`: the first twelve, which its `shadow_pcss` takes at its default quality.
 const POISSON_DISK: array<vec2<f32>, 12> = array<vec2<f32>, 12>(
   vec2<f32>(0.0617981, 0.07294159),
   vec2<f32>(0.6470215, 0.7474022),
@@ -126,8 +126,8 @@ fn compared_texels(atlas: texture_depth_2d, compare: sampler_comparison, at: vec
   return textureSampleCompareLevel(atlas, compare, at * ATLAS_TEXEL, reference);
 }
 
-// Anomaly's `shadow_pcss`: nine texels five apart searched for what stands nearer the light, lit where none does and
-// dark where all do; between, a penumbra of comparisons as wide as the blockers stand from the point.
+// The extended engine's `shadow_pcss`: nine texels five apart searched for what stands nearer the light, lit where none
+// does and dark where all do; between, a penumbra of comparisons as wide as the blockers stand from the point.
 fn penumbra_lit(
   atlas: texture_depth_2d,
   compare: sampler_comparison,

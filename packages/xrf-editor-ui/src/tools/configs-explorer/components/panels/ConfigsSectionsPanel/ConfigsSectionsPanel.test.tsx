@@ -51,8 +51,8 @@ function renderPanel(structure: LtxFileStructure): { render: RenderResult; servi
 
 describe("ConfigsSectionsPanel", () => {
   it("lists what a list config declares instead of reporting that it declares no sections", async () => {
-    // Anomaly's `valid_item_sections.ltx` and its kind: names outside any section, which is all the file holds. Saying
-    // "no sections" about it describes the one thing it does not have and none of what it does.
+    // The extended tree's `valid_item_sections.ltx` and its kind: names outside any section, which is all the file
+    // holds. Saying "no sections" about it describes the one thing it does not have and none of what it does.
     const {
       render: { getAllByRole, getByText, queryByText },
       service,

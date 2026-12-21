@@ -2,9 +2,9 @@
 //! (`shaders/grass/cards.wgsl`), by the GPU's own stamps at the pass's two ends.
 //!
 //! The level is made here: a ring of 49 slots a side planted with 8 to 25 tufts a slot, four models of 2 to 72
-//! triangles, as uneven as Anomaly's, standing as cards to 50 m, two tufts in three waving in the engine's wind and
-//! four benders among them. It is dry, so no tuft is measured against a puddle. The pass is the renderer's: the shipped
-//! module with the pipeline cache's own runtime checks, the cards laid out once before the passes timed.
+//! triangles, as uneven as a shipped set's, standing as cards to 50 m, two tufts in three waving in the engine's wind
+//! and four benders among them. It is dry, so no tuft is measured against a puddle. The pass is the renderer's: the
+//! shipped module with the pipeline cache's own runtime checks, the cards laid out once before the passes timed.
 
 use std::time::Duration;
 

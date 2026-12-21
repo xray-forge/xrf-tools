@@ -14,7 +14,7 @@ pub struct CharacterControllerSettings {
 }
 
 impl Default for CharacterControllerSettings {
-  /// X-Ray's standing actor from Anomaly's `[actor]` `ph_box0` and `ph_mass`, with the 45° slope limit of
+  /// X-Ray's standing actor from the extended tree's `[actor]` `ph_box0` and `ph_mass`, with the 45° slope limit of
   /// `PHSimpleCharacter.cpp`. The 0.3 m step-up climbs 0.55 m ledges, close to X-Ray's 0.5 m `CLAMB_DISTANCE`.
   fn default() -> Self {
     Self {

@@ -11,7 +11,7 @@ pub struct ConfigsProjectDescriptor {
   pub roots: XrayRoots,
   /// Scope inside those trees, or nothing for all of them.
   pub prefix: Option<String>,
-  /// Whether configs resolve under the Monolith/Anomaly patch dialect.
+  /// Whether configs resolve under the extended engine's patch dialect.
   pub is_dltx: bool,
   /// Host path the project reports itself at, for a crumb that names something a person recognises.
   pub root: String,

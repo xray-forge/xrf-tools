@@ -166,7 +166,7 @@ describe("LevelWeatherPanel", () => {
     expect(getByTestId("level-weather-clock-section").textContent).toContain("sun table");
   });
 
-  // A game made for OpenXRay, opened on extended, has no table: its keyframes stand the sun, as on vanilla.
+  // A game made for the vanilla engine, opened on extended, has no table: its keyframes stand the sun, as on vanilla.
   it("stands the sun by the keyframes on extended where the game has no table", async () => {
     const { getByRole, getByTestId } = await renderPanel({
       [ELevelsCommand.DESCRIBE_WEATHER]: mockSessionResponse(

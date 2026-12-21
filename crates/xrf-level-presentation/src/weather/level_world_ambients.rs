@@ -83,8 +83,8 @@ impl LevelWorldAmbients {
       .collect()
   }
 
-  /// Returns `m_sound_dist`: OpenXRay's `sound_dist` sorted nearest first, each end overridable by its distance key;
-  /// else the two distance keys.
+  /// Returns `m_sound_dist`: the vanilla engine's `sound_dist` sorted nearest first, each end overridable by its
+  /// distance key; else the two distance keys.
   fn get_channel_distance(channel: &SoundChannel, engine: XrayEngine) -> [f32; 2] {
     if engine == XrayEngine::Vanilla && channel.has(SoundChannelKey::SoundDist) {
       let [a, b] = channel.get_vector::<2>(SoundChannelKey::SoundDist, engine);
@@ -107,8 +107,8 @@ impl LevelWorldAmbients {
     ]
   }
 
-  /// Returns `m_sound_period` in milliseconds. OpenXRay reads `sound_period` in seconds (four values, or two for both
-  /// halves), each overridable by `period0`..`period3`; other engines read the four keys in milliseconds.
+  /// Returns `m_sound_period` in milliseconds. The vanilla engine reads `sound_period` in seconds (four values, or two
+  /// for both halves), each overridable by `period0`..`period3`; other engines read the four keys in milliseconds.
   fn get_channel_period(channel: &SoundChannel, engine: XrayEngine) -> [u32; 4] {
     const KEYS: [SoundChannelKey; 4] = [
       SoundChannelKey::Period0,

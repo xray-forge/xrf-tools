@@ -170,7 +170,7 @@ export function LevelSunAction({
 
           <EditorPopoverSliderRow
             label={"Steps"}
-            hint={"Game setting: r2_sunshafts_quality steps 20, 20 and 40 (OpenXRay), 15, 25 and 30 (Monolith)"}
+            hint={"Game setting: r2_sunshafts_quality steps 20, 20 and 40 (vanilla), 15, 25 and 30 (extended)"}
             value={sunShafts.steps}
             isDisabled={!isMarched}
             {...LEVEL_SUN_SHAFTS_STEPS_LIMITS}

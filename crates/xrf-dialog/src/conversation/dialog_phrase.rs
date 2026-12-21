@@ -81,7 +81,7 @@ impl DialogPhrase {
   ///
   /// An empty `<text></text>` answers `None`, because an empty string is not a key: nothing in a
   /// string table is named by it, and treating it as one reports the phrase as pointing at a missing
-  /// translation. Anomaly writes 2,527 of them — phrases carrying only actions, or a silent option —
+  /// translation. The extended tree writes 2,527 of them — phrases carrying only actions, or a silent option —
   /// so the difference decides whether validation is usable on a real project or drowns in false
   /// alarms. The literal element is still reachable through [`Self::get_elements`].
   ///

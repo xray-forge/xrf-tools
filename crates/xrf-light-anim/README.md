@@ -64,7 +64,7 @@ Animations and keys:
 
 - An animation is a common chunk (1) and a keys chunk (2).
 - `get_duration_seconds` is frame count over rate, or `None` for a rate that is not positive.
-- Frames are the engine's `int`, and every shipped library keys some before zero: `svet_01` at `-1`, GAMMA's
+- Frames are the engine's `int`, and every shipped library keys some before zero: `svet_01` at `-1`, a modpack's
   `koster_00_old` at `-2`.
 - The engine keeps keys in a map. `to_loaded_keys(is_bgr)` returns them as it holds them after load: by frame, a frame
   listed twice keeping the colour read last. `normalize_keys(is_bgr)` stores them that way.
@@ -156,7 +156,8 @@ Reads reject:
 
 A library writes back byte for byte when it has a version chunk and numbers its animations from zero without a gap; the
 writer always writes a version and renumbers from zero. Every `lanims.xr` in the reference trees (vanilla, CoC, CS,
-Enhanced Edition, Anomaly, GAMMA, Gunslinger) is version 1, numbered without a gap, with no frame keyed twice.
+Enhanced Edition, the extended tree, a modpack over it, Gunslinger) is version 1, numbered without a gap, with no frame
+keyed twice.
 
 ## Checks
 

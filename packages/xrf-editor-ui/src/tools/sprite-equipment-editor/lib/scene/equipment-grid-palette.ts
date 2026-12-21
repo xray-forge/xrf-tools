@@ -62,8 +62,8 @@ export function toEquipmentGridPalette(theme: Theme): IEquipmentGridPalette {
     hover: alpha(theme.palette.common.white, 0.28),
     kept: alpha(theme.palette.common.black, 0.45),
     line: alpha(theme.palette.common.black, 0.45),
-    // Half the weight of a declared slot, and no more: on Anomaly every one of the 2,096 sprites is probable, so a
-    // treatment faint enough to read as absent would wash out the whole sheet.
+    // Half the weight of a declared slot, and no more: on the extended tree every one of the 2,096 sprites is probable,
+    // so a treatment faint enough to read as absent would wash out the whole sheet.
     probable: alpha(theme.palette.primary.main, 0.15),
     outside: alpha(theme.palette.error.main, 0.2),
     outsideEdge: alpha(theme.palette.error.light, 0.9),

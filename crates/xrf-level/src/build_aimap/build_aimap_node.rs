@@ -20,7 +20,7 @@ impl BuildAimapNode {
   /// Bytes a link occupies in a version-1 map, which the SDK writes: the low three of a `u32`.
   pub const NARROW_LINK_SIZE: u64 = 3;
 
-  /// Bytes a link occupies from version 2 on, which IX-Ray's editor writes.
+  /// Bytes a link occupies from version 2 on, which a later level editor writes.
   pub const WIDE_LINK_SIZE: u64 = 4;
 
   /// Bytes a node occupies past its links: the plane and the position.

@@ -23,7 +23,7 @@ const CYCLES: usize = 20;
 /// Seconds a frame advances the time of day, a minute of game time at the game's default time factor of 10 a second.
 const FRAME_SECONDS: f32 = 1.0;
 
-/// A vanilla keyframe at `hour`, writing every key OpenXRay requires, its values moving with the hour.
+/// A vanilla keyframe at `hour`, writing every key the vanilla engine requires, its values moving with the hour.
 fn keyframe(hour: usize, cycle: usize) -> String {
   let light: f32 = (hour as f32 / 24.0 * std::f32::consts::TAU).sin() * 0.5 + 0.5;
   let mut text: String = String::new();

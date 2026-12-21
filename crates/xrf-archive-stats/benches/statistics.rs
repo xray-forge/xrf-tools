@@ -12,7 +12,7 @@ use xrf_archive_stats::{ArchiveStatistics, ArchiveStatisticsEntry, ArchiveWorldS
 use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_vfs::XrayAssetContainer;
 
-/// Files a lookup reaches, about what Anomaly lists.
+/// Files a lookup reaches, about what the extended tree lists.
 const FILES: usize = 100_000;
 
 /// Volumes those files are spread over.
@@ -70,7 +70,7 @@ fn size_of(index: usize) -> u32 {
 }
 
 fn volume_path(volume: usize) -> PathBuf {
-  PathBuf::from(format!("C:/Games/Anomaly/db/volume_{volume}.db0"))
+  PathBuf::from(format!("C:/Games/Stalker/db/volume_{volume}.db0"))
 }
 
 /// One volume's share of the files, with a copy of every overridden file of the volume after it.
@@ -113,7 +113,7 @@ fn world_file(index: usize) -> WorldFile {
     size_real: u64::from(size_of(index)),
     container: if is_overridden {
       XrayAssetContainer::Directory {
-        root: PathBuf::from("C:/Games/Anomaly/gamedata"),
+        root: PathBuf::from("C:/Games/Stalker/gamedata"),
         relative_path: PathBuf::from(&name),
       }
     } else {
@@ -131,11 +131,11 @@ fn world_file(index: usize) -> WorldFile {
 fn bench_statistics(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("statistics");
   let project: ArchiveProject =
-    ArchiveProject::from_volumes((0..VOLUMES).map(volume).collect(), PathBuf::from("C:/Games/Anomaly/db"))
+    ArchiveProject::from_volumes((0..VOLUMES).map(volume).collect(), PathBuf::from("C:/Games/Stalker/db"))
       .expect("the volumes merge");
   let files: Vec<WorldFile> = (0..FILES).map(world_file).collect();
   let mounts: Vec<String> = vec![String::from("gamedata"), String::from("db")];
-  let sources: Vec<String> = std::iter::once(String::from("C:/Games/Anomaly/gamedata"))
+  let sources: Vec<String> = std::iter::once(String::from("C:/Games/Stalker/gamedata"))
     .chain((0..VOLUMES).map(|volume| volume_path(volume).display().to_string()))
     .collect();
 

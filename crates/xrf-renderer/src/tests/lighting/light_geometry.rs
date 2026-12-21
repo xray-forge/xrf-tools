@@ -120,7 +120,7 @@ fn light_takes_the_engines_spatial_sphere() {
 // A light's shafts add a metre of air what the engine's slices within its sphere add: 99 steps of the buffer over the
 // depth its quality stretches, each a fortieth at the colour's scale. Under vanilla only a light that asks has them,
 // the quality cancelling as the engine scales its colour up by it; under the extended engine every light has them, a
-// point's at Monolith's part, gone where they have faded out far from the eye.
+// point's at that engine's part, gone where they have faded out far from the eye.
 #[test]
 fn light_shafts_scatter_what_the_engines_slices_add_a_metre() {
   let asking: LightDescription = LightDescription {

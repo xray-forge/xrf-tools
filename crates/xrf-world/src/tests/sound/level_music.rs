@@ -94,7 +94,7 @@ fn waits_ten_seconds_when_no_track_is_eligible() {
 }
 
 #[test]
-fn plays_every_track_once_before_repeating_on_monolith() {
+fn plays_every_track_once_before_repeating_on_the_extended_engine() {
   let tracks: Vec<WorldMusicTrack> = (0..5).map(|index| track(&format!("t{index}"), [1, 23])).collect();
   let picked: Vec<String> = play(&mut LevelMusic::new(tracks, XrayEngine::Extended), 12 * HOUR, 600);
   let first: HashSet<&String> = picked.iter().take(5).collect();
@@ -104,7 +104,7 @@ fn plays_every_track_once_before_repeating_on_monolith() {
 }
 
 #[test]
-fn plays_a_missing_tracks_halves_on_openxray_only() {
+fn plays_a_missing_tracks_halves_on_the_vanilla_engine_only() {
   let halved = || WorldMusicTrack {
     stereo: missing("split"),
     halves: Some([found("split_l", 10), found("split_r", 10)]),
@@ -207,9 +207,9 @@ fn plays_the_track_playing_from_a_point_asked() {
   assert!(!emitters.is_playing(seeked[0].emitter.id, seconds(5)));
 }
 
-// Monolith plays music `sm_Intro`, which feeds no reverb.
+// The extended engine plays music `sm_Intro`, which feeds no reverb.
 #[test]
-fn sends_no_reverb_for_monolith_music() {
+fn sends_no_reverb_for_music_on_the_extended_engine() {
   let mut emitters: SoundEmitters = SoundEmitters::default();
 
   LevelMusic::new(vec![track("day", [1, 23])], XrayEngine::Extended).update(&mut emitters, 12 * HOUR, seconds(1));

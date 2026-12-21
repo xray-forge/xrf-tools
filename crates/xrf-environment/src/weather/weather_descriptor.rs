@@ -6,7 +6,7 @@ use crate::section::key::EnvironmentValue;
 use crate::weather::weather_key::WeatherKey;
 use crate::weather::weather_keyframe::WeatherKeyframe;
 
-/// Metres a second a unit of Monolith's `wind_velocity` stands for.
+/// Metres a second a unit of the extended engine's `wind_velocity` stands for.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const WEATHER_EXTENDED_WIND_SPEED: f32 = 0.02;
 
@@ -49,11 +49,11 @@ pub struct WeatherDescriptor {
   pub sun: Option<String>,
   /// The sun's direction as the keyframe stands it; none on an engine that stands it by its sun table.
   pub sun_direction: Option<[f32; 3]>,
-  /// Whether OpenXRay reads the keyframe's sun from `sun_dir` rather than the two angles, which clears the
-  /// descriptor's `use_dynamic_sun_dir`. Only the weather editor's save reads that flag back; the mixer stands its sun by
-  /// `openxray.ltx`'s `dynamic_sun_dir` whatever the keyframes write.
+  /// Whether the vanilla engine reads the keyframe's sun from `sun_dir` rather than the two angles, which clears the
+  /// descriptor's `use_dynamic_sun_dir`. Only the weather editor's save reads that flag back; the mixer stands its sun
+  /// by `openxray.ltx`'s `dynamic_sun_dir` whatever the keyframes write.
   pub is_sun_fixed: bool,
-  /// Radians, what OpenXRay turns its computed sun by.
+  /// Radians, what the vanilla engine turns its computed sun by.
   pub sun_azimuth: f32,
   pub sun_shafts_intensity: f32,
   pub water_intensity: f32,
@@ -182,7 +182,7 @@ impl WeatherDescriptor {
     std::array::from_fn(|index| written.get(index).copied().unwrap_or(constructed[index]))
   }
 
-  /// OpenXRay reads `hemisphere_color` and falls back to `hemi_color`; Monolith reads only the first.
+  /// The vanilla engine reads `hemisphere_color` and falls back to `hemi_color`; the extended one reads only the first.
   fn read_hemi_color(section: &EnvironmentSection<WeatherKey>, engine: XrayEngine) -> [f32; 4] {
     if engine == XrayEngine::Vanilla && !section.has(WeatherKey::HemisphereColor) && section.has(WeatherKey::HemiColor)
     {
@@ -193,8 +193,9 @@ impl WeatherDescriptor {
   }
 
   /// `sun_dir.setHP(deg2rad(altitude), deg2rad(longitude))`, from `sun_dir` as longitude then altitude or from the two
-  /// keys; the engine's names are swapped, so the altitude is the heading. Monolith reads neither and stands its sun by
-  /// its table; for a game it reads without one, the keys are read as OpenXRay reads them where written, none else.
+  /// keys; the engine's names are swapped, so the altitude is the heading. The extended engine reads neither and stands
+  /// its sun by its table; for a game it reads without one, the keys are read as the vanilla engine reads them where
+  /// written, none else.
   fn read_sun_direction(section: &EnvironmentSection<WeatherKey>, engine: XrayEngine) -> Option<[f32; 3]> {
     let is_written: bool = [WeatherKey::SunDir, WeatherKey::SunAltitude, WeatherKey::SunLongitude]
       .into_iter()
@@ -220,8 +221,9 @@ impl WeatherDescriptor {
     Some(Self::direction_of(altitude.to_radians(), longitude.to_radians()))
   }
 
-  /// The wind's speed in metres a second. OpenXRay's configs write it so, its rain leaning furthest at twenty
-  /// (`drop_max_wind_vel`); Monolith takes its thousand as the strongest wind, so a thousand stands for those twenty.
+  /// The wind's speed in metres a second. The vanilla engine's configs write it so, its rain leaning furthest at twenty
+  /// (`drop_max_wind_vel`); the extended engine takes its thousand as the strongest wind, so a thousand stands for
+  /// those twenty.
   fn read_wind_speed(section: &EnvironmentSection<WeatherKey>, engine: XrayEngine) -> f32 {
     let velocity: f32 = section.get_number(WeatherKey::WindVelocity, engine);
 
@@ -231,8 +233,8 @@ impl WeatherDescriptor {
     }
   }
 
-  /// The trees' sway speed, rotation and wave. Monolith reads none of them and sways by OpenXRay's defaults, which an
-  /// empty section answers.
+  /// The trees' sway speed, rotation and wave. The extended engine reads none of them and sways by the vanilla engine's
+  /// defaults, which an empty section answers.
   fn read_tree_sway(section: &EnvironmentSection<WeatherKey>, engine: XrayEngine) -> TreeSway {
     let defaults: EnvironmentSection<WeatherKey> = EnvironmentSection::new("", "");
     let (section, engine) = match engine {
@@ -247,7 +249,7 @@ impl WeatherDescriptor {
     }
   }
 
-  /// OpenXRay reads Lost Alpha's `trees_amplitude` before Call of Chernobyl's `tree_amplitude_intensity`.
+  /// The vanilla engine reads Lost Alpha's `trees_amplitude` before Call of Chernobyl's `tree_amplitude_intensity`.
   fn read_tree_amplitude(section: &EnvironmentSection<WeatherKey>, engine: XrayEngine) -> f32 {
     if engine == XrayEngine::Vanilla && section.has(WeatherKey::TreesAmplitude) {
       section.get_number(WeatherKey::TreesAmplitude, engine)

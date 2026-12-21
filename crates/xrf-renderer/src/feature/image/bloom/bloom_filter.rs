@@ -9,6 +9,6 @@ pub(crate) struct BloomFilter {
   pub strength: f32,
   /// The frame's height over its width, which the radius down is taken by.
   pub aspect: f32,
-  /// Whether only the side behind is read, as Monolith's filter does.
+  /// Whether only the side behind is read, as the extended engine's filter does.
   pub is_one_sided: bool,
 }

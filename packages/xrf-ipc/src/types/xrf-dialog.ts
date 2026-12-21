@@ -113,7 +113,7 @@ export type DialogPhraseDescriptor = {
    * Translation key of the line, which is what the file holds.
    *
    * Absent for a phrase whose line comes from `script_text`, which is a state and not a defect:
-   * Anomaly does it 107 times.
+   * The extended tree does it 107 times.
    */
   textKey: string | null;
   /** The line itself, in the language this dialog was described for. */

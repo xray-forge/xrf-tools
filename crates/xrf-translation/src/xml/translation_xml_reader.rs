@@ -48,10 +48,10 @@ impl TranslationXmlReader {
   /// Parse a string table, refusing a document that is not one.
   ///
   /// The tolerant readers answer an empty list for any well-formed XML, because a root element they do not recognise
-  /// simply has no `string` children. That is right for a tree walk, which wants one bad file to cost its own strings
-  /// — but an importer writing a JSON file per input needs to tell "this table is empty" from "this is not a table",
-  /// or it writes `{}` for every unrelated XML that happens to sit in a language directory, OpenXRay's own marker file
-  /// included.
+  /// simply has no `string` children. That is right for a tree walk, which wants one bad file to cost its own strings —
+  /// but an importer writing a JSON file per input needs to tell "this table is empty" from "this is not a table", or
+  /// it writes `{}` for every unrelated XML that happens to sit in a language directory, the vanilla engine's own
+  /// marker file `openxray.xml` included.
   ///
   /// # Errors
   ///

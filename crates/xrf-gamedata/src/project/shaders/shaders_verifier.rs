@@ -96,7 +96,7 @@ impl<'a> ShadersVerifier<'a> {
     // A VFS has no empty directories — they are derived from entries — so "nothing resolves here" is the only
     // detectable form of an absent renderer root, and it covers both a missing tree and an empty one.
     if entries.is_empty() {
-      // Specific to OpenXray
+      // Only some engines ship OpenGL shaders, so a missing root is no finding.
       if renderer == ShaderRenderer::OpenGl {
         return;
       }

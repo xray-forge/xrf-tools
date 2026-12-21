@@ -114,7 +114,8 @@ impl PpeFile {
       noise_granularity: AnimationEnvelope::read::<D>(reader)?,
       noise_fps: AnimationEnvelope::read::<D>(reader)?,
       color_map: if version >= Self::COLOR_MAP_VERSION {
-        // Anomaly's `fade_in_out.ppe` is one: the engine reads its colour map from whatever memory follows the file.
+        // The extended tree's `fade_in_out.ppe` is one: the engine reads its colour map from whatever memory follows
+        // the file.
         if reader.is_ended() {
           return Err(XrfError::invalid(format!(
             "Post process effect of version {version} ends before its colour map, which the engine then reads past \

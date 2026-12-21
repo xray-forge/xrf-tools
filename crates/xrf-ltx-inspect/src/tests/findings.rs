@@ -196,9 +196,9 @@ fn an_include_that_reached_nothing_is_a_finding_on_its_statement() -> XrfResult 
 
 #[test]
 fn keys_stranded_above_a_config_s_first_header_are_a_finding_on_the_first_of_them() -> XrfResult {
-  // What the engine does with `loose` here is nothing: Anomaly drops a key read before any header and vanilla passes
-  // the null section to `insert_item`, so the resolution this tool builds and the one the game loads differ. Every
-  // instance of this shape in either reference tree is a comment somebody wrote without a `;`.
+  // What the engine does with `loose` here is nothing: the extended engine drops a key read before any header and
+  // vanilla passes the null section to `insert_item`, so the resolution this tool builds and the one the game loads
+  // differ. Every instance of this shape in either reference tree is a comment somebody wrote without a `;`.
   let source: LtxMapSource = LtxMapSource::new(&[
     ("system.ltx", "#include \"items.ltx\"\n[wpn_base]\ncost = 100\n"),
     ("items.ltx", "; loose\nloose = 1\n\n[wpn_extra]\ncost = 200\n"),

@@ -9,11 +9,11 @@ use crate::weather::{WeatherDescriptor, WeatherTime};
 /// Where a mix stands the sun.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum WeatherSunSource<'a> {
-  /// Lerped between the two keyframes' own directions: OpenXRay with its dynamic sun off.
+  /// Lerped between the two keyframes' own directions: the vanilla engine with its dynamic sun off.
   Authored,
-  /// OpenXRay's astronomical sun, `calculate_dynamic_sun_dir`.
+  /// The vanilla engine's astronomical sun, `calculate_dynamic_sun_dir`.
   Dynamic,
-  /// Monolith's hourly table, `calculate_config_sun_dir`.
+  /// The extended engine's hourly table, `calculate_config_sun_dir`.
   Table(&'a [SunPosition]),
 }
 

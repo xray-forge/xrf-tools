@@ -13,7 +13,10 @@ export interface ILevelManualWeatherLtxInput {
   manual: ILevelManualWeather;
   /** Seconds since midnight, which names the section. */
   time: number;
-  /** The engine whose keys are written: Monolith stands its sun by the sun table and reads no tree keys but one. */
+  /**
+   * The engine whose keys are written: the extended engine stands its sun by the sun table and reads no tree keys but
+   * one.
+   */
   engine: XrayEngine;
 }
 

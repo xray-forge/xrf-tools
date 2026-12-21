@@ -13,8 +13,9 @@ use crate::scene::level::lights::placed_light_proxy::PlacedLightProxy;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;
 
-/// The noise breaking the shafts (`s_noise`), and the projector Monolith draws every light's shafts through
-/// (`s_accum_volume`, `r4_rendertarget.cpp`), which a point's faces and a spot without its own take in OpenXRay too.
+/// The noise breaking the shafts (`s_noise`), and the projector the extended engine draws every light's shafts
+/// through (`s_accum_volume`, `r4_rendertarget.cpp`), which a point's faces and a spot without its own take on the
+/// vanilla engine too.
 const VOLUME_NOISE: &str = "fx\\fx_noise";
 const VOLUME_PROJECTOR: &str = "lights\\lights_spot01";
 
@@ -148,7 +149,7 @@ impl LevelLights {
     &self.projectors
   }
 
-  /// The slots of the shafts' noise and of the projector Monolith draws them through.
+  /// The slots of the shafts' noise and of the projector the extended engine draws them through.
   pub(crate) fn get_volume_textures(&self) -> LightVolumeTextures {
     self.volume_textures
   }

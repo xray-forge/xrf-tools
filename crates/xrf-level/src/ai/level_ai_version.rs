@@ -5,8 +5,8 @@ use crate::ai::level_ai_node_layout::LevelAiNodeLayout;
 
 /// The node layouts a `level.ai` has been written in, `xrAI_Versions` (`xray-16/src/Common/LevelStructure.hpp`).
 ///
-/// OpenXRay loads every one of them, converting the older ones on load (`CLevelGraphManager`); every shipped file of
-/// the workspace trees is [`Self::CsCop`].
+/// The vanilla engine loads every one of them, converting the older ones on load (`CLevelGraphManager`); every shipped
+/// file of the workspace trees is [`Self::CsCop`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum LevelAiVersion {
@@ -20,7 +20,7 @@ pub enum LevelAiVersion {
   Borsht = 11,
   /// 25-bit links and a whole `u32` for the cell, `NodeCompressed12`.
   BorshtBig = 12,
-  /// 26-bit links and no light bits, `NodeCompressed13`; OpenXRay's current version.
+  /// 26-bit links and no light bits, `NodeCompressed13`; the vanilla engine's current version.
   Skyloader = 13,
 }
 

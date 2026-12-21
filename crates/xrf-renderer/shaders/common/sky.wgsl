@@ -17,7 +17,8 @@ fn sky_above_fold(state: Lighting, direction: vec3<f32>) -> f32 {
 }
 
 // The sky as `RenderSky` draws it along a world direction: the cubes through the half box, times `sky_color`, on the
-// exposure's scale, written past the tonemap as vanilla's `sky2.ps` writes it, or through it as Anomaly's does.
+// exposure's scale, written past the tonemap as vanilla's `sky2.ps` writes it, or through it as the extended engine's
+// does.
 fn sky_color(state: Lighting, direction: vec3<f32>, scale: f32) -> vec3<f32> {
   return sky_box_shown(direction, state, sky_cube_0, sky_cube_1, sky_clamp, scale);
 }

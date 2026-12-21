@@ -14,8 +14,8 @@ export const DIALOGS_EDITOR_HELP: IToolHelp = {
     "Read the graph. Select a node to see its conditions and effects in the inspector on the right.",
   ],
   nuances: [
-    "Reads through the X-Ray virtual filesystem, so an installation opens as readily as a loose tree: on Anomaly " +
-      "and CoC the dialogs come out of `db\\configs` and never exist as files on disk.",
+    "Reads through the X-Ray virtual filesystem, so an installation opens as readily as a loose tree: on the " +
+      "extended tree and CoC the dialogs come out of `db\\configs` and never exist as files on disk.",
     "One dialog per canvas. The project response carries only an index — 502 dialogs' worth of phrases is a " +
       "payload nobody reads — so a dialog is fetched when you open it.",
     "Layout is recomputed on every open rather than saved, so the same dialog always reads the same way. A node " +
@@ -23,7 +23,7 @@ export const DIALOGS_EDITOR_HELP: IToolHelp = {
     "A phrase's `<text>` element holds a translation *key*, not the line. The node shows the resolved line where " +
       "there is one and the key where there is not, so an untranslated phrase is visible rather than blank.",
     "A phrase whose line comes from `script_text` has no key to resolve and is not reported as missing one. " +
-      "Anomaly does this 417 times.",
+      "The extended tree does this 417 times.",
     "Numbered edges are the order the player is offered the options, which is game behaviour rather than file " +
       "trivia. A single option carries no number, because there is no order to read.",
     "A quiet rule along a node's bottom edge means the conversation can end there — either because the phrase " +
@@ -42,8 +42,8 @@ export const DIALOGS_EDITOR_HELP: IToolHelp = {
     "Info portions in `has_info` and `give_info` are shown but not checked against the project's `info*.xml`.",
     "No validation pass yet: a phrase referencing an undeclared phrase has its edge dropped from the graph " +
       "rather than reported.",
-    "Anomaly and CoC dialog dialects are out of scope, as are the generic dialogs `dialog_manager` builds from " +
-      "script at runtime rather than from XML.",
+    "The extended tree's and CoC's dialog dialects are out of scope, as are the generic dialogs `dialog_manager` " +
+      "builds from script at runtime rather than from XML.",
   ],
   relatedTools: [EToolId.TRANSLATIONS_EDITOR],
 };

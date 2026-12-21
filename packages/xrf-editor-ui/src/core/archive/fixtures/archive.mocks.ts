@@ -777,7 +777,7 @@ export function mockArchiveChunksDescription(
 }
 
 /**
- * Creates a level collision mesh description of the size Anomaly's larger levels reach.
+ * Creates a level collision mesh description of the size the extended tree's larger levels reach.
  *
  * @param overrides - Field values to override.
  * @returns Everything the viewer says about a `level.cform`.

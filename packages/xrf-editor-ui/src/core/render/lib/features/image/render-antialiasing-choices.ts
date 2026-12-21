@@ -83,8 +83,8 @@ export const RENDER_TEXTURE_FILTERING_OPTIONS: ReadonlyArray<IChoiceFormRowOptio
   }));
 
 /**
- * The game's texture qualities, `texture_lod`, by the Anomaly preset that sets each, the lowest first as every ordered
- * choice is offered; the game's own default is Medium, while every preset here sets Full.
+ * The game's texture qualities, `texture_lod`, by the extended engine's preset that sets each, the lowest first as
+ * every ordered choice is offered; the game's own default is Medium, while every preset here sets Full.
  */
 export const RENDER_TEXTURE_LOD_OPTIONS: ReadonlyArray<IChoiceFormRowOption<string>> = [
   { label: "Lowest", value: "4" },

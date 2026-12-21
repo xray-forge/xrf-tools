@@ -70,7 +70,7 @@ fn reads_the_lists_as_the_level_dialect_patches_them() {
 
   let patched: HashMap<String, LevelSpawnRelease> = released(&tree, true);
 
-  // As Anomaly's `ini_file` reads them: the mod adds one object and keeps another on the level.
+  // As the extended tree's `ini_file` reads them: the mod adds one object and keeps another on the level.
   assert_eq!(patched.get("esc_btr"), Some(&LevelSpawnRelease::RemoveObjects));
   assert_eq!(patched.get("esc_mod_added"), Some(&LevelSpawnRelease::RemoveObjects));
   assert_eq!(patched.get("esc_trader"), None);

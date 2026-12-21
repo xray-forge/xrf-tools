@@ -52,9 +52,9 @@ fn reads_an_altitude_pair_and_clamps_as_the_engine_does() {
   assert_eq!(settings.second_probability, 1.0);
 }
 
-// Monolith reads `altitude` with `r_float`, which takes the first number of a pair.
+// The extended engine reads `altitude` with `r_float`, which takes the first number of a pair.
 #[test]
-fn reads_only_the_first_altitude_of_a_pair_on_monolith() {
+fn reads_only_the_first_altitude_of_a_pair_on_the_extended_engine() {
   let settings = LevelThunderboltSettings::of(&new_settings(&[10.0, 25.0], 0.5, 0.5), XrayEngine::Extended);
 
   assert_eq!(settings.altitude, [10f32.to_radians(), 10f32.to_radians()]);

@@ -79,7 +79,7 @@ export type ConfigsOpenRequest = {
   roots: XrayRoots;
   /** Scope inside those trees, or nothing for all of them. */
   prefix: string | null;
-  /** Whether to resolve with the Monolith/Anomaly DLTX patch dialect. */
+  /** Whether to resolve with the extended engine's DLTX patch dialect. */
   isDltx: boolean;
 };
 
@@ -89,7 +89,7 @@ export type ConfigsProjectDescriptor = {
   roots: XrayRoots;
   /** Scope inside those trees, or nothing for all of them. */
   prefix: string | null;
-  /** Whether configs resolve under the Monolith/Anomaly patch dialect. */
+  /** Whether configs resolve under the extended engine's patch dialect. */
   isDltx: boolean;
   /** Host path the project reports itself at, for a crumb that names something a person recognises. */
   root: string;
@@ -138,7 +138,7 @@ export type ConfigsVerifyRequest = {
   roots: XrayRoots;
   /** Scope inside those trees, or nothing for all of them. */
   prefix: string | null;
-  /** Whether to resolve with the Monolith/Anomaly DLTX patch dialect. */
+  /** Whether to resolve with the extended engine's DLTX patch dialect. */
   isDltx: boolean;
   /**
    * Whether to check what only a case-sensitive file system breaks on too, such as an include naming a file in

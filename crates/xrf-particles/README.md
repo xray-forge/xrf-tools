@@ -63,7 +63,7 @@ Reading follows `CPSLibrary::Load`:
 - The header is required. A library without effects or without groups simply has none.
 - Effects must be version 1 and groups version 3, the only versions the engine loads.
 - An effect's sprite, frame, time limit, collision, velocity scale and rotation are optional, read only under their
-  flags as the engine does. Two of GAMMA's effects draw no sprite.
+  flags as the engine does. Two of a modpack's effects draw no sprite.
 - A group's effects and time limit are optional, reading as none and zero.
 
 Where the engine would silently drop data, reading refuses instead, so a library writes back without loss:
@@ -111,8 +111,8 @@ does not decode still reads.
 
 How faithful it is:
 
-- In the vanilla, Clear Sky, CoP-EE, Anomaly, Gunslinger, GAMMA and xrf libraries, every effect's editor actions decode,
-  re-encode byte for byte, and compile to its stored actions.
+- In the vanilla, Clear Sky, CoP-EE, extended, Gunslinger, modpack and xrf libraries, every effect's editor actions
+  decode, re-encode byte for byte, and compile to its stored actions.
 - CoC and SGM editor data also re-encodes byte for byte, but 1,119 of their effects compile to something other than
   what they play. Mostly, a converter wrote target colours as `Alpha, Scale, Color, TimeFrom, TimeTo`, which the SDK
   (like this crate) reads in its own order. Saving those effects from their editor data changes how they play.
@@ -160,9 +160,9 @@ the `ParticleEngineProfile`, and an optional `ParticleCollider`.
 `ParticleEngineProfile` names the engine ([xrf-engine-target](../xrf-engine-target/README.md)) and its update
 coefficient:
 
-- OpenXRay (`XrayEngine::Vanilla`) steps every 33 ms and ignores the coefficient.
-- Monolith (`XrayEngine::Extended`) scales the step by `particle_update_mod`, clamped to its console range of 0.04 to
-  10, truncating the milliseconds as the engine casts them.
+- The vanilla engine (`XrayEngine::Vanilla`) steps every 33 ms and ignores the coefficient.
+- The extended engine (`XrayEngine::Extended`) scales the step by `particle_update_mod`, clamped to its console range of
+  0.04 to 10, truncating the milliseconds as the engine casts them.
 
 ```rust
 use xrf_engine_target::XrayEngine;

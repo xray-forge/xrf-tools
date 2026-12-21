@@ -30,7 +30,7 @@ export class SpriteEquipmentPackerService {
    * @param sourcePath - Directory of individual icon files.
    * @param outputPath - File the sheet is written to.
    * @param systemLtxPath - `system.ltx` declaring which icons exist and where they sit.
-   * @param isDltx - Whether to resolve that config with the Monolith/Anomaly DLTX patch dialect.
+   * @param isDltx - Whether to resolve that config with the extended engine's DLTX patch dialect.
    * @returns What the run produced, or null when another scope already owns a pack.
    */
   @LeadingFlow("operation")

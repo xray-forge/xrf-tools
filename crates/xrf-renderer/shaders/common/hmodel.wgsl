@@ -104,8 +104,8 @@ fn sun_light(state: Lighting, table: texture_3d<f32>, table_sampler: sampler, no
   return vec4<f32>(state.sun.rgb * terms.x, state.sun.w * terms.y);
 }
 
-// The direction `hmodel` reads the environment along for a reflected one: vanilla's lifted, Anomaly's on the cube's
-// faces, remapped short of the top one.
+// The direction `hmodel` reads the environment along for a reflected one: vanilla's lifted, the extended engine's on
+// the cube's faces, remapped short of the top one.
 fn hmodel_reflection_lookup(state: Lighting, reflected: vec3<f32>) -> vec3<f32> {
   let on_faces: vec3<f32> = reflected / max(max(abs(reflected.x), abs(reflected.y)), abs(reflected.z));
 
@@ -171,9 +171,9 @@ fn unfacing_light(state: Lighting, sunlit: f32) -> vec3<f32> {
 }
 
 // The lights' specular joined to the diffuse `lit` in display values, as the engine adds them before its display
-// decodes the sum: the specular `glossed` and the lights' colour `light` written at `scale` by the lights' `gain`, taken
-// back to the engine's units, the specular tinted by the colour as the engine bound it where Anomaly tints it
-// (`is_tinted`).
+// decodes the sum: the specular `glossed` and the lights' colour `light` written at `scale` by the lights' `gain`,
+// taken back to the engine's units, the specular tinted by the colour as the engine bound it where the extended engine
+// tints it (`is_tinted`).
 fn summed_specular(lit: vec3<f32>, light: vec3<f32>, glossed: f32, scale: f32, gain: f32,
   is_tinted: bool) -> vec3<f32> {
   let unit: f32 = scale * gain;
@@ -193,8 +193,8 @@ struct HmodelTerms {
   lit: vec3<f32>,
 };
 
-// The gloss a reflection is weighed by: vanilla's own; Anomaly's none while dry, a sheen as it pours, brightest where
-// the hemisphere lights least.
+// The gloss a reflection is weighed by: vanilla's own; the extended engine's none while dry, a sheen as it pours,
+// brightest where the hemisphere lights least.
 fn hmodel_gloss_weight(state: Lighting, gloss: f32, hemisphere: f32) -> f32 {
   let rain: f32 = state.engine.y;
 
@@ -209,8 +209,8 @@ fn hmodel_reflected_environment(state: Lighting, cube_0: texture_cube<f32>, cube
 
 // The hemisphere and ambient, times the screen's occlusion as `combine_1` multiplies `hdiffuse` and `hspecular` by
 // `occ`, added to what the lights accumulated; the environment's reflection apart. Vanilla adds every reflection white;
-// Anomaly's tints the lights' by their colour and multiplies the lit albedo by the hemisphere's. Directions are in
-// world space; `albedo` carries the gloss in alpha.
+// The extended engine's tints the lights' by their colour and multiplies the lit albedo by the hemisphere's. Directions
+// are in world space; `albedo` carries the gloss in alpha.
 fn hmodel_terms(state: Lighting, table: texture_3d<f32>, table_sampler: sampler, cube_0: texture_cube<f32>,
   cube_1: texture_cube<f32>, cube_sampler: sampler, albedo: vec4<f32>, light: vec4<f32>, normal_world: vec3<f32>,
   to_point_world: vec3<f32>, slice: f32, occlusion: f32, visible: vec3<f32>) -> HmodelTerms {
@@ -237,9 +237,9 @@ fn hmodel_terms(state: Lighting, table: texture_3d<f32>, table_sampler: sampler,
   let glossed: f32 = gloss * light.a;
 
   // At the authored levels the lights' specular joins the diffuse in display values as the engine's does, its weight
-  // the engine's (`to_light_specular`) and Anomaly's tint the lights' colour as the engine bound it, back in the
-  // engine's units, then decoded once with it: added as light, a dim moon's broad lobe stood hundreds of times the
-  // engine's, laying a grey sheet over wet ground and lighting metal from within.
+  // the engine's (`to_light_specular`) and the extended engine's tint the lights' colour as the engine bound it, back
+  // in the engine's units, then decoded once with it: added as light, a dim moon's broad lobe stood hundreds of times
+  // the engine's, laying a grey sheet over wet ground and lighting metal from within.
   if (is_light_summed(state)) {
     let scale: f32 = light_scale(state);
     let base: vec3<f32> = summed_specular(lit, light.rgb, glossed, scale, state.summed_light.x, is_extended);
@@ -247,10 +247,10 @@ fn hmodel_terms(state: Lighting, table: texture_3d<f32>, table_sampler: sampler,
     return HmodelTerms(base, environment, select(weight, weight * lit / scale, is_extended), lit);
   }
 
-  // Anomaly's tint multiplies light by light, the lights' colour by their specular and the environment by the lit
-  // albedo: the engine's values multiplied, so the lit albedo has the light's scale taken off. Under linear lighting
-  // the lights' colour gives their reflection its hue alone and the specular its strength, so the reflection follows
-  // the light as the diffuse does, a dim moon's no brighter.
+  // The extended engine's tint multiplies light by light, the lights' colour by their specular and the environment by
+  // the lit albedo: the engine's values multiplied, so the lit albedo has the light's scale taken off. Under linear
+  // lighting the lights' colour gives their reflection its hue alone and the specular its strength, so the reflection
+  // follows the light as the diffuse does, a dim moon's no brighter.
   if (is_extended) {
     let unscaled: vec3<f32> = lit / light_scale(state);
     let tint: vec3<f32> = select(light.rgb, light.rgb / max(dot(light.rgb, vec3<f32>(1.0 / 3.0)), 1e-12),

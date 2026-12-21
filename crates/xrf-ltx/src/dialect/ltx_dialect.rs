@@ -7,9 +7,9 @@ use crate::source::LtxDocumentSource;
 
 /// Which rules turn a config tree into resolved sections.
 ///
-/// One implementation is standard LTX; another is the Monolith DLTX patch dialect in `xrf-dltx`. They are siblings
-/// rather than a stack, because DLTX changes how base data resolves - includes rank by depth instead of read order,
-/// inheritance resolves lazily - so it cannot take the standard resolver's output as input.
+/// One implementation is standard LTX; another is the extended engine's DLTX patch dialect in `xrf-dltx`. They are
+/// siblings rather than a stack, because DLTX changes how base data resolves - includes rank by depth instead of read
+/// order, inheritance resolves lazily - so it cannot take the standard resolver's output as input.
 ///
 /// Held as a trait object and chosen once, where a flag or a setting is read. Everything downstream receives resolved
 /// values without knowing which dialect produced them.

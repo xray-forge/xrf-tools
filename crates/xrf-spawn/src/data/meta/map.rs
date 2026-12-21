@@ -595,7 +595,7 @@ const SECTION_CLS_IDS: &[(&str, ClsId)] = &[
   ("zone_mine_steam_average", ClsId::ZsMBald),
   ("zone_mine_steam_strong", ClsId::ZsMBald),
   ("zone_mine_steam_weak", ClsId::ZsMBald),
-  // CoC and Anomaly:
+  // CoC and the extended tree:
   ("agru_door", ClsId::OPhysS),        // O_PHYSIC in CoC
   ("ammo_12x76_dart", ClsId::AmmoS),   // AMMO
   ("ammo_7.62x54_7h14", ClsId::AmmoS), // AMMO
@@ -605,17 +605,17 @@ const SECTION_CLS_IDS: &[(&str, ClsId)] = &[
   ("generator_dust_static", ClsId::ZMbald),
   ("generator_electra", ClsId::ZMbald),
   ("generator_torrid", ClsId::ZTorrid),
-  ("itm_repairkit_tier_1", ClsId::SFood), // II_FOOD, Anomaly only
-  ("itm_repairkit_tier_2", ClsId::SFood), // II_FOOD, Anomaly only
-  ("itm_repairkit_tier_3", ClsId::SFood), // II_FOOD, Anomaly only
+  ("itm_repairkit_tier_1", ClsId::SFood), // II_FOOD, extended tree only
+  ("itm_repairkit_tier_2", ClsId::SFood), // II_FOOD, extended tree only
+  ("itm_repairkit_tier_3", ClsId::SFood), // II_FOOD, extended tree only
   ("m_lesnik", ClsId::AiTrdS),
   ("m_trader", ClsId::AiTrdS),
   ("main_story_1_quest_case", ClsId::IIAttch),
   ("main_story_2_lab_x18_documents", ClsId::IIAttch),
-  ("main_story_4_lab_x10_documents", ClsId::DPda), // Anomaly declares II_ATTCH, its spawn stores a pda
-  ("main_story_5_lab_x8_documents", ClsId::DPda),  // Anomaly declares II_ATTCH, its spawn stores a pda
-  ("main_story_6_jup_ug_documents", ClsId::DPda),  // Anomaly declares II_ATTCH, its spawn stores a pda
-  ("main_story_7_mon_con_documents", ClsId::DPda), // Anomaly declares II_ATTCH, its spawn stores a pda
+  ("main_story_4_lab_x10_documents", ClsId::DPda), // the extended tree declares II_ATTCH, its spawn stores a pda
+  ("main_story_5_lab_x8_documents", ClsId::DPda),  // the extended tree declares II_ATTCH, its spawn stores a pda
+  ("main_story_6_jup_ug_documents", ClsId::DPda),  // the extended tree declares II_ATTCH, its spawn stores a pda
+  ("main_story_7_mon_con_documents", ClsId::DPda), // the extended tree declares II_ATTCH, its spawn stores a pda
   ("mine_actor", ClsId::SExplo),                   // II_EXPLO
   ("pri_decoder_documents", ClsId::IIAttch),
   ("red_forest_bridge", ClsId::OPhysS), // O_PHYSIC in CoC

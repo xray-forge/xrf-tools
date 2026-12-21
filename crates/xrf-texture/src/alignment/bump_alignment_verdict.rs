@@ -16,7 +16,7 @@ pub enum BumpAlignmentVerdict {
   Featureless,
 }
 
-/// The lifts are read off stock Anomaly (2026-10-30): its sets' lifts run from about -0.08 to 0.6, and the sets under
+/// The lifts are read off the stock extended tree: its sets' lifts run from about -0.08 to 0.6, and the sets under
 /// 0.03 that were looked at hold other art in their bump (other stones, a weapon's parts moved and relabelled).
 impl BumpAlignmentVerdict {
   /// The lift over chance an aligned set reaches at least.

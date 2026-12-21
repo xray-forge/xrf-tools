@@ -1,5 +1,5 @@
-/// Whose voice allocation a scene follows: OpenXRay's (`xray-16/src/xrSound`) or Monolith's
-/// (`xray-monolith/src/xrSound`). The acoustics are the same for both.
+/// Whose voice allocation a scene follows: the vanilla engine's or the extended engine's (`src/xrSound` in
+/// each). The acoustics are the same for both.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum AudioEngineProfile {
   #[default]

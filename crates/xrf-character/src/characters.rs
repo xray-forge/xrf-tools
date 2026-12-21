@@ -33,8 +33,8 @@ impl Characters {
     files: &CharacterListedFiles,
   ) -> Vec<CharacterFinding> {
     let mut findings: Vec<CharacterFinding> = Vec::new();
-    // Anomaly's characters each include one of a few shared parts, so a part is read from the tree once, not once for
-    // every character naming it.
+    // The extended tree's characters each include one of a few shared parts, so a part is read from the tree once, not
+    // once for every character naming it.
     let mut parts: HashMap<String, Vec<u8>> = HashMap::new();
     let mut read_include = |path: &str| -> XrfResult<Vec<u8>> {
       if let Some(part) = parts.get(path) {

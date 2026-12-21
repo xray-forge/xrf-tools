@@ -33,7 +33,7 @@ pub(crate) fn descriptor() -> Vec<u8> {
     .collect()
 }
 
-/// The same descriptor with a compressed thumbnail after the version chunk, as the eleven Anomaly files carry it.
+/// The same descriptor with a compressed thumbnail after the version chunk, as the eleven extended tree files carry it.
 pub(crate) fn descriptor_with_thumbnail(payload: &[u8]) -> Vec<u8> {
   let mut file: Vec<u8> = Vec::new();
 

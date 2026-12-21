@@ -17,7 +17,7 @@ pub(crate) struct SceneOpenRequest {
   /// Trees the scene's textures and shaders are searched in; where none are given, `gamedata` beside the `rawdata`
   /// holding the scene's `levels` where it exists, else no game data.
   pub game_roots: Option<XrayRoots>,
-  /// Whether the game's configs resolve with the Monolith/Anomaly DLTX patch dialect.
+  /// Whether the game's configs resolve with the extended engine's DLTX patch dialect.
   pub is_dltx: bool,
   /// Which engine the game's configs are read as; detected on `auto`.
   pub engine: XrayEngineChoice,

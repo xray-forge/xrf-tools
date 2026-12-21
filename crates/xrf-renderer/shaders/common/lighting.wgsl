@@ -29,11 +29,11 @@ fn local_light_scale(state: Lighting) -> f32 {
   return state.pre_exposure.w * pre_exposure(state);
 }
 
-// The sun foliage passes through from behind (`SSS`, which Anomaly's light model adds to what the sun's colour
-// multiplies): by how directly the eye looks past the leaf into it, times the flora's strength, at the sun's strength,
-// taking as much of its colour as the flora's colour share says and its luminance for the rest, so a leaf passes the
-// light that falls on it and no more, a night's moon as little as it gives. Directions in one space, `to_eye` and
-// `to_light` from the leaf.
+// The sun foliage passes through from behind (`SSS`, which the extended engine's light model adds to what the sun's
+// colour multiplies): by how directly the eye looks past the leaf into it, times the flora's strength, at the sun's
+// strength, taking as much of its colour as the flora's colour share says and its luminance for the rest, so a leaf
+// passes the light that falls on it and no more, a night's moon as little as it gives. Directions in one space,
+// `to_eye` and `to_light` from the leaf.
 fn flora_through(state: Lighting, to_eye: vec3<f32>, to_light: vec3<f32>, normal: vec3<f32>) -> vec3<f32> {
   let amount: f32 = saturate(dot(to_eye, -(to_light + normal))) * state.flora.y;
   let sun: vec3<f32> = state.sun.rgb;

@@ -30,7 +30,7 @@ fn read_characters(search: &XraySearch, system: &Ltx) -> (Characters, Vec<Charac
 ```
 
 - Files are read with `#include` lines expanded relative to `configs` (`$game_config$`). `read_listed` reads each
-  shared include once, which matters for Anomaly, where most characters include a shared part under
+  shared include once, which matters for the extended tree, where most characters include a shared part under
   `gameplay\profiles`. `read_file` reads one file, and `read_bytes` reads one from bytes with a caller-provided include
   reader.
 - The first declaration of an id wins, as in the engine, and characters keep that read order, which is the order the

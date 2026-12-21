@@ -63,7 +63,7 @@ const FLAGGED_LINES: ReadonlyArray<ICodeLine> = [
 
 const RESOLVED_LINE_COUNT: number = 551_000;
 
-/** A resolved `system.ltx` as large as Anomaly's, built only as the listing asks for lines. */
+/** A resolved `system.ltx` as large as the extended tree's, built only as the listing asks for lines. */
 const RESOLVED_SYSTEM_LTX: ICodeLineSource = {
   count: RESOLVED_LINE_COUNT,
   layout: {},

@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_setting_schema::SettingSchema;
 
-/// Anomaly's `img_corrections`, which `combine_2` applies to the finished frame: `r__exposure`, `r__gamma`,
+/// The extended engine's `img_corrections`, which `combine_2` applies to the finished frame: `r__exposure`, `r__gamma`,
 /// `r__saturation` and `r__color_grading`, each held to the range `xrRender_console.cpp` registers, so gamma is never
 /// zero.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]

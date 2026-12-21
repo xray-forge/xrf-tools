@@ -12,7 +12,7 @@ fn get_total(weights: &[Vec4; 2]) -> f32 {
   far.w + 2.0 * (near.element_sum() + far.truncate().element_sum())
 }
 
-/// OpenXRay's blur across, `kernel_g 3` and `kernel_scale 0.7`, over a frame half as tall as it is wide.
+/// The vanilla engine's blur across, `kernel_g 3` and `kernel_scale 0.7`, over a frame half as tall as it is wide.
 fn blur_across() -> BloomFilter {
   BloomFilter {
     is_across: true,
@@ -25,7 +25,8 @@ fn blur_across() -> BloomFilter {
 
 #[test]
 fn a_blur_weighs_twice_its_strength_over_both_kernels() {
-  // OpenXRay's defaults: `kernel_g 3`, `kernel_scale 0.7`; each of `CalcGauss_wave`'s two kernels sums to the strength.
+  // The vanilla engine's defaults: `kernel_g 3`, `kernel_scale 0.7`; each of `CalcGauss_wave`'s two kernels sums to the
+  // strength.
   let weights: [Vec4; 2] = BloomUniform::get_wave(3.0, 0.7);
 
   assert!((get_total(&weights) - 1.4).abs() < 1e-5);
@@ -49,7 +50,7 @@ fn the_blur_down_takes_the_radius_by_the_frames_height_over_its_width() {
 }
 
 #[test]
-fn monolith_reads_one_side_and_the_build_takes_the_threshold() {
+fn the_extended_filter_reads_one_side_and_the_build_takes_the_threshold() {
   let one_sided: BloomFilter = BloomFilter {
     radius: 1.0,
     strength: 0.05,

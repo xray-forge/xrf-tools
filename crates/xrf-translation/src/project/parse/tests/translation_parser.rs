@@ -274,8 +274,8 @@ fn an_unreadable_table_costs_its_own_strings_and_not_the_import() -> XrfResult {
 
 #[test]
 fn xml_that_is_not_a_string_table_is_skipped_rather_than_written_empty() -> XrfResult {
-  // OpenXRay's marker file sits in language directories and is not a table. Writing `{}` for it would
-  // put a file into the source tree that means nothing.
+  // The vanilla engine's marker file `openxray.xml` sits in language directories and is not a table. Writing `{}` for
+  // it would put a file into the source tree that means nothing.
   let root: &str = "parse_run/not_a_table";
   let output_directory: PathBuf = output(root)?;
 

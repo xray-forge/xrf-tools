@@ -68,7 +68,7 @@ describe("ArchiveCodePreview", () => {
     afterEach(() => setVirtualizationEnabled(false));
 
     it("draws a window of a file far past what colouring one in a single pass would be worth", () => {
-      // The case this replaced `CodeView` for: Anomaly's `textures.ltx` is some 700 KB, which the old preview
+      // The case this replaced `CodeView` for: the extended tree's `textures.ltx` is some 700 KB, which the old preview
       // rendered as one `pre` of tens of thousands of nodes and gave up colouring entirely.
       const content: string = new Array(60_000).fill("act\\act_lenin = detail\\detail_tile_det3, 6.000000").join("\n");
       const { container, getAllByRole, getByRole } = renderWithProviders(

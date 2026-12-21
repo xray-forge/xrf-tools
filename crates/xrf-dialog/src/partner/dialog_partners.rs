@@ -145,7 +145,7 @@ impl DialogPartners {
       })
       .collect();
 
-    // A part another file includes is read through that file; Anomaly writes such parts without a root.
+    // A part another file includes is read through that file; the extended tree writes such parts without a root.
     let sources: Vec<Vec<u8>> = named
       .iter()
       .filter_map(|file| search.read(&file.logical_path).ok())

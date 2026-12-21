@@ -7,7 +7,7 @@ import { ENotificationSeverity } from "@/core/notifications/lib";
 import { describePatchOutcome } from "./describe-patch-outcome";
 
 const CONFIG: ArchivePatchConfig = {
-  input: "C:\\Games\\Anomaly",
+  input: "C:\\Games\\Stalker",
   target: null,
   destination: "C:\\work\\patches",
   name: "patch_02",

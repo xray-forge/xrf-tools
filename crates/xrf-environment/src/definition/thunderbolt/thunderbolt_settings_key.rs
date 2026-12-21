@@ -8,10 +8,11 @@ use crate::section::key::{EnvironmentValue, declare_environment_keys};
 
 declare_environment_keys! {
   /// The keys of `environment.ltx`'s `[environment]`, where every bolt of every collection is struck from
-  /// (`CEffect_Thunderbolt` in OpenXRay, `CEnvironment` in Monolith); OpenXRay falls back to `system.ltx`'s
-  /// `[thunderbolt_common]` without the file.
+  /// (`CEffect_Thunderbolt` on the vanilla engine, `CEnvironment` on the extended one); the vanilla engine falls back
+  /// to `system.ltx`'s `[thunderbolt_common]` without the file.
   pub enum ThunderboltSettingsKey {
-    /// Degrees above the horizon; OpenXRay also reads a range of two, where Monolith reads the first as a number.
+    /// Degrees above the horizon; the vanilla engine also reads a range of two, where the extended one reads the first
+    /// as a number.
     Altitude = "altitude": Vector { least: 1, most: 2 },
       vanilla: Required(Vector(&[0.0, 0.0])), extended: Required(Vector(&[0.0]));
     /// Degrees either side of the sun's heading.
@@ -77,8 +78,8 @@ impl ThunderboltSettingsKey {
     settings
   }
 
-  /// Degrees above the horizon a bolt strikes from, the least and the most: OpenXRay's range, or one number as both
-  /// where it fails to read two; Monolith's one number as both.
+  /// Degrees above the horizon a bolt strikes from, the least and the most: the vanilla engine's range, or one
+  /// number as both where it fails to read two; the extended engine's one number as both.
   pub fn get_altitude(settings: &ThunderboltSettings, engine: XrayEngine) -> [f32; 2] {
     let written: &[f32] = settings
       .get(Self::Altitude)

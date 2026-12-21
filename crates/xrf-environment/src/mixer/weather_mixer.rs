@@ -144,7 +144,7 @@ impl WeatherMixer<'_> {
   }
 
   /// The sun a mix stands, its colour and the direction its light travels: the keyframes' own directions blended,
-  /// the astronomical sun, or Monolith's sun table.
+  /// the astronomical sun, or the extended engine's sun table.
   fn mix_sun(&self, [a, b]: [&WeatherDescriptor; 2], time: f32, f: f32) -> MixedSun {
     let scalar = |a: f32, b: f32| (1.0 - f) * a + f * b;
     let color: [f32; 3] = std::array::from_fn(|axis| scalar(a.sun_color[axis], b.sun_color[axis]));

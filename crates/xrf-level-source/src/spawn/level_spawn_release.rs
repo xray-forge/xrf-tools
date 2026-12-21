@@ -8,8 +8,8 @@ use xrf_vfs::XrayLogicalPath;
 
 use crate::report::LevelReport;
 
-/// Reason a new game releases a spawned object before the actor first enters its level, as Anomaly's
-/// `game_setup.script` does.
+/// Reason a new game releases a spawned object before the actor first enters its level, as the extended
+/// tree's `game_setup.script` does.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
 #[serde(rename_all = "camelCase")]

@@ -90,7 +90,7 @@ mod tests {
   use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
-  // Shaped like the version 128 cars in the Call of Chernobyl and Anomaly spawns.
+  // Shaped like the version 128 cars in the Call of Chernobyl and extended tree spawns.
   fn new_mock(health: f32) -> AlifeObjectCar {
     AlifeObjectCar {
       base: AlifeObjectDynamicVisual {

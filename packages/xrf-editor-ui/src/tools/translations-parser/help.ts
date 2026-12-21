@@ -18,7 +18,7 @@ export const TRANSLATIONS_PARSER_HELP: IToolHelp = {
     "The language is declared, never guessed. Raw XML carries none of its own, and a tree read under the " +
       "wrong key files every string it holds under that language with nothing afterwards to say so. A " +
       "source still holding another language's directory is refused rather than swept up.",
-    "Reading goes through the virtual file system, so an installed game works: on Anomaly and CoC the " +
+    "Reading goes through the virtual file system, so an installed game works: on the extended tree and CoC the " +
       "tables live inside `db\\configs`, where a plain folder reader finds nothing at all.",
     "Text already in the output is kept when it differs from what was read, and the count of differing " +
       "entries is reported. `Replace existing text that differs` is what takes the imported wording instead.",

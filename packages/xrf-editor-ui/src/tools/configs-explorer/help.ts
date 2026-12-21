@@ -8,8 +8,8 @@ export const CONFIGS_EXPLORER_HELP: IToolHelp = {
   workflow: [
     "Name a configs root - a `configs` directory, or an installation root holding `fsgame.ltx` or an Enhanced " +
       "Edition's `fsgame_<game>.ltx`.",
-    "Choose the dialect. `LTX` is vanilla and OpenXRay; `DLTX` applies the `mod_*.ltx` patch files a Monolith " +
-      "or Anomaly install carries, which changes what the same files resolve to.",
+    "Choose the dialect. `LTX` is the vanilla engine's; `DLTX` applies the `mod_*.ltx` patch files an extended " +
+      "engine install carries, which changes what the same files resolve to.",
     "Pick a config in the tree. Its text opens beside it, coloured, with the section headers and includes marked by " +
       "what the parser made of them rather than by what the line looks like.",
     "Toggle `Resolved` to read what the config's entry point comes to, with the origin of every value beside it. " +

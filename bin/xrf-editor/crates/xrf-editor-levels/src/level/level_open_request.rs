@@ -11,7 +11,7 @@ pub(crate) struct LevelOpenRequest {
   pub source: LevelSource,
   /// Trees the level and its textures are searched in.
   pub roots: XrayRoots,
-  /// Whether the game's configs resolve with the Monolith/Anomaly DLTX patch dialect.
+  /// Whether the game's configs resolve with the extended engine's DLTX patch dialect.
   pub is_dltx: bool,
   /// Which engine the game's configs, its weather among them, are read as; detected on `auto`.
   pub engine: XrayEngineChoice,

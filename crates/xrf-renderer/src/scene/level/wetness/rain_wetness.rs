@@ -1,6 +1,6 @@
 use crate::scene::level::level_time::LevelTime;
 
-/// How wet the level has become, built up towards the rain's density as Monolith's weather accumulates
+/// How wet the level has become, built up towards the rain's density as the extended engine's weather accumulates
 /// `wetness_factor` and dried slowly after, beside the wet spell's peak the surfaces dry from in turn.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct RainWetness {
@@ -9,13 +9,13 @@ pub(crate) struct RainWetness {
 }
 
 impl RainWetness {
-  /// What a real second of rain at full density adds in the game: Monolith's `density / 10000` a frame, at sixty
-  /// frames.
+  /// What a real second of rain at full density adds in the game: the extended engine's `density / 10000` a frame, at
+  /// sixty frames.
   pub(crate) const ENGINE_BUILD_UP: f32 = 0.006;
   /// The puddled rain's: twice the engine's, so surfaces wet in step with a rain's first minutes, the puddles still
   /// filling at their own pace.
   pub(crate) const ENHANCED_BUILD_UP: f32 = Self::ENGINE_BUILD_UP * 2.0;
-  /// What a dry real second takes away in the game: Monolith's `0.0001 × 0.3` a frame, at sixty frames.
+  /// What a dry real second takes away in the game: the extended engine's `0.0001 × 0.3` a frame, at sixty frames.
   const DRYING: f32 = 0.0018;
   /// The share of the gap between the peak and the wetness a real second of rain closes, as the rain wets again what
   /// had dried, about a game minute.

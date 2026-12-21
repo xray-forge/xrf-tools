@@ -1,8 +1,8 @@
 //! What reading character files and resolving profiles cost, over files made here.
 //!
-//! The character file declares 3,000 specific characters, about an Anomaly tree's, each including the shared part its
-//! class writes as Anomaly's do under `gameplay\profiles`, so every character expands an `#include`. The profile list
-//! names 600 profiles: a class with a rank and reputation to pick by, or a pinned character.
+//! The character file declares 3,000 specific characters, about the extended tree's, each including the shared part its
+//! class writes as the extended tree's do under `gameplay\profiles`, so every character expands an `#include`. The
+//! profile list names 600 profiles: a class with a rank and reputation to pick by, or a pinned character.
 
 use std::fmt::Write;
 use std::hint::black_box;

@@ -61,7 +61,8 @@ fn still_air_stands_at_half_strength() {
   }
 }
 
-// Monolith's rain gusts by a noise of its own, whatever the ambient effects do: within twice the noise's two thirds.
+// The extended engine's rain gusts by a noise of its own, whatever the ambient effects do: within twice the noise's two
+// thirds.
 #[test]
 fn the_rain_gusts_in_still_air() {
   let mut wind: AmbientWind = AmbientWind::default();

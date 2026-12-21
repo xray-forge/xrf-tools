@@ -42,7 +42,7 @@ impl XrayEngineResolution {
     }
   }
 
-  /// The engine and why, as one line: `extended (Anomaly executables found)`.
+  /// The engine and why, as one line: `extended (extended engine executables found)`.
   pub fn describe(&self) -> String {
     format!("{} ({})", self.engine, self.evidence.describe())
   }
@@ -57,9 +57,13 @@ mod tests {
   #[test]
   fn describes_the_engine_and_what_decided_it() {
     assert_eq!(
-      XrayEngineResolution::detected(XrayEngine::Extended, XrayEngineEvidence::AnomalyExecutables, "launcher")
-        .describe(),
-      "extended (Anomaly executables found)"
+      XrayEngineResolution::detected(
+        XrayEngine::Extended,
+        XrayEngineEvidence::ExtendedExecutables,
+        "launcher"
+      )
+      .describe(),
+      "extended (extended engine executables found)"
     );
     assert_eq!(
       XrayEngineResolution::named(XrayEngine::Vanilla).describe(),
@@ -67,7 +71,7 @@ mod tests {
     );
     assert_eq!(
       XrayEngineResolution::undetected().describe(),
-      "vanilla (no Anomaly or Atmosfear signs)"
+      "vanilla (no extended engine signs)"
     );
   }
 }

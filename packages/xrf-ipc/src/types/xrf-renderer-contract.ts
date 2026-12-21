@@ -2416,7 +2416,10 @@ export type RenderBloomSettings = {
   threshold: number | null;
   /** `r2_ls_bloom_kernel_g`: the blur's radius, in texels of its 256-square target. */
   radius: number | null;
-  /** `r2_ls_bloom_kernel_scale`: how strong the blur is, from Anomaly's least (OpenXRay's is 0.5). */
+  /**
+   * `r2_ls_bloom_kernel_scale`: how strong the blur is, from the extended engine's least (the vanilla engine's is
+   * 0.5).
+   */
   strength: number | null;
 };
 
@@ -3271,7 +3274,7 @@ export type RenderHelperOptions = {
 };
 
 /**
- * Anomaly's `img_corrections`, which `combine_2` applies to the finished frame: `r__exposure`, `r__gamma`,
+ * The extended engine's `img_corrections`, which `combine_2` applies to the finished frame: `r__exposure`, `r__gamma`,
  * `r__saturation` and `r__color_grading`, each held to the range `xrRender_console.cpp` registers, so gamma is never
  * zero.
  */
@@ -3427,7 +3430,7 @@ export type RenderLightScales = {
 export enum ERenderLightShadowFilter {
   /** `shadow_hw`: four bilinear comparisons 0.6 of a texel off the point, at `r2_ls_depth_bias` -0.0003, as vanilla. */
   ENGINE = "engine",
-  /** Anomaly's `shadow_pcss`: a blocker search, then a penumbra of twelve comparisons, at its -0.001 bias. */
+  /** The extended engine's `shadow_pcss`: a blocker search, then a penumbra of twelve comparisons, at its -0.001 bias. */
   SOFT = "soft",
 }
 
@@ -3435,8 +3438,8 @@ export enum ERenderLightShadowFilter {
 export type RenderLightShadowFilter = `${ERenderLightShadowFilter}`;
 
 /**
- * Which shadowed lamps draw shafts: those the view's engine gives them, as the game does, or every one, as Monolith
- * forces them on, so a level whose data asks for none can be seen with them.
+ * Which shadowed lamps draw shafts: those the view's engine gives them, as the game does, or every one, as the
+ * extended engine forces them on, so a level whose data asks for none can be seen with them.
  */
 export enum ERenderLightShafts {
   /**
@@ -4407,7 +4410,7 @@ export type RenderShowFlags = {
   isLensFlared: boolean;
   /**
    * Whether the sun's light shafts are drawn through its shadow, `r2_sun_shafts` (`r2_sunshafts_mode volumetric` on
-   * Monolith) at its highest quality.
+   * the extended engine) at its highest quality.
    */
   isSunShafted: boolean;
   /** Whether the level's wall marks are laid over its surfaces. */
@@ -4487,7 +4490,7 @@ export type RenderStreamingPools = {
 export type RenderSunShafts = {
   /**
    * Steps along a ray `accum_volumetric_sun` takes, within `STEPS_RANGE`; the engines' `r2_sunshafts_quality` steps
-   * OpenXRay's 20, 20 and 40, Monolith's 15, 25 and 30.
+   * 20, 20 and 40 on the vanilla engine, 15, 25 and 30 on the extended one.
    */
   steps: number;
   /** `r2_sunshafts_min`, from zero to a half: the floor the keyframes' density is lifted from; zero draws it as it is. */
@@ -4710,7 +4713,7 @@ export type RenderViewFeatures = {
   /** How glass is drawn: the engine's, or physically based. */
   glass: RenderGlassSettings;
   grass: RenderGrassSettings;
-  /** How finely the sun's shafts step, and Monolith's floor under their density: the weather's, a tunable. */
+  /** How finely the sun's shafts step, and the extended engine's floor under their density: the weather's, a tunable. */
   sunShafts: RenderSunShafts;
   /** How the light the air scatters is drawn: the engine's shafts, or a froxel volume. */
   volumetric: RenderVolumetricSettings;

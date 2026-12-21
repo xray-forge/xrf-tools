@@ -42,7 +42,7 @@ fn map_bytes(version: u16, link_size: usize) -> XrfResult<Vec<u8>> {
 }
 
 #[test]
-fn a_node_is_twenty_bytes_in_the_sdk_version_and_twenty_four_in_ix_ray_s() {
+fn a_node_is_twenty_bytes_in_the_sdk_version_and_twenty_four_in_version_two() {
   assert_eq!(BuildAimapNode::get_serialized_size(false), 20);
   assert_eq!(BuildAimapNode::get_serialized_size(true), 24);
   assert_eq!(
@@ -73,7 +73,7 @@ fn an_sdk_map_reads_three_byte_links_and_its_invalid_link_as_their_widest_value(
 }
 
 #[test]
-fn an_ix_ray_map_reads_four_byte_links() -> XrfResult {
+fn a_version_two_map_reads_four_byte_links() -> XrfResult {
   let file: BuildAimapFile = BuildAimapFile::read_from_bytes(map_bytes(2, 4)?)?;
 
   assert_eq!(file.nodes[1].links, [1, u32::MAX, u32::MAX, u32::MAX]);

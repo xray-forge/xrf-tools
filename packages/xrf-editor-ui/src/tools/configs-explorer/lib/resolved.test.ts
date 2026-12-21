@@ -64,8 +64,8 @@ describe("toResolvedLayout", () => {
   });
 
   it("should build a line only when one is asked for", () => {
-    // What the whole shape is for: Anomaly's `system.ltx` resolves to 551,000 lines and a page of bodies lands on
-    // every scroll, so a layout that read them - or built them - would cost the document per page.
+    // What the whole shape is for: the extended tree's `system.ltx` resolves to 551,000 lines and a page of bodies
+    // lands on every scroll, so a layout that read them - or built them - would cost the document per page.
     const bodies: Map<string, LtxResolvedSection> = new Map([["s500", bodyOf("s500", [fieldOf("cost", "1")])]]);
     const reads = jest.spyOn(bodies, "get");
     const { layout, source } = readingOf(

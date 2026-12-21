@@ -226,9 +226,9 @@ fn mixes_thunderbolts_as_the_engine_does() {
 }
 
 #[test]
-fn keeps_monolith_fog_inside_its_far_plane() {
+fn keeps_extended_fog_inside_its_far_plane() {
   let (keyframes, positions) = read_cycle(&extended_fixture(), XrayEngine::Extended);
-  let positions: Vec<SunPosition> = positions.expect("Monolith reads its sun table");
+  let positions: Vec<SunPosition> = positions.expect("the extended engine reads its sun table");
   let mix: WeatherMix = WeatherMixer {
     engine: XrayEngine::Extended,
     sun: WeatherSunSource::Table(&positions),

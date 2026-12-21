@@ -44,9 +44,9 @@ impl Default for AssetMountState {
 
 impl AssetMountState {
   /// What the process may retain of parsed configs, models and texture descriptors, across every snapshot and every
-  /// reader, before it drops what no reader is holding: twice one session's steady size, measured on Anomaly over
-  /// Zaton, ten models opened twice and Jupiter, at 30.3 MiB of source bytes in 1,433 entries; a ceiling, not a working
-  /// budget.
+  /// reader, before it drops what no reader is holding: twice one session's steady size, measured on the extended tree
+  /// over Zaton, ten models opened twice and Jupiter, at 30.3 MiB of source bytes in 1,433 entries; a ceiling, not a
+  /// working budget.
   const CACHE_BUDGET: u64 = 64 * 1024 * 1024;
 
   /// An empty host under the process's cache policy, following no session and heard by nobody yet.

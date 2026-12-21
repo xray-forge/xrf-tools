@@ -30,7 +30,7 @@ impl TurbulenceAction {
     }
 
     let noise: &ParticleNoise = ParticleNoise::get();
-    // Monolith scales the push by its update coefficient.
+    // The extended engine scales the push by its update coefficient.
     let magnitude: f32 = match step.profile.get_engine() {
       XrayEngine::Vanilla => self.magnitude,
       XrayEngine::Extended => self.magnitude * step.profile.get_update_coefficient(),

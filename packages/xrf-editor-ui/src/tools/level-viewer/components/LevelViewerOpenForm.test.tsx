@@ -20,12 +20,12 @@ import { LevelViewerListService } from "@/tools/level-viewer/services/level-view
 import { LevelViewerOpenForm } from "./LevelViewerOpenForm";
 
 const INSTALLATION: string = "C:\\game";
-const OTHER_INSTALLATION: string = "C:\\anomaly";
+const OTHER_INSTALLATION: string = "C:\\extended";
 
-const ANOMALY_DETECTION: XrayEngineResolution = {
+const EXTENDED_DETECTION: XrayEngineResolution = {
   engine: EXrayEngine.EXTENDED,
-  evidence: EXrayEngineEvidence.ANOMALY_EXECUTABLES,
-  subject: "C:\\anomaly\\AnomalyLauncher.exe",
+  evidence: EXrayEngineEvidence.EXTENDED_EXECUTABLES,
+  subject: "C:\\extended\\AnomalyLauncher.exe",
 };
 
 function mockEntry(name: string): LevelEntry {
@@ -129,7 +129,7 @@ describe("LevelViewerOpenForm", () => {
   it("says what Auto reads the listed root as, and why", async () => {
     mockIpcCommands({
       [ELevelsCommand.LIST_LEVELS]: [mockEntry("zaton")],
-      [EAssetsCommand.DETECT_ENGINE]: ANOMALY_DETECTION,
+      [EAssetsCommand.DETECT_ENGINE]: EXTENDED_DETECTION,
     });
 
     const form: RenderResult = renderForm();
@@ -137,7 +137,9 @@ describe("LevelViewerOpenForm", () => {
     setRoot(form, OTHER_INSTALLATION);
     await userEvent.click(form.getByRole("button", { name: "List levels" }));
 
-    const auto: HTMLElement = await form.findByRole("button", { name: "Auto: Extended (Anomaly executables found)" });
+    const auto: HTMLElement = await form.findByRole("button", {
+      name: "Auto: Extended (extended engine executables found)",
+    });
 
     expect(auto).toHaveAttribute("aria-pressed", "true");
     expect(mockInvoke).toHaveBeenCalledWith(EAssetsCommand.DETECT_ENGINE, {
@@ -150,7 +152,7 @@ describe("LevelViewerOpenForm", () => {
     mockIpcCommands({
       [ELevelsCommand.LIST_LEVELS]: [mockEntry("zaton")],
       [ELevelsCommand.OPEN_LEVEL]: mockSessionResponse(mockSelectedLevelDescription()),
-      [EAssetsCommand.DETECT_ENGINE]: ANOMALY_DETECTION,
+      [EAssetsCommand.DETECT_ENGINE]: EXTENDED_DETECTION,
     });
 
     const form: RenderResult = renderForm();

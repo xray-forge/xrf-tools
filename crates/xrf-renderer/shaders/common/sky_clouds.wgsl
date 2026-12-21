@@ -19,7 +19,8 @@ const CLOUD_TILE_1: f32 = 2.8;
 const CLOUD_FADE: f32 = 25.0;
 
 // The sky as `RenderSky` draws it along a world direction: the cubes through the half box, times `sky_color`, on the
-// exposure's scale, written past the tonemap as vanilla's `sky2.ps` writes it, or through it as Anomaly's does.
+// exposure's scale, written past the tonemap as vanilla's `sky2.ps` writes it, or through it as the extended engine's
+// does.
 fn sky_box_shown(direction: vec3<f32>, state: Lighting, cube_0: texture_cube<f32>, cube_1: texture_cube<f32>,
   cube_sampler: sampler, scale: f32) -> vec3<f32> {
   return sky_box_scaled(sky_box_lit(direction, state, cube_0, cube_1, cube_sampler), state, scale);

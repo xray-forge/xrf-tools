@@ -61,8 +61,8 @@ impl<'a> DltxResolver<'a> {
 
   /// The same walk, recording where each resolved field came from.
   ///
-  /// Off by default because it is not free: an origin is one entry per resolved field, which on an Anomaly
-  /// `system.ltx` is 527,000 of them, and a sweep that only wants values reads none of it.
+  /// Off by default because it is not free: an origin is one entry per resolved field, which on the extended
+  /// tree's `system.ltx` is 527,000 of them, and a sweep that only wants values reads none of it.
   pub(crate) fn with_provenance(mut self, is_recording: bool) -> Self {
     self.is_recording_provenance = is_recording;
 

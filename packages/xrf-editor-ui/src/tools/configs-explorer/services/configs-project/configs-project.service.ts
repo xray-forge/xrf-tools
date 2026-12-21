@@ -54,7 +54,7 @@ export class ConfigsProjectService {
    * Open a configs tree for browsing.
    *
    * @param root - Filesystem path of a configs directory or a game installation root.
-   * @param isDltx - Whether to resolve with the Monolith/Anomaly patch dialect.
+   * @param isDltx - Whether to resolve with the extended engine's patch dialect.
    * @param prefix - Logical subtree holding the configs, or null for the whole root.
    * @returns Whether the project opened.
    */

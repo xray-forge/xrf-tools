@@ -18,8 +18,9 @@
 // `cs_count_cards` to `cs_expand_tufts` and kept by the frames after, which write the same tufts to the same triangles
 // so the structure is refit in place (`GrassCardBuild`). A layout holds every tuft that stands or may before the eye
 // has moved `card_lead` metres, or a puddle has dried, as a refit can add none: one laid out and not standing collapses
-// onto its foot. A layout names the tuft each triangle stands for (`card_tufts`), so a frame stands a triangle a thread: a
-// thread a tuft left each group waiting for its largest model, 0.54 ms against 0.04 on Anomaly's of 2 to 73 triangles.
+// onto its foot. A layout names the tuft each triangle stands for (`card_tufts`), so a frame stands a triangle a
+// thread: a thread a tuft left each group waiting for its largest model, 0.54 ms against 0.04 on a shipped set of 2 to
+// 73 triangles.
 
 // It binds the ring at group 0 (`GrassRingParameters`), as the cull does, and at group 1 the models' arenas, the wind
 // and what is written (`GrassCardsParameters`): three floats a corner, then four words a triangle (its model and how

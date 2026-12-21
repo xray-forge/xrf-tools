@@ -1,7 +1,7 @@
 use crate::section::key::declare_environment_keys;
 
 declare_environment_keys! {
-  /// The keys of a weather keyframe, `CEnvDescriptor::load` in `xray-16` and `xray-monolith`
+  /// The keys of a weather keyframe, `CEnvDescriptor::load` on either engine
   /// (`xrEngine/Environment_misc.cpp`); a required key's default is `CEnvDescriptor`'s constructed value.
   pub enum WeatherKey {
     /// A cube; the engine binds its `#small` twin beside it as the irradiance.
@@ -27,11 +27,11 @@ declare_environment_keys! {
     RainDensity = "rain_density": Number, vanilla: Required(Number(0.0)), extended: Required(Number(0.0));
     RainColor = "rain_color": Vector { least: 3, most: 3 },
       vanilla: Required(Vector(&[0.0, 0.0, 0.0])), extended: Required(Vector(&[0.0, 0.0, 0.0]));
-    /// Metres a second, or of the strongest wind's thousand on Monolith.
+    /// Metres a second, or of the strongest wind's thousand on the extended engine.
     WindVelocity = "wind_velocity": Number, vanilla: Required(Number(0.0)), extended: Required(Number(0.0));
     /// Degrees.
     WindDirection = "wind_direction": Number, vanilla: Required(Number(0.0)), extended: Required(Number(0.0));
-    /// OpenXRay reads this or `hemi_color`, one of them required.
+    /// The vanilla engine reads this or `hemi_color`, one of them required.
     HemisphereColor = "hemisphere_color": Vector { least: 4, most: 4 },
       vanilla: Conditional(Vector(&[1.0, 1.0, 1.0, 1.0])), extended: Required(Vector(&[1.0, 1.0, 1.0, 1.0]));
     HemiColor = "hemi_color": Vector { least: 4, most: 4 },
@@ -44,19 +44,20 @@ declare_environment_keys! {
     Ambient = "ambient": Text, vanilla: Optional(Text("")), extended: Optional(Text(""));
     /// A `suns.ltx` section: the sun's sprite and lens flare, not its direction.
     Sun = "sun": Text, vanilla: Required(Text("")), extended: Required(Text(""));
-    /// Longitude then altitude, in degrees; in place of the two keys, and it fixes the sun against OpenXRay's own.
+    /// Longitude then altitude, in degrees; in place of the two keys, and it fixes the sun against the vanilla engine's
+    /// own.
     SunDir = "sun_dir": Vector { least: 2, most: 2 }, vanilla: Conditional(Vector(&[0.0, 0.0])), extended: Unread;
-    /// Degrees. Monolith stands the sun by its sun table instead.
+    /// Degrees. The extended engine stands the sun by its sun table instead.
     SunAltitude = "sun_altitude": Number, vanilla: Conditional(Number(0.0)), extended: Unread;
     /// Degrees.
     SunLongitude = "sun_longitude": Number, vanilla: Conditional(Number(0.0)), extended: Unread;
-    /// Degrees, clamped to a turn. Where not written OpenXRay takes `openxray.ltx`'s `sun_dir_azimuth`, which this
-    /// crate does not read: it holds zero in every shipped `openxray.ltx`, as the default does.
+    /// Degrees, clamped to a turn. Where not written the vanilla engine takes `openxray.ltx`'s `sun_dir_azimuth`, which
+    /// this crate does not read: it holds zero in every shipped `openxray.ltx`, as the default does.
     SunAzimuth = "sun_azimuth": Number, vanilla: Optional(Number(0.0)), extended: Unread;
     SunShaftsIntensity = "sun_shafts_intensity": Number,
       vanilla: Optional(Number(0.0)), extended: Optional(Number(0.0));
     WaterIntensity = "water_intensity": Number, vanilla: Optional(Number(1.0)), extended: Optional(Number(1.0));
-    /// Lost Alpha's spelling, which OpenXRay reads before Call of Chernobyl's.
+    /// Lost Alpha's spelling, which the vanilla engine reads before Call of Chernobyl's.
     TreesAmplitude = "trees_amplitude": Number, vanilla: Optional(Number(0.005)), extended: Unread;
     /// Call of Chernobyl's spelling.
     TreeAmplitudeIntensity = "tree_amplitude_intensity": Number,

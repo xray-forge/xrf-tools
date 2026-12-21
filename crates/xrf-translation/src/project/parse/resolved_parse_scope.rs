@@ -29,7 +29,7 @@ impl ResolvedParseScope {
   /// Returns an invalid error when the resolved scope still holds directories named for languages other than the
   /// declared one. That is the one dangerous misuse: pointing at `configs\text` while naming a single language would
   /// otherwise read every language's files and file them all under that one name, silently — 24,802 entries in two
-  /// languages, on an Anomaly-sized tree.
+  /// languages, on a tree the size of the extended engine's.
   pub(crate) fn resolve(search: &XraySearch, prefix: Option<&str>, language: TranslationLanguage) -> XrfResult<Self> {
     let language_name: String = language.to_string();
 

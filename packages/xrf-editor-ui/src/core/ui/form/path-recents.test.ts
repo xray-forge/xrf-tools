@@ -13,9 +13,9 @@ import {
 describe("recordRecentPath", () => {
   it("puts the newest path first", () => {
     const first: Array<IPathRecord> = recordRecentPath([], "C:\\gamedata", 1);
-    const second: Array<IPathRecord> = recordRecentPath(first, "C:\\gamedata-anomaly", 2);
+    const second: Array<IPathRecord> = recordRecentPath(first, "C:\\gamedata-extended", 2);
 
-    expect(second.map((it: IPathRecord) => it.path)).toEqual(["C:\\gamedata-anomaly", "C:\\gamedata"]);
+    expect(second.map((it: IPathRecord) => it.path)).toEqual(["C:\\gamedata-extended", "C:\\gamedata"]);
   });
 
   it("moves a path already listed rather than repeating it", () => {

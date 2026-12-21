@@ -8,7 +8,7 @@ use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_ogf::{OgfHeaderChunk, OgfKinematicsChunk};
 use xrf_testing::GeneratedResources;
 
-/// The four references shipped Anomaly zombied faces declare.
+/// The four references the extended tree's shipped zombied faces declare.
 pub(super) const DECLARED_REFS: [&str; 4] = [
   "actors\\stalker_animation",
   "actors\\stalker_scripts_animation",
@@ -75,7 +75,7 @@ pub(super) fn well_formed() -> XrfResult<Vec<u8>> {
   Ok(bytes)
 }
 
-/// The Anomaly zombied face shape: a fifth reference split across the declared bounds of chunk 24.
+/// The extended tree's zombied face shape: a fifth reference split across the declared bounds of chunk 24.
 pub(super) fn split_motion_ref() -> XrfResult<Vec<u8>> {
   let mut full: Vec<u8> = SPLIT_REF.as_bytes().to_vec();
 

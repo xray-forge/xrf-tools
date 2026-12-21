@@ -1,6 +1,6 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
-/** Metres a second a unit of Monolith's `wind_velocity` stands for. */
+/** Metres a second a unit of the extended engine's `wind_velocity` stands for. */
 export const WEATHER_EXTENDED_WIND_SPEED: number = 0.02;
 
 /** One problem with a game's environment configs, placed at the file, section and key it is about. */
@@ -53,7 +53,7 @@ export type LevelWeatherOption = {
   state: string | null;
 };
 
-/** Where the sun stands at one hour of Monolith's sun table, in degrees, named as the table names them. */
+/** Where the sun stands at one hour of the extended engine's sun table, in degrees, named as the table names them. */
 export type SunPosition = {
   /** `sun_altitude`, which `setHP` makes the heading. */
   altitude: number | null;
@@ -133,12 +133,12 @@ export type WeatherDescriptor = {
   /** The sun's direction as the keyframe stands it; none on an engine that stands it by its sun table. */
   sunDirection: [number | null, number | null, number | null] | null;
   /**
-   * Whether OpenXRay reads the keyframe's sun from `sun_dir` rather than the two angles, which clears the
-   * descriptor's `use_dynamic_sun_dir`. Only the weather editor's save reads that flag back; the mixer stands its sun by
-   * `openxray.ltx`'s `dynamic_sun_dir` whatever the keyframes write.
+   * Whether the vanilla engine reads the keyframe's sun from `sun_dir` rather than the two angles, which clears the
+   * descriptor's `use_dynamic_sun_dir`. Only the weather editor's save reads that flag back; the mixer stands its sun
+   * by `openxray.ltx`'s `dynamic_sun_dir` whatever the keyframes write.
    */
   isSunFixed: boolean;
-  /** Radians, what OpenXRay turns its computed sun by. */
+  /** Radians, what the vanilla engine turns its computed sun by. */
   sunAzimuth: number | null;
   sunShaftsIntensity: number | null;
   waterIntensity: number | null;

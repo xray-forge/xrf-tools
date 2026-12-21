@@ -270,7 +270,7 @@ fn glossing_wetness(wetness: f32, soaked: f32, marks: f32) -> f32 {
 }
 
 // The gloss the wetness gains over the surface's own, from how wet it reads and the engine's gain a unit of wetness
-// brings (0.8 in Anomaly, 1 in Extended): the engine's where it alone wets, no more than `WET_GLOSS_MOST` where the
+// brings (0.8, or 1 on the extended engine): the engine's where it alone wets, no more than `WET_GLOSS_MOST` where the
 // reflections trace.
 fn wet_gloss_gain(soaked: f32, gloss: f32) -> f32 {
   let gain: f32 = soaked * select(0.8, 1.0, wet.is_extended > 0.5);

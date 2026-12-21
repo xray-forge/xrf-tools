@@ -79,7 +79,7 @@ impl GamedataProject {
 
     // Identity resolves through the unfiltered plan, so a mesh-only check is not refused for omitting configs and an
     // archive-only installation stays valid. Where nothing ignored reaches the configs and no read is traced, the
-    // checks' own search answers the probe instead, sparing a second mount (Anomaly's took 165 ms).
+    // checks' own search answers the probe instead, sparing a second mount (the extended tree's took 165 ms).
     let is_probing_the_search: bool = Self::is_keeping_configs(&options.ignored) && !options.is_tracing_reads;
     let (identity, search): (XraySearch, Option<XraySearch>) = if is_probing_the_search {
       let search: XraySearch = plan

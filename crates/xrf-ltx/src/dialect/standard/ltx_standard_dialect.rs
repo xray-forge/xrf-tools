@@ -5,7 +5,7 @@ use crate::document::LtxDocument;
 use crate::ltx::Ltx;
 use crate::source::LtxDocumentSource;
 
-/// Standard LTX: what the vanilla engine and OpenXRay load.
+/// Standard LTX: what the vanilla engine loads.
 ///
 /// Includes merge in read order, and inheritance resolves against sections already declared. Section names ignore
 /// case, so `[A]` after `[a]` is a refused duplicate. Patch operations are refused, since nothing here evaluates them.

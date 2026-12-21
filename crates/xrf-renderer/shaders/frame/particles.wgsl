@@ -10,10 +10,10 @@ enable wgpu_binding_array;
 
 // The particle sprites `CParticleEffect::Render` draws forward over the finished scene: each quad's corners as the
 // engine fills them, coloured by the particle and textured by its effect, faded where they meet the scene behind them
-// (`USE_SOFT_PARTICLES`) and, on Anomaly, into the fog. Unlit as the engine draws them: `particle.ps` is the vertex
-// colour times the texture. Under linear lighting a sprite that covers what is behind it (`ParticleBlend::is_covering`)
-// is matter, lit by the light that falls on it; an added one is light and shows as painted. A distorting effect's
-// quads draw again into the distortion target, as `particle_distort.ps` writes them.
+// (`USE_SOFT_PARTICLES`) and, on the extended engine, into the fog. Unlit as the engine draws them: `particle.ps` is
+// the vertex colour times the texture. Under linear lighting a sprite that covers what is behind it
+// (`ParticleBlend::is_covering`) is matter, lit by the light that falls on it; an added one is light and shows as
+// painted. A distorting effect's quads draw again into the distortion target, as `particle_distort.ps` writes them.
 
 // The quads' corners as the engine fills them, the effects' surfaces, the frame's lighting and exposure, the sun's
 // shadow and the scene's depth.
@@ -121,8 +121,8 @@ fn sample_surface(surface: ParticleSurface, texture: u32, uv: vec2<f32>) -> vec4
   return textureSampleGrad(textures[texture], texture_sampler, uv, dx, dy);
 }
 
-// Anomaly's `particle.ps` and `particle_distort.ps` fade their alpha by what of the fog is left, squared; OpenXRay
-// fogs no particle.
+// The extended engine's `particle.ps` and `particle_distort.ps` fade their alpha by what of the fog is left, squared;
+// the vanilla engine fogs no particle.
 fn fogged(alpha: f32, view_position: vec3<f32>) -> f32 {
   if (lighting.engine.x > 0.5) {
     let left: f32 = 1.0 - fog_amount(lighting, view_position);

@@ -362,7 +362,7 @@ fn keeps_the_level_files_point_lights_and_leaves_its_sun() {
   assert_eq!(only.range, 12.0);
   assert!(only.is_shadowed);
   assert_eq!(only.source, LightSource::Level);
-  // The level's own lights never set their shafts, so not even Monolith's forcing gives them any.
+  // The level's own lights never set their shafts, so not even the extended engine's forcing gives them any.
   assert_eq!(only.volumetric, None);
 }
 
@@ -674,7 +674,7 @@ fn knows_a_signal_rocket_by_its_binder_where_the_configs_are_read() {
 }
 
 // A lamp's main light sets its shafts, asked for by the spawn's flag and carrying the spawn's values; its ambient light
-// sets them unasked with the light's own, which only Monolith's forcing turns on.
+// sets them unasked with the light's own, which only the extended engine's forcing turns on.
 #[test]
 fn sets_a_lamps_shafts_asked_by_its_flag_and_its_ambients_unasked() {
   let mut asking: AlifeObjectHangingLamp = lamp(FLAG_R2 | FLAG_CAST_SHADOW | FLAG_POINT_AMBIENT | FLAG_VOLUMETRIC, 0);
@@ -712,7 +712,8 @@ fn sets_a_lamps_shafts_asked_by_its_flag_and_its_ambients_unasked() {
   assert_eq!(quiet.lights[0].volumetric.as_ref().map(|it| it.is_asked), Some(false));
 }
 
-// A zone sets its idle light's shafts only where its section asks, and OpenXRay gives them no values of the section's.
+// A zone sets its idle light's shafts only where its section asks, and the vanilla engine gives them no values of the
+// section's.
 #[test]
 fn sets_a_zones_shafts_only_where_its_section_asks() {
   let ltx: Ltx = sections();

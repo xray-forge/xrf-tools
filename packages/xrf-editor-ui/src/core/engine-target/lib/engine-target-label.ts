@@ -7,11 +7,11 @@ const ENGINE_LABELS: Record<XrayEngine, string> = {
 };
 
 const EVIDENCE_LABELS: Record<XrayEngineEvidence, string> = {
-  anomalyExecutables: "Anomaly executables found",
-  anomalyFsgame: "Anomaly fsgame.ltx found",
   atmosfearCycles: "Atmosfear weather cycles found",
+  extendedExecutables: "extended engine executables found",
+  extendedFsgame: "Warfare presets in fsgame.ltx found",
   named: "named",
-  noSigns: "no Anomaly or Atmosfear signs",
+  noSigns: "no extended engine signs",
 };
 
 /**
@@ -24,7 +24,7 @@ export function getEngineLabel(engine: XrayEngine): string {
 
 /**
  * @param resolution - An engine and what decided it.
- * @returns Both in one line, `Extended (Anomaly executables found)`.
+ * @returns Both in one line, `Extended (extended engine executables found)`.
  */
 export function describeEngineResolution(resolution: XrayEngineResolution): string {
   return `${getEngineLabel(resolution.engine)} (${EVIDENCE_LABELS[resolution.evidence]})`;
@@ -33,7 +33,7 @@ export function describeEngineResolution(resolution: XrayEngineResolution): stri
 /**
  * @param detection - What detection found, or null before it answered or where it could not.
  * @param isDetecting - Whether detection is still running.
- * @returns What Auto means for the roots: `Auto: Vanilla (no Anomaly or Atmosfear signs)`.
+ * @returns What Auto means for the roots: `Auto: Vanilla (no extended engine signs)`.
  */
 export function toAutoEngineLabel(detection: Nullable<XrayEngineResolution>, isDetecting: boolean): string {
   if (isDetecting) {

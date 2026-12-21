@@ -45,7 +45,7 @@ export interface ILevelViewOptionsInputs {
   options: ILevelViewOptions;
   /** How much the baked hemisphere darkens the ambient, which the baked light toggle gates. */
   hemiStrength: number;
-  /** How finely the sunshafts step, and Monolith's floor under their density, which their toggle gates. */
+  /** How finely the sunshafts step, and the extended engine's floor under their density, which their toggle gates. */
   sunShafts: ILevelSunShaftsOptions;
   /** How far trees are drawn in full, which the impostors toggle gates. */
   lod: ILevelLodOptions;

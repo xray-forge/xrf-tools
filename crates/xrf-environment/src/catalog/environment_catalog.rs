@@ -23,13 +23,14 @@ pub struct EnvironmentCatalog {
   pub cycles: Vec<WeatherCycle>,
   /// The effects, `environment\weather_effects`.
   pub effects: Vec<WeatherCycle>,
-  /// `suns.ltx`, and any `system.ltx` section a keyframe names in its place on OpenXRay.
+  /// `suns.ltx`, and any `system.ltx` section a keyframe names in its place on the vanilla engine.
   pub suns: Vec<LensFlare>,
-  /// Monolith's `sun_positions.ltx`; none on OpenXRay, which has no table.
+  /// The extended engine's `sun_positions.ltx`; none on the vanilla engine, which has no table.
   pub sun_table: Option<SunTable>,
   pub thunderbolt_collections: Vec<ThunderboltCollection>,
   pub thunderbolts: Vec<Thunderbolt>,
-  /// `environment.ltx`'s `[environment]`, or OpenXRay's `system.ltx` `[thunderbolt_common]` in its place.
+  /// `environment.ltx`'s `[environment]`, or the vanilla engine's `system.ltx` `[thunderbolt_common]` in its
+  /// place.
   pub thunderbolt_settings: Option<ThunderboltSettings>,
   pub ambients: Vec<Ambient>,
   /// Each level's own ambients, `environment\ambients\<level>.ltx`.

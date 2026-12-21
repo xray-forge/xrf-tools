@@ -49,8 +49,8 @@ impl GamedataProject {
     let verifying: xrf_job::JobScope = options.job.enter(PHASE_CHECKS, Some(checks.len() as u64));
 
     // Checks run together on whatever pool the caller installed, because most of them cannot use one on their own:
-    // eight of the fifteen are strictly serial, and on Anomaly they account for 6.7 of the 15 seconds a sweep takes.
-    // Overlapping them lets that time hide inside the checks that do fan out, rather than being added to them.
+    // eight of the fifteen are strictly serial, and on the extended tree they account for 6.7 of the 15 seconds a sweep
+    // takes. Overlapping them lets that time hide inside the checks that do fan out, rather than being added to them.
     //
     // What they find does not run together. Each wave's reports are handed out in selection order once the wave is
     // done, so a sweep says the same things in the same order however its workers were scheduled — which is the

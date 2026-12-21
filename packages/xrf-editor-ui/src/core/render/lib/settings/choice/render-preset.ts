@@ -110,7 +110,7 @@ const BASE_PRESET: IRenderFeatureSettings = {
   isOcclusionCulled: true,
   // The weathers' and the lights' own brightness, where the lighting is linear.
   lightLevel: ERenderLightLevel.AUTHORED,
-  // Anomaly's soft shadows for the lights.
+  // The extended engine's soft shadows for the lights.
   lights: { ...DEFAULT_RENDER_LIGHTS_SETTINGS, shadowFilter: ERenderLightShadowFilter.SOFT },
   // Trees stand in as impostors twice as far as the engine's: a clump's screen area falls with its distance squared
   // and the thresholds are squared, so half the engine's `r_ssaLOD_A` and `r_ssaLOD_B`.
@@ -144,7 +144,7 @@ const BASE_PRESET: IRenderFeatureSettings = {
   // The terrain's details hex tiled, so no repeat of the ground lines up with the next.
   terrain: { ...DEFAULT_RENDER_TERRAIN_SETTINGS, tiling: ERenderTerrainTiling.HEX_TILING },
   textureFiltering: ERenderTextureFiltering.ANISOTROPIC16,
-  // The engine's full quality, `texture_lod 0`, as Anomaly's extreme preset sets it.
+  // The engine's full quality, `texture_lod 0`, as the extended engine's extreme preset sets it.
   textureLod: 0,
   // The physical light levels' sun in the atmosphere's colour alone.
   sunTint: 0,
@@ -224,7 +224,7 @@ const EDITING_PRESET: IRenderFeatureSettings = {
   shadows: { ...DEFAULT_RENDER_SHADOW_SETTINGS, isEnabled: false },
   terrain: DEFAULT_RENDER_TERRAIN_SETTINGS,
   textureFiltering: ERenderTextureFiltering.ANISOTROPIC16,
-  // The engine's full quality, `texture_lod 0`, as Anomaly's extreme preset sets it.
+  // The engine's full quality, `texture_lod 0`, as the extended engine's extreme preset sets it.
   textureLod: 0,
   sunTint: 0,
   tonemap: ERenderTonemapMode.COMBINE,

@@ -73,7 +73,7 @@ pub struct RenderViewFeatures {
   /// How glass is drawn: the engine's, or physically based.
   pub glass: RenderGlassSettings,
   pub grass: RenderGrassSettings,
-  /// How finely the sun's shafts step, and Monolith's floor under their density: the weather's, a tunable.
+  /// How finely the sun's shafts step, and the extended engine's floor under their density: the weather's, a tunable.
   #[setting(tuning)]
   pub sun_shafts: RenderSunShafts,
   /// How the light the air scatters is drawn: the engine's shafts, or a froxel volume.

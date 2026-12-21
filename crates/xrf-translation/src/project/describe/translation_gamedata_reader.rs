@@ -26,7 +26,8 @@ impl TranslationGamedataReader {
   /// to skip it too or it invents a language the game does not have.
   pub(crate) const MAP_DESC_DIRECTORY: &str = "map_desc";
 
-  /// A language directory holding only this is not a language, by the engine's own rule.
+  /// The marker file the vanilla engine ships in each language directory, which holds no strings: a directory
+  /// holding only this is not a language, by the engine's own rule.
   pub(crate) const OPENXRAY_XML: &str = "openxray.xml";
 
   /// Read a text root over roots this mounts.

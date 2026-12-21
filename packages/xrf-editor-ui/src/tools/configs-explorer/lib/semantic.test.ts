@@ -167,8 +167,8 @@ describe("toDocumentLineSource", () => {
   });
 
   it("should colour a config far larger than one pass over it would be worth", () => {
-    // What a line is coloured by is its own characters, so how long the file is decides nothing. Anomaly ships
-    // `textures.ltx` at some 700 KB, which a document coloured in one pass had to give up on entirely.
+    // What a line is coloured by is its own characters, so how long the file is decides nothing. The extended tree
+    // ships `textures.ltx` at some 700 KB, which a document coloured in one pass had to give up on entirely.
     const text: Array<string> = new Array(80_000).fill("cost = 1000");
     const source: ICodeLineSource = toDocumentLineSource(text, null);
 

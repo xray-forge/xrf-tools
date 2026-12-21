@@ -7,7 +7,7 @@ import { EXrayEngine, EXrayEngineChoice, EXrayEngineEvidence } from "@xrf/ipc/ty
 import { LevelConsoleDefaults, SelectedLevelDescription } from "@xrf/ipc/types/xrf-level-source";
 
 import { mockSelectedLevelDescription } from "@/core/level/fixtures/level.mocks";
-import { MONOLITH_LEVEL_BLOOM, OPENXRAY_LEVEL_BLOOM } from "@/core/level/lib/console-profile/level-console-profile";
+import { EXTENDED_LEVEL_BLOOM, VANILLA_LEVEL_BLOOM } from "@/core/level/lib/console-profile/level-console-profile";
 import { ELevelConsoleProfileSource } from "@/core/level/lib/console-profile/level-console-profile-choice";
 import { LevelConsoleProfileService } from "@/core/level/services/level-console-profile/level-console-profile.service";
 import { LevelLoadService } from "@/core/level/services/level-load";
@@ -92,12 +92,12 @@ describe("LevelConsoleProfileService", () => {
     const { container, service } = await mockOpenLook(
       UNSET,
       mockSelectedLevelDescription({
-        engine: { engine: EXrayEngine.EXTENDED, evidence: EXrayEngineEvidence.ANOMALY_EXECUTABLES, subject: null },
+        engine: { engine: EXrayEngine.EXTENDED, evidence: EXrayEngineEvidence.EXTENDED_EXECUTABLES, subject: null },
       })
     );
 
     expect(service.engine).toBe(EXrayEngine.EXTENDED);
-    expect(service.game?.bloom).toEqual(MONOLITH_LEVEL_BLOOM);
+    expect(service.game?.bloom).toEqual(EXTENDED_LEVEL_BLOOM);
 
     const level: SelectedLevelDescription = mockSelectedLevelDescription();
 
@@ -114,7 +114,7 @@ describe("LevelConsoleProfileService", () => {
     await waitFor(() => expect(service.defaults.isReady).toBe(true));
 
     expect(service.engine).toBe(EXrayEngine.VANILLA);
-    expect(service.game?.bloom).toEqual(OPENXRAY_LEVEL_BLOOM);
+    expect(service.game?.bloom).toEqual(VANILLA_LEVEL_BLOOM);
 
     container.deprovision();
   });

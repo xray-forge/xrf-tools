@@ -200,7 +200,7 @@ impl WeaponsVerifier<'_> {
     }
 
     for (field, value) in section {
-      // Anomaly based scripts use snd_on_take as a pickup-sound category, not an asset reference.
+      // Extended tree scripts use snd_on_take as a pickup-sound category, not an asset reference.
       if !field.starts_with("snd_") || field == "snd_on_take" {
         continue;
       }

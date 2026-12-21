@@ -10,8 +10,8 @@ use crate::level::grass::grass_bender_slot::GrassBenderSlot;
 use crate::level::grass::grass_view::GrassView;
 use crate::level::grass::hosted_grass::HostedGrass;
 
-/// The level's grass benders besides the camera, as monolith's `IGame_Persistent` keeps them: the creatures moving
-/// through the grass near the camera and in view, each claiming the slot a ring points at and checked again some
+/// The level's grass benders besides the camera, as the extended engine's `IGame_Persistent` keeps them: the creatures
+/// moving through the grass near the camera and in view, each claiming the slot a ring points at and checked again some
 /// frames later, and the shots, each taking the first free slot and fading out. As many slots bend as the settings'
 /// `benders`, up to the grass draw's [`RenderGrassBender::LIMIT`]; each keeps its bender from frame to frame.
 /// Presentation only: nothing of it reaches the game.

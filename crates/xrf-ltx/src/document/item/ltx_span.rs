@@ -1,6 +1,6 @@
 /// Where a statement was written, one-based, as diagnostics quote it.
 ///
-/// `u32` rather than `usize`: this sits inside every [`crate::document::LtxItem`], of which a full Anomaly config tree
+/// `u32` rather than `usize`: this sits inside every [`crate::document::LtxItem`], of which the extended config tree
 /// holds hundreds of thousands, and no config has four billion lines. Callers widen at the diagnostic, which is the
 /// one place the numbers are read.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]

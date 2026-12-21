@@ -18,7 +18,7 @@ $game_data$         = true  | true  | $fs_root$   | gamedata\\
 $game_meshes$       = true  | true  | $game_data$ | meshes\\
 ";
 
-/// One archive alias, declared the way Anomaly declares `$arch_dir$`: the volumes the directory itself holds.
+/// One archive alias, declared the way the extended tree declares `$arch_dir$`: the volumes the directory itself holds.
 const ARCH_DIR_FSGAME: &str = "\
 $arch_dir$  = false | false | $fs_root$ | db\\
 $game_data$ = true  | true  | $fs_root$ | gamedata\\
@@ -116,8 +116,8 @@ fn plans_a_directory_of_volumes_as_an_archive() {
 #[test]
 fn a_declaration_reads_its_volumes_as_deep_as_its_recurs_column_says() {
   // The first fsgame column decides whether `Recurse` descends, and `ProcessOne` archives any `.db*` file it reaches.
-  // Anomaly declares `$arch_dir$` non-recursively, so a subdirectory volume belongs to whichever alias declares it -
-  // but an installation asking for recursion must get the deeper volumes from the one alias.
+  // The extended tree declares `$arch_dir$` non-recursively, so a subdirectory volume belongs to whichever alias
+  // declares it - but an installation asking for recursion must get the deeper volumes from the one alias.
   let volumes: [&str; 2] = ["db\\files.db0", "db\\textures\\textures.db0"];
 
   let shallow_root: PathBuf = install_with("recurs_false", ARCH_DIR_FSGAME, &volumes);
@@ -244,8 +244,8 @@ fn plans_gamedata_once_rather_than_once_per_subdirectory_alias() {
 
 #[test]
 fn plans_an_empty_gamedata_because_it_is_still_where_an_override_would_go() {
-  // Anomaly ships exactly this: everything in volumes and an empty gamedata. Treating the emptiness as "not a source"
-  // left a writable scope with no mounts at all, so an override had nowhere to land.
+  // The extended tree ships exactly this: everything in volumes and an empty gamedata. Treating the emptiness as "not a
+  // source" left a writable scope with no mounts at all, so an override had nowhere to land.
   let root: PathBuf = install("empty_gamedata", &["db\\textures\\textures.db0"]);
 
   xrf_fs::create_dir_all(root.join("gamedata")).expect("empty gamedata directory");

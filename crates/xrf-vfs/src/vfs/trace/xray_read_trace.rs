@@ -7,8 +7,8 @@ use crate::vfs::trace::{XrayReadTraceEntry, XrayReadTraceHotPath, XrayReadTraceS
 /// Per-path account of the reads a session actually performed.
 ///
 /// Opt-in and absent unless a caller asks, because it puts a lock on the read path — the one place a sweep spends its
-/// time. Present, it answers what no timing can: whether a run reads the same bytes more than once. A full Anomaly
-/// verification once read 77.0GB to inspect 18.6GB unique, four animation banks up to 950 times each.
+/// time. Present, it answers what no timing can: whether a run reads the same bytes more than once. A full extended
+/// tree verification once read 77.0GB to inspect 18.6GB unique, four animation banks up to 950 times each.
 ///
 /// Counts physical reads only. A read served from the VFS's asset cache performs no I/O and is not one, which is
 /// the point: with retention working, a traced sweep's reads fall towards its unique paths.

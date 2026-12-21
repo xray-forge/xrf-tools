@@ -107,7 +107,7 @@ Only part of a descriptor matters at runtime:
 - It converts the SDK's layout: `D3DCOLOR` pixels as B, G, R, A bytes, bottom row first.
 
 `ThmThumbnailChunk::encode` does the reverse and stores the result compressed, as the SDK saves it. Both refuse a
-picture or payload of any other size. The 11 previews in Anomaly's descriptors decode the right way up.
+picture or payload of any other size. The 11 previews in the extended tree's descriptors decode the right way up.
 
 ## Other thumbnails
 

@@ -391,7 +391,7 @@ fn lists_partner_files_by_name_without_the_parts_they_include() -> XrfResult {
 
 #[test]
 fn reads_a_part_another_file_includes_only_through_that_file() -> XrfResult {
-  // Anomaly splits its characters into parts with no root, each carrying a declaration, and includes them.
+  // The extended tree splits its characters into parts with no root, each carrying a declaration, and includes them.
   let partners: DialogPartners = read_partners(
     "parts",
     &[

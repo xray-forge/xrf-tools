@@ -88,8 +88,9 @@ impl EnvironmentReadPass<'_> {
       .collect()
   }
 
-  /// `environment.ltx`'s `[environment]`; on OpenXRay without the file, `system.ltx`'s `[thunderbolt_common]`. The
-  /// engine builds its thunder whether or not a keyframe strikes, so it needs one or the other either way.
+  /// `environment.ltx`'s `[environment]`; on the vanilla engine without the file, `system.ltx`'s
+  /// `[thunderbolt_common]`. The engine builds its thunder whether or not a keyframe strikes, so it needs one or the
+  /// other either way.
   pub(super) fn read_thunderbolt_settings(&mut self) -> XrfResult<Option<ThunderboltSettings>> {
     let path: XrayLogicalPath = self.project.config_path(Self::ENVIRONMENT)?;
 
@@ -135,8 +136,8 @@ impl EnvironmentReadPass<'_> {
 
   /// Each `environment\ambients\<level>.ltx`.
   ///
-  /// A file `ambients.ltx` includes is left out: Anomaly keeps shared ambients beside the levels' own, and a file named
-  /// for no level is never read as one.
+  /// A file `ambients.ltx` includes is left out: extended trees keep shared ambients beside the levels' own, and a file
+  /// named for no level is never read as one.
   pub(super) fn read_level_ambients(&mut self) -> XrfResult<Vec<LevelAmbients>> {
     let shared: XrayLogicalPath = self.project.config_path(Self::AMBIENTS)?;
     let included: HashSet<String> = match self.open(&shared)? {
@@ -172,7 +173,7 @@ impl EnvironmentReadPass<'_> {
     Ok(levels)
   }
 
-  /// Monolith's sun table, which it requires.
+  /// The extended engine's sun table, which it requires.
   pub(super) fn read_sun_table(&mut self) -> XrfResult<Option<SunTable>> {
     let path: XrayLogicalPath = self.project.config_path(Self::SUN_POSITIONS)?;
 

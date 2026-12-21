@@ -6,7 +6,7 @@ import { ENotificationSeverity } from "@/core/notifications/lib";
 
 import { describeUnpackOutcome } from "./describe-unpack-outcome";
 
-const SOURCE: string = "C:\\Games\\Anomaly\\db";
+const SOURCE: string = "C:\\Games\\Stalker\\db";
 const DESTINATION: string = "C:\\work\\unpacked";
 
 function result(patch: Partial<ArchiveUnpackResult> = {}): ArchiveUnpackResult {

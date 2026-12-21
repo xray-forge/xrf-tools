@@ -184,7 +184,7 @@ mod tests {
     // far from straight up - one leaning a thousandth each way - and the search keeps the first it meets.
     //
     // 127 is what the SDK wrote: it is the most common `normal.x` in every shipped bump texture sampled from
-    // `gamedata` and `gamedata-anomaly`, with 126 and 128 either side of it.
+    // `gamedata` and the extended tree's, with 126 and 128 either side of it.
     assert_eq!(BumpVector::pack(&Vector3d::Z), [127, 127, 255]);
   }
 

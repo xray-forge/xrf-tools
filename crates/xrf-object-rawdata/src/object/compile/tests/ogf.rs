@@ -142,7 +142,7 @@ fn decompiles_a_blender_export_to_compile_back_with_mikktspace() -> XrfResult {
     Ok(ObjectDecompiler::decompile(&file)?.tangents)
   };
 
-  // The convertor `blender-xray` 2.37.0 writes, and the plain one older Blender exports in GAMMA carry.
+  // The convertor `blender-xray` 2.37.0 writes, and the plain one older Blender exports in a modpack carry.
   assert_eq!(
     exported_by("program: blender v3.6.12, addon: blender-xray-v2.37.0")?,
     TangentMethod::MikkTSpace

@@ -15,7 +15,7 @@ pub(crate) struct TargetColorAction {
 }
 
 impl TargetColorAction {
-  /// Monolith's `STEP_DEFAULT`: the step its colour shift is measured against.
+  /// The extended engine's `STEP_DEFAULT`: the step its colour shift is measured against.
   const STEP_DEFAULT: f32 = 0.033;
 
   pub(crate) fn execute(&self, pool: &mut ParticlePool, step: &ParticleActionStep<'_>) {
@@ -23,7 +23,7 @@ impl TargetColorAction {
     let to: f32 = self.time_to * step.kill_old_time;
 
     match step.profile.get_engine() {
-      // OpenXRay moves the packed colour a share of the step towards the target and packs it again.
+      // The vanilla engine moves the packed colour a share of the step towards the target and packs it again.
       XrayEngine::Vanilla => {
         let share: f32 = self.scale * step.dt;
 
@@ -35,8 +35,8 @@ impl TargetColorAction {
           m.color = Particle::quantize_color(m.color + (self.color - m.color) * share);
         }
       }
-      // Monolith lerps by a share of its default step, packs that, and moves its float colour towards it by the step's
-      // part of the default, which lands on it at the default step.
+      // The extended engine lerps by a share of its default step, packs that, and moves its float colour towards it by
+      // the step's part of the default, which lands on it at the default step.
       XrayEngine::Extended => {
         let coefficient: f32 = Self::STEP_DEFAULT / step.dt;
         let share: f32 = self.scale * Self::STEP_DEFAULT;
@@ -100,14 +100,14 @@ mod tests {
   }
 
   #[test]
-  fn moves_openxray_colours_a_share_of_the_step_and_packs_them() {
+  fn moves_vanilla_colours_a_share_of_the_step_and_packs_them() {
     // 10 * 0.033 = 0.33 of the way to white, floored to 84 of 255.
     assert_eq!(shifted(XrayEngine::Vanilla, 0.033), Vec4::splat(84.0 / 255.0));
   }
 
   #[test]
-  fn moves_monolith_colours_by_the_steps_part_of_the_default() {
-    // At half the default step Monolith moves half of the way to the packed 84 of 255.
+  fn moves_extended_colours_by_the_steps_part_of_the_default() {
+    // At half the default step the extended engine moves half of the way to the packed 84 of 255.
     assert_eq!(shifted(XrayEngine::Extended, 0.033), Vec4::splat(84.0 / 255.0));
     assert_eq!(
       shifted(XrayEngine::Extended, 0.0165),

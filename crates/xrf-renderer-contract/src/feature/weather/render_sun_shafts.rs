@@ -7,7 +7,7 @@ use xrf_setting_schema::SettingSchema;
 #[serde(rename_all = "camelCase")]
 pub struct RenderSunShafts {
   /// Steps along a ray `accum_volumetric_sun` takes, within `STEPS_RANGE`; the engines' `r2_sunshafts_quality` steps
-  /// OpenXRay's 20, 20 and 40, Monolith's 15, 25 and 30.
+  /// 20, 20 and 40 on the vanilla engine, 15, 25 and 30 on the extended one.
   #[setting(min = RenderSunShafts::STEPS_RANGE.0, max = RenderSunShafts::STEPS_RANGE.1)]
   pub steps: u32,
   /// `r2_sunshafts_min`, from zero to a half: the floor the keyframes' density is lifted from; zero draws it as it is.
@@ -16,7 +16,7 @@ pub struct RenderSunShafts {
 }
 
 impl Default for RenderSunShafts {
-  /// Monolith's high quality, and no floor.
+  /// The extended engine's high quality, and no floor.
   fn default() -> Self {
     Self {
       steps: Self::STEPS,

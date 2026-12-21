@@ -19,15 +19,15 @@ fn refuse(arguments: Value) -> String {
 
 #[test]
 fn starts_the_root_and_spawn_alone_with_every_other_option_the_games_default() {
-  let started: GameLaunch = launch(json!({ "root": "C:/Games/anomaly", "spawn": "all" }));
+  let started: GameLaunch = launch(json!({ "root": "C:/Games/stalker", "spawn": "all" }));
 
-  assert_eq!(started, GameLaunch::new("C:/Games/anomaly", "all"));
+  assert_eq!(started, GameLaunch::new("C:/Games/stalker", "all"));
   assert_eq!(started.check(), None);
   assert_eq!(
     started.create_command_line(),
     [
       "start",
-      "--root=C:/Games/anomaly",
+      "--root=C:/Games/stalker",
       "--draw-hidden",
       "--mcp",
       "--",
@@ -39,19 +39,19 @@ fn starts_the_root_and_spawn_alone_with_every_other_option_the_games_default() {
 
 #[test]
 fn opens_the_menu_with_the_root_alone() {
-  let opened: GameLaunch = launch(json!({ "root": "C:/Games/anomaly", "preset": "high" }));
+  let opened: GameLaunch = launch(json!({ "root": "C:/Games/stalker", "preset": "high" }));
 
   assert_eq!(opened.check(), None);
   assert_eq!(
     opened.create_command_line(),
-    ["--root=C:/Games/anomaly", "--preset=high", "--draw-hidden", "--mcp"]
+    ["--root=C:/Games/stalker", "--preset=high", "--draw-hidden", "--mcp"]
   );
 }
 
 #[test]
 fn makes_each_typed_field_the_option_it_names() {
   let started: GameLaunch = launch(json!({
-    "root": "C:/Games/anomaly",
+    "root": "C:/Games/stalker",
     "spawn": "all",
     "mode": "walk",
     "seed": 7,
@@ -69,7 +69,7 @@ fn makes_each_typed_field_the_option_it_names() {
     started.create_command_line(),
     [
       "start",
-      "--root=C:/Games/anomaly",
+      "--root=C:/Games/stalker",
       "--mode=walk",
       "--preset=high",
       "--set=window.mode=windowed",
@@ -139,14 +139,14 @@ fn writes_a_starts_difficulty_after_its_seed_in_the_consoles_order() {
 #[test]
 fn starts_a_replay_by_its_recording_alone() {
   let replay: GameLaunch =
-    launch(json!({ "root": "C:/Games/anomaly", "replay": "C:/runs/walk.jsonl", "paused": true }));
+    launch(json!({ "root": "C:/Games/stalker", "replay": "C:/runs/walk.jsonl", "paused": true }));
 
   assert_eq!(replay.check(), None);
   assert_eq!(
     replay.create_command_line(),
     [
       "replay",
-      "--root=C:/Games/anomaly",
+      "--root=C:/Games/stalker",
       "--paused",
       "--draw-hidden",
       "--mcp",

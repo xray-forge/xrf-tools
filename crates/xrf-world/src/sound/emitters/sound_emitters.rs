@@ -57,7 +57,7 @@ impl SoundEmitters {
         min_distance,
         max_distance,
         base_volume: info.base_volume,
-        // Monolith plays its music `sm_Intro`, which sends nothing to the reverb.
+        // The extended engine plays its music `sm_Intro`, which sends nothing to the reverb.
         has_reverb: !(play.kind == WorldSoundKind::Music && engine == XrayEngine::Extended),
       },
       kind: play.kind,

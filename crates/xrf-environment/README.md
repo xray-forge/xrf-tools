@@ -6,7 +6,7 @@ Reads a game's environment configs, everything under `configs\environment`, the 
 - suns and their flares;
 - thunderbolts;
 - ambients, with their sound channels and effects;
-- Anomaly's sun table;
+- the extended engine's sun table;
 - which cycles each level plays.
 
 It also mixes a cycle at a time of day as the engine does; the level viewer's weather plays through it.
@@ -93,8 +93,9 @@ Parsing details matching the engine:
 - Lists split as `_GetItemCount` counts them: `a,` is one item, and counting stops at a doubled comma, so `a,,b` is `a`
   and an empty item.
 - An ambient's channels are `AmbientKey::list_channels`: the list under the spelling its engine reads. A Shadow of
-  Chernobyl ambient, which OpenXRay plays as its own channel, uses the `sound_channels.ltx` section of its own name.
-- The strike settings' `altitude` is a range on OpenXRay and one number on Monolith
+  Chernobyl ambient, which the vanilla engine plays as its own channel, uses the `sound_channels.ltx` section of its own
+  name.
+- The strike settings' `altitude` is a range on the vanilla engine and one number on the extended one
   (`ThunderboltSettingsKey::get_altitude`). Both clamp `min_dist_factor` to `MAX_DIST_FACTOR`.
 
 Whether textures, sounds and models exist is checked by `xrf-gamedata`, which holds the asset index; its `environment`
@@ -102,8 +103,9 @@ check reports these findings by rule.
 
 ## Two engines
 
-`XrayEngine::Vanilla` is OpenXRay and stock Call of Pripyat; `XrayEngine::Extended` is Anomaly's Monolith (see
-[xrf-engine-target](../xrf-engine-target/README.md)). The caller names the engine; it is never inferred here.
+`XrayEngine::Vanilla` is the stock Call of Pripyat engine and the builds reading as it does; `XrayEngine::Extended` is
+the extended engine (see [xrf-engine-target](../xrf-engine-target/README.md)). The caller names the engine; it is never
+inferred here.
 
 They disagree on:
 
@@ -120,8 +122,8 @@ as `CEnvironment::lerp` does.
 - `mix` picks the keyframes around the time with `select` (the engine's `SelectEnvs` on a forced start) and mixes them.
 - `mix_pair` mixes a pair the caller keeps from frame to frame, as the engine does.
 - `select_by` selects over anything that stands at a time of day.
-- The sun comes from a `WeatherSunSource`: lerped between the keyframes' directions, OpenXRay's astronomical sun, or
-  Monolith's hourly table.
+- The sun comes from a `WeatherSunSource`: lerped between the keyframes' directions, the vanilla engine's astronomical
+  sun, or the extended engine's hourly table.
 - `WeatherModifier`s (a level's `level.env_mod` volumes) are weighted as `CEnvModifier::sum` does. The caller supplies
   them, so this crate does not depend on the level format.
 
@@ -143,10 +145,10 @@ as `CEnvironment::lerp` does.
 ## Not read
 
 - Shadow of Chernobyl's weather layout (cycles listed in `system.ltx`'s `[weathers]` and `[weather_effects]`, with
-  older key spellings). OpenXRay still loads it, but every shipped `system.ltx` leaves out the
+  older key spellings). The vanilla engine still loads it, but every shipped `system.ltx` leaves out the
   `weathers\environment.ltx` that would declare it.
-- `openxray.ltx`. Its `sun_dir_azimuth` turns a keyframe's sun where `sun_azimuth` is not written, but it is zero in
-  every shipped tree, as is this crate's default.
+- `openxray.ltx`, the vanilla engine's own settings. Its `sun_dir_azimuth` turns a keyframe's sun where
+  `sun_azimuth` is not written, but it is zero in every shipped tree, as is this crate's default.
 
 ## Checks
 

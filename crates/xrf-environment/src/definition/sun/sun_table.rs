@@ -7,8 +7,8 @@ use crate::definition::sun::sun_position_key::SunPositionKey;
 use crate::section::finding::EnvironmentRule;
 use crate::section::{EnvironmentSection, EnvironmentSectionReader};
 
-/// Monolith's `environment\sun_positions.ltx`: where the sun stands at each whole hour, lerped by the minute
-/// (`calculate_config_sun_dir`) in place of any keyframe's.
+/// The extended engine's `environment\sun_positions.ltx`: where the sun stands at each whole hour, lerped by the
+/// minute (`calculate_config_sun_dir`) in place of any keyframe's.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]

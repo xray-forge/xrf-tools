@@ -10,7 +10,8 @@ declare_environment_keys! {
   /// The keys of an `ambients.ltx` section, `CEnvAmbient::load` (`xrEngine/Environment_misc.cpp`): the sounds and
   /// particles a keyframe names by `ambient`.
   pub enum AmbientKey {
-    /// Call of Pripyat's `sound_channels.ltx` sections, which OpenXRay prefers over either older spelling.
+    /// Call of Pripyat's `sound_channels.ltx` sections, which the vanilla engine prefers over either older
+    /// spelling.
     SoundChannels = "sound_channels": List, vanilla: Conditional(List), extended: Required(List);
     /// Pre-Clear Sky's spelling of the same.
     SndChannels = "snd_channels": List, vanilla: Conditional(List), extended: Unread;
@@ -51,8 +52,8 @@ impl AmbientKey {
     ambient
   }
 
-  /// Seconds between effects, least then most, `m_effect_period`: OpenXRay's `effect_period` where written, either of
-  /// the two keys still reading over it, and the two keys alone otherwise.
+  /// Seconds between effects, least then most, `m_effect_period`: the vanilla engine's `effect_period` where
+  /// written, either of the two keys still reading over it, and the two keys alone otherwise.
   pub fn get_effect_period(ambient: &Ambient, engine: XrayEngine) -> [f32; 2] {
     let mut period: [f32; 2] = if engine == XrayEngine::Vanilla && ambient.has(Self::EffectPeriod) {
       ambient.get_vector::<2>(Self::EffectPeriod, engine)
@@ -90,8 +91,8 @@ impl AmbientKey {
   }
 
   /// Whether the ambient is its own sound channel, as a Shadow of Chernobyl one is: `sounds` with neither channel
-  /// list. Only OpenXRay reads one, and `CEnvAmbient::load` reads that channel from the sound channels config under the
-  /// ambient's name, not from the ambient's own section.
+  /// list. Only the vanilla engine reads one, and `CEnvAmbient::load` reads that channel from the sound channels config
+  /// under the ambient's name, not from the ambient's own section.
   pub fn is_own_channel(ambient: &Ambient, engine: XrayEngine) -> bool {
     engine == XrayEngine::Vanilla
       && ambient.has(Self::Sounds)

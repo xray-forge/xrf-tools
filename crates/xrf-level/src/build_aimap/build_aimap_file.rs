@@ -28,7 +28,7 @@ impl BuildAimapFile {
   /// The version the SDK writes, with three-byte links.
   pub const NARROW_LINKS_VERSION: u16 = 1;
 
-  /// The version IX-Ray's editor writes unless asked for the old one, with four-byte links.
+  /// The version a later level editor writes unless asked for the old one, with four-byte links.
   pub const WIDE_LINKS_VERSION: u16 = 2;
 
   pub const VERSION_CHUNK_ID: u32 = 1;

@@ -31,7 +31,7 @@ pub(crate) struct EnvironmentReadPass<'a> {
   pub(super) configs: Vec<String>,
   /// One unit per config read, and where cancellation is asked for between them.
   pub(super) progress: JobScope,
-  /// `system.ltx`, resolved on first need: OpenXRay looks there for a sun or a thunderbolt collection its own
+  /// `system.ltx`, resolved on first need: the vanilla engine looks there for a sun or a thunderbolt collection its own
   /// configs lack, and for the strike settings without `environment.ltx`.
   pub(super) system: Option<Option<Arc<EnvironmentConfig>>>,
 }
@@ -51,8 +51,8 @@ impl<'a> EnvironmentReadPass<'a> {
   pub(crate) const GRAPHS: &'static str = "environment\\dynamic_weather_graphs.ltx";
   pub(crate) const SYSTEM: &'static str = "system.ltx";
 
-  /// The section `environment.ltx` holds the strike settings in, and the one OpenXRay reads from `system.ltx` without
-  /// it.
+  /// The section `environment.ltx` holds the strike settings in, and the one the vanilla engine reads from `system.ltx`
+  /// without it.
   pub(super) const THUNDERBOLT_SETTINGS: &'static str = "environment";
   pub(super) const THUNDERBOLT_COMMON: &'static str = "thunderbolt_common";
 

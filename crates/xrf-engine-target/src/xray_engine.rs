@@ -7,10 +7,10 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, Default, Hash, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum XrayEngine {
-  /// OpenXRay and the stock Call of Pripyat engine (`xray-16`).
+  /// The stock Call of Pripyat engine (`xray-16`) and the builds that read configs as it does.
   #[default]
   Vanilla,
-  /// Anomaly's Monolith engine (`xray-monolith`) and the builds that share its readers.
+  /// The extended engine, whose readers add sun tables, weather cycles and other keys the stock engine ignores.
   Extended,
 }
 

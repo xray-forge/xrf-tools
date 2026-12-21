@@ -385,7 +385,8 @@ mod tests {
     Ok(())
   }
 
-  // Anomaly ships point names with trailing whitespace, which ltx values trim: only the section name keeps it.
+  // The extended tree ships point names with trailing whitespace, which ltx values trim: only the section name keeps
+  // it.
   #[test]
   fn test_import_export_preserves_padded_point_names() -> XrfResult {
     let original: Patrol = Patrol {

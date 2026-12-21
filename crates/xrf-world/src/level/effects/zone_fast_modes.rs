@@ -15,11 +15,12 @@ use crate::level::loading::loader_once::LoaderOnce;
 /// Whether each of a level's zones runs fast or slow (`eFastMode`), switched once a frame for the whole level as the
 /// engines switch it in `CCustomZone::shedule_Update`: slow while the driving camera stands farther than the engine's
 /// `FASTMODE_DISTANCE` outside the zone's sphere (`o_switch_2_slow`), fast again once it comes back
-/// (`o_switch_2_fast`). The camera stands for the actor, whom Monolith measures from where OpenXRay takes the camera.
+/// (`o_switch_2_fast`). The camera stands for the actor, whom the extended engine measures from where the vanilla
+/// engine takes the camera.
 ///
 /// Every zone runs fast from its spawn, as `net_Spawn` switches it, and until the zones are read. Slowed, a torrid zone
-/// puts its idle light out on both engines (`light_in_slow_mode`), and on Monolith every zone stops its idle particles
-/// and sound (`StopIdleParticles`).
+/// puts its idle light out on both engines (`light_in_slow_mode`), and on the extended engine every zone stops its idle
+/// particles and sound (`StopIdleParticles`).
 pub(crate) struct ZoneFastModes {
   pending: LoaderOnce<WorldLevelZones>,
   zones: WorldLevelZones,
@@ -28,10 +29,10 @@ pub(crate) struct ZoneFastModes {
 }
 
 impl ZoneFastModes {
-  /// `FASTMODE_DISTANCE` of OpenXRay's `CustomZone.cpp`, metres outside a zone's sphere.
+  /// `FASTMODE_DISTANCE` of the vanilla engine's `CustomZone.cpp`, metres outside a zone's sphere.
   const VANILLA_DISTANCE: f32 = 50.0;
 
-  /// `FASTMODE_DISTANCE` of Monolith's `CustomZone.cpp`, metres outside a zone's sphere.
+  /// `FASTMODE_DISTANCE` of the extended engine's `CustomZone.cpp`, metres outside a zone's sphere.
   const EXTENDED_DISTANCE: f32 = 100.0;
 
   /// Starts reading the zones of `source` on the workers, every zone fast until they are read.
@@ -90,7 +91,8 @@ impl ZoneFastModes {
     self.slow.contains(&id)
   }
 
-  /// Whether the zone spawned as object `id` has its idle particles and sound stopped this frame: slow, on Monolith.
+  /// Whether the zone spawned as object `id` has its idle particles and sound stopped this frame: slow, on the extended
+  /// engine.
   pub(crate) fn is_idle_stopped(&self, id: u16) -> bool {
     self.zones.engine == XrayEngine::Extended && self.is_slow(id)
   }

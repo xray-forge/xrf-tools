@@ -206,7 +206,8 @@ impl ParticleGroupItem {
     Some(child)
   }
 
-  /// `(pos - posB) / fDT_STEP`: on Monolith the child's own step, which is the same step for every effect here.
+  /// `(pos - posB) / fDT_STEP`: on the extended engine the child's own step, which is the same step for every effect
+  /// here.
   fn get_child_velocity(particle: &Particle, step_seconds: f32) -> Vec3 {
     (particle.position - particle.previous_position) / step_seconds
   }

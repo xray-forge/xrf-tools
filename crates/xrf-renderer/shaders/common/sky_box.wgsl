@@ -12,7 +12,7 @@ const BOX_BOTTOM: f32 = -1.01;
 // A renderer-space direction as the engine looks a cube up by it: in engine space, the `z` the packer negated negated
 // back, and never turned. `sky_rotation` turns the sky box's transform alone (`dxEnvironmentRender`'s
 // `mSky.rotateY`); water's `s_env0`/`s_env1` and a model's `s_env` sample their cubes by the plain world direction in
-// both engines (`water.ps`, Anomaly's `calc_envmap`, `model_env_lq`).
+// both engines (`water.ps`, the extended engine's `calc_envmap`, `model_env_lq`).
 fn cube_lookup(direction: vec3<f32>) -> vec3<f32> {
   return vec3<f32>(direction.x, direction.y, -direction.z);
 }
@@ -68,7 +68,8 @@ fn reflected_sky(
 // `sky2.vs` and `sky2.ps`: the colour doubled on the tonemap's scale, then the blended cubes a third of it.
 const SKY_FACTOR: f32 = 2.0 * 0.33;
 
-// Anomaly's `sky2.vs`: the colour 1.7 times the tonemap's scale, which its `sky2.ps` then takes through the curve.
+// The extended engine's `sky2.vs`: the colour 1.7 times the tonemap's scale, which its `sky2.ps` then takes through the
+// curve.
 const CURVED_SKY_FACTOR: f32 = 1.7;
 
 // How high above the fold the rim is still averaged, fading back to single taps by then, as a height over the side.

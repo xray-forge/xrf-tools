@@ -26,7 +26,8 @@ describe("toLevelManualWeatherLtx", () => {
     expect(text).not.toContain("tree_amplitude_intensity");
   });
 
-  // OpenXRay's configs write metres a second, Monolith's a thousand for the strongest wind, twenty of them.
+  // The vanilla engine's configs write metres a second, the extended engine's a thousand for the strongest wind, twenty
+  // of them.
   it("writes the wind in its engine's units", () => {
     const input = { manual: { ...DEFAULT_LEVEL_MANUAL_WEATHER, windSpeed: 10 }, time: 0 };
 
@@ -34,7 +35,7 @@ describe("toLevelManualWeatherLtx", () => {
     expect(toLevelManualWeatherLtx({ ...input, engine: EXrayEngine.EXTENDED })).toContain("\nwind_velocity = 500\n");
   });
 
-  // Monolith stands its sun by the sun table and reads Call of Chernobyl's one tree key.
+  // The extended engine stands its sun by the sun table and reads Call of Chernobyl's one tree key.
   it("leaves out what an extended engine does not read", () => {
     const text: string = toLevelManualWeatherLtx({
       engine: EXrayEngine.EXTENDED,

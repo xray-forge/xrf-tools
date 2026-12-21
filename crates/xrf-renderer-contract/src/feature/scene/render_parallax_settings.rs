@@ -42,8 +42,8 @@ pub struct RenderParallaxSettings {
 }
 
 impl Default for RenderParallaxSettings {
-  /// The engines' own, steep as Anomaly's high and extreme presets set `r2_steep_parallax`, with the occlusion
-  /// parallax's strengths for when it is drawn: eight steps within 60 m, 0.02 of the detail deep, refined,
+  /// The engines' own, steep as the extended engine's high and extreme presets set `r2_steep_parallax`, with the
+  /// occlusion parallax's strengths for when it is drawn: eight steps within 60 m, 0.02 of the detail deep, refined,
   /// self-shadowed, its layers half blended by height.
   fn default() -> Self {
     Self {

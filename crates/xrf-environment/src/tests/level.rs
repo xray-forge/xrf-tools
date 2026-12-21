@@ -71,7 +71,7 @@ fn offers_every_cycle_a_condlist_can_pick() {
 }
 
 #[test]
-fn plays_atmosfears_presets_on_monolith() {
+fn plays_atmosfears_presets_on_the_extended_engine() {
   let fixture: EnvironmentFixture = EnvironmentFixture::new()
     .with(
       "environment\\weathers\\w_clear1.ltx",
@@ -93,7 +93,7 @@ fn plays_atmosfears_presets_on_monolith() {
     ]
   );
 
-  // OpenXRay's script has no Atmosfear, and plays the name as a cycle of its own.
+  // The vanilla engine's script has no Atmosfear, and plays the name as a cycle of its own.
   assert_eq!(
     level_weather(&fixture, XrayEngine::Vanilla, "zaton").options,
     vec![option("atmosfear", None, None)]

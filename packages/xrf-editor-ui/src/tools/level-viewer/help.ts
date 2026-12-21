@@ -6,7 +6,7 @@ export const LEVEL_VIEWER_HELP: IToolHelp = {
   workflow: [
     "Set `Game root` to the game's installation or gamedata directory and select `List levels`. An empty list means the root holds no compiled level, one with a `level.geom` file.",
     "Choose a `Level` and a `Dialect`, then select `Open`. `LTX` reads standard configs; `DLTX` also applies `mod_*.ltx` patches.",
-    "Leave `Engine` on `Auto` unless it guesses wrong. It picks `Extended` for Anomaly's executables or `fsgame.ltx`, or for Atmosfear's `[weather_cycles]`, and `Vanilla` otherwise. The engine decides the level's weather, sun, particles and bloom; an override is remembered for that root.",
+    "Leave `Engine` on `Auto` unless it guesses wrong. It picks `Extended` for the extended engine's executables or `fsgame.ltx`, or for Atmosfear's `[weather_cycles]`, and `Vanilla` otherwise. The engine decides the level's weather, sun, particles and bloom; an override is remembered for that root.",
     "Once the level loads, click the viewport and fly through it. The whole level loads at once.",
     "Compare times of day in the `Weather` panel. When something looks wrong, check `Problems` for failed assets and `Surfaces` for the shader and textures that draw it.",
   ],

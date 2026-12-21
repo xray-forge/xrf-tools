@@ -10,7 +10,7 @@ use crate::level_decompile_context::LevelDecompileContext;
 use crate::parts::level_light_conversion::LevelLightConversion;
 use crate::tests::fixtures::GUID;
 
-// As xrLC stores a light it was given: diffuse over its channels' mean, range times 1.1 (IX-Ray's `xrLC` build load).
+// As xrLC stores a light it was given: diffuse over its channels' mean, range times 1.1 (a later `xrLC`'s build load).
 fn compiled_static(kind: u16, position: [f32; 3], diffuse: [f32; 3], range: f32) -> LevelLight {
   let energy: f32 = (diffuse[0] + diffuse[1] + diffuse[2]) / 3.0;
 

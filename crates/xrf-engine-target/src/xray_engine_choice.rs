@@ -14,9 +14,9 @@ pub enum XrayEngineChoice {
   /// Detected from the tree's installation layout and data.
   #[default]
   Auto,
-  /// OpenXRay and the stock Call of Pripyat engine, whatever the tree shows.
+  /// The stock Call of Pripyat engine, whatever the tree shows.
   Vanilla,
-  /// Anomaly's Monolith engine, whatever the tree shows.
+  /// The extended engine, whatever the tree shows.
   Extended,
 }
 
@@ -99,9 +99,9 @@ mod tests {
   #[test]
   fn refuses_a_choice_it_does_not_name() {
     assert_eq!(
-      "anomaly".parse::<XrayEngineChoice>(),
+      "stock".parse::<XrayEngineChoice>(),
       Err(String::from(
-        "Unknown engine 'anomaly', expected one of: auto, vanilla, extended"
+        "Unknown engine 'stock', expected one of: auto, vanilla, extended"
       ))
     );
   }

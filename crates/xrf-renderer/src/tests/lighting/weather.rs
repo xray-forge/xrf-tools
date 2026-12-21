@@ -44,7 +44,7 @@ fn draws_the_engine_s_streaks_and_the_refractive_drops_each_by_its_look() {
 }
 
 #[test]
-fn falls_the_rain_as_monolith_leans_scatters_and_slows_it() {
+fn falls_the_rain_as_the_extended_engine_leans_scatters_and_slows_it() {
   let rain = |strength: f32, gust: f32| {
     falling_rain(Falling {
       strength,
@@ -58,8 +58,8 @@ fn falls_the_rain_as_monolith_leans_scatters_and_slows_it() {
   assert_eq!(still.fall.truncate(), Vec3::new(20.0, 30.0, 15.0));
   assert_eq!(still.aim.truncate().truncate(), AIM);
   // Still air falls straight down at half the pace, each drop scattered by up to fifteen degrees and a half more; a
-  // wind past two thirds of Monolith's strongest falls at all of the pace, and its strongest leans them thirty five
-  // degrees, scattered by half of fifteen.
+  // wind past two thirds of the extended engine's strongest falls at all of the pace, and its strongest leans them
+  // thirty five degrees, scattered by half of fifteen.
   assert!(still.axis.truncate().distance(Vec3::NEG_Y) < 1e-6);
   assert!((still.axis.w - 22.5f32.to_radians()).abs() < 1e-6);
   assert_eq!(still.pace, 0.5);
@@ -72,7 +72,7 @@ fn falls_the_rain_as_monolith_leans_scatters_and_slows_it() {
 }
 
 #[test]
-fn leans_the_rain_against_monolith_s_negated_wind_direction() {
+fn leans_the_rain_against_the_negated_wind_direction() {
   let lean: Vec4 = falling_rain(Falling {
     strength: 1.0,
     direction: 90f32.to_radians(),
@@ -86,7 +86,7 @@ fn leans_the_rain_against_monolith_s_negated_wind_direction() {
 }
 
 #[test]
-fn aims_monolith_s_drops_ahead_and_follows_a_turn_over_about_a_second() {
+fn aims_the_drops_ahead_and_follows_a_turn_over_about_a_second() {
   let ahead: Vec2 = RainFall::ease_aim(None, Vec3::NEG_Z, 0.0);
 
   // Five metres along the camera's way at once, its height dropped.
@@ -119,15 +119,15 @@ fn rings_the_refractive_drops_tile_on_the_water_and_nothing_for_the_engine_strea
 }
 
 #[test]
-fn falls_the_refractive_drops_over_a_wider_square_thinning_out_past_monolith_s() {
+fn falls_the_refractive_drops_over_a_wider_square_thinning_out_past_the_engines() {
   let rain: RainUniform = falling_rain(Falling {
     drops: RenderRainDropsMode::RefractiveDrops,
     ..Falling::default()
   });
 
-  // Monolith's square falls them all; a narrower one fewer by its area, every drop near; a wider one thins out past
-  // Monolith's in rings of far cells, ten times as wide falling under seven times the drops; held within five and
-  // 150 metres.
+  // The extended engine's square falls them all; a narrower one fewer by its area, every drop near; a wider one thins
+  // out past the engine's in rings of far cells, ten times as wide falling under seven times the drops; held within
+  // five and 150 metres.
   assert_eq!(rain.squared(15.0).count, 6000);
   assert_eq!(rain.squared(7.5).count, 1500);
   assert_eq!(rain.squared(7.5).near, 7.5);
@@ -146,7 +146,7 @@ fn falls_the_refractive_drops_over_a_wider_square_thinning_out_past_monolith_s()
   assert_eq!(RainRings::get_size(5.0), 512);
 }
 
-/// Where the camera's way aims Monolith's drops in these tests, in renderer `x` and `z`.
+/// Where the camera's way aims the extended engine's drops in these tests, in renderer `x` and `z`.
 const AIM: Vec2 = Vec2::new(0.0, -5.0);
 
 /// A rain to fall: the heaviest in still air, drawn as the engine's streaks, unless said otherwise.
@@ -156,7 +156,7 @@ struct Falling {
   /// The share of its strongest the wind blows at, and its direction.
   strength: f32,
   direction: f32,
-  /// The gust of Monolith's rain.
+  /// The gust of the extended engine's rain.
   gust: f32,
 }
 

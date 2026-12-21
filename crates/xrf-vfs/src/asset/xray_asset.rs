@@ -136,7 +136,7 @@ mod tests {
   #[test]
   fn an_asset_answers_the_reference_its_kind_names_it_by() {
     let archive: XrayAssetContainer = XrayAssetContainer::Archive {
-      path: Path::new("anomaly").join("db").join("textures"),
+      path: Path::new("game").join("db").join("textures"),
     };
     let asset =
       |logical_path: &str| XrayAsset::new(XrayLogicalPath::new(logical_path).expect("valid"), archive.clone());
@@ -170,7 +170,7 @@ mod tests {
     let location: XrayAsset = XrayAsset::new(
       XrayLogicalPath::new("textures\\wpn\\wpn_ak74.dds").expect("valid logical path"),
       XrayAssetContainer::Archive {
-        path: Path::new("anomaly").join("db").join("textures"),
+        path: Path::new("game").join("db").join("textures"),
       },
     );
 

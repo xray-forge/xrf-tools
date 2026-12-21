@@ -441,7 +441,7 @@ fn plays_a_speed_not_above_zero_at_the_sounds_own_without_restarting() {
   }
 }
 
-// OpenXRay's 32 targets go to the loudest; the rest simulate.
+// The vanilla engine's 32 targets go to the loudest; the rest simulate.
 #[test]
 fn realizes_the_loudest_up_to_the_engines_targets() {
   let (mut session, mut producer) = session();

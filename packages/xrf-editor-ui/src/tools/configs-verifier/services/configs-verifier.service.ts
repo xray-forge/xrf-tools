@@ -25,7 +25,7 @@ export class ConfigsVerifierService {
    * Verifies every LTX file the directory exposes.
    *
    * @param directory - Configs directory to work over.
-   * @param isDltx - Whether to resolve with the Monolith/Anomaly DLTX patch dialect, which applies any
+   * @param isDltx - Whether to resolve with the extended engine's DLTX patch dialect, which applies any
    *   `mod_<base>_*.ltx` beside a config rather than reading it as a config of its own.
    * @param isStrict - Whether to report what only a case-sensitive file system breaks on too, such as an include
    *   naming a file in another case.

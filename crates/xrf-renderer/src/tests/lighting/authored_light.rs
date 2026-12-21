@@ -92,9 +92,9 @@ fn srgb_light_authored_undoes_srgb_light() {
 }
 
 // At the authored levels the lights' specular joins the diffuse in display values, as the engine adds them before its
-// display decodes the sum: the engine's specular weight over its colour, tinted by the lights' colour where Anomaly
-// tints it, both back in the engine's units. A dim moon's broad lobe over a dark wet surface then adds what the
-// engine's display shows of it, a sliver of what it added as light.
+// display decodes the sum: the engine's specular weight over its colour, tinted by the lights' colour where the
+// extended engine tints it, both back in the engine's units. A dim moon's broad lobe over a dark wet surface then adds
+// what the engine's display shows of it, a sliver of what it added as light.
 #[test]
 fn the_authored_specular_joins_the_diffuse_as_the_engine_adds_it() {
   let (scale, gain): (f32, f32) = (64.0, 2.0);

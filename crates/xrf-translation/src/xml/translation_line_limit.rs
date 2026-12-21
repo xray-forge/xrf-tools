@@ -3,8 +3,9 @@ use crate::xml::translation_overlong_line::TranslationOverlongLine;
 /// The longest line the engine's XML reader takes, which a string table has to keep every line within.
 ///
 /// The reader goes line by line into a fixed buffer before parsing, to expand `#include`s, and a longer line is fatal.
-/// xray-16's `XMLDocument` (`ParseFile`, `IReader::try_r_string`) takes up to 4095 bytes; Anomaly's `xrXMLParser`
-/// (`IReader::r_string`) asserts below 4095, so 4094. The limit here is the stricter, so a table loads in either.
+/// xray-16's `XMLDocument` (`ParseFile`, `IReader::try_r_string`) takes up to 4095 bytes; the extended engine's
+/// `xrXMLParser` (`IReader::r_string`) asserts below 4095, so 4094. The limit here is the stricter, so a table loads in
+/// either.
 pub(crate) struct TranslationLineLimit;
 
 impl TranslationLineLimit {

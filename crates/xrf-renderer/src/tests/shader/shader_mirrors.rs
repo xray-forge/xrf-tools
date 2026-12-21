@@ -537,7 +537,7 @@ fn the_static_draws_read_a_surface_s_flags_as_rust_sets_them() {
     ("SURFACE_HAS_HEMI", StaticSurface::HAS_HEMI),
     ("SURFACE_IS_CUT_OUT", StaticSurface::IS_CUT_OUT),
     ("SURFACE_IS_SOFT_WATER", StaticSurface::IS_SOFT_WATER),
-    ("SURFACE_IS_ANOMALY_WATER", StaticSurface::IS_ANOMALY_WATER),
+    ("SURFACE_IS_EXTENDED_WATER", StaticSurface::IS_EXTENDED_WATER),
     ("SURFACE_IS_REFLECTING", StaticSurface::IS_REFLECTING),
     ("SURFACE_IS_SPECULAR", StaticSurface::IS_SPECULAR),
     ("SURFACE_IS_TRANSPARENT", StaticSurface::IS_TRANSPARENT),

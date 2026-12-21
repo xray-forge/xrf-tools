@@ -336,7 +336,8 @@ export enum EXraySurfaceDraw {
   INVISIBLE = "invisible",
   /**
    * Water, by a `water` program: reflecting the sky, rippled and distorting what is behind it. `is_soft` is one that
-   * blends, over the depth behind it, as vanilla's `water_soft` and every Anomaly program does; plain `water` is whole.
+   * blends, over the depth behind it, as vanilla's `water_soft` and every extended tree program does; plain `water` is
+   * whole.
    */
   WATER = "water",
 }
@@ -366,7 +367,8 @@ export type XraySurfaceDraw =
   | { kind: "invisible" }
   /**
    * Water, by a `water` program: reflecting the sky, rippled and distorting what is behind it. `is_soft` is one that
-   * blends, over the depth behind it, as vanilla's `water_soft` and every Anomaly program does; plain `water` is whole.
+   * blends, over the depth behind it, as vanilla's `water_soft` and every extended tree program does; plain `water` is
+   * whole.
    */
   | { kind: "water"; isSoft: boolean };
 

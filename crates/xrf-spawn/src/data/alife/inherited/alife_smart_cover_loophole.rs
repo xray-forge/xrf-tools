@@ -84,7 +84,8 @@ mod tests {
     Ok(())
   }
 
-  // Call of Chernobyl and Anomaly ship smart covers with no loopholes: an empty value, not one malformed entry.
+  // Call of Chernobyl and the extended tree ship smart covers with no loopholes: an empty value, not one malformed
+  // entry.
   #[test]
   fn test_empty_list_round_trip() -> XrfResult {
     let serialized: String = AlifeSmartCoverLoophole::list_to_string(&[]);

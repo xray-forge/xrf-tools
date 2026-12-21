@@ -188,11 +188,12 @@ fn resolves_a_coc_shaped_wildcard_tree() -> XrfResult {
   Ok(())
 }
 
-/// An Anomaly-shaped tree: includes declared after sections, nested includes, and a deep inheritance chain.
+/// A tree shaped as the extended one is: includes declared after sections, nested includes, and a deep inheritance
+/// chain.
 #[test]
-fn resolves_an_anomaly_shaped_tree() -> XrfResult {
+fn resolves_a_tree_of_late_includes_and_deep_inheritance() -> XrfResult {
   let root: PathBuf = tree(
-    "anomaly",
+    "extended",
     &[
       (
         "system.ltx",

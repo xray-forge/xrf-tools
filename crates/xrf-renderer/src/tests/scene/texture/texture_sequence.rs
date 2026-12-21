@@ -139,7 +139,7 @@ fn stacks_alike_frames_as_layers_as_stored() {
 
 #[test]
 fn plays_frames_unlike_each_other_expanded_to_the_largest_as_the_engine_binds_each_its_own() {
-  // As Anomaly's `pfx_flame_01`: a smaller DXT1 frame among larger DXT5 ones, each its own layout.
+  // As the extended engine's `pfx_flame_01`: a smaller DXT1 frame among larger DXT5 ones, each its own layout.
   let sequence: DecodedSequence = DecodedSequence::read(
     "anim",
     [

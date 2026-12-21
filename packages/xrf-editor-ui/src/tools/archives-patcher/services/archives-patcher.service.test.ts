@@ -89,7 +89,7 @@ describe("ArchivesPatcherService configuration", () => {
 
     await service.importConfig("C:\\work\\patch.json");
 
-    service.patchConfig({ input: "C:\\Games\\Anomaly", destination: "C:\\out", name: "mypatch" });
+    service.patchConfig({ input: "C:\\Games\\Stalker", destination: "C:\\out", name: "mypatch" });
 
     expect(service.published.unsavedCount).toBe(0);
   });

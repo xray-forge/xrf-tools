@@ -7,13 +7,13 @@ use serde::{Deserialize, Serialize};
 pub enum XrayEngineEvidence {
   /// The caller named the engine.
   Named,
-  /// `AnomalyLauncher.exe`, `bin/AnomalyDX*.exe` or `bin/VerifiedDX11.exe` beside `fsgame.ltx`.
-  AnomalyExecutables,
+  /// An extended engine launcher or renderer executable beside `fsgame.ltx`.
+  ExtendedExecutables,
   /// The installation's fsgame file declares `$warfare_presets$`.
-  AnomalyFsgame,
+  ExtendedFsgame,
   /// `configs/environment/dynamic_weather_graphs.ltx` has a `[weather_cycles]` section.
   AtmosfearCycles,
-  /// Nothing Anomaly or Atmosfear was found.
+  /// No sign of the extended engine was found.
   NoSigns,
 }
 
@@ -22,10 +22,10 @@ impl XrayEngineEvidence {
   pub const fn describe(self) -> &'static str {
     match self {
       Self::Named => "named",
-      Self::AnomalyExecutables => "Anomaly executables found",
-      Self::AnomalyFsgame => "Anomaly fsgame.ltx found",
+      Self::ExtendedExecutables => "extended engine executables found",
+      Self::ExtendedFsgame => "Warfare presets in fsgame.ltx found",
       Self::AtmosfearCycles => "Atmosfear weather cycles found",
-      Self::NoSigns => "no Anomaly or Atmosfear signs",
+      Self::NoSigns => "no extended engine signs",
     }
   }
 }

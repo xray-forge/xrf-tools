@@ -115,16 +115,16 @@ impl XrayMountPlan {
         continue;
       }
 
-      // Always plan declared gamedata, even when empty: archive-only installations such as Anomaly still use it as the
-      // writable override root.
+      // Always plan declared gamedata, even when empty: archive-only installations such as the extended tree's still
+      // use it as the writable override root.
       if Self::is_gamedata_root(fsgame, &path) {
         plan = plan.with_kind(path, "", &declaration.alias, XraySourceKind::Directory)?;
 
         continue;
       }
 
-      // A recursive alias reaches volumes a subdirectory holds, because `ProcessOne` archives any `.db*` file
-      // `Recurse` descends onto, whether or not the directory holds one itself. Anomaly declares every `$arch_dir*$`
+      // A recursive alias reaches volumes a subdirectory holds, because `ProcessOne` archives any `.db*` file `Recurse`
+      // descends onto, whether or not the directory holds one itself. The extended tree declares every `$arch_dir*$`
       // with `recurs = false`, which stops at the directory itself.
       //
       // A recursive alias inside gamedata is searched only when it holds volumes directly: the gamedata mount already

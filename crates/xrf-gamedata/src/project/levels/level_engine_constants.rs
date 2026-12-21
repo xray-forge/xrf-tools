@@ -1,6 +1,6 @@
 //! Constants mirrored from the engine so every level rule can be traced to a load-time assertion.
 //!
-//! Sources are `xray-16` (OpenXRay), which is the engine XRF targets. Vanilla Call of Pripyat is
+//! Sources are `xray-16`, the engine XRF targets. Vanilla Call of Pripyat is
 //! stricter in one place: it accepts only `XRAI_VERSION_CS_COP` AI-maps. The file names are the format readers' own.
 
 use xrf_level::{

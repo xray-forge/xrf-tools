@@ -11,9 +11,10 @@ use crate::scene::static_scene::surface::static_surface::StaticSurface;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;
 
-/// Anomaly's water programs (`shaders/r2/water_*.ps` in its gamedata), by the switches each defines before including
-/// its `water.ps`: reflecting, specular, transparent, foamed. Any other water program is OpenXRay's.
-const ANOMALY_PROGRAMS: [(&str, [bool; 4]); 4] = [
+/// The extended engine's water programs (`shaders/r2/water_*.ps` in its gamedata), by the switches each defines before
+/// including its `water.ps`: reflecting, specular, transparent, foamed. Any other water program is the vanilla
+/// engine's.
+const EXTENDED_PROGRAMS: [(&str, [bool; 4]); 4] = [
   ("water_regular", [true, true, false, false]),
   ("water_ryaska", [true, true, true, false]),
   ("water_studen", [true, true, false, true]),
@@ -71,10 +72,10 @@ impl StaticWaterSurfaceBuilder {
 
     if let XraySurfaceDeclaration::Scripted { program, .. } = &descriptor.declaration
       && let Some((_, [is_reflecting, is_specular, is_transparent, is_foamed])) =
-        ANOMALY_PROGRAMS.iter().find(|(name, _)| name == program)
+        EXTENDED_PROGRAMS.iter().find(|(name, _)| name == program)
     {
       for (is, flag) in [
-        (true, StaticSurface::IS_ANOMALY_WATER),
+        (true, StaticSurface::IS_EXTENDED_WATER),
         (*is_reflecting, StaticSurface::IS_REFLECTING),
         (*is_specular, StaticSurface::IS_SPECULAR),
         (*is_transparent, StaticSurface::IS_TRANSPARENT),

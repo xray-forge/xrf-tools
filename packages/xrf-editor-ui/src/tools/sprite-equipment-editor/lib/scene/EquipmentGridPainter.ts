@@ -76,8 +76,8 @@ function paintOutsideSheet(context: CanvasRenderingContext2D, frame: IEquipmentG
  *
  * A declared slot is shaded more strongly than a probable one, so an inference never reads as something authored.
  *
- * Per rectangle rather than per cell: walking the lattice is thirteen thousand lookups a frame on an Anomaly sheet to
- * shade two thousand rectangles. A slot several sections share is shaded once and outlined (`toClaimShades`).
+ * Per rectangle rather than per cell: walking the lattice is thirteen thousand lookups a frame on the extended tree's
+ * sheet to shade two thousand rectangles. A slot several sections share is shaded once and outlined (`toClaimShades`).
  *
  * @param context - Context to draw into.
  * @param frame - What to draw.
@@ -117,9 +117,9 @@ function paintOccupancy(context: CanvasRenderingContext2D, frame: IEquipmentGrid
 /**
  * Draws the lattice lines, clipped to what the viewport can see.
  *
- * By line index rather than by walking cells, and only the indices on screen are visited: at a fitted Anomaly sheet
- * that is a few hundred lines instead of thirteen thousand cells. One path for all of them, because a stroke per line
- * is a state change per line.
+ * By line index rather than by walking cells, and only the indices on screen are visited: at a fitted extended tree
+ * sheet that is a few hundred lines instead of thirteen thousand cells. One path for all of them, because a stroke per
+ * line is a state change per line.
  *
  * @param context - Context to draw into.
  * @param frame - What to draw.

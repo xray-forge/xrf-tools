@@ -1,6 +1,7 @@
 use xrf_engine_target::XrayEngine;
 
-/// How each engine steps particles: OpenXRay by 33 ms, Monolith by 33 ms times `particle_update_mod`.
+/// How each engine steps particles: the vanilla engine by 33 ms, the extended one by 33 ms times
+/// `particle_update_mod`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ParticleEngineProfile {
   engine: XrayEngine,
@@ -17,7 +18,7 @@ impl ParticleEngineProfile {
   /// `particle_update_mod`'s console bounds.
   pub const UPDATE_COEFFICIENT_RANGE: (f32, f32) = (0.04, 10.0);
 
-  /// The engine's profile; the coefficient is clamped to the console's bounds and read by Monolith alone.
+  /// The engine's profile; the coefficient is clamped to the console's bounds and read by the extended engine alone.
   pub fn new(engine: XrayEngine, update_coefficient: f32) -> Self {
     Self {
       engine,
@@ -29,7 +30,7 @@ impl ParticleEngineProfile {
     self.engine
   }
 
-  /// `ps_particle_update_coeff` on Monolith; one on OpenXRay, which has no such value.
+  /// `ps_particle_update_coeff` on the extended engine; one on the vanilla engine, which has no such value.
   pub fn get_update_coefficient(&self) -> f32 {
     match self.engine {
       XrayEngine::Vanilla => Self::DEFAULT_UPDATE_COEFFICIENT,
@@ -69,7 +70,7 @@ mod tests {
   use super::ParticleEngineProfile;
 
   #[test]
-  fn steps_openxray_by_33_milliseconds_whatever_the_coefficient() {
+  fn steps_by_33_milliseconds_on_the_vanilla_engine_whatever_the_coefficient() {
     let profile: ParticleEngineProfile = ParticleEngineProfile::new(XrayEngine::Vanilla, 2.0);
 
     assert_eq!(profile.get_step_milliseconds(), 33);
@@ -78,7 +79,7 @@ mod tests {
   }
 
   #[test]
-  fn scales_monolith_steps_by_the_coefficient_truncating_milliseconds() {
+  fn scales_steps_by_the_coefficient_truncating_milliseconds_on_the_extended_engine() {
     let profile: ParticleEngineProfile = ParticleEngineProfile::new(XrayEngine::Extended, 0.5);
 
     assert_eq!(profile.get_step_milliseconds(), 16);

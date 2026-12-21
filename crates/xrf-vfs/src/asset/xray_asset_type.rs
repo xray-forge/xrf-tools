@@ -293,12 +293,12 @@ mod tests {
   }
 
   #[test]
-  fn ix_rays_renderer_spellings_are_shader_sources_and_not_game_scripts() {
+  fn later_renderer_spellings_are_shader_sources_and_not_game_scripts() {
     assert_eq!(XrayAssetType::of(XrayExtension::Lua), Some(XrayAssetType::Shader));
     assert_eq!(XrayAssetType::of(XrayExtension::Hlsl), Some(XrayAssetType::Shader));
     assert_eq!(XrayAssetType::of(XrayExtension::Script), Some(XrayAssetType::Script));
 
-    // The leading-dot renderer script, which IX-Ray ships as `.lua` where the older trees ship `.s`.
+    // The leading-dot renderer script, which a later tree ships as `.lua` where the older trees ship `.s`.
     assert_eq!(
       XrayAssetType::from_logical_path("shaders\\r1\\.lua"),
       Some(XrayAssetType::Shader)

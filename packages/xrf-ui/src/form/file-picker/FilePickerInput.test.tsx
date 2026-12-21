@@ -109,7 +109,7 @@ describe("FilePickerInput", () => {
 
   describe("history", () => {
     const RECORDS: Array<IPathRecord> = [
-      { at: Date.now(), path: "C:\\Projects\\stalker\\gamedata-anomaly\\configs" },
+      { at: Date.now(), path: "C:\\Projects\\stalker\\gamedata-extended\\configs" },
       { at: Date.now() - 60_000, path: "C:\\Projects\\stalker\\gamedata\\configs" },
     ];
 

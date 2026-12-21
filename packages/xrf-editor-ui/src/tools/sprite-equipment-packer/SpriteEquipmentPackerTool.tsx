@@ -59,7 +59,7 @@ export function SpriteEquipmentPackerTool(): ReactElement {
     isDisabled: isRunning,
   });
 
-  // Opt-in rather than detected: a patched Anomaly tree and a vanilla one look alike, and resolving one under the
+  // Opt-in rather than detected: a patched extended tree and a vanilla one look alike, and resolving one under the
   // other's rules draws a sheet from wrong icon descriptors rather than failing.
   const [isDltx, setDltx] = useState<boolean>(false);
 

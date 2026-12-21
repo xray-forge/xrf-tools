@@ -177,7 +177,7 @@ fn a_version_nothing_here_reads_is_refused_by_name() {
 
 #[test]
 fn a_version_two_effect_ending_before_its_color_map_is_refused_as_such() {
-  // The version 1 body under a version 2 header, as Anomaly's `fade_in_out.ppe` ships.
+  // The version 1 body under a version 2 header, as the extended tree's `fade_in_out.ppe` ships.
   let mut bytes: Vec<u8> = 2u32.to_le_bytes().to_vec();
 
   bytes.extend(new_effect_bytes(1).into_iter().skip(4));

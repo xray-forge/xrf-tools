@@ -30,7 +30,7 @@ pub struct RenderExposureSettings {
 }
 
 impl Default for RenderExposureSettings {
-  /// OpenXRay's own.
+  /// The vanilla engine's own.
   fn default() -> Self {
     Self {
       is_enabled: true,

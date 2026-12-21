@@ -40,7 +40,7 @@ fn skips_the_directories_the_engine_skips() {
     .expect("Expected a written test file");
   GeneratedResources::write(&format!("{root}/map_desc/mp_zaton.xml"), table("st_map", "Zaton"))
     .expect("Expected a written test file");
-  GeneratedResources::write(&format!("{root}/only_openxray/openxray.xml"), table("st_x", "x"))
+  GeneratedResources::write(&format!("{root}/only_marker/openxray.xml"), table("st_x", "x"))
     .expect("Expected a written test file");
 
   let descriptor = TranslationGamedataReader::read(&roots(root), "").unwrap();

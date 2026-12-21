@@ -66,7 +66,7 @@ impl AlifeObjectItem {
 
 impl AlifePacketsReadWrite for AlifeObjectItem {
   /// Nothing to set: a fresh item's physics state byte is zero, no state (`CSE_ALifeInventoryItem`'s constructor in
-  /// OpenXRay; GSC's leaves it uninitialised).
+  /// the vanilla engine; GSC's leaves it uninitialised).
   fn set_spawned_update(&mut self, _: &SpawnPacketHeader) {}
 
   /// Read the item's condition and upgrades, then the physics state of its update packet.

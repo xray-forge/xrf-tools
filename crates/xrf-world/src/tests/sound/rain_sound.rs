@@ -49,7 +49,8 @@ fn loops_at_the_origin_once_it_rains_and_stops_when_it_does_not() {
   assert!(rain(XrayEngine::Vanilla, RainFrame { density: 0.0, ..wet }).is_none());
 }
 
-// OpenXRay: `max(0.1, density) * hemi`. Monolith: half density and half wind, `clamp(.., 0.1, 1)`, its range halved.
+// Vanilla engine: `max(0.1, density) * hemi`. Extended engine: half density and half wind, `clamp(.., 0.1, 1)`, its
+// range halved.
 #[test]
 fn is_as_loud_as_each_engine_makes_it() {
   let frame: RainFrame = RainFrame {

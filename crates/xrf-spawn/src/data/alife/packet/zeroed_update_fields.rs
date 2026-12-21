@@ -4,7 +4,8 @@ use xrf_error::XrfResult;
 /// The update packet a spawn packet alone stands for: each field zero of the kind asked and nothing left, so an
 /// optional physics state reads as none. A class read over it then takes what the engine derives from its spawn packet
 /// (`AlifePacketsReadWrite::set_spawned_update`). Members the engine leaves uninitialised (a creature's timestamp and
-/// flags, a weapon's zoom, the machine gun's aim) stay zero, as OpenXRay's xrAI writes them; GSC's held heap garbage.
+/// flags, a weapon's zoom, the machine gun's aim) stay zero, as the vanilla engine's xrAI writes them; GSC's held heap
+/// garbage.
 pub(crate) struct ZeroedUpdateFields;
 
 impl ChunkFieldSource for ZeroedUpdateFields {

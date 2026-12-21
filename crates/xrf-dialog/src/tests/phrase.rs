@@ -102,7 +102,7 @@ fn reads_a_script_text_phrase_with_no_translation_key() -> XrfResult {
 
 #[test]
 fn an_empty_text_element_is_not_a_key() {
-  // Anomaly writes 2,527 of these — a phrase carrying only actions, or a silent option. Reporting
+  // The extended tree writes 2,527 of these — a phrase carrying only actions, or a silent option. Reporting
   // them as pointing at a missing translation would bury every real one.
   let phrase: DialogPhrase = DialogPhrase::new(
     String::from("0"),

@@ -265,7 +265,7 @@ impl LevelAmbientEffects {
     Duration::from_millis(least + ((most.saturating_sub(least)) as f32 * self.random.next_fraction()) as u64)
   }
 
-  /// The effect's offset, which Monolith moves half a metre to five aside on each level axis, either way.
+  /// The effect's offset, which the extended engine moves half a metre to five aside on each level axis, either way.
   fn draw_offset(&mut self, effect: &WorldAmbientEffect, engine: XrayEngine) -> Vec3 {
     let mut offset: Vec3 = Vec3::from(effect.offset);
 

@@ -12,7 +12,10 @@ import { IChoiceListFormRowSection, toChoiceListFormRowSections } from "./Choice
 import { ChoiceListFormRowItem } from "./ChoiceListFormRowItem";
 import { ChoiceListFormRowSection } from "./ChoiceListFormRowSection";
 
-/** What a filter is worth having for. Anomaly lists thirty five levels; a rifle's four submeshes do not need one. */
+/**
+ * What a filter is worth having for. The extended tree lists thirty five levels; a rifle's four submeshes do not need
+ * one.
+ */
 const DEFAULT_FILTER_FROM: number = 8;
 
 export interface IChoiceListFormRowProps<T extends string> extends BaseComponentProps {

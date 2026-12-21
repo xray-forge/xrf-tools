@@ -1,7 +1,8 @@
 use xrf_math::glam::Vec3;
 
-/// What bends the grass about it this frame, as one of monolith's grass benders holds it (`IGame_Persistent`'s
-/// `grass_shader_data`), in renderer space. A frame bends by [`Self::LIMIT`] at most besides the camera.
+/// What bends the grass about it this frame, as one of the extended engine's grass benders holds it
+/// (`IGame_Persistent`'s `grass_shader_data`), in renderer space. A frame bends by [`Self::LIMIT`] at most besides the
+/// camera.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RenderGrassBender {
   pub position: Vec3,

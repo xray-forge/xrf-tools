@@ -65,10 +65,10 @@ export interface IResolvedLayout {
  * fetched, so the whole document is laid out on the first answer and a page arriving later changes what a line says
  * and never where it sits.
  *
- * Nothing here materialises a line, and that is the point at this scale. Anomaly's `configs\system.ltx` resolves to
- * 11,870 sections holding 527,000 fields - 551,000 lines. Building them costs a million objects and their collection,
- * per page of bodies that lands, for a screen that shows forty. What is built instead is one entry per section, and
- * `toSource` hands the listing a document it can read a line at a time.
+ * Nothing here materialises a line, and that is the point at this scale. The extended tree's `configs\system.ltx`
+ * resolves to 11,870 sections holding 527,000 fields - 551,000 lines. Building them costs a million objects and their
+ * collection, per page of bodies that lands, for a screen that shows forty. What is built instead is one entry per
+ * section, and `toSource` hands the listing a document it can read a line at a time.
  *
  * Numbering is the assembled document's own, running from one, because a resolved document is not a file and has no
  * authored numbering to keep. That makes a number unique here and equal to its position plus one, so an address into

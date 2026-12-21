@@ -5,11 +5,12 @@
 #import "common/water_surface"
 #import "generated/static/water"
 
-// Water as OpenXRay's `water.vs`, `water.ps` and `waterd.ps` draw it, and Anomaly's programs over them: the wave
-// lifting the surface, two scrolling normal layers bending the sky's reflection, the fresnel mixing it with the base by
-// the base's alpha, lit per vertex by the hemisphere, the sun and the ambient. Soft water fades by the depth behind it,
-// darkens with it towards `water_intensity`, lays foam in the shallows and is fogged. Drawn over the lit frame as it
-// shows, which `water.ps` writes without the tonemap, and the distortion it causes into a target of its own.
+// Water as the vanilla engine's `water.vs`, `water.ps` and `waterd.ps` draw it, and the extended engine's programs over
+// them: the wave lifting the surface, two scrolling normal layers bending the sky's reflection, the fresnel mixing it
+// with the base by the base's alpha, lit per vertex by the hemisphere, the sun and the ambient. Soft water fades by the
+// depth behind it, darkens with it towards `water_intensity`, lays foam in the shallows and is fogged. Drawn over the
+// lit frame as it shows, which `water.ps` writes without the tonemap, and the distortion it causes into a target of its
+// own.
 
 @vertex
 fn vs_water(@builtin(vertex_index) vertex_index: u32, @builtin(instance_index) instance_index: u32) -> WaterVarying {
@@ -55,9 +56,9 @@ fn fs_water(in: WaterVarying) -> WaterOutput {
   var lit: vec3<f32>;
   var plain_alpha: f32;
 
-  if ((flags & SURFACE_IS_ANOMALY_WATER) != 0u) {
-    // Anomaly's `water.ps`: the whole sky mixed with the base by its alpha, the sun's highlight over it, by the
-    // switches its program defines; its fresnel is taken of the reflection before the sky's remapping.
+  if ((flags & SURFACE_IS_EXTENDED_WATER) != 0u) {
+    // The extended engine's `water.ps`: the whole sky mixed with the base by its alpha, the sun's highlight over it, by
+    // the switches its program defines; its fresnel is taken of the reflection before the sky's remapping.
     let power: f32 = pow(saturate(dot(reflected, to_point)), 9.0);
     let sky: vec3<f32> = sky_cubes(vec3<f32>(reflected.x, reflected.y * 2.0 - 1.0, reflected.z)) * water.reflection;
     let albedo: vec3<f32> = select(base.rgb, base.rgb * light, (flags & SURFACE_IS_TRANSPARENT) != 0u);
@@ -74,8 +75,8 @@ fn fs_water(in: WaterVarying) -> WaterOutput {
     lit = color * light * 2.0;
     plain_alpha = 0.55 + power * 0.25;
   } else {
-    // OpenXRay's `water.ps`: the sky squared and doubled, a share of it by the fresnel, mixed with the base by its
-    // alpha.
+    // The vanilla engine's `water.ps`: the sky squared and doubled, a share of it by the fresnel, mixed with the base
+    // by its alpha.
     let power: f32 = pow(saturate(dot(fragment.remapped, to_point)), 9.0);
     let sky: vec3<f32> = sky_cubes(fragment.remapped);
     let amount: f32 = (0.15 + power * 0.25) * water.reflection;
@@ -89,7 +90,7 @@ fn fs_water(in: WaterVarying) -> WaterOutput {
   let deepened: vec3<f32> = mix(vec3<f32>(water.intensity * 0.1), lit, plain_alpha);
   let faded: f32 = max(1.0 - exp(depth * -4.0), min(plain_alpha, saturate(depth)));
   let shallow: f32 = saturate(-depth * dot(fragment.normal, to_point));
-  let is_foamed: bool = (flags & SURFACE_IS_ANOMALY_WATER) == 0u || (flags & SURFACE_IS_FOAMED) != 0u;
+  let is_foamed: bool = (flags & SURFACE_IS_EXTENDED_WATER) == 0u || (flags & SURFACE_IS_FOAMED) != 0u;
   let foamed: f32 = smoothstep(0.025, 0.05, shallow) * (1.0 - smoothstep(0.075, 0.1, shallow)) * fragment.foam.a *
     camera.switches.x * f32(is_foamed);
   let soft_color: vec3<f32> = mix(mix(deepened, fragment.foam.rgb * water.intensity, foamed), lit, 1.0 - water.soft);

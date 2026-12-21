@@ -1,13 +1,13 @@
 use xrf_math::glam::Vec3;
 
 /// The wind the weather's ambient effects stir, as the grass, the rain and the campfires read it:
-/// `wind_strength_factor` and `wind_blast_direction`, in engine space, and the gust of Monolith's rain.
+/// `wind_strength_factor` and `wind_blast_direction`, in engine space, and the gust of the extended engine's rain.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct AmbientGust {
   pub strength: f32,
   pub direction: Vec3,
-  /// Monolith's `Wind_Gust` (`CEffect_Rain::Prepare`): its rain's own noise, doubled, which its wind's velocity is
-  /// gusted by before it leans the drops; within four thirds of nothing either way.
+  /// The extended engine's `Wind_Gust` (`CEffect_Rain::Prepare`): its rain's own noise, doubled, which its wind's
+  /// velocity is gusted by before it leans the drops; within four thirds of nothing either way.
   pub rain: f32,
 }
 

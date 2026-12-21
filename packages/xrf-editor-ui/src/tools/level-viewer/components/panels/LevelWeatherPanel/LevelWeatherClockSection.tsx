@@ -16,7 +16,7 @@ interface ILevelWeatherClockSectionProps extends BaseComponentProps {
   /** Where the renderer's weather stood when it last reported, or null before it has. */
   report: Nullable<WorldWeatherReport>;
   control: ILevelWeatherControl;
-  /** Whether Monolith's sun table stands the sun, as it does on its engine for a game that has one. */
+  /** Whether the extended engine's sun table stands the sun, as it does on its engine for a game that has one. */
   isSunTabled: boolean;
   /** Whether the keyframe set by hand lights the level, standing the sun by its own angles. */
   isManual: boolean;
@@ -68,7 +68,7 @@ export function LevelWeatherClockSection({
             label={"Dynamic sun"}
             description={
               control.isDynamicSun
-                ? "Computed for the time of day, as OpenXRay does by default."
+                ? "Computed for the time of day, as the vanilla engine does by default."
                 : "At the angles the keyframes write."
             }
             isChecked={control.isDynamicSun && !isManual}

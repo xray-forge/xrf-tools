@@ -53,7 +53,7 @@ describe("toTextLineSource", () => {
   });
 
   it("colours a line-local grammar a line at a time, however long the document is", () => {
-    // The case this exists for: Anomaly's `textures.ltx` is some 700 KB, past anything one pass is worth.
+    // The case this exists for: the extended tree's `textures.ltx` is some 700 KB, past anything one pass is worth.
     const content: string = new Array(80_000).fill("act\\act_lenin = detail\\detail_tile_det3, 6.000000").join("\n");
     const source: ICodeLineSource = toTextLineSource(content, ESyntaxLanguage.LTX);
 

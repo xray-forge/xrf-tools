@@ -86,7 +86,8 @@ fn reads_a_flare_short_of_its_lists_as_zero() {
   assert!(flare.sprite.is_none());
 }
 
-// OpenXRay reads Shadow of Chernobyl's `source` first; a `sun` written after it replaces it whole, its switch too.
+// The vanilla engine reads Shadow of Chernobyl's `source` first; a `sun` written after it replaces it whole, its switch
+// too.
 #[test]
 fn takes_the_sprite_from_source_unless_sun_is_written_over_it() {
   let mut sourced = vec![

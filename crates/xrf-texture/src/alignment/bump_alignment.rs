@@ -38,8 +38,9 @@ pub struct BumpAlignment {
 }
 
 impl BumpAlignment {
-  /// Texels the longer side of the compared levels holds at most: at 256 a bump's fine relief, corrugation or an
-  /// atlas island's bevel, averaged away, and 96 of stock Anomaly's sets read as mismatched that read as aligned here.
+  /// Texels the longer side of the compared levels holds at most: at 256 a bump's fine relief, corrugation or an atlas
+  /// island's bevel, averaged away, and 96 of the stock extended tree's sets read as mismatched that read as aligned
+  /// here.
   pub const MEASURED_SIDE: u32 = 512;
   /// Shifts along the tile that measure chance, their highest correlation taken: the first points of Roberts' R2
   /// sequence, spread evenly over the tile and never a whole fraction of it, so a pattern repeating a whole number of

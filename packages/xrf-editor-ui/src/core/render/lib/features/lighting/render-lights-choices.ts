@@ -24,9 +24,9 @@ const RENDER_LIGHT_FALLOFF_DESCRIPTIONS: Readonly<Record<RenderLightFalloff, str
 
 const RENDER_LIGHT_SHAFTS_DESCRIPTIONS: Readonly<Record<RenderLightShafts, string>> = {
   [ERenderLightShafts.ENGINE]:
-    "The lights the game gives shafts: those the level asks for, or every light under Anomaly's engine.",
+    "The lights the game gives shafts: those the level asks for, or every light under the extended engine.",
   [ERenderLightShafts.SHADOWED]:
-    "Every shadowed light, as Anomaly forces them on: shafts on a level whose lights ask for none.",
+    "Every shadowed light, as the extended engine forces them on: shafts on a level whose lights ask for none.",
 };
 
 const RENDER_LIGHT_SHADOW_FILTER_NAMES: Readonly<Record<RenderLightShadowFilter, string>> = {
@@ -118,7 +118,9 @@ export const RENDER_LIGHTS_SETTINGS: TRenderSettings<TRenderLightsSettings> = {
   },
   shadowFilter: {
     control: ERenderSettingControl.CHOICE,
-    description: "Engine: the game's fixed four-tap filter. Soft: Anomaly's PCSS, wider with distance from the caster.",
+    description:
+      "Engine: the game's fixed four-tap filter. Soft: the extended engine's PCSS, wider with distance from the " +
+      "caster.",
     entryLabel: "Filter",
     isInert: (lights: TRenderLightsSettings) => !lights.isShadowed,
     label: "Shadow filter",

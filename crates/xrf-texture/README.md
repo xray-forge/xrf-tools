@@ -184,7 +184,7 @@ decide it.
 | `Featureless` | Either texture has nothing to compare |
 
 Edges are compared rather than slopes: an atlas's bump lies flat along the outlines where its diffuse changes most, so
-slopes misread stock Anomaly's aligned atlases.
+slopes misread the stock extended tree's aligned atlases.
 
 ## Cropping
 

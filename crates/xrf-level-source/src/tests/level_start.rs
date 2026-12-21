@@ -79,7 +79,7 @@ fn passes_over_an_arrival_with_something_over_it() {
 }
 
 // `setHP` of the heading: nought faces the engine's +z, which is the renderer's -z; a quarter turn faces -x. Checked
-// against Anomaly's spawn, where 110 of 121 arrivals face their level's centre this way.
+// against the extended tree's spawn, where 110 of 121 arrivals face their level's centre this way.
 #[test]
 fn faces_the_heading_the_changer_turns_the_actor_to() {
   let ahead: LevelStart = LevelStartPart::resolve(

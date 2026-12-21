@@ -4,7 +4,8 @@ use xrf_math::glam::{Vec2, Vec3};
 
 use crate::feature::effects::rain::rain_frame::RainFrame;
 
-/// `drop_max_angle` (Monolith's `Rain.cpp`): how far the strongest wind leans the drops, thirty five degrees.
+/// `drop_max_angle` (the extended engine's `Rain.cpp`): how far the strongest wind leans the drops, thirty five
+/// degrees.
 const MAX_LEAN: f32 = 35.0 * std::f32::consts::PI / 180.0;
 
 /// `drop_angle`: how far a drop strays at most in still air before its `1.5 - velocity`, fifteen degrees.
@@ -20,10 +21,10 @@ const AIM: f32 = 5.0;
 /// Seconds the fall's eased values take to follow most of the way: its square's aim, its pace and its lean.
 const EASING: f32 = 1.0;
 
-/// How the rain falls, as Monolith's `CEffect_Rain::Born` and `Prepare` send each drop off, whichever engine the level
-/// is drawn as and whichever drops are drawn: leaned against its negated `wind_direction` by the wind's velocity and
-/// the rain's own gust, straying less and falling faster the harder it blows, ahead of where the camera looks. What a
-/// drop looks like is not the fall's.
+/// How the rain falls, as the extended engine's `CEffect_Rain::Born` and `Prepare` send each drop off, whichever engine
+/// the level is drawn as and whichever drops are drawn: leaned against its negated `wind_direction` by the wind's
+/// velocity and the rain's own gust, straying less and falling faster the harder it blows, ahead of where the camera
+/// looks. What a drop looks like is not the fall's.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct RainFall {
   /// The way the rain falls, in renderer space.

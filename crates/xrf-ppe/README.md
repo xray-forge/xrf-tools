@@ -69,10 +69,10 @@ Accessors:
 1, any other as 2, and ignores bytes after the colour map. This crate refuses both, since writing such a file back would
 change its version or drop its tail.
 
-No shipped effect has either problem. Every effect of vanilla, Clear Sky, CoC, SGM, Anomaly and GAMMA reads, except
-Anomaly's and GAMMA's `fade_in_out.ppe` (played by Anomaly's companion script). That file is a version 1 body under a
-version 2 header, so the engine reads its colour map from whatever memory follows; reading here refuses it, naming the
-missing colour map.
+No shipped effect has either problem. Every effect of vanilla, Clear Sky, CoC, SGM, the extended tree and a modpack over
+it reads, except their `fade_in_out.ppe` (played by the extended tree's companion script). That file is a version 1 body
+under a version 2 header, so the engine reads its colour map from whatever memory follows; reading here refuses it,
+naming the missing colour map.
 
 ## Play an effect
 

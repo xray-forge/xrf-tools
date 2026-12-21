@@ -118,7 +118,7 @@ fn create_cube(format: D3DFormat) -> Dds {
   .expect("a cube")
 }
 
-// A high dynamic range sky (GAMMA's) is a cube of half floats, red first under either API's name.
+// A high dynamic range sky, as modded trees ship, is a cube of half floats, red first under either API's name.
 #[test]
 fn reads_a_half_float_cube_as_its_texels() {
   let mut cube: Dds = create_cube(D3DFormat::A16B16G16R16F);
@@ -140,7 +140,7 @@ fn reads_a_half_float_cube_as_its_texels() {
   assert_eq!(decoded.levels, vec![cube.data]);
 }
 
-// No GPU format holds three bytes a texel, so a 24-bit sky (GAMMA's nights) is read with an opaque alpha added.
+// No GPU format holds three bytes a texel, so a 24-bit sky (a modded tree's nights) is read with an opaque alpha added.
 #[test]
 fn widens_a_24_bit_cube_to_four_bytes_a_texel() {
   let mut cube: Dds = create_cube(D3DFormat::R8G8B8);

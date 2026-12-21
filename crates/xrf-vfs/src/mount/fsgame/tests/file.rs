@@ -160,7 +160,7 @@ fn resolves_a_relative_root_column_under_the_files_directory() {
   assert_eq!(
     file.resolve("$here$"),
     Some(root()),
-    "IX-Ray's `fs.ltx` names its own directory `.\\`"
+    "a later engine's `fs.ltx` names its own directory `.\\`"
   );
 }
 

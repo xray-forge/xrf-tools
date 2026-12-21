@@ -22,7 +22,7 @@ pub struct WorldLevelWeather {
   pub effects: HashMap<String, Vec<WeatherDescriptor>>,
   /// The level's `level.env_mod` volumes.
   pub modifiers: Vec<WeatherModifier>,
-  /// Monolith's table of where the sun stands, midnight first; none on OpenXRay.
+  /// The extended engine's table of where the sun stands, midnight first; none on the vanilla engine.
   pub sun_table: Option<Vec<SunPosition>>,
   /// Every ambient a keyframe may name by `ambient`, by its section's name, as it plays on this level.
   pub ambients: HashMap<String, WorldAmbient>,

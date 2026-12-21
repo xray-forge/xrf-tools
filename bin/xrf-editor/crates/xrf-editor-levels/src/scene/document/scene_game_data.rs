@@ -10,7 +10,7 @@ use xrf_vfs::XrayRoots;
 pub struct SceneGameData {
   /// Trees the scene's textures and shaders are searched in, in search order; none for a scene with no game data.
   pub roots: XrayRoots,
-  /// Whether the game's configs resolve with the Monolith/Anomaly DLTX patch dialect.
+  /// Whether the game's configs resolve with the extended engine's DLTX patch dialect.
   pub is_dltx: bool,
   /// Which engine the game's configs are read as; detected on `auto`.
   pub engine: XrayEngineChoice,

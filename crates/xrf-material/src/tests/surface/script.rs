@@ -152,10 +152,10 @@ end
   );
 }
 
-// Anomaly's `effects_waterstuden.s` draws by a program of its own, blended as vanilla's soft water is.
+// The extended tree's `effects_waterstuden.s` draws by a program of its own, blended as vanilla's soft water is.
 #[test]
 fn a_water_program_of_another_name_is_water_too_and_soft_where_it_blends() {
-  let anomaly: FixtureTree = library("surface_script_water_anomaly", &[]).with_shader_script(
+  let extended: FixtureTree = library("surface_script_water_extended", &[]).with_shader_script(
     "effects\\waterstuden",
     r#"
 function normal (shader, t_base, t_second, t_detail)
@@ -173,11 +173,11 @@ end
   );
 
   assert_eq!(
-    describe(&anomaly, "effects\\waterstuden").draw,
+    describe(&extended, "effects\\waterstuden").draw,
     XraySurfaceDraw::Water { is_soft: true }
   );
   assert!(matches!(
-    describe(&anomaly, "effects\\waterstuden").declaration,
+    describe(&extended, "effects\\waterstuden").declaration,
     XraySurfaceDeclaration::Scripted { program, .. } if program == "water_studen"
   ));
   assert_eq!(

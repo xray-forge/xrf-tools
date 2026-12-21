@@ -23,22 +23,24 @@ const VOLUME_DEFAULTS: LightVolumetric = LightVolumetric {
   distance: 1.0,
 };
 
-/// OpenXRay's fewest slices a light's shafts draw (`_max(10, iNumSlices)`).
+/// The vanilla engine's fewest slices a light's shafts draw (`_max(10, iNumSlices)`).
 const VOLUME_FEWEST_SLICES: u32 = 10;
 
-/// Monolith's `ps_ssfx_volumetric` as it ships, which forces every light's shafts on: their intensity and quality, its
-/// slices a quality (`24 * fQuality`), and the most a quality draws (`24 * 5`), which its depth is stretched by.
-const MONOLITH_INTENSITY: f32 = 1.0;
-const MONOLITH_QUALITY: f32 = 3.0;
-const MONOLITH_SLICES_PER_QUALITY: f32 = 24.0;
-const MONOLITH_MOST_SLICES: f32 = 120.0;
+/// The extended engine's `ps_ssfx_volumetric` as it ships, which forces every light's shafts on: their intensity and
+/// quality, its slices a quality (`24 * fQuality`), and the most a quality draws (`24 * 5`), which its depth is
+/// stretched by.
+const EXTENDED_INTENSITY: f32 = 1.0;
+const EXTENDED_QUALITY: f32 = 3.0;
+const EXTENDED_SLICES_PER_QUALITY: f32 = 24.0;
+const EXTENDED_MOST_SLICES: f32 = 120.0;
 
-/// Metres from the eye Monolith's shafts start fading at, and the share of their intensity a metre past it takes.
-const MONOLITH_FADE_START: f32 = 20.0;
-const MONOLITH_FADE_RATE: f32 = 0.01;
+/// Metres from the eye the extended engine's shafts start fading at, and the share of their intensity a metre past it
+/// takes.
+const EXTENDED_FADE_START: f32 = 20.0;
+const EXTENDED_FADE_RATE: f32 = 0.01;
 
-/// What Monolith scales an omni part's shafts by (`IntensityMod`).
-const MONOLITH_PART_INTENSITY: f32 = 0.2;
+/// What the extended engine scales an omni part's shafts by (`IntensityMod`).
+const EXTENDED_PART_INTENSITY: f32 = 0.2;
 
 /// A shadowed light's shafts as the view's engine gives them out this frame.
 #[derive(Clone, Copy)]
@@ -59,7 +61,7 @@ pub(crate) struct LightShafts {
 impl LightShafts {
   /// The shafts a shadowed light draws this frame, seen from `eye`, as the view's engine gives them out
   /// (`r3_rendertarget_accum_spot.cpp`, `accum_volumetric`) to the lights the `settings` pick, at their strength: none
-  /// where the settings turn shafts off or it is given none, or where Monolith's have faded.
+  /// where the settings turn shafts off or it is given none, or where the extended engine's have faded.
   pub(crate) fn find(
     light: &LightDescription,
     basis: &LightBasis,
@@ -88,21 +90,21 @@ impl LightShafts {
         )
       }
       XrayEngine::Extended => {
-        let fade: f32 = MONOLITH_INTENSITY
-          - ((eye.distance(basis.position) - MONOLITH_FADE_START) * MONOLITH_FADE_RATE).clamp(0.0, 1.0)
-            * MONOLITH_INTENSITY;
+        let fade: f32 = EXTENDED_INTENSITY
+          - ((eye.distance(basis.position) - EXTENDED_FADE_START) * EXTENDED_FADE_RATE).clamp(0.0, 1.0)
+            * EXTENDED_INTENSITY;
 
         if fade <= 0.0 {
           return None;
         }
 
-        let part: f32 = if is_spot { 1.0 } else { MONOLITH_PART_INTENSITY };
-        let slices: f32 = (MONOLITH_SLICES_PER_QUALITY * MONOLITH_QUALITY).floor();
+        let part: f32 = if is_spot { 1.0 } else { EXTENDED_PART_INTENSITY };
+        let slices: f32 = (EXTENDED_SLICES_PER_QUALITY * EXTENDED_QUALITY).floor();
 
         (
           slices as u32,
-          slices / MONOLITH_MOST_SLICES,
-          fade * part / MONOLITH_QUALITY,
+          slices / EXTENDED_MOST_SLICES,
+          fade * part / EXTENDED_QUALITY,
           1.0,
         )
       }
@@ -181,7 +183,7 @@ impl LightShafts {
   }
 
   /// The shaft values a light draws by, where it draws any: as the view's engine reads its description, the ones that
-  /// ask under vanilla and every described one under the extended engine, whose Monolith forces them on; or, where the
+  /// ask under vanilla and every described one under the extended engine, which forces them on; or, where the
   /// view asks for every shadowed light's (`RenderLightShafts::Shadowed`), the engine's defaults for any that does not
   /// ask.
   fn find_volumetric(

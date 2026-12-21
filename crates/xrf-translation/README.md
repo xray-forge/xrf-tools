@@ -119,8 +119,8 @@ Before writing anything, a build refuses:
 These entries fail the build, naming the entry:
 
 - a value the language's code page cannot hold;
-- a line longer than the game's XML reader accepts: 4094 bytes, the stricter of xray-16's 4095 and Anomaly's 4094. A
-  longer one is fatal in game.
+- a line longer than the game's XML reader accepts: 4094 bytes, the stricter of xray-16's 4095 and the extended engine's
+  4094. A longer one is fatal in game.
 
 A cancelled build leaves the tables it wrote valid and the rest absent.
 

@@ -80,7 +80,7 @@ fn resolves_a_phrase_key_into_the_line_the_player_reads() -> XrfResult {
 
 #[test]
 fn leaves_a_scripted_phrase_alone_rather_than_reporting_it_untranslated() -> XrfResult {
-  // It has no key, so there is nothing to look up and nothing missing. Anomaly does this 107 times.
+  // It has no key, so there is nothing to look up and nothing missing. The extended tree does this 107 times.
   let root: PathBuf = create_gamedata("scripted")?;
   let project: DialogProject = open(&root)?;
   let descriptor: DialogDescriptor = describe(&project, Some("eng"));

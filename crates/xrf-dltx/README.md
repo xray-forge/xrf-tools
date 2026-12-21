@@ -1,10 +1,11 @@
 # xrf-dltx
 
-Resolves Monolith and Anomaly DLTX patches as an `LtxDialect`, the dialect interface of [xrf-ltx](../xrf-ltx/README.md).
+Resolves the extended engine's DLTX patches as an `LtxDialect`, the dialect interface of
+[xrf-ltx](../xrf-ltx/README.md).
 
 DLTX lets a mod change a config without editing it: a `mod_system_*.ltx` file beside `system.ltx` overrides, deletes,
-or extends sections of the tree `system.ltx` resolves. Only the Monolith engine and Anomaly read it; vanilla Call of
-Pripyat and OpenXRay do not. The crate exports one name: `DltxDialect`.
+or extends sections of the tree `system.ltx` resolves. Only the extended engine reads it; the vanilla engine does
+not. The crate exports one name: `DltxDialect`.
 
 ## Resolve a patched config
 

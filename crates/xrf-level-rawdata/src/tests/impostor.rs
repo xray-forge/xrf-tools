@@ -104,7 +104,7 @@ fn stands_each_frame_through_the_box_and_reads_the_box_back() {
   );
 }
 
-// One strip past the 128 a 2048 atlas holds; Anomaly's largest levels ship a 4096 by 2048 atlas.
+// One strip past the 128 a 2048 atlas holds; the extended tree's largest levels ship a 4096 by 2048 atlas.
 #[test]
 fn grows_the_impostor_atlas_past_the_sdks_limit_by_default() {
   let strips: Vec<[RgbaImage; 2]> = (0..129).map(|_| [strip(1), strip(2)]).collect();

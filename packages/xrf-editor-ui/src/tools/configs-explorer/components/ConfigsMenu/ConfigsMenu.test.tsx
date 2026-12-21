@@ -62,8 +62,8 @@ describe("ConfigsMenu", () => {
   });
 
   it("marks a config nothing can write to in place", () => {
-    // The case that matters on a real install: 3,238 of an Anomaly tree's 3,240 configs are read out of `db\\configs`,
-    // where they read like any other config and no editor can ever replace them.
+    // The case that matters on a real install: 3,238 of the extended tree's 3,240 configs are read out of
+    // `db\\configs`, where they read like any other config and no editor can ever replace them.
     const archived: Array<LtxInventoryFile> = [
       { includedBy: [], isPhysical: false, path: "configs\\system.ltx", role: { kind: "entryPoint" }, source: "db" },
     ];

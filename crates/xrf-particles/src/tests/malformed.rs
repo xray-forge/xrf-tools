@@ -65,7 +65,7 @@ fn reads_an_effect_without_its_optional_chunks() -> XrfResult {
 
 #[test]
 fn reads_an_effect_that_draws_no_sprite() -> XrfResult {
-  // `CPEDef::Load` reads the sprite only under `dfSprite`; two of GAMMA's effects have neither.
+  // `CPEDef::Load` reads the sprite only under `dfSprite`; two of a modpack's effects have neither.
   let mut chunks: Vec<Vec<u8>> = effect_required_chunks();
 
   chunks.pop();

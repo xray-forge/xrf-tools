@@ -300,8 +300,8 @@ fn shown_target(texel: vec2<i32>) -> vec3<f32> {
   }
 }
 
-// `img_corrections` (Anomaly's `combine_2`): the finished frame exposed, graded towards a colour in its mid tones,
-// saturated and raised to its gamma.
+// `img_corrections` (the extended engine's `combine_2`): the finished frame exposed, graded towards a colour in its mid
+// tones, saturated and raised to its gamma.
 fn corrected(color: vec3<f32>) -> vec3<f32> {
   let luminance_vector: vec3<f32> = vec3<f32>(0.2125, 0.7154, 0.0721);
   var image: vec3<f32> = color * present.corrections.x;

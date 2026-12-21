@@ -138,7 +138,8 @@ impl XmlIncludes {
   /// An included file's content without its byte order mark and XML declaration.
   ///
   /// The engine splices both in mid-document, where its parser skips a declaration and a strict one refuses it, so
-  /// dropping them reads the document the engine reads. Anomaly's character parts carry declarations of their own.
+  /// dropping them reads the document the engine reads. The extended tree's character parts carry declarations of their
+  /// own.
   fn strip_prolog(content: &[u8]) -> &[u8] {
     let content: &[u8] = content.strip_prefix(XmlMarkup::UTF8_BYTE_ORDER_MARK).unwrap_or(content);
     let declaration: &[u8] = content.trim_ascii_start();

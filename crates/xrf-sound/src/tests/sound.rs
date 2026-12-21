@@ -58,7 +58,7 @@ fn a_first_comment_that_is_no_xray_block_leaves_the_engine_defaults() -> XrfResu
 
 #[test]
 fn a_first_comment_too_short_for_a_version_leaves_the_engine_defaults() -> XrfResult {
-  // GAMMA's re-encoded `ambient\blowout\blowout_boom_01` carries these two bytes as its first comment.
+  // A modpack's re-encoded `ambient\blowout\blowout_boom_01` carries these two bytes as its first comment.
   for first in [vec![0x03, 0x3d], Vec::new()] {
     let file: SoundFile = SoundFile::read_from_bytes(&sound(&[first]))?;
 

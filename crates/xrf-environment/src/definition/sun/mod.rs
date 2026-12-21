@@ -1,4 +1,4 @@
-//! The sun: its sprites and flares, and Monolith's table of where it stands.
+//! The sun: its sprites and flares, and the extended engine's table of where it stands.
 
 pub(crate) mod lens_flare;
 pub(crate) mod lens_flare_key;

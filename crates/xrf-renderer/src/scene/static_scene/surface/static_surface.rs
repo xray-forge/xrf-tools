@@ -40,10 +40,10 @@ impl StaticSurface {
   /// A lightmap: hemisphere in alpha and sun in green, at the lightmap coordinate.
   pub(crate) const HAS_HEMI: u32 = 1 << 4;
   pub(crate) const IS_CUT_OUT: u32 = 1 << 5;
-  /// Water's: one blending over the depth behind it, as `water_soft` and every Anomaly program does.
+  /// Water's: one blending over the depth behind it, as `water_soft` and every extended engine program does.
   pub(crate) const IS_SOFT_WATER: u32 = 1 << 6;
-  /// Water drawn by one of Anomaly's programs, and the switches it defines.
-  pub(crate) const IS_ANOMALY_WATER: u32 = 1 << 7;
+  /// Water drawn by one of the extended engine's programs, and the switches it defines.
+  pub(crate) const IS_EXTENDED_WATER: u32 = 1 << 7;
   pub(crate) const IS_REFLECTING: u32 = 1 << 8;
   pub(crate) const IS_SPECULAR: u32 = 1 << 9;
   pub(crate) const IS_TRANSPARENT: u32 = 1 << 10;

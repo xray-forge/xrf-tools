@@ -90,8 +90,8 @@ ports that code:
 box placed by a saved transform whose corners give the same bits (`EditableObjectTransform::find_saved`), or else at
 the origin with its own saved box matrix.
 
-Of the 20 shipped files, 15 (GSC's `l12u_sarcofag` among them) round-trip byte for byte. Five of GAMMA's hold boxes no
-saved text can produce; they come back within 6.1e-5 with the same environments and faces.
+Of the 20 shipped files, 15 (GSC's `l12u_sarcofag` among them) round-trip byte for byte. Five of a modpack's hold boxes
+no saved text can produce; they come back within 6.1e-5 with the same environments and faces.
 
 ### Fog volumes
 
@@ -402,7 +402,7 @@ render triangle, or only a tree's, lies on.
   decompile folds the two into one two-sided face.
 
 Exported again as the Build exports them, every vanilla `level.hom` polygon comes back, and every `level.som` polygon of
-CS, CoC, Anomaly and GAMMA.
+CS, CoC, the extended tree and a modpack over it.
 
 ### Ladders and breakables
 
@@ -525,8 +525,8 @@ by name. `level.game`, `level.env_mod` and `level.fog_vol` are written for every
 the rest only where their tool exports something. `write_to_directory` writes them, each staged, saying of each whether
 it is new, the same or changed.
 
-- All 22 vanilla CoP levels decompile and export every such file byte for byte. Across the other trees the
-  differences are the ones each conversion above names, plus nine Anomaly and GAMMA underground levels that ship no
+- All 22 vanilla CoP levels decompile and export every such file byte for byte. Across the other trees the differences
+  are the ones each conversion above names, plus nine extended tree and modpack underground levels that ship no
   `level.env_mod` or `level.fog_vol`, which CoP's Build always writes.
 - Vanilla CoP's `labx8`, `zaton` and `mp_atp`, and CS's `agroprom_underground`, decompile, read back to the same bytes,
   and export every file byte for byte; so does GSC's own `labx8` scene.
@@ -608,8 +608,8 @@ A model flagged `eoUsingLOD` gets its impostor first, as `BuildObjectLOD` makes 
   its strip;
 - the strips read from the textures and merged with their normals into `level_lods.dds` and `level_lods_nm.dds`
   by the details' atlas packer, DXT5 with mips;
-- 512 by 64 strips, up to 4096 a side (`LevelBuildImpostorLimit::Extended`, as Anomaly's largest levels ship 4096 by
-  2048). `Sdk` keeps SDK 0.7's 2048 and refuses past its 128 strips (`level build --sdk-impostor-atlas`).
+- 512 by 64 strips, up to 4096 a side (`LevelBuildImpostorLimit::Extended`, as the extended tree's largest levels ship
+  4096 by 2048). `Sdk` keeps SDK 0.7's 2048 and refuses past its 128 strips (`level build --sdk-impostor-atlas`).
 
 ### Details and the AI map
 

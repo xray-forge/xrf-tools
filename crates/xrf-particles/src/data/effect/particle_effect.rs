@@ -26,7 +26,7 @@ pub struct ParticleEffect {
   pub actions: Vec<ParticleAction>,
   pub flags: u32,
   pub frame: Option<ParticleEffectFrame>,
-  /// What the effect draws; absent on an effect that draws nothing, which two of GAMMA's are.
+  /// What the effect draws; absent on an effect that draws nothing, which two of a modpack's are.
   pub sprite: Option<ParticleEffectSprite>,
   pub time_limit: Option<f32>,
   pub collision: Option<ParticleEffectCollision>,

@@ -16,8 +16,8 @@ pub struct LtxProjectOptions {
   /// Whether a resolved root is kept for the life of the project.
   ///
   /// Off by default, because holding one is only worth it for a caller that asks for the same root again: a resolved
-  /// Anomaly `system.ltx` is tens of megabytes, and a sweep reading every root once would end holding the whole tree.
-  /// A long-lived session that reopens roots - the configs explorer - turns it on.
+  /// extended tree's `system.ltx` is tens of megabytes, and a sweep reading every root once would end holding the whole
+  /// tree. A long-lived session that reopens roots - the configs explorer - turns it on.
   pub is_caching_resolutions: bool,
 }
 

@@ -55,7 +55,7 @@ impl EnvironmentFixture {
     self
   }
 
-  /// Resolves the tree with DLTX, as Anomaly's is.
+  /// Resolves the tree with DLTX, as an extended tree is.
   pub(super) fn with_dltx(mut self) -> Self {
     self.is_dltx = true;
 
@@ -101,7 +101,7 @@ pub(super) fn messages(catalog: &EnvironmentCatalog, rule: EnvironmentRule) -> V
     .collect()
 }
 
-/// A vanilla keyframe writing every key OpenXRay requires, naming the fixture's definitions.
+/// A vanilla keyframe writing every key the vanilla engine requires, naming the fixture's definitions.
 pub(super) fn vanilla_keyframe(time: &str) -> String {
   format!(
     "[{time}]
@@ -133,7 +133,8 @@ wind_velocity = 5
   )
 }
 
-/// An extended keyframe writing every key Monolith requires, and none of the sun's angles, which it does not read.
+/// An extended keyframe writing every key the extended engine requires, and none of the sun's angles, which it does not
+/// read.
 pub(super) fn extended_keyframe(time: &str) -> String {
   format!(
     "[{time}]
@@ -164,7 +165,7 @@ bloom_threshold = 2.5
   )
 }
 
-/// Monolith's sun table, every hour written.
+/// The extended engine's sun table, every hour written.
 pub(super) fn sun_table() -> String {
   (0..24)
     .map(|hour| {

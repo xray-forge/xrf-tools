@@ -90,7 +90,7 @@ Check both the declaration (what was asked for) and the outcome (what was found 
 
 ## Alpha and draw mode
 
-Surfaces are described for OpenXRay's DX11 renderer, its default.
+Surfaces are described for the vanilla engine's DX11 renderer, its default.
 
 **Scripts first.** `XraySurfaceResolver::describe` looks for a shader script, `shaders\r3\<name>.s` (with `\` in the
 name read as `_`), before the library, because the engine uses a script instead of the library entry when one exists.

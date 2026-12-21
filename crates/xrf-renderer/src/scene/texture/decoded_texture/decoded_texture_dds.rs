@@ -42,7 +42,8 @@ impl DecodedTexture {
       Some(format) if metadata.is_cubemap => Self::from_cube_blocks(file.get_data(), &metadata, format, levels),
       None if metadata.is_cubemap => match Self::find_texel_cube_format(&metadata.format) {
         Some(format) => Self::from_cube_blocks(file.get_data(), &metadata, format, levels),
-        // No GPU format holds three bytes a texel, so a 24-bit cube (GAMMA's night skies) gains an opaque alpha.
+        // No GPU format holds three bytes a texel, so a 24-bit cube (a modded tree's night skies) gains an opaque
+        // alpha.
         None if metadata.format == DdsFormat::D3d(D3DFormat::R8G8B8) => Self::from_cube_blocks(
           &Self::widen_bgr(file.get_data()),
           &metadata,
@@ -295,7 +296,7 @@ impl DecodedTexture {
   }
 
   /// The GPU format a cube of texels uploads as, raw: four bytes each, the way an irradiance cube is stored, or four
-  /// half floats, the way a high dynamic range sky is (GAMMA's); `None` for any other texel layout.
+  /// half floats, the way a modded tree's high dynamic range sky is; `None` for any other texel layout.
   fn find_texel_cube_format(format: &DdsFormat) -> Option<wgpu::TextureFormat> {
     Some(match format {
       DdsFormat::D3d(D3DFormat::A8R8G8B8 | D3DFormat::X8R8G8B8) => wgpu::TextureFormat::Bgra8Unorm,

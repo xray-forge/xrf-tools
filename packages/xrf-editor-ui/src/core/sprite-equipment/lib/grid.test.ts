@@ -26,8 +26,8 @@ describe("toEquipmentGrid", () => {
   });
 
   it("counts a partly covered cell as a cell", () => {
-    // Anomaly's sheet is 4096 tall and its last icons sit in row 82, which ends four pixels past it. Flooring here is
-    // what dropped that row entirely.
+    // The extended tree's sheet is 4096 tall and its last icons sit in row 82, which ends four pixels past it. Flooring
+    // here is what dropped that row entirely.
     const grid: IEquipmentGrid = toEquipmentGrid(8192, 4096, 50, []);
 
     expect(grid.sheetColumns).toBe(164);

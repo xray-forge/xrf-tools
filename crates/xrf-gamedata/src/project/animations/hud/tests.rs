@@ -49,7 +49,7 @@ fn only_the_extended_engine_falls_back_to_the_idle_motion() {
 
 #[test]
 fn one_missing_motion_is_one_finding_however_many_huds_and_hands_it_reaches() {
-  // Anomaly's `ak74_idle_moving_w_glm`: a typo several HUD sections inherit, missing from every hands set.
+  // The extended tree's `ak74_idle_moving_w_glm`: a typo several HUD sections inherit, missing from every hands set.
   let mut requests: PlayerHudMotionRequests = PlayerHudMotionRequests::default();
 
   for hud in ["wpn_ak74_hud", "wpn_ak74m_hud"] {
@@ -134,8 +134,8 @@ fn hands_playing_every_motion_or_a_variant_of_it_are_valid() {
 
 #[test]
 fn hands_whose_model_is_missing_are_one_finding_and_judge_no_weapon() {
-  // Anomaly's `[actor_hud_radiation]` names a hands model that is not shipped. That is its own problem, said once,
-  // rather than one more message for every motion a weapon asks of it.
+  // The extended tree's `[actor_hud_radiation]` names a hands model that is not shipped. That is its own problem, said
+  // once, rather than one more message for every motion a weapon asks of it.
   let root: PathBuf = GeneratedResources::create_dir("player_hud/missing_model").unwrap();
 
   xrf_fs::create_dir_all(root.join("configs")).unwrap();

@@ -110,7 +110,7 @@ impl<'a> EnvironmentVerifier<'a> {
   }
 
   /// The textures a keyframe draws, by what they are: its sky cube and the cube's `#small` twin, and its clouds. An
-  /// empty name draws nothing rather than a missing texture, as Anomaly's cycles name no clouds.
+  /// empty name draws nothing rather than a missing texture, as the extended tree's cycles name no clouds.
   fn list_keyframe_textures(
     section: &EnvironmentSection<WeatherKey>,
     engine: XrayEngine,

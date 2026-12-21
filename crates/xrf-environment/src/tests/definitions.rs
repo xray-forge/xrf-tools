@@ -35,9 +35,9 @@ fn says_which_definition_a_keyframe_names_is_missing() {
   );
 }
 
-// OpenXRay looks in `system.ltx` for a sun or a collection its own configs lack; Monolith does not.
+// The vanilla engine looks in `system.ltx` for a sun or a collection its own configs lack; the extended one does not.
 #[test]
-fn finds_a_legacy_definition_in_system_ltx_on_openxray_alone() {
+fn finds_a_legacy_definition_in_system_ltx_on_the_vanilla_engine_alone() {
   let keyframe: String = vanilla_keyframe("00:00:00").replace("sun = sun", "sun = legacy_sun");
   let fixture: EnvironmentFixture = EnvironmentFixture::new()
     .with(
@@ -107,7 +107,7 @@ fn says_which_bolt_a_collection_names_is_missing() {
 }
 
 #[test]
-fn needs_the_strike_settings_from_either_config_on_openxray() {
+fn needs_the_strike_settings_from_either_config_on_the_vanilla_engine() {
   let fallback: EnvironmentFixture = clean_day().without("environment\\environment.ltx").with(
     "system.ltx",
     "[thunderbolt_common]\naltitude = 20, 30\ndelta_longitude = 30\nfog_color = 0.1\nmin_dist_factor = 0.9\n\
@@ -131,8 +131,8 @@ fn needs_the_strike_settings_from_either_config_on_openxray() {
   );
 }
 
-// Both engines take the nearest strike as at most `MAX_DIST_FACTOR`; Monolith reads one altitude where OpenXRay reads a
-// range.
+// Both engines take the nearest strike as at most `MAX_DIST_FACTOR`; the extended engine reads one altitude where the
+// vanilla one reads a range.
 #[test]
 fn says_what_the_engine_makes_of_the_strike_settings() {
   let fixture: EnvironmentFixture = clean_day().with(
@@ -191,8 +191,8 @@ fn checks_a_sound_channel_as_the_engine_asserts_on_it() {
   );
 }
 
-// A Shadow of Chernobyl ambient is its own channel, which OpenXRay still reads, from the sound channels config under
-// the ambient's name rather than from the ambient's own section.
+// A Shadow of Chernobyl ambient is its own channel, which the vanilla engine still reads, from the sound channels
+// config under the ambient's name rather than from the ambient's own section.
 #[test]
 fn reads_a_shadow_of_chernobyl_ambient_as_the_channel_of_its_name() {
   let fixture: EnvironmentFixture = clean_day()
@@ -222,7 +222,8 @@ fn reads_a_shadow_of_chernobyl_ambient_as_the_channel_of_its_name() {
   );
 }
 
-// Monolith asserts on an ambient that plays nothing as OpenXRay does, and reads its channels by one spelling alone.
+// The extended engine asserts on an ambient that plays nothing as the vanilla one does, and reads its channels by one
+// spelling alone.
 #[test]
 fn refuses_an_ambient_with_nothing_to_play_on_either_engine() {
   let fixture: EnvironmentFixture = clean_day().with(
@@ -308,7 +309,7 @@ fn demotes_a_finding_in_a_definition_the_engine_never_loads() {
   );
 }
 
-// Anomaly keeps shared ambients under `ambients\` too, included by `ambients.ltx` rather than named for a level.
+// Extended trees keep shared ambients under `ambients\` too, included by `ambients.ltx` rather than named for a level.
 #[test]
 fn reads_a_file_ambients_ltx_includes_as_shared_rather_than_a_levels() {
   let fixture: EnvironmentFixture = clean_day()

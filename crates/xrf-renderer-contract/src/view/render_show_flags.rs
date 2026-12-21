@@ -18,7 +18,7 @@ pub struct RenderShowFlags {
   /// either way.
   pub is_lens_flared: bool,
   /// Whether the sun's light shafts are drawn through its shadow, `r2_sun_shafts` (`r2_sunshafts_mode volumetric` on
-  /// Monolith) at its highest quality.
+  /// the extended engine) at its highest quality.
   pub is_sun_shafted: bool,
   /// Whether the level's wall marks are laid over its surfaces.
   pub is_wallmarked: bool,

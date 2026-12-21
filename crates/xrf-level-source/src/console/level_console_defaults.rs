@@ -10,8 +10,8 @@ use xrf_vfs::{FsgameFile, XrayRoots, XraySearch};
 
 use crate::report::LevelReport;
 
-/// Console lighting, exposure and colour settings: the installation's `user.ltx` over the shipped defaults (Anomaly's
-/// `default_controls.ltx`). `None` leaves a setting to the engine.
+/// Console lighting, exposure and colour settings: the installation's `user.ltx` over the shipped defaults (the
+/// extended tree's `default_controls.ltx`). `None` leaves a setting to the engine.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -41,7 +41,7 @@ pub struct LevelConsoleDefaults {
 }
 
 impl LevelConsoleDefaults {
-  /// Shipped console defaults, one command per line, which Anomaly copies into `user.ltx` on first run.
+  /// Shipped console defaults, one command per line, which the extended tree copies into `user.ltx` on first run.
   const SHIPPED: &'static str = "configs/default_controls.ltx";
 
   /// Installation console file in the user data directory.
@@ -96,7 +96,7 @@ impl LevelConsoleDefaults {
       let number = |range: RangeInclusive<f32>| Self::parse_number(value, &range);
 
       // The ranges `xrRender_console.cpp` registers. Engines differ only on the bloom kernel scale's minimum
-      // (OpenXRay 0.5, Anomaly 0.05); the `r__` commands are Anomaly's.
+      // (vanilla 0.5, extended 0.05); the `r__` commands are the extended engine's.
       match name.to_ascii_lowercase().as_str() {
         "r2_tonemap" => defaults.is_tonemapped = Self::parse_switch(value),
         "r2_tonemap_amount" => defaults.tonemap_amount = number(0.0..=1.0),

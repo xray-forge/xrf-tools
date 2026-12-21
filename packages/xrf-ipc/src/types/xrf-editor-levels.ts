@@ -129,7 +129,7 @@ export type LevelOpenRequest = {
   source: LevelSource;
   /** Trees the level and its textures are searched in. */
   roots: XrayRoots;
-  /** Whether the game's configs resolve with the Monolith/Anomaly DLTX patch dialect. */
+  /** Whether the game's configs resolve with the extended engine's DLTX patch dialect. */
   isDltx: boolean;
   /** Which engine the game's configs, its weather among them, are read as; detected on `auto`. */
   engine: XrayEngineChoice;
@@ -364,7 +364,7 @@ export type SceneFindingKind = `${ESceneFindingKind}`;
 export type SceneGameData = {
   /** Trees the scene's textures and shaders are searched in, in search order; none for a scene with no game data. */
   roots: XrayRoots;
-  /** Whether the game's configs resolve with the Monolith/Anomaly DLTX patch dialect. */
+  /** Whether the game's configs resolve with the extended engine's DLTX patch dialect. */
   isDltx: boolean;
   /** Which engine the game's configs are read as; detected on `auto`. */
   engine: XrayEngineChoice;
@@ -660,7 +660,7 @@ export type SceneOpenRequest = {
    * holding the scene's `levels` where it exists, else no game data.
    */
   gameRoots: XrayRoots | null;
-  /** Whether the game's configs resolve with the Monolith/Anomaly DLTX patch dialect. */
+  /** Whether the game's configs resolve with the extended engine's DLTX patch dialect. */
   isDltx: boolean;
   /** Which engine the game's configs are read as; detected on `auto`. */
   engine: XrayEngineChoice;

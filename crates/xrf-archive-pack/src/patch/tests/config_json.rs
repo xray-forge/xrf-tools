@@ -7,7 +7,7 @@ use crate::patch::config::{ArchivePatchConfig, ArchivePatchConfigJson};
 
 /// A configuration with every file-owned field populated and every per-run field distinctive.
 fn authored() -> ArchivePatchConfig {
-  let mut config: ArchivePatchConfig = ArchivePatchConfig::new("C:\\Games\\Anomaly", "C:\\out", "mypatch");
+  let mut config: ArchivePatchConfig = ArchivePatchConfig::new("C:\\Games\\Stalker", "C:\\out", "mypatch");
 
   config.include = vec![String::from("configs")];
   config.ignore = vec![String::from("configs\\text")];
@@ -65,7 +65,7 @@ fn what_the_run_owns_is_neither_written_nor_read_back() {
 #[test]
 fn an_absent_field_leaves_what_the_caller_holds() {
   // Importing layers rather than replaces, so an explicit option keeps winning over a file.
-  let mut held: ArchivePatchConfig = ArchivePatchConfig::new("C:\\Games\\Anomaly", "C:\\out", "patch");
+  let mut held: ArchivePatchConfig = ArchivePatchConfig::new("C:\\Games\\Stalker", "C:\\out", "patch");
 
   held.ignore = vec![String::from("kept")];
 

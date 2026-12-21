@@ -23,8 +23,8 @@ const PARALLAX_DISTANCE: f32 = 25.0;
 
 // The waves' coordinates a metre of the level spans, before the tiling: read off the level's own place, the engine's
 // `x` and `-z`, not the water mesh's UVs, which the levels map piece by piece, so the waves jumped along a line where
-// two triangles' UVs did not meet (the engine's and the shader pack's water both read UVs; IXRay's D3D11 water reads
-// the place at 0.3).
+// two triangles' UVs did not meet (the engine's and the shader pack's water both read UVs; a later engine's D3D11
+// water reads the place at 0.3).
 const WAVE_WORLD_SCALE: f32 = 0.3;
 
 // How many times the refractive water tiles the base coordinate.

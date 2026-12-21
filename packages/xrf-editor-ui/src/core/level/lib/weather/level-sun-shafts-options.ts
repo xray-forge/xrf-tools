@@ -9,13 +9,13 @@ export interface ILevelSunShaftsOptions extends RenderSunShafts {
   minimum: number;
 }
 
-/** Monolith's high quality, 30 steps, and no floor. */
+/** The extended engine's high quality, 30 steps, and no floor. */
 export const DEFAULT_LEVEL_SUN_SHAFTS_OPTIONS: ILevelSunShaftsOptions = {
   minimum: 0,
   steps: 30,
 };
 
-/** The bounds `r2_sunshafts_min` is offered between, as Monolith's console holds it. */
+/** The bounds `r2_sunshafts_min` is offered between, as the extended engine's console holds it. */
 export const LEVEL_SUN_SHAFTS_MINIMUM_LIMITS = { max: 0.5, min: 0, step: 0.01 } as const;
 
 /**

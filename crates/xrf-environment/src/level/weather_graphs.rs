@@ -14,7 +14,7 @@ use crate::level::weather_graph_state::WeatherGraphState;
 pub struct WeatherGraphs {
   /// Every section whose lines are all states and weights.
   pub graphs: Vec<WeatherGraph>,
-  /// Atmosfear's states and their cycles, on Anomaly.
+  /// Atmosfear's states and their cycles, on the extended engine.
   pub atmosfear: Vec<AtmosfearCycle>,
 }
 
@@ -23,7 +23,7 @@ impl WeatherGraphs {
   pub const ATMOSFEAR: &'static str = "atmosfear";
   const ATMOSFEAR_CYCLES: &'static str = "weather_cycles";
 
-  /// Reads the graphs, and Atmosfear's states where the engine is Monolith's.
+  /// Reads the graphs, and Atmosfear's states where the engine is the extended one.
   pub(crate) fn read(ltx: &Ltx, engine: XrayEngine) -> Self {
     let graphs: Vec<WeatherGraph> = ltx
       .iter()

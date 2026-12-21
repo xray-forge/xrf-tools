@@ -46,7 +46,7 @@ impl<'a> LightsPacker<'a> {
   /// What a spot with no projector of its own projects (`r2_rendertarget.cpp`).
   const DEFAULT_PROJECTOR: &'static str = "lights\\lights_spot01";
 
-  /// `idle_light_range_delta`'s default (xray-16's `CCustomZone::Load`), and the only value xray-monolith knows.
+  /// `idle_light_range_delta`'s default (xray-16's `CCustomZone::Load`), and the only value the extended engine knows.
   const ZONE_RANGE_JITTER: f32 = 0.25;
 
   /// A light's own shaft quality, intensity and distance where its owner sets none (`light::light`).
@@ -211,8 +211,8 @@ impl<'a> LightsPacker<'a> {
         animator_scale: lamp.main_brightness / 255.0 * lamp.ambient_power,
         is_shadowed: section.and_then(|it| it.get_bool("ambient_shadow")).unwrap_or(false),
         source: LightSource::Lamp,
-        // Monolith sets the ambient light's shafts by the section's `ambient_volumetric`, which its forcing overrides;
-        // OpenXRay never asks for them. Neither sets its values, which keep the light's own.
+        // The extended engine sets the ambient light's shafts by the section's `ambient_volumetric`, which its forcing
+        // overrides; The vanilla engine never asks for them. Neither sets its values, which keep the light's own.
         volumetric: Some(LightVolumetric {
           is_asked: false,
           quality: Self::VOLUMETRIC_DEFAULT,
@@ -256,8 +256,8 @@ impl<'a> LightsPacker<'a> {
       object.header.position.y + height,
       object.header.position.z,
     );
-    // OpenXRay sets no values on a zone's shafts, which keep the light's own; Monolith reads the section's, which its
-    // forcing then overrides.
+    // The vanilla engine sets no values on a zone's shafts, which keep the light's own; the extended engine reads the
+    // section's, which its forcing then overrides.
     let volumetric: Option<LightVolumetric> =
       (section.get_bool("idle_light_volumetric") == Some(true)).then_some(LightVolumetric {
         is_asked: true,
@@ -359,7 +359,8 @@ impl<'a> LightsPacker<'a> {
       source: LightSource::Artefact {
         is_detector_hidden: AlifeObjectItemArtefact::is_detector_hidden(section),
       },
-      // OpenXRay never sets an artefact's shafts; Monolith reads `idle_light_volumetric`, which no shipped artefact sets.
+      // The vanilla engine never sets an artefact's shafts; the extended engine reads `idle_light_volumetric`, which no
+      // shipped artefact sets.
       volumetric: None,
     });
   }

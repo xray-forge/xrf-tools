@@ -112,8 +112,8 @@ impl<'a> ArchiveStatisticsCollector<'a> {
       self.empty_files += 1;
     }
 
-    // A volume of either format keeps a payload compressed only where it shrank. Not a defect: Anomaly stores every
-    // `geom`, `cform` and `ai` payload uncompressed.
+    // A volume of either format keeps a payload compressed only where it shrank. Not a defect: the extended tree stores
+    // every `geom`, `cform` and `ai` payload uncompressed.
     if stored == Some(size) {
       self.stored_uncompressed += 1;
     }

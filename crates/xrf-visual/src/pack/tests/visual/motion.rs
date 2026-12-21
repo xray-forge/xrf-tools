@@ -11,7 +11,8 @@ use crate::pack::visual::motion::visual_motion_bake::VisualMotionBake;
 use crate::pack::visual::motion::visual_motion_baker::VisualMotionBaker;
 use crate::pack::visual::motion::visual_motion_pose::VisualMotionPose;
 
-/// The measured case behind the reported duration: `s98b_reload` of Anomaly's `ceasar_hand_am98b_hud_animation.omf`.
+/// The measured case behind the reported duration: `s98b_reload` of the extended tree's
+/// `ceasar_hand_am98b_hud_animation.omf`.
 const RELOAD_FRAMES: u32 = 269;
 const RELOAD_SPEED: f32 = 1.2;
 

@@ -11,7 +11,10 @@ export interface ILevelLightScales {
   ambient: number;
 }
 
-/** Anomaly's `img_corrections` over the finished frame: `r__exposure`, `r__gamma`, `r__saturation`, `r__color_grading`. */
+/**
+ * The extended engine's `img_corrections` over the finished frame: `r__exposure`, `r__gamma`, `r__saturation`,
+ * `r__color_grading`.
+ */
 export interface ILevelImageCorrections {
   exposure: number;
   gamma: number;
@@ -39,14 +42,14 @@ export interface ILevelConsoleProfile {
   corrections: ILevelImageCorrections;
 }
 
-/** OpenXRay's console defaults, which bloom the whole frame. */
-export const OPENXRAY_LEVEL_BLOOM: ILevelBloom = { isEnabled: true, radius: 3, strength: 0.7, threshold: 0.00001 };
+/** The vanilla engine's console defaults, which bloom the whole frame. */
+export const VANILLA_LEVEL_BLOOM: ILevelBloom = { isEnabled: true, radius: 3, strength: 0.7, threshold: 0.00001 };
 
-/** Monolith's console defaults: the threshold at one, which holds the bloom back to the brightest. */
-export const MONOLITH_LEVEL_BLOOM: ILevelBloom = { ...OPENXRAY_LEVEL_BLOOM, threshold: 1 };
+/** The extended engine's console defaults: the threshold at one, which holds the bloom back to the brightest. */
+export const EXTENDED_LEVEL_BLOOM: ILevelBloom = { ...VANILLA_LEVEL_BLOOM, threshold: 1 };
 
 /** No bloom: what the settings alone draw. */
-export const NO_LEVEL_BLOOM: ILevelBloom = { ...OPENXRAY_LEVEL_BLOOM, isEnabled: false };
+export const NO_LEVEL_BLOOM: ILevelBloom = { ...VANILLA_LEVEL_BLOOM, isEnabled: false };
 
 /** Nothing scaled, as the engine's own console leaves it. */
 export const NEUTRAL_LEVEL_LIGHT_SCALES: ILevelLightScales = { ambient: 1, hemi: 1, sun: 1 };
@@ -84,10 +87,10 @@ export const GAMMA_LEVEL_CONSOLE_PROFILE: ILevelConsoleProfile = {
 
 /**
  * What XRF's render presets ship in `rspec_shared.ltx`: the hemisphere at 0.6 and the ambient at 0.1, a tonemap brought
- * to 1.1 floored at 0.4, and OpenXRay's bloom, which they leave alone.
+ * to 1.1 floored at 0.4, and the vanilla engine's bloom, which they leave alone.
  */
 export const XRF_LEVEL_CONSOLE_PROFILE: ILevelConsoleProfile = {
-  bloom: OPENXRAY_LEVEL_BLOOM,
+  bloom: VANILLA_LEVEL_BLOOM,
   corrections: NEUTRAL_LEVEL_IMAGE_CORRECTIONS,
   exposure: { adaptation: 0.2, amount: 1, compensation: 0, isEnabled: true, lowLuminance: 0.4, middleGray: 1.1 },
   lightScales: { ambient: 0.1, hemi: 0.6, sun: 1 },
@@ -95,7 +98,7 @@ export const XRF_LEVEL_CONSOLE_PROFILE: ILevelConsoleProfile = {
 
 /** OpenXRay's own console defaults: its exposure and bloom, nothing scaled or corrected. */
 export const OPENXRAY_LEVEL_CONSOLE_PROFILE: ILevelConsoleProfile = {
-  bloom: OPENXRAY_LEVEL_BLOOM,
+  bloom: VANILLA_LEVEL_BLOOM,
   corrections: NEUTRAL_LEVEL_IMAGE_CORRECTIONS,
   exposure: DEFAULT_RENDER_EXPOSURE_SETTINGS,
   lightScales: NEUTRAL_LEVEL_LIGHT_SCALES,
@@ -126,7 +129,7 @@ export function toGameLevelConsoleProfile(
   engine: XrayEngine
 ): ILevelConsoleProfile {
   const [r, g, b] = defaults.colorGrading ?? NEUTRAL_LEVEL_IMAGE_CORRECTIONS.grading;
-  const bloom: ILevelBloom = engine === EXrayEngine.EXTENDED ? MONOLITH_LEVEL_BLOOM : OPENXRAY_LEVEL_BLOOM;
+  const bloom: ILevelBloom = engine === EXrayEngine.EXTENDED ? EXTENDED_LEVEL_BLOOM : VANILLA_LEVEL_BLOOM;
 
   return {
     bloom: {

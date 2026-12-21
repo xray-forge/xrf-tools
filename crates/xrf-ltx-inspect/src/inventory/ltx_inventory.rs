@@ -23,7 +23,7 @@ impl LtxInventory {
   /// Every entry point whose resolution reaches one config, in project order.
   ///
   /// Walks the include graph upward rather than storing the answer per file: a config included by twenty others has
-  /// one or two entry points above it, and storing the closure for every file of an Anomaly tree would be a table
+  /// one or two entry points above it, and storing the closure for every file of the extended tree would be a table
   /// larger than the inventory itself. An entry point answers itself.
   pub fn list_entry_points_of(&self, path: &str) -> Vec<String> {
     let mut reached: Vec<String> = Vec::new();

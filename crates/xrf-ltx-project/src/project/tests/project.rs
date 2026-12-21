@@ -101,8 +101,8 @@ fn does_not_treat_a_named_included_file_as_an_entry() -> XrfResult {
 
 #[test]
 fn does_not_treat_a_file_included_after_a_section_as_an_entry() -> XrfResult {
-  // Anomaly places includes after sections, and the file they name inherits from the includer. Treated as an entry it
-  // would be read standalone and reported as inheriting an unknown section.
+  // The extended tree places includes after sections, and the file they name inherits from the includer. Treated as an
+  // entry it would be read standalone and reported as inheriting an unknown section.
   let root: PathBuf = create_root("trailing")?;
 
   xrf_fs::write(root.join("root.ltx"), "[base]\nvalue = 1\n\n#include \"child.ltx\"\n")?;

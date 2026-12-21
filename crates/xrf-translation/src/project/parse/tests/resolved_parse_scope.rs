@@ -100,7 +100,7 @@ fn a_text_root_holding_several_languages_still_resolves_to_the_one_named() -> Xr
 fn a_scope_still_holding_another_language_is_refused() -> XrfResult {
   // The dangerous shape: tables sit directly in the scope, so the run would read them as English, and
   // a Russian directory beside them would be swept up by the same recursive listing and filed as
-  // English too. On an Anomaly-sized tree that is thousands of entries mislabelled with no complaint.
+  // English too. On a tree the extended engine's size that is thousands of entries mislabelled with no complaint.
   let root: &str = "parse_scope/mixed";
 
   GeneratedResources::write(&format!("{root}/st_a.xml"), table("st_a", "A"))?;

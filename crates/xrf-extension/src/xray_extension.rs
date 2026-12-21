@@ -112,7 +112,7 @@ declare_xray_extensions! {
   GeomX => "geomx",
   Gs => "gs",
   H => "h",
-  /// The D3D11 shader sources IX-Ray ships loose in `shaders\d3d11\`, beside the older renderers' `.ps`/`.vs` pairs.
+  /// The D3D11 shader sources some trees ship loose in `shaders\d3d11\`, beside the older renderers' `.ps`/`.vs` pairs.
   Hlsl => "hlsl",
   Hom => "hom",
   Hs => "hs",

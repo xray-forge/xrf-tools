@@ -162,7 +162,7 @@ impl XrayArchiveSource {
 }
 
 /// Written by hand rather than derived, because a derived one would print the whole name table - 17,188 assets for
-/// Anomaly's texture volumes alone. What identifies a mount is which volume set it is and how much it holds.
+/// The extended tree's texture volumes alone. What identifies a mount is which volume set it is and how much it holds.
 impl Debug for XrayArchiveSource {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
     formatter

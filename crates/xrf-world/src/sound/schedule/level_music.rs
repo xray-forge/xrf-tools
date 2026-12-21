@@ -17,15 +17,15 @@ const SEED: u64 = 0x0B5E_55ED;
 /// How long the music waits to pick again when no track is eligible.
 const RECHECK: Duration = Duration::from_secs(10);
 
-/// Where OpenXRay plays a track's halves where its stereo file is missing, from the listener.
+/// Where the vanilla engine plays a track's halves where its stereo file is missing, from the listener.
 const HALF_POSITIONS: [[f32; 3]; 2] = [[-0.5, 0.0, 0.3], [0.5, 0.0, 0.3]];
 
 /// A level's music as `CLevelSoundManager::Update` plays it, with the viewer's `WorldMusicCommand`s on top. When no
 /// track plays and the check is due, it picks one eligible by the game's hour, 2D at its volume, or checks again after
 /// ten seconds; a track that ends waits a drawn pause.
 ///
-/// OpenXRay picks at random among the eligible. Monolith shuffles the tracks once and takes the first eligible one not
-/// yet played, reshuffling when none is left.
+/// The vanilla engine picks at random among the eligible. The extended engine shuffles the tracks once and takes the
+/// first eligible one not yet played, reshuffling when none is left.
 pub(crate) struct LevelMusic {
   tracks: Vec<WorldMusicTrack>,
   engine: XrayEngine,
@@ -34,7 +34,7 @@ pub(crate) struct LevelMusic {
   /// The track played by hand, by its place in `tracks`, none while the schedule picks.
   chosen: Option<usize>,
   next: Duration,
-  /// Monolith's tracks played since the last shuffle.
+  /// The extended engine's tracks played since the last shuffle.
   played: Vec<usize>,
   random: SoundRandom,
 }
@@ -211,8 +211,8 @@ impl LevelMusic {
       .map_or(Duration::ZERO, |info| info.length)
   }
 
-  /// `SMusicTrack::Play`: the stereo file 2D, or OpenXRay's halves either side, each at the track's volume, from
-  /// `offset` into it.
+  /// `SMusicTrack::Play`: the stereo file 2D, or the vanilla engine's halves either side, each at the track's volume,
+  /// from `offset` into it.
   fn play(&self, emitters: &mut SoundEmitters, index: usize, now: Duration, offset: Duration) -> PlayingTrack {
     let track: &WorldMusicTrack = &self.tracks[index];
     let play = |sound, position| SoundPlay {

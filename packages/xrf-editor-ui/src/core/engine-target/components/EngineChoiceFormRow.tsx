@@ -26,7 +26,7 @@ export function EngineChoiceFormRow({ engine, isDisabled }: IEngineChoiceFormRow
   return (
     <ChoiceFormRow
       label={"Engine"}
-      description={`${auto}. Vanilla: OpenXRay and Call of Pripyat; Extended: Anomaly. Remembered per root.`}
+      description={`${auto}. Vanilla: stock Call of Pripyat; Extended: the extended engine. Remembered per root.`}
       options={options}
       value={engine.choice}
       isDisabled={isDisabled}

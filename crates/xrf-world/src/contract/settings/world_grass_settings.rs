@@ -2,8 +2,8 @@ use serde::{Deserialize, Serialize};
 use xrf_renderer_contract::RenderGrassBender;
 use xrf_setting_schema::SettingSchema;
 
-/// What of a host's creatures and shots bends the grass, as monolith's `IGame_Persistent` grass benders pick them
-/// (`ssfx_grass_interactive`, `ssfx_int_grass_params_2`). How the grass bends, and whether at all, is the view's
+/// What of a host's creatures and shots bends the grass, as the extended engine's `IGame_Persistent` grass benders pick
+/// them (`ssfx_grass_interactive`, `ssfx_int_grass_params_2`). How the grass bends, and whether at all, is the view's
 /// (`RenderGrassBendingSettings`).
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
@@ -33,7 +33,7 @@ impl WorldGrassSettings {
 }
 
 impl Default for WorldGrassSettings {
-  /// Anomaly's `user.ltx`: eight benders to 2,000 square metres, shots at 0.3 over two metres.
+  /// The extended tree's `user.ltx`: eight benders to 2,000 square metres, shots at 0.3 over two metres.
   fn default() -> Self {
     Self {
       benders: 8,

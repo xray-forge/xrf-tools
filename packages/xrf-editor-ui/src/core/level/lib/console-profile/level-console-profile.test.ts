@@ -3,15 +3,15 @@ import { EXrayEngine } from "@xrf/ipc/types/xrf-engine-target";
 import { LevelConsoleDefaults } from "@xrf/ipc/types/xrf-level-source";
 
 import {
+  EXTENDED_LEVEL_BLOOM,
   GAMMA_LEVEL_CONSOLE_PROFILE,
   ILevelConsoleProfile,
-  MONOLITH_LEVEL_BLOOM,
   NEUTRAL_LEVEL_IMAGE_CORRECTIONS,
   NEUTRAL_LEVEL_LIGHT_SCALES,
   NO_LEVEL_BLOOM,
-  OPENXRAY_LEVEL_BLOOM,
   toGameLevelConsoleProfile,
   toSettingsLevelConsoleProfile,
+  VANILLA_LEVEL_BLOOM,
 } from "@/core/level/lib/console-profile/level-console-profile";
 import {
   DEFAULT_LEVEL_LOOK_CHOICE,
@@ -75,10 +75,10 @@ describe("level console profile", () => {
     const unset: LevelConsoleDefaults = { ...ANOMALY, bloomRadius: null, bloomStrength: null, bloomThreshold: null };
 
     expect(toGameLevelConsoleProfile(unset, DEFAULT_RENDER_EXPOSURE_SETTINGS, EXrayEngine.VANILLA).bloom).toEqual(
-      OPENXRAY_LEVEL_BLOOM
+      VANILLA_LEVEL_BLOOM
     );
     expect(toGameLevelConsoleProfile(unset, DEFAULT_RENDER_EXPOSURE_SETTINGS, EXrayEngine.EXTENDED).bloom).toEqual(
-      MONOLITH_LEVEL_BLOOM
+      EXTENDED_LEVEL_BLOOM
     );
     expect(toSettingsLevelConsoleProfile(DEFAULT_RENDER_EXPOSURE_SETTINGS).bloom).toEqual(NO_LEVEL_BLOOM);
   });

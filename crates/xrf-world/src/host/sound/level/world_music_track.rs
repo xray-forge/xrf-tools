@@ -7,7 +7,8 @@ pub struct WorldMusicTrack {
   /// The entry's name, the stereo file's reference.
   pub name: String,
   pub stereo: WorldSound,
-  /// OpenXRay's halves, `<name>_l` and `<name>_r`, read where the stereo file is missing; none on Monolith.
+  /// The vanilla engine's halves, `<name>_l` and `<name>_r`, read where the stereo file is missing; none on the
+  /// extended engine.
   pub halves: Option<[WorldSound; 2]>,
   /// Game time of day it is picked within, in milliseconds, `m_ActiveTime`; the hours may cross midnight.
   pub hours: [u32; 2],

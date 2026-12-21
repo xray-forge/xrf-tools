@@ -33,16 +33,14 @@ impl DecodedTexture {
   /// A diffuse whose `alpha` cuts or weighs it with its colour rebuilt from its largest level, `dropped` below the
   /// file's own as a texture quality drops them, written as a BC7 DDS file that `from_dds` reads: each level keeps the
   /// coverage its file ships, so it thins with distance as it always did, and takes the colour of its solid texels
-  /// alone, averaged by
-  /// their coverage. A compressor that averaged the cut texels' black into its smaller levels darkened them (vanilla's
-  /// grass atlas loses two fifths of its brightness by its fifth level, and Anomaly's water splash turns from white to
-  /// grey by its third), and BC1 stores every cut texel black, which
-  /// the filter blends into a cut-out's edge as a dark outline; a cut texel takes its coarser level's colour, so no
-  /// filtered edge reads black. A cut-out's level whose alpha is one bit takes a smooth outline in place of the
-  /// texel grid's steps (`smooth_cut_out_edge`), at the same coverage; a graded or blended alpha is kept as its artist
-  /// drew it. None for a file
-  /// whose largest kept level cuts no texel, which has no black to keep from an edge and is drawn as shipped, at its own
-  /// layout's size.
+  /// alone, averaged by their coverage. A compressor that averaged the cut texels' black into its smaller levels
+  /// darkened them (vanilla's grass atlas loses two fifths of its brightness by its fifth level, and an extended tree's
+  /// water splash turns from white to grey by its third), and BC1 stores every cut texel black, which the filter blends
+  /// into a cut-out's edge as a dark outline; a cut texel takes its coarser level's colour, so no filtered edge reads
+  /// black. A cut-out's level whose alpha is one bit takes a smooth outline in place of the texel grid's steps
+  /// (`smooth_cut_out_edge`), at the same coverage; a graded or blended alpha is kept as its artist drew it. None for a
+  /// file whose largest kept level cuts no texel, which has no black to keep from an edge and is drawn as shipped, at
+  /// its own layout's size.
   ///
   /// # Errors
   ///

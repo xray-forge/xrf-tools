@@ -14,7 +14,7 @@ use crate::specific_character::SpecificCharacter;
 
 const PREFIX: &str = r"configs\gameplay";
 
-/// Shared part as Anomaly writes it under `gameplay\profiles`.
+/// Shared part as the extended tree writes it under `gameplay\profiles`.
 const STALKER_PART: &str = "<class>sim_default_stalker_0</class>\r\n<community>Stalker</community>\r\n<rank min=\"500\" \
                             max=\"3000\" />\r\n<reputation min=\"-500\" max=\"600\" />\r\n";
 

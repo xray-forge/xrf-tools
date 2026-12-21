@@ -12,6 +12,6 @@ pub(crate) struct ConfigsOpenRequest {
   pub roots: XrayRoots,
   /// Scope inside those trees, or nothing for all of them.
   pub prefix: Option<String>,
-  /// Whether to resolve with the Monolith/Anomaly DLTX patch dialect.
+  /// Whether to resolve with the extended engine's DLTX patch dialect.
   pub is_dltx: bool,
 }

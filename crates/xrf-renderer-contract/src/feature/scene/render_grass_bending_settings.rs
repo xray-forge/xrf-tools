@@ -24,7 +24,7 @@ pub struct RenderGrassBendingSettings {
 }
 
 impl Default for RenderGrassBendingSettings {
-  /// Anomaly's `user.ltx`: on, the player bending, at the shader's own strengths.
+  /// The extended engine's shipped `user.ltx`: on, the player bending, at the shader's own strengths.
   fn default() -> Self {
     Self {
       is_enabled: true,

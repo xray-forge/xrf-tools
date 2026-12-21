@@ -52,13 +52,13 @@ fn filter_weight(index: i32, last: i32, fraction: f32) -> f32 {
 
 // The sun's share at a point by one cascade (`view`) alone, its map the `layer` of `maps`: the comparisons over the
 // square of texels the filter reaches each way, slid continuously with the point (`filter_weight`), gathered four at a
-// time through the comparison sampler (`compare`, lit where the reference is no nearer the sun than the texel); the last
-// cascade fades out towards its far edge, on the side the camera looks towards, as `accum_sun_far` does. Both engines weight their taps (CoP's 7 × 7 of
-// hardware comparisons, Anomaly's PCSS); an unweighted square of single compares stepped its edge a texel at a time.
-// Each four are compared against the depth the surface's own plane has at their corner (`slope`, a texel across and
-// down, `cascade_slope`), so the filter's outer texels never read the surface a texel's rise away as its own shadow,
-// and the plane's rise over the half texel each of the four stands from the corner is given to the light: a steep
-// plane, a wall the sun grazes, otherwise shadowed itself across a recess.
+// time through the comparison sampler (`compare`, lit where the reference is no nearer the sun than the texel); the
+// last cascade fades out towards its far edge, on the side the camera looks towards, as `accum_sun_far` does. Both
+// engines weight their taps (CoP's 7 × 7 of hardware comparisons, the extended engine's PCSS); an unweighted square of
+// single compares stepped its edge a texel at a time. Each four are compared against the depth the surface's own plane
+// has at their corner (`slope`, a texel across and down, `cascade_slope`), so the filter's outer texels never read the
+// surface a texel's rise away as its own shadow, and the plane's rise over the half texel each of the four stands from
+// the corner is given to the light: a steep plane, a wall the sun grazes, otherwise shadowed itself across a recess.
 fn cascade_lit(maps: texture_depth_2d_array, layer: u32, compare: sampler_comparison, shadows: Shadows, view: u32,
   clip: vec4<f32>, uv: vec2<f32>, slope: vec2<f32>) -> f32 {
   let reach: i32 = sun_filter_reach(shadows);

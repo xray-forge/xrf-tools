@@ -10,8 +10,8 @@ use crate::build::level_build_atlas_sizes::LevelBuildAtlasSizes;
 pub enum LevelBuildImpostorLimit {
   /// SDK 0.7's, 2048 a side or 128 strips of 512 by 64; a level of more is refused, as that Level Editor refuses it.
   Sdk,
-  /// 4096 a side or 512 strips, as Anomaly's and GAMMA's editors grew it: their `jupiter` and `pripyat` ship a 4096 by
-  /// 2048 atlas of 130 to 153 strips.
+  /// 4096 a side or 512 strips, as the extended tree's and a modpack's editors grew it: their `jupiter` and `pripyat`
+  /// ship a 4096 by 2048 atlas of 130 to 153 strips.
   #[default]
   Extended,
 }

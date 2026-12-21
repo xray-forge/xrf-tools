@@ -123,7 +123,7 @@ impl WeatherKeyframe {
     let section: &EnvironmentSection<WeatherKey> = &self.section;
     let engine: XrayEngine = reader.get_engine();
     let name: &str = &section.name;
-    // OpenXRay warns past two, Monolith past five.
+    // The vanilla engine warns past two, the extended one past five.
     let color_limit: f32 = match engine {
       XrayEngine::Vanilla => 2.0,
       XrayEngine::Extended => 5.0,

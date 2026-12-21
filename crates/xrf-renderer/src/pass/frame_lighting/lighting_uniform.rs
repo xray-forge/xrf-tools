@@ -54,9 +54,9 @@ pub(crate) struct LightingUniform {
   pub cloud_drift: Vec4,
   /// The clouds' colour and cover; nothing where they are hidden.
   pub clouds: Vec4,
-  /// One for Anomaly's shading, the rain's density, one where the refractive glass draws glass in place of the
-  /// translucent surfaces, and one where the lighting is linear (`RenderColorSpace`): the colours here lit as linear
-  /// light, the irradiance cubes decoded where they are read.
+  /// One for the extended engine's shading, the rain's density, one where the refractive glass draws glass in place of
+  /// the translucent surfaces, and one where the lighting is linear (`RenderColorSpace`): the colours here lit as
+  /// linear light, the irradiance cubes decoded where they are read.
   pub engine: Vec4,
   /// The scale the frame's light is written at per cd/m² (`PreExposure`), then the last frame's, by which a history is
   /// brought to this one's, then the cd/m² a light of one in the engine's units stands for (`LightUnits`), the weather's

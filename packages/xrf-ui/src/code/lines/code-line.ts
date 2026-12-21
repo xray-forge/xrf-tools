@@ -28,11 +28,11 @@ export interface ICodeLine {
 /**
  * A document a listing can draw, which answers for a line only when one is asked for.
  *
- * A source rather than an array because the documents this listing exists for are too large to hold as one: Anomaly's
- * `system.ltx` resolves to 551,000 lines, and materialising them costs about a million objects that the next answer
- * throws away. A screen shows forty of them. Every number here is a fact about the whole document - the count decides
- * the scroll height, the widest number decides the gutter - and only `getLine` is per line, so nothing about laying
- * the document out depends on how much of it has been built.
+ * A source rather than an array because the documents this listing exists for are too large to hold as one: the
+ * extended tree's `system.ltx` resolves to 551,000 lines, and materialising them costs about a million objects that the
+ * next answer throws away. A screen shows forty of them. Every number here is a fact about the whole document - the
+ * count decides the scroll height, the widest number decides the gutter - and only `getLine` is per line, so nothing
+ * about laying the document out depends on how much of it has been built.
  *
  * A source is immutable in shape and may be mutable in content: a page arriving changes what `getLine` answers and
  * never how many lines there are or where one sits. A consumer that needs the listing redrawn when content lands hands

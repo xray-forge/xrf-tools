@@ -32,7 +32,7 @@ fn wet_darkening(gloss: f32) -> f32 {
 }
 
 // The normal written back; what the albedo is multiplied by, darker the wetter, and the gloss the wetness adds, as the
-// patch worked it out. Anomaly brightens by half the rain what it wets least.
+// patch worked it out. The extended engine brightens by half the rain what it wets least.
 @fragment
 fn fs_wet_apply(in: FullscreenVarying) -> WetLook {
   let texel: vec2<i32> = vec2<i32>(in.clip.xy);

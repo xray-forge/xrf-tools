@@ -11,7 +11,7 @@ use crate::level_decompile_context::LevelDecompileContext;
 
 /// A level's reverb volumes, between the scene's `sound_env.part` and the compiled `level.snd_env`.
 ///
-/// The CoP SDK's Build, like IX-Ray's editor, writes no `level.snd_env`: its exporter,
+/// The CoP SDK's Build, like later editors, writes no `level.snd_env`: its exporter,
 /// `CLevelSoundManager::MakeEnvGeometry`, is commented out. This ports it, and every shipped file is laid out as it
 /// writes: per exported volume, its box's 8 corners and 12 faces, the outer environment in front and the inner behind.
 pub struct LevelSoundEnvironmentConversion;

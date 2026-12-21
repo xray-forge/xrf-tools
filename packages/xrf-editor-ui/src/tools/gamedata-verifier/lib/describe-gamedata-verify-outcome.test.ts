@@ -6,7 +6,7 @@ import { ENotificationSeverity } from "@/core/notifications/lib";
 
 import { describeGamedataVerifyOutcome } from "./describe-gamedata-verify-outcome";
 
-const ROOT: string = "C:\\Games\\Anomaly\\gamedata";
+const ROOT: string = "C:\\Games\\Stalker\\gamedata";
 
 function check(patch: Partial<GamedataCheckSummary> = {}): GamedataCheckSummary {
   return { check: "ltx", status: "passed", summary: "", findings: 0, duration: 100, ...patch };

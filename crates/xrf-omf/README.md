@@ -89,7 +89,7 @@ id, one more than its index, rather than by position.
 
 Writes reject too many motions and versions newer than 4.
 
-Two shipped Anomaly HUD banks are truncated and refuse to read.
+Two shipped extended tree HUD banks are truncated and refuse to read.
 
 ## Checks
 

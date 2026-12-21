@@ -19,7 +19,7 @@ pub(crate) struct XraySurfaceScript;
 
 impl XraySurfaceScript {
   /// Where the DX10 and DX11 renderers load their scripts from, `getShaderPath()`'s `r3\` under `$game_shaders$`
-  /// (`xrRender_R2/r2.h`): the renderer OpenXRay runs by default, and the one a surface is described for.
+  /// (`xrRender_R2/r2.h`): the renderer the vanilla engine runs by default, and the one a surface is described for.
   pub(crate) const SHADER_SCRIPT_DIRECTORY: &'static str = "shaders\\r3";
 
   /// The positions of `t_base` and `t_second` in a script function's parameters, after the compiler.
@@ -33,7 +33,7 @@ impl XraySurfaceScript {
   const NAMESPACE_DELIMITER: char = '_';
 
   /// The engine's water program (`shaders/r3/water.vs`), and what every variant of it is named behind: vanilla's
-  /// `water_soft`, Anomaly's `water_regular`, `water_studen`, `water_ryaska` and `water_underground`.
+  /// `water_soft`, the extended tree's `water_regular`, `water_studen`, `water_ryaska` and `water_underground`.
   const WATER_PROGRAM: &'static str = "water";
   const WATER_VARIANT_PREFIX: &'static str = "water_";
 

@@ -75,8 +75,8 @@ mod tests {
   use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
-  // Like the version 128 traders of the Call of Chernobyl and Anomaly spawns: rank and reputation have the high bit
-  // set.
+  // Like the version 128 traders of the Call of Chernobyl and extended tree spawns: rank and reputation have the high
+  // bit set.
   fn new_mock() -> AlifeObjectTrader {
     AlifeObjectTrader {
       base: AlifeObjectDynamicVisual {

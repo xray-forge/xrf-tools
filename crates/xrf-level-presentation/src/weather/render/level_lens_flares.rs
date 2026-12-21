@@ -6,8 +6,8 @@ use xrf_renderer_contract::{RenderFlare, RenderLensFlare, RenderSunSprite};
 pub(crate) struct LevelLensFlares;
 
 impl LevelLensFlares {
-  /// Reads a lens flare as `CLensFlareDescriptor` does. OpenXRay takes the sprite from `source`, overridden by `sun`
-  /// when written; missing radius, opacity or position read as zero.
+  /// Reads a lens flare as `CLensFlareDescriptor` does. The vanilla engine takes the sprite from `source`, overridden
+  /// by `sun` when written; missing radius, opacity or position read as zero.
   pub(crate) fn read_flare(sun: &LensFlare, engine: XrayEngine) -> RenderLensFlare {
     let sprite_keys: [[LensFlareKey; 4]; 2] = [
       [

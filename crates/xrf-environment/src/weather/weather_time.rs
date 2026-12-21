@@ -100,9 +100,9 @@ mod tests {
     assert_eq!(WeatherTime::parse("noon", XrayEngine::Vanilla), None);
   }
 
-  // Monolith dropped OpenXRay's check that all three fields were read, and starts each at zero.
+  // The extended engine does not check that all three fields were read, and starts each at zero.
   #[test]
-  fn reads_a_short_name_as_monolith_does() {
+  fn reads_a_short_name_as_the_extended_engine_does() {
     assert_eq!(WeatherTime::parse("12:00", XrayEngine::Vanilla), None);
     assert_eq!(
       WeatherTime::parse("12:00", XrayEngine::Extended).map(WeatherTime::get_seconds),

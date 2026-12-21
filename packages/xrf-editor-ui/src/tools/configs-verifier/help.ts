@@ -6,7 +6,7 @@ export const CONFIGS_VERIFIER_HELP: IToolHelp = {
     "section schemes declared in the project. Nothing is written.",
   workflow: [
     "Pick the configs directory. LTX files in its subdirectories are included.",
-    "Choose `DLTX` for configs that use Monolith/Anomaly patch rules, or `LTX` for standard rules.",
+    "Choose `DLTX` for configs that use the extended engine's patch rules, or `LTX` for standard rules.",
     "Tick `Strict` to also report what only a case-sensitive file system breaks on, such as an include naming a " +
       "file in another case, which the vanilla game data does.",
     "Click `Verify`, then review the checked, skipped and invalid section counts. Filter the findings by " +

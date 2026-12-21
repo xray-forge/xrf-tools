@@ -31,7 +31,8 @@ impl XraySoundCommentVersion {
   /// The version of the parameter block a comment holds, or none for a comment that is not one the engine reads.
   ///
   /// A comment shorter than its `u32` holds none: a release `LoadWave` reads past its end unchecked, finds no version
-  /// it knows, and plays the sound with its defaults. GAMMA's re-encoded blowout and soundscape sounds carry two bytes.
+  /// it knows, and plays the sound with its defaults. A modpack's re-encoded blowout and soundscape sounds carry two
+  /// bytes.
   pub(crate) fn read(comment: &[u8]) -> Option<Self> {
     Self::from_code(u32::from_le_bytes(comment.get(..Self::SIZE)?.try_into().ok()?))
   }

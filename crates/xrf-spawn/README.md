@@ -76,8 +76,8 @@ Coverage:
 - Multiplayer and Shadow of Chernobyl sections (spectator, team base, rat, flesh and spawn groups, the mounted weapon)
   map to no class.
 
-Refused: an object at spawn version 120 or below (Call of Pripyat and Anomaly write 128), and a section with no known
-class.
+Refused: an object at spawn version 120 or below (Call of Pripyat and the extended tree write 128), and a section with
+no known class.
 
 ### Save markers
 

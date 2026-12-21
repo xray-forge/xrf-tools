@@ -7,7 +7,7 @@
 //!
 //! The question this answers is not whether a `HashSet` is faster — it is — but whether the difference is worth a
 //! change at the sizes real skeletons have. Multiply the per-pair figure by the pairs a sweep performs before
-//! concluding anything: Anomaly's whole `meshes` check costs 1,216ms.
+//! concluding anything: the extended tree's whole `meshes` check costs 1,216ms.
 //!
 //! Names are generated rather than read from a corpus. The shape that matters here is the count and the shared prefix
 //! that forces comparisons past the first byte, and both are parameters.

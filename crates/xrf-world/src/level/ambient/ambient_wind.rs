@@ -11,7 +11,7 @@ const MAX_NOISE_FREQUENCY: f32 = 0.03;
 /// What the noise's tables are filled from on every level open.
 const NOISE_SEED: u64 = 0x0057_1AD5;
 
-/// What Monolith's `RainPerlin` is filled from, a noise of its own beside the wind's, and the frequency
+/// What the extended engine's `RainPerlin` is filled from, a noise of its own beside the wind's, and the frequency
 /// `CEffect_Rain::Prepare` reads it at.
 const RAIN_NOISE_SEED: u64 = 0x0057_2A19;
 const RAIN_NOISE_FREQUENCY: f32 = 0.3;
@@ -22,7 +22,7 @@ const NEAR_TURN: f32 = 0.00001;
 /// The wind as `CEnvironment::OnFrame` and `CGamePersistent::WeathersUpdate` drive it between them: the strength the
 /// noise gives at the playing effect's gust factor, then, over that, the blast rising from what the strength was to the
 /// effect's own while its direction turns, falling back to nothing once its life is up, and nothing after the fall,
-/// until the next effect starts. Beside it, the gust of Monolith's rain, which no effect drives.
+/// until the next effect starts. Beside it, the gust of the extended engine's rain, which no effect drives.
 pub(crate) struct AmbientWind {
   noise: WindNoise,
   rain_noise: WindNoise,

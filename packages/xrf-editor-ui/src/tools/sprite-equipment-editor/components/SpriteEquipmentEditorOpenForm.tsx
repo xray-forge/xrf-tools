@@ -72,7 +72,7 @@ export function SpriteEquipmentEditorOpenForm({
   // todo: Offer the sheets the tree actually holds, which needs a backend listing of `textures\ui\ui_icon_equipment*`.
   const [reference, setReference] = useState<string>(INVENTORY_ICON_SHEET_REFERENCE);
 
-  // Opt-in rather than detected: a patched Anomaly tree and a vanilla one look alike, and resolving one under the
+  // Opt-in rather than detected: a patched extended tree and a vanilla one look alike, and resolving one under the
   // other's rules answers the wrong slot sprites rather than failing.
   const [isDltx, setDltx] = useState<boolean>(false);
 

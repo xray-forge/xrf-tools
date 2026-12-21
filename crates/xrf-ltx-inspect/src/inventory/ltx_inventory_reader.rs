@@ -81,7 +81,7 @@ impl<'a> LtxInventoryReader<'a> {
   /// Configs the dialect says patch another rather than standing on their own.
   ///
   /// Read off the project rather than planned again: assembling one already asked the dialect, and asking twice lists
-  /// a directory per config a second time - 446 ms of an Anomaly open, to reach the answer already in hand.
+  /// a directory per config a second time - 446 ms of an extended tree open, to reach the answer already in hand.
   fn list_attachments(&self) -> HashSet<String> {
     self.project.ltx_attachments.iter().cloned().collect()
   }

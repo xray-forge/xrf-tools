@@ -19,7 +19,7 @@ export function ConfigsDialectFormRow({ isDltx, isDisabled, onChange }: IConfigs
   return (
     <ChoiceFormRow
       label={"Dialect"}
-      description={"LTX uses standard rules; DLTX applies the mod_*.ltx patches used by Monolith and Anomaly"}
+      description={"LTX uses standard rules; DLTX applies the mod_*.ltx patches the extended engine reads"}
       options={DIALECT_OPTIONS}
       value={isDltx ? EConfigsDialect.DLTX : EConfigsDialect.LTX}
       isDisabled={isDisabled}

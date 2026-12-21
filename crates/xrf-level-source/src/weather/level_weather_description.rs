@@ -24,7 +24,7 @@ pub struct LevelWeatherDescription {
   pub effects: Vec<LevelWeatherCycle>,
   /// Every thunderbolt collection, available to hand-set keyframes besides the level's own.
   pub thunderbolt_collections: Vec<ThunderboltCollection>,
-  /// Monolith's sun position table, midnight first; `None` on OpenXRay.
+  /// The extended engine's sun position table, midnight first; `None` on the vanilla engine.
   pub sun_table: Option<Vec<SunPosition>>,
   /// Level-local overrides from `level.env_mod`; empty when absent.
   pub modifiers: Vec<LevelEnvModifier>,
@@ -32,6 +32,7 @@ pub struct LevelWeatherDescription {
   pub skies: Vec<LevelWeatherTexture>,
   /// Every clouds texture they name.
   pub clouds: Vec<LevelWeatherTexture>,
-  /// Every lens flare a keyframe can name by `sun`: `suns.ltx` sections, plus any `system.ltx` section on OpenXRay.
+  /// Every lens flare a keyframe can name by `sun`: `suns.ltx` sections, plus any `system.ltx` section on the vanilla
+  /// engine.
   pub suns: Vec<String>,
 }

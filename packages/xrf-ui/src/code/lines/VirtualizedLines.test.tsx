@@ -398,9 +398,9 @@ describe("VirtualizedLines with windowing on", () => {
   });
 
   it("asks its source only for the lines it draws", () => {
-    // Why the listing takes a source instead of an array. Anomaly's resolved `system.ltx` is 551,000 lines, and every
-    // page of section bodies that lands changes what some of them say: a listing that materialised the document would
-    // rebuild half a million lines per page, for a screen that shows forty.
+    // Why the listing takes a source instead of an array. The extended tree's resolved `system.ltx` is 551,000 lines,
+    // and every page of section bodies that lands changes what some of them say: a listing that materialised the
+    // document would rebuild half a million lines per page, for a screen that shows forty.
     const asked: Set<number> = new Set();
     const source: ICodeLineSource = {
       count: 300000,

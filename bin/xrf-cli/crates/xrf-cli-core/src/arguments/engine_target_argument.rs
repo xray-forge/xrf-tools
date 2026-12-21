@@ -14,8 +14,8 @@ impl EngineTargetArgument {
     command.arg(
       Arg::new(Self::NAME)
         .help(
-          "Read configs as this engine does: auto detects it from the tree, vanilla for OpenXRay and Call of \
-           Pripyat, extended for Anomaly",
+          "Read configs as this engine does: auto detects it from the tree, vanilla for the stock Call of \
+           Pripyat engine, extended for the extended engine and its trees",
         )
         .long(Self::NAME)
         .required(false)

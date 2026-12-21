@@ -53,7 +53,9 @@ fn loads_a_keyframe_as_the_engine_holds_it() {
   assert_eq!(noon.thunderbolt_period, 10.0);
 
   // `setHP(altitude, longitude)`: the altitude turns the heading, the longitude the pitch below the horizon.
-  let [x, y, z] = noon.sun_direction.expect("OpenXRay stands the sun by the keyframe");
+  let [x, y, z] = noon
+    .sun_direction
+    .expect("the vanilla engine stands the sun by the keyframe");
   let expected = WeatherDescriptor::direction_of((-45f32).to_radians(), (-30f32).to_radians());
 
   assert!((x - expected[0]).abs() < 1e-6 && (y - expected[1]).abs() < 1e-6 && (z - expected[2]).abs() < 1e-6);
@@ -89,7 +91,7 @@ fn says_which_required_key_is_missing() {
 }
 
 #[test]
-fn takes_either_hemisphere_spelling_and_either_sun_form_on_openxray() {
+fn takes_either_hemisphere_spelling_and_either_sun_form_on_the_vanilla_engine() {
   let keyframe: String = vanilla_keyframe("00:00:00")
     .replace("hemisphere_color", "hemi_color")
     .replace("sun_altitude = -45\n", "")
@@ -111,7 +113,7 @@ fn takes_either_hemisphere_spelling_and_either_sun_form_on_openxray() {
 }
 
 #[test]
-fn requires_the_sun_angles_on_openxray_without_sun_dir() {
+fn requires_the_sun_angles_on_the_vanilla_engine_without_sun_dir() {
   let keyframe: String = vanilla_keyframe("00:00:00").replace("sun_longitude = -30\n", "");
   let fixture: EnvironmentFixture = vanilla_cycle(&(keyframe + &vanilla_keyframe("12:00:00")));
 
@@ -178,7 +180,7 @@ fn warns_of_a_colour_past_the_engines_own_check() {
     vec!["Weather [00:00:00] has [sky_color] outside 0..2, which the engine warns about as invalid"]
   );
 
-  // Monolith checks against five, so Anomaly's brighter skies are not a mistake there.
+  // The extended engine checks against five, so its trees' brighter skies are not a mistake there.
   let extended: EnvironmentFixture = EnvironmentFixture::new()
     .with(
       "environment\\weathers\\test.ltx",
@@ -215,7 +217,7 @@ fn says_what_it_makes_of_a_keyframe_time() {
     vec!["Weather [24:00:00] is not a time of day the engine reads, which is HH:MM:SS"]
   );
 
-  // Monolith reads a short name as the hour, which is worth saying but not refused.
+  // The extended engine reads a short name as the hour, which is worth saying but not refused.
   let extended: EnvironmentFixture = EnvironmentFixture::new()
     .with(
       "environment\\weathers\\test.ltx",
@@ -244,7 +246,7 @@ fn says_when_two_keyframes_fall_at_one_time() {
 }
 
 #[test]
-fn reads_an_extended_keyframe_by_monoliths_rules() {
+fn reads_an_extended_keyframe_by_the_extended_engines_rules() {
   let fixture: EnvironmentFixture = EnvironmentFixture::new()
     .with(
       "environment\\weathers\\test.ltx",
@@ -255,7 +257,7 @@ fn reads_an_extended_keyframe_by_monoliths_rules() {
   let noon = WeatherDescriptor::new(&catalog.find_cycle("test").unwrap().keyframes[1], catalog.engine);
 
   assert_eq!(catalog.findings, Vec::new());
-  // Monolith stands the sun by its table, and reads what OpenXRay does not.
+  // The extended engine stands the sun by its table, and reads what the vanilla engine does not.
   assert_eq!(noon.sun_direction, None);
   assert_eq!(noon.bloom_threshold, 2.5);
   assert_eq!(noon.tree_amplitude, 0.01);
@@ -270,7 +272,7 @@ fn reads_an_extended_keyframe_by_monoliths_rules() {
     })
   );
 
-  // The same keyframe on OpenXRay lacks the sun's angles.
+  // The same keyframe on the vanilla engine lacks the sun's angles.
   let vanilla = fixture.read(XrayEngine::Vanilla);
 
   assert!(
@@ -279,22 +281,23 @@ fn reads_an_extended_keyframe_by_monoliths_rules() {
   );
 }
 
-// A game made for OpenXRay, opened as Monolith's, has no sun table to stand its sun by; its keyframes' own angles do.
+// A game made for the vanilla engine, opened on the extended one, has no sun table to stand its sun by; its keyframes'
+// own angles do.
 #[test]
-fn reads_the_sun_angles_written_for_openxray_on_monolith() {
+fn reads_the_sun_angles_written_for_the_vanilla_engine_on_the_extended_one() {
   let fixture: EnvironmentFixture = vanilla_cycle(&(vanilla_keyframe("00:00:00") + &vanilla_keyframe("12:00:00")));
-  let openxray = fixture.read(XrayEngine::Vanilla);
-  let monolith = fixture.read(XrayEngine::Extended);
+  let vanilla = fixture.read(XrayEngine::Vanilla);
+  let extended = fixture.read(XrayEngine::Extended);
   let noon = |catalog: &crate::catalog::EnvironmentCatalog| {
     WeatherDescriptor::new(&catalog.find_cycle("test").unwrap().keyframes[1], catalog.engine).sun_direction
   };
 
-  assert!(noon(&openxray).is_some());
-  assert_eq!(noon(&monolith), noon(&openxray));
+  assert!(noon(&vanilla).is_some());
+  assert_eq!(noon(&extended), noon(&vanilla));
 }
 
 #[test]
-fn requires_the_sun_table_on_monolith() {
+fn requires_the_sun_table_on_the_extended_engine() {
   let fixture: EnvironmentFixture = EnvironmentFixture::new().with(
     "environment\\weathers\\test.ltx",
     &(extended_keyframe("00:00:00") + &extended_keyframe("12:00:00")),

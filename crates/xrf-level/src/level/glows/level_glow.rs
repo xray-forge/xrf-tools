@@ -5,7 +5,7 @@ use xrf_math::Vector3d;
 
 /// One glow of a compiled level: a light flare billboard the static-lighting renderer draws where a light sits.
 ///
-/// R1 alone reads it (`xray-monolith/src/Layers/xrRenderPC_R1/GlowManager.cpp`, `CGlowManager::Load`); R2 and later
+/// R1 alone reads it (`Layers/xrRenderPC_R1/GlowManager.cpp`, `CGlowManager::Load`); R2 and later
 /// keep `CGlow` as an empty stub.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

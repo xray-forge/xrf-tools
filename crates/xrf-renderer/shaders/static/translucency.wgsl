@@ -160,7 +160,7 @@ fn level_translucent(in: GBufferVarying, surface: Surface, base: vec4<f32>) -> T
 // unlit and unfogged, its texel times the fade in colour and alpha, which is `1 - |dot(view, normal)|` in view space,
 // the rim's, or `|dot(view, normal)|` facing the eye for `model_distort_inv`; tested against nothing, as `clip` keeps
 // all but an empty texel. `particle_alphaonly` draws its faded alpha alone in every channel, a grey whatever the texel's
-// colour. Monolith's `model_distort` also fogs it; OpenXRay's does not.
+// colour. The extended engine's `model_distort` also fogs it; the vanilla engine's does not.
 fn faded_translucent(in: GBufferVarying, surface: Surface, base: vec4<f32>) -> TranslucencyOutput {
   let position: vec3<f32> = camera_view_position(in.clip.xy, in.clip.z);
   let facing: f32 = abs(dot(normalize(position), normalize(in.normal)));
@@ -304,8 +304,8 @@ fn fs_translucent(in: GBufferVarying) -> TranslucencyOutput {
 // texture's offset, by its alpha times the vertex's fade. The fade is its vertex program's: `model_distort4glass`'s
 // `0.9 |dot(view, normal)|`, so a pane seen edge on bends nothing; a faded model's rim, `1 - |dot(view, normal)|`, or
 // its facing fade, as `model_distort` and `model_distort_inv` colour it, so an artefact's shell bends and blurs at its
-// edge alone. On Monolith it fades into the fog by what is left of it, squared, as Anomaly's `particle_distort.ps`
-// fades it (OpenXRay's does not).
+// edge alone. On the extended engine it fades into the fog by what is left of it, squared, as its `particle_distort.ps`
+// fades it (the vanilla engine's does not).
 @fragment
 fn fs_translucent_distort(in: GBufferVarying) -> @location(0) vec4<f32> {
   let surface: Surface = surfaces[in.surface];

@@ -16,23 +16,23 @@ describe("engine choice memory", () => {
   });
 
   it("leaves a root it was never told about to detection", () => {
-    expect(readEngineChoice("C:\\Games\\Anomaly")).toBe(EXrayEngineChoice.AUTO);
+    expect(readEngineChoice("C:\\Games\\Stalker")).toBe(EXrayEngineChoice.AUTO);
     expect(readEngineChoice(null)).toBe(EXrayEngineChoice.AUTO);
   });
 
   it("remembers an override per root, whatever case or trailing separator it is named with", () => {
-    writeEngineChoice("C:\\Games\\Anomaly\\", EXrayEngineChoice.VANILLA);
+    writeEngineChoice("C:\\Games\\Stalker\\", EXrayEngineChoice.VANILLA);
 
-    expect(readEngineChoice("c:\\games\\anomaly")).toBe(EXrayEngineChoice.VANILLA);
+    expect(readEngineChoice("c:\\games\\stalker")).toBe(EXrayEngineChoice.VANILLA);
     expect(readEngineChoice("C:\\Games\\CoP")).toBe(EXrayEngineChoice.AUTO);
-    expect(toEngineChoiceMemoryKey("C:/Games/Anomaly//")).toBe("c:/games/anomaly");
+    expect(toEngineChoiceMemoryKey("C:/Games/Stalker//")).toBe("c:/games/stalker");
   });
 
   it("forgets the override once the root is left to detection again", () => {
-    writeEngineChoice("C:\\Games\\Anomaly", EXrayEngineChoice.EXTENDED);
-    writeEngineChoice("C:\\Games\\Anomaly", EXrayEngineChoice.AUTO);
+    writeEngineChoice("C:\\Games\\Stalker", EXrayEngineChoice.EXTENDED);
+    writeEngineChoice("C:\\Games\\Stalker", EXrayEngineChoice.AUTO);
 
-    expect(readEngineChoice("C:\\Games\\Anomaly")).toBe(EXrayEngineChoice.AUTO);
+    expect(readEngineChoice("C:\\Games\\Stalker")).toBe(EXrayEngineChoice.AUTO);
     expect(getLocalStorageValue(ENGINE_CHOICES_STORAGE_KEY)).toBe("{}");
   });
 
@@ -48,10 +48,10 @@ describe("engine choice memory", () => {
   it("reads a memory it cannot parse as none", () => {
     setLocalStorageValue(ENGINE_CHOICES_STORAGE_KEY, "not json");
 
-    expect(readEngineChoice("C:\\Games\\Anomaly")).toBe(EXrayEngineChoice.AUTO);
+    expect(readEngineChoice("C:\\Games\\Stalker")).toBe(EXrayEngineChoice.AUTO);
 
-    setLocalStorageValue(ENGINE_CHOICES_STORAGE_KEY, JSON.stringify({ "c:\\games\\anomaly": "anomaly" }));
+    setLocalStorageValue(ENGINE_CHOICES_STORAGE_KEY, JSON.stringify({ "c:\\games\\stalker": "stalker" }));
 
-    expect(readEngineChoice("C:\\Games\\Anomaly")).toBe(EXrayEngineChoice.AUTO);
+    expect(readEngineChoice("C:\\Games\\Stalker")).toBe(EXrayEngineChoice.AUTO);
   });
 });

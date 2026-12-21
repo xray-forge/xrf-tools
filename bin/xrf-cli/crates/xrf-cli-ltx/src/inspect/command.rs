@@ -114,8 +114,8 @@ impl InspectCommand {
   ///
   /// Searches the project's cached plain resolutions, so only the answering one pays for provenance; `--entry` skips
   /// the search. Every candidate is tried, in the project's order, because a section name is not unique across a tree
-  /// (Anomaly's `configs\plugins\actor_effects.ltx` declares an unrelated `[wpn_ak74]`): the first answers, and the
-  /// others are named in a warning so a person can ask again with `--entry`.
+  /// (the extended tree's `configs\plugins\actor_effects.ltx` declares an unrelated `[wpn_ak74]`): the first answers,
+  /// and the others are named in a warning so a person can ask again with `--entry`.
   ///
   /// # Errors
   ///

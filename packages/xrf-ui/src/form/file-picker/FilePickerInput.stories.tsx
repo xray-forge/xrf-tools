@@ -11,7 +11,7 @@ const NOW: number = Date.UTC(2026, 10, 15, 12);
 
 const RECENTS: IPathFieldRecents = {
   records: [
-    { path: "D:\\Games\\Anomaly\\gamedata", at: NOW - 3_600_000 },
+    { path: "D:\\Games\\Stalker\\gamedata", at: NOW - 3_600_000 },
     { path: "D:\\Games\\Stalker COP\\gamedata", at: NOW - 86_400_000 * 3 },
   ],
   pick: fn(),
@@ -45,7 +45,7 @@ const meta = {
   render: FilePickerInputStory,
   decorators: [withReadingColumn],
   args: {
-    value: "D:\\Games\\Anomaly\\gamedata",
+    value: "D:\\Games\\Stalker\\gamedata",
     onSelect: fn(),
     onChange: fn(),
     onClear: fn(),

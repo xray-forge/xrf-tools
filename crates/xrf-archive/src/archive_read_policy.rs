@@ -140,7 +140,7 @@ mod tests {
   #[test]
   fn every_stage_of_a_shader_source_reads_as_text() {
     // Written as the whole family on purpose. `.ps`, `.vs`, `.hs` and `.ds` were readable while `.gs`, `.cs` and the
-    // `.hlsl` IX-Ray ships loose - 501 of them - were not, which is an oversight no wording of the list prevents.
+    // `.hlsl` a later tree ships loose - 501 of them - were not, which is an oversight no wording of the list prevents.
     let policy: ArchiveReadPolicy = ARCHIVE_READ_POLICY;
 
     for stage in ["vs", "hs", "ds", "gs", "ps", "cs", "hlsl"] {

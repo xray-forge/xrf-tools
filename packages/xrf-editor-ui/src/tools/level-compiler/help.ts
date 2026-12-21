@@ -28,8 +28,8 @@ export const LEVEL_COMPILER_HELP: IToolHelp = {
     "`build.prj` carries the scene's own build options, as the Level Editor writes them. For a quick look at a level, " +
       "choose the draft light quality: it lights at 3 lightmap texels a metre with one sample, under `build.prj`'s " +
       "own sky and a sun regenerated at quality 1.",
-    "The impostor atlas grows to 4096 a side by default, as Anomaly's largest levels ship it; the SDK atlas limit " +
-      "keeps SDK 0.7's 2048 and refuses a level of more than 128 impostors.",
+    "The impostor atlas grows to 4096 a side by default, as the extended tree's largest levels ship it; the SDK " +
+      "atlas limit keeps SDK 0.7's 2048 and refuses a level of more than 128 impostors.",
     "Before anything is written, the run is refused where the directory holds a file the build or the compile " +
       "writes, names compared without case, unless overwriting is chosen; overwriting also removes what of their " +
       "own an earlier run wrote and this one does not, such as breakable parts and lightmap pages, which the game " +

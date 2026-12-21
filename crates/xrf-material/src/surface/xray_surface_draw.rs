@@ -21,7 +21,8 @@ pub enum XraySurfaceDraw {
   /// nothing at all.
   Invisible,
   /// Water, by a `water` program: reflecting the sky, rippled and distorting what is behind it. `is_soft` is one that
-  /// blends, over the depth behind it, as vanilla's `water_soft` and every Anomaly program does; plain `water` is whole.
+  /// blends, over the depth behind it, as vanilla's `water_soft` and every extended tree program does; plain `water` is
+  /// whole.
   Water { is_soft: bool },
 }
 

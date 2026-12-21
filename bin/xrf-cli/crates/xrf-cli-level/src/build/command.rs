@@ -80,7 +80,7 @@ impl GenericCommand for BuildCommand {
         Arg::new("sdk-impostor-atlas")
           .help(
             "Keep the impostor atlas within SDK 0.7's 2048 by 2048, refusing a level of more than 128 impostors as that \
-             Level Editor does; by default it grows to 4096 a side, as Anomaly's largest levels ship it",
+             Level Editor does; by default it grows to 4096 a side, as the extended tree's largest levels ship it",
           )
           .long("sdk-impostor-atlas")
           .requires("game-materials")

@@ -4,7 +4,7 @@ use xrf_error::{XrfError, XrfResult};
 
 /// How wide the real numbers of an evaluation function are stored: its result range and every weight.
 ///
-/// The SDK's builder writes either: `DOUBLE_DATA_FORMAT` and `FLOAT_DATA_FORMAT` in IX-Ray's copy of its source,
+/// The SDK's builder writes either: `DOUBLE_DATA_FORMAT` and `FLOAT_DATA_FORMAT` in a later copy of its source,
 /// `utils/efc/fitter.cpp`, which narrows each value with a plain cast when asked to convert. The engine reads only the
 /// float layout: `vfLoadEF` never looks at the field, so a double file loads there as garbage.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

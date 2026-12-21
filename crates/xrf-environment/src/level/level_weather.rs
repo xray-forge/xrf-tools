@@ -22,8 +22,9 @@ impl LevelWeather {
   /// What `level_weathers.script` reads for a level that writes no `weathers`.
   pub const DEFAULT_KEY: &'static str = "[default]";
 
-  /// Resolves a level's `weathers`: each result its condlist can pick, a graph to its states, `atmosfear` on Monolith
-  /// to its presets, anything else to the cycle it names. A condlist that does not parse is taken as one name.
+  /// Resolves a level's `weathers`: each result its condlist can pick, a graph to its states, `atmosfear` on the
+  /// extended engine to its presets, anything else to the cycle it names. A condlist that does not parse is taken as
+  /// one name.
   pub fn resolve(level: &str, key: &str, graphs: &WeatherGraphs) -> Self {
     let key: String = key.trim().to_owned();
     let picks: Vec<String> = match Condlist::parse(&key) {
@@ -52,7 +53,7 @@ impl LevelWeather {
     }
   }
 
-  /// Atmosfear's states are read only on Monolith, so a vanilla read has none to resolve `atmosfear` to.
+  /// Atmosfear's states are read only on the extended engine, so a vanilla read has none to resolve `atmosfear` to.
   fn resolve_pick(pick: &str, graphs: &WeatherGraphs) -> Vec<LevelWeatherOption> {
     if pick == WeatherGraphs::ATMOSFEAR && !graphs.atmosfear.is_empty() {
       return graphs

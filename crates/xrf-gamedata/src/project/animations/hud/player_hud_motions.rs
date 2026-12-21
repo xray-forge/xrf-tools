@@ -11,7 +11,8 @@ impl PlayerHudMotions {
   /// How many numbered variants (`name1` to `name8`) the engine tries after the name itself.
   pub(crate) const VARIANTS: u32 = 8;
 
-  /// The motion Monolith binds in place of a name the hands do not hold (`player_hud.cpp`, `player_hud_motion_container::load`).
+  /// The motion the extended engine binds in place of a name the hands do not hold (`player_hud.cpp`,
+  /// `player_hud_motion_container::load`).
   pub(crate) const IDLE_FALLBACK: &'static str = "hand_idle_doun";
 
   pub(crate) fn new(names: BTreeSet<String>) -> Self {
@@ -27,8 +28,8 @@ impl PlayerHudMotions {
     self.names.contains(base) || (1..=Self::VARIANTS).any(|variant| self.names.contains(&format!("{base}{variant}")))
   }
 
-  /// Whether `engine` binds the idle fallback for a name these hands do not play. Only Monolith has one: `xray-16`
-  /// asserts instead.
+  /// Whether `engine` binds the idle fallback for a name these hands do not play. Only the extended engine has one:
+  /// `xray-16` asserts instead.
   pub(crate) fn falls_back(&self, engine: XrayEngine) -> bool {
     match engine {
       XrayEngine::Vanilla => false,

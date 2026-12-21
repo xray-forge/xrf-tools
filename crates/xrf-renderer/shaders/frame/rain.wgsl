@@ -6,9 +6,9 @@
 
 // The rain `dxRainRender` draws, over the finished scene and tested against its depth: every streak a quad and every
 // splash a copy of its model, each placed by its streak's fall, which is `Born` and `RenewItem` made stateless. Each
-// streak falls again and again at its own speed from a column of the level a square about the camera wraps as it
-// moves, and stops where the cover under that column stands, which is where its splash is. The fall's shape is the
-// uniform's: Monolith's for both drops, the refractive ones as Screen Space Shaders' rain shapes it (`ssfx_rain_1`,
+// streak falls again and again at its own speed from a column of the level a square about the camera wraps as it moves,
+// and stops where the cover under that column stands, which is where its splash is. The fall's shape is the uniform's:
+// the extended engine's for both drops, the refractive ones as Screen Space Shaders' rain shapes it (`ssfx_rain_1`,
 // `drops_setup`). The refractive streaks draw after the temporal resolve, over a copy of the image it shows, so no
 // history carries them; where they land, each leaves a ring on the water, drawn into the rain's rings from overhead, a
 // tile of the level its columns repeat over.
@@ -69,13 +69,13 @@ const FAR_RINGS_MOST: u32 = 8u;
 // copied four times about the rings' tile, a copy a quad of two triangles.
 const RING_VERTICES: u32 = 48u;
 
-// How far through its period an refractive drop lands, the rest waited out before it falls again, as Monolith's drops
-// are born again as they land.
+// How far through its period an refractive drop lands, the rest waited out before it falls again, as the extended
+// engine's drops are born again as they land.
 const REFRACTIVE_LANDING: f32 = 0.85;
 
 // Metres over the level's surface without its trees a landing stands on foliage, which an refractive drop vanishes into
 // without a splash or a ring: the rain shadow map holds the trees, which keep the ground under them dry, where
-// Monolith's pick of the level's collision passes through them.
+// the extended engine's pick of the level's collision passes through them.
 const FOLIAGE_GAP: f32 = 1.0;
 
 // What the distortion target holds where nothing distorts it, `ViewTargets::NEUTRAL_DISTORTION`.
@@ -148,7 +148,7 @@ fn random(streak: u32, cycle: u32, draw: u32) -> f32 {
   return f32(hash(streak * 0x9e3779b1u + cycle * 0x85ebca6bu + draw)) / 4294967295.0;
 }
 
-// The way a fall goes, about the rain's way: Monolith's
+// The way a fall goes, about the rain's way: the extended engine's
 // `random_dir(axis, randF(-drop_angle, drop_angle) * (1.5 - velocity))` adds a random direction scaled by up to that
 // angle's tangent, so most drops stray far less than the widest.
 fn direction_of(streak: u32, cycle: u32) -> vec3<f32> {
@@ -223,7 +223,7 @@ fn surface_lowest_at(place: vec2<f32>) -> f32 {
 // A streak's fall `back` falls before this one, aged from its own start; never falling before the rain's first.
 fn fall_back(streak: u32, back: u32) -> Fall {
   let eye: vec3<f32> = camera.position.xyz;
-  // Monolith's `Born` aims ahead of where the camera looks (`aim`).
+  // The extended engine's `Born` aims ahead of where the camera looks (`aim`).
   let centre: vec2<f32> = eye.xz + rain.aim.xy;
   let is_refractive: bool = rain.is_refractive != 0u;
   // The near square's side, every drop in it falling, and the cell a far drop falls in, its draws seeded by the cell

@@ -150,7 +150,7 @@ impl<'a> MeshAssetsVerifier<'a> {
             self.options.job.check_cancelled()?;
 
             // Retained per path, because a shared animation bank is referenced by hundreds of visuals and each read is
-            // a whole-entry decompression: four Anomaly banks account for 47GB of a sweep's 77GB without this.
+            // a whole-entry decompression: four extended tree banks account for 47GB of a sweep's 77GB without this.
             match self.project.read_parsed(&motion_path, OmfFile::read_from_chunk) {
               Ok(omf) => match self.verify_mesh_motion_findings(ogf, &omf, Some(&motion_path)) {
                 Ok(motion_findings) => findings.extend(motion_findings),

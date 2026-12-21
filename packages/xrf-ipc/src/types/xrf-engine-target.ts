@@ -2,9 +2,9 @@
 
 /** The engine a game data tree targets, which decides how its configs are read where the engines disagree. */
 export enum EXrayEngine {
-  /** OpenXRay and the stock Call of Pripyat engine (`xray-16`). */
+  /** The stock Call of Pripyat engine (`xray-16`) and the builds that read configs as it does. */
   VANILLA = "vanilla",
-  /** Anomaly's Monolith engine (`xray-monolith`) and the builds that share its readers. */
+  /** The extended engine, whose readers add sun tables, weather cycles and other keys the stock engine ignores. */
   EXTENDED = "extended",
 }
 
@@ -15,9 +15,9 @@ export type XrayEngine = `${EXrayEngine}`;
 export enum EXrayEngineChoice {
   /** Detected from the tree's installation layout and data. */
   AUTO = "auto",
-  /** OpenXRay and the stock Call of Pripyat engine, whatever the tree shows. */
+  /** The stock Call of Pripyat engine, whatever the tree shows. */
   VANILLA = "vanilla",
-  /** Anomaly's Monolith engine, whatever the tree shows. */
+  /** The extended engine, whatever the tree shows. */
   EXTENDED = "extended",
 }
 
@@ -28,13 +28,13 @@ export type XrayEngineChoice = `${EXrayEngineChoice}`;
 export enum EXrayEngineEvidence {
   /** The caller named the engine. */
   NAMED = "named",
-  /** `AnomalyLauncher.exe`, `bin/AnomalyDX*.exe` or `bin/VerifiedDX11.exe` beside `fsgame.ltx`. */
-  ANOMALY_EXECUTABLES = "anomalyExecutables",
+  /** An extended engine launcher or renderer executable beside `fsgame.ltx`. */
+  EXTENDED_EXECUTABLES = "extendedExecutables",
   /** The installation's fsgame file declares `$warfare_presets$`. */
-  ANOMALY_FSGAME = "anomalyFsgame",
+  EXTENDED_FSGAME = "extendedFsgame",
   /** `configs/environment/dynamic_weather_graphs.ltx` has a `[weather_cycles]` section. */
   ATMOSFEAR_CYCLES = "atmosfearCycles",
-  /** Nothing Anomaly or Atmosfear was found. */
+  /** No sign of the extended engine was found. */
   NO_SIGNS = "noSigns",
 }
 

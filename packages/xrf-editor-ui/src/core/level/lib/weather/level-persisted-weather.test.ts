@@ -137,7 +137,7 @@ describe("level persisted weather", () => {
     expect(toLevelPersistedWeatherKey(level)).not.toBe(
       toLevelPersistedWeatherKey({
         ...level,
-        roots: { ...level.roots, roots: [{ mode: "auto", path: "D:\\anomaly" }] },
+        roots: { ...level.roots, roots: [{ mode: "auto", path: "D:\\stalker" }] },
       })
     );
   });
