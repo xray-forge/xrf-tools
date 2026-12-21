@@ -192,9 +192,7 @@ impl AssetMountState {
         mounted
           .into_iter()
           .fold(XrayTransaction::new(&search), XrayTransaction::with_staged_file_write),
-        |transaction, (path, stamp)| {
-          transaction.with_unchanged_file(path, stamp.as_ref().map(FileStamp::get_fingerprint))
-        },
+        |transaction, (path, stamp)| transaction.with_unchanged_file(path, stamp.map(FileStamp::to_vfs)),
       );
 
       self.commit(&match expected {

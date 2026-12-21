@@ -62,4 +62,19 @@ describe("TranslationsTableService", () => {
     expect(table.file).toBe("st_second.json");
     expect(table.entry).toBe("st_c");
   });
+
+  it("counts each cell shown, so an entry selected already is brought into view again", async () => {
+    const { document, table } = await mockTranslationsEditor(createProject());
+
+    document.edit({ file: "st_first.json", language: "rus", id: "st_a" }, "changed");
+    table.selectEntry("st_a");
+
+    expect(table.revealed).toBe(0);
+
+    document.document.history.undo();
+    document.document.history.redo();
+
+    expect(table.entry).toBe("st_a");
+    expect(table.revealed).toBe(2);
+  });
 });

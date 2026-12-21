@@ -80,6 +80,20 @@ describe("TranslationsDocumentService", () => {
     expect(translations.isStale).toBe(false);
   });
 
+  it("undoes two commits to one cell one at a time", async () => {
+    const { document } = await mockTranslationsEditor(createProject("opened"));
+
+    document.edit(CELL, "first");
+    document.edit(CELL, "second");
+    document.document.history.undo();
+
+    expect(document.getText(CELL)).toBe("first");
+
+    document.document.history.undo();
+
+    expect(document.getText(CELL)).toBe("opened");
+  });
+
   it("reads nothing again for a change to another session, or one that kept the project", async () => {
     const { container, document, sessionId, translations } = await mockTranslationsEditor(createProject("opened"));
     const before: number = countReads();

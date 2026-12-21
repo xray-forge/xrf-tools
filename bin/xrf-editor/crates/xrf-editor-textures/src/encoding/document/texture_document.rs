@@ -110,7 +110,8 @@ impl TextureDocument {
     };
     let comparison: TextureComparison =
       TextureComparison::measure(job, request.read, &bytes, mipmaps, request.quality, &self.store)?;
-    // Held after the encodes, so the store lets them go before the pixels a save writes back.
+    // Held after the encodes, so the store lets them go before the pixels a save writes back; which encodes it kept is
+    // asked after.
     let is_kept: bool = self.keep(request.read, bytes)?;
     let answer: TextureEncodingComparison = TextureEncodingComparison {
       document_id: request.document_id,
@@ -119,10 +120,10 @@ impl TextureDocument {
       is_kept,
       outcome: comparison.outcome,
       current: comparison.current.clone(),
-      candidates: comparison.reports.clone(),
+      candidates: comparison.list_reports(),
     };
 
-    if comparison.reports.iter().any(|report| !report.is_kept) {
+    if answer.candidates.iter().any(|report| !report.is_kept) {
       log::warn!(
         "Not every encode of '{}' is held: the content store let the least recently reached go within its budget",
         self.label
@@ -264,8 +265,9 @@ impl TextureDocument {
       return Ok(false);
     }
 
-    let content: ContentId = self.contents.put(bytes)?;
+    // Put under the document's lock, so a retain cannot let the reading go before the document names it.
     let mut held: MutexGuard<'_, TextureDocumentHeld> = self.lock();
+    let content: ContentId = self.contents.put(bytes)?;
 
     held.readings.retain(|reading| reading.stamp != read);
     held.readings.push(TextureReading { stamp: read, content });

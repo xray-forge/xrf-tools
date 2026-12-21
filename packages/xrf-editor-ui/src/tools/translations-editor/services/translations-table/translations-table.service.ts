@@ -28,6 +28,10 @@ export class TranslationsTableService {
   @Observable()
   public entry: Nullable<string> = null;
 
+  /** How many times a step has shown its entry, so the table brings it into view even where it was selected already. */
+  @Observable()
+  public revealed: number = 0;
+
   private followed: Array<() => void> = [];
 
   public constructor(
@@ -116,5 +120,6 @@ export class TranslationsTableService {
     this.file = file;
     this.target = language;
     this.entry = id;
+    this.revealed += 1;
   }
 }

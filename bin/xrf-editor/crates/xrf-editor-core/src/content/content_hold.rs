@@ -1,5 +1,7 @@
 use std::sync::Arc;
 
+use xrf_collections::HashSet;
+
 use crate::content::{ContentId, ContentStore};
 use crate::tauri_result::TauriResult;
 
@@ -22,7 +24,12 @@ impl ContentHold {
   ///
   /// Returns an error when other bytes are held under the same id.
   pub fn put(&self, bytes: Arc<[u8]>) -> TauriResult<ContentId> {
-    self.store.lock().put(self.holder, bytes)
+    // Hashed before the store is locked, as every document's reads wait on that lock.
+    let id: ContentId = ContentId::of(&bytes);
+
+    self.store.lock().put(self.holder, id, bytes)?;
+
+    Ok(id)
   }
 
   /// The bytes held under `id`, or `None` where the store let them go.
@@ -37,7 +44,10 @@ impl ContentHold {
 
   /// Holds only what of `kept` this holds, letting go what no holder holds any more.
   pub fn retain(&self, kept: impl IntoIterator<Item = ContentId>) {
-    self.store.lock().retain(self.holder, &kept.into_iter().collect());
+    // Collected before the store is locked, so an iterator reading the store cannot wait on its own lock.
+    let kept: HashSet<ContentId> = kept.into_iter().collect();
+
+    self.store.lock().retain(self.holder, &kept);
   }
 }
 

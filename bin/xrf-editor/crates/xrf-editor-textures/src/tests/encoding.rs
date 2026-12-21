@@ -32,6 +32,11 @@ struct OpenTexture {
 
 impl OpenTexture {
   fn new(case: &str) -> Self {
+    Self::in_store(case, &ContentStore::default())
+  }
+
+  /// Opened over `store`, for a budget of its own.
+  fn in_store(case: &str, store: &ContentStore) -> Self {
     let root: PathBuf = editing_directory(case);
     let texture: PathBuf = root.join("ston_beton05.dds");
     let descriptor: PathBuf = root.join("ston_beton05.thm");
@@ -46,7 +51,7 @@ impl OpenTexture {
         roots: XrayRoots::default(),
       },
       &AssetMountState::new(),
-      &ContentStore::default(),
+      store,
     )
     .expect("document opens");
 
@@ -211,14 +216,14 @@ fn a_comparison_reports_which_encodes_the_store_kept_within_its_budget() {
   let whole: TextureComparison = comparison_of(&image, &candidates, true, &whole_store);
   let is_kept = |comparison: &TextureComparison, format: TextureEncodingFormat| {
     comparison
-      .reports
+      .list_reports()
       .iter()
       .find(|report| report.format == format)
       .expect("reported")
       .is_kept
   };
 
-  assert!(whole.reports.iter().all(|report| report.is_kept));
+  assert!(whole.list_reports().iter().all(|report| report.is_kept));
 
   // Room for the uncompressed encode, the largest, and nothing put before it: the store lets the earlier go.
   let rgba: u64 = whole.require(TextureEncodingFormat::Rgba8).expect("kept").len() as u64;
@@ -226,7 +231,7 @@ fn a_comparison_reports_which_encodes_the_store_kept_within_its_budget() {
   let spared: TextureComparison = comparison_of(&image, &candidates, false, &store);
 
   assert_eq!(
-    spared.reports.len(),
+    spared.list_reports().len(),
     candidates.len(),
     "expect every candidate reported"
   );
@@ -426,6 +431,36 @@ fn a_document_lets_go_of_the_readings_its_steps_no_longer_reach() {
       .is_ok(),
     "expect the last weighing's encodes kept, as the page shows them"
   );
+}
+
+#[test]
+fn a_weighing_reports_the_encodes_the_store_kept_after_it_held_the_reading() {
+  // Measured with room for everything: the encodes alone, without the reading held after them.
+  let roomy: ContentStore = ContentStore::default();
+  let measured: OpenTexture = OpenTexture::in_store("document_budget_measured", &roomy);
+  let read: Option<FileStamp> = measured.stamp();
+
+  measured.weigh(read).expect("weighs");
+
+  let reading: u64 = read.expect("on disk").size;
+  let store: ContentStore = ContentStore::new(roomy.get_held_bytes() - reading);
+  let open: OpenTexture = OpenTexture::in_store("document_budget", &store);
+  let read: Option<FileStamp> = open.stamp();
+  let answer: TextureEncodingComparison = open.weigh(read).expect("weighs");
+
+  assert!(
+    answer.candidates.iter().any(|report| !report.is_kept),
+    "expect the reading held last to let an encode go"
+  );
+
+  for report in &answer.candidates {
+    assert_eq!(
+      report.is_kept,
+      open.document.draw(&content(read, Some(report.format))).is_ok(),
+      "expect {:?} reported as the store holds it",
+      report.format
+    );
+  }
 }
 
 #[test]

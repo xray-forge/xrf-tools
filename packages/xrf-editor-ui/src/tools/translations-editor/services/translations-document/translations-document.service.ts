@@ -91,14 +91,15 @@ export class TranslationsDocumentService {
   }
 
   /**
-   * Changes a cell's text; what one control sends to the same cell joins one step until it is let go.
+   * Changes a cell's text as one step of its own: the table commits a cell's whole text at once, so two commits to one
+   * cell undo one at a time.
    *
    * @param cell - The cell.
    * @param text - Its text, or null for none at all.
    */
   @BoundAction()
   public edit(cell: ITranslationCell, text: Nullable<string>): void {
-    this.document.edit(`Edit ${cell.id}`, () => this.cells.change({ [toTranslationCellKey(cell)]: text }));
+    this.document.step(`Edit ${cell.id}`, () => this.cells.change({ [toTranslationCellKey(cell)]: text }));
   }
 
   /**

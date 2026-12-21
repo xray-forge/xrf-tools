@@ -50,6 +50,8 @@ export interface ITranslationsTableProps {
   onCommit: (id: string, value: string) => void;
   onSelect: (id: string) => void;
   selectedId: Nullable<string>;
+  /** Changes each time a step shows the selected entry, which is then brought into view again. */
+  revealed: number;
 }
 
 // todo: Split the file.
@@ -60,6 +62,7 @@ export function TranslationsTable({
   onCommit,
   onSelect,
   selectedId,
+  revealed,
 }: ITranslationsTableProps): ReactElement {
   const apiRef = useGridApiRef();
 
@@ -115,28 +118,34 @@ export function TranslationsTable({
 
   // Brings a row selected into view: one an undo shows may lie on another page, or behind the filter, which lets it go.
   const onSelected = useEffectEvent((id: string) => {
-    const isFiltered: boolean = filtered.some((row: ITranslationRow) => row.id === id);
-    const index: number = (isFiltered ? filtered : rows).findIndex((row: ITranslationRow) => row.id === id);
+    if (!filtered.some((row: ITranslationRow) => row.id === id)) {
+      if (!rows.some((row: ITranslationRow) => row.id === id)) {
+        return;
+      }
 
-    if (index < 0) {
-      return;
-    }
-
-    if (!isFiltered) {
       setSearch("");
     }
 
-    setPagination({ ...pagination, page: Math.floor(index / pagination.pageSize) });
-    // Once the page holding it is drawn.
-    requestAnimationFrame(() => apiRef.current?.scrollToIndexes({ rowIndex: index % pagination.pageSize }));
+    // Once the grid holds the row: its place in the grid's own order, sorted as the user sorted it, names the page.
+    requestAnimationFrame(() => {
+      const index: number = apiRef.current?.getSortedRowIds().indexOf(id) ?? -1;
+
+      if (index < 0) {
+        return;
+      }
+
+      setPagination((current: GridPaginationModel) => ({ ...current, page: Math.floor(index / current.pageSize) }));
+      // Once the page holding it is drawn.
+      requestAnimationFrame(() => apiRef.current?.scrollToIndexes({ rowIndex: index % pagination.pageSize }));
+    });
   });
 
-  // Keyed on the selection alone, so paging or filtering by hand afterwards stays where it is put.
+  // Keyed on the selection and each reveal alone, so paging or filtering by hand afterwards stays where it is put.
   useEffect(() => {
     if (selectedId) {
       onSelected(selectedId);
     }
-  }, [selectedId]);
+  }, [selectedId, revealed]);
 
   return (
     <div className={"flex min-h-0 grow flex-col gap-2"}>

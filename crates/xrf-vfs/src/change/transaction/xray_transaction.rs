@@ -85,13 +85,13 @@ impl XrayTransaction {
     self
   }
 
-  /// Refuses the commit unless the file at `file` still looks as its author read it: `fingerprint` as
-  /// [`XrayFileStamp::get_fingerprint`] gave it then, or `None` where nothing was there. For an author that names files
-  /// on disk by the stamp it read them under, outside any [`XrayInputRecord`].
-  pub fn with_unchanged_file(mut self, file: impl Into<PathBuf>, fingerprint: Option<u64>) -> Self {
+  /// Refuses the commit unless the file at `file` still carries the `stamp` its author read it under, compared to the
+  /// millisecond, or is still absent for `None`. For an author that names files on disk by their stamps, outside any
+  /// [`XrayInputRecord`].
+  pub fn with_unchanged_file(mut self, file: impl Into<PathBuf>, stamp: Option<XrayFileStamp>) -> Self {
     self.unchanged.push(XrayUnchangedFile {
       file: file.into(),
-      fingerprint,
+      stamp: stamp.map(XrayFileStamp::to_milliseconds),
     });
 
     self
@@ -124,9 +124,9 @@ impl XrayTransaction {
   /// Fails when what the author read no longer answers as it did in `vfs`, or a file it read changed on disk.
   pub(crate) fn check_expected(&self, vfs: &XrayVfs) -> XrfResult<()> {
     for unchanged in &self.unchanged {
-      let fingerprint: Option<u64> = XrayFileStamp::read(&unchanged.file)?.map(|stamp| stamp.get_fingerprint());
+      let stamp: Option<XrayFileStamp> = XrayFileStamp::read(&unchanged.file)?.map(XrayFileStamp::to_milliseconds);
 
-      if fingerprint != unchanged.fingerprint {
+      if stamp != unchanged.stamp {
         return Err(XrfError::invalid(format!(
           "refusing a stale change: '{}' changed on disk since it was read",
           format_path(&unchanged.file)

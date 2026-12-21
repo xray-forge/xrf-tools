@@ -1,3 +1,4 @@
+import { OnDeactivation } from "@wirestate/core";
 import { BoundAction, Computed, Observable } from "@wirestate/mobx";
 import { transformError } from "@xrf/errors";
 import { call, LatestFlow, LeadingFlow, TFlow } from "@xrf/flow";
@@ -154,9 +155,15 @@ export abstract class ArchiveConfigEditorService<
     // A result describes the configuration that produced it, which an undo or a redo changes too.
     this.fields.onReveal(() => this.resetResult());
     this.published = new WrittenDocument(this.document, {
-      canWrite: () => !this.operation.isRunning,
+      canWrite: () => !this.isBusy && !this.operation.isRunning,
       write: (source: IArchiveConfigSource<TConfig>) => this.save(source),
     });
+  }
+
+  /** Lets a save still running go, as the window it wrote for has gone. */
+  @OnDeactivation()
+  public onDeactivation(): void {
+    this.document.close();
   }
 
   /**
@@ -368,7 +375,8 @@ export abstract class ArchiveConfigEditorService<
   public *importConfig(path: string): TFlow {
     const config: Nullable<TConfig> = this.config;
 
-    if (!config || this.operation.isRunning) {
+    // A save from the shell runs outside the lane, so its busy state is read here too.
+    if (!config || this.isBusy || this.operation.isRunning) {
       return;
     }
 
@@ -406,19 +414,25 @@ export abstract class ArchiveConfigEditorService<
   public *exportConfig(path: string): TFlow {
     const source: Nullable<IArchiveConfigSource<TConfig>> = this.document.source;
 
-    if (!source || this.operation.isRunning) {
+    if (!source || this.isBusy || this.operation.isRunning) {
       return;
     }
 
-    if (this.document.unsavedCount > 0) {
-      yield* call(this.document.save({ write: (from: IArchiveConfigSource<TConfig>) => this.write(from, path) }));
-    } else {
-      // A save writes nothing where nothing changed, while an export writes all the same.
-      const written: Nullable<IArchiveConfigSource<TConfig>> = yield* this.write(source, path);
+    this.isBusy = true;
 
-      if (written) {
-        this.document.rebase(written);
+    try {
+      if (this.document.unsavedCount > 0) {
+        yield* call(this.document.save({ write: (from: IArchiveConfigSource<TConfig>) => this.write(from, path) }));
+      } else {
+        // A save writes nothing where nothing changed, while an export writes all the same.
+        const written: Nullable<IArchiveConfigSource<TConfig>> = yield* this.write(source, path);
+
+        if (written) {
+          this.document.rebase(written);
+        }
       }
+    } finally {
+      this.isBusy = false;
     }
   }
 
@@ -434,12 +448,21 @@ export abstract class ArchiveConfigEditorService<
   /** The volumes the destination already holds under the configured set name. */
   protected abstract listVolumes(config: TConfig): Promise<Array<string>>;
 
-  /** Saves to the file last read or written, asking where for a configuration no file holds yet. */
+  /**
+   * Saves to the file last read or written, asking where for a configuration no file holds yet. Busy from the dialog
+   * on, so no import or export starts while it asks.
+   */
   private *save(source: IArchiveConfigSource<TConfig>): TFlow<Nullable<IArchiveConfigSource<TConfig>>> {
-    const path: Nullable<string> =
-      source.path ?? (yield* call(askToSave({ title: `Save ${this.noun}`, filters: ARCHIVE_CONFIG_EXPORT_FILTERS })));
+    this.isBusy = true;
 
-    return path ? yield* this.write(source, withArchiveConfigExtension(path)) : null;
+    try {
+      const path: Nullable<string> =
+        source.path ?? (yield* call(askToSave({ title: `Save ${this.noun}`, filters: ARCHIVE_CONFIG_EXPORT_FILTERS })));
+
+      return path ? yield* this.write(source, withArchiveConfigExtension(path)) : null;
+    } finally {
+      this.isBusy = false;
+    }
   }
 
   /**
@@ -455,7 +478,6 @@ export abstract class ArchiveConfigEditorService<
 
     this.log.info("Writing config:", path);
 
-    this.isBusy = true;
     this.configError = null;
     this.operation.clearError();
 
@@ -472,8 +494,6 @@ export abstract class ArchiveConfigEditorService<
       this.configError = transformError(error).message;
 
       return null;
-    } finally {
-      this.isBusy = false;
     }
   }
 }

@@ -15,8 +15,8 @@ use crate::encoding::{TextureEncodingCurrent, TextureEncodingReport};
 /// The encodes one weighing made of one reading of a document's texture, named by the document until a newer weighing
 /// replaces them or the document closes: what a save of a chosen format writes, found again rather than made again.
 /// Their bytes are held in the content store through a hold of the comparison's own, let go as the comparison drops
-/// (replaced, and no save or draw still reading it), and by the store before that where its budget is over; the report
-/// says which were held as the weighing ended.
+/// (replaced, and no save or draw still reading it), and by the store before that where its budget is over; its
+/// reports say which the store holds as they are listed.
 pub(crate) struct TextureComparison {
   /// The stamp of the reading the encodes were made of; `None` for a texture with no file of its own.
   pub read: Option<FileStamp>,
@@ -25,7 +25,7 @@ pub(crate) struct TextureComparison {
   /// Whether every candidate was reached.
   pub outcome: JobOutcome,
   /// Every candidate weighed, held or not.
-  pub reports: Vec<TextureEncodingReport>,
+  reports: Vec<TextureEncodingReport>,
   encodes: Vec<TextureEncode>,
   /// BC1 with its one alpha bit cutting out texels below half, the `tfADXT1` a descriptor with alpha names; `None`
   /// where the comparison stopped first. The comparison shows the opaque BC1, identical wherever nothing is cut out.
@@ -105,7 +105,7 @@ impl TextureComparison {
     cut_out_bc1: Option<DdsFile>,
     contents: ContentHold,
   ) -> TauriResult<Self> {
-    let mut reports: Vec<TextureEncodingReport> = attempts.iter().map(TextureEncodingReport::of).collect();
+    let reports: Vec<TextureEncodingReport> = attempts.iter().map(TextureEncodingReport::of).collect();
     let encodes: Vec<TextureEncode> = attempts
       .into_iter()
       .map(|attempt| {
@@ -119,13 +119,6 @@ impl TextureComparison {
       .map(|file| contents.put(Arc::from(file.write_to_bytes()?)))
       .transpose()?;
 
-    // Asked once every encode is in: a later one can let an earlier go.
-    for report in &mut reports {
-      report.is_kept = encodes.iter().any(|encode| {
-        TextureEncodingFormat::of(encode.candidate) == report.format && contents.contains(encode.content)
-      });
-    }
-
     Ok(Self {
       read,
       current,
@@ -135,6 +128,21 @@ impl TextureComparison {
       cut_out_bc1,
       contents,
     })
+  }
+
+  /// Every candidate weighed, each kept where the store holds its encode now: a later put, of an encode or of the
+  /// reading, can let an earlier one go.
+  pub(crate) fn list_reports(&self) -> Vec<TextureEncodingReport> {
+    self
+      .reports
+      .iter()
+      .map(|report| TextureEncodingReport {
+        is_kept: self.encodes.iter().any(|encode| {
+          TextureEncodingFormat::of(encode.candidate) == report.format && self.contents.contains(encode.content)
+        }),
+        ..report.clone()
+      })
+      .collect()
   }
 
   /// The encoded file's bytes for one candidate.

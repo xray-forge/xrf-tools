@@ -43,15 +43,13 @@ impl ContentStoreState {
     self.next_holder
   }
 
-  /// Holds `bytes` for `holder`, sharing what is held already under their id, then lets the least recently reached go
-  /// while the budget is over.
+  /// Holds `bytes` for `holder` under their `id` ([`ContentId::of`]), sharing what is held already under it, then lets
+  /// the least recently reached go while the budget is over.
   ///
   /// # Errors
   ///
   /// Returns an error when other bytes are held under the same id: a key is no proof of what it names.
-  pub(crate) fn put(&mut self, holder: u64, bytes: Arc<[u8]>) -> TauriResult<ContentId> {
-    let id: ContentId = ContentId::of(&bytes);
-
+  pub(crate) fn put(&mut self, holder: u64, id: ContentId, bytes: Arc<[u8]>) -> TauriResult<()> {
     self.reached += 1;
 
     match self.contents.get_mut(&id) {
@@ -74,7 +72,7 @@ impl ContentStoreState {
     self.holders.entry(holder).or_default().insert(id);
     self.fit();
 
-    Ok(id)
+    Ok(())
   }
 
   /// The bytes held under `id`, now the most recently reached, or `None` where they were let go.

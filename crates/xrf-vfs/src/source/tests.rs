@@ -38,6 +38,16 @@ fn folds_the_time_and_the_size_into_a_fingerprint() {
 }
 
 #[test]
+fn compares_a_stamp_kept_as_its_parts_to_the_millisecond() {
+  let stamp: XrayFileStamp = stamp_of("parts.dds", "texels", 1_700_000_000_123);
+  let kept: XrayFileStamp = XrayFileStamp::from_parts(stamp.get_size(), stamp.get_modified_ms());
+
+  assert_eq!(kept, stamp.to_milliseconds());
+  assert_ne!(kept, XrayFileStamp::from_parts(7, stamp.get_modified_ms()));
+  assert_eq!(XrayFileStamp::from_parts(6, 0).get_modified_ms(), 0);
+}
+
+#[test]
 fn changes_the_fingerprint_with_the_size_or_the_time() {
   let stamp: XrayFileStamp = stamp_of("first.dds", "texels", 1_700_000_000_000);
 

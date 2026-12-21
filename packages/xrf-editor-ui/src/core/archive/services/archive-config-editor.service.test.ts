@@ -7,6 +7,7 @@ import { EArchivesCommand } from "@xrf/ipc/commands/archives";
 import { mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
 import { ARCHIVES_JOB_PACK, ARCHIVES_JOB_UNPACK } from "@xrf/ipc/types/xrf-editor-archives";
 import { Logger } from "@xrf/logging";
+import { Nullable } from "@xrf/types";
 
 import {
   ArchiveConfigEditorService,
@@ -15,7 +16,7 @@ import {
 import { IJobSettledPayload, JOB_SETTLED_EVENT } from "@/core/jobs/lib";
 import { JobsService } from "@/core/jobs/services/jobs.service";
 import { IInjectedServiceMockDescriptor, mockInjectedService } from "@/fixtures/utils/container";
-import { deferred } from "@/fixtures/utils/promise";
+import { deferred, flush } from "@/fixtures/utils/promise";
 
 enum ETestSection {
   FIRST = "first",
@@ -225,6 +226,67 @@ describe("ArchiveConfigEditorService edits", () => {
     await expect(service.published.save()).resolves.toBe(true);
     expect(service.files.get("C:\\work\\rules.ltx")).toEqual({ ...CONFIG, rule: "scripts" });
     expect(service.configPath).toBe("C:\\work\\rules.ltx");
+  });
+
+  it("saves nothing from the shell while a file is read, and leaves the read busy", async () => {
+    const { service } = mockEditor();
+
+    service.patchConfig({ rule: "scripts" });
+    service.files.set("rules.ltx", { rule: "packed" });
+
+    const importing = service.importConfig("rules.ltx");
+
+    expect(service.published.canSave).toBe(false);
+
+    const saving = service.published.save();
+
+    expect(service.isBusy).toBe(true);
+    await expect(saving).resolves.toBe(false);
+    await importing;
+
+    expect(service.config?.rule).toBe("packed");
+    expect(service.files.size).toBe(1);
+  });
+
+  it("starts no import or export while a save from the shell asks where", async () => {
+    const { service } = mockEditor();
+    const asked = deferred<Nullable<string>>();
+
+    service.patchConfig({ rule: "scripts" });
+    service.files.set("rules.ltx", { rule: "packed" });
+    jest.mocked(save).mockReturnValueOnce(asked.promise);
+
+    const saving = service.published.save();
+
+    expect(service.isBusy).toBe(true);
+
+    await service.importConfig("rules.ltx");
+    await service.exportConfig("exported.ltx");
+
+    expect(service.config?.rule).toBe("scripts");
+    expect(service.files.has("exported.ltx")).toBe(false);
+
+    asked.resolve("saved.ltx");
+
+    await expect(saving).resolves.toBe(true);
+    expect(service.files.get("saved.ltx")).toEqual({ ...CONFIG, rule: "scripts" });
+    expect(service.isBusy).toBe(false);
+  });
+
+  it("lets a save still asking where go once the window goes", async () => {
+    const { service } = mockEditor();
+    const asked = deferred<Nullable<string>>();
+
+    service.patchConfig({ rule: "scripts" });
+    jest.mocked(save).mockReturnValueOnce(asked.promise);
+
+    void service.published.save();
+    service.onDeactivation();
+    asked.resolve("saved.ltx");
+    await flush();
+
+    expect(service.files.size).toBe(0);
+    expect(service.published.isSaving).toBe(false);
   });
 
   it("saves to the file last read without asking, and keeps the step so an undo goes past the save", async () => {

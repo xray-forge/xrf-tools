@@ -111,6 +111,7 @@ export function TranslationsTableView(): ReactElement {
               targetLanguage={target}
               isDisabled={!project.isEditable}
               selectedId={tableService.entry}
+              revealed={tableService.revealed}
               onCommit={onCommit}
               onSelect={tableService.selectEntry}
             />

@@ -488,9 +488,7 @@ fn refuses_a_file_changed_on_disk_since_its_author_read_it() {
   vfs.mount_directory("", &root).expect("the tree mounts");
 
   let before: XraySearch = search(vfs);
-  let read: Option<u64> = XrayFileStamp::read(&file)
-    .expect("the stamp reads")
-    .map(|stamp| stamp.get_fingerprint());
+  let read: Option<XrayFileStamp> = XrayFileStamp::read(&file).expect("the stamp reads");
 
   xrf_fs::write(&file, "someone else, and longer").expect("another writer");
 
@@ -508,9 +506,7 @@ fn refuses_a_file_changed_on_disk_since_its_author_read_it() {
   assert!(error.contains("changed on disk"), "{error}");
   assert_eq!(xrf_fs::read_to_string(&file).unwrap(), "someone else, and longer");
 
-  let read: Option<u64> = XrayFileStamp::read(&file)
-    .expect("the stamp reads")
-    .map(|stamp| stamp.get_fingerprint());
+  let read: Option<XrayFileStamp> = XrayFileStamp::read(&file).expect("the stamp reads");
 
   before
     .get_vfs()
