@@ -4,3 +4,4 @@
 pub(crate) mod content_guid;
 pub(crate) mod content_hash;
 pub(crate) mod content_key;
+pub(crate) mod content_key_hasher;

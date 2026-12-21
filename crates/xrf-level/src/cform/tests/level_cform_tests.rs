@@ -344,3 +344,70 @@ fn truncated_header_is_an_error_and_not_a_panic() -> XrfResult {
 
   Ok(())
 }
+
+// A form is keyed by what was read: equal values key alike, and a moved vertex or any field of a face keys afresh.
+#[test]
+fn keys_a_form_by_each_value_it_read() -> XrfResult {
+  let face: LevelCformFace = LevelCformFace {
+    vertices: [0, 2, 1],
+    material: 7,
+    is_shadow_suppressed: false,
+    is_wallmark_suppressed: false,
+    sector: 3,
+  };
+  let vertices: Vec<Vector3d<f32>> = vec![
+    Vector3d::new(0.0, -1.0, 0.0),
+    Vector3d::new(2.0, 0.0, 0.0),
+    Vector3d::new(0.0, 3.0, 1.0),
+  ];
+  let key = |vertices: Vec<Vector3d<f32>>, face: LevelCformFace| -> XrfResult<[u8; 16]> {
+    Ok(LevelCformGeometry::new(vertices, vec![face])?.hash_content())
+  };
+  let base: [u8; 16] = key(vertices.clone(), face)?;
+  let mut moved: Vec<Vector3d<f32>> = vertices.clone();
+
+  moved[1].y = 0.5;
+
+  assert_eq!(key(vertices.clone(), face)?, base);
+  assert_ne!(key(moved, face)?, base, "a moved vertex");
+  assert_ne!(
+    key(
+      vertices.clone(),
+      LevelCformFace {
+        vertices: [0, 1, 2],
+        ..face
+      }
+    )?,
+    base,
+    "the winding"
+  );
+  assert_ne!(
+    key(vertices.clone(), LevelCformFace { material: 8, ..face })?,
+    base,
+    "the material"
+  );
+  assert_ne!(
+    key(vertices.clone(), LevelCformFace { sector: 4, ..face })?,
+    base,
+    "the sector"
+  );
+  assert_ne!(
+    key(
+      vertices.clone(),
+      LevelCformFace {
+        is_shadow_suppressed: true,
+        ..face
+      }
+    )?,
+    key(
+      vertices,
+      LevelCformFace {
+        is_wallmark_suppressed: true,
+        ..face
+      }
+    )?,
+    "each flag apart"
+  );
+
+  Ok(())
+}

@@ -6,11 +6,12 @@ other crate depends on the engine.
 - `PhysicsLevel` is a level's collision built from its `level.cform`: one mesh per game material, each tagged with the
   material id. Faces are flipped from X-Ray's clockwise winding, and passable materials such as bushes are kept out of
   what characters collide with (`flPassable` unless also `flActorObstacle`): in a passable body when harmless, in an
-  injurious one only rays see when `flInjurious`. Its meshes build across the caller's pool, a large level in under
-  half a second on 12 cores, so build it off the game loop. `save_state` keeps a built level as bytes named by its
-  `fingerprint` (the form's content key, the materials' face kinds and this crate's build revision), and `restore_state` turns them
-  back in milliseconds after checking them. Restoring is `unsafe`, this crate's only such call: the engine does not
-  check its records' insides, so restore only bytes the game itself wrote, such as its own cache.
+  injurious one only rays see when `flInjurious`. Its meshes build across the caller's pool, a large level in under half
+  a second on 12 cores, so build it off the game loop. `save_state` keeps a built level as bytes named by its
+  `fingerprint` (the key of the form as read, the materials' face kinds and this crate's build revision), and
+  `restore_state` turns them back in milliseconds after checking them. Restoring is `unsafe`, this crate's only such
+  call: the engine does not check its records' insides, so restore only bytes the game itself wrote, such as its own
+  cache.
 - `PhysicsWorld` holds the level and its character controllers, steps at the game loop's fixed rate, and uses X-Ray's
   gravity, twice Earth's. `cast_level_ray` returns every level face a ray crosses, passable ones included, as
   `LevelRayHit`s (distance, point, face normal, material) nearest first in an order that never depends on the

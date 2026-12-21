@@ -5,15 +5,15 @@ Every hash the workspace computes, and the one crate that depends on `sha2`, `xx
 
 **Start here.** Pick the hash by what it names, not by speed alone:
 
-| Type                        | Is                                                                                      |
-| --------------------------- | --------------------------------------------------------------------------------------- |
-| `ContentKey`                | XXH3-128 of content, or of several inputs (`of_parts`), naming data derived from it     |
-| `ContentGuid`               | The first 16 bytes of the SHA-256 of what a build wrote, the GUID it gives that content |
-| `ContentHash`               | The whole SHA-256 of content, which a build names its sources by                        |
-| `Crc32`, `Crc32Hasher`      | The CRC-32 the engine's formats record beside the bytes they check                      |
-| `Fnv1a`                     | 64-bit FNV-1a, computed at compile time, for names the tools give                       |
-| `FxHasher`, `FxBuildHasher` | `rustc-hash`'s Fx, for map keys and values hashed in memory (`std::hash::Hash`)         |
-| `DigestHex`                 | A digest written as lowercase hexadecimal digits, as names and records carry it         |
+| Type                             | Is                                                                                            |
+| -------------------------------- | --------------------------------------------------------------------------------------------- |
+| `ContentKey`, `ContentKeyHasher` | XXH3-128 of content, of several inputs (`of_parts`), or streamed, naming data derived from it |
+| `ContentGuid`                    | The first 16 bytes of the SHA-256 of what a build wrote, the GUID it gives that content       |
+| `ContentHash`                    | The whole SHA-256 of content, which a build names its sources by                              |
+| `Crc32`, `Crc32Hasher`           | The CRC-32 the engine's formats record beside the bytes they check                            |
+| `Fnv1a`                          | 64-bit FNV-1a, computed at compile time, for names the tools give                             |
+| `FxHasher`, `FxBuildHasher`      | `rustc-hash`'s Fx, for map keys and values hashed in memory (`std::hash::Hash`)               |
+| `DigestHex`                      | A digest written as lowercase hexadecimal digits, as names and records carry it               |
 
 ```rust
 use std::hash::BuildHasher;

@@ -1,8 +1,10 @@
-use xxhash_rust::xxh3::{Xxh3, xxh3_128};
+use xxhash_rust::xxh3::xxh3_128;
+
+use crate::content::content_key_hasher::ContentKeyHasher;
 
 /// The XXH3-128 of content, which a cache names data derived from it by. It takes about 0.09 of
-/// [`super::ContentHash`]'s time, but unlike it, content can be crafted to share a key, so a key is never trusted as proof of what it names: what a
-/// cache returns under it is checked as any other read.
+/// [`super::ContentHash`]'s time, but unlike it, content can be crafted to share a key, so a key is never trusted as
+/// proof of what it names: what a cache returns under it is checked as any other read.
 pub struct ContentKey;
 
 impl ContentKey {
@@ -14,20 +16,21 @@ impl ContentKey {
   /// The key of several inputs taken together, each led by its length, so no two lists of parts share a key by moving
   /// bytes from one part into the next: what data derived from all of them, a revision among them, is named by.
   pub fn of_parts(parts: &[&[u8]]) -> [u8; 16] {
-    let mut hasher: Xxh3 = Xxh3::new();
+    let mut hasher: ContentKeyHasher = ContentKeyHasher::new();
 
     for part in parts {
       hasher.update(&(part.len() as u64).to_le_bytes());
       hasher.update(part);
     }
 
-    hasher.digest128().to_le_bytes()
+    hasher.finalize()
   }
 }
 
 #[cfg(test)]
 mod tests {
   use super::ContentKey;
+  use crate::content::content_key_hasher::ContentKeyHasher;
 
   #[test]
   fn keys_content_by_its_xxh3_128() {
@@ -50,5 +53,16 @@ mod tests {
       ContentKey::of_parts(&[b"a", b"bc"])
     );
     assert_ne!(ContentKey::of_parts(&[b"abc"]), ContentKey::of(b"abc"));
+  }
+
+  #[test]
+  fn keys_streamed_pieces_as_their_bytes_whole() {
+    let mut hasher: ContentKeyHasher = ContentKeyHasher::new();
+
+    hasher.update(b"ab");
+    hasher.update(b"");
+    hasher.update(b"c");
+
+    assert_eq!(hasher.finalize(), ContentKey::of(b"abc"));
   }
 }

@@ -45,8 +45,8 @@ impl LevelCollisionPart {
   /// The bucket a level's tracer hierarchies are kept in.
   const CACHE_BUCKET: &'static str = "tracer";
 
-  /// What names the tracer of a form keyed `key` in the derived data cache: the hierarchy's revision, which a change to
-  /// how the form's faces are read raises too, and the form's key.
+  /// What names the tracer of a form keyed `key` (`LevelCollisionForm::key`) in the derived data cache: the hierarchy's
+  /// revision and the form's key, which a change to how the form is read changes too.
   fn get_cache_key(key: &[u8; 16]) -> DerivedDataKey {
     DerivedDataKey::of(Self::CACHE_BUCKET, &[&BvhTracer::HIERARCHY_REVISION.to_le_bytes(), key])
   }

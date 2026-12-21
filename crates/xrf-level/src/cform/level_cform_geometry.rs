@@ -2,6 +2,7 @@ use serde::Serialize;
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
 use xrf_error::{XrfError, XrfResult};
 use xrf_geometry::{BvhTracer, Triangle};
+use xrf_hash::ContentKeyHasher;
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 
@@ -21,6 +22,9 @@ pub struct LevelCformGeometry {
 impl LevelCformGeometry {
   /// Bytes one vertex occupies.
   pub const VERTEX_SIZE: usize = 12;
+
+  /// How many vertices or faces [`Self::hash_content`] lays out at a time, so the words it keys stay in cache.
+  const HASH_BATCH: usize = 4096;
 
   /// Reads the payload the header counts, from just after the header.
   pub fn read_from_chunk<D: ChunkDataSource>(
@@ -71,6 +75,50 @@ impl LevelCformGeometry {
   /// Every face.
   pub fn get_faces(&self) -> &[LevelCformFace] {
     &self.faces
+  }
+
+  /// The [`ContentKey`](xrf_hash::ContentKey) of the form as read: every vertex and each field of every face, by
+  /// value, not the file's bytes. Data derived from the form and cached under it is then named by what was read, so a
+  /// change to how a form is read names it afresh with no revision to raise. Each record is laid out as one 16-byte
+  /// word, a face's flags after its batch, so a batch is written in whole words.
+  pub fn hash_content(&self) -> [u8; 16] {
+    let mut hasher: ContentKeyHasher = ContentKeyHasher::new();
+    let mut words: Vec<[u8; 16]> = vec![[0; 16]; Self::HASH_BATCH];
+    let mut flags: Vec<u8> = vec![0; Self::HASH_BATCH];
+
+    hasher.update(&(self.vertices.len() as u64).to_le_bytes());
+
+    for batch in self.vertices.chunks(Self::HASH_BATCH) {
+      for (word, vertex) in words.iter_mut().zip(batch) {
+        *word = (u128::from(vertex.x.to_bits())
+          | (u128::from(vertex.y.to_bits()) << 32)
+          | (u128::from(vertex.z.to_bits()) << 64))
+          .to_le_bytes();
+      }
+
+      hasher.update(words[..batch.len()].as_flattened());
+    }
+
+    hasher.update(&(self.faces.len() as u64).to_le_bytes());
+
+    for batch in self.faces.chunks(Self::HASH_BATCH) {
+      for ((word, flag), face) in words.iter_mut().zip(flags.iter_mut()).zip(batch) {
+        let [first, second, third]: [u32; 3] = face.vertices;
+
+        *word = (u128::from(first)
+          | (u128::from(second) << 32)
+          | (u128::from(third) << 64)
+          | (u128::from(face.material) << 96)
+          | (u128::from(face.sector) << 112))
+          .to_le_bytes();
+        *flag = u8::from(face.is_shadow_suppressed) | (u8::from(face.is_wallmark_suppressed) << 1);
+      }
+
+      hasher.update(words[..batch.len()].as_flattened());
+      hasher.update(&flags[..batch.len()]);
+    }
+
+    hasher.finalize()
   }
 
   /// A face's three corners.
