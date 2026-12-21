@@ -1,6 +1,7 @@
 use memchr::memchr2;
 
-use crate::syntax::{DEFAULT_KV_SEPARATOR, LTX_LINE_SEPARATOR, strip_engine_comment};
+use crate::document::{LtxItemKind, LtxKeyOperation, LtxParser, LtxSectionOperation};
+use crate::syntax::{DEFAULT_KV_SEPARATOR, LTX_LINE_SEPARATOR, ROOT_SECTION, strip_engine_comment};
 
 /// One line of a file being edited, as it is written, with the break ending it.
 #[derive(Clone, Debug)]
@@ -16,6 +17,19 @@ impl LtxSourceLine {
       text: text.into(),
       key: key.map(Box::from),
     }
+  }
+
+  /// The header declaring `section`; none where it would not read back as that name alone.
+  pub(crate) fn new_header(section: &str, line_break: &str) -> Option<Self> {
+    let text: String = format!("[{section}]{line_break}");
+    let is_read_back: bool = matches!(
+      LtxParser::parse_line_in_section(&text),
+      Ok(Some(LtxItemKind::Section { name, operation: LtxSectionOperation::Declare, parents, comment: None }))
+        if name == section && parents.is_empty()
+    );
+
+    // No header declares the root section, though `[]` parses to its name.
+    (is_read_back && section != ROOT_SECTION).then(|| Self::new(text, None))
   }
 
   /// The lines of `text`, each with its break: ended where the parser ends a statement, at a lone `\r` too, so a line
@@ -57,8 +71,16 @@ impl LtxSourceLine {
     }
   }
 
-  /// Puts `value` in place of the one the line holds, what stands around it as it was.
-  pub(crate) fn set_value(&mut self, value: &str) {
+  /// Sets the field `key` the line holds to `value`, what stands around it as it was. None, and the line left alone,
+  /// where it would not read back so.
+  pub(crate) fn set_field(&mut self, key: &str, value: &str) -> Option<()> {
+    let text: String = self.write_value(value);
+
+    Self::is_field(&text, key, value).then(|| self.text = text)
+  }
+
+  /// The line with `value` in place of the one it holds.
+  fn write_value(&self, value: &str) -> String {
     let line: &str = &self.text;
     let field: &str = strip_engine_comment(line);
     let (before, held): (&str, &str) = match field.find('=') {
@@ -83,19 +105,31 @@ impl LtxSourceLine {
       ""
     };
 
-    self.text = format!("{before}{gap}{value}{space}{after}{comment}");
+    format!("{before}{gap}{value}{space}{after}{comment}")
   }
 
   /// A line of the field `key` set to `value`, to follow this one and laid out as it is where it holds a field:
-  /// indented as far, and its `=` in the same column where this one's is padded out to it.
-  pub(crate) fn new_field_after(&self, key: &str, value: &str, line_break: &str) -> Self {
+  /// indented as far, and its `=` in the same column where this one's is padded out to it. None where it would not read
+  /// back as that field.
+  pub(crate) fn new_field_after(&self, key: &str, value: &str, line_break: &str) -> Option<Self> {
     let (indent, width): (&str, usize) = match self.key {
       Some(_) => self.measure_layout(),
       None => ("", 0),
     };
     let field: String = format!("{indent}{key:<width$}{DEFAULT_KV_SEPARATOR}{value}");
+    let text: String = format!("{}{line_break}", field.trim_end());
 
-    Self::new(format!("{}{line_break}", field.trim_end()), Some(key))
+    Self::is_field(&text, key, value).then(|| Self::new(text, Some(key)))
+  }
+
+  /// Whether `text` reads as the field `key` set to `value` and nothing else: the parser that reads the file judges
+  /// what is written into it.
+  fn is_field(text: &str, key: &str, value: &str) -> bool {
+    matches!(
+      LtxParser::parse_line_in_section(text),
+      Ok(Some(LtxItemKind::Key { name, value: Some(held), operation: LtxKeyOperation::Set, .. }))
+        if name == key && held == value
+    )
   }
 
   /// What the field stands indented by, and the width its name is padded to; no width where it is not.

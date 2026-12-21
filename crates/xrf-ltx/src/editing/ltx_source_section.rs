@@ -25,11 +25,11 @@ impl LtxSourceSection {
   }
 
   /// Writes `value` as the field `key`: in its line where the section has one, else in a line of its own after the last
-  /// field, or after the header where there is none.
-  pub(crate) fn set(&mut self, key: &str, value: &str, line_break: &str) {
+  /// field, or after the header where there is none. None, and nothing changed, where it would not read back so.
+  pub(crate) fn set(&mut self, key: &str, value: &str, line_break: &str) -> Option<()> {
     // The last of a key's lines is the one read.
     if let Some(line) = self.lines.iter_mut().rev().find(|line| line.get_key() == Some(key)) {
-      return line.set_value(value);
+      return line.set_field(key, value);
     }
 
     let last: usize = self
@@ -37,10 +37,12 @@ impl LtxSourceSection {
       .iter()
       .rposition(|line| line.get_key().is_some())
       .unwrap_or_default();
-    let line: LtxSourceLine = self.lines[last].new_field_after(key, value, line_break);
+    let line: LtxSourceLine = self.lines[last].new_field_after(key, value, line_break)?;
 
     self.lines[last].end_with(line_break);
     self.lines.insert(last + 1, line);
+
+    Some(())
   }
 
   /// Takes out the line of every field `is_kept` does not name.

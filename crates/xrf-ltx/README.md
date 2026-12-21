@@ -105,7 +105,8 @@ A config passes through these stages in order:
 
 Outside the stages:
 
-- `editing` changes one file in place: its text held as sections of lines, parsed once when it is opened.
+- `editing` changes one file in place: its text held as sections of lines, parsed once when it is opened. A line it
+  writes has to parse as what was asked, or the call changes nothing.
 - `scheme` and `condlist` are the two value languages a field may be written in, read on demand.
 - `binding` reads and writes typed records.
 

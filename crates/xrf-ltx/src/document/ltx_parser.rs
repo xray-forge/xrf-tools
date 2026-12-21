@@ -162,6 +162,16 @@ impl<'a> LtxParser<'a> {
     Ok(Some(LtxItem::new(kind, span)))
   }
 
+  /// The statement `line` holds where it stands inside a section, its first where a break parts it into several.
+  pub(crate) fn parse_line_in_section(line: &'a str) -> XrfResult<Option<LtxItemKind<&'a str>>> {
+    let mut parser: Self = Self::new(line.chars());
+
+    parser.is_metadata_header = false;
+    parser.is_in_section = true;
+
+    Ok(parser.parse_next_item()?.map(|item| item.kind))
+  }
+
   /// Takes the checks the leading comment block opted out of.
   pub(crate) fn take_skipped_checks(&mut self) -> Vec<LtxCheck> {
     std::mem::take(&mut self.skipped_checks)

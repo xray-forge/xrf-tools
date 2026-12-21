@@ -127,3 +127,58 @@ fn a_patch_header_is_no_section_of_the_file() {
 
   assert!(editor.set("a", "x", "2").is_err());
 }
+
+#[test]
+fn a_line_that_would_read_as_another_statement_is_refused() {
+  const TEXT: &str = "[a]\npath = x // drawn\n!gone\n";
+
+  let mut editor: LtxSourceEditor = LtxSourceEditor::new(TEXT).expect("the text parses");
+
+  for key in [
+    "", " padded", "a = b", "; a", "// a", "[b]", "!a", ">a", "#include", "a\nb",
+  ] {
+    assert!(editor.set("a", key, "1").is_err(), "{key:?} is no field's name");
+  }
+
+  // Only the first `/` of a line can start a comment, so the one there would be read into the value.
+  assert!(editor.set("a", "path", "y/z").is_err());
+  // The line deletes the field, and would delete it still.
+  assert!(editor.set("a", "gone", "1").is_err());
+
+  for section in ["", "b]:a", "b\n[c", "b]"] {
+    assert!(
+      editor.set_section(section, &[]).is_err(),
+      "{section:?} is no section's name"
+    );
+  }
+
+  assert_eq!(editor.get_text(), TEXT);
+}
+
+#[test]
+fn a_section_refused_one_field_keeps_them_all() {
+  const TEXT: &str = "[a]\nx = 1\ny = 2\n";
+
+  let fields: [(String, String); 2] = [("z", "3"), ("x", "4 ; more")].map(|(key, value)| (key.into(), value.into()));
+  let mut editor: LtxSourceEditor = LtxSourceEditor::new(TEXT).expect("the text parses");
+
+  assert!(editor.set_section("a", &fields).is_err());
+  assert!(editor.set_section("b", &fields).is_err());
+  assert_eq!(editor.get_text(), TEXT);
+}
+
+// The parser reads a `//` line as a field with no name.
+#[test]
+fn a_comment_of_slashes_is_no_field() {
+  let fields: [(String, String); 1] = [(String::from("x"), String::from("2"))];
+
+  assert_eq!(
+    edit("[a]\nx = 1\ny = 1\n  // note\n", |editor| editor
+      .set_section("a", &fields)),
+    "[a]\nx = 2\n  // note\n"
+  );
+  assert_eq!(
+    edit("[a]\nx = 1\n  // note\n", |editor| editor.set("a", "y", "2")),
+    "[a]\nx = 1\ny = 2\n  // note\n"
+  );
+}
