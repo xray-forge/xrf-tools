@@ -391,6 +391,9 @@ switch: on, off
 > help audio
 audio. is a group of 6 variables; `settings list audio.` lists them
 
+> help cache
+cache. is a group of 1 variables; `settings list cache.` lists them
+
 > help input
 input. is a group of 70 variables; `settings list input.` lists them
 

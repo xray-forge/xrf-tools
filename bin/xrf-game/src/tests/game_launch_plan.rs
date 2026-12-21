@@ -184,6 +184,7 @@ fn reads_each_windowed_run_with_its_window_and_the_endpoint_mcp_wins() {
     plan(&["xrf-game", "--root", "r", "--mode", "fly", "--development"]),
     GameLaunchPlan {
       root: Some(PathBuf::from("r")),
+      is_caching: true,
       run: GameLaunchRun::Menu {
         mode: MovementMode::Fly,
         window: developing.clone(),
@@ -312,6 +313,7 @@ fn runs_console_lines_from_a_file_or_standard_input_at_the_level_named() {
     ]),
     GameLaunchPlan {
       root: Some(PathBuf::from("r")),
+      is_caching: true,
       run: GameLaunchRun::Console {
         file: Some(PathBuf::from("lines.txt")),
         saves: Some(PathBuf::from("s")),
@@ -504,6 +506,13 @@ fn starts_a_replay_as_the_game_its_header_names_with_its_rules() {
       save_every: Some(50),
     })
   );
+}
+
+#[test]
+fn caches_derived_data_unless_a_run_says_no_cache() {
+  assert!(plan(&["xrf-game"]).is_caching);
+  assert!(!plan(&["xrf-game", "--no-cache"]).is_caching);
+  assert!(!plan(&["xrf-game", "verify", "--root", "r", "--no-cache", "a.jsonl"]).is_caching);
 }
 
 #[test]

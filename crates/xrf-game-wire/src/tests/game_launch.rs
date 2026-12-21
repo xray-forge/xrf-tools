@@ -184,6 +184,18 @@ fn fast_forwards_a_replay_and_exits_at_its_end() {
 }
 
 #[test]
+fn derives_every_load_again_with_no_cache_on_a_windowed_and_a_headless_line() {
+  assert_eq!(
+    launch(json!({ "root": "r", "no_cache": true })).create_command_line(),
+    ["--root=r", "--no-cache", "--draw-hidden", "--mcp"]
+  );
+  assert_eq!(
+    headless(json!({ "no_cache": true })).create_command_line(),
+    ["verify", "--root=r", "--no-cache", "--", "a.jsonl"]
+  );
+}
+
+#[test]
 fn saves_and_loads_a_replays_state_back_every_so_many_ticks() {
   let heavy: GameLaunch = launch(json!({ "root": "r", "replay": "a.jsonl", "save_every": 100 }));
 

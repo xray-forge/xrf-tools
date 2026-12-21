@@ -47,6 +47,7 @@ impl GameLaunchPlan {
 
       return Ok(Self {
         root: tree.root,
+        is_caching: !tree.no_cache,
         run: GameLaunchRun::Menu {
           mode: MovementMode::from(mode.unwrap_or_default()),
           window,
@@ -84,6 +85,7 @@ impl GameLaunchPlan {
 
         Ok(Self {
           root: tree.root,
+          is_caching: !tree.no_cache,
           run: GameLaunchRun::Start {
             spawn,
             seed,
@@ -110,6 +112,7 @@ impl GameLaunchPlan {
 
         Ok(Self {
           root: tree.root,
+          is_caching: !tree.no_cache,
           run: GameLaunchRun::Load {
             file,
             record,
@@ -134,6 +137,7 @@ impl GameLaunchPlan {
 
         Ok(Self {
           root: recording.tree.root,
+          is_caching: !recording.tree.no_cache,
           run: GameLaunchRun::Replay {
             replay,
             is_exit_at_end: exit_at_end,
@@ -147,6 +151,7 @@ impl GameLaunchPlan {
 
         Ok(Self {
           root: recording.tree.root,
+          is_caching: !recording.tree.no_cache,
           run: GameLaunchRun::Verify(replay),
         })
       }
@@ -157,6 +162,7 @@ impl GameLaunchPlan {
         development,
       }) => Ok(Self {
         root: tree.root,
+        is_caching: !tree.no_cache,
         run: GameLaunchRun::Console {
           // `-` names standard input, as a Unix tool reads it.
           file: file.filter(|file| file.as_os_str() != "-"),
@@ -166,10 +172,12 @@ impl GameLaunchPlan {
       }),
       GameVerbArgument::ExportShaders(GameExportShadersArguments { directory, tree }) => Ok(Self {
         root: tree.root,
+        is_caching: !tree.no_cache,
         run: GameLaunchRun::ExportShaders { directory },
       }),
       GameVerbArgument::Help { json } => Ok(Self {
         root: None,
+        is_caching: true,
         run: GameLaunchRun::Help { is_json: json },
       }),
     }

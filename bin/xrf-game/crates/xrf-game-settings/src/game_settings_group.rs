@@ -19,6 +19,8 @@ pub enum GameSettingsGroup {
   Interface,
   /// Level streaming (`streaming.`): which levels beside the one played are kept loaded.
   Streaming,
+  /// The app cache (`cache.`), read only as the game starts.
+  Cache,
 }
 
 impl GameSettingsGroup {
@@ -34,6 +36,7 @@ impl GameSettingsGroup {
       "audio" => Some(Self::Audio),
       "interface" => Some(Self::Interface),
       "streaming" => Some(Self::Streaming),
+      "cache" => Some(Self::Cache),
       _ => None,
     }
   }

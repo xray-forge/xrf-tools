@@ -43,6 +43,10 @@
             ],
             "type": "string"
           },
+          "no_cache": {
+            "description": "Derive every load's data from the tree again, reading and keeping nothing in the game's caches, as a test that must not depend on an earlier run wants; false unless given",
+            "type": "boolean"
+          },
           "offscreen": {
             "description": "Whether the game opens no window and is drawn offscreen, seen in captures alone (`--offscreen`): for a check that should take no place on the desktop, or a machine with none. Not with `draw_hidden` true. False unless given",
             "type": "boolean"
@@ -125,6 +129,10 @@
         "properties": {
           "headless": {
             "description": "Whether the game replays with no window, renderer, audio, settings or control endpoint, the check to use: true unless given; false runs it windowed, to check the windowed replay path",
+            "type": "boolean"
+          },
+          "no_cache": {
+            "description": "Derive every load's data from the tree again, reading and keeping nothing in the game's caches, as a test that must not depend on an earlier run wants; false unless given",
             "type": "boolean"
           },
           "offscreen": {

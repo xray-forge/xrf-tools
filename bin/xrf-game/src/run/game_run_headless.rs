@@ -38,7 +38,7 @@ impl GameRun {
       Waker::noop().clone(),
     );
 
-    Ok(match directories.get_cache() {
+    Ok(match Self::open_cache(directories, plan.is_caching) {
       Some(cache) => server.with_cache(&cache),
       None => server,
     })

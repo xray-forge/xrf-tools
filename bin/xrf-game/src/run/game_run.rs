@@ -6,6 +6,7 @@ use std::thread;
 
 use rayon::ThreadPool;
 use xrf_build_info::build_info;
+use xrf_cache::AppCache;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_command::CommandSignature;
 use xrf_game_endpoint::GameEndpoint;
@@ -135,8 +136,11 @@ impl GameRun {
       server = server.with_saves(GameServerSaves::new(directory));
     }
 
-    if let Some(cache) = directories.get_cache() {
-      server = server.with_cache(&cache);
+    let cache: Option<AppCache> = Self::open_cache(directories, plan.is_caching && settings.cache.is_enabled);
+
+    if let Some(cache) = &cache {
+      server = server.with_cache(cache);
+      directories.prune_cache();
     }
     let is_starting: bool = start.is_some();
     // The load reads on the pool while the main thread starts the app, which needs no level: the renderer's own start
@@ -171,7 +175,7 @@ impl GameRun {
       waker.to_waker(),
     )?;
 
-    let mut app: GameApp = GameApp::start(window.display, &settings, directories, &pool, &waker)?;
+    let mut app: GameApp = GameApp::start(window.display, &settings, cache.as_ref(), &pool, &waker)?;
 
     if window.is_drawn_hidden {
       app.view.draw_hidden();
@@ -275,6 +279,18 @@ impl GameRun {
     }
 
     window_input
+  }
+
+  /// The game's caches the run reads and keeps derived data in, when `is_caching` and the run has an own directory;
+  /// with none, every load derives its data again.
+  pub(crate) fn open_cache(directories: &GameDirectories, is_caching: bool) -> Option<AppCache> {
+    if !is_caching {
+      log::info!("Caching is off: every load derives its data from the tree again");
+
+      return None;
+    }
+
+    directories.get_cache()
   }
 
   /// Saves settings changed since the last save and logs it; does nothing when none changed.

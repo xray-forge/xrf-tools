@@ -13,6 +13,16 @@
         "availability": "release"
       },
       {
+        "name": "no-cache",
+        "help": "Derives everything from the tree again: nothing is read from or written to the game's caches, whatever the settings say, as a test reading only the tree wants",
+        "value_name": null,
+        "possible_values": [],
+        "default": null,
+        "flag": true,
+        "required": false,
+        "availability": "release"
+      },
+      {
         "name": "mode",
         "help": "Movement mode of every game the menu's run starts, walking by default",
         "value_name": "MODE",
@@ -192,6 +202,16 @@
             "availability": "release"
           },
           {
+            "name": "no-cache",
+            "help": "Derives everything from the tree again: nothing is read from or written to the game's caches, whatever the settings say, as a test reading only the tree wants",
+            "value_name": null,
+            "possible_values": [],
+            "default": null,
+            "flag": true,
+            "required": false,
+            "availability": "release"
+          },
+          {
             "name": "record",
             "help": "Recording file of the game, created anew: every command with its tick and a state digest each simulated second, until that game ends",
             "value_name": "FILE",
@@ -356,6 +376,16 @@
             "availability": "release"
           },
           {
+            "name": "no-cache",
+            "help": "Derives everything from the tree again: nothing is read from or written to the game's caches, whatever the settings say, as a test reading only the tree wants",
+            "value_name": null,
+            "possible_values": [],
+            "default": null,
+            "flag": true,
+            "required": false,
+            "availability": "release"
+          },
+          {
             "name": "record",
             "help": "Recording file of the game, created anew from the save opened: every command with its tick and a state digest each simulated second, until that game ends",
             "value_name": "FILE",
@@ -516,6 +546,16 @@
             "possible_values": [],
             "default": null,
             "flag": false,
+            "required": false,
+            "availability": "release"
+          },
+          {
+            "name": "no-cache",
+            "help": "Derives everything from the tree again: nothing is read from or written to the game's caches, whatever the settings say, as a test reading only the tree wants",
+            "value_name": null,
+            "possible_values": [],
+            "default": null,
+            "flag": true,
             "required": false,
             "availability": "release"
           },
@@ -701,6 +741,16 @@
             "availability": "release"
           },
           {
+            "name": "no-cache",
+            "help": "Derives everything from the tree again: nothing is read from or written to the game's caches, whatever the settings say, as a test reading only the tree wants",
+            "value_name": null,
+            "possible_values": [],
+            "default": null,
+            "flag": true,
+            "required": false,
+            "availability": "release"
+          },
+          {
             "name": "record",
             "help": "Records the replay again to its end into this file, created anew, with this build's digests: the way to keep a recording whose digests a change to the state moved. Not the replayed file",
             "value_name": "FILE",
@@ -755,6 +805,16 @@
             "possible_values": [],
             "default": null,
             "flag": false,
+            "required": false,
+            "availability": "release"
+          },
+          {
+            "name": "no-cache",
+            "help": "Derives everything from the tree again: nothing is read from or written to the game's caches, whatever the settings say, as a test reading only the tree wants",
+            "value_name": null,
+            "possible_values": [],
+            "default": null,
+            "flag": true,
             "required": false,
             "availability": "release"
           },
@@ -823,6 +883,16 @@
             "possible_values": [],
             "default": null,
             "flag": false,
+            "required": false,
+            "availability": "release"
+          },
+          {
+            "name": "no-cache",
+            "help": "Derives everything from the tree again: nothing is read from or written to the game's caches, whatever the settings say, as a test reading only the tree wants",
+            "value_name": null,
+            "possible_values": [],
+            "default": null,
+            "flag": true,
             "required": false,
             "availability": "release"
           },

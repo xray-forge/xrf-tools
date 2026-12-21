@@ -123,7 +123,7 @@ line the console takes whole crosses the wire; the game's tests, which link both
 
 `GameLaunch` has one field per game command-line value a bridge may pass: `root`, `spawn`, `load`, `mode` (`fly` or
 `walk`, `GameLaunchMode`), `seed`, `difficulty` (a name the game lists), `replay`, `record`, `paused`,
-`fast_forward`, `exit_at_end`, `save_every`, `preset`, `set` (a list of `path=value`), `window_input` (`on` or `off`,
+`fast_forward`, `exit_at_end`, `save_every`, `no_cache`, `preset`, `set` (a list of `path=value`), `window_input` (`on` or `off`,
 `GameLaunchWindowInput`), `draw_hidden`, `offscreen` and `development`. Unset fields take the game's defaults, except
 `draw_hidden`, which passes `--draw-hidden` to a windowed game unless false. `offscreen` passes `--offscreen`. No development option (`mode`,
 `paused`) is written unasked. `development` true writes `--development`, false `--no-development`, on a windowed line

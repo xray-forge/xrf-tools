@@ -2,6 +2,7 @@ use std::io::ErrorKind;
 use std::sync::Arc;
 
 use rayon::ThreadPool;
+use xrf_cache::AppCache;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_platform::{
   Platform, PlatformDisplay, PlatformSize, PlatformWaker, PlatformWindow, PlatformWindowHost, PlatformWindowMode,
@@ -10,8 +11,6 @@ use xrf_game_platform::{
 use xrf_game_presentation::GameView;
 use xrf_game_settings::{GameSettings, GameWindowMode};
 use xrf_streaming::LoadWorkers;
-
-use crate::directories::game_directories::GameDirectories;
 
 /// Level-independent application started on the main thread as SDL requires: platform, window (hidden until
 /// `GameStartup` shows it) and renderer. It starts while a game started at launch opens, so renderer startup (device,
@@ -27,8 +26,9 @@ impl GameApp {
   /// Window title.
   const TITLE: &'static str = "XRF";
 
-  /// Opens the window on `display` with `settings` and starts the renderer on `pool` workers. The platform takes
-  /// `waker`, so threads holding it, the renderer included, end the main thread event wait.
+  /// Opens the window on `display` with `settings` and starts the renderer on `pool` workers, keeping its derived data
+  /// in `cache` when the run has one. The platform takes `waker`, so threads holding it, the renderer included, end the
+  /// main thread event wait.
   ///
   /// # Errors
   ///
@@ -36,7 +36,7 @@ impl GameApp {
   pub(crate) fn start(
     display: PlatformDisplay,
     settings: &GameSettings,
-    directories: &GameDirectories,
+    cache: Option<&AppCache>,
     pool: &Arc<ThreadPool>,
     waker: &PlatformWaker,
   ) -> XrfResult<Self> {
@@ -58,13 +58,8 @@ impl GameApp {
       })
       .map_err(Self::create_platform_error)?;
     let host: PlatformWindowHost = window.create_host().map_err(Self::create_platform_error)?;
-    let view: GameView = GameView::start(
-      LoadWorkers::new(Arc::clone(pool)),
-      settings,
-      directories.get_cache().as_ref(),
-    );
+    let view: GameView = GameView::start(LoadWorkers::new(Arc::clone(pool)), settings, cache);
 
-    directories.prune_cache();
     view.attach(host.get_host(), &window, settings, waker.to_waker());
 
     Ok(Self {

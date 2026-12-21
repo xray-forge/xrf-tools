@@ -19,6 +19,9 @@ use crate::launch::game_launch_run::GameLaunchRun;
 pub struct GameLaunchPlan {
   /// X-Ray game tree root (`--root`); `None` for the directory holding the executable.
   pub root: Option<PathBuf>,
+  /// Whether the run reads and keeps derived data in the game's caches, off with `--no-cache`; a windowed run's
+  /// `cache.is_enabled` setting can turn it off too.
+  pub is_caching: bool,
   /// What the run is.
   pub run: GameLaunchRun,
 }

@@ -16,6 +16,9 @@ Options:
       --root <ROOT>
           X-Ray game tree root: an installation with packed archives, or a loose `gamedata`. Without it the tree is the directory holding the executable
 
+      --no-cache
+          Derives everything from the tree again: nothing is read from or written to the game's caches, whatever the settings say, as a test reading only the tree wants
+
       --mode <MODE>
           Movement mode of every game the menu's run starts, walking by default
 

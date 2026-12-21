@@ -260,6 +260,13 @@ impl McpTools {
         "description": "Settings for this run, each `path=value`, as `window.mode=windowed`; never written back"
       })
     };
+    let no_cache = || {
+      json!({
+        "type": "boolean",
+        "description": "Derive every load's data from the tree again, reading and keeping nothing in the game's \
+          caches, as a test that must not depend on an earlier run wants; false unless given"
+      })
+    };
     let offscreen = || {
       json!({
         "type": "boolean",
@@ -362,6 +369,7 @@ impl McpTools {
                 no shot, since many pass in one frame. False unless given"
             },
             "save_every": save_every(),
+            "no_cache": no_cache(),
             "preset": preset(),
             "set": sets(),
             "window_input": {
@@ -412,6 +420,7 @@ impl McpTools {
             "record": path("A file to record the replay again to, made anew, with this build's state digests; not \
               the replayed file"),
             "save_every": save_every(),
+            "no_cache": no_cache(),
             "headless": {
               "type": "boolean",
               "description": "Whether the game replays with no window, renderer, audio, settings or control \

@@ -94,7 +94,8 @@ captures; a person takes input back with Ctrl+Shift+F10, and `game_read` `status
 The game is started with `--draw-hidden` unless `draw_hidden` is false, so loads settle and captures answer with its
 window covered, or minimised on macOS; `game_read` `status` reports it as `drawHidden`. With `offscreen` true it opens no
 window at all (`--offscreen`), for a check nobody watches or a machine with no display; `status` reports `offscreen`.
-`fast_forward` steps a replay's ticks back to back, to reach a recorded moment in seconds.
+`fast_forward` steps a replay's ticks back to back, to reach a recorded moment in seconds. `no_cache` derives every
+load's data from the tree again, reading and keeping nothing in the game's caches.
 
 `game_verify_replay` starts the game's `verify` on a `replay`, waits up to `timeout_s`
 (600 by default) for it to exit, and answers by the exit code: 0 passed, 2 (`GameLaunch::PARTED_EXIT_CODE`) a failed
