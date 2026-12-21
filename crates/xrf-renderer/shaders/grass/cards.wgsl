@@ -15,17 +15,16 @@
 // not a number, which the build and the draw take as no triangle.
 //
 // The tufts' triangles stand in a fixed order, the window's cells in turn and each cell's tufts in turn, laid out by
-// `cs_count_cards` to `cs_card_draw` and kept by the frames after, which write the same tufts to the same triangles so
-// the structure is refit in place (`GrassCardBuild`). A layout holds every tuft that stands or may before the eye has
-// moved `card_lead` metres, or a puddle has dried, as a refit can add none: one laid out and not standing collapses onto
-// its foot. A layout names the tuft each triangle stands for (`card_tufts`), so a frame stands a triangle a thread: a
+// `cs_count_cards` to `cs_expand_tufts` and kept by the frames after, which write the same tufts to the same triangles
+// so the structure is refit in place (`GrassCardBuild`). A layout holds every tuft that stands or may before the eye
+// has moved `card_lead` metres, or a puddle has dried, as a refit can add none: one laid out and not standing collapses
+// onto its foot. A layout names the tuft each triangle stands for (`card_tufts`), so a frame stands a triangle a thread: a
 // thread a tuft left each group waiting for its largest model, 0.54 ms against 0.04 on Anomaly's of 2 to 73 triangles.
 
 // It binds the models' arenas, the wind, and what is written at group 2 (`GrassCardsParameters`): three floats a
 // corner, then four words a triangle (its model and how many of its texture's widths a metre of it spans, then each
 // corner's coordinate), the triangles each window cell's tufts take and then the first of them, each tuft's first
-// within its cell, the window's tuft each triangle stands for, the triangles the layout holds, and the cascades' draw
-// of them.
+// within its cell, the window's tuft each triangle stands for, and their draw (`GrassCardDraw`).
 
 // Words a triangle's corners and record take.
 const CARD_VERTEX_WORDS: u32 = 9u;
@@ -207,8 +206,15 @@ fn cs_sum_cards(@builtin(local_invocation_index) thread: u32) {
     at += count;
   }
 
+  // The cascades' draw of the triangles laid out, as many as the cards hold at most, and how many were asked for.
   if (thread == SUM_WORKGROUP - 1u) {
-    card_count[0] = sums[thread];
+    let asked: u32 = sums[thread];
+
+    card_draw.vertex_count = min(asked, arrayLength(&card_tufts)) * 3u;
+    card_draw.instance_count = 1u;
+    card_draw.first_vertex = 0u;
+    card_draw.first_instance = 0u;
+    card_draw.asked = asked;
   }
 }
 
@@ -228,7 +234,7 @@ fn cs_clear_cards(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_wor
 
 // The triangles laid out, as many as the cards hold at most.
 fn count_laid_out() -> u32 {
-  return min(card_count[0], arrayLength(&card_tufts));
+  return card_draw.vertex_count / 3u;
 }
 
 // The tufts laid out expanded into their triangles, each named its tuft: an invocation a tuft of each window cell.
@@ -248,12 +254,6 @@ fn cs_expand_tufts(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_wo
   for (var triangle: u32 = first; triangle < last; triangle++) {
     card_tufts[triangle] = index;
   }
-}
-
-// The cascades' draw of the cards laid out.
-@compute @workgroup_size(1)
-fn cs_card_draw() {
-  card_draw = array<u32, 4>(count_laid_out() * 3u, 1u, 0u, 0u);
 }
 
 // One corner written.

@@ -8,6 +8,7 @@ use crate::feature::scene::drawable::casters::light_casters::LightCasters;
 use crate::feature::scene::drawable::drawable_trace_instance::DrawableTraceInstance;
 use crate::feature::scene::grass::build::grass_planting::GrassPlanting;
 use crate::feature::scene::grass::cards::grass_card_dispatch::GrassCardDispatch;
+use crate::feature::scene::grass::cards::grass_card_draw::GrassCardDraw;
 use crate::feature::scene::grass::cards::grass_card_handles::GrassCardHandles;
 use crate::feature::scene::grass::cards::grass_card_layout::GrassCardLayout;
 use crate::feature::scene::grass::cards::grass_card_shadow_parameters::GrassCardShadowParameters;
@@ -172,7 +173,6 @@ impl GrassView {
     let vertices: GraphBuffer = bindings.import_buffer(graph, "grass card vertices", &cards.vertices);
     let triangles: GraphBuffer = bindings.import_buffer(graph, "grass card triangles", &cards.triangles);
     let draw: GraphBuffer = bindings.import_buffer(graph, "grass card draw", &cards.draw);
-    let count: GraphBuffer = bindings.import_buffer(graph, "grass card count", &cards.count);
     let parameters: GrassCardsParameters = GrassCardsParameters {
       positions: StorageArray::new(bindings.import_buffer(graph, "grass positions", &level.positions)),
       uvs: StorageArray::new(bindings.import_buffer(graph, "grass coordinates", &level.uvs)),
@@ -183,7 +183,6 @@ impl GrassView {
       card_cells: StorageArrayMut::new(bindings.import_buffer(graph, "grass card cells", &cards.cells)),
       card_firsts: StorageArrayMut::new(bindings.import_buffer(graph, "grass card firsts", &cards.firsts)),
       card_tufts: StorageArrayMut::new(bindings.import_buffer(graph, "grass card tufts", &cards.tufts)),
-      card_count: StorageValueMut::new(count),
       card_draw: StorageValueMut::new(draw),
     };
     let tufts: u32 = GrassCards::get_window_cells(self.values.card_slots.cast_unsigned()) * build.size.per_cell;
@@ -210,7 +209,7 @@ impl GrassView {
         );
       });
 
-    self.add_card_demand(graph, draw, count);
+    self.add_card_demand(graph, draw);
 
     let handles: GrassCardHandles = GrassCardHandles {
       vertices,
@@ -227,16 +226,17 @@ impl GrassView {
 
   /// Copies out how many triangles the tufts asked for, past the room too, once the cards' pass counted them: the cards'
   /// room is sized to it a frame or more late.
-  fn add_card_demand<'a>(&'a self, graph: &mut FrameGraph<'a>, draw: GraphBuffer, count: GraphBuffer) {
+  fn add_card_demand<'a>(&'a self, graph: &mut FrameGraph<'a>, draw: GraphBuffer) {
     graph
       .add_encoder_pass("grass card demand")
-      .buffer(draw, GraphBufferAccess::StorageRead)
-      .buffer(count, GraphBufferAccess::CopySource)
+      .buffer(draw, GraphBufferAccess::CopySource)
       .keep()
       .record(move |context| {
-        let count: &wgpu::Buffer = context.get_buffer(count);
+        let draw: &wgpu::Buffer = context.get_buffer(draw);
 
-        self.card_demand.record(context.get_encoder(), count, 0);
+        self
+          .card_demand
+          .record(context.get_encoder(), draw, GrassCardDraw::ASKED_OFFSET);
       });
   }
 

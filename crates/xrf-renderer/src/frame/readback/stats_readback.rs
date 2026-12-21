@@ -7,6 +7,9 @@ pub(crate) struct StatsReadback {
 }
 
 impl StatsReadback {
+  /// Bytes a copy takes from its source.
+  pub(crate) const BYTES: u64 = size_of::<[u32; 4]>() as u64;
+
   pub(crate) fn new(device: &wgpu::Device) -> Self {
     Self {
       readback: ValueReadback::new(device, "stats readback"),

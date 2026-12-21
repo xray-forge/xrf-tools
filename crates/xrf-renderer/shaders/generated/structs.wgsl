@@ -198,6 +198,14 @@ struct GrassWind {
   previous_bending: vec4<f32>,
 }
 
+struct GrassCardDraw {
+  vertex_count: u32,
+  instance_count: u32,
+  first_vertex: u32,
+  first_instance: u32,
+  asked: u32,
+}
+
 struct TraceGrass {
   grid: vec4<i32>,
   steps: i32,

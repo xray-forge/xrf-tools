@@ -97,6 +97,7 @@ impl ScenePasses {
     use crate::feature::scene::calibration::calibration_uniform::CalibrationUniform;
     use crate::feature::scene::grass::build::grass_build_parameters::GrassBuildParameters;
     use crate::feature::scene::grass::build::grass_sort_parameters::GrassSortParameters;
+    use crate::feature::scene::grass::cards::grass_card_draw::GrassCardDraw;
     use crate::feature::scene::grass::cards::grass_card_shadow_parameters::GrassCardShadowParameters;
     use crate::feature::scene::grass::cards::grass_cards_parameters::GrassCardsParameters;
     use crate::feature::scene::grass::colour::grass_colour_parameters::GrassColourParameters;
@@ -123,6 +124,7 @@ impl ScenePasses {
       .declare::<GrassModelRecord>()
       .declare::<GrassUniform>()
       .declare::<GrassWindUniform>()
+      .declare::<GrassCardDraw>()
       .declare::<TraceGrassUniform>()
       .declare::<GrassSlotLightUniform>()
       .declare::<AiMapUniform>()

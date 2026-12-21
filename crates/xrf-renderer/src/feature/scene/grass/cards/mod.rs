@@ -1,5 +1,6 @@
 pub(crate) mod grass_card_build;
 pub(crate) mod grass_card_dispatch;
+pub(crate) mod grass_card_draw;
 pub(crate) mod grass_card_handles;
 pub(crate) mod grass_card_layout;
 pub(crate) mod grass_card_shadow_parameters;

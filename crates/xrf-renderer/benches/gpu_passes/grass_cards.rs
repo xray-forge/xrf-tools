@@ -41,19 +41,18 @@ struct GrassCards {
   pipelines: Vec<wgpu::ComputePipeline>,
   bindings: ShippedBindings,
   /// Workgroups of each pipeline's dispatch.
-  sizes: [u32; 6],
-  count: wgpu::Buffer,
+  sizes: [u32; 5],
+  draw: wgpu::Buffer,
 }
 
 impl GrassCards {
   const MODULE: &'static str = "grass/cards";
   /// The entry points laying the cards out, then the one standing them.
-  const ENTRIES: [&'static str; 6] = [
+  const ENTRIES: [&'static str; 5] = [
     "cs_count_cards",
     "cs_sum_cards",
     "cs_clear_cards",
     "cs_expand_tufts",
-    "cs_card_draw",
     "cs_grass_cards",
   ];
 
@@ -64,12 +63,11 @@ impl GrassCards {
       .expect("the shipped grass cards compose");
     let window: u32 = (((reach / SLOT_METERS) as u32 + 2) * 2 + 1).pow(2);
     let buffers: BTreeMap<&'static str, wgpu::Buffer> = Self::fill(timer, &code, reach, window);
-    let sizes: [u32; 6] = [
+    let sizes: [u32; 5] = [
       window.div_ceil(WORKGROUP),
       1,
       CAPACITY.div_ceil(WORKGROUP),
       (window * PER_CELL).div_ceil(WORKGROUP),
-      1,
       CAPACITY.div_ceil(WORKGROUP),
     ];
 
@@ -101,7 +99,7 @@ impl GrassCards {
         .collect(),
       bindings,
       sizes,
-      count: buffers["card_count"].clone(),
+      draw: buffers["card_draw"].clone(),
     };
 
     timer.time(1, &|pass| cards.record_from(pass, 0));
@@ -197,8 +195,7 @@ impl GrassCards {
       ("card_cells", room("card cells", window)),
       ("card_firsts", room("card firsts", window * PER_CELL)),
       ("card_tufts", room("card tufts", CAPACITY)),
-      ("card_count", room("card count", 4)),
-      ("card_draw", room("card draw", 4)),
+      ("card_draw", room("card draw", 8)),
     ])
   }
 
@@ -338,7 +335,8 @@ pub(crate) fn bench(criterion: &mut Criterion, timers: &[GpuPassTimer]) {
 
     // A quarter of the reach stands a small share of the tufts, so a time that does not fall with it is no measure.
     let (whole, less): (Duration, Duration) = (time(&cards, 64), time(&near, 64));
-    let stood: u32 = timer.read_words(&cards.count)[0];
+    // The draw's arguments, then the triangles asked for (`GrassCardDraw`).
+    let stood: u32 = timer.read_words(&cards.draw)[4];
 
     assert!(less < whole, "the pass's time follows its work: {less:?} for {whole:?}");
     assert!(

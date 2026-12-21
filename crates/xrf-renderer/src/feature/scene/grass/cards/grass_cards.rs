@@ -2,6 +2,7 @@ use xrf_renderer_contract::RenderGrassSettings;
 
 use crate::context::gpu_requirements::can_trace;
 use crate::feature::scene::grass::build::grass_ring::GrassRing;
+use crate::feature::scene::grass::cards::grass_card_draw::GrassCardDraw;
 
 /// The grass that casts a view's shadows (`shaders/grass/cards.wgsl`): the tufts near its eye stood and swayed as the
 /// frame draws them each frame, their triangles' corners and records and how many stand; the structure built over them,
@@ -16,9 +17,8 @@ pub(crate) struct GrassCards {
   pub firsts: wgpu::Buffer,
   /// The window's tuft each triangle laid out stands for.
   pub tufts: wgpu::Buffer,
-  /// The triangles the last layout asked for, past the room too.
-  pub count: wgpu::Buffer,
-  /// The cascades' indirect draw of the corners that stand.
+  /// The cascades' indirect draw of the corners that stand and the triangles the last layout asked for
+  /// (`GrassCardDraw`).
   pub draw: wgpu::Buffer,
   /// Triangles they hold at most (`get_capacity`).
   pub capacity: u32,
@@ -83,9 +83,11 @@ impl GrassCards {
       triangles_most * Self::TUFT_BYTES,
       wgpu::BufferUsages::empty(),
     );
-    // Four words, as a stats readback copies them.
-    let count: wgpu::Buffer = buffer("grass card count", 16, wgpu::BufferUsages::COPY_SRC);
-    let draw: wgpu::Buffer = buffer("grass card draw", 16, wgpu::BufferUsages::INDIRECT);
+    let draw: wgpu::Buffer = buffer(
+      "grass card draw",
+      GrassCardDraw::BUFFER_BYTES,
+      wgpu::BufferUsages::INDIRECT | wgpu::BufferUsages::COPY_SRC,
+    );
     let blas: Option<wgpu::Blas> = is_traceable.then(|| {
       device.create_blas(
         &wgpu::CreateBlasDescriptor {
@@ -105,7 +107,6 @@ impl GrassCards {
       cells: Self::create_window_buffer(device, "grass card cells", 1),
       firsts: Self::create_window_buffer(device, "grass card firsts", 1),
       tufts,
-      count,
       draw,
       capacity,
       blas,

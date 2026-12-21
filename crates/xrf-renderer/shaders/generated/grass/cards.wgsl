@@ -11,5 +11,4 @@
 @group(2) @binding(6) var<storage, read_write> card_cells: array<u32>;
 @group(2) @binding(7) var<storage, read_write> card_firsts: array<u32>;
 @group(2) @binding(8) var<storage, read_write> card_tufts: array<u32>;
-@group(2) @binding(9) var<storage, read_write> card_count: array<u32, 4>;
-@group(2) @binding(10) var<storage, read_write> card_draw: array<u32, 4>;
+@group(2) @binding(9) var<storage, read_write> card_draw: GrassCardDraw;
