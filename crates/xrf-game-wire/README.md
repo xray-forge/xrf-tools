@@ -107,8 +107,8 @@ line the console takes whole crosses the wire; the game's tests, which link both
   where it declares one (`GameConsoleResult`).
 - **`wait`** (`GameWaitRequest`) waits for one `goal` (`GameWaitUntil`): `tick`, `ticks` past the latest frame,
   `game_seconds` past the latest frame, `log` (`text` in a later record's message or target), `flow` (`menu`, `loading`
-  or `playing`, `GameWaitFlow`), or a `level` named in any case standing `level_loaded` (kept loaded or shown, settled)
-  or `level_active` (shown, settled), a later state meeting an earlier goal; flow and level goals are met once their
+  or `playing`, `GameWaitFlow`), or a `level`, named in any case, at `level_loaded` (kept loaded or shown, and settled)
+  or `level_active` (shown and settled), a later state meeting an earlier goal; flow and level goals are met once their
   `console` line answered: `{"id":"9","kind":"wait","goal":"ticks","ticks":10,"timeout_ms":5000,"console":"step 10"}`.
   The optional `console` line runs once the wait is armed, so the line that meets the goal goes in the same request. A
   met goal answers `met`, `flow`, `tick`, `timeOfDay`, `simState`, `line` and `console`. It fails at `timeout_ms`
