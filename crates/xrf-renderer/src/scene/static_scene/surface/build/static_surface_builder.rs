@@ -170,7 +170,11 @@ impl StaticSurfaceBuilder {
       slots[slot] = reference.filter(|it| !it.is_empty()).map(|it| (it, role));
     };
 
-    name(StaticSurface::BASE, surface.texture_name.as_deref(), TextureRole::Base);
+    name(
+      StaticSurface::BASE,
+      surface.texture_name.as_deref(),
+      TextureRole::get_diffuse(class == StaticClass::CutOut),
+    );
     name(
       StaticSurface::DETAIL,
       detail.filter(|_| !is_terrain).map(|it| it.reference.as_str()),

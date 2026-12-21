@@ -207,6 +207,45 @@ fn plays_a_sequence_into_its_slot_by_the_frames_clock() {
   assert_eq!(cache.get_sequence_frame(anim), None);
 }
 
+// A cut-out's diffuse plays its sequence as any diffuse does, and one cutting no texel, as the sequence's solid frames
+// do, is drawn as shipped, the cache keeping its empty entry for the file rather than a rebuilt texture twice its size.
+#[test]
+fn reads_a_cut_out_diffuse_as_shipped_where_it_plays_or_cuts_nothing() {
+  let Some(context) = create_test_context("to upload to") else {
+    return;
+  };
+  let derived_data: Arc<MemoryCache> = Arc::default();
+  let source: Arc<dyn RenderAssetSource> = Arc::new(SequenceSource);
+  let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers())
+    .with_derived_data_cache(Some(Arc::clone(&derived_data) as Arc<dyn DerivedDataCache>));
+  let anim: u32 = cache.request("anim", TextureRole::CutOutBase, &source, &mut BTreeSet::new());
+  let still: u32 = cache.request("still", TextureRole::CutOutBase, &source, &mut BTreeSet::new());
+
+  for slot in [anim, still] {
+    assert!(matches!(
+      settle(&mut cache, &context, slot),
+      RenderTextureState::Loaded {
+        width: 8,
+        levels: 2,
+        is_expanded: false,
+        ..
+      }
+    ));
+  }
+
+  assert_eq!(cache.get_sequence_frame(anim), Some(0));
+
+  let file: Vec<u8> = SequenceSource
+    .read_texture("still")
+    .expect("a read texture")
+    .expect("a texture");
+
+  assert_eq!(
+    derived_data.get(DecodedTexture::get_cached_cut_out_key(&file, 0)),
+    Some(Vec::new())
+  );
+}
+
 #[test]
 fn tells_a_distortion_map_without_blue_once_it_is_up() {
   let Some(context) = create_test_context("to upload to") else {

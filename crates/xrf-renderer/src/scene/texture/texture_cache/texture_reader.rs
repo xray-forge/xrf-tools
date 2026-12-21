@@ -33,10 +33,10 @@ impl TextureReader {
   pub(super) fn read(&self) -> Result<Option<LoadedTexture>, String> {
     let texture: XrfResult<Option<LoadedTexture>> = match self.role {
       TextureRole::TerrainHeight => self.read_heights().map(|it| it.map(LoadedTexture::Still)),
-      TextureRole::CutOutBase => self.read_cut_out().map(|it| it.map(LoadedTexture::Still)),
       // A sequence's frame list wins over a texture of the same name, as `CTexture::Load` looks for it first.
-      _ => match self.source.read_texture_sequence(&self.reference) {
+      role => match self.source.read_texture_sequence(&self.reference) {
         Ok(Some(bytes)) => self.read_sequence(&bytes),
+        Ok(None) if role == TextureRole::CutOutBase => self.read_cut_out().map(|it| it.map(LoadedTexture::Still)),
         Ok(None) => self.read_still().map(|it| it.map(LoadedTexture::Still)),
         Err(error) => Err(error),
       },
@@ -91,31 +91,42 @@ impl TextureReader {
     Ok(Some(derived))
   }
 
-  /// A cut-out diffuse with its colour rebuilt (`DecodedTexture::from_cut_out`): what the cache kept from an earlier
-  /// run for the file's content where it holds it, rebuilt and kept for the next run where it does not.
+  /// A cut-out diffuse with its colour rebuilt (`DecodedTexture::rebuild_cut_out`), or as shipped where it cuts nothing:
+  /// what the cache kept from an earlier run for the file's content where it holds a file that reads or the empty entry
+  /// that keeps the file, rebuilt and kept for the next run where it holds neither.
   fn read_cut_out(&self) -> XrfResult<Option<DecodedTexture>> {
     let Some(bytes) = self.source.read_texture(&self.reference)? else {
       return Ok(None);
     };
     let dropped: u32 = self.get_dropped_levels(&self.reference);
+    let as_shipped = || DecodedTexture::from_dds(&bytes).map(|texture| Some(texture.without_levels(dropped)));
     let Some(derived_data) = &self.derived_data else {
-      return DecodedTexture::from_cut_out(&bytes, dropped).map(Some);
+      return match DecodedTexture::rebuild_cut_out(&bytes, dropped)? {
+        Some(rebuilt) => DecodedTexture::from_dds(&rebuilt).map(Some),
+        None => as_shipped(),
+      };
     };
     let key: DerivedDataKey = DecodedTexture::get_cached_cut_out_key(&bytes, dropped);
 
-    if let Some(cached) = derived_data
-      .get(key)
-      .as_deref()
-      .and_then(DecodedTexture::from_cached_cut_out)
-    {
-      return Ok(Some(cached));
+    match derived_data.get(key) {
+      Some(cached) if cached.is_empty() => return as_shipped(),
+      Some(cached) => {
+        if let Ok(kept) = DecodedTexture::from_dds(&cached) {
+          return Ok(Some(kept));
+        }
+      }
+      None => {}
     }
 
-    let derived: DecodedTexture = DecodedTexture::from_cut_out(&bytes, dropped)?;
+    let Some(rebuilt) = DecodedTexture::rebuild_cut_out(&bytes, dropped)? else {
+      derived_data.put(key, &[]);
 
-    derived_data.put(key, &derived.to_cached_cut_out());
+      return as_shipped();
+    };
 
-    Ok(Some(derived))
+    derived_data.put(key, &rebuilt);
+
+    DecodedTexture::from_dds(&rebuilt).map(Some)
   }
 
   /// A sequence's frames as `CTexture::Load` reads a `.seq`: each loaded as any texture is by its own name and cut at

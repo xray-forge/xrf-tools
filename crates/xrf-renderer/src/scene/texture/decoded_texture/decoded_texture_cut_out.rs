@@ -1,11 +1,8 @@
 use xrf_cache::DerivedDataKey;
-use xrf_dds::{DdsFile, DdsMetadata};
-use xrf_error::XrfResult;
+use xrf_dds::{DdsEncoding, DdsFile, DdsMetadata, DdsMipChain, ImageFormat, Quality, RgbaImage};
+use xrf_error::{XrfError, XrfResult};
 
 use crate::scene::texture::decoded_texture::DecodedTexture;
-
-/// Bytes ahead of a cached cut-out's levels: its width, its height and its level count, each four little-endian bytes.
-const CACHED_CUT_OUT_HEADER: usize = 12;
 
 /// Coverage below which a texel holds no colour of its own and takes its coarser level's.
 const LEAST_COVERAGE: f32 = 1.0 / 512.0;
@@ -16,7 +13,11 @@ impl DecodedTexture {
 
   /// The revision of the rebuild, among every cached cut-out's inputs: raised with any change to what a file rebuilds
   /// to, so no cut-out cached from an older one is read.
-  pub(crate) const DERIVED_CUT_OUT_REVISION: u32 = 1;
+  pub(crate) const DERIVED_CUT_OUT_REVISION: u32 = 2;
+
+  /// The layout a rebuilt cut-out is stored in: BC7 keeps the rebuilt colour under a cut texel, where BC1's cut-out
+  /// mode writes black again, at a byte a texel, twice BC1 and a quarter of eight bits a channel.
+  const CUT_OUT_LAYOUT: ImageFormat = ImageFormat::BC7RgbaUnorm;
 
   /// What the renderer's cache keeps the cut-out a file rebuilds to under, `dropped` levels below its largest: the
   /// rebuild's revision, the levels dropped and the file's content, so an edited file is rebuilt again.
@@ -31,66 +32,34 @@ impl DecodedTexture {
     )
   }
 
-  /// A rebuilt cut-out as the renderer's cache keeps it: its width, height and level count, then every level, largest
-  /// first.
-  pub(crate) fn to_cached_cut_out(&self) -> Vec<u8> {
-    let mut bytes: Vec<u8> =
-      Vec::with_capacity(CACHED_CUT_OUT_HEADER + self.levels.iter().map(Vec::len).sum::<usize>());
-
-    bytes.extend_from_slice(&self.width.to_le_bytes());
-    bytes.extend_from_slice(&self.height.to_le_bytes());
-    bytes.extend_from_slice(&(self.levels.len() as u32).to_le_bytes());
-    self.levels.iter().for_each(|level| bytes.extend_from_slice(level));
-
-    bytes
-  }
-
-  /// A cut-out the renderer's cache kept (`to_cached_cut_out`); none for bytes that do not hold whole levels of four
-  /// channels at the sides they name, which is rebuilt again instead.
-  pub(crate) fn from_cached_cut_out(bytes: &[u8]) -> Option<Self> {
-    let (header, mut rest) = bytes.split_first_chunk::<CACHED_CUT_OUT_HEADER>()?;
-    let word = |at: usize| u32::from_le_bytes([header[at], header[at + 1], header[at + 2], header[at + 3]]);
-    let (width, height, count): (u32, u32, u32) = (word(0), word(4), word(8));
-
-    if width == 0 || height == 0 || count == 0 || count > Self::get_chain_length(width, height) {
-      return None;
-    }
-
-    let mut levels: Vec<Vec<u8>> = Vec::with_capacity(count as usize);
-
-    for level in 0..count {
-      let texels: usize = ((width >> level).max(1) * (height >> level).max(1)) as usize;
-      let (taken, left) = rest.split_at_checked(texels * 4)?;
-
-      levels.push(taken.to_vec());
-      rest = left;
-    }
-
-    rest
-      .is_empty()
-      .then(|| Self::from_cut_out_levels(width, height, levels))
-  }
-
   /// A cut-out diffuse with its colour rebuilt from its largest level, `dropped` below the file's own as a texture
-  /// quality drops them: each level keeps the coverage its file ships, so a tuft thins with distance as it always did,
-  /// and takes the colour of its solid texels alone, averaged by their coverage. A compressor that averaged the cut
-  /// texels' black into its smaller levels darkened them (vanilla's grass atlas loses two fifths of its brightness by
-  /// its fifth level); a cut texel takes its coarser level's colour, so no filtered edge reads black.
+  /// quality drops them, written as a BC7 DDS file that `from_dds` reads: each level keeps the coverage its file ships,
+  /// so a cut-out thins with distance as it always did, and takes the colour of its solid texels alone, averaged by
+  /// their coverage. A compressor that averaged the cut texels' black into its smaller levels darkened them (vanilla's
+  /// grass atlas loses two fifths of its brightness by its fifth level), and BC1 stores every cut texel black, which
+  /// the filter blends into a cut-out's edge as a dark outline; a cut texel takes its coarser level's colour, so no
+  /// filtered edge reads black. None for a file whose largest kept level cuts no texel, which has no black to keep from
+  /// an edge and is drawn as shipped, at its own layout's size.
   ///
   /// # Errors
   ///
-  /// Returns an error for a file that does not parse or decode.
-  pub(crate) fn from_cut_out(bytes: &[u8], dropped: u32) -> XrfResult<Self> {
+  /// Returns an error for a file that does not parse or decode, or levels the encoder refuses.
+  pub(crate) fn rebuild_cut_out(bytes: &[u8], dropped: u32) -> XrfResult<Option<Vec<u8>>> {
     let file: DdsFile = DdsFile::read_from_bytes(bytes)?;
     let metadata: DdsMetadata = file.metadata();
     let shipped: u32 = metadata
       .mipmap_levels
       .clamp(1, Self::get_chain_length(metadata.width, metadata.height));
     let top: u32 = dropped.min(shipped - 1);
-    let images = (top..shipped)
+    let mut images: Vec<RgbaImage> = (top..shipped)
       .map(|level| file.decode_rgba(level))
       .collect::<XrfResult<Vec<_>>>()?;
-    let (width, height): (u32, u32) = (images[0].width(), images[0].height());
+    let (width, height): (u32, u32) = images[0].dimensions();
+
+    if images[0].pixels().all(|texel| Self::is_covered(texel.0[3])) {
+      return Ok(None);
+    }
+
     // Summed down to one texel whatever the file ships, so a cut texel finds colour however far its solid ones lie.
     let coverage: Vec<Vec<[f32; 4]>> = Self::sum_coverage(
       width,
@@ -100,33 +69,40 @@ impl DecodedTexture {
     );
     let colours: Vec<Vec<[f32; 3]>> = Self::fill_colours(width, height, &coverage);
     let byte = |channel: f32| (channel.clamp(0.0, 1.0) * 255.0).round() as u8;
-    let levels: Vec<Vec<u8>> = images
-      .iter()
-      .enumerate()
-      .map(|(level, image)| {
-        image
-          .as_raw()
-          .as_chunks::<4>()
-          .0
-          .iter()
-          .enumerate()
-          .flat_map(|(index, texel)| {
-            // A level a decoder sized otherwise than halving reads black past the rebuilt texels.
-            let rgb: [f32; 3] = if level > 0 {
-              colours[level].get(index).copied().unwrap_or([0.0; 3])
-            } else if f32::from(texel[3]) / 255.0 >= LEAST_COVERAGE {
-              return *texel;
-            } else {
-              Self::get_coarser_colour(&colours, width, height, 0, width, index)
-            };
 
-            [byte(rgb[0]), byte(rgb[1]), byte(rgb[2]), texel[3]]
-          })
-          .collect()
-      })
-      .collect();
+    for (level, image) in images.iter_mut().enumerate() {
+      let texels: &mut [[u8; 4]] = image.as_chunks_mut::<4>().0;
 
-    Ok(Self::from_cut_out_levels(width, height, levels))
+      if level > 0 && colours[level].len() != texels.len() {
+        return Err(XrfError::invalid(format!(
+          "Level {level} of a {width}x{height} cut-out holds {} texels, not the {} of half the one above",
+          texels.len(),
+          colours[level].len()
+        )));
+      }
+
+      for (index, texel) in texels.iter_mut().enumerate() {
+        let rgb: [f32; 3] = if level > 0 {
+          colours[level][index]
+        } else if Self::is_covered(texel[3]) {
+          continue;
+        } else {
+          Self::get_coarser_colour(&colours, width, height, 0, width, index)
+        };
+
+        texel[..3].copy_from_slice(&rgb.map(byte));
+      }
+    }
+
+    DdsEncoding::new(Self::CUT_OUT_LAYOUT, Quality::Fast)
+      .encode(&DdsMipChain::from_levels(images)?)?
+      .write_to_bytes()
+      .map(Some)
+  }
+
+  /// Whether a texel of this alpha holds colour of its own, which a rebuilt one keeps.
+  fn is_covered(alpha: u8) -> bool {
+    f32::from(alpha) / 255.0 >= LEAST_COVERAGE
   }
 
   /// Each level below the largest's colour weighed by its coverage and the coverage, summed down from `top`'s texels:
@@ -213,19 +189,5 @@ impl DecodedTexture {
     let (column, row): (u32, u32) = ((index as u32 % level_width) / 2, (index as u32 / level_width) / 2);
 
     coarser[(row.min(coarser_height - 1) * coarser_width + column.min(coarser_width - 1)) as usize]
-  }
-
-  /// A rebuilt cut-out of four channels from its levels, largest first.
-  fn from_cut_out_levels(width: u32, height: u32, levels: Vec<Vec<u8>>) -> Self {
-    Self {
-      format: wgpu::TextureFormat::Rgba8Unorm,
-      width,
-      height,
-      layers: 1,
-      is_volume: false,
-      levels,
-      layout: String::from("rebuilt cut-out"),
-      is_expanded: true,
-    }
   }
 }

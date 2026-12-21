@@ -3,8 +3,8 @@
 pub(crate) enum TextureRole {
   /// A diffuse, stood in for by a checker where it cannot be had, so the gap is seen.
   Base,
-  /// A cut-out diffuse with its colour rebuilt from its largest level (`DecodedTexture::from_cut_out`), stood in for
-  /// as a diffuse is.
+  /// A cut-out diffuse with its colour rebuilt from its largest level (`DecodedTexture::rebuild_cut_out`), stood in
+  /// for as a diffuse is.
   CutOutBase,
   /// A detail, neutral at mid grey since it is applied doubled.
   Detail,
@@ -58,6 +58,12 @@ impl TextureRole {
       reference.strip_suffix(Self::HEIGHT_SUFFIX).unwrap_or(reference),
       Self::BUMP_SUFFIX
     )
+  }
+
+  /// The role a surface's diffuse is read as: rebuilt where the surface is cut out, so the black its file keeps under
+  /// cut texels never reaches a filtered edge, and as shipped otherwise.
+  pub(crate) const fn get_diffuse(is_cut_out: bool) -> Self {
+    if is_cut_out { Self::CutOutBase } else { Self::Base }
   }
 
   /// Whether it is a diffuse, as shipped or rebuilt, which a checker stands in for where it cannot be had.
