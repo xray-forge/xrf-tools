@@ -2,6 +2,7 @@ use ddsfile::{D3DFormat, Dds, NewD3dParams};
 use xrf_dds::{DdsFile, Rgba, RgbaImage};
 
 use crate::scene::texture::decoded_texture::DecodedTexture;
+use crate::scene::texture::diffuse_alpha::DiffuseAlpha;
 
 /// A BC1 block of one colour in its three-colour mode, each row's left `solid` texels that colour and the rest cut.
 fn create_block(colour: u16, solid: u32) -> [u8; 8] {
@@ -68,9 +69,14 @@ fn create_white_texture(alpha: impl Fn(u32, u32) -> u8) -> Vec<u8> {
 
 /// The cut-out `bytes` rebuild to, its levels decoded back to four channels, largest first.
 fn rebuild_levels(bytes: &[u8]) -> Vec<RgbaImage> {
+  rebuild_levels_for(bytes, DiffuseAlpha::CutOut)
+}
+
+/// The diffuse `bytes` rebuild to for its `alpha`, as `rebuild_levels` decodes it.
+fn rebuild_levels_for(bytes: &[u8], alpha: DiffuseAlpha) -> Vec<RgbaImage> {
   let rebuilt: DdsFile = DdsFile::read_from_bytes(
-    &DecodedTexture::rebuild_cut_out(bytes, 0)
-      .expect("a rebuilt cut-out")
+    &DecodedTexture::rebuild_diffuse(bytes, 0, alpha)
+      .expect("a rebuilt diffuse")
       .expect("a texture that cuts"),
   )
   .expect("a rebuilt file that reads");
@@ -125,7 +131,7 @@ fn rebuilds_a_cut_outs_colour_from_its_solid_texels() {
 // The rebuilt file is what the renderer uploads and its cache keeps: BC7, which keeps colour under a cut texel.
 #[test]
 fn stores_a_rebuilt_cut_out_as_bc7() {
-  let bytes: Vec<u8> = DecodedTexture::rebuild_cut_out(&create_darkened_atlas(), 0)
+  let bytes: Vec<u8> = DecodedTexture::rebuild_diffuse(&create_darkened_atlas(), 0, DiffuseAlpha::CutOut)
     .expect("a rebuilt cut-out")
     .expect("a texture that cuts");
   let decoded: DecodedTexture = DecodedTexture::from_dds(&bytes).expect("a file the renderer reads");
@@ -179,12 +185,34 @@ fn keeps_a_graded_alpha_as_drawn() {
   assert!(get_alpha(&levels[0], 10, 5).abs_diff(128) <= 2);
 }
 
+// A blended sprite takes its colour back as a cut-out does, but its alpha weighs it, so even a one-bit one stays put.
+#[test]
+fn rebuilds_a_blended_diffuses_colour_and_keeps_its_alpha() {
+  let darkened: Vec<RgbaImage> = rebuild_levels_for(&create_darkened_atlas(), DiffuseAlpha::Blended);
+
+  assert!(is_near(darkened[0].get_pixel(7, 0), [255, 255, 255, 0]));
+  assert!(darkened[1].pixels().all(|texel| is_near(texel, [255, 255, 255, 255])));
+
+  let stepped: Vec<RgbaImage> = rebuild_levels_for(
+    &create_white_texture(|column, row| if column < row { 255 } else { 0 }),
+    DiffuseAlpha::Blended,
+  );
+
+  for step in 4..12 {
+    assert!(get_alpha(&stepped[0], step, step) <= 5, "a clear texel stays clear");
+    assert!(
+      get_alpha(&stepped[0], step, step + 1) >= 250,
+      "a solid texel stays solid"
+    );
+  }
+}
+
 // A texture an alpha-tested surface names that cuts no texel, as the darkened atlas does with its largest level dropped
 // and its solid second level the largest kept, is left as shipped, so it keeps BC1's half a byte a texel.
 #[test]
 fn leaves_a_texture_that_cuts_nothing_as_shipped() {
   assert!(
-    DecodedTexture::rebuild_cut_out(&create_darkened_atlas(), 1)
+    DecodedTexture::rebuild_diffuse(&create_darkened_atlas(), 1, DiffuseAlpha::CutOut)
       .expect("a read texture")
       .is_none()
   );

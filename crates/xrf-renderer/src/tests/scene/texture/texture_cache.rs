@@ -14,6 +14,7 @@ use xrf_streaming::{LoadHandle, LoadPriority, LoadWorkers, StreamingPriority};
 use crate::context::gpu_context::GpuContext;
 use crate::scene::streaming_pool::StreamingPool;
 use crate::scene::texture::decoded_texture::DecodedTexture;
+use crate::scene::texture::diffuse_alpha::DiffuseAlpha;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;
 use crate::tests::support::test_context::create_test_context;
@@ -240,7 +241,7 @@ fn reads_a_cut_out_diffuse_as_shipped_where_it_plays_or_cuts_nothing() {
     .expect("a texture");
 
   assert_eq!(
-    derived_data.get(DecodedTexture::get_cached_cut_out_key(&file, 0)),
+    derived_data.get(DecodedTexture::get_cached_diffuse_key(&file, 0, DiffuseAlpha::CutOut)),
     Some(Vec::new())
   );
 }

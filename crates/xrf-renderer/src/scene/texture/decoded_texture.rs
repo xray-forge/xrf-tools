@@ -1,6 +1,6 @@
-mod decoded_texture_cut_out;
 mod decoded_texture_cut_out_edge;
 mod decoded_texture_dds;
+mod decoded_texture_diffuse;
 mod decoded_texture_heights;
 mod decoded_texture_staging;
 mod decoded_texture_upload;

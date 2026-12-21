@@ -3,50 +3,51 @@ use xrf_dds::{DdsEncoding, DdsFile, DdsMetadata, DdsMipChain, ImageFormat, Quali
 use xrf_error::{XrfError, XrfResult};
 
 use crate::scene::texture::decoded_texture::DecodedTexture;
+use crate::scene::texture::diffuse_alpha::DiffuseAlpha;
 
 /// Coverage below which a texel holds no colour of its own and takes its coarser level's.
 const LEAST_COVERAGE: f32 = 1.0 / 512.0;
 
 impl DecodedTexture {
-  /// The bucket rebuilt cut-outs are kept in.
-  pub(crate) const DERIVED_CUT_OUT_BUCKET: &'static str = "cut-out";
+  /// The revision of the rebuild, among every cached diffuse's inputs: raised with any change to what a file rebuilds
+  /// to, so none cached from an older one is read.
+  pub(crate) const DERIVED_DIFFUSE_REVISION: u32 = 3;
 
-  /// The revision of the rebuild, among every cached cut-out's inputs: raised with any change to what a file rebuilds
-  /// to, so no cut-out cached from an older one is read.
-  pub(crate) const DERIVED_CUT_OUT_REVISION: u32 = 3;
-
-  /// The layout a rebuilt cut-out is stored in: BC7 keeps the rebuilt colour under a cut texel, where BC1's cut-out
+  /// The layout a rebuilt diffuse is stored in: BC7 keeps the rebuilt colour under a cut texel, where BC1's cut-out
   /// mode writes black again, at a byte a texel, twice BC1 and a quarter of eight bits a channel.
-  const CUT_OUT_LAYOUT: ImageFormat = ImageFormat::BC7RgbaUnorm;
+  const DIFFUSE_LAYOUT: ImageFormat = ImageFormat::BC7RgbaUnorm;
 
-  /// What the renderer's cache keeps the cut-out a file rebuilds to under, `dropped` levels below its largest: the
-  /// rebuild's revision, the levels dropped and the file's content, so an edited file is rebuilt again.
-  pub(crate) fn get_cached_cut_out_key(bytes: &[u8], dropped: u32) -> DerivedDataKey {
+  /// What the renderer's cache keeps the diffuse a file rebuilds to for its `alpha` under, `dropped` levels below its
+  /// largest: the rebuild's revision, the levels dropped and the file's content, so an edited file is rebuilt again.
+  pub(crate) fn get_cached_diffuse_key(bytes: &[u8], dropped: u32, alpha: DiffuseAlpha) -> DerivedDataKey {
     DerivedDataKey::of(
-      Self::DERIVED_CUT_OUT_BUCKET,
+      alpha.get_bucket(),
       &[
-        &Self::DERIVED_CUT_OUT_REVISION.to_le_bytes(),
+        &Self::DERIVED_DIFFUSE_REVISION.to_le_bytes(),
         &dropped.to_le_bytes(),
         bytes,
       ],
     )
   }
 
-  /// A cut-out diffuse with its colour rebuilt from its largest level, `dropped` below the file's own as a texture
-  /// quality drops them, written as a BC7 DDS file that `from_dds` reads: each level keeps the coverage its file ships,
-  /// so a cut-out thins with distance as it always did, and takes the colour of its solid texels alone, averaged by
+  /// A diffuse whose `alpha` cuts or weighs it with its colour rebuilt from its largest level, `dropped` below the
+  /// file's own as a texture quality drops them, written as a BC7 DDS file that `from_dds` reads: each level keeps the
+  /// coverage its file ships, so it thins with distance as it always did, and takes the colour of its solid texels
+  /// alone, averaged by
   /// their coverage. A compressor that averaged the cut texels' black into its smaller levels darkened them (vanilla's
-  /// grass atlas loses two fifths of its brightness by its fifth level), and BC1 stores every cut texel black, which
+  /// grass atlas loses two fifths of its brightness by its fifth level, and Anomaly's water splash turns from white to
+  /// grey by its third), and BC1 stores every cut texel black, which
   /// the filter blends into a cut-out's edge as a dark outline; a cut texel takes its coarser level's colour, so no
-  /// filtered edge reads black. A level whose alpha is one bit takes a smooth outline in place of the texel grid's
-  /// steps (`smooth_cut_out_edge`), at the same coverage; a graded alpha is kept as its artist drew it. None for a file
+  /// filtered edge reads black. A cut-out's level whose alpha is one bit takes a smooth outline in place of the
+  /// texel grid's steps (`smooth_cut_out_edge`), at the same coverage; a graded or blended alpha is kept as its artist
+  /// drew it. None for a file
   /// whose largest kept level cuts no texel, which has no black to keep from an edge and is drawn as shipped, at its own
   /// layout's size.
   ///
   /// # Errors
   ///
   /// Returns an error for a file that does not parse or decode, or levels the encoder refuses.
-  pub(crate) fn rebuild_cut_out(bytes: &[u8], dropped: u32) -> XrfResult<Option<Vec<u8>>> {
+  pub(crate) fn rebuild_diffuse(bytes: &[u8], dropped: u32, alpha: DiffuseAlpha) -> XrfResult<Option<Vec<u8>>> {
     let file: DdsFile = DdsFile::read_from_bytes(bytes)?;
     let metadata: DdsMetadata = file.metadata();
     let shipped: u32 = metadata
@@ -95,12 +96,12 @@ impl DecodedTexture {
         texel[..3].copy_from_slice(&rgb.map(byte));
       }
 
-      if Self::is_one_bit(image) {
+      if alpha == DiffuseAlpha::CutOut && Self::is_one_bit(image) {
         Self::smooth_cut_out_edge(image);
       }
     }
 
-    DdsEncoding::new(Self::CUT_OUT_LAYOUT, Quality::Fast)
+    DdsEncoding::new(Self::DIFFUSE_LAYOUT, Quality::Fast)
       .encode(&DdsMipChain::from_levels(images)?)?
       .write_to_bytes()
       .map(Some)

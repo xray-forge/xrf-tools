@@ -1,11 +1,17 @@
+use xrf_material::XraySurfaceDraw;
+
+use crate::scene::texture::diffuse_alpha::DiffuseAlpha;
+
 /// What a texture is sampled as, which decides what stands in for it while it loads or where it cannot be had.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum TextureRole {
   /// A diffuse, stood in for by a checker where it cannot be had, so the gap is seen.
   Base,
-  /// A cut-out diffuse with its colour rebuilt from its largest level (`DecodedTexture::rebuild_cut_out`), stood in
+  /// A cut-out diffuse with its colour rebuilt from its largest level (`DecodedTexture::rebuild_diffuse`), stood in
   /// for as a diffuse is.
   CutOutBase,
+  /// A diffuse laid over the scene by its alpha, its colour rebuilt as a cut-out's is and its alpha as shipped.
+  BlendedBase,
   /// A detail, neutral at mid grey since it is applied doubled.
   Detail,
   /// A bump's normal and gloss, neutral along the surface normal.
@@ -32,9 +38,10 @@ pub(crate) enum TextureRole {
 
 impl TextureRole {
   /// Every role, in declaration order, so `role as usize` indexes what is kept a role.
-  pub(crate) const ALL: [Self; 12] = [
+  pub(crate) const ALL: [Self; 13] = [
     Self::Base,
     Self::CutOutBase,
+    Self::BlendedBase,
     Self::Detail,
     Self::Bump,
     Self::BumpCompanion,
@@ -60,21 +67,36 @@ impl TextureRole {
     )
   }
 
-  /// The role a surface's diffuse is read as: rebuilt where the surface is cut out, so the black its file keeps under
-  /// cut texels never reaches a filtered edge, and as shipped otherwise.
-  pub(crate) const fn get_diffuse(is_cut_out: bool) -> Self {
-    if is_cut_out { Self::CutOutBase } else { Self::Base }
+  /// The role the diffuse of a surface drawn so is read as: rebuilt where its alpha cuts or weighs its colour, so the
+  /// black its file keeps under clear texels never reaches a filtered edge, and as shipped otherwise.
+  pub(crate) const fn get_diffuse(draw: XraySurfaceDraw) -> Self {
+    match draw {
+      XraySurfaceDraw::AlphaTested { .. } => Self::CutOutBase,
+      XraySurfaceDraw::Blended { .. } | XraySurfaceDraw::Added { is_weighted: true, .. } => Self::BlendedBase,
+      _ => Self::Base,
+    }
+  }
+
+  /// What the alpha of a diffuse rebuilt for this role does, none for a texture read as shipped.
+  pub(crate) const fn get_rebuilt_alpha(self) -> Option<DiffuseAlpha> {
+    match self {
+      Self::CutOutBase => Some(DiffuseAlpha::CutOut),
+      Self::BlendedBase => Some(DiffuseAlpha::Blended),
+      _ => None,
+    }
   }
 
   /// Whether it is a diffuse, as shipped or rebuilt, which a checker stands in for where it cannot be had.
   pub(crate) const fn is_diffuse(self) -> bool {
-    matches!(self, Self::Base | Self::CutOutBase)
+    matches!(self, Self::Base | Self::CutOutBase | Self::BlendedBase)
   }
 
   /// The colour it is drawn as while its texture loads.
   pub(crate) const fn get_neutral(self) -> [u8; 4] {
     match self {
-      Self::Base | Self::CutOutBase | Self::Hemi | Self::Projector | Self::TerrainMask => [255, 255, 255, 255],
+      Self::Base | Self::CutOutBase | Self::BlendedBase | Self::Hemi | Self::Projector | Self::TerrainMask => {
+        [255, 255, 255, 255]
+      }
       Self::Detail | Self::TerrainHeight | Self::Distortion => [128, 128, 128, 128],
       Self::Bump => [23, 255, 128, 128],
       Self::BumpCompanion => [128, 128, 128, 0],

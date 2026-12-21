@@ -1,5 +1,5 @@
 mod decoded_texture;
-mod decoded_texture_cut_out;
+mod decoded_texture_diffuse;
 mod environment_slots;
 mod height_field;
 mod hex_tiling;

@@ -173,7 +173,7 @@ impl StaticSurfaceBuilder {
     name(
       StaticSurface::BASE,
       surface.texture_name.as_deref(),
-      TextureRole::get_diffuse(class == StaticClass::CutOut),
+      descriptor.map_or(TextureRole::Base, |it| TextureRole::get_diffuse(it.draw)),
     );
     name(
       StaticSurface::DETAIL,

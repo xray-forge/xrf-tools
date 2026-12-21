@@ -5,6 +5,7 @@ use xrf_error::XrfResult;
 use xrf_renderer_contract::RenderAssetSource;
 
 use crate::scene::texture::decoded_texture::DecodedTexture;
+use crate::scene::texture::diffuse_alpha::DiffuseAlpha;
 use crate::scene::texture::loaded_texture::LoadedTexture;
 use crate::scene::texture::sequence::decoded_sequence::DecodedSequence;
 use crate::scene::texture::sequence::texture_sequence::TextureSequence;
@@ -36,8 +37,10 @@ impl TextureReader {
       // A sequence's frame list wins over a texture of the same name, as `CTexture::Load` looks for it first.
       role => match self.source.read_texture_sequence(&self.reference) {
         Ok(Some(bytes)) => self.read_sequence(&bytes),
-        Ok(None) if role == TextureRole::CutOutBase => self.read_cut_out().map(|it| it.map(LoadedTexture::Still)),
-        Ok(None) => self.read_still().map(|it| it.map(LoadedTexture::Still)),
+        Ok(None) => role
+          .get_rebuilt_alpha()
+          .map_or_else(|| self.read_still(), |alpha| self.read_rebuilt(alpha))
+          .map(|it| it.map(LoadedTexture::Still)),
         Err(error) => Err(error),
       },
     };
@@ -91,22 +94,22 @@ impl TextureReader {
     Ok(Some(derived))
   }
 
-  /// A cut-out diffuse with its colour rebuilt (`DecodedTexture::rebuild_cut_out`), or as shipped where it cuts nothing:
+  /// A diffuse rebuilt for its alpha (`DecodedTexture::rebuild_diffuse`), or as shipped where that has nothing to mend:
   /// what the cache kept from an earlier run for the file's content where it holds a file that reads or the empty entry
   /// that keeps the file, rebuilt and kept for the next run where it holds neither.
-  fn read_cut_out(&self) -> XrfResult<Option<DecodedTexture>> {
+  fn read_rebuilt(&self, alpha: DiffuseAlpha) -> XrfResult<Option<DecodedTexture>> {
     let Some(bytes) = self.source.read_texture(&self.reference)? else {
       return Ok(None);
     };
     let dropped: u32 = self.get_dropped_levels(&self.reference);
     let as_shipped = || DecodedTexture::from_dds(&bytes).map(|texture| Some(texture.without_levels(dropped)));
     let Some(derived_data) = &self.derived_data else {
-      return match DecodedTexture::rebuild_cut_out(&bytes, dropped)? {
+      return match DecodedTexture::rebuild_diffuse(&bytes, dropped, alpha)? {
         Some(rebuilt) => DecodedTexture::from_dds(&rebuilt).map(Some),
         None => as_shipped(),
       };
     };
-    let key: DerivedDataKey = DecodedTexture::get_cached_cut_out_key(&bytes, dropped);
+    let key: DerivedDataKey = DecodedTexture::get_cached_diffuse_key(&bytes, dropped, alpha);
 
     match derived_data.get(key) {
       Some(cached) if cached.is_empty() => return as_shipped(),
@@ -118,7 +121,7 @@ impl TextureReader {
       None => {}
     }
 
-    let Some(rebuilt) = DecodedTexture::rebuild_cut_out(&bytes, dropped)? else {
+    let Some(rebuilt) = DecodedTexture::rebuild_diffuse(&bytes, dropped, alpha)? else {
       derived_data.put(key, &[]);
 
       return as_shipped();
