@@ -2,6 +2,7 @@
 
 mod weapon_addon;
 mod weapon_addon_bone;
+mod weapon_addon_keys;
 mod weapon_addon_kind;
 mod weapon_addon_kind_entry;
 mod weapon_addon_slot;

@@ -2,6 +2,7 @@ use xrf_ltx::{Ltx, Section};
 use xrf_math::Vector2d;
 use xrf_text::read_engine_integer;
 
+use crate::addon::weapon_addon_keys::WeaponAddonKeys;
 use crate::addon::{
   WEAPON_ADDON_KINDS, WeaponAddon, WeaponAddonBone, WeaponAddonKind, WeaponAddonKindEntry, WeaponAddonSlot,
   WeaponAddonStatus, WeaponAddons,
@@ -28,14 +29,13 @@ impl WeaponAddons {
       slots: WEAPON_ADDON_KINDS
         .iter()
         .map(|entry| {
-          let [status_key, ..]: [&str; 4] = Self::get_keys(entry.kind);
-          let status: WeaponAddonStatus = Self::read_status(weapon, status_key, report);
+          let status: WeaponAddonStatus = Self::read_status(weapon, WeaponAddonKeys::of(entry.kind).status, report);
 
           WeaponAddonSlot {
             kind: entry.kind,
             status,
             addons: if status == WeaponAddonStatus::Attachable {
-              Self::read_fitting((ltx, weapon), entry.kind, report)
+              Self::read_fitting(ltx, weapon, entry.kind, report)
             } else {
               Vec::new()
             },
@@ -53,26 +53,8 @@ impl WeaponAddons {
 
     WEAPON_ADDON_KINDS
       .iter()
-      .any(|entry| {
-        let [status_key, ..]: [&str; 4] = Self::get_keys(entry.kind);
-
-        weapon.get(status_key).is_some()
-      })
+      .any(|entry| weapon.get(WeaponAddonKeys::of(entry.kind).status).is_some())
       .then(|| Self::read(ltx, section, &mut |_, _| {}))
-  }
-
-  /// A kind's keys: its status, then what fits and the two of where its icon lies.
-  fn get_keys(kind: WeaponAddonKind) -> [&'static str; 4] {
-    match kind {
-      WeaponAddonKind::Scope => ["scope_status", "scope_name", "scope_x", "scope_y"],
-      WeaponAddonKind::Silencer => ["silencer_status", "silencer_name", "silencer_x", "silencer_y"],
-      WeaponAddonKind::GrenadeLauncher => [
-        "grenade_launcher_status",
-        "grenade_launcher_name",
-        "grenade_launcher_x",
-        "grenade_launcher_y",
-      ],
-    }
   }
 
   fn read_status(weapon: Option<&Section>, key: &str, report: &mut dyn FnMut(&str, String)) -> WeaponAddonStatus {
@@ -93,7 +75,8 @@ impl WeaponAddons {
 
   /// The items that fit an attachable kind: a weapon's one, or a scope for every section `scopes_sect` lists.
   fn read_fitting(
-    (ltx, weapon): (&Ltx, Option<&Section>),
+    ltx: &Ltx,
+    weapon: Option<&Section>,
     kind: WeaponAddonKind,
     report: &mut dyn FnMut(&str, String),
   ) -> Vec<WeaponAddon> {
@@ -121,13 +104,13 @@ impl WeaponAddons {
     kind: WeaponAddonKind,
     report: &mut dyn FnMut(&str, String),
   ) -> Option<WeaponAddon> {
-    let [_, name, x, y]: [&str; 4] = Self::get_keys(kind);
+    let keys: WeaponAddonKeys = WeaponAddonKeys::of(kind);
 
     Some(WeaponAddon {
-      section: Self::read_text(holder, name, report).map(String::from)?,
+      section: Self::read_text(holder, keys.name, report).map(String::from)?,
       offset: Vector2d::new(
-        Self::read_number(holder, x, report)? as f32 / Self::OFFSET_UNITS,
-        Self::read_number(holder, y, report)? as f32 / Self::OFFSET_UNITS,
+        Self::read_number(holder, keys.x, report)? as f32 / Self::OFFSET_UNITS,
+        Self::read_number(holder, keys.y, report)? as f32 / Self::OFFSET_UNITS,
       ),
     })
   }
