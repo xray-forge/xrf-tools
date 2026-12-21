@@ -106,7 +106,7 @@ impl TranslucencyFeature {
         place
           .clusters
           .iter()
-          .flat_map(|(first, count)| (*first..first + count).map(|cluster| [cluster, place.place])),
+          .flat_map(|run| (run.first..run.first + run.count).map(|cluster| [cluster, place.place])),
       );
 
       let count: u32 = entries.len() as u32 - first;

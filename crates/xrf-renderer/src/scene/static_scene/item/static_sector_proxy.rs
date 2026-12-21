@@ -1,7 +1,7 @@
 use xrf_math::glam::Vec4;
 
 use crate::scene::static_scene::draw::slot::static_slot_info::StaticSlotInfo;
-use crate::scene::static_scene::draw::static_sight::StaticSight;
+use crate::scene::static_scene::draw::static_sight_sphere::StaticSightSphere;
 use crate::scene::static_scene::geometry::static_spans::StaticSpans;
 use crate::scene::static_scene::item::static_sorted_run::StaticSortedRun;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
@@ -28,5 +28,5 @@ pub(crate) struct StaticSectorProxy {
   pub sorted_runs: Vec<StaticSortedRun>,
   /// World bounding spheres of its section clusters and own-pass meshes, with what each brings into sight, tested
   /// against a view's frustum.
-  pub sights: Vec<(Vec4, StaticSight)>,
+  pub sights: Vec<StaticSightSphere>,
 }

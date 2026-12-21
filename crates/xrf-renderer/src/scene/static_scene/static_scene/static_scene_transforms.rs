@@ -39,14 +39,14 @@ impl StaticScene {
 
       // The transform it was drawn at last frame, which its motion is measured from: the one before this frame's first
       // update, or where it is teleported, so a teleport draws no streak.
-      if let Some((bones, count)) = &object.bones
+      if let Some(bones) = &object.bones
         && (*is_teleport || object.updated_at != frame)
       {
         let before: &Mat4 = if *is_teleport { transform } else { &object.transform };
 
         self.geometry.bones.write(
-          bones,
-          *count * 2 * 3,
+          &bones.rows,
+          bones.count * 2 * 3,
           bytemuck::cast_slice(&[Self::get_transform_rows(before)]),
         );
       }
@@ -91,7 +91,7 @@ impl StaticScene {
 
     for handle in std::mem::take(&mut self.previously_updated) {
       let Some(StaticObjectProxy {
-        bones: Some((bones, count)),
+        bones: Some(bones),
         transform,
         updated_at,
         ..
@@ -102,8 +102,8 @@ impl StaticScene {
 
       if *updated_at != frame {
         self.geometry.bones.write(
-          bones,
-          *count * 2 * 3,
+          &bones.rows,
+          bones.count * 2 * 3,
           bytemuck::cast_slice(&[Self::get_transform_rows(transform)]),
         );
       }

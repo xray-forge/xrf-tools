@@ -8,3 +8,4 @@ pub(crate) mod static_sorted_place;
 pub(crate) mod static_sorted_run;
 pub(crate) mod static_staged_range;
 pub(crate) mod static_staged_sector;
+pub(crate) mod static_swaying_place;

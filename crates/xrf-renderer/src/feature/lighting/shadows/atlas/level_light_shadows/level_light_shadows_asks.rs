@@ -23,6 +23,7 @@ use crate::lighting::lamp::light_shadow_size::{
   get_light_shadow_size, get_light_shadow_tile_size,
 };
 use crate::scene::level::level_time::LevelTime;
+use crate::scene::static_scene::item::static_swaying_place::StaticSwayingPlace;
 
 impl LevelLightShadows {
   /// Takes a shadowed light in view this frame, nearest first, or one out of view kept ready, after every one in view:
@@ -365,11 +366,11 @@ impl LevelLightShadows {
 
   /// The most any swaying place a light's sphere reaches leans for each metre it stands from the light, by its reach
   /// over its nearest distance: what a face's texel, which widens with the distance, is weighed against.
-  fn measure_swaying(position: Vec3, sphere: Vec4, near: f32, places: &[(Vec4, f32)]) -> f32 {
+  fn measure_swaying(position: Vec3, sphere: Vec4, near: f32, places: &[StaticSwayingPlace]) -> f32 {
     places
       .iter()
-      .filter(|(place, _)| sphere.truncate().distance(place.truncate()) < sphere.w + place.w)
-      .map(|(place, reach)| reach / (position.distance(place.truncate()) - place.w).max(near))
+      .filter(|place| sphere.truncate().distance(place.sphere.truncate()) < sphere.w + place.sphere.w)
+      .map(|place| place.reach / (position.distance(place.sphere.truncate()) - place.sphere.w).max(near))
       .fold(0.0, f32::max)
   }
 

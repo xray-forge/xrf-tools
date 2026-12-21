@@ -2,6 +2,8 @@ use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::RenderSelectionTarget;
 
 use crate::scene::static_scene::draw::slot::static_slot_info::StaticSlotInfo;
+use crate::scene::static_scene::draw::static_impostor_pick::StaticImpostorPick;
+use crate::scene::static_scene::draw::static_pick::StaticPick;
 use crate::scene::static_scene::draw::static_selection::StaticSelection;
 use crate::scene::static_scene::geometry::static_spans::StaticSpans;
 use crate::scene::static_scene::item::object::static_object_box::StaticObjectBox;
@@ -11,7 +13,7 @@ use crate::scene::static_scene::static_scene::StaticScene;
 
 impl StaticScene {
   /// The sector and shader table entry of a picked impostor.
-  pub(crate) fn resolve_impostor_pick(&self, impostor: u32) -> Option<(u32, u16)> {
+  pub(crate) fn resolve_impostor_pick(&self, impostor: u32) -> Option<StaticImpostorPick> {
     self
       .sectors
       .as_slice()
@@ -20,12 +22,15 @@ impl StaticScene {
       .and_then(|sector| {
         let local: u32 = impostor - StaticSpans::get_offset(sector.spans.impostors.as_ref());
 
-        Some((sector.sector, *sector.impostor_shaders.get(local as usize)?))
+        Some(StaticImpostorPick {
+          sector: sector.sector,
+          shader_id: *sector.impostor_shaders.get(local as usize)?,
+        })
       })
   }
 
   /// What a pick's cluster and place were part of: its slot's part, and the place's instance where it is a mesh's.
-  pub(crate) fn resolve_pick(&self, cluster: u32, place: u32) -> Option<(StaticSlotInfo, Option<u32>)> {
+  pub(crate) fn resolve_pick(&self, cluster: u32, place: u32) -> Option<StaticPick> {
     let (spans, slot_infos, cluster_slots): (&StaticSpans, &[StaticSlotInfo], &[u32]) = self
       .sectors
       .as_slice()
@@ -48,7 +53,10 @@ impl StaticScene {
     let local: u32 = cluster - StaticSpans::get_offset(spans.clusters.as_ref());
     let info: StaticSlotInfo = *slot_infos.get(*cluster_slots.get(local as usize)? as usize)?;
 
-    Some((info, info.mesh.map(|_| place.saturating_sub(info.first_place))))
+    Some(StaticPick {
+      info,
+      instance: info.mesh.map(|_| place.saturating_sub(info.first_place)),
+    })
   }
 
   /// The spawned object a picked place is, where it is one.

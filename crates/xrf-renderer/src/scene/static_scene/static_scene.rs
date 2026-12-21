@@ -8,18 +8,21 @@ use xrf_renderer_core::{ProxyHandle, ProxyStore};
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::scene::static_scene::draw::static_cull_scratch::StaticCullScratch;
 use crate::scene::static_scene::draw::static_sight::StaticSight;
+use crate::scene::static_scene::draw::static_sight_sphere::StaticSightSphere;
 use crate::scene::static_scene::geometry::static_geometry::StaticGeometry;
 use crate::scene::static_scene::item::model::static_model_proxy::StaticModelProxy;
 use crate::scene::static_scene::item::object::static_object_proxy::StaticObjectProxy;
 use crate::scene::static_scene::item::object::static_objects::StaticObjects;
 use crate::scene::static_scene::item::static_sector_proxy::StaticSectorProxy;
 use crate::scene::static_scene::item::static_sorted_place::StaticSortedPlace;
+use crate::scene::static_scene::item::static_swaying_place::StaticSwayingPlace;
 use crate::scene::static_scene::static_change_log::StaticChangeLog;
 use crate::scene::static_scene::surface::static_surfaces::StaticSurfaces;
 use crate::scene::static_scene::trace::static_trace_model::StaticTraceModel;
 use crate::scene::static_scene::trace::static_trace_object::StaticTraceObject;
 use crate::scene::static_scene::trace::static_trace_sector::StaticTraceSector;
 
+mod static_band_slots;
 mod static_instanced_mesh;
 mod static_scene_impostors;
 mod static_scene_instances;
@@ -43,8 +46,8 @@ pub(crate) struct StaticScene {
   sectors: ProxyStore<StaticSectorProxy, RenderSector>,
   models: ProxyStore<StaticModelProxy, RenderModel>,
   objects: StaticObjects,
-  /// The bounding sphere of every place that sways and its reach, which a light's shadow looks for in its range.
-  swaying: Vec<(Vec4, f32)>,
+  /// Every place that sways.
+  swaying: Vec<StaticSwayingPlace>,
   /// The farthest any swaying vertex reaches from its tree's foot, weighted by its rigidity and scaled by its place.
   sway_reach: f32,
   /// Items added and removed, which a view drawn with another count is drawn again for; an item standing nowhere, a
@@ -110,11 +113,11 @@ impl StaticScene {
     let Some(object) = self.objects.get(handle) else {
       return;
     };
-    let Some((span, bones)) = object.bones.as_ref() else {
+    let Some(bones) = object.bones.as_ref() else {
       return;
     };
     let movable: Option<Vec4> = (object.mobility == StaticModelMobility::Movable).then_some(object.sphere);
-    let count: usize = *bones as usize;
+    let count: usize = bones.count as usize;
     let mut rows: Vec<[Vec4; 3]> = vec![[Vec4::X, Vec4::Y, Vec4::Z]; count * 2];
 
     for (to, from) in rows[..count].iter_mut().zip(current) {
@@ -125,7 +128,7 @@ impl StaticScene {
       *to = *from;
     }
 
-    self.geometry.bones.write(span, 0, bytemuck::cast_slice(&rows));
+    self.geometry.bones.write(&bones.rows, 0, bytemuck::cast_slice(&rows));
 
     if let Some(sphere) = movable {
       self.note_movable_change(sphere);
@@ -234,8 +237,8 @@ impl StaticScene {
     self.cull.prepare(encoder);
   }
 
-  /// The bounding sphere of every place that sways, and how far it reaches from its foot, weighted by its rigidity.
-  pub(crate) fn list_swaying(&self) -> &[(Vec4, f32)] {
+  /// Every place that sways.
+  pub(crate) fn list_swaying(&self) -> &[StaticSwayingPlace] {
     &self.swaying
   }
 
@@ -263,8 +266,8 @@ impl StaticScene {
   pub(crate) fn get_sight(&self, frustum: &CameraFrustum) -> StaticSight {
     let mut seen: StaticSight = StaticSight::default();
 
-    for (sphere, sight) in self.list_sights() {
-      if (seen | sight) != seen && frustum.reaches(*sphere) {
+    for StaticSightSphere { sphere, sight } in self.list_sights() {
+      if (seen | sight) != seen && frustum.reaches(sphere) {
         seen |= sight;
 
         if seen == StaticSight::ALL {
@@ -284,18 +287,17 @@ impl StaticScene {
   ) -> impl Iterator<Item = Vec4> + 's {
     self
       .list_sights()
-      .filter(move |(sphere, sight)| is_wanted(*sight) && frustum.reaches(**sphere))
-      .map(|(sphere, _)| *sphere)
+      .filter(move |it| is_wanted(it.sight) && frustum.reaches(it.sphere))
+      .map(|it| it.sphere)
   }
 
   /// The sector slots and own-pass objects, each with its bounding sphere.
-  fn list_sights(&self) -> impl Iterator<Item = (&Vec4, StaticSight)> {
+  fn list_sights(&self) -> impl Iterator<Item = StaticSightSphere> {
     let sectors = self
       .sectors
       .as_slice()
       .iter()
-      .flat_map(|sector| sector.sights.iter())
-      .map(|(sphere, sight)| (sphere, *sight));
+      .flat_map(|sector| sector.sights.iter().copied());
     // A first-person object's sphere stands in the eye's space, which no view's frustum is in.
     let objects = self
       .objects
@@ -305,7 +307,10 @@ impl StaticScene {
       .filter_map(|object| {
         let model: &StaticModelProxy = self.models.get(object.model)?;
 
-        (!model.sight.is_empty()).then_some((&object.sphere, model.sight))
+        (!model.sight.is_empty()).then_some(StaticSightSphere {
+          sphere: object.sphere,
+          sight: model.sight,
+        })
       });
 
     sectors.chain(objects)

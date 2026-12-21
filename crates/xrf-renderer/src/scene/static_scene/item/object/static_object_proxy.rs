@@ -4,6 +4,7 @@ use xrf_renderer_core::{ProxyHandle, Span};
 
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
+use crate::scene::static_scene::item::object::static_object_bones::StaticObjectBones;
 
 /// Spawned object drawn as a model: its place, bone matrices when skinned or movable, and a row per model slot.
 #[derive(Debug)]
@@ -12,9 +13,8 @@ pub(crate) struct StaticObjectProxy {
   pub object: u32,
   pub model: ProxyHandle<RenderModel>,
   pub place: Span,
-  /// Bone arena rows and bone count: this and last frame's matrices, three rows per bone, when skinned; then, when
-  /// movable, last frame's transform as three more rows.
-  pub bones: Option<(Span, u32)>,
+  /// Its bone rows, when skinned or movable.
+  pub bones: Option<StaticObjectBones>,
   pub rows: Vec<ProxyHandle<StaticRow>>,
   /// Entries of the visible list it may need a batch.
   pub capacities: [u32; StaticBatch::LIST_COUNT],

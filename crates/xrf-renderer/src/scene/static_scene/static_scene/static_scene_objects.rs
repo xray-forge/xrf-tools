@@ -5,6 +5,8 @@ use xrf_renderer_core::{ProxyHandle, Span};
 
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
+use crate::scene::static_scene::item::model::static_model_skin::StaticModelSkin;
+use crate::scene::static_scene::item::object::static_object_bones::StaticObjectBones;
 use crate::scene::static_scene::item::object::static_object_proxy::StaticObjectProxy;
 use crate::scene::static_scene::item::static_place::StaticPlace;
 use crate::scene::static_scene::static_scene::StaticScene;
@@ -39,7 +41,9 @@ impl StaticScene {
     };
     let slots: Vec<u32> = proxy.slots.iter().map(|it| it.slot).collect();
     let capacities: [u32; StaticBatch::LIST_COUNT] = proxy.count_capacities();
-    let (sphere, vertex_start, links): (Vec4, u32, Option<(u32, u32)>) = (proxy.sphere, proxy.vertex_start, proxy.skin);
+    let sphere: Vec4 = proxy.sphere;
+    let vertex_start: u32 = proxy.vertex_start;
+    let model_skin: Option<StaticModelSkin> = proxy.skin;
     let matrix: Mat4 = place.transform;
     let placed: Vec4 = matrix
       .transform_point3(sphere.truncate())
@@ -48,7 +52,8 @@ impl StaticScene {
     self.cull.check_capacities(device, &capacities)?;
 
     let span: Span = self.geometry.places.allocate(device, queue, 1)?;
-    let bones: Option<(Span, u32)> = match self.put_bones(device, queue, place, links.map(|(_, bones)| bones)) {
+    let skeleton: Option<u32> = model_skin.map(|skin| skin.bones);
+    let bones: Option<StaticObjectBones> = match self.put_bones(device, queue, place, skeleton) {
       Ok(bones) => bones,
       Err(error) => {
         self.geometry.places.free(span);
@@ -58,14 +63,14 @@ impl StaticScene {
     };
     let cube: UVec4 = place.lighting.map_or(UVec4::ZERO, Self::pack_cube);
     let flags: u32 = StaticPlace::get_mobility_flags(place.mobility);
-    let skin: UVec4 = match (&bones, links) {
-      (Some((rows, bones)), Some((links, _))) => UVec4::new(
-        rows.get_offset(),
-        links,
+    let skin: UVec4 = match (&bones, model_skin) {
+      (Some(bones), Some(skin)) => UVec4::new(
+        bones.rows.get_offset(),
+        skin.first_link,
         vertex_start,
-        (*bones & StaticPlace::BONES) | flags,
+        (bones.count & StaticPlace::BONES) | flags,
       ),
-      (Some((rows, _)), None) => UVec4::new(rows.get_offset(), 0, 0, flags),
+      (Some(bones), None) => UVec4::new(bones.rows.get_offset(), 0, 0, flags),
       _ => UVec4::ZERO,
     };
 
@@ -130,8 +135,8 @@ impl StaticScene {
     self.cull.remove_capacities(&object.capacities);
     self.geometry.places.free(object.place);
 
-    if let Some((bones, _)) = object.bones {
-      self.geometry.bones.free(bones);
+    if let Some(bones) = object.bones {
+      self.geometry.bones.free(bones.rows);
     }
 
     self.note_object_change(object.mobility, object.sphere);
@@ -148,7 +153,7 @@ impl StaticScene {
     queue: &wgpu::Queue,
     place: &StaticModelPlace,
     bones: Option<u32>,
-  ) -> XrfResult<Option<(Span, u32)>> {
+  ) -> XrfResult<Option<StaticObjectBones>> {
     let count: u32 = bones.map_or(0, |bones| bones.max(1));
     let mut written: Vec<[Vec4; 3]> = vec![[Vec4::X, Vec4::Y, Vec4::Z]; count as usize * 2];
 
@@ -164,7 +169,7 @@ impl StaticScene {
 
     self.geometry.bones.write(&rows, 0, bytemuck::cast_slice(&written));
 
-    Ok(Some((rows, count)))
+    Ok(Some(StaticObjectBones { rows, count }))
   }
 
   /// Counts a spawned object's coming or going, at its sphere.

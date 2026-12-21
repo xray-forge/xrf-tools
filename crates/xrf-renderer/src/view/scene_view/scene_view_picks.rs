@@ -4,6 +4,8 @@ use xrf_renderer_contract::RenderLevelHit;
 
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::static_scene::draw::slot::static_slot_info::StaticSlotInfo;
+use crate::scene::static_scene::draw::static_impostor_pick::StaticImpostorPick;
+use crate::scene::static_scene::draw::static_pick::StaticPick;
 use crate::view::scene_view::SceneView;
 
 /// What a pick's texel says it met: a cluster, by its index and place, an impostor, by its index, or a helper's wire,
@@ -47,7 +49,7 @@ impl SceneView {
         return scene
           .statics
           .resolve_impostor_pick(cluster)
-          .map(|(sector, shader_id)| RenderLevelHit::Surface {
+          .map(|StaticImpostorPick { sector, shader_id }| RenderLevelHit::Surface {
             sector,
             shader_id: u32::from(shader_id),
             mesh: None,
@@ -60,7 +62,7 @@ impl SceneView {
       _ => return None,
     }
 
-    let (info, instance) = scene.statics.resolve_pick(cluster, place)?;
+    let StaticPick { info, instance }: StaticPick = scene.statics.resolve_pick(cluster, place)?;
 
     if info.sector == StaticSlotInfo::NO_SECTOR {
       return scene

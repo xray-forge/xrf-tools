@@ -1,5 +1,5 @@
 use xrf_material::XraySurfaceDescriptor;
-use xrf_math::glam::{Mat4, Vec4};
+use xrf_math::glam::Mat4;
 use xrf_renderer_contract::{StaticLayout, StaticSector, read_pods};
 use xrf_visual::{SectorGeometry, SectorInstanceGroup, SectorPackage, SectorProgressive};
 
@@ -15,7 +15,9 @@ use crate::scene::static_scene::geometry::static_geometry_base::StaticGeometryBa
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::item::static_scene_writer::StaticSceneWriter;
 use crate::scene::static_scene::item::static_staged_sector::StaticStagedSector;
+use crate::scene::static_scene::item::static_swaying_place::StaticSwayingPlace;
 use crate::scene::static_scene::static_scene::StaticScene;
+use crate::scene::static_scene::static_scene::static_band_slots::StaticBandSlots;
 use crate::scene::static_scene::static_scene::static_instanced_mesh::StaticInstancedMesh;
 use crate::scene::static_scene::surface::static_surface_use::StaticSurfaceUse;
 use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometry;
@@ -27,7 +29,7 @@ impl StaticScene {
   pub(super) fn put_instances<'a>(
     &mut self,
     writer: &mut StaticSceneWriter<'a>,
-    swaying: &mut Vec<(Vec4, f32)>,
+    swaying: &mut Vec<StaticSwayingPlace>,
     staged: &'a StaticStagedSector,
     mesh: u32,
     descriptors: &[XraySurfaceDescriptor],
@@ -65,7 +67,7 @@ impl StaticScene {
       first_place: writer.places.len() as u32,
     };
     let SectorProgressive { windows, bands }: SectorProgressive = StaticStagedSector::list_bands(group);
-    let (slots, sphere): (Vec<(u32, u32)>, Vec4) = Self::put_bands(
+    let StaticBandSlots { slots, sphere }: StaticBandSlots = Self::put_bands(
       writer,
       &base,
       &GeometryClusters::new(geometry, buffer),

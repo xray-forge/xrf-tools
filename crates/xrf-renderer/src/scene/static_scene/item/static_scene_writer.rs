@@ -5,9 +5,11 @@ use crate::scene::static_scene::draw::slot::static_row::StaticRow;
 use crate::scene::static_scene::draw::slot::static_slot::StaticSlot;
 use crate::scene::static_scene::draw::slot::static_slot_draw::StaticSlotDraw;
 use crate::scene::static_scene::draw::slot::static_slot_info::StaticSlotInfo;
+use crate::scene::static_scene::draw::slot::static_written_slot::StaticWrittenSlot;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
-use crate::scene::static_scene::draw::static_sight::StaticSight;
+use crate::scene::static_scene::draw::static_sight_sphere::StaticSightSphere;
 use crate::scene::static_scene::geometry::static_cluster::StaticCluster;
+use crate::scene::static_scene::geometry::static_cluster_run::StaticClusterRun;
 use crate::scene::static_scene::geometry::static_geometry_base::StaticGeometryBase;
 use crate::scene::static_scene::geometry::static_geometry_run::StaticGeometryRun;
 use crate::scene::static_scene::geometry::static_geometry_source::StaticGeometrySource;
@@ -53,7 +55,7 @@ pub(crate) struct StaticSceneWriter<'a> {
   /// Its strictly sorted translucent runs, which a view draws back to front.
   pub sorted_runs: Vec<StaticSortedRun>,
   /// World bounding spheres of its section clusters and own-pass meshes, with what each brings into sight.
-  pub sights: Vec<(Vec4, StaticSight)>,
+  pub sights: Vec<StaticSightSphere>,
   pub capacities: [u32; StaticBatch::LIST_COUNT],
 }
 
@@ -85,7 +87,7 @@ impl<'a> StaticSceneWriter<'a> {
     geometry
   }
 
-  /// Puts the clusters covering one index range as one slot; answers its index and how many clusters it took.
+  /// Puts the clusters covering one index range as one slot; answers its index and the run of clusters it took.
   pub(crate) fn put_slot(
     &mut self,
     base: &StaticGeometryBase,
@@ -97,7 +99,7 @@ impl<'a> StaticSceneWriter<'a> {
       passes,
     }: StaticSlotDraw,
     info: StaticSlotInfo,
-  ) -> (u32, u32) {
+  ) -> StaticWrittenSlot {
     let slot: u32 = self.slots.len() as u32;
     let first_cluster: u32 = self.clusters.len() as u32;
 
@@ -132,7 +134,13 @@ impl<'a> StaticSceneWriter<'a> {
     });
     self.slot_infos.push(info);
 
-    (slot, count)
+    StaticWrittenSlot {
+      slot,
+      clusters: StaticClusterRun {
+        first: first_cluster,
+        count,
+      },
+    }
   }
 
   /// Moves every record's references from indices in here to where the item's ranges put them; the CPU's cluster slots
@@ -195,7 +203,7 @@ impl<'a> StaticSceneWriter<'a> {
     }
 
     for run in &mut self.sorted_runs {
-      run.clusters.0 += clusters;
+      run.clusters.first += clusters;
       run.place = run.place.map(|place| place + places);
     }
   }

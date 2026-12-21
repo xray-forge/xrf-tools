@@ -4,7 +4,7 @@ use xrf_renderer_contract::{RenderAssetSource, RenderSector, RenderSelectionTarg
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 
 use crate::frame::frame_encoder::FrameEncoder;
-use crate::scene::static_scene::draw::slot::static_slot_info::StaticSlotInfo;
+use crate::scene::static_scene::draw::static_pick::StaticPick;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::item::static_staged_sector::StaticStagedSector;
 use crate::scene::static_scene::static_scene::StaticScene;
@@ -73,10 +73,10 @@ fn picks_each_sector_through_where_it_was_put() {
 
   for (sector, clusters) in [(7, &first), (9, &second)] {
     for cluster in clusters {
-      let picked: Option<(StaticSlotInfo, Option<u32>)> = scene.resolve_pick(*cluster, 0);
+      let picked: Option<StaticPick> = scene.resolve_pick(*cluster, 0);
 
       assert_eq!(
-        picked.map(|(info, instance)| (info.sector, info.shader_id, instance)),
+        picked.map(|StaticPick { info, instance }| (info.sector, info.shader_id, instance)),
         Some((sector, 0, None)),
         "cluster {cluster}"
       );

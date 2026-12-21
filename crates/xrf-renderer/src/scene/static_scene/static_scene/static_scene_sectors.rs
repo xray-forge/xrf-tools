@@ -8,9 +8,11 @@ use xrf_visual::{SectorPackage, SectorSurface, VisualDrawRange};
 use crate::scene::static_scene::draw::slot::static_slot::StaticSlot;
 use crate::scene::static_scene::draw::slot::static_slot_draw::StaticSlotDraw;
 use crate::scene::static_scene::draw::slot::static_slot_info::StaticSlotInfo;
+use crate::scene::static_scene::draw::slot::static_written_slot::StaticWrittenSlot;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::draw::static_class::StaticClass;
 use crate::scene::static_scene::draw::static_sight::StaticSight;
+use crate::scene::static_scene::draw::static_sight_sphere::StaticSightSphere;
 use crate::scene::static_scene::geometry::geometry_clusters::GeometryClusters;
 use crate::scene::static_scene::geometry::static_geometry_base::StaticGeometryBase;
 use crate::scene::static_scene::geometry::static_spans::StaticSpans;
@@ -19,7 +21,9 @@ use crate::scene::static_scene::item::static_scene_writer::StaticSceneWriter;
 use crate::scene::static_scene::item::static_sector_proxy::StaticSectorProxy;
 use crate::scene::static_scene::item::static_sorted_run::StaticSortedRun;
 use crate::scene::static_scene::item::static_staged_sector::StaticStagedSector;
+use crate::scene::static_scene::item::static_swaying_place::StaticSwayingPlace;
 use crate::scene::static_scene::static_scene::StaticScene;
+use crate::scene::static_scene::static_scene::static_band_slots::StaticBandSlots;
 use crate::scene::static_scene::surface::build::static_surface_ask::StaticSurfaceAsk;
 use crate::scene::static_scene::surface::static_surface_key::StaticSurfaceKey;
 use crate::scene::static_scene::surface::static_surface_use::StaticSurfaceUse;
@@ -48,7 +52,7 @@ impl StaticScene {
 
     let package: &SectorPackage = &staged.package;
     let mut writer: StaticSceneWriter<'_> = StaticSceneWriter::default();
-    let mut swaying: Vec<(Vec4, f32)> = Vec::new();
+    let mut swaying: Vec<StaticSwayingPlace> = Vec::new();
     let description = &package.description;
     let buffer: &[u8] = &package.buffer;
     let sections: Vec<Vec4> = self.put_sections(&mut writer, context, descriptors, staged);
@@ -92,7 +96,7 @@ impl StaticScene {
     );
 
     self.cull.add_capacities(&writer.capacities);
-    self.sway_reach = swaying.iter().map(|(_, reach)| *reach).fold(self.sway_reach, f32::max);
+    self.sway_reach = swaying.iter().map(|place| place.reach).fold(self.sway_reach, f32::max);
     self.swaying.extend(swaying);
     self.note_change(sphere);
 
@@ -175,7 +179,7 @@ impl StaticScene {
         let sphere: Vec4 = Self::bound_spheres(&cluster_spheres);
 
         sections.push(sphere);
-        let (slot, clusters): (u32, u32) = writer.put_slot(
+        let written: StaticWrittenSlot = writer.put_slot(
           &base,
           cut,
           StaticSlotDraw {
@@ -193,7 +197,7 @@ impl StaticScene {
         );
 
         for list in batch.list_draw_lists(passes) {
-          writer.capacities[list] += clusters;
+          writer.capacities[list] += written.clusters.count;
         }
 
         if class == StaticClass::Sorted {
@@ -201,7 +205,7 @@ impl StaticScene {
             sphere,
             place: None,
             layout: StaticLayout::Baked,
-            clusters: (writer.slots[slot as usize].first_cluster, clusters),
+            clusters: written.clusters,
           });
         }
 
@@ -209,9 +213,11 @@ impl StaticScene {
 
         // Cluster spheres bound a wide lake or a building's windows far tighter than the section's sphere.
         if !sight.is_empty() {
-          writer
-            .sights
-            .extend(cluster_spheres.into_iter().map(|cluster| (cluster, sight)));
+          writer.sights.extend(
+            cluster_spheres
+              .into_iter()
+              .map(|sphere| StaticSightSphere { sphere, sight }),
+          );
         }
 
         if class.is_deferred() {
@@ -247,16 +253,15 @@ impl StaticScene {
     bands: &[VisualDrawRange],
     draw: StaticSlotDraw,
     info: StaticSlotInfo,
-  ) -> (Vec<(u32, u32)>, Vec4) {
-    let band_slots: Vec<(u32, u32)> = bands
+  ) -> StaticBandSlots {
+    let slots: Vec<StaticWrittenSlot> = bands
       .iter()
       .map(|band| writer.put_slot(base, clusters.cut(band.start, band.count), draw, info))
       .collect();
-    let local: Vec4 = Self::bound_spheres(
-      &writer.spheres[writer.spheres.len() - band_slots.iter().map(|it| it.1 as usize).sum::<usize>()..],
-    );
+    let clustered: usize = slots.iter().map(|it| it.clusters.count as usize).sum();
+    let sphere: Vec4 = Self::bound_spheres(&writer.spheres[writer.spheres.len() - clustered..]);
 
-    (band_slots, local)
+    StaticBandSlots { slots, sphere }
   }
 
   /// A level's surface as `resolve_surface` takes one: its shader table entry, dressed by that entry's descriptor.

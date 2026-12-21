@@ -6,13 +6,16 @@ use xrf_renderer_core::ProxyHandle;
 use crate::scene::static_scene::draw::slot::static_slot::StaticSlot;
 use crate::scene::static_scene::draw::slot::static_slot_draw::StaticSlotDraw;
 use crate::scene::static_scene::draw::slot::static_slot_info::StaticSlotInfo;
+use crate::scene::static_scene::draw::slot::static_written_slot::StaticWrittenSlot;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
 use crate::scene::static_scene::draw::static_class::StaticClass;
 use crate::scene::static_scene::draw::static_sight::StaticSight;
+use crate::scene::static_scene::geometry::static_cluster_run::StaticClusterRun;
 use crate::scene::static_scene::geometry::static_geometry_base::StaticGeometryBase;
 use crate::scene::static_scene::geometry::static_geometry_source::StaticGeometrySource;
 use crate::scene::static_scene::geometry::static_spans::StaticSpans;
 use crate::scene::static_scene::item::model::static_model_proxy::StaticModelProxy;
+use crate::scene::static_scene::item::model::static_model_skin::StaticModelSkin;
 use crate::scene::static_scene::item::model::static_model_slot::StaticModelSlot;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::item::static_scene_writer::StaticSceneWriter;
@@ -54,7 +57,7 @@ impl StaticScene {
     let vertex_count: u32 = (model.words.len() / StaticLayout::STRIDE as usize) as u32;
     let mut slots: Vec<StaticModelSlot> = Vec::new();
     // The translucent parts' clusters, strictly sorted or not, which each object lists to be drawn sorted.
-    let mut sorted: Vec<(u32, u32)> = Vec::new();
+    let mut sorted: Vec<StaticClusterRun> = Vec::new();
     let mut sight: StaticSight = StaticSight::default();
 
     for part in &model.parts {
@@ -114,8 +117,7 @@ impl StaticScene {
 
       // A row's clusters are culled one after another by one thread, so a large part is cut into several slots.
       for clusters in part.clusters.chunks(MODEL_ROW_CLUSTERS) {
-        let first_cluster: u32 = writer.clusters.len() as u32;
-        let (slot, count): (u32, u32) = writer.put_slot(
+        let written: StaticWrittenSlot = writer.put_slot(
           &base,
           clusters.to_vec(),
           StaticSlotDraw {
@@ -135,14 +137,14 @@ impl StaticScene {
         // A model's translucent parts are drawn only from this list, the strictly sorted ones as much as the rest,
         // which the translucency pass leaves to it rather than drawing in the cull's order.
         if class.is_translucent() {
-          sorted.push((first_cluster, count));
+          sorted.push(written.clusters);
         }
 
         sight |= StaticSight::of(class, passes);
 
         slots.push(StaticModelSlot {
-          slot,
-          clusters: count,
+          slot: written.slot,
+          clusters: written.clusters.count,
           batch,
           passes,
         });
@@ -177,7 +179,10 @@ impl StaticScene {
           .collect(),
         sorted: sorted
           .into_iter()
-          .map(|(first, count)| (first_cluster + first, count))
+          .map(|run| StaticClusterRun {
+            first: first_cluster + run.first,
+            ..run
+          })
           .collect(),
         sight,
         slot_infos: writer.slot_infos,
@@ -186,10 +191,10 @@ impl StaticScene {
         bounds: model.bounds,
         vertex_start: StaticSpans::get_offset(spans.words[StaticLayout::Model.get_index()].as_ref())
           + base.vertex_start,
-        skin: model
-          .skin
-          .as_ref()
-          .map(|skin| (StaticSpans::get_offset(spans.skins.as_ref()), skin.bones)),
+        skin: model.skin.as_ref().map(|skin| StaticModelSkin {
+          first_link: StaticSpans::get_offset(spans.skins.as_ref()),
+          bones: skin.bones,
+        }),
         trace_geometries: writer.trace_geometries,
         spans,
       },

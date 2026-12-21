@@ -1,7 +1,6 @@
-use xrf_math::glam::Vec4;
-
 use crate::feature::scene::wind::wind_feature::WindFeature;
 use crate::scene::level::level_time::LevelTime;
+use crate::scene::static_scene::item::static_swaying_place::StaticSwayingPlace;
 use crate::scene::static_scene::static_scene::StaticScene;
 
 /// What of the interval a frame may come early by and still draw for the sway, so a 60 Hz display a hair short of an
@@ -21,8 +20,8 @@ pub(crate) struct ShadowSway<'a> {
   pub reach: f32,
   /// Level time that a map's wait since its last draw is measured against.
   pub time: LevelTime,
-  /// The bounding sphere of every place that sways, and its own reach.
-  pub places: &'a [(Vec4, f32)],
+  /// Every place that sways.
+  pub places: &'a [StaticSwayingPlace],
 }
 
 impl<'a> ShadowSway<'a> {
