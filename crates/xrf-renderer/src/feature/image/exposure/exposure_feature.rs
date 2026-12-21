@@ -16,7 +16,6 @@ use crate::feature::image::exposure::histogram::exposure_histogram_parameters::E
 use crate::feature::image::exposure::histogram::exposure_histogram_uniform::ExposureHistogramUniform;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
-use crate::feature::view::view_frame_end::ViewFrameEnd;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::frame::jitter_guard::JitterGuard;
 use crate::frame::readback::value_readback::ValueReadback;
@@ -427,7 +426,7 @@ impl ExposureFeature {
 
 impl ViewFeature for ExposureFeature {
   /// Asks for the state this frame copied out.
-  fn end_frame(&mut self, _end: &mut ViewFrameEnd<'_>) {
+  fn end_frame(&mut self) {
     self.readback.request();
   }
 

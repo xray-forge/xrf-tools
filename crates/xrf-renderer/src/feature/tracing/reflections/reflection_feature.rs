@@ -11,7 +11,6 @@ use crate::feature::tracing::reflections::draw::reflection_pass::ReflectionPass;
 use crate::feature::tracing::reflections::history::reflection_frame_handles::ReflectionFrameHandles;
 use crate::feature::tracing::reflections::history::reflection_history::ReflectionHistory;
 use crate::feature::tracing::reflections::reflection_inputs::ReflectionInputs;
-use crate::feature::tracing::reflections::reflection_source::ReflectionSource;
 use crate::feature::tracing::reflections::reflection_uniform::ReflectionUniform;
 use crate::feature::tracing::reflections::reflections_recorded::ReflectionsRecorded;
 use crate::feature::tracing::reflections::trace::budgeted_trace_outputs::BudgetedTraceOutputs;
@@ -27,12 +26,12 @@ use crate::feature::tracing::scene_trace::scene_trace_request::SceneTraceRequest
 use crate::feature::tracing::view_tlas::traced_scene::TracedScene;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
-use crate::feature::view::view_frame_end::ViewFrameEnd;
 use crate::feature::view::view_prepare::ViewPrepare;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::feature::weather::wet::wet_feature::WetFeature;
 use crate::frame::readback::stats_readback::StatsReadback;
+use crate::frame::targets::previous_frame_handles::PreviousFrameHandles;
 
 mod reflection_feature_denoise;
 
@@ -52,7 +51,8 @@ impl ReflectionFeature {
   /// Takes this frame's reflections for the frame as drawn, raw where the view's `resolve` decided DLSS reconstructs
   /// rays, the dry surfaces left untraced unless asked where the level is not wet (`wet`): the history at the size they
   /// trace at and the pyramid over the frame's depth made or kept while they are traced, dropped otherwise, the
-  /// trace's request list fitted, and what their passes read.
+  /// trace's request list fitted, and what their passes read, the last frame's scene where the view holds it
+  /// (`has_previous`).
   pub(crate) fn prepare(
     &mut self,
     &ViewPrepare {
@@ -63,6 +63,7 @@ impl ReflectionFeature {
     }: &ViewPrepare<'_>,
     resolve: ResolveDecisions,
     wet: &WetFeature,
+    has_previous: bool,
   ) {
     let (is_reconstructed, is_wet): (bool, bool) = (resolve.is_ray_reconstructed, wet.is_wet());
     self.settings = options.features.reflections;
@@ -101,10 +102,10 @@ impl ReflectionFeature {
       history.requests.fit(device, capacity);
     }
 
-    let (frame, has_history, has_source): (u32, bool, bool) = self
+    let (frame, has_history): (u32, bool) = self
       .history
       .as_ref()
-      .map_or((0, false, false), |it| (it.frame, it.has_history(), it.is_source_valid));
+      .map_or((0, false), |it| (it.frame, it.has_history()));
 
     self.uniform = ReflectionUniform::new(
       &self.settings,
@@ -112,7 +113,7 @@ impl ReflectionFeature {
       ReflectionTraceFrame {
         frame,
         has_history,
-        has_source,
+        has_source: has_previous,
         can_trace,
         is_wet,
       },
@@ -148,18 +149,6 @@ impl ReflectionFeature {
     });
   }
 
-  /// The last frame's scene and depth they keep, read by this frame's hits: the scene copied again after the particles
-  /// draw, the depth the target the last frame drew into.
-  pub(crate) fn import_source<'a>(
-    &'a self,
-    GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
-  ) -> Option<ReflectionSource> {
-    self.history.as_ref().map(|history| ReflectionSource {
-      scene: bindings.import_view(&mut *graph, "reflection source scene", &history.scene.view),
-      depth: bindings.import_view(&mut *graph, "reflection source depth", &history.depth),
-    })
-  }
-
   /// Declares the screen-space reflections while they are traced: every glossy pixel's ray walked over the nearest
   /// depth's pyramid, then, denoised, the last frame's reflection reprojected, an eighth-size average, the trace
   /// filtered across the surface and resolved over time into the view's history. Answers what they hand on, none where
@@ -174,7 +163,6 @@ impl ReflectionFeature {
     record: ViewRecord<'a>,
     ReflectionInputs {
       wet,
-      source,
       sky,
       scene_trace,
       nearest_depth,
@@ -190,10 +178,10 @@ impl ReflectionFeature {
       ..
     } = record;
     let history: &'a ReflectionHistory = self.history.as_ref()?;
-    let ReflectionSource {
+    let PreviousFrameHandles {
       scene: source_scene,
       depth: source_depth,
-    } = source?;
+    } = targets.previous?;
     let nearest_depth: GraphTexture = nearest_depth?;
     let reflection: UniformBinding<ReflectionUniform> = runtime.push_uniform(&self.uniform);
     let blue_noise: GraphTexture = bindings.import_view(
@@ -410,15 +398,14 @@ impl ReflectionFeature {
 
 impl ViewFeature for ReflectionFeature {
   /// Asks for the rays asked as this frame copied them out. What it wrote becomes what the next reads, while they are
-  /// traced: the view's depth target this frame drew into kept, and the one kept handed back for the view to draw into
-  /// next.
-  fn end_frame(&mut self, end: &mut ViewFrameEnd<'_>) {
+  /// traced.
+  fn end_frame(&mut self) {
     if let Some(demand) = &self.demand {
       demand.request();
     }
 
-    if let (Some(_), Some(history), Some(depth)) = (self.trace, &mut self.history, end.depth.as_deref_mut()) {
-      history.swap(depth);
+    if let (Some(_), Some(history)) = (self.trace, &mut self.history) {
+      history.swap();
     }
   }
 

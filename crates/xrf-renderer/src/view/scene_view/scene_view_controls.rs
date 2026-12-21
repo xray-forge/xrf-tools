@@ -72,8 +72,12 @@ impl SceneView {
     self.fade >= 1.0
   }
 
-  /// Passes `restart` to every unit of the view.
+  /// Passes `restart` to every unit of the view, whose targets hold nothing of the frame before either.
   fn restart_units(&mut self, restart: ViewRestart) {
+    if let Some(targets) = &mut self.targets {
+      targets.invalidate_previous();
+    }
+
     for unit in self.list_units_mut() {
       unit.restart(restart);
     }

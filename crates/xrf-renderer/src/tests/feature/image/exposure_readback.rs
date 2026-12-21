@@ -6,7 +6,6 @@ use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDec
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::feature::image::exposure::exposure_feature::ExposureFeature;
 use crate::feature::view::view_feature::ViewFeature;
-use crate::feature::view::view_frame_end::ViewFrameEnd;
 use crate::tests::support::test_context::create_test_context;
 
 /// Puts a state metering `adapted` into the exposure's state and copies it out as a frame does, asking for it back.
@@ -22,7 +21,7 @@ fn copy_out(device: &wgpu::Device, queue: &wgpu::Queue, exposure: &mut ExposureF
   queue.write_buffer(&exposure.state, 0, bytemuck::bytes_of(&state));
   exposure.record_readback(&mut encoder, &exposure.state);
   queue.submit([encoder.finish()]);
-  exposure.end_frame(&mut ViewFrameEnd { depth: None });
+  exposure.end_frame();
 }
 
 /// A change of colour space starts the physical exposure afresh: a state copied out under the other model, back by the

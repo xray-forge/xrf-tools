@@ -13,7 +13,6 @@ use crate::feature::image::resolve::temporal_jitter::TemporalJitter;
 use crate::feature::image::resolve::upscale::upscale_stage::UpscaleStage;
 use crate::feature::image::resolve::upscale::upscale_uniform::UpscaleUniform;
 use crate::feature::view::view_feature::ViewFeature;
-use crate::feature::view::view_frame_end::ViewFrameEnd;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::pass::view::view_motion::ViewMotion;
 
@@ -303,7 +302,7 @@ impl ResolveFeature {
 
 impl ViewFeature for ResolveFeature {
   /// The resolve's history this frame wrote becomes the one the next reads.
-  fn end_frame(&mut self, _end: &mut ViewFrameEnd<'_>) {
+  fn end_frame(&mut self) {
     self.submitted_jumps = self.last_jumps;
 
     if let Some(resolve) = &mut self.resolve {

@@ -9,7 +9,6 @@ use crate::feature::lighting::lights::lights_feature::LightsFeature;
 use crate::feature::lighting::shadows::atlas::light_shadow_atlas::LightShadowAtlas;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
-use crate::feature::view::view_frame_end::ViewFrameEnd;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::feature::weather::volumetric::froxels::froxel_inject_parameters::FroxelInjectParameters;
 use crate::feature::weather::volumetric::froxels::froxel_integrate_parameters::FroxelIntegrateParameters;
@@ -246,7 +245,7 @@ impl VolumetricFeature {
 
 impl ViewFeature for VolumetricFeature {
   /// The froxels' grids this frame wrote become the ones the next reads, while they draw.
-  fn end_frame(&mut self, _end: &mut ViewFrameEnd<'_>) {
+  fn end_frame(&mut self) {
     if let (Some(_), Some(froxels)) = (self.uniform, &mut self.froxels) {
       froxels.histories.swap();
     }

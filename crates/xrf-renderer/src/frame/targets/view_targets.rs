@@ -1,5 +1,7 @@
 use xrf_renderer_core::{FrameGraph, GraphColorAttachment};
 
+use crate::frame::targets::frame_texture::FrameTexture;
+use crate::frame::targets::previous_frame::PreviousFrame;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 
 /// One viewport's G-buffer, depth, light and scene, sized to its rectangle and made again when that changes; the
@@ -27,6 +29,8 @@ pub(crate) struct ViewTargets {
   pub light: wgpu::TextureView,
   /// The scene combine finished: tonemapped, or linear light where the window pass tonemaps it.
   pub scene: wgpu::TextureView,
+  /// The last frame's scene and depth, while a pass of the view reads them.
+  pub previous: Option<PreviousFrame>,
 }
 
 impl ViewTargets {
@@ -98,71 +102,26 @@ impl ViewTargets {
     ]
   }
 
-  /// A depth target of the view's, which the reflections keep a frame's of in turn and the water copies.
-  pub(crate) fn create_depth(device: &wgpu::Device, (width, height): (u32, u32)) -> wgpu::TextureView {
-    device
-      .create_texture(&wgpu::TextureDescriptor {
-        label: Some("depth"),
-        size: wgpu::Extent3d {
-          width,
-          height,
-          depth_or_array_layers: 1,
-        },
-        mip_level_count: 1,
-        sample_count: 1,
-        dimension: wgpu::TextureDimension::D2,
-        format: Self::DEPTH,
-        usage: wgpu::TextureUsages::RENDER_ATTACHMENT
-          | wgpu::TextureUsages::TEXTURE_BINDING
-          | wgpu::TextureUsages::COPY_SRC,
-        view_formats: &[],
-        texture_binding_view_dimension: None,
-      })
-      .create_view(&Default::default())
+  /// A depth target of the view's, one of the two it draws into in turn (`PreviousFrame`), which the water copies.
+  pub(crate) fn create_depth(device: &wgpu::Device, size: (u32, u32)) -> wgpu::TextureView {
+    FrameTexture::new(device, "depth", size, Self::DEPTH, wgpu::TextureUsages::COPY_SRC).view
+  }
+
+  /// A scene target of the view's, one of the two it draws into in turn (`PreviousFrame`).
+  pub(crate) fn create_scene(device: &wgpu::Device, size: (u32, u32)) -> wgpu::TextureView {
+    let copied: wgpu::TextureUsages = wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::COPY_DST;
+
+    FrameTexture::new(device, "scene", size, Self::SCENE, copied).view
   }
 
   pub(crate) fn new(device: &wgpu::Device, width: u32, height: u32) -> Self {
+    let size: (u32, u32) = (width, height);
     let create_with = |label: &str, format: wgpu::TextureFormat, usage: wgpu::TextureUsages| -> wgpu::TextureView {
-      device
-        .create_texture(&wgpu::TextureDescriptor {
-          label: Some(label),
-          size: wgpu::Extent3d {
-            width,
-            height,
-            depth_or_array_layers: 1,
-          },
-          mip_level_count: 1,
-          sample_count: 1,
-          dimension: wgpu::TextureDimension::D2,
-          format,
-          usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING | usage,
-          view_formats: &[],
-          texture_binding_view_dimension: None,
-        })
-        .create_view(&Default::default())
+      FrameTexture::new(device, label, size, format, usage).view
     };
     let create = |label: &str, format: wgpu::TextureFormat| -> wgpu::TextureView {
       create_with(label, format, wgpu::TextureUsages::empty())
     };
-    let depth: wgpu::TextureView = Self::create_depth(device, (width, height));
-    let scene_texture: wgpu::Texture = device.create_texture(&wgpu::TextureDescriptor {
-      label: Some("scene"),
-      size: wgpu::Extent3d {
-        width,
-        height,
-        depth_or_array_layers: 1,
-      },
-      mip_level_count: 1,
-      sample_count: 1,
-      dimension: wgpu::TextureDimension::D2,
-      format: Self::SCENE,
-      usage: wgpu::TextureUsages::RENDER_ATTACHMENT
-        | wgpu::TextureUsages::TEXTURE_BINDING
-        | wgpu::TextureUsages::COPY_SRC
-        | wgpu::TextureUsages::COPY_DST,
-      view_formats: &[],
-      texture_binding_view_dimension: None,
-    });
 
     Self {
       width,
@@ -173,9 +132,42 @@ impl ViewTargets {
       material: create_with("material", Self::MATERIAL, wgpu::TextureUsages::COPY_SRC),
       motion: create("motion", Self::MOTION),
       relief: create("relief", Self::RELIEF),
-      depth,
+      depth: Self::create_depth(device, size),
       light: create("light", Self::LIGHT),
-      scene: scene_texture.create_view(&Default::default()),
+      scene: Self::create_scene(device, size),
+      previous: None,
+    }
+  }
+
+  /// Keeps the frame before from here on where a pass of the view reads it (`is_read`), holding none yet where it kept
+  /// none, and lets it go otherwise.
+  pub(crate) fn fit_previous(&mut self, device: &wgpu::Device, is_read: bool) {
+    if !is_read {
+      self.previous = None;
+    } else if self.previous.is_none() {
+      self.previous = Some(PreviousFrame::new(device, (self.width, self.height)));
+    }
+  }
+
+  /// Whether it holds the frame before for a pass to read.
+  pub(crate) fn has_previous(&self) -> bool {
+    self.previous.as_ref().is_some_and(|previous| previous.is_valid)
+  }
+
+  /// Leaves the next frame nothing of this one to read, as across a cut.
+  pub(crate) fn invalidate_previous(&mut self) {
+    if let Some(previous) = &mut self.previous {
+      previous.is_valid = false;
+    }
+  }
+
+  /// Ends a frame that was submitted: the scene and depth it drew into become the frame before, where one is kept, and
+  /// the ones that held it are drawn into next.
+  pub(crate) fn end_frame(&mut self) {
+    if let Some(previous) = &mut self.previous {
+      std::mem::swap(&mut self.scene, &mut previous.scene);
+      std::mem::swap(&mut self.depth, &mut previous.depth);
+      previous.is_valid = true;
     }
   }
 

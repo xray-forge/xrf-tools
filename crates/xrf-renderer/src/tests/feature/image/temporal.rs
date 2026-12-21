@@ -10,7 +10,6 @@ use crate::feature::image::resolve::temporal::temporal_uniform::TemporalUniform;
 use crate::feature::image::resolve::temporal_jitter::TemporalJitter;
 use crate::feature::image::resolve::upscale::upscale_stage::UpscaleStage;
 use crate::feature::view::view_feature::ViewFeature;
-use crate::feature::view::view_frame_end::ViewFrameEnd;
 use crate::feature::view::view_restart::ViewRestart;
 
 #[test]
@@ -346,7 +345,7 @@ fn draws_as_a_cut_the_next_frame_after_a_cut_skipped_or_abandoned() {
     is_complete: true,
     ..CameraJumps::default()
   };
-  let submit = |resolve: &mut ResolveFeature| resolve.end_frame(&mut ViewFrameEnd { depth: None });
+  let submit = |resolve: &mut ResolveFeature| resolve.end_frame();
 
   resolve.next_motion(&view, jittered, jumps);
   submit(&mut resolve);

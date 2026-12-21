@@ -1,6 +1,7 @@
 use xrf_renderer_core::{FrameGraph, GraphBindings, GraphTexture, GraphTextureDescriptor};
 
 use crate::frame::jitter_guard::JitterGuard;
+use crate::frame::targets::previous_frame_handles::PreviousFrameHandles;
 use crate::frame::targets::view_target_uses::ViewTargetUses;
 use crate::frame::targets::view_targets::ViewTargets;
 
@@ -28,6 +29,8 @@ pub(crate) struct ViewTargetHandles {
   /// The ambient occlusion's two half-size targets, searched into the first and denoised through the second.
   pub occlusion: [GraphTexture; 2],
   pub haze: GraphTexture,
+  /// The last frame, none where no pass reads it, and none from the sun shafts on, which draw into its scene's target.
+  pub previous: Option<PreviousFrameHandles>,
   /// `rt_Generic_1`: what combine, the sky and the sun shafts leave of the scene's light past the tonemap.
   pub high: GraphTexture,
   /// `rt_Bloom_1` and `rt_Bloom_2`, the engine's bloom built and blurred to and fro between them.
@@ -55,6 +58,10 @@ impl ViewTargetHandles {
     let depth: GraphTexture = import("depth", &targets.depth);
     let light: GraphTexture = import("light", &targets.light);
     let scene: GraphTexture = import("scene", &targets.scene);
+    let previous: Option<PreviousFrameHandles> = targets.previous.as_ref().map(|previous| PreviousFrameHandles {
+      scene: import("scene", &previous.scene),
+      depth: import("previous depth", &previous.depth),
+    });
     let nothing: GraphTexture = import("nothing", nothing);
     let mut create = |label: &'static str, (width, height): (u32, u32), format: wgpu::TextureFormat| {
       graph.create_texture(GraphTextureDescriptor::new_2d(label, width, height, format))
@@ -88,6 +95,7 @@ impl ViewTargetHandles {
       } else {
         nothing
       },
+      previous,
       high: create("high", (width, height), ViewTargets::HIGH),
       bloom: if uses.is_engine_bloomed {
         [

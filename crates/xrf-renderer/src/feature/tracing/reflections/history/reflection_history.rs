@@ -4,12 +4,10 @@ use crate::feature::tracing::scene_trace::requests::trace_request_list::TraceReq
 use crate::feature::view::view_restart::ViewRestart;
 use crate::frame::targets::frame_texture::FrameTexture;
 use crate::frame::targets::history::History;
-use crate::frame::targets::view_targets::ViewTargets;
 
 /// What the screen-space reflections keep from one frame to the next: what their denoiser writes each frame for the
-/// next, a side read while the other is written, none while DLSS ray reconstruction takes the trace raw; at the
-/// frame's size, the last frame's scene as it stood before the sun shafts and the flares, with the depth target it was
-/// drawn over, which a hit reads its colour from; and the rays the trace leaves to the scene pass.
+/// next, a side read while the other is written, none while DLSS ray reconstruction takes the trace raw; and the rays
+/// the trace leaves to the scene pass.
 pub(crate) struct ReflectionHistory {
   pub frames: Option<History<ReflectionFrame>>,
   /// Frames swapped since it was made, which turns each pixel's noise from one frame to the next.
@@ -18,11 +16,6 @@ pub(crate) struct ReflectionHistory {
   pub size: (u32, u32),
   /// The size of the frame it was made over, drawn.
   pub frame_size: (u32, u32),
-  pub scene: FrameTexture,
-  /// The view's depth target the last frame drew into, which it keeps while the view draws into the other.
-  pub depth: wgpu::TextureView,
-  /// Whether the scene and depth kept hold the last frame.
-  pub is_source_valid: bool,
   /// The rays the trace leaves to the scene pass each frame, a share of the traced pixels at most while it traces, a
   /// stub otherwise.
   pub requests: TraceRequestList,
@@ -61,15 +54,14 @@ impl ReflectionHistory {
     }
   }
 
-  /// The history at the size `trace` traces at, its denoiser's frames where it is denoised, and the pyramid and the
-  /// kept scene over the frame's size.
+  /// The history at the size `trace` traces at over a frame of `frame_size`, its denoiser's frames where it is
+  /// denoised.
   pub(crate) fn new(device: &wgpu::Device, trace: ReflectionTrace, frame_size: (u32, u32)) -> Self {
     let (size, is_denoised): ((u32, u32), bool) = (Self::get_traced_size(trace, frame_size), !trace.is_raw);
     let create = |label: &str, size: (u32, u32), format: wgpu::TextureFormat, usage: wgpu::TextureUsages| {
       FrameTexture::new(device, label, size, format, usage)
     };
     let none: wgpu::TextureUsages = wgpu::TextureUsages::empty();
-    let copied: wgpu::TextureUsages = wgpu::TextureUsages::COPY_DST;
 
     Self {
       frames: is_denoised.then(|| {
@@ -103,9 +95,6 @@ impl ReflectionHistory {
       frame: 0,
       size,
       frame_size,
-      scene: create("reflection source scene", frame_size, ViewTargets::SCENE, copied),
-      depth: ViewTargets::create_depth(device, frame_size),
-      is_source_valid: false,
       requests: TraceRequestList::new(device, "reflection trace", 0),
     }
   }
@@ -129,20 +118,16 @@ impl ReflectionHistory {
     self.frames.as_ref().is_some_and(History::is_valid)
   }
 
-  /// The written set becomes the one read, the scene copied this frame the one the next reads, and the depth target
-  /// this frame drew into (`depth`, the view's) the one it keeps, the view drawing into the other next.
-  pub(crate) fn swap(&mut self, depth: &mut wgpu::TextureView) {
+  /// The written set becomes the one read.
+  pub(crate) fn swap(&mut self) {
     if let Some(frames) = &mut self.frames {
       frames.swap();
     }
 
-    std::mem::swap(&mut self.depth, depth);
     self.frame = self.frame.wrapping_add(1);
-    self.is_source_valid = true;
   }
 
-  /// Drops the denoiser's frames and the kept scene and depth; a motion restart also starts the frame count and the
-  /// noise over, as if just made.
+  /// Drops the denoiser's frames; a motion restart also starts the frame count and the noise over, as if just made.
   pub(crate) fn restart(&mut self, restart: ViewRestart) {
     if let Some(frames) = &mut self.frames {
       match restart {
@@ -154,7 +139,5 @@ impl ReflectionHistory {
     if restart == ViewRestart::Motion {
       self.frame = 0;
     }
-
-    self.is_source_valid = false;
   }
 }

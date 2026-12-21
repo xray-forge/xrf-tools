@@ -87,12 +87,6 @@ impl SunShaftsPass {
         write_mask: wgpu::ColorWrites::COLOR,
       })
     };
-    // The frame written over from its copy, its alpha kept.
-    let over: Option<wgpu::ColorTargetState> = Some(wgpu::ColorTargetState {
-      format: ViewTargets::SCENE,
-      blend: None,
-      write_mask: wgpu::ColorWrites::COLOR,
-    });
 
     let layouts: [Option<&wgpu::BindGroupLayout>; 2] = [Some(view_layout), Some(layout)];
     let create = |fragment: &'static str, targets: &[Option<wgpu::ColorTargetState>]| {
@@ -105,7 +99,10 @@ impl SunShaftsPass {
         "fs_sun_shafts",
         &[target(ViewTargets::SCENE), target(ViewTargets::HIGH)],
       )?,
-      over: create("fs_sun_shafts_over", &[over, target(ViewTargets::HIGH)])?,
+      over: create(
+        "fs_sun_shafts_over",
+        &[Some(ViewTargets::SCENE.into()), target(ViewTargets::HIGH)],
+      )?,
     })
   }
 }

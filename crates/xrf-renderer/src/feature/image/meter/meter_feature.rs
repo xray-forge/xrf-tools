@@ -5,7 +5,6 @@ use crate::feature::image::meter::meter_parameters::MeterParameters;
 use crate::feature::image::meter::meter_sample::MeterSample;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
-use crate::feature::view::view_frame_end::ViewFrameEnd;
 use crate::frame::readback::value_readback::ValueReadback;
 
 /// A view's spot meter, while it meters a lit view: the sample its pass writes, the readback the sample is copied into
@@ -100,7 +99,7 @@ impl MeterFeature {
 
 impl ViewFeature for MeterFeature {
   /// Asks for the sample this frame copied out.
-  fn end_frame(&mut self, _end: &mut ViewFrameEnd<'_>) {
+  fn end_frame(&mut self) {
     if let Some((_, readback)) = &self.sample {
       readback.request();
     }

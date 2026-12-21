@@ -8,7 +8,6 @@ use crate::feature::lighting::lights::records::light_record::LightRecord;
 use crate::feature::lighting::lights::records::volumetric_light_record::VolumetricLightRecord;
 use crate::feature::lighting::lights::records::volumetric_lights_uniform::VolumetricLightsUniform;
 use crate::feature::view::view_feature::ViewFeature;
-use crate::feature::view::view_frame_end::ViewFrameEnd;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::readback::stats_readback::StatsReadback;
 
@@ -208,7 +207,7 @@ impl LightsFeature {
 
 impl ViewFeature for LightsFeature {
   /// Asks for the overflow this frame copied out.
-  fn end_frame(&mut self, _end: &mut ViewFrameEnd<'_>) {
+  fn end_frame(&mut self) {
     self.overflow.request();
   }
 

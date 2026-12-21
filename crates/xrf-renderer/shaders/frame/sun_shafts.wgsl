@@ -174,7 +174,7 @@ fn fs_sun_shafts(in: FullscreenVarying) -> ShaftsOutput {
   return ShaftsOutput(vec4<f32>(scene_from_light(light, scale), 0.0), vec4<f32>(tonemap_high(light, scale), 0.0));
 }
 
-// The authored levels' composite, writing the frame over from its copy (`scene_before`): the engine adds its shafts to
+// The authored levels' composite, writing the frame (`scene_before`) into another target: the engine adds its shafts to
 // the combined image's display values (`combine_volumetric`) and the display decodes the sum, so they lift a pixel by
 // `(d + s)^2.2 - d^2.2`, each channel its own, `d` the frame's display value in the engine's units, held to the
 // tonemap's white as the engine's 8-bit image holds it, and `s` the shafts' or the froxels' in the lights' authored

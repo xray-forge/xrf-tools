@@ -1,5 +1,7 @@
 use xrf_renderer_contract::{RenderLightLevel, RenderLighting, RenderViewOptions};
-use xrf_renderer_core::{GraphColorAttachment, GraphDeclaration, GraphTexture, GraphTextureDescriptor, StorageValue};
+use xrf_renderer_core::{
+  FrameGraph, GraphColorAttachment, GraphDeclaration, GraphTexture, GraphTextureDescriptor, StorageValue,
+};
 
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
@@ -36,9 +38,12 @@ impl SunShaftsFeature {
   }
 
   /// Adds the sun's shafts marched, unless the froxels draw in their place, and the composite of them with the shadowed
-  /// lights' shafts or the froxels (`shafts`); nothing where none of them is drawn. At the authored levels the
-  /// composite writes the frame over from a copy of it, the shafts added to its display values: the frame as the
-  /// reflections copied it for the next frame (`copied`), which stands as the composite finds it, or one of its own.
+  /// lights' shafts or the froxels (`shafts`); nothing where none of them is drawn. Answers the target the frame draws
+  /// into after them: the last frame's scene where the view keeps it, this frame's left as it stands for the next.
+  ///
+  /// At the authored levels the composite reads the scene and writes every pixel into that target, or into one of its
+  /// own, the shafts added to the frame's display values. Elsewhere it adds to the frame in place, copied first into
+  /// the last frame's target where there is one.
   pub(crate) fn add_passes<'a>(
     &self,
     GraphDeclaration {
@@ -58,12 +63,12 @@ impl SunShaftsFeature {
       is_froxeled,
       froxels,
     }: VolumetricShafts,
-    copied: Option<GraphTexture>,
-  ) {
+  ) -> GraphTexture {
+    let next_scene: Option<GraphTexture> = handles.previous.map(|previous| previous.scene);
     let is_shafted: bool = self.is_shafted && !is_froxeled;
 
     if !(is_shafted || volumetric_lights.is_some() || froxels.is_some()) {
-      return;
+      return Self::add_carry_over(graph, handles.scene, next_scene);
     }
 
     let (width, height) = handles.size;
@@ -118,33 +123,45 @@ impl SunShaftsFeature {
         });
     }
 
-    // At the authored levels the sun's shafts, the lights' and the froxels' gathered light join the frame's display
-    // values, which the composite reads off a copy of the frame as it stands and writes over it.
-    let draw: SunShaftsDraw = if self.is_display_added {
-      parameters.scene_before = copied.unwrap_or_else(|| {
-        let before: GraphTexture = graph.create_texture(GraphTextureDescriptor::new_2d(
-          "sun shafts frame",
+    let (draw, load): (SunShaftsDraw, wgpu::LoadOp<wgpu::Color>) = if self.is_display_added {
+      parameters.scene_before = handles.scene;
+
+      (SunShaftsDraw::Over, wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT))
+    } else {
+      (SunShaftsDraw::Added, wgpu::LoadOp::Load)
+    };
+    let scene: GraphTexture = if self.is_display_added {
+      next_scene.unwrap_or_else(|| {
+        graph.create_texture(GraphTextureDescriptor::new_2d(
+          "scene",
           width,
           height,
           ViewTargets::SCENE,
-        ));
-
-        add_texture_copy(&mut *graph, "sun shafts frame copy", handles.scene, before);
-
-        before
-      });
-
-      SunShaftsDraw::Over
+        ))
+      })
     } else {
-      SunShaftsDraw::Added
+      Self::add_carry_over(&mut *graph, handles.scene, next_scene)
     };
 
     graph
       .add_raster_pass("sun shafts")
       .parameters(&parameters)
-      .color(GraphColorAttachment::new(handles.scene, wgpu::LoadOp::Load))
+      .color(GraphColorAttachment::new(scene, load))
       .color(GraphColorAttachment::new(handles.high, wgpu::LoadOp::Load))
       .record(move |context| passes.weather.sun_shafts.record(context, view, &parameters, draw));
+
+    scene
+  }
+
+  /// Copies the `scene` into the target the frame draws into next, where one is given, and answers the one it does.
+  fn add_carry_over(graph: &mut FrameGraph<'_>, scene: GraphTexture, next_scene: Option<GraphTexture>) -> GraphTexture {
+    let Some(next) = next_scene else {
+      return scene;
+    };
+
+    add_texture_copy(graph, "scene carry over", scene, next);
+
+    next
   }
 }
 

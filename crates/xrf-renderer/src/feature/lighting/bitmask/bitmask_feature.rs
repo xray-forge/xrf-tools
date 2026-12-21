@@ -19,7 +19,6 @@ use crate::feature::lighting::bitmask::vbao::vbao_pass::VbaoPass;
 use crate::feature::lighting::bitmask::vbao::vbao_uniform::VbaoUniform;
 use crate::feature::tracing::view_tlas::traced_scene::TracedScene;
 use crate::feature::view::view_feature::ViewFeature;
-use crate::feature::view::view_frame_end::ViewFrameEnd;
 use crate::feature::view::view_prepare::ViewPrepare;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::frame::targets::frame_texture::FrameTexture;
@@ -390,7 +389,7 @@ impl BitmaskFeature {
 
 impl ViewFeature for BitmaskFeature {
   /// The accumulations this frame wrote become the ones the next reads; one it did not write holds nothing to read.
-  fn end_frame(&mut self, _end: &mut ViewFrameEnd<'_>) {
+  fn end_frame(&mut self) {
     for (history, is_written) in [&mut self.occlusion, &mut self.light]
       .into_iter()
       .zip(self.written.get())

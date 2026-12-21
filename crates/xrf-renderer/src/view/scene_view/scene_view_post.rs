@@ -9,7 +9,6 @@ use crate::feature::view::record::shadows_recorded::ShadowsRecorded;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
 use crate::feature::weather::volumetric::shaft_inputs::ShaftInputs;
-use crate::frame::targets::texture_copy::add_texture_copy;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::scene::level::level_scene::LevelScene;
 use crate::view::record::lighting_recorded::LightingRecorded;
@@ -17,11 +16,11 @@ use crate::view::record::scene_output::SceneOutput;
 use crate::view::scene_view::SceneView;
 
 impl SceneView {
-  /// The post group: the translucent surfaces and the particles, the reflections' source for the next frame, the light
-  /// volumes and the sun shafts, the rain and the thunder, the frame after its transparent layers for ray
-  /// reconstruction, the flares, the fog, the engine's bloom, the distortion, the antialiasing, the resolve, the
-  /// mip-chain bloom from the resolved image and the selection, the streaks over it and the exposure; the finished
-  /// frame, the image shown and the mip-chain bloom written into `output`.
+  /// The post group: the translucent surfaces and the particles, the light volumes and the sun shafts, which leave the
+  /// scene before them for the next frame's reflections, the rain and the thunder, the frame after its transparent
+  /// layers for ray reconstruction, the flares, the fog, the engine's bloom, the distortion, the antialiasing, the
+  /// resolve, the mip-chain bloom from the resolved image and the selection, the streaks over it and the exposure; the
+  /// finished frame, the image shown and the mip-chain bloom written into `output`.
   pub(super) fn record_post<'a>(
     &'a self,
     scene: &'a LevelScene,
@@ -38,7 +37,6 @@ impl SceneView {
     let ViewRecord {
       passes,
       view,
-      handles,
       statics,
       lit,
       ..
@@ -48,7 +46,6 @@ impl SceneView {
       before_water,
       opaque,
       depth_with_water,
-      source,
       sky,
       ..
     } = lit_frame;
@@ -82,25 +79,22 @@ impl SceneView {
       translucency.add_distortion(graph, passes, draw, *sky);
     }
 
-    // What a reflection reads a frame later: the scene with the water and the particles drawn, before the sun shafts,
-    // the rain and the flares, which belong to this camera and not to what it reflects. The depth it stood on is the
-    // target itself, which the reflections keep at the frame's end.
-    if let Some(source) = source {
-      add_texture_copy(&mut *graph, "reflection source scene", handles.scene, source.scene);
-    }
-
     // The volumetrics, the flares and the bloom, then the resolve, recorded beside the forward passes.
     graph.begin_group("effects");
 
-    self.stages.effects.add_shafts(
+    // What a reflection reads a frame later is the scene with the water and the particles drawn, before the sun shafts,
+    // the rain and the flares, which belong to this camera and not to what it reflects. The target drawn until here is
+    // left as it stands for it (`PreviousFrame`), and the frame draws on into the one this frame's hits have read.
+    let record: ViewRecord<'a> = self.stages.effects.add_shafts(
       GraphDeclaration::new(graph, bindings, runtime),
       record,
       ShaftInputs {
         lights: &self.features.lights,
         atlas: scene.light_shadows.get_atlas(),
-        reflected: source.map(|source| source.scene),
       },
     );
+    let handles: ViewTargetHandles = record.handles;
+
     self.features.rain.add_passes(
       GraphDeclaration::new(graph, bindings, runtime),
       record,

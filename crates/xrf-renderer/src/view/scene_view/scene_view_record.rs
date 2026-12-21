@@ -22,7 +22,6 @@ use crate::feature::tracing::ray_guides::ray_guide_inputs::RayGuideInputs;
 use crate::feature::tracing::ray_guides::ray_guides::RayGuides;
 use crate::feature::tracing::reflection_probe::reflection_probe_cube::ReflectionProbeCube;
 use crate::feature::tracing::reflections::reflection_inputs::ReflectionInputs;
-use crate::feature::tracing::reflections::reflection_source::ReflectionSource;
 use crate::feature::tracing::reflections::reflections_recorded::ReflectionsRecorded;
 use crate::feature::tracing::rtgi::rtgi_output::RtgiOutput;
 use crate::feature::tracing::view_tlas::traced_scene::TracedScene;
@@ -397,13 +396,6 @@ impl SceneView {
     // The reflections and combine record in a group of their own, encoded beside the lights before them.
     graph.begin_group("reflections");
 
-    // The last frame's scene and depth the reflections keep: read by this frame's hits, written again after the
-    // particles draw.
-    let source: Option<ReflectionSource> = self
-      .features
-      .reflections
-      .import_source(GraphDeclaration::new(graph, bindings, runtime));
-
     if let Some(sky) = sky {
       // The traced indirect light, where it is traced, in place of the bitmask's.
       let indirect: Option<RtgiOutput> =
@@ -419,7 +411,6 @@ impl SceneView {
         record,
         ReflectionInputs {
           wet,
-          source,
           sky,
           scene_trace: traced,
           nearest_depth,
@@ -494,7 +485,6 @@ impl SceneView {
       before_water,
       opaque,
       depth_with_water,
-      source,
     }
   }
 }

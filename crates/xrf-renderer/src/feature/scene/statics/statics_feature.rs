@@ -19,7 +19,6 @@ use crate::feature::scene::statics::draw::static_layout_bindings::StaticLayoutBi
 use crate::feature::scene::wind::wind_uniform::WindUniform;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
-use crate::feature::view::view_frame_end::ViewFrameEnd;
 use crate::frame::readback::stats_readback::StatsReadback;
 use crate::frame::static_scene_handles::StaticSceneHandles;
 use crate::frame::targets::depth_pyramid::DepthPyramid;
@@ -371,7 +370,7 @@ impl StaticsFeature {
 
 impl ViewFeature for StaticsFeature {
   /// Asks for the counts this frame copied out.
-  fn end_frame(&mut self, _end: &mut ViewFrameEnd<'_>) {
+  fn end_frame(&mut self) {
     self.stats.request();
   }
 

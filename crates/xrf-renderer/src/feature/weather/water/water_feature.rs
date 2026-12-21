@@ -5,7 +5,6 @@ use crate::context::gpu_requirements::can_trace;
 use crate::feature::effects::rain::rings::drop_rings::DropRings;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
-use crate::feature::view::view_frame_end::ViewFrameEnd;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::feature::weather::sky::sky_views::SkyViews;
 use crate::feature::weather::water::draw::traced_water::TracedWater;
@@ -255,7 +254,7 @@ impl WaterFeature {
 impl ViewFeature for WaterFeature {
   /// Asks for whether the water showed, as this frame copied it out; the reflection it wrote becomes the history, or
   /// the history is forgotten where no water drew.
-  fn end_frame(&mut self, _end: &mut ViewFrameEnd<'_>) {
+  fn end_frame(&mut self) {
     let Some(reflection) = self.reflection.as_mut() else {
       return;
     };

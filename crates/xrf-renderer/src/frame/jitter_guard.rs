@@ -50,6 +50,7 @@ impl JitterGuard {
   pub(crate) const READS_REFLECTION_HISTORY_FULL: &'static str = "jitter reads reflection history full";
   pub(crate) const READS_REFLECTIONS_ENDS: &'static str = "jitter reads reflections ends";
   pub(crate) const READS_REFLECTIONS_TRACED: &'static str = "jitter reads reflections traced";
+  /// The view's scene, whichever of its targets holds it: each carries the one label.
   pub(crate) const READS_SCENE: &'static str = "jitter reads scene";
 
   /// The drawn targets the present reads, for a window or a capture: the debug views' raw targets, the drawn scene

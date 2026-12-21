@@ -94,7 +94,8 @@ impl EffectStage {
   }
 
   /// Adds the shafts: the shadowed lights' volumes, or the froxels in place of them, then the sun's shafts
-  /// composited from them over the scene.
+  /// composited from them over the scene. Answers the record every pass after them takes, its scene the target the
+  /// frame draws into from here on: the last frame's while it is kept, which nothing reads any more.
   pub(crate) fn add_shafts<'a>(
     &'a self,
     GraphDeclaration {
@@ -103,23 +104,26 @@ impl EffectStage {
       runtime,
     }: GraphDeclaration<'_, 'a>,
     record: ViewRecord<'a>,
-    ShaftInputs {
-      lights,
-      atlas,
-      reflected,
-    }: ShaftInputs<'a>,
-  ) {
+    ShaftInputs { lights, atlas }: ShaftInputs<'a>,
+  ) -> ViewRecord<'a> {
     let shafts: VolumetricShafts =
       self
         .volumetric
         .add_passes(GraphDeclaration::new(graph, bindings, runtime), record, lights, atlas);
 
-    self.sun_shafts.add_passes(
-      GraphDeclaration::new(graph, bindings, runtime),
-      record,
-      shafts,
-      reflected,
-    );
+    let scene: GraphTexture =
+      self
+        .sun_shafts
+        .add_passes(GraphDeclaration::new(graph, bindings, runtime), record, shafts);
+
+    ViewRecord {
+      handles: ViewTargetHandles {
+        scene,
+        previous: None,
+        ..record.handles
+      },
+      ..record
+    }
   }
 
   /// Adds the thunder's strike over the scene, while a bolt strikes.

@@ -10,10 +10,10 @@ use crate::feature::effects::rain::shadow::rain_shadow_maps::RainShadowMaps;
 use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
 use crate::feature::image::present::display::display_mode::DisplayMode;
 use crate::feature::lighting::lights::asks::light_asks::LightAsks;
+use crate::feature::tracing::reflections::trace::reflection_trace::ReflectionTrace;
 use crate::feature::view::record::shadows_recorded::ShadowsRecorded;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_frame::ViewFrame;
-use crate::feature::view::view_frame_end::ViewFrameEnd;
 use crate::feature::view::view_prepare::ViewPrepare;
 use crate::feature::weather::wet::wet_targets::WetTargets;
 use crate::frame::frame_encoder::FrameEncoder;
@@ -179,6 +179,10 @@ impl SceneView {
       self.features.statics.fit(frame.device, (width, height));
     }
 
+    if let Some(targets) = &mut self.targets {
+      targets.fit_previous(frame.device, ReflectionTrace::new(frame.options).is_some());
+    }
+
     let time: LevelTime = self.held_time.unwrap_or_else(|| scene.get_time());
     let level: LevelPrepare = LevelPrepare::of(
       scene,
@@ -293,12 +297,12 @@ impl SceneView {
       Instant::now(),
     );
 
-    let mut end: ViewFrameEnd<'_> = ViewFrameEnd {
-      depth: self.targets.as_mut().map(|targets| &mut targets.depth),
-    };
-
     for feature in self.features.list_mut().into_iter().chain(self.stages.list_mut()) {
-      feature.end_frame(&mut end);
+      feature.end_frame();
+    }
+
+    if let Some(targets) = &mut self.targets {
+      targets.end_frame();
     }
   }
 

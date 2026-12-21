@@ -28,6 +28,7 @@ use crate::feature::weather::wet::puddles::surface_window::SurfaceWindow;
 use crate::feature::weather::wet::wet_clock::WetClock;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::targets::screen_tiles::ScreenTiles;
+use crate::frame::targets::view_targets::ViewTargets;
 use crate::pass::frame_lighting::lighting_frame::LightingFrame;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 use crate::scene::level::level_prepare::LevelPrepare;
@@ -249,10 +250,12 @@ impl SceneView {
     frame: &ViewPrepare<'_>,
     level: &LevelPrepare,
   ) {
+    let has_previous: bool = self.targets.as_ref().is_some_and(ViewTargets::has_previous);
+
     self
       .features
       .reflections
-      .prepare(frame, self.shared.resolve, &self.features.wet);
+      .prepare(frame, self.shared.resolve, &self.features.wet, has_previous);
     // Kept while the water is asked to reflect, though none is in sight, as its reflection's histories are.
     let is_walked: bool =
       self.features.reflections.get_trace().is_some() || self.features.water.get_reflection().is_some();
