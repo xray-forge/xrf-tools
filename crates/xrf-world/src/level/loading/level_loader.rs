@@ -15,10 +15,10 @@ use crate::level::loading::sector_packing::SectorPacking;
 /// workers' one bound holding them with every other load (`LoadWorkers::submit`), and hands each to the render thread
 /// as it is done. It first sizes every sector from the level's headers (`WorldLevelSource::read_sector_sizes`), and the
 /// sectors are queued once the sizes and the shared reads packing takes are in (`LoadWorkers::after`,
-/// `WorldLevelSource::launch_inputs`), so no sector waits on another's read: the sizes order the packing, so the largest
-/// sector is not left to end the load, and size the scene's geometry before the first sector lands. Its loads go under
-/// its level's handle, so a level closed mid open has the sectors not packed yet dropped unrun. The last sector packed,
-/// it tells the source that packing finished.
+/// `WorldLevelSource::launch_inputs`), so no sector waits on another's read: the sizes order the packing, so the
+/// largest sector is not left to end the load, and size the scene's geometry before the first sector lands. Its loads
+/// go under its level's handle, so a level closed mid open has the sectors not packed yet dropped unrun. The last
+/// sector packed, it tells the source that packing finished.
 pub(crate) struct LevelLoader {
   receiver: LoaderReceiver<SectorLoad>,
   total: u32,

@@ -10,7 +10,7 @@ use xrf_game_loop::{LoopEvent, LoopStatus};
 use xrf_game_movement::MovementMode;
 use xrf_game_save::SaveOrigin;
 use xrf_game_state::{GameEvent, GamePauseReason};
-use xrf_job::parallel::ThreadPool;
+use xrf_streaming::LoadWorkers;
 
 use crate::console::game_server_effect::GameServerEffect;
 use crate::flow::game_flow_stage::GameFlowStage;
@@ -52,15 +52,14 @@ pub struct GameServer<P: GameLoadParts> {
   simulation: Option<GameSimulation>,
   /// The load holding the game; `None` once it settled or failed, or with no load.
   load: Option<GameLoad<P>>,
-  /// Level read while the running game plays on; `None` once told, or with none asked.
   /// Levels reading to preload, one per level.
   preloads: Vec<GamePreload<P>>,
   /// Run's host: the mounted tree, configs, materials and the parts' host, kept from the first load that built it.
   host: Option<GameRunHost<P>>,
   /// Run's saves, which its save commands list, read and delete; `None` for a run that keeps none.
   saves: Option<GameServerSaves>,
-  /// Where the host keeps levels' built collision between runs; `None` for a run that keeps none.
-  collision_cache: Option<Arc<dyn DerivedDataCache>>,
+  /// Where the host keeps what levels derive from their files between runs; `None` for a run that keeps none.
+  derived_data: Option<Arc<dyn DerivedDataCache>>,
   /// Loads begun this run, numbering the next.
   loads: u64,
   /// Whether a game that does not open ends the run, as for a bridge's own start, rather than leaving no game.
@@ -75,23 +74,23 @@ pub struct GameServer<P: GameLoadParts> {
   mode: MovementMode,
   /// Build the run names, which every game's saves name.
   build: BuildInfo,
-  /// Pool the loads read on.
-  pool: Arc<ThreadPool>,
+  /// Workers the loads read on, shared with the view's, so the game's reads and the view's queue as one.
+  workers: LoadWorkers,
   /// Woken by the loads and the loop, passing each wake on to the run's own waker.
   wake: Arc<GameServerWake>,
 }
 
 impl<P: GameLoadParts> GameServer<P> {
-  /// Creates the server with no game, starting games on `tree` in movement `mode` by `build` with reads on `pool`.
-  /// Its loads and loops wake whoever waits on it (`wait`) and `waker`.
-  pub fn new(tree: PathBuf, mode: MovementMode, build: BuildInfo, pool: Arc<ThreadPool>, waker: Waker) -> Self {
+  /// Creates the server with no game, starting games on `tree` in movement `mode` by `build` with reads as loads of
+  /// `workers`. Its loads and loops wake whoever waits on it (`wait`) and `waker`.
+  pub fn new(tree: PathBuf, mode: MovementMode, build: BuildInfo, workers: LoadWorkers, waker: Waker) -> Self {
     Self {
       simulation: None,
       load: None,
       preloads: Vec::new(),
       host: None,
       saves: None,
-      collision_cache: None,
+      derived_data: None,
       loads: 0,
       is_failure_fatal: false,
       notices: Vec::new(),
@@ -99,7 +98,7 @@ impl<P: GameLoadParts> GameServer<P> {
       tree,
       mode,
       build,
-      pool,
+      workers,
       wake: Arc::new(GameServerWake::new(waker)),
     }
   }
@@ -110,9 +109,10 @@ impl<P: GameLoadParts> GameServer<P> {
     self
   }
 
-  /// Keeps levels' built collision in `cache`, so a level loaded before is restored rather than built.
+  /// Keeps what levels derive from their files in `cache`, so a level loaded before restores its built collision
+  /// rather than builds it.
   pub fn with_cache(mut self, cache: &AppCache) -> Self {
-    self.collision_cache = Some(cache.open_derived_data(GameLevelLoader::COLLISION_STORE));
+    self.derived_data = Some(cache.open_derived_data(GameLevelLoader::COLLISION_STORE));
     self
   }
 
@@ -130,11 +130,7 @@ impl<P: GameLoadParts> GameServer<P> {
 
   /// Stops any game, then starts opening `request`, held until released (`release`), or at once with no view. A game
   /// that does not open ends the run when `is_failure_fatal` (`pump` fails), else it leaves no game, told as `Failed`.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the load thread cannot be started.
-  pub fn start(&mut self, request: GameLoadRequest, is_failure_fatal: bool) -> XrfResult<GameLoadId> {
+  pub fn start(&mut self, request: GameLoadRequest, is_failure_fatal: bool) -> GameLoadId {
     self.stop();
 
     let progress: Arc<GameLoadProgress> = Arc::new(GameLoadProgress::new(&GameLoadStage::list(self.host.is_none())));
@@ -147,26 +143,23 @@ impl<P: GameLoadParts> GameServer<P> {
         load: request,
         host: self.host.clone(),
         build: self.build.clone(),
-        collision_cache: self.collision_cache.clone(),
+        derived_data: self.derived_data.clone(),
       },
-      Arc::clone(&self.pool),
+      &self.workers,
       Arc::clone(&progress),
       self.create_waker(),
-    )?;
+    );
 
     self.is_failure_fatal = is_failure_fatal;
 
-    Ok(self.begin_load(GameLoadWork::Opening(opening), name, progress))
+    self.begin_load(GameLoadWork::Opening(opening), name, progress)
   }
 
-  /// Stops any game, then starts `game` from spawn `spawn` on the run's tree, as `start` asks; a load that cannot
-  /// start is logged, leaving no game.
+  /// Stops any game, then starts `game` from spawn `spawn` on the run's tree, as `start` asks.
   pub fn start_spawn(&mut self, spawn: &str, game: GameLoadSource) {
     let request: GameLoadRequest = self.create_request(spawn, game);
 
-    if let Err(error) = self.start(request, false) {
-      log::error!("The game from spawn '{spawn}' did not start: {error}");
-    }
+    self.start(request, false);
   }
 
   /// Loads the save `read` from the store: in place of the game settled on the save's spawn and level, under a load of
@@ -252,13 +245,14 @@ impl<P: GameLoadParts> GameServer<P> {
   /// Moves the game played to game graph level `level`, under a load of its own: holds the game and its loop
   /// (`GamePauseReason::LOAD`) until the load settles, reads the level beside it, enters it at a stepped tick and tells
   /// it `Entered`. A level the world still holds, its preload done, travels seamlessly: the loop plays on while it
-  /// reads and enters it at its next tick. A level that does not read or that the loop refuses leaves the game on its
-  /// level, told as `Failed`.
+  /// reads and enters it at its next tick. A level still preloading joins that read, raised to a shown level's
+  /// priority, and travels seamlessly once it is read, the game playing on meanwhile. A level that does not read or
+  /// that the loop refuses leaves the game on its level, told as `Failed`.
   ///
   /// # Errors
   ///
-  /// Returns an error unless the game is settled (played, with no load holding it), for a replay, which changes levels
-  /// where its recording did, or when the reading thread cannot start.
+  /// Returns an error unless the game is settled (played, with no load holding it), or for a replay, which changes
+  /// levels where its recording did.
   pub(crate) fn travel(&mut self, level: &str) -> XrfResult<()> {
     if self.get_stage() != GameFlowStage::Playing {
       return Err(XrfError::invalid(
@@ -276,24 +270,32 @@ impl<P: GameLoadParts> GameServer<P> {
       ));
     }
 
-    // A level still preloading is held by its reading alone, with nothing of it shown yet to swap in.
-    let is_preloading: bool = self.preloads.iter().any(|preload| preload.get_name() == level);
-    let is_seamless: bool = !is_preloading
-      && self
-        .simulation
-        .as_ref()
-        .is_some_and(|simulation| simulation.get_levels().get_host().get_levels().is_held(level));
+    // A level still preloading joins its read rather than reading it again, and is entered once it is held.
+    if let Some(preload) = self.preloads.iter_mut().find(|preload| preload.get_name() == level) {
+      if !preload.is_joined() {
+        log::info!("Moving the game to level '{level}' once its preload is read");
+        preload.join();
+      }
+
+      return Ok(());
+    }
+
+    let is_seamless: bool = self
+      .simulation
+      .as_ref()
+      .is_some_and(|simulation| simulation.get_levels().get_host().get_levels().is_held(level));
 
     self.begin_travel(level.to_owned(), is_seamless)
   }
 
-  /// Reads game graph level `level` on its own thread while the running game plays on, unheld, and tells it
-  /// `Preloaded`, for a run showing the game to keep loaded beside the level played. Levels read side by side, each
-  /// asked again while it reads being read once. A level that does not read is logged.
+  /// Reads game graph level `level` as a load behind the level played while the running game plays on, unheld, and
+  /// tells it `Preloaded`, for a run showing the game to keep loaded beside the level played. Levels read side by side,
+  /// each asked again while it reads being read once, the level played not at all. A level that does not read is
+  /// logged.
   ///
   /// # Errors
   ///
-  /// Returns an error with no game running, or when the reading thread cannot start.
+  /// Returns an error with no game running.
   pub fn preload(&mut self, level: &str) -> XrfResult<()> {
     let (Some(simulation), Some(host)) = (&self.simulation, &self.host) else {
       return Err(XrfError::invalid("no game runs to preload a level for"));
@@ -303,15 +305,21 @@ impl<P: GameLoadParts> GameServer<P> {
       return Ok(());
     }
 
+    if simulation.get_level().eq_ignore_ascii_case(level) {
+      log::info!("Level '{level}' is played, so there is nothing to preload");
+
+      return Ok(());
+    }
+
     log::info!("Preloading level '{level}'");
 
     self.preloads.push(GamePreload::start(
       simulation.get_levels().clone(),
       Arc::clone(&host.parts),
       level.to_owned(),
-      Arc::clone(&self.pool),
+      &self.workers,
       self.create_waker(),
-    )?);
+    ));
 
     Ok(())
   }
@@ -419,7 +427,7 @@ impl<P: GameLoadParts> GameServer<P> {
   ///
   /// # Errors
   ///
-  /// Returns an error with no game running, or when the reading thread cannot start.
+  /// Returns an error with no game running.
   fn begin_travel(&mut self, name: String, is_seamless: bool) -> XrfResult<()> {
     let (Some(simulation), Some(host)) = (&self.simulation, &self.host) else {
       return Err(XrfError::invalid("no game runs to change the level of"));
@@ -440,10 +448,10 @@ impl<P: GameLoadParts> GameServer<P> {
         is_seamless,
         seed: simulation.get_seed(),
       },
-      Arc::clone(&self.pool),
+      &self.workers,
       Arc::clone(&progress),
       self.create_waker(),
-    )?;
+    );
 
     // The game stands still while a level it does not hold reads, as X-Ray's does.
     if !is_seamless {
@@ -455,19 +463,33 @@ impl<P: GameLoadParts> GameServer<P> {
     Ok(())
   }
 
-  /// Tells each level preloaded once read, a failure logged, and forgets the reads ended.
+  /// Tells each level preloaded once read, a failure logged, forgets the reads ended, and moves the game to a level
+  /// whose travel joined its read: held once read, it is entered playing on, else read again as a travel of its own.
   fn advance_preloads(&mut self) {
     let notices: &mut Vec<GameServerNotice<P>> = &mut self.notices;
+    let mut joined: Option<String> = None;
 
-    self.preloads.retain(|preload| match preload.advance(notices) {
-      None => true,
-      Some(Ok(())) => false,
-      Some(Err(failure)) => {
+    self.preloads.retain(|preload| {
+      let Some(read) = preload.advance(notices) else {
+        return true;
+      };
+
+      if let Err(failure) = read {
         log::error!("The level '{}' was not preloaded: {failure}", preload.get_name());
-
-        false
       }
+
+      if preload.is_joined() {
+        joined = Some(preload.get_name().to_owned());
+      }
+
+      false
     });
+
+    if let Some(level) = joined
+      && let Err(error) = self.travel(&level)
+    {
+      log::error!("The game did not move to level '{level}': {error}");
+    }
   }
 
   /// Follows the load's work in the running game, its level change or the save put in place: work done ends, and a

@@ -3,6 +3,7 @@ use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 use xrf_spawn::{GraphEdge, GraphHeader, GraphLevel, GraphVertex, SpawnGraphsChunk, U32Bytes};
 
+use crate::GameGraphLevelDistance;
 use crate::graph::game_graph::GameGraph;
 use crate::id::game_vertex_id::GameVertexId;
 
@@ -166,17 +167,32 @@ fn measures_the_path_to_the_nearest_edge_into_each_level_in_reach() {
 
   assert_eq!(
     joined.find_level_distances(GameVertexId(0), 3000.0),
-    vec![(2, 73.5)],
+    vec![GameGraphLevelDistance {
+      level: 2,
+      distance: 73.5
+    }],
     "a level reached only through another left out"
   );
   assert_eq!(
     joined.find_level_distances(GameVertexId(2), 300.0),
-    vec![(2, 0.0)],
+    vec![GameGraphLevelDistance {
+      level: 2,
+      distance: 0.0
+    }],
     "beside the crossing"
   );
   assert_eq!(
     joined.find_level_distances(GameVertexId(4), 300.0),
-    vec![(1, 0.0), (3, 0.0)],
+    vec![
+      GameGraphLevelDistance {
+        level: 1,
+        distance: 0.0
+      },
+      GameGraphLevelDistance {
+        level: 3,
+        distance: 0.0
+      }
+    ],
     "from the other side, its own level left out"
   );
   assert_eq!(

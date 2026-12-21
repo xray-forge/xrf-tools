@@ -3,45 +3,71 @@ use std::task::Waker;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::parallel::ThreadPool;
+use xrf_streaming::{LoadHandle, LoadPriority, LoadWorkers, StreamingPriority};
 
 use crate::flow::game_server_notice::GameServerNotice;
 use crate::flow::game_server_preloaded::GameServerPreloaded;
 use crate::host::game_file_system::GameFileSystem;
 use crate::level::game_level::GameLevel;
 use crate::load::game_load_parts::GameLoadParts;
-use crate::load::game_load_thread::GameLoadThread;
+use crate::load::game_load_task::GameLoadTask;
 use crate::session::game_level_loader::GameLevelLoader;
 
-/// A level read on its own thread while the running game plays on, unheld: what the parts `P` show it by, read through
-/// the level opened for the world, for a run showing the game to keep loaded beside the level played. Its simulated
-/// part is not read, so no loop takes it. Dropped early, its thread finishes alone and its result is discarded.
+/// A level read as a load while the running game plays on, unheld: what the parts `P` show it by, read through the
+/// level opened for the world, for a run showing the game to keep loaded beside the level played. Its simulated part is
+/// not read, so no loop takes it. It reads under a handle of its own, behind the loads of the level played, until a
+/// travel to its level joins it. Dropped early, its read never starts where it has not, else finishes alone with its
+/// result discarded.
 pub(crate) struct GamePreload<P: GameLoadParts> {
   /// The level's name.
   name: String,
-  reading: GameLoadThread<XrfResult<GameServerPreloaded<P>>>,
+  reading: GameLoadTask<XrfResult<GameServerPreloaded<P>>>,
+  handle: LoadHandle,
+  /// Whether a travel to its level waits for it, to enter it once read.
+  is_joined: bool,
 }
 
 impl<P: GameLoadParts> GamePreload<P> {
-  /// Starts reading level `name` of `levels`, shown through the parts' run `host`, on `pool`, waking the runner through
-  /// `waker` once it is read.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the thread cannot start.
+  /// The priority a preload reads at: a level kept loaded, behind the one played.
+  const PRIORITY: StreamingPriority = StreamingPriority::Low;
+
+  /// Starts reading level `name` of `levels`, shown through the parts' run `host`, as a load of `workers` under a
+  /// handle of its own, waking the runner through `waker` once it is read.
   pub(crate) fn start(
     levels: GameLevelLoader,
     host: Arc<P::Host>,
     name: String,
-    pool: Arc<ThreadPool>,
+    workers: &LoadWorkers,
     waker: Waker,
-  ) -> XrfResult<Self> {
-    let read: String = name.clone();
-    let reading: GameLoadThread<XrfResult<GameServerPreloaded<P>>> =
-      GameLoadThread::spawn("xrf-game-preload", waker, move |tell| {
-        tell(Self::read(&levels, &host, read, &pool));
-      })?;
+  ) -> Self {
+    let handle: LoadHandle = workers.create_handle();
+    let workers: LoadWorkers = workers.with_handle(&handle);
+    let (read, reader): (String, LoadWorkers) = (name.clone(), workers.clone());
 
-    Ok(Self { name, reading })
+    handle.set_priority(Self::PRIORITY);
+
+    let reading: GameLoadTask<XrfResult<GameServerPreloaded<P>>> =
+      GameLoadTask::submit(&workers, LoadPriority::Normal, waker, move |tell| {
+        tell(Self::read(&levels, &host, read, reader.get_pool()));
+      });
+
+    Self {
+      name,
+      reading,
+      handle,
+      is_joined: false,
+    }
+  }
+
+  /// Has a travel to its level wait for it, its read raised to the priority of a level shown, as the player waits.
+  pub(crate) fn join(&mut self) {
+    self.is_joined = true;
+    self.handle.set_priority(StreamingPriority::Highest);
+  }
+
+  /// Whether a travel to its level waits for it.
+  pub(crate) fn is_joined(&self) -> bool {
+    self.is_joined
   }
 
   /// Returns the name of the level it reads.

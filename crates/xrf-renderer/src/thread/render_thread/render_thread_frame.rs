@@ -18,6 +18,7 @@ use crate::frame::timing::pacing::frame_pacing::FramePacing;
 use crate::frame::timing::span::frame_span::FrameSpan;
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::streaming_pool::StreamingPool;
+use crate::scene::streaming_pool_candidate::StreamingPoolCandidate;
 use crate::scene::texture::sky_texture_requests::SkyTextureRequests;
 use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::view::scene_view::SceneView;
@@ -25,6 +26,7 @@ use crate::view::view_settle::ViewSettle;
 use crate::viewport::render_viewport::RenderViewport;
 use crate::viewport::reported_graph::ReportedGraph;
 use crate::viewport::reported_reflex::ReportedReflex;
+use xrf_streaming::LoadWorkers;
 
 impl RenderThread {
   /// Runs one frame and returns whether windows were presented. Nothing presents without a GPU, window or graph; while
@@ -281,21 +283,26 @@ impl RenderThread {
           &gpu.context.queue,
           &gpu.view_layout,
           Arc::clone(&frame.source),
+          frame.workers.clone(),
           frame.opened,
         )
       });
+      let workers: LoadWorkers = frame.workers.clone();
 
-      scene.advance(
-        FrameUpload {
-          device: &gpu.context.device,
-          queue: &gpu.context.queue,
-          encoder: &mut *encoder,
-        },
-        &mut gpu.textures,
-        &mut gpu.weather_textures,
-        &mut self.time_slicer,
-        frame,
-      );
+      // What the scene asks for as it takes its frame in loads at its level's priority.
+      gpu.textures.ask_as(&workers, |textures| {
+        scene.advance(
+          FrameUpload {
+            device: &gpu.context.device,
+            queue: &gpu.context.queue,
+            encoder: &mut *encoder,
+          },
+          textures,
+          &mut gpu.weather_textures,
+          &mut self.time_slicer,
+          frame,
+        );
+      });
 
       // Made when a view starts tracing, let go when none does.
       if traced.contains(&id) || (is_kept && !traced.is_empty()) {
@@ -446,7 +453,7 @@ impl RenderThread {
       *samplers.entry(*slot).or_default() += 1;
     }
 
-    let released: Vec<(RenderSceneId, Instant, [u64; 2])> = scene_slots
+    let released: Vec<StreamingPoolCandidate<RenderSceneId, Instant, 2>> = scene_slots
       .iter()
       .filter_map(|(id, slots)| {
         let scene: &LevelScene = &self.scenes[id];
@@ -455,7 +462,11 @@ impl RenderThread {
           .textures
           .count_bytes(slots.iter().filter(|slot| samplers[*slot] == 1));
 
-        Some((*id, released, [scene.get_sector_bytes(), own]))
+        Some(StreamingPoolCandidate {
+          key: *id,
+          released,
+          bytes: [scene.get_sector_bytes(), own],
+        })
       })
       .collect();
 

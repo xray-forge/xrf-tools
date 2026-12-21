@@ -1,5 +1,7 @@
 use xrf_renderer_contract::RenderStreamingPoolReport;
 
+use crate::scene::streaming_pool_candidate::StreamingPoolCandidate;
+
 /// One streaming pool, as texture streaming pools keep what no level uses any more: what is released stays while the
 /// pool holds it, and goes oldest first once the pool is passed or the GPU runs short. What is in use never goes, so it
 /// alone may pass the pool, which it warns of once each time.
@@ -37,25 +39,32 @@ impl StreamingPool {
     self.held = held;
   }
 
-  /// Of the `released` items, each a key, when it was released, and its bytes in each of `pools`, those to let go,
-  /// oldest first, until every pool fits; every one where `is_short`. Each pool then holds what stays, and of it the
-  /// released items' bytes left.
+  /// Of the `released` candidates, the keys of those to let go, oldest first, until every one of `pools` fits, each
+  /// candidate freeing bytes in a pool still passed; every one where `is_short`. A candidate holding nothing in any
+  /// pool passed stays, as letting it go returns no memory that is wanted. Each pool then holds what stays, and of it
+  /// the released candidates' bytes left.
   pub(crate) fn evict<K, T: Ord, const N: usize>(
-    mut released: Vec<(K, T, [u64; N])>,
+    mut released: Vec<StreamingPoolCandidate<K, T, N>>,
     mut pools: [&mut Self; N],
     is_short: bool,
   ) -> Vec<K> {
-    released.sort_by(|(_, older, _), (_, newer, _)| older.cmp(newer));
+    released.sort_by(|older, newer| older.released.cmp(&newer.released));
 
     for (index, pool) in pools.iter_mut().enumerate() {
-      pool.released = released.iter().map(|(_, _, bytes)| bytes[index]).sum();
+      pool.released = released.iter().map(|candidate| candidate.bytes[index]).sum();
     }
 
     let mut evicted: Vec<K> = Vec::new();
 
-    for (key, _, bytes) in released {
-      if !is_short && pools.iter().all(|pool| !pool.is_passed()) {
-        break;
+    for StreamingPoolCandidate { key, bytes, .. } in released {
+      if !is_short {
+        if pools.iter().all(|pool| !pool.is_passed()) {
+          break;
+        }
+
+        if !pools.iter().zip(bytes).any(|(pool, held)| pool.is_passed() && held > 0) {
+          continue;
+        }
       }
 
       for (pool, bytes) in pools.iter_mut().zip(bytes) {

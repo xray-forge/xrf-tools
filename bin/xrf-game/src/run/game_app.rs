@@ -1,7 +1,5 @@
 use std::io::ErrorKind;
-use std::sync::Arc;
 
-use rayon::ThreadPool;
 use xrf_cache::AppCache;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_platform::{
@@ -26,9 +24,9 @@ impl GameApp {
   /// Window title.
   const TITLE: &'static str = "XRF";
 
-  /// Opens the window on `display` with `settings` and starts the renderer on `pool` workers, keeping its derived data
-  /// in `cache` when the run has one. The platform takes `waker`, so threads holding it, the renderer included, end the
-  /// main thread event wait.
+  /// Opens the window on `display` with `settings` and starts the renderer on the run's load `workers`, keeping its
+  /// derived data in `cache` when the run has one. The platform takes `waker`, so threads holding it, the renderer
+  /// included, end the main thread event wait.
   ///
   /// # Errors
   ///
@@ -37,7 +35,7 @@ impl GameApp {
     display: PlatformDisplay,
     settings: &GameSettings,
     cache: Option<&AppCache>,
-    pool: &Arc<ThreadPool>,
+    workers: LoadWorkers,
     waker: &PlatformWaker,
   ) -> XrfResult<Self> {
     let mut platform: Platform = Platform::start(display).map_err(Self::create_platform_error)?;
@@ -58,7 +56,7 @@ impl GameApp {
       })
       .map_err(Self::create_platform_error)?;
     let host: PlatformWindowHost = window.create_host().map_err(Self::create_platform_error)?;
-    let view: GameView = GameView::start(LoadWorkers::new(Arc::clone(pool)), settings, cache);
+    let view: GameView = GameView::start(workers, settings, cache);
 
     view.attach(host.get_host(), &window, settings, waker.to_waker());
 

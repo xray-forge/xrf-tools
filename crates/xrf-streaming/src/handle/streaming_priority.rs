@@ -1,6 +1,7 @@
 /// How soon the loads of a handle run against those of other handles (`LoadHandle::set_priority`): every load of a
-/// higher priority before any of a lower one, each load's class (`LoadPriority`) ordering those of one priority. A level
-/// a viewport shows streams at the highest; one only kept loaded at what its host sets, by how soon it may be shown.
+/// higher priority before any of a lower one, each load's class (`LoadPriority`) ordering those of one priority. A
+/// level a viewport shows streams at the highest; one only kept loaded at what its host sets, by how soon it may be
+/// shown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum StreamingPriority {
   Highest,

@@ -67,8 +67,8 @@ impl RenderQueue {
     (queue, receiver)
   }
 
-  /// The same, keeping what the renderer derives in `derived_data` between runs: the driver's compiled pipelines and the
-  /// terrain heights it integrates.
+  /// The same, keeping what the renderer derives in `derived_data` between runs: the driver's compiled pipelines and
+  /// the terrain heights it integrates.
   pub fn with_derived_data_cache(mut self, derived_data: Arc<dyn DerivedDataCache>) -> Self {
     self.derived_data = Some(derived_data);
     self

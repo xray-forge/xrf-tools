@@ -4,7 +4,6 @@ pub(crate) mod dispatch;
 pub(crate) mod graph;
 pub(crate) mod handle;
 pub(crate) mod load_workers;
-pub(crate) mod loader_answer;
 pub(crate) mod loader_receiver;
 
 #[cfg(test)]
@@ -16,5 +15,4 @@ pub use crate::graph::load_prerequisite::LoadPrerequisite;
 pub use crate::handle::load_handle::LoadHandle;
 pub use crate::handle::streaming_priority::StreamingPriority;
 pub use crate::load_workers::LoadWorkers;
-pub use crate::loader_answer::take_answer;
 pub use crate::loader_receiver::LoaderReceiver;

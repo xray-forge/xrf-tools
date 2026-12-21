@@ -40,7 +40,13 @@ impl LoadHandleState {
     }
   }
 
+  /// Its own priority, else its parent's; the lowest once released, so the launched loads it still runs, which other
+  /// handles' loads may read, wait behind every handle still held.
   pub(crate) fn get_priority(&self) -> StreamingPriority {
+    if self.is_released() {
+      return StreamingPriority::Lowest;
+    }
+
     match StreamingPriority::from_ordinal(self.priority.load(Ordering::Acquire)) {
       Some(own) => own,
       None => self

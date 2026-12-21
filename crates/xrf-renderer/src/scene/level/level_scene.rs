@@ -12,6 +12,7 @@ use xrf_renderer_contract::{
   WeatherTextureKind,
 };
 use xrf_renderer_core::ProxyHandle;
+use xrf_streaming::LoadWorkers;
 
 use crate::feature::lighting::lights::asks::light_asks::LightAsks;
 use crate::feature::lighting::shadows::atlas::level_light_shadows::LevelLightShadows;
@@ -48,6 +49,9 @@ mod level_scene_updates;
 /// could not take in.
 pub(crate) struct LevelScene {
   pub source: Arc<dyn RenderLevelSource>,
+  /// The workers its level's loads go under (`RenderSceneFrame::workers`), its sectors' staging and the textures it
+  /// asks for among them.
+  pub workers: LoadWorkers,
   pub grass: LevelGrass,
   /// The level's AI map for the debug views; none until posted or for a level without one.
   pub ai_map: Option<AiMapLevel>,
@@ -112,6 +116,7 @@ impl LevelScene {
     queue: &wgpu::Queue,
     view_layout: &wgpu::BindGroupLayout,
     source: Arc<dyn RenderLevelSource>,
+    workers: LoadWorkers,
     opened: Instant,
   ) -> Self {
     // Taken first, so the load is timed from the start of making the scene.
@@ -151,6 +156,7 @@ impl LevelScene {
       trace_turn: TimeSliceTurn::default(),
       is_covered: false,
       source,
+      workers,
     }
   }
 
@@ -168,6 +174,7 @@ impl LevelScene {
   ) {
     let RenderSceneFrame {
       source,
+      workers,
       // The level's clock begins once, in `LevelScene::new`.
       opened: _,
       level_time,
@@ -190,6 +197,7 @@ impl LevelScene {
 
     // The world moves a scene onto a next source of its level, which every read from now on goes through.
     self.source = source;
+    self.workers = workers;
     self.released = is_released.then(|| self.released.unwrap_or_else(Instant::now));
     // Set before the sectors are taken in, which it paces.
     self.is_covered = is_covered;

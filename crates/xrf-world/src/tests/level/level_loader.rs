@@ -184,7 +184,8 @@ fn orders_the_sectors_largest_first_by_their_sizes() {
   assert_eq!(LevelLoader::list_load_order(4, None), [0, 1, 2, 3]);
 }
 
-// A level closed before its sizes came in costs no work: its handle released, the sectors queued after are dropped unrun.
+// A level closed before its sizes came in costs no work: its handle released, the sectors queued after are dropped
+// unrun.
 #[test]
 fn packs_no_sector_of_a_level_whose_handle_was_released() {
   let (source, packed) = counted_source(10, None);

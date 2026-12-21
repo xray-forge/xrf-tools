@@ -441,23 +441,45 @@ fn travels_seamlessly_to_a_level_still_held_the_loop_playing_on_and_the_view_tol
 }
 
 #[test]
-fn travels_to_a_level_still_preloading_under_the_loading_view() {
+fn joins_a_travel_to_a_level_still_preloading_and_moves_seamlessly_once_it_is_read() {
   let mut server: GameServer<ShownParts> = create_played_server_with("preloading-travel", &level_files(), |_| {});
   let host: Arc<GameHost> = Arc::clone(simulation(&server).get_levels().get_host());
+  // The test parts keep nothing of a level read, so this stands in for the view's preloaded level holding it.
   let held: GameLevel = GameLevel::open(&host, "jupiter", &create_test_pool(1)).expect("the level opens");
 
   server.preload("jupiter").expect("a played game preloads");
   server.travel("jupiter").expect("a settled game travels");
 
   assert!(
-    matches!(
-      server.take_notices().as_slice(),
-      [GameServerNotice::Loading {
-        kind: GameLoadKind::Travel,
-        ..
-      }]
-    ),
-    "a level held only by its preload's reading has nothing shown to swap in"
+    server.take_notices().is_empty(),
+    "the travel waits for the preload rather than reading the level a second time"
+  );
+
+  let deadline: Instant = Instant::now() + WAIT;
+  let mut told: Vec<GameLoadKind> = Vec::new();
+
+  while simulation(&server).get_level() != "jupiter" {
+    server.wait(WAIT);
+    server.pump().expect("the game runs on");
+
+    for notice in server.take_notices() {
+      match notice {
+        GameServerNotice::Loading { load, kind, .. } => {
+          told.push(kind);
+          server.release(load);
+        }
+        GameServerNotice::Failed { failure, .. } => panic!("{failure}"),
+        _ => {}
+      }
+    }
+
+    assert!(Instant::now() < deadline, "the level was never entered");
+  }
+
+  assert_eq!(
+    told,
+    [GameLoadKind::SeamlessTravel],
+    "the preload read, the level is held and the travel seamless"
   );
   drop(held);
 }

@@ -11,6 +11,7 @@ use xrf_game_state::fixtures::fixture_states::travel_state;
 use xrf_game_state::{GameRules, GameState};
 use xrf_gamemtl::GameMtlFile;
 use xrf_job::testing::create_test_pool;
+use xrf_streaming::LoadWorkers;
 use xrf_testing::GeneratedTree;
 
 use crate::fixtures::fixture_saves::save_context;
@@ -55,7 +56,7 @@ pub fn create_server<P: GameLoadParts>(tree: PathBuf) -> GameServer<P> {
     tree,
     MovementMode::Fly,
     build_info!(),
-    Arc::new(create_test_pool(2)),
+    LoadWorkers::new(Arc::new(create_test_pool(2))),
     Waker::noop().clone(),
   )
 }
@@ -77,7 +78,7 @@ pub(crate) fn create_played_server_with<P: GameLoadParts<Start = (), Level = ()>
   let mut server: GameServer<P> = create_server(hosted_tree(name, levels));
   let request: GameLoadRequest = server.create_request("all", GameLoadSource::new_game(Some(7), GameRules::default()));
 
-  server.start(request, false).expect("the load starts");
+  server.start(request, false);
   wait_failure(&mut server);
 
   let host: GameRunHost<P> = server.get_host().cloned().expect("the start built the run's host");

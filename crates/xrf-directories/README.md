@@ -10,7 +10,7 @@ install, otherwise to the system's local data directory. The editor and the game
 - `InstallLayout::locate_executable()` is the install holding the running executable; `new(root)` takes another root,
   such as the directory Tauri resolves its resources to. `locate_library(file)` finds a library in `bin/`, the only
   place looked: a development build stages its libraries into `target/<profile>/bin/`, so no checkout path is compiled
-  in. `locate_derived_data()` is `derived-data/` where the install holds it.
+  in.
 - `DataDirectories::for_identifier(identifier)` takes the local data directory from the bundle identifier
   (`com.xrf.editor`, `com.xrf.game`), so directories are known before anything else runs: the identifier's directory in
   `%LOCALAPPDATA%` on Windows, `~/Library/Application Support` on macOS, and `$XDG_DATA_HOME` or `~/.local/share`

@@ -3,7 +3,7 @@ use xrf_material::XraySurfaceDescriptor;
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::{RenderSector, StaticLayout, StaticMeshCluster};
 use xrf_renderer_core::ProxyHandle;
-use xrf_visual::{SectorPackage, SectorSurface};
+use xrf_visual::{SectorPackage, SectorSurface, VisualDrawRange};
 
 use crate::scene::static_scene::draw::slot::static_slot::StaticSlot;
 use crate::scene::static_scene::draw::slot::static_slot_draw::StaticSlotDraw;
@@ -236,19 +236,19 @@ impl StaticScene {
     sections
   }
 
-  /// Puts a slot per band (`bands`, each a first index and a count) of an instanced group's geometry, each drawn as
+  /// Puts a slot per band (`bands`, each a range of its indices) of an instanced group's geometry, each drawn as
   /// `draw` asks. Answers the band slots with their clusters, and the bands' bounding sphere in the mesh's own space.
   pub(super) fn put_bands(
     writer: &mut StaticSceneWriter<'_>,
     base: &StaticGeometryBase,
     clusters: &GeometryClusters<'_>,
-    bands: &[(u32, u32)],
+    bands: &[VisualDrawRange],
     draw: StaticSlotDraw,
     info: StaticSlotInfo,
   ) -> (Vec<(u32, u32)>, Vec4) {
     let band_slots: Vec<(u32, u32)> = bands
       .iter()
-      .map(|range| writer.put_slot(base, clusters.cut(range.0, range.1), draw, info))
+      .map(|band| writer.put_slot(base, clusters.cut(band.start, band.count), draw, info))
       .collect();
     let local: Vec4 = Self::bound_spheres(
       &writer.spheres[writer.spheres.len() - band_slots.iter().map(|it| it.1 as usize).sum::<usize>()..],

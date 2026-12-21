@@ -71,7 +71,7 @@ fn keeps_a_levels_collision_restores_what_is_kept_and_builds_over_what_is_refuse
   let tree: GameFileSystem = GameFileSystem::mount(&root).expect("the tree mounts");
   let configs: GameConfigs = tree.open_configs().expect("the configs open");
   let materials: GameMtlFile = GameMtlFile::new(Vec::new(), Vec::new());
-  let host: GameHost = GameHost::new(tree, configs, materials.clone()).with_collision_cache(Some(Arc::new(
+  let host: GameHost = GameHost::new(tree, configs, materials.clone()).with_derived_data(Some(Arc::new(
     AppCache::new(caches.get_root().to_path_buf()).get_store(GameLevelLoader::COLLISION_STORE),
   )));
   let built: Option<Aabb> = read_bounds(&host, &form);

@@ -340,8 +340,8 @@ impl RenderThread {
     )
   }
 
-  /// Has each viewport whose level opens with drawing skipped (`LevelScene::is_drawing_skipped`) ask for the textures its view would
-  /// when drawn, so the level waits for them rather than asking once it shows.
+  /// Has each viewport whose level opens with drawing skipped (`LevelScene::is_drawing_skipped`) ask for the textures
+  /// its view would when drawn, so the level waits for them rather than asking once it shows.
   pub(super) fn prefetch_skipped_view_textures(&mut self) {
     let Some(RunningGpu { gpu, .. }) = &mut self.running else {
       return;
@@ -404,8 +404,8 @@ impl RenderThread {
 
   /// Readies a view's graph frame, with one pick a frame drawn from this frame's culled clusters while a readback is
   /// free for it: the camera narrowed to the pick's texel of the viewport's rectangle as the view is framed, at the
-  /// viewport's `scale`. The `pick` taken for this frame is left there where no readback is free for it, to wait for the
-  /// next frame.
+  /// viewport's `scale`. The `pick` taken for this frame is left there where no readback is free for it, to wait for
+  /// the next frame.
   fn ready_pick(
     work: &mut ViewWork<'_>,
     id: ViewId,
@@ -495,8 +495,8 @@ impl RenderThread {
   }
 
   /// Readies a viewport's own frame of the scene it shows: writes its camera, asks for the textures its weather draws
-  /// with, prepares its frame, and readies its graph's frame with a pick when one waits; none where it shows no scene or
-  /// draws nothing this frame. `rect` is its whole rectangle.
+  /// with, prepares its frame, and readies its graph's frame with a pick when one waits; none where it shows no scene
+  /// or draws nothing this frame. `rect` is its whole rectangle.
   fn ready_view(
     work: &mut ViewWork<'_>,
     viewport: &mut RenderViewport,

@@ -28,13 +28,9 @@ impl LevelScene {
           }
         }
         RenderSceneUpdate::AddSector { handle, sector } => {
-          self.staging.submit(
-            context.textures.get_workers(),
-            context.device,
-            handle,
-            *sector,
-            &self.source,
-          );
+          self
+            .staging
+            .submit(&self.workers, context.device, handle, *sector, &self.source);
         }
         RenderSceneUpdate::AddModel { handle, model } => {
           if let Err(error) = self.statics.add_model(context, handle, &model) {

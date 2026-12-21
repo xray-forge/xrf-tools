@@ -10,6 +10,7 @@ use xrf_game_state::{
 };
 use xrf_job::parallel::ThreadPool;
 use xrf_physics::PhysicsWorld;
+use xrf_streaming::{LoadPriority, LoadWorkers};
 
 use crate::flow::game_server_entered::GameServerEntered;
 use crate::flow::game_server_notice::GameServerNotice;
@@ -21,7 +22,7 @@ use crate::load::game_load_kind::GameLoadKind;
 use crate::load::game_load_parts::GameLoadParts;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
-use crate::load::game_load_thread::GameLoadThread;
+use crate::load::game_load_task::GameLoadTask;
 use crate::load::travel::game_arrival::GameArrival;
 use crate::load::travel::game_travel_level::GameTravelLevel;
 use crate::load::travel::game_travel_request::GameTravelRequest;
@@ -35,7 +36,7 @@ use crate::session::game_level_loader::GameLevelLoader;
 /// early, its thread finishes alone and its result is discarded.
 pub(crate) struct GameTravel<P: GameLoadParts> {
   /// The level's reading; `None` once it answered.
-  reading: Option<GameLoadThread<GameTravelled<P>>>,
+  reading: Option<GameLoadTask<GameTravelled<P>>>,
   /// A seamless change's level read and told `Entering`, sent to the loop at the next advance, so a view covers before
   /// the loop stands the player on it; `None` otherwise.
   entering: Option<Box<GameTravelLevel<P>>>,
@@ -46,18 +47,14 @@ pub(crate) struct GameTravel<P: GameLoadParts> {
 }
 
 impl<P: GameLoadParts> GameTravel<P> {
-  /// Starts reading the level `request` asks for on `pool`, reporting to `progress` and waking the runner through
-  /// `waker` for each message.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the thread cannot start.
+  /// Starts reading the level `request` asks for as a load of `workers`, reporting to `progress` and waking the runner
+  /// through `waker` for each message.
   pub(crate) fn start(
     request: GameTravelRequest<P>,
-    pool: Arc<ThreadPool>,
+    workers: &LoadWorkers,
     progress: Arc<GameLoadProgress>,
     waker: Waker,
-  ) -> XrfResult<Self> {
+  ) -> Self {
     let GameTravelRequest {
       levels,
       host,
@@ -65,24 +62,29 @@ impl<P: GameLoadParts> GameTravel<P> {
       is_seamless,
       seed,
     } = request;
-    let reading: GameLoadThread<GameTravelled<P>> =
-      GameLoadThread::spawn("xrf-game-travel", waker, move |tell: &dyn Fn(GameTravelled<P>)| {
+    let reader: LoadWorkers = workers.clone();
+    let reading: GameLoadTask<GameTravelled<P>> = GameLoadTask::submit(
+      workers,
+      LoadPriority::Critical,
+      waker,
+      move |tell: &dyn Fn(GameTravelled<P>)| {
         // A seamless change shows no loading view to draw a picture on.
         if !is_seamless && let Some(picture) = P::read_picture(levels.get_host().get_file_system(), &name, seed) {
           tell(GameTravelled::Picture(picture));
         }
 
-        let level: XrfResult<GameTravelLevel<P>> = Self::read(&levels, &host, name, &pool, &progress);
+        let level: XrfResult<GameTravelLevel<P>> = Self::read(&levels, &host, name, reader.get_pool(), &progress);
 
         tell(GameTravelled::Level(Box::new(level)));
-      })?;
+      },
+    );
 
-    Ok(Self {
+    Self {
       reading: Some(reading),
       entering: None,
       arrival: None,
       is_seamless,
-    })
+    }
   }
 
   /// Returns the kind of load the change is.
@@ -163,8 +165,8 @@ impl<P: GameLoadParts> GameTravel<P> {
     Some(Ok(()))
   }
 
-  /// Takes the reading's messages since the last take, in order; a thread that ended without a level reports a panic.
-  fn take(reading: &GameLoadThread<GameTravelled<P>>) -> Vec<GameTravelled<P>> {
+  /// Takes the reading's messages since the last take, in order; a load that ended without a level reports a failure.
+  fn take(reading: &GameLoadTask<GameTravelled<P>>) -> Vec<GameTravelled<P>> {
     reading.take(
       |travelled| matches!(travelled, GameTravelled::Level(_)),
       || GameTravelled::Level(Box::new(Err(XrfError::internal("reading the level panicked")))),

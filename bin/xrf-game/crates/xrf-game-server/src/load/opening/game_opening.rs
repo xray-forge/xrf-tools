@@ -5,6 +5,7 @@ use std::time::Instant;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_state::GameSpawnStart;
 use xrf_job::parallel::ThreadPool;
+use xrf_streaming::{LoadPriority, LoadWorkers};
 
 use crate::host::game_configs::GameConfigs;
 use crate::host::game_file_system::GameFileSystem;
@@ -12,7 +13,7 @@ use crate::host::game_host::GameHost;
 use crate::load::game_load_parts::GameLoadParts;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
-use crate::load::game_load_thread::GameLoadThread;
+use crate::load::game_load_task::GameLoadTask;
 use crate::load::opening::game_opened::GameOpened;
 use crate::load::opening::game_opened_session::GameOpenedSession;
 use crate::load::opening::game_opening_request::GameOpeningRequest;
@@ -23,33 +24,34 @@ use crate::load::opening::game_run_host::GameRunHost;
 /// it at once), reads the spawn and the actor's level, sends the level's picture, then opens the session with pool
 /// reads, the parts `P` reads beside each step. Dropped early, its thread finishes alone and its result is discarded.
 pub(crate) struct GameOpening<P: GameLoadParts> {
-  thread: GameLoadThread<GameOpened<P>>,
+  task: GameLoadTask<GameOpened<P>>,
 }
 
 impl<P: GameLoadParts> GameOpening<P> {
-  /// Starts opening `request` on `pool` with its host, or a host built from its tree when it has none, reporting to
-  /// `progress` and waking the runner through `waker` for each message.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the thread cannot start.
+  /// Starts opening `request` as a load of `workers` with its host, or a host built from its tree when it has none,
+  /// reporting to `progress` and waking the runner through `waker` for each message.
   pub(crate) fn start(
     request: GameOpeningRequest<P>,
-    pool: Arc<ThreadPool>,
+    workers: &LoadWorkers,
     progress: Arc<GameLoadProgress>,
     waker: Waker,
-  ) -> XrfResult<Self> {
-    let thread: GameLoadThread<GameOpened<P>> =
-      GameLoadThread::spawn("xrf-game-open", waker, move |tell: &dyn Fn(GameOpened<P>)| {
-        Self::open(&request, &pool, &progress, tell);
-      })?;
+  ) -> Self {
+    let reader: LoadWorkers = workers.clone();
+    let task: GameLoadTask<GameOpened<P>> = GameLoadTask::submit(
+      workers,
+      LoadPriority::Critical,
+      waker,
+      move |tell: &dyn Fn(GameOpened<P>)| {
+        Self::open(&request, reader.get_pool(), &progress, tell);
+      },
+    );
 
-    Ok(Self { thread })
+    Self { task }
   }
 
-  /// Takes messages since the last take, in order; a thread that ended without a session reports a panic.
+  /// Takes messages since the last take, in order; a load that ended without a session reports a failure.
   pub(crate) fn take(&self) -> Vec<GameOpened<P>> {
-    self.thread.take(
+    self.task.take(
       |opened| matches!(opened, GameOpened::Session(_)),
       || GameOpened::Session(Box::new(Err(XrfError::internal("opening the game panicked")))),
     )
@@ -82,7 +84,7 @@ impl<P: GameLoadParts> GameOpening<P> {
       load: request,
       host,
       build,
-      collision_cache,
+      derived_data,
     } = request;
     // The parts' start reads the spawn as it placed its objects, before the simulation's read takes them.
     let start = |host: GameRunHost<P>, spawn: GameSpawnStart| -> XrfResult<GameOpeningStart<P>> {
@@ -133,7 +135,7 @@ impl<P: GameLoadParts> GameOpening<P> {
     );
     let (configs, materials, parts) = host_parts?;
     let host: GameRunHost<P> = GameRunHost {
-      game: Arc::new(GameHost::new(tree, configs, materials).with_collision_cache(collision_cache.clone())),
+      game: Arc::new(GameHost::new(tree, configs, materials).with_derived_data(derived_data.clone())),
       parts: Arc::new(parts),
     };
 

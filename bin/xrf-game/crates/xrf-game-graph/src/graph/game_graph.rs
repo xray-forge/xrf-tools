@@ -7,6 +7,7 @@ use xrf_spawn::{GraphEdge, GraphVertex, SpawnGraphsChunk};
 
 use crate::graph::game_edge::GameEdge;
 use crate::graph::game_graph_level::GameGraphLevel;
+use crate::graph::game_graph_level_distance::GameGraphLevelDistance;
 use crate::graph::game_vertex::GameVertex;
 use crate::id::game_vertex_id::GameVertexId;
 
@@ -155,11 +156,11 @@ impl GameGraph {
   /// the path along the edges to the nearest such edge, as far as a level changer leading there, nearest first, in one
   /// search; empty where `from` is unknown. A level reached only through another is left out, as its changer stands on
   /// that other level.
-  pub fn find_level_distances(&self, from: GameVertexId, range: f32) -> Vec<(u8, f32)> {
+  pub fn find_level_distances(&self, from: GameVertexId, range: f32) -> Vec<GameGraphLevelDistance> {
     let Some(own) = self.get_vertex(from).map(|vertex| vertex.level) else {
       return Vec::new();
     };
-    let mut found: Vec<(u8, f32)> = Vec::new();
+    let mut found: Vec<GameGraphLevelDistance> = Vec::new();
 
     // The search reaches vertices shortest path first, so each level is first found at its nearest edge.
     self.search_paths(from, range, |id, distance| {
@@ -170,9 +171,9 @@ impl GameGraph {
       for edge in self.get_edges(id) {
         if let Some(level) = self.get_vertex(edge.to).map(|vertex| vertex.level)
           && level != own
-          && !found.iter().any(|(known, _)| *known == level)
+          && !found.iter().any(|known| known.level == level)
         {
-          found.push((level, distance));
+          found.push(GameGraphLevelDistance { level, distance });
         }
       }
 

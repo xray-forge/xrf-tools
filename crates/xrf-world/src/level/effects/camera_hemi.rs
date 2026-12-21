@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
-use xrf_streaming::{LoadPriority, LoadWorkers, LoaderReceiver, take_answer};
+use xrf_streaming::{LoadPriority, LoadWorkers, LoaderReceiver};
 use xrf_visual::{HemiEstimate, HemiEstimator};
 
 use crate::host::world_level_read::WorldLevelRead;
@@ -78,7 +78,7 @@ impl CameraHemi {
     }
 
     // A worker that never answered leaves none pending, so the next is asked for.
-    if let Some(value) = take_answer(&mut self.pending, "camera hemi") {
+    if let Some(value) = LoaderReceiver::take_answer(&mut self.pending, "camera hemi") {
       // The first estimate is taken as it is, as the first update takes it.
       if self.value.is_none() {
         self.smooth = value.sky;

@@ -2,10 +2,10 @@ use std::time::Duration;
 
 use crate::scene::level::load::level_load_blocker::LevelLoadBlocker;
 
-/// What blocks a level outside its load's course, logged: what still blocked it when it timed out opening unready, once, and
-/// what blocked it again in the seconds after it was first ready, each kind once as it first shows. A load that
-/// declared itself ready early lets its last arrivals pop into view, which this tells apart from what play asks for
-/// later.
+/// What blocks a level outside its load's course, logged: what still blocked it when it timed out opening unready,
+/// once, and what blocked it again in the seconds after it was first ready, each kind once as it first shows. A load
+/// that declared itself ready early lets its last arrivals pop into view, which this tells apart from what play asks
+/// for later.
 #[derive(Debug, Default)]
 pub(crate) struct LevelAudit {
   /// The blockers seen since it was ready, one of each kind.

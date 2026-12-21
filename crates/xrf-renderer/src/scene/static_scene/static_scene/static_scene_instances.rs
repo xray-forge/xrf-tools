@@ -1,7 +1,7 @@
 use xrf_material::XraySurfaceDescriptor;
 use xrf_math::glam::{Mat4, Vec4};
 use xrf_renderer_contract::{StaticLayout, StaticSector, read_pods};
-use xrf_visual::{SectorGeometry, SectorInstanceGroup, SectorPackage};
+use xrf_visual::{SectorGeometry, SectorInstanceGroup, SectorPackage, SectorProgressive};
 
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
 use crate::scene::static_scene::draw::slot::static_slot::StaticSlot;
@@ -64,7 +64,7 @@ impl StaticScene {
       mesh: Some(mesh),
       first_place: writer.places.len() as u32,
     };
-    let (bands, windows): (Vec<(u32, u32)>, u32) = StaticStagedSector::list_bands(group);
+    let SectorProgressive { windows, bands }: SectorProgressive = StaticStagedSector::list_bands(group);
     let (slots, sphere): (Vec<(u32, u32)>, Vec4) = Self::put_bands(
       writer,
       &base,
@@ -92,8 +92,8 @@ impl StaticScene {
       geometry: writer.put_densities(
         StaticTraceGeometry {
           layout,
-          first_index: base.index_start + bands[0].0,
-          index_count: bands[0].1,
+          first_index: base.index_start + bands[0].start,
+          index_count: bands[0].count,
           vertex_start: base.vertex_start,
           vertex_count: geometry.vertex_count,
           surface,

@@ -10,7 +10,7 @@ use xrf_renderer_contract::{
   StaticObjectTransform,
 };
 use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
-use xrf_streaming::{LoadPriority, LoadWorkers, LoaderReceiver, take_answer};
+use xrf_streaming::{LoadPriority, LoadWorkers, LoaderReceiver};
 use xrf_visual::AnimationMixer;
 
 use crate::host::object::world_host_transform::WorldHostTransform;
@@ -351,7 +351,7 @@ impl LevelObjects {
     match &mut self.origin {
       ObjectOrigin::Unread => self.origin = Self::read_spawn(&self.source, &self.workers),
       ObjectOrigin::Spawn(reading) => {
-        if let Some(spawn) = take_answer(reading, "spawn").flatten() {
+        if let Some(spawn) = LoaderReceiver::take_answer(reading, "spawn").flatten() {
           self.want_spawn(spawn);
         }
       }

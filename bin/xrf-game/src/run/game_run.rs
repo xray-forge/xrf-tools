@@ -4,7 +4,6 @@ use std::sync::Arc;
 use std::task::Waker;
 use std::thread;
 
-use rayon::ThreadPool;
 use xrf_build_info::build_info;
 use xrf_cache::AppCache;
 use xrf_error::{XrfError, XrfResult};
@@ -23,6 +22,7 @@ use xrf_job::ExecutionRequest;
 use xrf_logging::LogLevels;
 use xrf_renderer::EmbeddedShaders;
 use xrf_renderer_host::ProcessActivity;
+use xrf_streaming::LoadWorkers;
 
 use crate::arguments::game_window_input_argument::GameWindowInputArgument;
 use crate::description::game_describer::GameDescriber;
@@ -121,14 +121,15 @@ impl GameRun {
     );
 
     let start: Option<GameLoadRequest> = plan.read_start()?;
-    let pool: Arc<ThreadPool> = Arc::new(ExecutionRequest::Auto.resolve().build_pool()?);
+    // One queue for every load of the run: the game's reads and the view's share its priorities and its bound.
+    let workers: LoadWorkers = LoadWorkers::new(Arc::new(ExecutionRequest::Auto.resolve().build_pool()?));
     // Made before the platform it wakes, for the threads that start before it: the load's, the endpoint's reader.
     let waker: PlatformWaker = PlatformWaker::default();
     let mut server: GameServer<GamePresentationLoad> = GameServer::new(
       plan.read_tree()?,
       plan.run.get_mode(),
       build_info!(),
-      Arc::clone(&pool),
+      workers.clone(),
       waker.to_waker(),
     );
 
@@ -146,9 +147,7 @@ impl GameRun {
     // The load reads on the pool while the main thread starts the app, which needs no level: the renderer's own start
     // does not wait for the level's. A start no one watches that fails ends the run, so a bridge tells why and a check
     // exiting at its replay's end fails rather than wait at the menu.
-    let launch: Option<GameLoadId> = start
-      .map(|request| server.start(request, !plan.run.is_attended()))
-      .transpose()?;
+    let launch: Option<GameLoadId> = start.map(|request| server.start(request, !plan.run.is_attended()));
 
     // Every part the tools create shares their state: the console, the endpoint's layer, the screenshot taker and the
     // overlay's half.
@@ -175,7 +174,7 @@ impl GameRun {
       waker.to_waker(),
     )?;
 
-    let mut app: GameApp = GameApp::start(window.display, &settings, cache.as_ref(), &pool, &waker)?;
+    let mut app: GameApp = GameApp::start(window.display, &settings, cache.as_ref(), workers, &waker)?;
 
     if window.is_drawn_hidden {
       app.view.draw_hidden();

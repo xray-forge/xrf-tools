@@ -1,20 +1,19 @@
 use std::sync::Arc;
 use std::sync::mpsc::Sender;
 
-use xrf_error::XrfResult;
 use xrf_renderer_contract::{RenderLevelSource, RenderSector, StaticSector};
 use xrf_renderer_core::ProxyHandle;
-use xrf_streaming::{LoadPriority, LoadWorkers, LoaderReceiver};
+use xrf_streaming::{LoadNode, LoadPriority, LoadWorkers, LoaderReceiver};
 
 use crate::scene::level::load::level_backlog::LevelBacklog;
+use crate::scene::level::load::level_staged_sector::LevelStagedSector;
 use crate::scene::static_scene::item::static_staged_sector::StaticStagedSector;
 
 /// The sectors a level's scene was posted that loader threads are staging (`StaticStagedSector`), and those staged,
 /// waiting to be taken: the render thread never copies a sector's geometry.
 pub(crate) struct LevelSectorStaging {
-  /// Each staged sector with its handle and pack bytes, or why it could not be staged.
-  sender: Sender<(ProxyHandle<RenderSector>, u64, XrfResult<StaticStagedSector>)>,
-  receiver: LoaderReceiver<(ProxyHandle<RenderSector>, u64, XrfResult<StaticStagedSector>)>,
+  sender: Sender<LevelStagedSector>,
+  receiver: LoaderReceiver<LevelStagedSector>,
   /// Sectors sent to be staged and not received yet, and their pack bytes.
   sectors: u32,
   bytes: u64,
@@ -32,8 +31,9 @@ impl LevelSectorStaging {
     }
   }
 
-  /// Sends `sector` to be staged on `workers`, at the priority of the loads a level shows, its surfaces read from
-  /// `source`'s shader table.
+  /// Sends `sector` to be staged under `workers`, its level's, at their priority, its surfaces read from `source`'s
+  /// shader table. It is launched rather than submitted, so a level let go stages it last rather than drops it, and the
+  /// backlog it counts in always empties.
   pub(crate) fn submit(
     &mut self,
     workers: &LoadWorkers,
@@ -48,27 +48,25 @@ impl LevelSectorStaging {
 
     self.sectors += 1;
     self.bytes += bytes;
-    workers.submit(LoadPriority::Normal, move || {
-      let _ = sender.send((
+    let _: LoadNode<()> = workers.launch(LoadPriority::Normal, "sector", &[], move || {
+      let _ = sender.send(LevelStagedSector {
         handle,
         bytes,
-        StaticStagedSector::stage(&device, sector, source.get_surfaces()),
-      ));
+        staged: StaticStagedSector::stage(&device, sector, source.get_surfaces()),
+      });
     });
   }
 
   /// The sectors staged since the last call, each with its handle, or why it could not be.
-  pub(crate) fn take_staged(&mut self) -> Vec<(ProxyHandle<RenderSector>, XrfResult<StaticStagedSector>)> {
-    self
-      .receiver
-      .try_iter()
-      .map(|(handle, bytes, staged)| {
-        self.sectors -= 1;
-        self.bytes -= bytes;
+  pub(crate) fn take_staged(&mut self) -> Vec<LevelStagedSector> {
+    let staged: Vec<LevelStagedSector> = self.receiver.try_iter().collect();
 
-        (handle, staged)
-      })
-      .collect()
+    for sector in &staged {
+      self.sectors -= 1;
+      self.bytes -= sector.bytes;
+    }
+
+    staged
   }
 
   /// Sectors still being staged and their pack bytes; it builds no structures.

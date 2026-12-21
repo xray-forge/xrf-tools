@@ -1,9 +1,9 @@
 use crate::scene::texture::staged_level::StagedLevel;
 
-/// A texture made on the GPU whose levels were written into a host-visible staging buffer off the render thread, waiting
-/// for its copies to be recorded on a frame's encoder (`record`). The bytes are copied into the buffer with no lock of
-/// the queue held, so loader threads fill buffers side by side and the render thread only records copies: the staging
-/// pattern engines upload asynchronously with.
+/// A texture made on the GPU whose levels were written into a host-visible staging buffer off the render thread,
+/// waiting for its copies to be recorded on a frame's encoder (`record`). The bytes are copied into the buffer with no
+/// lock of the queue held, so loader threads fill buffers side by side and the render thread only records copies: the
+/// staging pattern engines upload asynchronously with.
 pub(crate) struct StagedTexture {
   texture: wgpu::Texture,
   staging: wgpu::Buffer,

@@ -73,6 +73,21 @@ fn takes_out_a_released_handles_submitted_loads_and_keeps_its_launched_ones() {
 }
 
 #[test]
+fn runs_a_released_handles_launched_loads_behind_every_held_handle() {
+  let (released, kept): (Arc<LoadHandleState>, Arc<LoadHandleState>) =
+    (handle(StreamingPriority::Highest), handle(StreamingPriority::Low));
+  let mut loads: QueuedLoads = QueuedLoads::default();
+
+  loads.push(Arc::clone(&released), LoadPriority::Critical, false, Box::new(|| {}));
+  push(&mut loads, &kept, LoadPriority::Background);
+  released.release();
+  loads.rekey();
+
+  assert_eq!(released.get_priority(), StreamingPriority::Lowest);
+  assert_eq!(drain(&mut loads), [1, 0]);
+}
+
+#[test]
 fn a_handle_within_another_follows_its_priority_until_set_and_goes_with_it() {
   let parent: Arc<LoadHandleState> = handle(StreamingPriority::Low);
   let child: LoadHandleState = LoadHandleState::within(Arc::clone(&parent), Weak::new());

@@ -13,6 +13,7 @@ use xrf_renderer_contract::{
 use xrf_streaming::{LoadWorkers, LoaderReceiver};
 
 use crate::scene::streaming_pool::StreamingPool;
+use crate::scene::streaming_pool_candidate::StreamingPoolCandidate;
 use crate::scene::texture::environment_slots::EnvironmentSlots;
 use crate::scene::texture::sequence::played_sequence::PlayedSequence;
 use crate::scene::texture::texture_cache::texture_binding::TextureBinding;
@@ -81,7 +82,9 @@ pub(crate) struct TextureCache {
   /// Sweeps run so far, which order its released slots oldest first.
   sweeps: u64,
   environments: EnvironmentSlots,
-  workers: LoadWorkers,
+  /// The workers the loads of slots asked for go under: those of the scene taking its frame in (`ask_as`), else the
+  /// renderer's own, at a shown level's priority.
+  asker: LoadWorkers,
   /// What the loader threads make textures and their staging buffers on.
   device: wgpu::Device,
   /// Where the loader threads keep the textures they derive for the next run, if anywhere.
@@ -148,7 +151,7 @@ impl TextureCache {
       is_dirty: false,
       sweeps: 0,
       environments: EnvironmentSlots::default(),
-      workers: workers.clone(),
+      asker: workers.clone(),
       device: device.clone(),
       derived_data: None,
     }
@@ -158,11 +161,6 @@ impl TextureCache {
   /// integrated from its bump among them; with none, each is derived again every run.
   pub(crate) fn with_derived_data_cache(self, derived_data: Option<Arc<dyn DerivedDataCache>>) -> Self {
     Self { derived_data, ..self }
-  }
-
-  /// The loader threads its reads run on, which the scene's other loads share.
-  pub(crate) fn get_workers(&self) -> &LoadWorkers {
-    &self.workers
   }
 
   /// The cubes the scenes' surfaces name as their environment.
@@ -176,6 +174,18 @@ impl TextureCache {
 
   pub(crate) fn get_layout(&self) -> &wgpu::BindGroupLayout {
     &self.layout
+  }
+
+  /// Runs `then` with the slots it asks for loaded under `workers`, a scene's level's, so a texture loads at the
+  /// priority of the most urgent scene asking for it: one still loading for a scene behind is moved under one ahead
+  /// that asks for it too.
+  pub(crate) fn ask_as<R>(&mut self, workers: &LoadWorkers, then: impl FnOnce(&mut Self) -> R) -> R {
+    let outer: LoadWorkers = std::mem::replace(&mut self.asker, workers.clone());
+    let result: R = then(self);
+
+    self.asker = outer;
+
+    result
   }
 
   /// The slot a texture reference samples from, loading it on a loader thread the first time its source's scope asks
@@ -219,6 +229,8 @@ impl TextureCache {
       if known.as_ref().is_some_and(|known| !Arc::ptr_eq(known, source)) {
         *known = Some(Arc::clone(source));
         self.recheck(slot);
+      } else if self.is_asked_sooner(slot) {
+        self.load_again(slot);
       }
 
       return slot;
@@ -347,7 +359,7 @@ impl TextureCache {
     self.sweeps += 1;
 
     let mut freed: Vec<u32> = Vec::new();
-    let mut released: Vec<(u32, u64, [u64; 1])> = Vec::new();
+    let mut released: Vec<StreamingPoolCandidate<u32, u64, 1>> = Vec::new();
 
     for (index, slot) in self.slots.iter_mut().enumerate() {
       let index: u32 = index as u32;
@@ -357,7 +369,11 @@ impl TextureCache {
       } else if slot.bytes == 0 {
         freed.push(index);
       } else {
-        released.push((index, *slot.released.get_or_insert(self.sweeps), [slot.bytes]));
+        released.push(StreamingPoolCandidate {
+          key: index,
+          released: *slot.released.get_or_insert(self.sweeps),
+          bytes: [slot.bytes],
+        });
       }
     }
 

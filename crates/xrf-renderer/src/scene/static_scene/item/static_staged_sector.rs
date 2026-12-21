@@ -1,7 +1,7 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_material::XraySurfaceDescriptor;
 use xrf_renderer_contract::{StaticGeometryWords, StaticLayout, StaticSector, StaticVertexWords};
-use xrf_visual::{SectorInstanceGroup, SectorPackage, SectorSurface};
+use xrf_visual::{SectorInstanceGroup, SectorPackage, SectorProgressive, SectorSurface, VisualDrawRange};
 
 use crate::scene::static_scene::draw::static_class::StaticClass;
 use crate::scene::static_scene::geometry::static_geometry_source::StaticGeometrySource;
@@ -107,10 +107,10 @@ impl StaticStagedSector {
       StaticSurfaceBuilder::plan(surface, descriptors.get(surface.shader_id as usize))
         .is_some_and(|plan| plan.class == StaticClass::CutOut)
     };
-    let measure = |layout: StaticLayout, geometry: &StaticGeometryWords, (start, count): (u32, u32)| -> Vec<u32> {
+    let measure = |layout: StaticLayout, geometry: &StaticGeometryWords, band: VisualDrawRange| -> Vec<u32> {
       geometry
         .indices
-        .get(start as usize..start as usize + count as usize)
+        .get(band.start as usize..band.start as usize + band.count as usize)
         .map_or_else(Vec::new, |indices| {
           StaticTraceDensity::measure(layout, &geometry.words, indices)
         })
@@ -121,7 +121,7 @@ impl StaticStagedSector {
       .iter()
       .map(|section| {
         if is_cut_out(&section.surface) {
-          measure(StaticLayout::Baked, &baked, (section.draw.start, section.draw.count))
+          measure(StaticLayout::Baked, &baked, section.draw)
         } else {
           Vec::new()
         }
@@ -137,7 +137,7 @@ impl StaticStagedSector {
           measure(
             StaticSector::get_instance_layout(&group.geometry),
             geometry,
-            Self::list_bands(group).0[0],
+            Self::list_bands(group).bands[0],
           )
         } else {
           Vec::new()
@@ -168,15 +168,21 @@ impl StaticStagedSector {
     })
   }
 
-  /// The progressive bands of an instanced group, each a first index and a count, finest first, and the slide windows
-  /// they share; one band of its whole geometry for a group with none.
-  pub(crate) fn list_bands(group: &SectorInstanceGroup) -> (Vec<(u32, u32)>, u32) {
+  /// The progressive bands of an instanced group, finest first, and the slide windows they share; one band of its whole
+  /// geometry in one window for a group with none.
+  pub(crate) fn list_bands(group: &SectorInstanceGroup) -> SectorProgressive {
     match &group.progressive {
-      Some(progressive) if !progressive.bands.is_empty() => (
-        progressive.bands.iter().map(|band| (band.start, band.count)).collect(),
-        progressive.windows.max(1),
-      ),
-      _ => (vec![(0, group.geometry.index_count)], 1),
+      Some(progressive) if !progressive.bands.is_empty() => SectorProgressive {
+        windows: progressive.windows.max(1),
+        bands: progressive.bands.clone(),
+      },
+      _ => SectorProgressive {
+        windows: 1,
+        bands: vec![VisualDrawRange {
+          start: 0,
+          count: group.geometry.index_count,
+        }],
+      },
     }
   }
 

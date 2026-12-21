@@ -6,8 +6,8 @@ use crate::scene::texture::sequence::played_sequence::PlayedSequence;
 use crate::scene::texture::staged_texture::StagedTexture;
 use crate::scene::texture::texture_role::TextureRole;
 
-/// A slot's texture made on the GPU and staged by the loader thread that read it (`StagedTexture`), so the render thread
-/// only records its copies and binds it.
+/// A slot's texture made on the GPU and staged by the loader thread that read it (`StagedTexture`), so the render
+/// thread only records its copies and binds it.
 pub(super) struct ReadyTexture {
   pub(super) view: wgpu::TextureView,
   /// Its levels, a sequence's frames and shown texture both, waiting for a frame to record their copies.

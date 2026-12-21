@@ -17,7 +17,8 @@ impl PhysicsLevel {
   /// What names the level built from the collision form keyed `form` (the `ContentKey` of the form as read,
   /// `LevelCformGeometry::hash_content`) with `materials`: the build's revision, the kind each material makes of its
   /// faces, and the form. A saved state is restored only for the fingerprint it was saved with. The engine's own build
-  /// is checked apart, in each shape's header.
+  /// is checked apart, in each shape's header: a state another build saved is refused, and the level built again is
+  /// saved under the same fingerprint in its place.
   pub fn fingerprint(form: &[u8; 16], materials: &GameMtlFile) -> [u8; 16] {
     let kinds: Vec<u8> = Self::find_kinds(materials)
       .iter()

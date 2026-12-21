@@ -13,8 +13,9 @@ pub struct GameHost {
   tree: GameFileSystem,
   configs: Arc<GameConfigs>,
   materials: Arc<GameMtlFile>,
-  /// Where levels' built collision is kept between runs; `None` builds each level anew.
-  collision_cache: Option<Arc<dyn DerivedDataCache>>,
+  /// Where what levels derive from their files, their built collision among it, is kept between runs; `None` derives
+  /// it anew each run.
+  derived_data: Option<Arc<dyn DerivedDataCache>>,
   /// The levels opened that something still holds, which a game, a travel or a preload opening one shares.
   levels: GameLevelRegistry,
 }
@@ -26,14 +27,14 @@ impl GameHost {
       tree,
       configs: Arc::new(configs),
       materials: Arc::new(materials),
-      collision_cache: None,
+      derived_data: None,
       levels: GameLevelRegistry::default(),
     }
   }
 
-  /// Keeps levels' built collision in `cache`, `None` for none.
-  pub(crate) fn with_collision_cache(mut self, cache: Option<Arc<dyn DerivedDataCache>>) -> Self {
-    self.collision_cache = cache;
+  /// Keeps what levels derive from their files in `cache`, `None` for none.
+  pub(crate) fn with_derived_data(mut self, cache: Option<Arc<dyn DerivedDataCache>>) -> Self {
+    self.derived_data = cache;
     self
   }
 
@@ -49,8 +50,8 @@ impl GameHost {
     &self.materials
   }
 
-  pub(crate) fn get_collision_cache(&self) -> Option<&Arc<dyn DerivedDataCache>> {
-    self.collision_cache.as_ref()
+  pub(crate) fn get_derived_data(&self) -> Option<&Arc<dyn DerivedDataCache>> {
+    self.derived_data.as_ref()
   }
 
   pub(crate) fn get_levels(&self) -> &GameLevelRegistry {

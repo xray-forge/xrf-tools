@@ -8,6 +8,7 @@ use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_queue::TimeSliceQueue;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::scene::level::level_scene::LevelScene;
+use crate::scene::level::load::level_staged_sector::LevelStagedSector;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 use crate::scene::static_scene::item::static_staged_sector::StaticStagedSector;
 
@@ -28,7 +29,7 @@ impl LevelScene {
   /// frame. Otherwise `scheduler` grants the first `SECTORS_OFFERED` by their bytes in a round of their
   /// own, and each waits at most `SECTOR_WAIT_MOST` frames. Sectors that fail are kept for the world to be told of.
   pub(super) fn add_sectors(&mut self, context: &mut StaticItemContext<'_>, scheduler: &mut TimeSliceScheduler) {
-    for (handle, staged) in self.staging.take_staged() {
+    for LevelStagedSector { handle, staged, .. } in self.staging.take_staged() {
       match staged {
         Ok(staged) => self.pending.push((handle, staged)),
         Err(error) => {

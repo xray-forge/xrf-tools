@@ -10089,6 +10089,7 @@ dependencies = [
  "xrf-session",
  "xrf-sound",
  "xrf-spawn",
+ "xrf-streaming",
  "xrf-testing",
  "xrf-text",
  "xrf-vfs",
@@ -11064,6 +11065,7 @@ dependencies = [
  "xrf-particles",
  "xrf-renderer-core",
  "xrf-setting-schema",
+ "xrf-streaming",
  "xrf-units",
  "xrf-visual",
 ]

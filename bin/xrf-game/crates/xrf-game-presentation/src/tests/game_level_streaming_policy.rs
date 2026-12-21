@@ -6,6 +6,7 @@ use xrf_game_state::fixtures::fixture_states::travel_state;
 use xrf_game_state::{GameFrame, GameState};
 use xrf_streaming::StreamingPriority;
 
+use crate::play::game_level_distance::GameLevelDistance;
 use crate::play::game_level_distances::GameLevelDistances;
 use crate::play::game_level_streaming_policy::GameLevelStreamingPolicy;
 
@@ -23,11 +24,13 @@ fn policy(is_preloading: bool, range: u32) -> GameLevelStreamingPolicy {
 /// Three levels in reach: one near, one past the default range but within 1.5 times it, one farther with two nearer.
 fn distances() -> GameLevelDistances {
   GameLevelDistances {
-    levels: vec![
-      (String::from("near"), 40.0),
-      (String::from("edge"), 350.0),
-      (String::from("third"), 400.0),
-    ],
+    levels: [("near", 40.0), ("edge", 350.0), ("third", 400.0)]
+      .into_iter()
+      .map(|(name, distance)| GameLevelDistance {
+        name: String::from(name),
+        distance,
+      })
+      .collect(),
   }
 }
 

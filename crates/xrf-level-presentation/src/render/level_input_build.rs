@@ -17,7 +17,8 @@ pub(crate) struct LevelInputBuild {
 
 impl LevelInputBuild {
   /// Every pooled part a level's reads reach, each built as its own `get` builds it; a failure is left to the loads,
-  /// which read it again.
+  /// which read it again. A test walks every read's parts and fails on a pooled one missing here, so a part a read
+  /// comes to reach is added with it.
   const ALL: [Self; 9] = [
     Self::of::<LevelGeometryPart>(|level, search| {
       let _ = LevelGeometryPart::get(level, search);
@@ -69,16 +70,10 @@ impl LevelInputBuild {
     while let Some(part) = pending.pop() {
       if !part.is_pooled() {
         pending.extend(part.get_dependencies().iter().rev());
-      } else if let Some(build) = Self::find(part) {
-        if !builds.iter().any(|listed| listed.part == part) {
-          builds.push(build);
-        }
-      } else {
-        debug_assert!(
-          false,
-          "The pooled part '{}' has no build ahead of its loads",
-          part.get_name()
-        );
+      } else if let Some(build) = Self::find(part)
+        && !builds.iter().any(|listed| listed.part == part)
+      {
+        builds.push(build);
       }
     }
 

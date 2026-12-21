@@ -28,8 +28,8 @@ impl<'s> TraceInputs<'s> {
         .list_trace_sectors()
         .filter(|(_, sections, groups)| !sections.is_empty() || !groups.is_empty())
         .collect(),
-      // Every model in the scene, as a mesh's ray tracing geometry lives while the mesh is resident: one put in ahead of
-      // its objects stands built once they come, and it goes with the model.
+      // Every model in the scene, as a mesh's ray tracing geometry lives while the mesh is resident: one put in ahead
+      // of its objects stands built once they come, and it goes with the model.
       models: statics.list_trace_models().collect(),
       objects,
       movable,

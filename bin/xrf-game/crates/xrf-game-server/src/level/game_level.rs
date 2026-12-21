@@ -88,7 +88,7 @@ impl GameLevel {
       ..SessionSnapshot::new(
         SessionId::generate(),
         SelectedLevel {
-          derived_data: host.get_collision_cache().cloned(),
+          derived_data: host.get_derived_data().cloned(),
           ..derived.value
         },
       )

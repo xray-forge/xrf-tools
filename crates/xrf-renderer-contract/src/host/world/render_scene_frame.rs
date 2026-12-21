@@ -3,6 +3,7 @@ use std::time::{Duration, Instant};
 
 use xrf_collections::{HashMap, HashSet};
 use xrf_math::glam::Vec3;
+use xrf_streaming::LoadWorkers;
 
 use crate::host::level::render_level_source::RenderLevelSource;
 use crate::host::world::feedback::render_streaming_progress::RenderStreamingProgress;
@@ -16,6 +17,9 @@ use crate::viewport::render_viewport_id::RenderViewportId;
 /// effects' and moving zones' state.
 pub struct RenderSceneFrame {
   pub source: Arc<dyn RenderLevelSource>,
+  /// The workers the level's own loads go under, its handle's: the renderer stages the scene's sectors and loads the
+  /// textures it asks for under them, so they follow the level's priority, and a level let go drops what it queued.
+  pub workers: LoadWorkers,
   /// The frame on which the world first played the level; the level's clock (`LevelScene::get_time`), effects and
   /// sound all run from it, so they keep one time, and a sequence's times count from it.
   pub opened: Instant,

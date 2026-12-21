@@ -30,6 +30,27 @@ impl<T> LoaderReceiver<T> {
       .try_recv()
   }
 
+  /// Takes what the loader behind `pending` answered, once, leaving nothing pending afterwards; a loader gone without
+  /// answering, as one that panicked is, also ends the wait, logged by `what` it loads, so its owner settles anyway.
+  pub fn take_answer(pending: &mut Option<Self>, what: &str) -> Option<T> {
+    let answer: Result<T, TryRecvError> = pending.as_mut()?.try_recv();
+
+    match answer {
+      Ok(value) => {
+        *pending = None;
+
+        Some(value)
+      }
+      Err(TryRecvError::Empty) => None,
+      Err(TryRecvError::Disconnected) => {
+        *pending = None;
+        log::error!("The {what} loader stopped without answering");
+
+        None
+      }
+    }
+  }
+
   /// Every answer already sent, without waiting.
   pub fn try_iter(&mut self) -> TryIter<'_, T> {
     self

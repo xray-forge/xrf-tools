@@ -138,8 +138,8 @@ fn each_read_asks_for_every_part_it_declares_and_no_other() {
       .parts
       .take_requested()
       .into_iter()
-      .filter(|(reader, _)| *reader == read.get_name())
-      .map(|(_, part)| part)
+      .filter(|request| request.reader == read.get_name())
+      .map(|request| request.part)
       .collect();
     let declared: HashSet<SessionPartId> = LevelRenderSource::list_dependencies(read).iter().copied().collect();
     let missed: Vec<&str> = declared.difference(&requested).map(|part| part.get_name()).collect();

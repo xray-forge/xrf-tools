@@ -66,8 +66,8 @@ impl BvhTracer {
   /// The tracer over `face_count` faces, each a triangle `triangle` gives, with the hierarchy [`Self::save_hierarchy`]
   /// saved over the same faces, on the caller's thread. The hierarchy is checked whole before it is used: its length
   /// matches its counts before anything is allocated, each child a node holds lies within the tree and below that node,
-  /// so every walk ends, and the blocks hold each face once. A hierarchy built over other faces of the same count passes
-  /// these checks and answers wrongly, so the caller keys it by its faces.
+  /// so every walk ends, and the blocks hold each face once. A hierarchy built over other faces of the same count
+  /// passes these checks and answers wrongly, so the caller keys it by its faces.
   ///
   /// # Errors
   ///

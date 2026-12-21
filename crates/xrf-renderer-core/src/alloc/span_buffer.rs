@@ -229,7 +229,8 @@ impl SpanBuffer {
 
     assert!(
       u64::from(first) + u64::from(count) <= u64::from(span.count) && source_offset + bytes <= source.size(),
-      "A copy of {count} elements from element {first} does not fit span buffer '{}''s span of {} elements, or its source",
+      "A copy of {count} elements from element {first} does not fit span buffer '{}''s span of {} elements, or its \
+       source",
       lane.lane.label,
       span.count,
     );

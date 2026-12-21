@@ -212,8 +212,15 @@ impl GameRunning {
 
   /// Keeps level `name`, read beside the one played, loaded in `view`, followed each frame
   /// ([`Self::follow_streaming`]): pinned unless the streaming policy asked for it, and in place of the same level kept
-  /// before. The policy chooses again, as the level may no longer be wanted.
-  pub(crate) fn preload(&mut self, view: &GameView, name: &str, level: Arc<dyn WorldLevelSource>) {
+  /// before. The policy chooses again, as the level may no longer be wanted. A level read while it came to be shown is
+  /// not kept: the level shown has its own scene, and a second would hold the level twice.
+  pub(crate) fn preload(&mut self, view: &GameView, shown: &str, name: &str, level: Arc<dyn WorldLevelSource>) {
+    if name.eq_ignore_ascii_case(shown) {
+      log::info!("Level '{name}' is shown, so its preload is not kept");
+
+      return;
+    }
+
     let is_requested: bool = self
       .requested
       .iter()

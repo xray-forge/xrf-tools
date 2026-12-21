@@ -2,12 +2,12 @@ use std::sync::Arc;
 use std::task::Waker;
 use std::time::Duration;
 
-use rayon::ThreadPool;
 use xrf_build_info::build_info;
 use xrf_error::XrfResult;
 use xrf_game_presentation::GameRunEnd;
 use xrf_game_server::{GameLoadRequest, GameServer, GameServerNotice};
 use xrf_job::ExecutionRequest;
+use xrf_streaming::LoadWorkers;
 
 use crate::directories::game_directories::GameDirectories;
 use crate::launch::game_launch_plan::GameLaunchPlan;
@@ -29,12 +29,12 @@ impl GameRun {
     plan: &GameLaunchPlan,
     directories: &GameDirectories,
   ) -> XrfResult<GameServer<()>> {
-    let pool: Arc<ThreadPool> = Arc::new(ExecutionRequest::Auto.resolve().build_pool()?);
+    let workers: LoadWorkers = LoadWorkers::new(Arc::new(ExecutionRequest::Auto.resolve().build_pool()?));
     let server: GameServer<()> = GameServer::new(
       plan.read_tree()?,
       plan.run.get_mode(),
       build_info!(),
-      pool,
+      workers,
       Waker::noop().clone(),
     );
 
@@ -59,7 +59,7 @@ impl GameRun {
     let request: GameLoadRequest = replay.read_start(plan.read_tree()?, true, false)?;
     let mut server: GameServer<()> = Self::create_headless_server(plan, directories)?;
 
-    server.start(request, true)?;
+    server.start(request, true);
 
     loop {
       server.wait(Self::VERDICT_WAIT);

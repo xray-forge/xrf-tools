@@ -17,6 +17,7 @@ use xrf_renderer_contract::{
   RenderViewportId, RenderViewportLayout, RenderWorld, StaticSector,
 };
 use xrf_renderer_core::ProxyAllocator;
+use xrf_streaming::LoadWorkers;
 
 use crate::capture::record::record_event::RecordEvent;
 use crate::context::gpu_context::GpuContext;
@@ -77,6 +78,7 @@ impl RenderLevelSource for SectorSource {
 struct SectorWorld {
   opened: Option<Instant>,
   is_cut: Arc<AtomicBool>,
+  workers: LoadWorkers,
 }
 
 impl SectorWorld {
@@ -152,6 +154,7 @@ impl RenderWorld for SectorWorld {
       SCENE,
       RenderSceneFrame {
         source: Arc::new(SectorSource),
+        workers: self.workers.clone(),
         opened,
         level_time: played,
         engine_time: played,
@@ -283,12 +286,14 @@ fn makes_no_pipeline_once_its_first_frame_is_drawn() {
   }
 
   let is_cut: Arc<AtomicBool> = Arc::default();
+  let workers: LoadWorkers = create_workers();
   let queue: RenderQueue = RenderQueue::new(
-    create_workers(),
+    workers.clone(),
     Arc::new(CheckoutLibraries),
     Arc::new(Mutex::new(SectorWorld {
       opened: None,
       is_cut: Arc::clone(&is_cut),
+      workers,
     })),
   );
 

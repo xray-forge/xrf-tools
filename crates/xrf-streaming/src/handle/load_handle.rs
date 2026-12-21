@@ -30,7 +30,7 @@ impl LoadHandle {
     self.state.set_priority(priority);
   }
 
-  /// Its priority, or that of the handle it sits within where it set none.
+  /// Its priority, or that of the handle it sits within where it set none; the lowest once either is released.
   pub fn get_priority(&self) -> StreamingPriority {
     self.state.get_priority()
   }

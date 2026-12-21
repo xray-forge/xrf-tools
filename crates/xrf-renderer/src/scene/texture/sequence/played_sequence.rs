@@ -15,8 +15,8 @@ pub(crate) struct PlayedSequence {
 }
 
 impl PlayedSequence {
-  /// Stages a sequence's frames and its first shown (`DecodedTexture::stage_layers`), answering it with the view its slot
-  /// binds and the copies a frame records before it plays.
+  /// Stages a sequence's frames and its first shown (`DecodedTexture::stage_layers`), answering it with the view its
+  /// slot binds and the copies a frame records before it plays.
   pub(crate) fn stage(
     device: &wgpu::Device,
     sequence: &DecodedSequence,

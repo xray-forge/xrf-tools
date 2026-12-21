@@ -328,6 +328,7 @@ impl WorldLevel {
 
     RenderSceneFrame {
       source: Arc::clone(self.streaming.get_source()) as Arc<dyn RenderLevelSource>,
+      workers: self.workers.clone(),
       opened,
       level_time: clock,
       engine_time: engine,
@@ -390,6 +391,7 @@ impl WorldLevel {
 
     RenderSceneFrame {
       source: Arc::clone(self.streaming.get_source()) as Arc<dyn RenderLevelSource>,
+      workers: self.workers.clone(),
       opened,
       level_time: clock,
       engine_time: engine,

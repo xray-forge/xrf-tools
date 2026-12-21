@@ -11,17 +11,18 @@ use crate::graph::load_producer::LoadProducer;
 use crate::graph::pending_load::PendingLoad;
 use crate::handle::load_handle::LoadHandle;
 use crate::handle::load_handle_state::LoadHandleState;
+use crate::handle::streaming_priority::StreamingPriority;
 
 /// The pool every loader reads and decodes on, the renderer's, the world's and the level source's alike: the
 /// application's own, handed in, so a level opening beside other work shares one width rather than adding a pool the
 /// size of the machine.
 ///
 /// Every loader submits its loads through it, under a handle (`LoadHandle`) and with a class (`LoadPriority`), into one
-/// queue its clones share: the loads of a level shown run ahead of those of a level kept loaded, a level's longest loads
-/// start ahead of the hundreds queued before them, and one bound holds every loader together, so other work on the pool
-/// waits behind two rounds of loads at most (`LoadDispatcher`). A load that takes others as inputs is queued only once
-/// they settled (`launch`), so none waits for another inside the pool. Loads submitted under no handle take the
-/// workers' own, at the highest priority, as a level shown has, and never released.
+/// queue its clones share: the loads of a level shown run ahead of those of a level kept loaded, a level's longest
+/// loads start ahead of the hundreds queued before them, and one bound holds every loader together, so other work on
+/// the pool waits behind two rounds of loads at most (`LoadDispatcher`). A load that takes others as inputs is queued
+/// only once they settled (`launch`), so none waits for another inside the pool. Loads submitted under no handle take
+/// the workers' own, at the highest priority, as a level shown has, and never released.
 #[derive(Clone)]
 pub struct LoadWorkers {
   pool: Arc<ThreadPool>,
@@ -58,14 +59,19 @@ impl LoadWorkers {
     }
   }
 
+  /// The priority its loads run at now: its handle's.
+  pub fn get_priority(&self) -> StreamingPriority {
+    self.handle.get_priority()
+  }
+
   /// How many threads the pool runs.
   pub fn get_width(&self) -> usize {
     self.pool.current_num_threads()
   }
 
-  /// Queues `work` to run on the pool by its handle's priority and its own, returning at once; whatever parallel work it
-  /// does runs on the same pool. It is the submitter's alone: once its handle is released it is dropped unrun where it
-  /// has not started, as are loads still queued when the last clone goes. A load whose result loads of other handles
+  /// Queues `work` to run on the pool by its handle's priority and its own, returning at once; whatever parallel work
+  /// it does runs on the same pool. It is the submitter's alone: once its handle is released it is dropped unrun where
+  /// it has not started, as are loads still queued when the last clone goes. A load whose result loads of other handles
   /// may read is launched instead.
   pub fn submit(&self, priority: LoadPriority, work: impl FnOnce() + Send + 'static) {
     self.dispatcher.submit(&self.handle, priority, true, Box::new(work));
@@ -133,8 +139,9 @@ impl LoadWorkers {
     self.pool.install(work)
   }
 
-  /// The pool itself, for the frame's work where the frame's own pool did not start.
-  pub fn get_pool(&self) -> &ThreadPool {
+  /// The pool itself, for the frame's work where the frame's own pool did not start, and for a load whose work keeps
+  /// the pool it ran on.
+  pub fn get_pool(&self) -> &Arc<ThreadPool> {
     &self.pool
   }
 }

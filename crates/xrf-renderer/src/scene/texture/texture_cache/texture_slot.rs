@@ -2,6 +2,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use xrf_renderer_contract::{RenderAssetSource, RenderTextureState};
+use xrf_streaming::LoadWorkers;
 
 use crate::scene::texture::texture_role::TextureRole;
 
@@ -24,6 +25,8 @@ pub(super) struct TextureSlot {
   /// Bumped each time it is freed or loaded again, so a load asked for its last texture is neither started nor uploaded
   /// into its next; shared with its loads on the loader threads.
   pub(super) generation: Arc<AtomicU32>,
+  /// The workers its last load went under, whose priority it runs at; none before its first.
+  pub(super) loader: Option<LoadWorkers>,
   /// The stamp of the file it was last read from, none where it has none.
   pub(super) stamp: Option<u64>,
   /// Bytes its texture holds on the GPU; none while something stands in for it.
@@ -45,6 +48,7 @@ impl TextureSlot {
       is_blue_free: false,
       source: None,
       generation,
+      loader: None,
       stamp: None,
       bytes: 0,
       released: None,
@@ -69,6 +73,7 @@ impl TextureSlot {
       is_blue_free: false,
       source: Some(Arc::clone(source)),
       generation,
+      loader: None,
       stamp: None,
       bytes: 0,
       released: None,

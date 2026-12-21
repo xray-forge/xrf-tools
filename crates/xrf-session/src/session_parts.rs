@@ -12,6 +12,8 @@ use crate::session_part::SessionPart;
 use crate::session_part_cell::SessionPartCell;
 use crate::session_part_id::SessionPartId;
 use crate::session_part_reader::SessionPartReader;
+#[cfg(any(test, feature = "fixtures"))]
+use crate::session_part_request::SessionPartRequest;
 use crate::session_part_slot::SessionPartSlot;
 use crate::session_part_state::SessionPartState;
 
@@ -29,9 +31,9 @@ pub struct SessionParts {
   /// The declared reads under way, checked as builds are. One that panicked stays, its record named by no search again.
   #[cfg(any(test, feature = "fixtures"))]
   reads: Mutex<Vec<SessionDeclaredRead>>,
-  /// Each part a declared read asked for, by the read's name, until a test takes them.
+  /// Each part a declared read asked for, until a test takes them.
   #[cfg(any(test, feature = "fixtures"))]
-  requested: Mutex<Vec<(&'static str, SessionPartId)>>,
+  requested: Mutex<Vec<SessionPartRequest>>,
 }
 
 impl SessionParts {
@@ -347,14 +349,17 @@ impl SessionParts {
         .requested
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
-        .push((read.name, part));
+        .push(SessionPartRequest {
+          reader: read.name,
+          part,
+        });
     }
   }
 
-  /// Takes the parts declared reads asked for since the last take, each with the read's name, so a test can show a
-  /// read reaches every part it names.
+  /// Takes the parts declared reads asked for since the last take, so a test can show a read reaches every part it
+  /// names.
   #[cfg(any(test, feature = "fixtures"))]
-  pub fn take_requested(&self) -> Vec<(&'static str, SessionPartId)> {
+  pub fn take_requested(&self) -> Vec<SessionPartRequest> {
     std::mem::take(&mut *self.requested.lock().unwrap_or_else(PoisonError::into_inner))
   }
 

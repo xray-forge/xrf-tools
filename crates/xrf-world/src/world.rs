@@ -299,8 +299,8 @@ impl World {
     }
   }
 
-  /// Lets go of a level `load_level` kept: once no viewport shows it, its scene goes where it was never ready, else it is
-  /// released, kept at the lowest priority until the renderer evicts it, unless a source asks for its level again.
+  /// Lets go of a level `load_level` kept: once no viewport shows it, its scene goes where it was never ready, else it
+  /// is released, kept at the lowest priority until the renderer evicts it, unless a source asks for its level again.
   pub fn unload_level(&mut self, scene: RenderSceneId) {
     if let Some(kept) = self.scenes.get_mut(&scene) {
       kept.is_resident = false;
@@ -455,8 +455,8 @@ impl World {
     }
   }
 
-  /// Opens host one-shot sounds for the level a viewport shows; `None` without a level. Open once per level and play from
-  /// the host's thread.
+  /// Opens host one-shot sounds for the level a viewport shows; `None` without a level. Open once per level and play
+  /// from the host's thread.
   pub fn open_one_shot_sounds(&self, viewport: RenderViewportId) -> Option<WorldOneShotSounds> {
     self.get_scene(viewport).map(|scene| scene.level.open_one_shot_sounds())
   }
@@ -602,7 +602,8 @@ impl RenderWorld for World {
       }
     }));
 
-    // A resident scene no viewport shows streams by the toggles every viewport starts with, none of its own asking more.
+    // A resident scene no viewport shows streams by the toggles every viewport starts with, none of its own asking
+    // more.
     let resident: WorldToggles = WorldToggles::default();
 
     // A released scene the renderer let go is dropped, unless a source asked for its level again since.

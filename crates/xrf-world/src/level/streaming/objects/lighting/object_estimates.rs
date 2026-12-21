@@ -154,7 +154,8 @@ impl ObjectEstimates {
     taken
   }
 
-  /// Estimates lighting at the sphere `request` places, at its engine-space centre and placed radius, in renderer space.
+  /// Estimates lighting at the sphere `request` places, at its engine-space centre and placed radius, in renderer
+  /// space.
   fn estimate(estimator: &HemiEstimator, request: &EstimateRequest) -> StaticObjectHemisphere {
     let centre: Vec3 = EngineSpace::mirror(request.transform.transform_point3(request.sphere.truncate()));
     let scale: f32 = request

@@ -124,7 +124,7 @@ impl GameLevelLoader {
   /// Returns an error when the level's collision does not build.
   pub(crate) fn build_world(host: &GameHost, form: &LevelCollisionForm, level_name: &str) -> XrfResult<PhysicsWorld> {
     let started: Instant = Instant::now();
-    let level: PhysicsLevel = match host.get_collision_cache() {
+    let level: PhysicsLevel = match host.get_derived_data() {
       Some(cache) => Self::read_cached_level(cache.as_ref(), form, host.get_materials(), level_name)?,
       None => {
         log::info!("Physics: '{level_name}' is built, as this run keeps no collision cache");
@@ -158,8 +158,9 @@ impl GameLevelLoader {
     let key: DerivedDataKey = DerivedDataKey::new(Self::PHYSICS_BUCKET, fingerprint);
 
     match cache.get(key) {
-      // SAFETY: the game's own cache holds only what this function wrote, or what came of it by accident; a file there
-      // can be crafted only by someone who can already change the game's own files.
+      // SAFETY: the cache reads only the game's own cache directory, which holds what this function wrote; the header's
+      // checksum and build id refuse bytes damaged or saved by another engine build, and a file crafted there needs
+      // the right to change the game's own files already.
       Some(bytes) => match unsafe { PhysicsLevel::restore_state(&bytes, &fingerprint) } {
         Ok(level) => return Ok(level),
         Err(error) => {

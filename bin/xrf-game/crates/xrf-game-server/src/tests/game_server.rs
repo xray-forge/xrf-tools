@@ -54,7 +54,7 @@ fn wait_load_pause<P: GameLoadParts>(server: &GameServer<P>, is_held: bool) {
 /// Starts a new game from spawn `all` on `server`, returning its load and the notice of it.
 fn start<P: GameLoadParts>(server: &mut GameServer<P>) -> (GameLoadId, Arc<GameLoadProgress>) {
   let request: GameLoadRequest = server.create_request("all", GameLoadSource::new_game(Some(7), GameRules::default()));
-  let load: GameLoadId = server.start(request, false).expect("the load starts");
+  let load: GameLoadId = server.start(request, false);
 
   match server.take_notices().as_slice() {
     [

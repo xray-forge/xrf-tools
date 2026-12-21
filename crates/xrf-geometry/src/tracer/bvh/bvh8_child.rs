@@ -1,7 +1,7 @@
 use std::ops::Range;
 
-/// What lies in one box of a [`super::bvh8_node::Bvh8Node`]: a node below by its place, or a leaf by its first block and
-/// whether a second follows, in one number so that a walk's stack stays small.
+/// What lies in one box of a [`super::bvh8_node::Bvh8Node`]: a node below by its place, or a leaf by its first block
+/// and whether a second follows, in one number so that a walk's stack stays small.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Bvh8Child(u32);
 

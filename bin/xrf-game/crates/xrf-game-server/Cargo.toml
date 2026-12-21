@@ -70,6 +70,7 @@ xrf-profiler = { workspace = true }
 xrf-session = { workspace = true }
 xrf-sound = { workspace = true }
 xrf-spawn = { workspace = true }
+xrf-streaming = { workspace = true }
 xrf-testing = { workspace = true, optional = true }
 xrf-text = { workspace = true }
 xrf-vfs = { workspace = true }

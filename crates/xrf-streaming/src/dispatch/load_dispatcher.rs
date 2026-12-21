@@ -13,9 +13,10 @@ use crate::handle::load_handle_state::LoadHandleState;
 ///
 /// It hands them over from outside the pool on purpose: a job spawned from one of the pool's threads goes to that
 /// thread's own queue, which the pool runs before anything queued from outside, so loads that started their followers
-/// would hold every other job on the pool back until the queue ran dry. A load whose handle's release drops it is dropped
-/// as it starts where it was handed over before the release. Dropped, it lets go of the loads not handed over yet and
-/// ends its thread.
+/// would hold every other job on the pool back until the queue ran dry. A load whose handle's release drops it is
+/// dropped as it starts where it was handed over before the release. Dropped, it lets go of the loads not handed over
+/// yet and ends its thread, waiting for it unless the drop runs on that thread, as when a load dropped there held the
+/// last workers.
 pub(crate) struct LoadDispatcher {
   queue: Arc<LoadQueue>,
   thread: Option<JoinHandle<()>>,
@@ -66,7 +67,9 @@ impl Drop for LoadDispatcher {
   fn drop(&mut self) {
     self.queue.close();
 
-    if let Some(thread) = self.thread.take() {
+    if let Some(thread) = self.thread.take()
+      && thread.thread().id() != std::thread::current().id()
+    {
       let _ = thread.join();
     }
   }

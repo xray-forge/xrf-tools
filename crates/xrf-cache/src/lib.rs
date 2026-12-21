@@ -5,9 +5,7 @@ pub(crate) mod app_cache_eviction;
 pub(crate) mod app_cache_policy;
 pub(crate) mod app_cache_store;
 pub(crate) mod derived_data_cache;
-pub(crate) mod derived_data_hierarchy;
 pub(crate) mod derived_data_key;
-pub(crate) mod packaged_derived_data;
 
 #[cfg(test)]
 mod tests;

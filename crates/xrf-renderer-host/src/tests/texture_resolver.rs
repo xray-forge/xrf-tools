@@ -50,8 +50,8 @@ fn resolves_a_reference_once_and_again_after_forget() {
   );
 }
 
-/// A level's texture found in the shared tree, or nowhere, resolves in the tree's scope, which every source over the same
-/// roots states for it; one beside the level, or not looked for yet, in the level's own.
+/// A level's texture found in the shared tree, or nowhere, resolves in the tree's scope, which every source over the
+/// same roots states for it; one beside the level, or not looked for yet, in the level's own.
 #[test]
 fn states_the_shared_trees_scope_for_a_texture_found_there() {
   let roots: XrayRoots = XrayRoots::one(

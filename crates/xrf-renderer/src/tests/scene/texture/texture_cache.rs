@@ -10,7 +10,7 @@ use xrf_collections::{HashMap, HashSet};
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::testing::{TEST_WORKER_NAME, create_test_pool};
 use xrf_renderer_contract::{RenderAssetSource, RenderTextureFiltering, RenderTextureGroup, RenderTextureState};
-use xrf_streaming::{LoadPriority, LoadWorkers};
+use xrf_streaming::{LoadHandle, LoadPriority, LoadWorkers, StreamingPriority};
 
 use crate::context::gpu_context::GpuContext;
 use crate::scene::streaming_pool::StreamingPool;
@@ -233,7 +233,8 @@ fn tells_a_distortion_map_without_blue_once_it_is_up() {
   assert!(!cache.is_blue_free(TextureCache::MISSING_SLOT));
 }
 
-// The bindless array holds flat textures alone: a cube named as a level texture is refused, not drawn by its first face.
+// The bindless array holds flat textures alone: a cube named as a level texture is refused, not drawn by its first
+// face.
 #[test]
 fn refuses_a_cube_named_as_a_level_texture() {
   let Some(context) = create_test_context("to upload to") else {
@@ -405,6 +406,53 @@ fn starts_a_terrains_heights_ahead_of_the_loads_queued_before_them() {
   let position = |name: &str| reads.iter().position(|read| read.starts_with(name)).expect("read");
 
   assert!(position("terrain") < position("second"), "read in the order {reads:?}");
+}
+
+// A texture loads at the priority of the most urgent scene asking for it: one queued for a scene kept loaded behind is
+// moved ahead once a shown scene asks for it too.
+#[test]
+fn moves_a_texture_still_loading_for_a_scene_behind_under_a_scene_ahead_asking_for_it() {
+  let Some(context) = create_test_context("to upload to") else {
+    return;
+  };
+  let (told, heard) = channel();
+  let source: Arc<dyn RenderAssetSource> = Arc::new(ReadTellingSource { told: Mutex::new(told) });
+  let workers: LoadWorkers = LoadWorkers::new(Arc::new(create_test_pool(1)));
+  let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &workers);
+  let handle: LoadHandle = workers.create_handle();
+  let behind: LoadWorkers = workers.with_handle(&handle);
+  let (open, gate) = channel::<()>();
+
+  handle.set_priority(StreamingPriority::Low);
+  // The one worker is held, so the loads queue behind it.
+  workers.submit(LoadPriority::Normal, move || {
+    let _ = gate.recv_timeout(WAIT);
+  });
+  cache.ask_as(&behind, |cache| {
+    for reference in ["first", "second", "third"] {
+      cache.request(reference, TextureRole::Base, &source, &mut BTreeSet::new());
+    }
+  });
+  cache.ask_as(&workers, |cache| {
+    cache.request("third", TextureRole::Base, &source, &mut BTreeSet::new());
+  });
+
+  drop(open);
+
+  let reads: Vec<String> = (0..3)
+    .map(|_| heard.recv_timeout(WAIT).expect("a texture is read"))
+    .collect();
+
+  // The first is handed to the pool beside the held load, two rounds of its width being in flight.
+  assert_eq!(
+    reads,
+    ["first", "third", "second"],
+    "the texture asked for ahead is read before those still queued behind, once"
+  );
+  assert!(
+    heard.recv_timeout(QUIET / 5).is_err(),
+    "the load moved ahead is not read again"
+  );
 }
 
 /// A source holding nothing, counting its reads and what it was told to forget, its files stamped `stamp`.
@@ -809,7 +857,8 @@ impl RenderAssetSource for LevelSource {
   }
 }
 
-// Two levels open at once load what both read from the shared tree once, and keep apart what either holds beside itself.
+// Two levels open at once load what both read from the shared tree once, and keep apart what either holds beside
+// itself.
 #[test]
 fn shares_a_slot_between_levels_reading_the_same_file() {
   let Some(context) = create_test_context("to upload to") else {

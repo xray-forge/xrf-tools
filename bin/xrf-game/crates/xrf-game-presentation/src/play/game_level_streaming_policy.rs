@@ -1,12 +1,14 @@
 use std::sync::Arc;
 
-use xrf_game_graph::{GameGraph, GameVertexId};
+use xrf_game_graph::{GameGraph, GameGraphLevelDistance, GameVertexId};
 use xrf_game_settings::GameStreamingSettings;
 use xrf_game_state::GameFrame;
 use xrf_streaming::StreamingPriority;
 use xrf_world::World;
 
+use crate::play::game_level_distance::GameLevelDistance;
 use crate::play::game_level_distances::GameLevelDistances;
+use crate::play::game_level_streaming_band::GameLevelStreamingBand;
 
 /// Chooses the levels kept loaded beside the one played and how urgently each streams in, by the player's path along
 /// the game graph to the nearest changer leading to each, as World Partition streams cells by their distance to a
@@ -27,10 +29,19 @@ pub(crate) struct GameLevelStreamingPolicy {
 impl GameLevelStreamingPolicy {
   /// The shares of the preload range within which a level's loads take each priority, nearest first; past the range a
   /// level keeps the priority of one only kept loaded.
-  const BANDS: [(f32, StreamingPriority); 3] = [
-    (1.0 / 6.0, StreamingPriority::Highest),
-    (0.5, StreamingPriority::High),
-    (1.0, StreamingPriority::Normal),
+  const BANDS: [GameLevelStreamingBand; 3] = [
+    GameLevelStreamingBand {
+      share: 1.0 / 6.0,
+      priority: StreamingPriority::Highest,
+    },
+    GameLevelStreamingBand {
+      share: 0.5,
+      priority: StreamingPriority::High,
+    },
+    GameLevelStreamingBand {
+      share: 1.0,
+      priority: StreamingPriority::Normal,
+    },
   ];
   /// How many times the preload range a level's changer may lie before the level is let go, so a player walking at
   /// the edge of the range does not load and unload the level over and over.
@@ -75,10 +86,13 @@ impl GameLevelStreamingPolicy {
         .graph
         .find_level_distances(vertex, self.preload_range * Self::UNLOAD_SCALE)
         .into_iter()
-        .filter_map(|(level, distance)| {
+        .filter_map(|GameGraphLevelDistance { level, distance }| {
           let name: &str = &self.graph.get_levels().iter().find(|known| known.id == level)?.name;
 
-          Some((name.to_owned(), distance))
+          Some(GameLevelDistance {
+            name: name.to_owned(),
+            distance,
+          })
         })
         .collect(),
     })
@@ -102,8 +116,8 @@ impl GameLevelStreamingPolicy {
       } else {
         0
       })
-      .filter(move |(_, distance)| *distance <= range)
-      .map(|(name, _)| name.as_str())
+      .filter(move |level| level.distance <= range)
+      .map(|level| level.name.as_str())
   }
 
   /// Returns whether level `name`, preloaded by the policy, stays so by `distances`: preloading on, its changer within
@@ -122,8 +136,8 @@ impl GameLevelStreamingPolicy {
       .and_then(|distance| {
         Self::BANDS
           .iter()
-          .find(|(share, _)| distance <= share * self.preload_range)
+          .find(|band| distance <= band.share * self.preload_range)
       })
-      .map_or(World::RESIDENT_PRIORITY, |(_, priority)| *priority)
+      .map_or(World::RESIDENT_PRIORITY, |band| band.priority)
   }
 }
