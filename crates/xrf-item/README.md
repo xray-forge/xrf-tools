@@ -1,8 +1,8 @@
 # xrf-item
 
-What a S.T.A.L.K.E.R. inventory item's config section says of it to anyone showing it: what sort of item it is, the
-model it lies in the world as, the addons it takes, and its icon. The native game lists its items through it, and the
-editor and [xrf-sprite](../xrf-sprite/README.md) the items of a tree, so all of them sort and picture an item alike.
+Reads what an inventory item's config section says to anything that shows it: its category, world model, weapon addons,
+icon cells and icon picture. The native game, the editor and [xrf-sprite](../xrf-sprite/README.md) all read items
+through it, so they sort and picture an item the same way.
 
 ```rust
 use xrf_math::Rect;
@@ -26,42 +26,55 @@ let rendered: Item = Item::read(&ltx, "wpn_ak74", &|path| path.as_str().ends_wit
 assert!(matches!(rendered.icon.source, ItemIconSource::Rendered { .. }));
 ```
 
-## An item's icon
+## Icons
 
-An icon is sized in cells (`inv_grid_width`, `inv_grid_height`), which are units of layout and never pixels: a screen
-draws a cell as large as it likes, and a picture has as many pixels a cell as it was made with. Its picture comes from
-the first of these the item has:
+An icon's size is in cells (`inv_grid_width`, `inv_grid_height`). A cell is a layout unit, not a pixel count: a screen
+draws it at any size, and a picture has whatever pixels per cell it was made with.
 
-1. **Its own file**: `inv_icon`, a texture named as the engine names one (`inv_icon = ui\my_mod\medkit`). One the tree
-   lacks is still the item's, so a mistake shows as a missing picture rather than as another item's.
-2. **A picture rendered from its model**: the texture `ui\item_icons\<section>`, where the tree holds it. Nothing
-   declares it: adding the file gives the item the picture, and removing it gives back the sheet's.
-3. **The sheet**: the cell `inv_grid_x`, `inv_grid_y` of `ui\ui_icon_equipment`, as every X-Ray engine reads it.
-4. **Its model alone**: an item with none of these that names how to draw one (`inv_icon_render`), so an item can be
+The picture comes from the first source the item has (`ItemIconSource`):
+
+1. **Own file**: `inv_icon` names a texture as the engine does (`inv_icon = ui\my_mod\medkit`). The file is not looked
+   up, so a missing one shows as a missing picture, never as another item's.
+2. **Rendered file**: `ui\item_icons\<section>`, when the tree holds it. No key declares it: adding the file gives the
+   item that picture, and removing it restores the sheet's.
+3. **Sheet**: the cell at `inv_grid_x`, `inv_grid_y` on `ui\ui_icon_equipment`, as every X-Ray engine reads it.
+4. **Model**: an item with none of the above that sets `inv_icon_render` is drawn from its model. An item can then be
    added without touching the sheet.
 
-`inv_icon_render` names the section an icon is drawn from a model by (`Item::icon_render`), which
-[xrf-icon-renderer](../xrf-icon-renderer/README.md) reads. Whoever shows items chooses whether that stands in for the
-sheet's picture; it never stands in for a file. `none` in its place keeps an item from being drawn from a model at all,
-so it shows the picture it has; saying nothing, or nothing after the sign, leaves it drawn as its category is
-(`ItemIconRender`). A section inherits its parent's `inv_icon` like any key, so a child
-drawn from its model clears it with an empty one.
+`inv_icon_render` (`ItemIconRender`) names the section that says how to draw the item from its model.
+[xrf-icon-renderer](../xrf-icon-renderer/README.md) reads that section. The caller decides whether a model render
+replaces the sheet picture; it never replaces an own file.
 
+| `inv_icon_render` value | Meaning                                               |
+| ----------------------- | ----------------------------------------------------- |
+| absent or empty         | Drawn as its category is (`inv_icon_render_defaults`) |
+| `none`                  | Never drawn from a model; keeps the picture it has    |
+| a section name          | Drawn as that section says, stored in lower case      |
+
+A section inherits its parent's `inv_icon` like any key, so a child drawn from its model clears it with an empty value.
 `$inventory_icon = false` leaves a section without an icon, as it does for the packing tools.
 
-The sheet has 50 pixels a cell unless `icon_cell_size` of the `[inventory]` section says otherwise
-(`ItemIconSheet::read`). X-Ray engines always read 50, so a sheet of another size is for the native game alone.
+The sheet has 50 pixels per cell unless `[inventory]` sets `icon_cell_size` (`ItemIconSheet::read`). X-Ray engines
+always read 50, so a sheet with another cell size works only in the native game. Reading fails when the cell size is not
+a whole number of pixels.
 
 ## Items of a tree
 
-`ItemList::read(&search, root, dialect)` resolves `system.ltx` of a tree and answers every item it declares, with the
-sheet those without a picture of their own lie on. A caller that reads more of the configs than the items takes them
-from `ItemList::read_configs` and the items from `ItemList::of_configs`.
+`ItemList::read(&search, root, dialect)` resolves a tree's `system.ltx` and returns every item with an icon, in
+declaration order, with the sheet texture and its cell size. A caller that reads more of the configs takes them from
+`ItemList::read_configs` and the items from `ItemList::of_configs`. `of_configs` fails on an
+`[inv_icon_render_defaults]` key that names no category.
 
-## Sorts of items
+`ItemPlaceEdit` writes new sheet places (`inv_grid_x`, `inv_grid_y`) through an `LtxTreeEditor`. It needs configs read
+with field origins (`ItemList::explain_configs`). A line shared through a parent is edited in place when every section
+it places moves together; otherwise each moved item gets its own line, and sections that stay keep their place. It
+fails when an item has no sheet place, moves twice or to cells of another size, or its configs changed since they were
+read.
 
-`ItemCategory` is read from the section's `kind`, then its `weapon_class`, then its `class`. A quest item is `Quest`
-whatever else it is.
+## Categories
+
+`ItemCategory` comes from `quest_item = true` first, then the section's `kind`, `weapon_class` and `class`, in that
+order. A section none of these place is `Other`.
 
 ## Checks
 

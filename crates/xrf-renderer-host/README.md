@@ -1,8 +1,9 @@
 # xrf-renderer-host
 
 Host-side pieces for [xrf-renderer](../xrf-renderer/README.md): window hosts for viewports, the native libraries the
-renderer loads, a game tree's shader overrides, texture resolution, and the name of the renderer's on-disk cache. It has
-no application shell, so the editor and other native hosts build their renderer from the same pieces.
+renderer loads, a game tree's shader overrides, texture resolution, the name of the renderer's on-disk cache, and
+process activity. It has no application shell, so the editor and other native hosts build their renderer from the same
+pieces.
 
 ## Windows
 
@@ -25,9 +26,9 @@ To close it, detach its viewports, wait for `RenderQueue::wait_handled`, then dr
 thread. Dropping it while a host is held leaks the window and logs an error. Pass a clone for cheaply cloned window
 types such as SDL's. It supports Win32 and AppKit windows, the latter made on the main thread.
 
-`OffscreenWindowHost::new(width, height)` is a window that is on no screen, on every platform: its viewports are laid
-out, drawn and captured as any other's, with no display and no native window. `set_size` resizes it. One of no size
-draws its viewports' captures alone.
+`OffscreenWindowHost::new(width, height)` is a window shown on no screen, on every platform. Its viewports are laid out,
+drawn and captured like any other, with no display or native window. `set_size` resizes it from the next frame. At
+zero size it draws no frame, for a host that only captures.
 
 ## Libraries
 
@@ -50,21 +51,21 @@ texture scope. References are resolved up front (`ResolvedTexture`, as a level d
 `read`, `read_sequence` and `get_stamp` take the [xrf-vfs](../xrf-vfs/README.md) host to search; `forget` makes the next
 read resolve a file again, and `extend` adds references resolved elsewhere, such as a level's spawned models.
 
-A texture's cache key is its texture scope (`get_texture_scope`). One found in the shared tree, or found nowhere, takes
-the roots' key alone (`get_shared_key`), so levels over one tree load it once; one beside the level takes a key of the
-level's own.
+A texture's cache key is its texture scope (`get_texture_scope`). A texture found in the shared tree, or not found,
+takes the roots' key alone (`get_shared_key`), so levels over one tree load it once. A texture beside the level takes a
+key of the level's own.
 
 ## Renderer cache
 
 Every host hands the renderer the [xrf-cache](../xrf-cache/README.md) `AppCacheStore` named `RENDERER_CACHE_CLIENT`
-(`renderer`) as its `DerivedDataCache`: it keeps the driver's compiled pipelines and the terrain heights the renderer
-integrates from bumps.
+(`renderer`) as its `DerivedDataCache`. It keeps the driver's compiled pipelines and the terrain heights the renderer
+integrates from bump maps.
 
 ## Process activity
 
-`ProcessActivity::hold(reason)` keeps the process at full pace while held, for work nobody watches but whose results are
-awaited, such as a game an agent drives in a window nobody sees. On macOS it holds a user-initiated, latency-critical
-process activity, so App Nap does not throttle the timers and CPU; elsewhere it does nothing.
+`ProcessActivity::hold(reason)` keeps the process at full speed while held, for unwatched work whose results are
+awaited, such as a game driven in a hidden window. On macOS it holds a user-initiated, latency-critical process
+activity, so App Nap does not throttle timers and CPU. On other platforms it does nothing.
 
 ## Checks
 

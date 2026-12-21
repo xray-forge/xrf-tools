@@ -20,7 +20,7 @@ use xrf_vfs::{XrayMountMode, XraySearch, XraySearchPlan};
 
 # fn main() -> xrf_error::XrfResult {
 let search: XraySearch = XraySearchPlan::new()
-  .with_root_mode("game", "C:\\Games\\Anomaly", XrayMountMode::Auto)?
+  .with_root_mode("game", "C:\\Games\\STALKER", XrayMountMode::Auto)?
   .open()?;
 let bytes: Vec<u8> = search.read("configs\\system.ltx")?;
 # Ok(())
@@ -95,15 +95,15 @@ the revisions of what they hold, and what it keeps after parsing.
 | `Installation`           | An installation; an fsgame file is required                                                                                                              |
 | `ContainingInstallation` | The nearest installation above it, or a loose root when there is none                                                                                    |
 
-A path mounts archives of one format only. An installation's archive directories, or the volumes beneath a path, that
-hold both `.db` and `.xrfdb` volumes are refused with one of each named. Roots listed beside each other are separate
-paths, so they may differ.
+A path mounts archives of one format only. Archive directories of an installation, or volumes beneath a path, that hold
+both `.db` and `.xrfdb` volumes are refused, and the error names one of each. Roots listed side by side are separate
+paths, so their formats may differ.
 
 ### fsgame files
 
 The fsgame file declares an installation's layout; `FsgameFile::find` finds it.
 
-- Every OpenXRay-family engine reads `fsgame.ltx`. Each Enhanced Edition reads only its own game's name
+- Every engine but the Enhanced Editions reads `fsgame.ltx`. Each Enhanced Edition reads only its own game's name
   (`fsgame_soc.ltx`, `fsgame_cs.ltx`, `fsgame_cop.ltx`) and supplies `$fs_root$` and `$app_data_root$` itself.
 - A directory is searched in `FsgameFile::FILE_NAMES` order, `fsgame.ltx` first.
 - `$fs_root$` is anchored at the file's directory. A root column naming a directory is taken as the engine takes it: an
@@ -128,7 +128,7 @@ use xrf_vfs::{XrayMountMode, XraySearch, XraySearchPlan};
 // A mod tree in front of the installation it modifies: the mod wins every collision, the game answers the rest.
 let search: XraySearch = XraySearchPlan::new()
   .with_root_mode("mod", "C:\\work\\my_mod", XrayMountMode::Directory)?
-  .with_root_mode("game", "C:\\Games\\Anomaly", XrayMountMode::Installation)?
+  .with_root_mode("game", "C:\\Games\\STALKER", XrayMountMode::Installation)?
   .ignoring(&[String::from("textures\\wip")])?
   .open()?;
 
@@ -161,7 +161,7 @@ use xrf_vfs::{XrayAssetType, XrayMountMode, XraySearch, XraySearchPlan};
 
 # fn main() -> xrf_error::XrfResult {
 let search: XraySearch = XraySearchPlan::new()
-  .with_root_mode("game", "C:\\Games\\Anomaly", XrayMountMode::Auto)?
+  .with_root_mode("game", "C:\\Games\\STALKER", XrayMountMode::Auto)?
   .open()?;
 
 let textures = search.list_assets(XrayAssetType::Dds); // every .dds, wherever it lives
@@ -208,7 +208,7 @@ use xrf_vfs::{XrayAssetType, XrayMountMode, XrayResolution, XraySearch, XraySear
 
 # fn main() -> xrf_error::XrfResult {
 let search: XraySearch = XraySearchPlan::new()
-  .with_root_mode("game", "C:\\Games\\Anomaly", XrayMountMode::Auto)?
+  .with_root_mode("game", "C:\\Games\\STALKER", XrayMountMode::Auto)?
   .open()?;
 
 let texture: XrayResolution = search.resolve(XrayAssetType::Dds, "wpn\\wpn_ak74")?; // textures\wpn\wpn_ak74.dds
@@ -247,7 +247,7 @@ use xrf_vfs::{XrayChangeSet, XrayInputRecord, XrayMountMode, XraySearch, XraySea
 # fn main() -> xrf_error::XrfResult {
 let search: XraySearch = XraySearchPlan::new()
   .with_root_mode("mod", "C:\\work\\my_mod", XrayMountMode::Directory)?
-  .with_root_mode("game", "C:\\Games\\Anomaly", XrayMountMode::Installation)?
+  .with_root_mode("game", "C:\\Games\\STALKER", XrayMountMode::Installation)?
   .open()?;
 
 // Record what the edit is based on, so the commit is refused if any of it changed in the meantime.
@@ -309,18 +309,19 @@ nothing.
 - `search(&roots)` plans an `XrayRoots` once, mounts only what the newest snapshot lacks, and returns a search.
 - `search_fresh` plans again and retries sources that failed to open, for an open a person makes.
 - `search_writable` searches every writable loose mount, for a writer naming files on disk.
-- A mount opens its sources before it takes the host's lock, in parallel on the caller's pool, so ask for a search
-  under no lock a job of that pool may want. Two searches asking for the same new roots at once each open them, and
-  one is mounted. Sources opened while a change ran are opened again under the lock, as is a directory holding a
-  commit's journal, which nothing settles outside it.
+- A mount opens its sources in parallel on the caller's pool before it takes the host's lock. Do not ask for a search
+  while holding a lock that a job of that pool may want.
+- Two searches asking for the same new roots at once each open them, and only one set is mounted.
+- Sources opened while a change ran are opened again under the lock. So is a directory holding a commit journal, since
+  nothing settles it outside the lock.
 - Mounts and changes (`commit`, `apply`, and `apply_changed_on_disk`, which applies each retained loose file changed
   behind every reader) are serialized on one lock and publish the next snapshot whole. A search never waits for them
   and keeps reading the snapshot it was given.
 - The cache policy and read trace set on the first `XrayVfs` passed to `XrayVfsHost::new` carry to every later
   snapshot.
-- Reads stay on the calling thread. `XraySearch::read_asset_parallel` alone decodes a large `.xrfdb` entry on every
-  worker of the caller's pool, for a file read whole under no lock a job of that pool may wait for: never inside a
-  `read_parsed` parse or a `OnceLock` being filled.
+- Reads stay on the calling thread. The exception is `XraySearch::read_asset_parallel`, which decodes a large `.xrfdb`
+  entry on every worker of the caller's pool. Call it only for a file read whole, while holding no lock a job of that
+  pool may wait for, and never inside a `read_parsed` parse or while filling a `OnceLock`.
 
 More flows are documented on their types:
 
@@ -379,7 +380,7 @@ cargo test --locked -p xrf-vfs
 cargo test --locked --doc -p xrf-vfs
 ```
 
-Sources: the [search](src/search/xray_search.rs), [search plan](src/search/xray_search_plan.rs),
+Sources: the [search](src/search/xray_search.rs), [search plan](src/search/plan/xray_search_plan.rs),
 [snapshot](src/vfs/xray_vfs.rs), [host](src/vfs/xray_vfs_host.rs), [commit](src/change/xray_vfs_commit.rs), and
 [public exports](src/lib.rs).
 

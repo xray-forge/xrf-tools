@@ -30,10 +30,10 @@ from its viewport commands, the game from its play.
   declares every jump (`CameraJumps::is_complete`: the world's own, and a host whose `declares_jumps` says so, as the
   game's does) is never guessed to cut, so a flick or a fast flight keeps its histories.
 
-- **`set_view_provider`** hands a viewport's camera, and its weather clock where the host runs the day, to a host's
-  `WorldViewProvider`, read each frame; `set_camera` takes it back and `release_view_provider` lets the provider go.
-- **`set_covered`** says the host covers the viewport's picture, as a loading view does, so its level streams in at a
-  load's pace and posts up to 128 models a frame instead of 16.
+- **`set_view_provider`** hands a viewport's camera to a host's `WorldViewProvider`, read each frame, and its weather
+  clock too when the host runs the day. `set_camera` takes the camera back; `release_view_provider` drops the provider.
+- **`set_covered`** marks the viewport's picture as covered by the host, as by a loading view. Its level then streams
+  at load pace and posts up to 128 models a frame instead of 16.
 - **`set_toggles`** sets what plays from the next frame (`WorldToggles`): rain, lightning, wind, campfires, ambient
   effects, which groups of spawned objects stream in, and which sound categories are heard. By default everything
   plays except the objects a new game releases.
@@ -63,16 +63,16 @@ them.
 
 ### Kept levels
 
-A host can keep a level loaded while no viewport shows it, as the game keeps the level it preloads for a travel:
+A host can keep a level loaded while no viewport shows it, as the game does with the level it preloads for travel:
 
-- `load_level(source, objects)` keeps the level's scene, the one sources share by its key or a new one, and answers its
-  `RenderSceneId`. Its parts stream in and nothing in it plays; a later `show_level` shows it loaded.
-- `set_level_priority(scene, priority)` sets the `StreamingPriority` its loads run at while no viewport shows it. It
-  starts low, behind every level shown, which streams at the highest.
-- `preload_models(scene, models)` reads models into the kept scene ahead of the objects that will stand as them, so they
-  stand drawn, traced and posed once shown.
-- `unload_level(scene)` lets the level go: a scene never ready goes, a ready one is released at the lowest priority
-  until the renderer evicts it, unless a source asks for its level again.
+- `load_level(source, objects)` keeps the level's scene and returns its `RenderSceneId`. Sources with the same key share
+  one scene. Its parts stream in and nothing in it plays; a later `show_level` shows it already loaded.
+- `set_level_priority(scene, priority)` sets the `StreamingPriority` of its loads while no viewport shows it. It starts
+  low, behind every shown level, which streams at the highest.
+- `preload_models(scene, models)` reads models into the kept scene before the objects that use them arrive, so they are
+  drawn, traced and posed as soon as the level shows.
+- `unload_level(scene)` releases the level. A scene that never became ready is dropped. A ready one is released at the
+  lowest priority until the renderer evicts it, unless a source asks for the level again.
 
 ### Objects
 
@@ -83,7 +83,7 @@ A scene places its objects by an opaque key (`WorldObjectKey`). Each visual is r
   lit them.
 - `set_object_provider(viewport, provider)` replaces the spawn with a host's `WorldObjectProvider`, as the game does for
   objects its simulation brings online. Current objects are removed and the spawn is not read again.
-- Only a shown scene reads its provider, on the render thread once per frame, under the world's lock, through one `read`
+- Only a shown scene reads its provider: once per frame on the render thread, under the world's lock, through one `read`
   that fills a `WorldObjectFrame`: the frame's transforms, animation cycles, effects, lights, grass benders and shots,
   all from one sample of the host's state. It appends every current object (`WorldHostObject`: key, pick name, visual,
   transform and optional spawn group) in ascending key order with a revision, or returns `Unchanged`, so the world
@@ -91,9 +91,9 @@ A scene places its objects by an opaque key (`WorldObjectKey`). Each visual is r
 - Hosted objects are lit by the source's `read_hemi` estimate on the workers before they are placed. Objects without a
   spawn group, such as creatures, are always shown. A change of visual, transform, group, pick name or the bones it
   shows (`bone_visibility`) re-places the object. The scene keeps the provider across reopens and renderer restarts.
-- A shown scene keeps a posted model no object stands as for 30 s, so an object put back soon and a model read ahead
-  find it read. Past 128 such models the oldest leave at once, and at most 16 leave a frame. A scene no viewport shows
-  keeps every model, and finds the ones read ahead once shown.
+- A shown scene keeps a posted model that no object uses for 30 s, so an object that returns soon, or a preloaded
+  model, finds it already read. Past 128 unused models the oldest are dropped, at most 16 a frame. A scene no viewport
+  shows keeps every model, so preloaded models are ready when it shows.
 
 ### Reports
 
@@ -114,8 +114,8 @@ One viewport is heard at a time, from its camera; every other scene plays on sil
 `pin_listener` pins, else the one `set_listener` names, else the last to show a level.
 
 - The source's `read_sounds` gives the level's static sounds and music tracks, and `open_sound` the `WorldSoundSink`
-  the scene's sound frames go to, asked the first time a viewport shows the level, so a resident level builds no
-  acoustics; a source that opens none is not heard.
+  the scene's sound frames go to. The sink is opened the first time a viewport shows the level, so a level kept
+  loaded builds no acoustics. A source that opens none is not heard.
 - `open_one_shot_sounds(viewport)` returns a `WorldOneShotSounds` for one-off host sounds in the viewport's scene, such
   as the player's footsteps. Open it once per level and play from the host's thread without the world. `play(cue)` takes
   a `WorldOneShotSound` (reference for the source's `read_sound`, kind, position, 2D flag and volume), reads the sound

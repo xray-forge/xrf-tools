@@ -95,9 +95,9 @@ The four buses (`Music`, `Ambience`, `World`, `Previews`) are scaled and summed 
 and a pause, resume or stop fades over 5 ms, so nothing clicks. A device with more than two channels gets silence past
 the first two; a mono device gets the two averaged.
 
-What leaves the master never passes full scale. A mix that would is turned down at once, both channels alike, and comes
-back over about a tenth of a second; one that stays within full scale leaves bit for bit as it was mixed. A sample that
-is not a finite number leaves as silence.
+A peak limiter keeps the master output within full scale. A pair that would exceed it lowers the gain of both channels
+at once, and the gain recovers with a 0.1-second time constant. A mix that stays within full scale passes bit for bit.
+A sample that is not a finite number leaves as silence.
 
 ### Record the mix
 

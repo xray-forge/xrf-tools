@@ -1,8 +1,8 @@
 # xrf-weapon
 
-What a S.T.A.L.K.E.R. weapon's config section says of its addons: which kinds it takes, which addon items fit, where
-each one's icon lies over the weapon's, and which bones of its model show them. The native game reads its weapons
-through it, and [xrf-sprite](../xrf-sprite/README.md) the items of an inventory sheet, so both dress a weapon alike.
+Reads a weapon's addons from its config section: which kinds it takes, which addon items fit, where each addon icon sits
+over the weapon icon, and which model bones show them. The native game and [xrf-sprite](../xrf-sprite/README.md) both
+read weapons through it, so they dress a weapon the same way.
 
 ```rust
 use xrf_ltx::Ltx;
@@ -20,21 +20,44 @@ assert!(bones.iter().any(|it| it.bone == "wpn_silencer" && it.is_visible));
 assert!(bones.iter().any(|it| it.bone == "wpn_scope" && !it.is_visible));
 ```
 
-- A kind's status is `scope_status`, `silencer_status` or `grenade_launcher_status`: `0` none fits, `1` built in, `2`
-  fits when attached. The engine requires all three of a weapon.
-- What fits is read only for a kind that is attached, as the engine reads it: a silencer and a launcher by `*_name`,
-  `*_x` and `*_y`, and a scope by the same keys of every section `scopes_sect` lists, or of the weapon itself without
-  that list. The place is read into inventory cells, from the weapon icon's top left corner: a config counts it in
-  fiftieths of a cell, whatever the pixels of the icons.
-- `read` reports what it cannot read through its callback, which names the key, and goes on without it.
-  `read_declared` is for a viewer: it answers none for a section declaring no status and reports nothing.
-- Attached or not, a disabled addon's bones are hidden and a built-in one's shown. A launcher hangs from `wpn_launcher`,
-  or `wpn_grenade_launcher` in Shadow of Chernobyl's models; a bone the model lacks is for the caller to skip.
-- Which are attached is the caller's: a spawn and a save keep them in one byte, a bit of `WeaponAddonKind::get_flag` each.
-- With `modular_attachments` (the extended engine's) a scope draws as a model of its own, so `wpn_scope` is always
-  hidden, and an attached scope swaps `wpn_scoped_hide` for `wpn_scoped_unhide`.
+## Status
 
-Upgrades change these keys in game, and are the caller's to apply before it reads the section.
+Each kind has a status key: `scope_status`, `silencer_status` or `grenade_launcher_status`. The engine requires all
+three.
+
+| Value | `WeaponAddonStatus` | Meaning            |
+| ----- | ------------------- | ------------------ |
+| `0`   | `Disabled`          | Nothing fits       |
+| `1`   | `Permanent`         | Built in           |
+| `2`   | `Attachable`        | Fits when attached |
+
+## Fitting addons
+
+Fitting items are read only for an `Attachable` kind, as the engine reads them:
+
+- A silencer or grenade launcher uses `*_name`, `*_x` and `*_y` of the weapon.
+- A scope uses the same keys in every section `scopes_sect` lists, or in the weapon itself when there is no list.
+
+The icon offset is in inventory cells from the weapon icon's top-left corner. Configs write it in fiftieths of a cell,
+whatever the icon pixel size.
+
+`WeaponAddons::read` reports each unreadable key through its callback and continues without it; an unreadable status
+reads as `Disabled`. `WeaponAddons::read_declared` is for viewers: it returns `None` for a section with no status key
+and reports nothing.
+
+## Bones
+
+`WeaponAddons::list_bones` returns bone visibility in the order the engine sets it:
+
+- A disabled addon's bones are hidden and a built-in addon's are shown, whatever the attached flags say.
+- A grenade launcher hangs from `wpn_launcher`, or `wpn_grenade_launcher` in Shadow of Chernobyl models. The caller
+  skips bones the model lacks.
+- With `modular_attachments`, a scope draws as its own model, so `wpn_scope` is always hidden. An attached scope hides
+  `wpn_scoped_hide` and shows `wpn_scoped_unhide`; without a scope it does the reverse.
+
+The caller decides which addons are attached. Spawns and saves keep them in one byte, one bit per kind
+(`WeaponAddonKind::get_flag`). Upgrades change these keys in game, so the caller applies them before reading the
+section.
 
 ## Checks
 

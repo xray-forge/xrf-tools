@@ -1,8 +1,8 @@
 # xrf-editor-sprite-equipment
 
 Equipment sprite sheets in XRF Editor: the inventory icon sheet (such as `ui\ui_icon_equipment`)
-opened as a session with the configuration naming what sits on it, previewed and reloaded, packed back into a texture
-as a job, and made anew from its items' models as a draft that is written only when asked.
+opened as a session with the configuration naming what sits on it, previewed and reloaded, and packed back into a
+texture as a job. A sheet can also be redrawn from its items' models as a draft, which is written only on save.
 
 ## Layout
 
@@ -16,13 +16,13 @@ One type to a file, grouped by concern:
     its engine reference names in the roots), and where it was found and whether it is writable.
   - `EquipmentSpriteDocument` and `EquipmentSpriteMetadata`: one opened sheet with the picture it is drawn from, and
     what the editor is told about it.
-- `draft/`: a sheet made anew from the items of an open one, and held apart from it.
-  - `EquipmentSheetDraft` and `EquipmentSheetDraftMetadata`: the sheet and its slots; `compose` draws it, `redraw` draws
-    one item of it again and `save` writes it.
-  - `EquipmentDraftEntry`, `EquipmentDraftImage` and `EquipmentDraftImages`: one slot of it, an image served by an id
-    of its own, and all of them, of which a redraw changes only what it drew.
-  - `EquipmentSheetDrafting`: how making one ended, with the draft unless it was stopped.
-  - `EquipmentSheetDrafts`: the drafts held, each by the tool that made it.
+- `draft/`: a sheet redrawn from the items of an open one, kept separate from it.
+  - `EquipmentSheetDraft` and `EquipmentSheetDraftMetadata`: the sheet and its slots. `compose` draws it, `redraw`
+    redraws one item and `save` writes it.
+  - `EquipmentDraftEntry`, `EquipmentDraftImage` and `EquipmentDraftImages`: one slot, an image served by its own id,
+    and the set of images. A redraw replaces only the images it drew.
+  - `EquipmentSheetDrafting`: how composing ended, with the draft unless it was stopped.
+  - `EquipmentSheetDrafts`: the held drafts, each owned by the tool that made it.
 - `request/`: the requests of the commands and the route, one to a file.
 - `commands/`: opening, restoring, reloading and closing a sheet, and packing every declared inventory icon into one
   sheet, and making, redrawing, saving and closing a draft.

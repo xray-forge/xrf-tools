@@ -27,7 +27,7 @@ One type to a file, grouped by what is opened:
 ## In the application
 
 `VisualsPlugin` manages `VisualModels`, `VisualPoses` and `VisualBrowses` and answers the `visuals` domain. It runs no
-jobs: an icon takes a moment, and the page asks for the next as each edit rests.
+jobs: an icon takes a moment, and the page requests the next one after each edit settles.
 
 ## Checks
 

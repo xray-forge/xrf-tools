@@ -79,7 +79,7 @@ and their export goes into the Build's compiler inputs.
 
 ### Sound environments
 
-The CoP SDK writes no `level.snd_env` (its `MakeEnvGeometry` is commented out, as in IX-Ray's editor), so `export`
+The CoP SDK writes no `level.snd_env` (its `MakeEnvGeometry` is commented out), so `export`
 ports that code:
 
 - environments in the order volumes first name them, inner first;
@@ -261,8 +261,8 @@ The geometry step reads `level`, `level.geom`, `level.cform`, `level.hom`, `leve
 - a main file of a new level named after `LevelDecompileOptions::name`, serving its respawn points' game modes (single
   player where it has none), with the editor's build parameters at a weld distance of 0, the camera at the origin, and
   the files its options came from;
-- a scene GUID from the content key (`ContentGuid`) over each source's name, length and bytes in name order, then a game spawn's hash where
-  the entities came from one, so the same level always gives the same scene;
+- a scene GUID from the content key (`ContentGuid`) over each source's name, length and bytes in name order, then a game
+  spawn's hash where the entities came from one, so the same level always gives the same scene;
 - the objects the scene places (`LevelSceneObjectFile`), each with its own `ObjectProvenance`; the scene's sidecar names
   the compiled file each came from (`LevelDecompiledObject::source`).
 
@@ -503,10 +503,10 @@ Each file goes through a `HostDestination` at its root (the scene's directory, t
 `check_writable` refuses, a name from the data would leave its root or is one Windows reserves, or a link the policy
 refuses stands where a file goes.
 
-The sidecar holds each source's digest (`ContentKey`), each written file and its sources, and what the decompile chose rather than
-read (`LevelSceneInference`). It holds no host path, time or tool version, so the same level decompiled again writes the
-same sidecar wherever it and its libraries stand. An inference is recorded only for a part holding what it was chosen
-for: a level of no light records no light inference. Object and scene sidecars share one convention,
+The sidecar holds each source's digest (`ContentKey`), each written file and its sources, and what the decompile chose
+rather than read (`LevelSceneInference`). It holds no host path, time or tool version, so the same level decompiled
+again writes the same sidecar wherever it and its libraries stand. An inference is recorded only for a part holding what
+it was chosen for: a level of no light records no light inference. Object and scene sidecars share one convention,
 `xrf-object-rawdata`'s `ProvenanceSidecar`: the `.xrf.json` suffix beside their file, and sources named by their file
 name and digest.
 

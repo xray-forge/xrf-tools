@@ -10,12 +10,12 @@ It sits above [xrf-texture](../xrf-texture/README.md), which reads, fits and wri
 
 - `EquipmentSpritePacker::pack_sprites` and `EquipmentSpriteUnpacker::unpack_sprites` pack and unpack the inventory icon
   sheet.
-- `EquipmentSheetComposer::compose` makes an inventory sheet of a tree from the picture each of its items is shown by,
-  models drawn by whoever calls it; `recompose` draws some of its slots again.
-- `ItemIconPictures::read` reads the picture a tree holds of an item, a file or its cells of the sheet.
+- `EquipmentSheetComposer::compose` builds a tree's inventory sheet from each item's picture, with models drawn by the
+  caller; `recompose` redraws some of its slots.
+- `ItemIconPictures::read` reads the picture a tree holds for an item: a file, or its cells on the sheet.
 - `EquipmentGridVerifier::find_overlaps` finds overlapping inventory rectangles in resolved LTX.
-- `EquipmentSprite::new_list_from_ltx` lists every section on the sheet, for showing it rather than writing it. What
-  item a section is, and where its picture comes from when not the sheet, is [xrf-item](../xrf-item/README.md)'s.
+- `EquipmentSprite::new_list_from_ltx` lists every section on the sheet, for showing it rather than writing it.
+  [xrf-item](../xrf-item/README.md) decides what item a section is and where its picture comes from when not the sheet.
 - `DescriptionSpritePacker::pack_xml_descriptions` and `DescriptionSpriteUnpacker::unpack_xml_descriptions` pack and
   unpack the sheets an XML description lays out, both from a `DescriptionSpriteOptions`.
 
@@ -29,8 +29,8 @@ How they behave alike:
 
 ## Inventory sprites
 
-The inventory sheet is a grid of square cells, 50 pixels a side unless the config's `[inventory]` section gives another
-`icon_cell_size` ([xrf-item](../xrf-item/README.md)). A section is on it when it declares whole `inv_grid_x`, `inv_grid_y`,
+The inventory sheet is a grid of square cells, 50 pixels a side unless `icon_cell_size` in the `[inventory]` section
+sets another ([xrf-item](../xrf-item/README.md)). A section is on it when it declares whole `inv_grid_x`, `inv_grid_y`,
 `inv_grid_width` and `inv_grid_height` values, with extents of at least one cell. Packing, unpacking and the overlap
 check take only the sections that also resolve `$inventory_icon = true`: variants inherit the grid fields from the
 sections that own the art. `EquipmentSprite::claim` says which a section is.
@@ -81,20 +81,19 @@ replaces nothing.
 **Unpacking** writes one `<section>.dds` per declared icon and skips an icon outside the sheet. It ignores
 `$inventory_icon_path`.
 
-**Composing** gives each slot of a sheet the picture of one of its items: the item's own
-file, else the one rendered from its model, else what the caller draws of that model. This crate draws no models, so it
-asks the caller which model an item has and for its picture (`xrf-cli-icon` gives it
-[xrf-icon-renderer](../xrf-icon-renderer/README.md)). Every picture is fitted to the density asked, whatever it was made
-at.
+**Composing** gives each sheet slot the picture of one of its items. The picture is the item's own file, else the file
+rendered from its model, else what the caller draws from that model. This crate draws no models, so it asks the caller
+for an item's model and its picture; `xrf-cli-icon` passes [xrf-icon-renderer](../xrf-icon-renderer/README.md). Every
+picture is scaled to the requested density, whatever density it was made at.
 
-- `EquipmentSheetSlot::choose` settles a slot several items share, as configs put unlike ones together: it shows the
-  model more than half of them have, by one of their commonest category. Where none is so common, the slot keeps what
-  it showed.
-- A slot whose picture cannot be had keeps what it showed too, as does all that no item claims.
-- `EquipmentSheet` holds an image for each slot (`entries`) and what no slot covers (`ground`), sharing both between
-  clones, so `compose_entries` and `replace` change one slot without the rest. `flatten` makes them one image and
-  `encode` a file.
-- Each entry says whose picture it shows and where that came from, or why it was kept (`SheetSlotContent`).
+- `EquipmentSheetSlot::choose` settles a slot that several items share, since configs group unlike items. An item a
+  person picked wins. Otherwise it shows the model more than half of them use, through an item of their most common
+  category, which decides how the model is turned. When no model is that common, the slot keeps its current picture.
+- A slot whose picture cannot be produced keeps its current picture, and so does any area no item claims.
+- `EquipmentSheet` holds an image per slot (`entries`) and the area no slot covers (`ground`), both shared between
+  clones. `compose_entries` and `replace` change one slot without copying the rest. `flatten` merges them into one
+  image and `encode` writes a file.
+- Each entry records whose picture it shows and its source, or why the old picture was kept (`SheetSlotContent`).
 
 ## XML description sheets
 

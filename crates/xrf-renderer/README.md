@@ -61,9 +61,10 @@ Commands:
   until the GPU is released.
 - `with_derived_data_cache` keeps what the renderer derives between runs: the driver's compiled pipelines and the
   terrain heights it integrates. `with_device_sink` tells a sink the device drawn on each time it changes.
-- A scene stages its sectors and loads its textures under its level's workers (`RenderSceneFrame::workers`), so they run
-  at the level's priority and a level let go drops what it queued. Released scenes and textures stay within streaming
-  pools sized from the GPU and go oldest first once a pool is passed or the GPU runs short.
+- A scene stages its sectors and loads its textures through its level's workers (`RenderSceneFrame::workers`). These
+  loads run at the level's priority, and a released level drops what it queued.
+- Released scenes and textures stay in streaming pools sized from the GPU. They are evicted oldest first once a pool
+  exceeds its size or the GPU runs short of memory.
 
 ### Backends
 

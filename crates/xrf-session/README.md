@@ -20,11 +20,16 @@ a host publishes after deriving the value again from a `SessionDerived`.
 
 ## Parts
 
-A part is a type implementing `SessionPart`: its `Value`, the `NAME` change events use, `IS_POOLED`, which builds it on
-a pool of its own, as wide as the caller's, so pool workers can wait on it, and `DEPENDENCIES`, the parts its build
-reads. `SessionPartId::of::<K>()` names a part as a value; `SessionPartId::list_transitive` lists parts with everything
-they depend on, which a host uses to build a load's parts ahead of it or to find what a stale part affects. A cycle among
-dependencies fails to compile.
+A part is a type implementing `SessionPart`:
+
+- `Value`: what the part holds.
+- `NAME`: the name change events use.
+- `IS_POOLED`: build on a pool of its own, as wide as the caller's, so pool workers can wait on it.
+- `IS_TRANSIENT`: release the value once its last reader ends (see below).
+- `DEPENDENCIES`: the parts its build reads. A dependency cycle fails to compile.
+
+`SessionPartId::of::<K>()` names a part as a value. `SessionPartId::list_transitive` lists parts with everything they
+depend on; a host uses it to build a load's parts ahead of the load, or to find what a stale part affects.
 
 `SessionParts` builds each part on first request and keeps it with the snapshot:
 
@@ -39,20 +44,22 @@ dependencies fails to compile.
   current in `vfs`, and the sorted names of the parts left behind (`stale`). A released part is carried released.
 - `list_built` names the built parts, released ones among them, which go stale when the value is derived again.
 
-A transient part (`IS_TRANSIENT`) is a large value other parts are derived from, kept only while a reader naming it
-runs: another part's build or `record`, or a declared read. The last to end releases it as `release` does, so the next
-reader builds it again, and readers running at once share one build. A value built while no reader runs, as a host's
-load builds a part ahead of its readers, stays until one ends. This is a transient resource's lifetime, from its first
-use to its last reader.
+A transient part is a large value other parts derive from. It is kept only while a reader that names it runs: another
+part's build or `record`, or a declared read. The last reader to end releases it as `release` does, so the next reader
+builds it again; readers running at once share one build. A value built while no reader runs, as when a host's load
+builds a part ahead of its readers, stays until a reader ends.
 
-Tests check every build and declared read: one that reads a part it does not name panics, naming both. This crate's
-tests check always; a host's tests check through the `fixtures` feature, which they enable as a dev-dependency, and
-`take_requested` lists the parts each declared read asked for, so a test can show a read reaches all it names. The check
-knows the reader by the input record its search adds to, so it follows the search wherever the build hands it, across
-threads included. Other builds check nothing.
+In tests, every build and declared read is checked: reading a part it does not name panics and names both parts.
+
+- This crate's tests always check. A host's tests check through the `fixtures` feature, enabled as a dev-dependency.
+- `take_requested` lists the parts each declared read asked for, so a test can show a read reaches every part it names.
+- The check identifies the reader by the input record its search adds to, so it follows the search across threads.
+
+Builds without these test settings check nothing.
 
 A carried part shares its value with the old snapshot. One filled after its build, a key at a time, must override
-`SessionPart::to_detached` with a copy: a reader left on the old snapshot would otherwise file old answers in the new one.
+`SessionPart::to_detached` with a copy: a reader left on the old snapshot would otherwise file old answers in the new
+one.
 
 ## Features
 

@@ -1,25 +1,22 @@
 # xrf-streaming
 
-How the tools load in the background: one worker pool shared by every loader, one queue that hands loads to it by
-priority, handles that set how soon a set of loads runs and release them, and loads that wait on other loads without
-holding a worker. The renderer, the world, the level presentation, the editor, the CLI and the game all load through
-it.
+Runs background loads on one shared worker pool, ordered by priority. The renderer, the world, the level presentation,
+the editor, the CLI and the game all load through it.
 
-**Start here.**
+| Type                 | Role                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------- |
+| `LoadWorkers`        | The application's worker pool and its load queue; every loader holds a clone                |
+| `LoadHandle`         | The owner's end of a set of loads, such as a level's: sets their priority, releases on drop |
+| `StreamingPriority`  | How soon a handle's loads run against other handles': `Highest` to `Lowest`                 |
+| `LoadPriority`       | A load's class within its handle: `Critical`, `Normal`, `Background`                        |
+| `LoadNode`           | A launched load's result, which later loads take as an input                                |
+| `LoadPrerequisite`   | Anything a load can wait on: a node, or a list of nodes settled together                    |
+| `StagingBudget`      | The bytes all loads may hold staged for the GPU at once                                     |
+| `StagingReservation` | Bytes one load holds against the budget, returned on drop                                   |
+| `LoaderReceiver`     | A `Sync` receiving end of a loader's channel; `take_answer` takes a one-shot answer         |
 
-| Type                | Is                                                                                                                                                                   |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `LoadWorkers`       | The application's worker pool and its load queue; cloned by every loader                                                                                             |
-| `LoadHandle`        | The owner's end of a set of loads, a level's or a loader's: their priority, released on drop                                                                         |
-| `StreamingPriority` | How soon a handle's loads run against other handles', Highest to Lowest                                                                                              |
-| `LoadPriority`      | The class a load is queued by within its handle: critical reads, what a level shows, rechecks                                                                        |
-| `LoadNode`          | A launched load: what it read once it settles, which later loads take as an input                                                                                    |
-| `LoadPrerequisite`  | Anything a load can wait on: a node, or a list of nodes settled together                                                                                             |
-| `StagingBudget`     | The bytes the workers' loads may hold staged for the GPU at once, which a load that stages reserves from                                                             |
-| `LoaderReceiver`    | The receiving end of a loader's channel, `Sync` so state shared by a frame's passes can hold it; `LoaderReceiver::take_answer` takes a one-shot loader's answer once |
-
-A load that reads others names them when it is launched, and is queued only once they settled, so no load waits for
-another inside the pool:
+A load that reads other loads names them at launch. It is queued only once they settle, so no load waits for another
+inside the pool:
 
 ```rust
 use std::sync::Arc;
@@ -41,26 +38,47 @@ while total.is_pending() {
 assert_eq!(total.get(), Some(&6));
 ```
 
-## Rules
+The pool comes from the `xrf_job` execution plan; this crate creates none.
 
-- **The queue hands loads to the pool from its own thread.** A job a pool worker spawns goes to that worker's own
-  queue, ahead of everything queued from outside, so loads that queued their followers from inside would hold every
-  other job back. At most two rounds of the pool's width are in flight, so other work on the pool waits behind two
-  rounds of loads at most.
-- **Loads run by their handle's priority, then their class, then the order they came in.** The queue keys them again
-  only when a handle's priority changed or a handle was released. A handle made from scoped workers sits within theirs,
-  following its priority until it sets its own. Loads under no handle run at the highest, as a level shown does; a
-  level's own loads, the renderer's among them, go under its handle. A released handle's launched loads run at the
-  lowest.
-- **A released handle drops its submitted loads unrun**, those still queued and those handed to the pool but not
-  started, as a level or a loader let go of stops costing work. Its launched loads run, since another handle's loads
-  may read their nodes. Nothing is dropped under the queue's lock: dropping a load can queue another.
-- **Loads that stage for the GPU wait for room** (`LoadWorkers::launch_staged`, 256 MiB by default): a load that stages
-  reserves its staging buffers' bytes (`StagingBudget::reserve`), and whoever records their copies drops the
-  `StagingReservation`. While the bytes reserved reach the budget, staging loads stay queued and the rest run. A load's
-  bytes are known only once it staged, so the peak passes the budget by at most the staging loads in flight.
-- **A node settles once**, with what its load read, or with nothing where the load never ran (the workers went first)
-  or ended without answering. Loads that take it as an input run either way and read what it holds.
-- **A continuation only queues.** What runs as a node settles (`LoadWorkers::after`) runs inside the load that settled
-  it, so it must not read or wait.
-- The pool comes from `xrf_job`'s execution plan; this crate builds none.
+## Ordering
+
+Loads run by handle priority, then by class, then in submission order. The queue re-sorts only when a handle's priority
+changes or a handle is released.
+
+- `LoadWorkers::create_handle` makes a handle inside the workers' current one. It follows the parent's priority until
+  it sets its own, and is released with it.
+- Loads under no handle run at `Highest`, the priority of a shown level, and are never released.
+- A level's loads, the renderer's included, go under that level's handle.
+
+A dispatcher thread outside the pool hands loads over, with at most two rounds of the pool's width in flight. A job
+spawned from a pool thread would go to that thread's own queue, ahead of everything queued from outside, and hold other
+work back. Other work on the pool therefore waits behind two rounds of loads at most.
+
+## Release
+
+Dropping a `LoadHandle` releases its loads:
+
+- Submitted loads (`LoadWorkers::submit`) are dropped unrun, whether still queued or handed to the pool but not started.
+- Launched loads (`LoadWorkers::launch`) still run, at `Lowest`, because other handles' loads may read their nodes.
+- Nothing is dropped under the queue lock, since dropping a load can queue another.
+
+Loads still queued when the last `LoadWorkers` clone drops never run.
+
+## Nodes
+
+A `LoadNode` settles once: with the load's result, or with nothing when the load never ran or ended without answering.
+Loads that take it as an input run either way and read what it holds.
+
+`LoadWorkers::after` runs a continuation when its prerequisites settle, inside the load that settled the last one. It
+may only queue loads, never read or wait.
+
+## GPU staging
+
+`LoadWorkers::launch_staged` launches a load that stages data for the GPU. The budget is 256 MiB by default
+(`LoadWorkers::STAGING_BUDGET`, `LoadWorkers::with_staging_budget` to change it).
+
+1. The load reserves its staging buffer bytes with `StagingBudget::reserve`.
+2. Whoever records the buffer copies drops the `StagingReservation`.
+3. While reserved bytes reach the budget, staging loads stay queued and other loads run.
+
+A load's size is known only after it stages, so the peak can exceed the budget by the staging loads in flight.

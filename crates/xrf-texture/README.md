@@ -24,8 +24,8 @@ General points:
 - `ImageFileReader::read_rgba` reads authoring input (a height map, a gloss mask) as BMP, DDS, JPEG, PNG or TGA, chosen
   by extension. No other `image` codec is built.
 - `ImageFit` scales an image into a rectangle, letterboxed, and `ImageFileWriter` writes DDS or PNG; the sprite sheets
-  build on both. `ImageAlpha` says whether its alpha is how much of a pixel is covered, as an icon's, or data beside the
-  colour, as a bump map's.
+  build on both. `ImageAlpha` tells how alpha affects averaging: `Coverage` for an icon, where transparent pixels lend
+  no colour, or `Data` for a bump map, where each channel averages on its own.
 - `TextureEncodingFormat` and `TextureEncodingQuality` are the five formats and three effort levels the editor's
   editors offer; `to_candidate` and `to_quality` turn them into [xrf-dds](../xrf-dds/README.md)'s encoder inputs.
 

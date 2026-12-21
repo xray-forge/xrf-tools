@@ -1,11 +1,12 @@
 # xrf-level-source
 
-Opens a compiled level for a host as data: its bundle, spawn, configs, weather and the parts read beside them. An open
-level is a small root plus parts read separately, each kept with its inputs. The crate names no renderer, world, audio
-or particle crate, so a host that only simulates builds on it alone;
-[xrf-level-presentation](../xrf-level-presentation/README.md) draws and plays what it opens. It has no application
-shell: the editor opens levels as documents through it, and other native hosts can use the same pieces. Level files are
-parsed by `xrf-level`, the spawn by `xrf-spawn`, and weather by `xrf-environment`.
+Opens a compiled level as data: its bundle, spawn, configs, weather and the parts read beside them. An open level is a
+small root plus separately read parts, each kept with its inputs.
+
+The crate depends on no renderer, world, audio or particle crate, so a host that only simulates builds on it alone.
+[xrf-level-presentation](../xrf-level-presentation/README.md) draws and plays what it opens. The editor opens levels as
+documents through it, and other native hosts can use the same pieces. `xrf-level` parses the level files, `xrf-spawn`
+the spawn and `xrf-environment` the weather.
 
 ## Open a level
 

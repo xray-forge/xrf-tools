@@ -45,19 +45,21 @@ Before any step runs, it refuses:
 - a texture `build.prj` names with no `.thm` in the textures, where a step reads textures;
 - for a directory, an output already there, unless forced.
 
-A job that builds the level first hands the build's files over in memory: `LevelCompiler::prepare` runs every check
-on the directory as it would stand with them written, then `PreparedLevelCompile::run` compiles and `LevelCompiler::write`
+A job that builds the level first hands the build's files over in memory: `LevelCompiler::prepare` runs every check on
+the directory as it would stand with them written, then `PreparedLevelCompile::run` compiles and `LevelCompiler::write`
 writes what it made, so a refusal writes nothing. `LevelCompiler::check_before_building` runs the quick checks (steps,
 `shaders_xrlc.xr`, outputs already there) before the scene is read.
 
-In a directory, each step's outputs are written staged, so a failed write leaves the old file. A cancelled job stops the compile with
-`XrfError::Cancelled`. The `LevelCompileReport` holds one `LevelCompileStepReport` per step: its time and what ran it
-(`LevelCompileStepRun`), with that compiler's stats and the GPU that traced, if any. Its `phases` are the spans of the
-step's work (`xrf_job::JobSpan`, recorded through its job's `in_span`): the mesh, the ray model, the visuals; the
-hemispheres, the model light, the chart light; the corner covers, the other covers. Each is a profiler zone while it
-runs, as each step is. Spans that read nothing of each other run side by side: the collision, the tangents and the ray
-model; the hemispheres and the charts; the atlas and the implicit maps; the visuals and the models. They overlap, so a
-step's spans add up to more than the step.
+In a directory, each step's outputs are written staged, so a failed write leaves the old file. A cancelled job stops the
+compile with `XrfError::Cancelled`.
+
+The `LevelCompileReport` holds one `LevelCompileStepReport` per step: its time, what ran it (`LevelCompileStepRun`),
+that compiler's stats and the GPU that traced, if any. Its `phases` are spans of the step's work (`xrf_job::JobSpan`,
+recorded through the job's `in_span`), such as the mesh and visuals of the geometry step, the hemispheres and chart
+light of the light step, and the corner and other covers of the AI step. Each span is a profiler zone while it runs.
+
+Independent spans run in parallel: collision, tangents and ray model; hemispheres and charts; atlas and implicit maps;
+visuals and models. Overlapping spans can add up to more than the step's time.
 
 ## Geometry and light
 
@@ -90,10 +92,12 @@ grass and low bushes.
 - `LightModels`: each multi-use model's sky light in its own space, and each placement's tree scale and bias by a
   least-squares fit; samples are jittered from a seeded source where xrLC uses its random one.
 
-These trace through `xrf-geometry`'s `BvhTracer`, which finds every face a ray crosses: where xrLC's own tree loses a
-ray grazing a face's edge and lets light leak, they stop it, so their light follows xrLC's in distribution rather than
-byte for byte. The placements' samples trace the level's ray model on the light step's backend, the rest on the CPU in
-runs of neighbours that keep each light's last blocker (`LightPoint::light_all`, `rayTrace`'s `L.tri`).
+These trace through the `xrf-geometry` `BvhTracer`, which finds every face a ray crosses. xrLC's own tree loses rays
+that graze a face edge and leaks light there; this tracer stops them. The light therefore matches xrLC's in
+distribution, not byte for byte.
+
+Placement samples trace the level's ray model on the light step's backend. The rest trace on the CPU in runs of
+neighbouring points that keep each light's last blocker (`LightPoint::light_all`, `rayTrace`'s `L.tri`).
 
 ### Lightmaps
 
@@ -127,14 +131,18 @@ the texture's `.dds` in the textures.
 
 ### On the GPU
 
-`LightBackend` lights charts, implicit maps and the placements' vertex samples on the request's backend from the chart
-lighter's own ray scene. On the GPU (`LightGpu`, `light/gpu/`) the CPU finds the lights reaching each cluster of 256
-neighbouring points, and the light shader (`light_points.wgsl`) evaluates `LightPoint::LEVEL` at each point: it traces a
-ray toward every light that gives the point anything, under `RayRules::LEVEL`, and sums what comes through, so one
-colour a point is read back rather than an answer a ray. The GPU's arithmetic can differ from the CPU's in a last bit,
-which compression can carry: on the proof levels the pages lie within p90 3, p99 12 steps of the CPU's, and as close to
-xrLC's as the CPU's are. Groups of charts and bands of a map are lit a few at once (`CompilePipeline`), so the GPU traces
-one while the CPU prepares and settles others.
+`LightBackend` lights charts, implicit maps and placement vertex samples on the request's backend, from the chart
+lighter's ray scene. On the GPU (`LightGpu`, `light/gpu/`):
+
+1. The CPU finds the lights reaching each cluster of 256 neighbouring points.
+2. The light shader (`light_points.wgsl`) evaluates `LightPoint::LEVEL` at each point. It traces a ray toward every
+   light that contributes, under `RayRules::LEVEL`, and sums what passes.
+3. One colour per point is read back, not one answer per ray.
+
+GPU arithmetic can differ from the CPU's in the last bit, and compression can carry that difference. On the proof
+levels the pages lie within p90 3 and p99 12 steps of the CPU's, and as close to xrLC's as the CPU's are.
+`CompilePipeline` lights a few groups of charts or bands of a map at once, so the GPU traces one while the CPU prepares
+and settles others.
 
 ## Detail lighter
 
@@ -166,14 +174,14 @@ itself before writing it.
   (`ai/cover/`), in single precision and the engine's order: corner nodes trace rays toward linked nodes within 30 m,
   from 1.5 and 0.6 m up, into eight sectors and four covers; every other node mixes the corner nodes within 30 m that
   its straight walk reaches, weighted by one over distance.
-- Every ray is a full query, so the covers are the same on any thread count. On the GPU (`ai/cover/trace/gpu/`)
-  the CPU finds the nodes each corner node reaches, the cover shader (`cover_rays.wgsl`) traces both heights' rays to
-  each from one record under `RayRules::COVERS`, and the sums stay on the CPU, in its own pass's order.
-- The other nodes are mixed on the CPU (`ai/cover/mix/`), summing in the order of the engine's quadtree query.
-- The identity is the replaced map's while its graph stands (as many nodes, the same cell size, each at the same cell
-  with the same links), so the existing game spawn still loads the level. Otherwise it is the content key
-  (`ContentGuid`) of that graph alone, so a compile changing only heights or covers takes the same identity whether or not it
-  replaces a map; xrAI draws a random one.
+- Every ray is a full query, so the covers are the same on any thread count. On the GPU (`ai/cover/trace/gpu/`) the
+  CPU finds the nodes each corner node reaches. The cover shader (`cover_rays.wgsl`) traces the rays from both heights
+  to each node from one record, under `RayRules::COVERS`. The sums stay on the CPU, in its own pass order.
+- The other nodes are mixed on the CPU (`ai/cover/mix/`), summed in the order of the engine's quadtree query.
+- The identity is the replaced map's while its graph stands: the same node count and cell size, and each node at the
+  same cell with the same links. The existing game spawn then still loads the level. Otherwise the identity is the
+  `ContentGuid` of the graph alone, so a compile that changes only heights or covers gets the same identity whether or
+  not it replaces a map. xrAI draws a random one.
 
 On the kept SDK runs a draft compile is the SDK's `-draft` file byte for byte on `labx8` and `jupiter`, the identity and
 each node's unused light aside. A full compile is the SDK's byte for byte on `labx8`; on `jupiter` every cover is within
@@ -190,13 +198,13 @@ one step and 99.97% exact on either backend.
   the sample's own face.
 - The detail lighter plans its rays (`LightPlan`) as groups (`RayGroup`): a directional light's rays as a packet, a
   positioned light's as rays made on the CPU, which both backends then trace alike.
-- `RayGpuScene` is the ray scene on a GPU, which every shader tracing it is compiled against (`ray/gpu/ray_scene.wgsl`).
-  `RayGpuTracer` answers batches of rays for the detail lighter; the light step and the covers have shaders of their
-  own.
-- `RayTracing` is what traces a whole compile's rays: it starts its GPU where the first ray is traced, and every step
-  and level after shares that one. `RayDevice` puts a compiler's scene and shader on it, falling back to the CPU under
-  `Auto` where no GPU starts or the one started refuses them. Each step's report names what traced its rays
-  (`RayTraceDevice`), and after a fallback why no GPU did; the log names it as the step starts, a fallback as a warning.
+- `RayGpuScene` is the ray scene on the GPU. Every shader that traces it compiles against `ray/gpu/ray_scene.wgsl`.
+  `RayGpuTracer` answers ray batches for the detail lighter; the light step and the covers have their own shaders.
+- `RayTracing` traces a whole compile's rays. It starts the GPU at the first traced ray, and every later step and level
+  shares it. `RayDevice` puts a compiler's scene and shader on it. Under `Auto` it falls back to the CPU when no GPU
+  starts or the GPU refuses them.
+- Each step's report names what traced its rays (`RayTraceDevice`) and, after a fallback, why the GPU did not. The log
+  names the device when the step starts and reports a fallback as a warning.
 
 | Backend (`RayBackend`) | Traces                                                                     |
 | ---------------------- | -------------------------------------------------------------------------- |

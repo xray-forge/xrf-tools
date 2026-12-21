@@ -107,8 +107,8 @@ Walking back from the last pass, a pass survives when it:
 
 ### Tags, bridges and diagnostics
 
-- `tag` attaches a `&'static str` to a pass in the report (`GraphPassReport::tags`), and `FrameGraph::tag_texture` one to
-  a texture (`GraphTextureReport::tags`), for checks over the declared frame; the graph itself reads none.
+- `tag` attaches a `&'static str` to a pass in the report (`GraphPassReport::tags`), and `FrameGraph::tag_texture` one
+  to a texture (`GraphTextureReport::tags`), for checks over the declared frame; the graph itself reads none.
 - A **bridge** is an encoder pass marked `bridge` that opens its own render and compute passes. Its accesses are
   declared by hand and cannot be checked. It is never culled, and the report names it, so what is left to convert
   stays visible.
@@ -269,9 +269,9 @@ render layout holds, the render state, and owned `VertexLayout`s.
 - A pass drawing into targets of several formats holds a `PipelineMap<K, T>`: one set per key, made on first use
   (`prepare`) and remade together; a key refused on first use answers its refusal until the cache changes.
 
-**Errors.** Every creation runs under a wgpu validation scope, so whatever wgpu refuses comes back as an error naming the
-module or pipeline. A shader compile error names lines of the composed text; `ShaderLines` maps each back to its module
-and line, using the markers a source writes with `ShaderLines::mark`.
+**Errors.** Every creation runs under a wgpu validation scope, so whatever wgpu refuses comes back as an error naming
+the module or pipeline. A shader compile error names lines of the composed text; `ShaderLines` maps each back to its
+module and line, using the markers a source writes with `ShaderLines::mark`.
 
 **Trusted modules.** Modules are created with `create_shader_module_trusted`: bounds checks and loop bounding off;
 division and ray queries still guarded. This is sound only for the renderer's own WGSL, and every new shader must keep
@@ -301,8 +301,8 @@ back, so a scene's contents can be removed as well as added.
 
 - Its lanes (`SpanLane`) are parallel buffers sharing one allocator, so a span addresses the same elements in each.
 - `SpanAllocator` is the bookkeeping, with no GPU. Each growth adds a region with its own `offset-allocator` (O(1),
-  binned, cannot grow in place), so a held span keeps its offset. A region tracks at least `REGION_SPANS` spans, however
-  scattered, and refuses past what its table holds as a full one does, so the buffer grows.
+  binned, cannot grow in place), so a held span keeps its offset. A region tracks at least `REGION_SPANS` (2048)
+  spans, however scattered. Past that it refuses a request as a full region does, and the buffer grows.
 - A new region is at least twice the request, because the allocator rounds a request up to its size bin and a region
   of exactly the request's size may not fit it.
 - Growing copies each lane into a buffer at least twice the size and submits the copy at once. It fails past the
@@ -338,15 +338,15 @@ an allocator, never both.
 ## Choosing a GPU
 
 A GPU is named by its PCI vendor and device IDs (`RenderGpu`), which D3D12 and Vulkan report alike; the renderer's
-settings store one, a setting's word being the two in hexadecimal as PCI lists them (`10de:2684`), a choice of the
-list a host supplies under `RenderGpu::LIST`. `GpuAdapters` chooses an adapter the same way for every device started from such a choice:
-`find` takes the hardware adapter running on the named GPU that the caller accepts (the renderer's required features,
-or ray queries), and `request_automatic` the one the instance picks itself, the high-performance one or a software one.
-A caller warns, then takes the automatic one, where the named GPU cannot do its work.
+settings store one, a setting's word being the two in hexadecimal as PCI lists them (`10de:2684`), a choice of the list
+a host supplies under `RenderGpu::LIST`. `GpuAdapters` chooses an adapter the same way for every device started from
+such a choice: `find` takes the hardware adapter running on the named GPU that the caller accepts (the renderer's
+required features, or ray queries), and `request_automatic` the one the instance picks itself, the high-performance one
+or a software one. A caller warns, then takes the automatic one, where the named GPU cannot do its work.
 
-Make every instance through `GpuInstances::create`, which makes a process's one at a time: Vulkan's loader asks each
-installed driver for its extensions, and AMD's answers incomplete where two threads ask at once, which wgpu takes for a
-machine without Vulkan.
+Create every instance through `GpuInstances::create`, which creates one at a time per process. The Vulkan loader asks
+each installed driver for its extensions, and a driver may answer `VK_INCOMPLETE` when two threads ask at once, as AMD's
+does. wgpu then reports Vulkan as missing and the caller gets no GPU.
 
 ## A device for tools
 
@@ -363,10 +363,10 @@ shaders (`EXPERIMENTAL_RAY_QUERY`), with the adapter's own limits, for a tool tr
 
 ## Generated files
 
-`GeneratedShaderFile::format` gives what a checked-in WGSL file written from Rust declarations holds
-(`ShaderDeclarations`, pass parameters' `get_wgsl_bindings`, permutations' `get_wgsl_overrides`): the declarations under
-a generated header. A test holds the committed file to it with `xrf-testing`'s `SnapshotFile`, which fails on a stale
-file and writes nothing; a run with `XRF_TEST_UPDATE_SNAPSHOTS=1` rewrites it for review.
+`GeneratedShaderFile::format` returns the contents of a checked-in WGSL file generated from Rust declarations
+(`ShaderDeclarations`, `get_wgsl_bindings` of pass parameters, `get_wgsl_overrides` of permutations), under a generated
+header. A test compares the committed file with it through the `xrf-testing` `SnapshotFile`, which fails on a stale file
+and writes nothing. Run the test with `XRF_TEST_UPDATE_SNAPSHOTS=1` to rewrite the file for review.
 
 ## Checks
 

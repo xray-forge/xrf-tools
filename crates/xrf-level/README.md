@@ -21,7 +21,7 @@ use std::path::PathBuf;
 use xrf_level::{LevelFile, LevelGeomFile, LevelVisualsChunk};
 
 # fn main() -> xrf_error::XrfResult {
-let directory: PathBuf = PathBuf::from("C:\\Games\\Anomaly\\gamedata\\levels\\jupiter");
+let directory: PathBuf = PathBuf::from("C:\\Games\\STALKER\\gamedata\\levels\\jupiter");
 
 let level: LevelFile = LevelFile::read_from_path(&directory.join("level"))?;
 let visuals: Option<LevelVisualsChunk> =
@@ -114,9 +114,9 @@ vertex decodes through `LevelVertexBytes`, so verification and the renderer read
   (`LevelCformMaterials`), keeping nothing else, for checking a level against the material library.
 - `LevelCformGeometry::build_tracer` puts the whole form in an `xrf-geometry` tracer for the engine's static ray and
   box queries, each face named by its index in the form, whose material the caller reads off the form.
-  `list_open_above` answers whether each point has no face straight above it, as a level's start under the open sky.
-- `LevelCformGeometry::hash_content` is the `xrf-hash` `ContentKey` of the form as read, every vertex and face field by
-  value rather than the file's bytes, so data cached under it is named afresh when how a form is read changes.
+  `list_open_above` tells, for each point, whether no face lies straight above it, so the point is under open sky.
+- `LevelCformGeometry::hash_content` returns the `xrf-hash` `ContentKey` of the form as read. It hashes every vertex and
+  face field by value, not the file's bytes, so caches keyed by it invalidate when the reader changes.
 - `LevelAiFile::read_with_nodes_*` reads the nodes as `LevelAiNodes`, packed as stored so the writer reproduces the
   file, and decoded one at a time (`LevelAiNode`) in any layout the engine loads, versions 8 to 13.
 - `LevelAiNodes::from_nodes` packs computed nodes in a version's layout, refusing a value its bits cannot hold. A
