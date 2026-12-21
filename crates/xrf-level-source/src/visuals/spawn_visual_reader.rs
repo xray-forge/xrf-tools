@@ -32,7 +32,7 @@ impl SpawnVisualReader {
   const IDLE_MOTION: &'static str = "idle";
 
   /// Creates a reader into `visuals`, resolving textures in `scope` and searching only shared meshes until
-  /// [`Self::beside`] sets a level directory.
+  /// `Self::beside` sets a level directory.
   pub fn new(visuals: Arc<SpawnVisuals>, search: XraySearch, scope: XrayTextureScope) -> Self {
     Self {
       visuals,
@@ -146,7 +146,6 @@ impl SpawnVisualReader {
     })
   }
 
-  /// Reads the visual's file through the search's cache, shared with other levels, scenes and the model viewer.
   /// Reads the box `name`'s header declares around it, the header alone.
   ///
   /// # Errors
@@ -160,6 +159,7 @@ impl SpawnVisualReader {
       .map_err(|error| XrfError::invalid(format!("Failed to read visual '{name}': {error}")))
   }
 
+  /// Reads the visual's file through the search's cache, shared with other levels, scenes and the model viewer.
   fn read_file(&self, name: &str) -> XrfResult<Arc<OgfFile>> {
     let asset: XrayAsset = self.find_asset(name)?;
 
