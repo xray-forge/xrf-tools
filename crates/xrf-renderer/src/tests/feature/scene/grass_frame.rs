@@ -44,17 +44,21 @@ use crate::tests::support::test_workers::create_workers;
 /// Slots each way the grass is planted over, about the world's middle: past any radius the tests ask.
 const GRID_SIDE: u32 = 128;
 
-/// A level's grass of `models` models, each the same triangle, the first planted whole over flat ground at no height:
-/// every cell of the grid the same slot, over the same two triangles, one facing each way.
+/// Triangles of the models `create_details` makes, in turn: uneven, as a level's are.
+const MODEL_TRIANGLES: [usize; 2] = [3, 1];
+
+/// A level's grass of `models` models, each of triangles about its foot, their first corner, the first two planted whole
+/// over flat ground at no height: every cell of the grid the same slot, over the same two triangles, one facing each way.
 fn create_details(models: usize) -> RenderLevelDetails {
   /// `DetailSlot`'s stored words, then its bin: its base at no height and a metre over it, the first model at full
-  /// density in each corner, no other, and full light.
+  /// density in each corner, no other, and full light; and the same with the second model beside the first.
   const SLOT: [u32; 6] = [1000 | (10 << 12) | (0x3f << 26), 0xffff_ffff, 0xffff, 0, 0, 2];
+  const SLOT_OF_TWO: [u32; 6] = [1000 | (10 << 12) | (1 << 26), 0xffff_ffff, 0xffff_ffff, 0, 0, 2];
   const EDGE: f32 = 1000.0;
 
-  let positions: [f32; 9] = [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0];
-  let uvs: [f32; 6] = [0.0, 0.0, 1.0, 0.0, 0.0, 1.0];
-  let indices: [u16; 3] = [0, 1, 2];
+  let positions: [[f32; 3]; 4] = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+  let uvs: [[f32; 2]; 4] = [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]];
+  let indices: [[u16; 3]; MODEL_TRIANGLES[0]] = [[0, 1, 2], [0, 2, 3], [0, 3, 1]];
   let grid: Vec<u32> = vec![1; (GRID_SIDE * GRID_SIDE) as usize];
   let bins: [u32; 2] = [0, 1];
   let ground: [[f32; 3]; 6] = [
@@ -79,10 +83,10 @@ fn create_details(models: usize) -> RenderLevelDetails {
   let positions: VisualSection = section(bytemuck::cast_slice(&positions));
   let uvs: VisualSection = section(bytemuck::cast_slice(&uvs));
   let grid: VisualSection = section(bytemuck::cast_slice(&grid));
-  let slots: VisualSection = section(bytemuck::cast_slice(&SLOT));
+  let slots: VisualSection = section(bytemuck::cast_slice(if models > 1 { &SLOT_OF_TWO } else { &SLOT }));
   let bins: VisualSection = section(bytemuck::cast_slice(&bins));
   let triangles: VisualSection = section(bytemuck::cast_slice(&ground));
-  let model: DetailsModel = DetailsModel {
+  let mut create_model = |triangles: usize| DetailsModel {
     texture: String::from("detail\\grass"),
     is_waving: true,
     min_scale: 0.5,
@@ -91,8 +95,11 @@ fn create_details(models: usize) -> RenderLevelDetails {
     radius: 1.0,
     positions,
     uvs,
-    indices: section(bytemuck::cast_slice(&indices)),
+    indices: section(bytemuck::cast_slice(&indices[..triangles])),
   };
+  let models: Vec<DetailsModel> = (0..models)
+    .map(|index| create_model(MODEL_TRIANGLES[index % MODEL_TRIANGLES.len()]))
+    .collect();
   let buffer_length: u32 = buffer.len() as u32;
 
   RenderLevelDetails {
@@ -102,7 +109,7 @@ fn create_details(models: usize) -> RenderLevelDetails {
         size_z: GRID_SIDE,
         offset_x: (GRID_SIDE / 2).cast_signed(),
         offset_z: (GRID_SIDE / 2).cast_signed(),
-        models: vec![model; models],
+        models,
         grid,
         slots,
         slot_count: 1,
@@ -328,11 +335,34 @@ struct StoodCards {
 }
 
 impl StoodCards {
+  /// Reads them, each tuft's triangles following one another about its foot, all its model's, both models among them.
   fn read(context: &GpuContext, grass: &GrassView) -> Self {
     let vertices: &wgpu::Buffer = &grass.get_cards().expect("cards stand").vertices;
     let bytes: Vec<u8> = read_buffer(context, vertices);
     let triangles: Vec<[[f32; 3]; 3]> = bytemuck::pod_collect_to_vec(&bytes);
     let laid_out: Vec<bool> = triangles.iter().map(|[first, ..]| !first[0].is_nan()).collect();
+    let held: usize = laid_out.iter().filter(|is_held| **is_held).count();
+    let mut tufts: [usize; 2] = [0; 2];
+
+    for tuft in triangles[..held].chunk_by(|[foot, ..], [next, ..]| foot == next) {
+      let model: usize = MODEL_TRIANGLES
+        .iter()
+        .position(|triangles| *triangles == tuft.len())
+        .unwrap_or_else(|| panic!("a tuft of no model's triangles: {tuft:?}"));
+      let [foot, ..] = tuft[0];
+      let is_standing: bool = tuft[0] != [foot; 3];
+
+      assert!(
+        tuft.iter().enumerate().all(|(index, triangle)| {
+          (*triangle != [foot; 3]) == is_standing && (!is_standing || !tuft[..index].contains(triangle))
+        }),
+        "a tuft stands each triangle once or none: {tuft:?}"
+      );
+      tufts[model] += 1;
+    }
+
+    assert!(!tufts.contains(&0), "tufts of each model: {tufts:?}");
+
     let standing: usize = triangles
       .iter()
       .filter(|[first, second, third]| !first[0].is_nan() && (first != second || first != third))
@@ -408,7 +438,7 @@ fn a_kept_layout_holds_the_same_triangles_and_every_tuft_that_comes_to_stand() {
   let mut frames: GrassFrames = GrassFrames::new(&context);
   let level: GrassLevel = GrassLevel::new(
     &context.device,
-    &create_details(1),
+    &create_details(2),
     &mut frames.textures,
     &frames.assets,
   );

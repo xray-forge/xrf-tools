@@ -180,6 +180,7 @@ impl GrassView {
       card_triangles: StorageArrayMut::new(triangles),
       card_cells: StorageArrayMut::new(bindings.import_buffer(graph, "grass card cells", &cards.cells)),
       card_firsts: StorageArrayMut::new(bindings.import_buffer(graph, "grass card firsts", &cards.firsts)),
+      card_tufts: StorageArrayMut::new(bindings.import_buffer(graph, "grass card tufts", &cards.tufts)),
       card_count: StorageValueMut::new(count),
       card_draw: StorageValueMut::new(draw),
     };
@@ -200,7 +201,8 @@ impl GrassView {
           GrassCardDispatch {
             is_laid_out: self.card_build.is_rebuilt(),
             cells: GrassCards::get_window_cells(self.values.card_slots.cast_unsigned()),
-            triangles: if self.is_card_traced { cards.capacity } else { 0 },
+            is_cleared: self.is_card_traced,
+            triangles: cards.capacity,
             tufts,
           },
         );

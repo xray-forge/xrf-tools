@@ -27,17 +27,19 @@ use crate::pass::view::view_binding::ViewBinding;
 const PLANTING_ENTRIES: [&str; 4] = ["cs_clear_schedule", "cs_rank", "cs_select_band", "cs_decompress"];
 const CULLING_ENTRIES: [&str; 2] = ["cs_clear_counts", "cs_cull"];
 /// The cards' entry points: laying them out, the window's tufts' triangles counted and summed into each one's first,
-/// every card cleared and the cascades' draw of them sized; then the tufts stood in the layout.
-const CARDS_ENTRIES: [&str; 5] = [
+/// every card cleared, each laid out named its tuft and the cascades' draw of them sized; then the cards stood in the
+/// layout.
+const CARDS_ENTRIES: [&str; 6] = [
   "cs_count_cards",
   "cs_sum_cards",
   "cs_clear_cards",
+  "cs_expand_tufts",
   "cs_card_draw",
   "cs_grass_cards",
 ];
 
 /// How many of the cards' entry points lay them out.
-const CARDS_LAYOUT_ENTRIES: usize = 4;
+const CARDS_LAYOUT_ENTRIES: usize = 5;
 
 /// Items the lists hold past which the sort is dispatched over the items kept, read off the GPU, rather than over every
 /// item the lists hold. The indirect dispatch costs ~0.02 ms on D3D12, which patches its arguments in a pass of its
@@ -194,12 +196,13 @@ impl GrassPass {
     dispatch: GrassCardDispatch,
   ) {
     let groups = |count: u32| count.max(1).div_ceil(Self::WORKGROUP);
-    let sizes: [u32; 5] = [
+    let sizes: [u32; 6] = [
       groups(dispatch.cells),
       1,
-      groups(dispatch.triangles),
-      1,
+      groups(if dispatch.is_cleared { dispatch.triangles } else { 0 }),
       groups(dispatch.tufts),
+      1,
+      groups(dispatch.triangles),
     ];
     let kept: usize = if dispatch.is_laid_out { 0 } else { CARDS_LAYOUT_ENTRIES };
 

@@ -801,7 +801,7 @@ fn the_compute_entries_run_the_workgroups_rust_dispatches() {
     ),
     (
       "grass/cards",
-      &["cs_clear_cards", "cs_grass_cards"],
+      &["cs_clear_cards", "cs_expand_tufts", "cs_grass_cards"],
       line(GrassPass::WORKGROUP),
     ),
     ("frame/light_binning", &["cs_bin"], line(LightsPass::BINNING_WORKGROUP)),

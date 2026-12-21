@@ -18,12 +18,14 @@
 // `cs_count_cards` to `cs_card_draw` and kept by the frames after, which write the same tufts to the same triangles so
 // the structure is refit in place (`GrassCardBuild`). A layout holds every tuft that stands or may before the eye has
 // moved `card_lead` metres, or a puddle has dried, as a refit can add none: one laid out and not standing collapses onto
-// its foot.
+// its foot. A layout names the tuft each triangle stands for (`card_tufts`), so a frame stands a triangle a thread: a
+// thread a tuft left each group waiting for its largest model, 0.54 ms against 0.04 on Anomaly's of 2 to 73 triangles.
 
 // It binds the models' arenas, the wind, and what is written at group 2 (`GrassCardsParameters`): three floats a
 // corner, then four words a triangle (its model and how many of its texture's widths a metre of it spans, then each
 // corner's coordinate), the triangles each window cell's tufts take and then the first of them, each tuft's first
-// within its cell, the triangles the layout holds, and the cascades' draw of them.
+// within its cell, the window's tuft each triangle stands for, the triangles the layout holds, and the cascades' draw
+// of them.
 
 // Words a triangle's corners and record take.
 const CARD_VERTEX_WORDS: u32 = 9u;
@@ -224,12 +226,34 @@ fn cs_clear_cards(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_wor
   }
 }
 
-// The cascades' draw of the cards laid out, as many as the cards hold at most.
+// The triangles laid out, as many as the cards hold at most.
+fn count_laid_out() -> u32 {
+  return min(card_count[0], arrayLength(&card_tufts));
+}
+
+// The tufts laid out expanded into their triangles, each named its tuft: an invocation a tuft of each window cell.
+@compute @workgroup_size(64)
+fn cs_expand_tufts(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups) groups: vec3<u32>) {
+  let index: u32 = compute_index(id, groups, WORKGROUP);
+
+  if (index >= arrayLength(&card_firsts) || card_firsts[index] == NOT_LAID_OUT) {
+    return;
+  }
+
+  let window: u32 = index / params.per_cell;
+  let model: u32 = u32(cached[(window_cell(window) * params.per_cell + index % params.per_cell) * 2u + 1u].y);
+  let first: u32 = card_cells[window] + card_firsts[index];
+  let last: u32 = min(first + models[model].index_count / 3u, count_laid_out());
+
+  for (var triangle: u32 = first; triangle < last; triangle++) {
+    card_tufts[triangle] = index;
+  }
+}
+
+// The cascades' draw of the cards laid out.
 @compute @workgroup_size(1)
 fn cs_card_draw() {
-  let count: u32 = min(card_count[0], arrayLength(&card_triangles) / CARD_TRIANGLE_WORDS);
-
-  card_draw = array<u32, 4>(count * 3u, 1u, 0u, 0u);
+  card_draw = array<u32, 4>(count_laid_out() * 3u, 1u, 0u, 0u);
 }
 
 // One corner written.
@@ -241,27 +265,22 @@ fn write_corner(triangle: u32, corner: u32, position: vec3<f32>) {
   card_vertices[base + 2u] = bitcast<u32>(position.z);
 }
 
-// One tuft's cards, where the layout holds them: an invocation a tuft of each window cell.
+// One card, stood as its tuft stands this frame: an invocation a triangle.
 @compute @workgroup_size(64)
 fn cs_grass_cards(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups) groups: vec3<u32>) {
-  let index: u32 = compute_index(id, groups, WORKGROUP);
+  let at: u32 = compute_index(id, groups, WORKGROUP);
 
-  if (index >= arrayLength(&card_firsts) || card_firsts[index] == NOT_LAID_OUT) {
+  if (at >= count_laid_out()) {
     return;
   }
 
+  let index: u32 = card_tufts[at];
   let window: u32 = index / params.per_cell;
   let card: CardTuft = card_tuft(window_cell(window), index % params.per_cell);
-  let first: u32 = card_cells[window] + card_firsts[index];
-  let count: u32 = models[u32(card.kept.y)].index_count / 3u;
-
-  if (first + count > arrayLength(&card_triangles) / CARD_TRIANGLE_WORDS) {
-    return;
-  }
 
   if (card.look.x <= 0.0) {
-    for (var corner: u32 = 0u; corner < count * 3u; corner++) {
-      write_corner(first + corner / 3u, corner % 3u, card.place.xyz);
+    for (var corner: u32 = 0u; corner < 3u; corner++) {
+      write_corner(at, corner, card.place.xyz);
     }
 
     return;
@@ -270,36 +289,33 @@ fn cs_grass_cards(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_wor
   let place: vec4<f32> = card.place;
   let model_index: u32 = u32(card.kept.y);
   let model: GrassModel = models[model_index];
+  let first_corner: u32 = model.first_index + (at - card_cells[window] - card_firsts[index]) * 3u;
   let stance: TuftStance = tuft_stance(wind, card.look);
+  var corners: array<vec3<f32>, 3>;
+  var coordinates: array<vec2<f32>, 3>;
 
-  for (var triangle: u32 = 0u; triangle < count; triangle++) {
-    let at: u32 = first + triangle;
-    var corners: array<vec3<f32>, 3>;
-    var coordinates: array<vec2<f32>, 3>;
+  for (var corner: u32 = 0u; corner < 3u; corner++) {
+    let vertex: u32 = indices[first_corner + corner];
+    let position: vec3<f32> =
+      vec3<f32>(positions[vertex * 3u], positions[vertex * 3u + 1u], positions[vertex * 3u + 2u]);
+    let standing: vec3<f32> = tuft_standing(place, card.look.x, stance, position);
+    let share: f32 = position.y / max(model.shape.w, 0.0001);
 
-    for (var corner: u32 = 0u; corner < 3u; corner++) {
-      let vertex: u32 = indices[model.first_index + triangle * 3u + corner];
-      let position: vec3<f32> =
-        vec3<f32>(positions[vertex * 3u], positions[vertex * 3u + 1u], positions[vertex * 3u + 2u]);
-      let standing: vec3<f32> = tuft_standing(place, card.look.x, stance, position);
-      let share: f32 = position.y / max(model.shape.w, 0.0001);
-
-      corners[corner] = tuft_bent(wind, tuft_swayed(wind, standing, place.y, stance.waving, share, false),
-        standing.y - place.y, false);
-      coordinates[corner] = vec2<f32>(uvs[vertex * 2u], uvs[vertex * 2u + 1u]);
-    }
-
-    let world_area: f32 = length(cross(corners[1] - corners[0], corners[2] - corners[0]));
-    let uv_step: vec2<f32> = coordinates[1] - coordinates[0];
-    let uv_turn: vec2<f32> = coordinates[2] - coordinates[0];
-    let uv_area: f32 = abs(uv_step.x * uv_turn.y - uv_step.y * uv_turn.x);
-    let density: f32 = sqrt(uv_area / max(world_area, 1e-8));
-
-    for (var corner: u32 = 0u; corner < 3u; corner++) {
-      write_corner(at, corner, corners[corner]);
-      card_triangles[at * CARD_TRIANGLE_WORDS + 1u + corner] = pack2x16float(coordinates[corner]);
-    }
-
-    card_triangles[at * CARD_TRIANGLE_WORDS] = model_index | (pack2x16float(vec2<f32>(density, 0.0)) << 16u);
+    corners[corner] = tuft_bent(wind, tuft_swayed(wind, standing, place.y, stance.waving, share, false),
+      standing.y - place.y, false);
+    coordinates[corner] = vec2<f32>(uvs[vertex * 2u], uvs[vertex * 2u + 1u]);
   }
+
+  let world_area: f32 = length(cross(corners[1] - corners[0], corners[2] - corners[0]));
+  let uv_step: vec2<f32> = coordinates[1] - coordinates[0];
+  let uv_turn: vec2<f32> = coordinates[2] - coordinates[0];
+  let uv_area: f32 = abs(uv_step.x * uv_turn.y - uv_step.y * uv_turn.x);
+  let density: f32 = sqrt(uv_area / max(world_area, 1e-8));
+
+  for (var corner: u32 = 0u; corner < 3u; corner++) {
+    write_corner(at, corner, corners[corner]);
+    card_triangles[at * CARD_TRIANGLE_WORDS + 1u + corner] = pack2x16float(coordinates[corner]);
+  }
+
+  card_triangles[at * CARD_TRIANGLE_WORDS] = model_index | (pack2x16float(vec2<f32>(density, 0.0)) << 16u);
 }

@@ -1,10 +1,10 @@
-//! What standing the grass's shadow cards takes the GPU each frame the grass casts shadows (`shaders/grass/cards.wgsl`),
-//! by the GPU's own stamps at the pass's two ends.
+//! What standing the grass's shadow cards in a kept layout takes the GPU each frame the grass casts shadows
+//! (`shaders/grass/cards.wgsl`), by the GPU's own stamps at the pass's two ends.
 //!
-//! The level is made here: a ring of 49 slots a side planted with 8 to 25 tufts a slot, four models of 12 to 28
-//! triangles, standing as cards to 50 m, two tufts in three waving in the engine's wind and four benders among them. It
-//! is dry, so no tuft is measured against a puddle. The pass is the renderer's: the shipped module with the pipeline
-//! cache's own runtime checks, its three dispatches recorded together.
+//! The level is made here: a ring of 49 slots a side planted with 8 to 25 tufts a slot, four models of 2 to 72
+//! triangles, as uneven as Anomaly's, standing as cards to 50 m, two tufts in three waving in the engine's wind and
+//! four benders among them. It is dry, so no tuft is measured against a puddle. The pass is the renderer's: the shipped
+//! module with the pipeline cache's own runtime checks, the cards laid out once before the passes timed.
 
 use std::time::Duration;
 
@@ -31,7 +31,7 @@ const CAPACITY: u32 = 1 << 20;
 const VERTEX_WORDS: u32 = 9;
 const TRIANGLE_WORDS: u32 = 4;
 /// Triangles of each model, two crossed quads a blade.
-const MODEL_TRIANGLES: [u32; 4] = [12, 16, 20, 28];
+const MODEL_TRIANGLES: [u32; 4] = [2, 8, 24, 72];
 const WORKGROUP: u32 = 64;
 /// A ground normal straight up, as a tuft packs it.
 const GROUND_UP: f32 = 512.0 * 1024.0 + 512.0;
@@ -41,23 +41,37 @@ struct GrassCards {
   pipelines: Vec<wgpu::ComputePipeline>,
   bindings: ShippedBindings,
   /// Workgroups of each pipeline's dispatch.
-  sizes: [u32; 3],
+  sizes: [u32; 6],
   count: wgpu::Buffer,
 }
 
 impl GrassCards {
   const MODULE: &'static str = "grass/cards";
-  const ENTRIES: [&'static str; 3] = ["cs_clear_cards", "cs_grass_cards", "cs_card_draw"];
+  /// The entry points laying the cards out, then the one standing them.
+  const ENTRIES: [&'static str; 6] = [
+    "cs_count_cards",
+    "cs_sum_cards",
+    "cs_clear_cards",
+    "cs_expand_tufts",
+    "cs_card_draw",
+    "cs_grass_cards",
+  ];
 
-  /// The pass standing the cards within `reach` metres of the eye.
+  /// The pass standing the cards within `reach` metres of the eye, laid out already.
   fn new(timer: &GpuPassTimer, reach: f32) -> Self {
     let code: String = ShippedShader
       .compose(Self::MODULE)
       .expect("the shipped grass cards compose");
-    let buffers: BTreeMap<&'static str, wgpu::Buffer> = Self::fill(timer, &code, reach);
-    let slots: u32 = (reach / SLOT_METERS) as u32 + 2;
-    let window: u32 = (slots * 2 + 1).pow(2);
-    let sizes: [u32; 3] = [CAPACITY.div_ceil(WORKGROUP), (window * PER_CELL).div_ceil(WORKGROUP), 1];
+    let window: u32 = (((reach / SLOT_METERS) as u32 + 2) * 2 + 1).pow(2);
+    let buffers: BTreeMap<&'static str, wgpu::Buffer> = Self::fill(timer, &code, reach, window);
+    let sizes: [u32; 6] = [
+      window.div_ceil(WORKGROUP),
+      1,
+      CAPACITY.div_ceil(WORKGROUP),
+      (window * PER_CELL).div_ceil(WORKGROUP),
+      1,
+      CAPACITY.div_ceil(WORKGROUP),
+    ];
 
     assert!(
       sizes
@@ -71,7 +85,7 @@ impl GrassCards {
     let bindings: ShippedBindings =
       ShippedBindings::new(timer, &code, wgpu::ShaderStages::COMPUTE, &buffers, &BTreeMap::new());
 
-    Self {
+    let cards: Self = Self {
       pipelines: Self::ENTRIES
         .iter()
         .map(|entry| {
@@ -88,11 +102,15 @@ impl GrassCards {
       bindings,
       sizes,
       count: buffers["card_count"].clone(),
-    }
+    };
+
+    timer.time(1, &|pass| cards.record_from(pass, 0));
+
+    cards
   }
 
-  /// The level, the planting and the cards' own room, by the names the shader binds them under.
-  fn fill(timer: &GpuPassTimer, code: &str, reach: f32) -> BTreeMap<&'static str, wgpu::Buffer> {
+  /// The level, the planting and the cards' own room over `window` cells, by the names the shader binds them under.
+  fn fill(timer: &GpuPassTimer, code: &str, reach: f32, window: u32) -> BTreeMap<&'static str, wgpu::Buffer> {
     let eye: Vec4 = Vec4::new(
       CENTER[0] as f32 * SLOT_METERS + 0.7,
       1.8,
@@ -176,17 +194,26 @@ impl GrassCards {
       ),
       ("card_vertices", room("card vertices", CAPACITY * VERTEX_WORDS)),
       ("card_triangles", room("card triangles", CAPACITY * TRIANGLE_WORDS)),
+      ("card_cells", room("card cells", window)),
+      ("card_firsts", room("card firsts", window * PER_CELL)),
+      ("card_tufts", room("card tufts", CAPACITY)),
       ("card_count", room("card count", 4)),
       ("card_draw", room("card draw", 4)),
     ])
   }
 
+  /// Stands the cards in the layout kept.
   fn record(&self, pass: &mut wgpu::ComputePass<'_>) {
+    self.record_from(pass, Self::ENTRIES.len() - 1);
+  }
+
+  /// Records the pipelines from the `first` on.
+  fn record_from(&self, pass: &mut wgpu::ComputePass<'_>, first: usize) {
     for (index, group) in self.bindings.groups.iter().enumerate() {
       pass.set_bind_group(index as u32, group, &[]);
     }
 
-    for (pipeline, size) in self.pipelines.iter().zip(self.sizes) {
+    for (pipeline, size) in self.pipelines.iter().zip(self.sizes).skip(first) {
       pass.set_pipeline(pipeline);
       pass.dispatch_workgroups(size, 1, 1);
     }

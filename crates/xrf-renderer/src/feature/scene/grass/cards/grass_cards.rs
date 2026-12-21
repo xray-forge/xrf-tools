@@ -14,6 +14,8 @@ pub(crate) struct GrassCards {
   /// triangles out in the window's order (`fit_window`).
   pub cells: wgpu::Buffer,
   pub firsts: wgpu::Buffer,
+  /// The window's tuft each triangle laid out stands for.
+  pub tufts: wgpu::Buffer,
   /// The triangles the last layout asked for, past the room too.
   pub count: wgpu::Buffer,
   /// The cascades' indirect draw of the corners that stand.
@@ -35,6 +37,8 @@ impl GrassCards {
   /// Bytes a triangle's corners and its record take.
   const VERTEX_BYTES: u64 = 36;
   const TRIANGLE_BYTES: u64 = 16;
+  /// Bytes naming a triangle's tuft take.
+  const TUFT_BYTES: u64 = 4;
   /// The top-level instance's custom index (`SCENE_GRASS_CARDS`), past any of the scene's.
   pub(crate) const INSTANCE: u32 = 0x00ff_ffff;
   /// The instance mask's bit for shadow rays (`SCENE_MASK_CARD_SHADOWS`), set while the grass casts its shadows.
@@ -74,6 +78,11 @@ impl GrassCards {
       triangles_most * Self::TRIANGLE_BYTES,
       wgpu::BufferUsages::empty(),
     );
+    let tufts: wgpu::Buffer = buffer(
+      "grass card tufts",
+      triangles_most * Self::TUFT_BYTES,
+      wgpu::BufferUsages::empty(),
+    );
     // Four words, as a stats readback copies them.
     let count: wgpu::Buffer = buffer("grass card count", 16, wgpu::BufferUsages::COPY_SRC);
     let draw: wgpu::Buffer = buffer("grass card draw", 16, wgpu::BufferUsages::INDIRECT);
@@ -95,6 +104,7 @@ impl GrassCards {
       triangles,
       cells: Self::create_window_buffer(device, "grass card cells", 1),
       firsts: Self::create_window_buffer(device, "grass card firsts", 1),
+      tufts,
       count,
       draw,
       capacity,
