@@ -43,10 +43,33 @@ fn create_darkened_atlas() -> Vec<u8> {
   bytes
 }
 
-/// The rebuilt cut-out's levels decoded back to four channels, largest first.
-fn rebuild() -> Vec<RgbaImage> {
+/// A 16x16 file of one level, eight bits a channel, white with the alpha `alpha` gives each texel by its column and row.
+fn create_white_texture(alpha: impl Fn(u32, u32) -> u8) -> Vec<u8> {
+  let mut dds: Dds = Dds::new_d3d(NewD3dParams {
+    width: 16,
+    height: 16,
+    depth: None,
+    format: D3DFormat::A8B8G8R8,
+    mipmap_levels: Some(1),
+    caps2: None,
+  })
+  .expect("an eight-bit file");
+
+  dds.data = (0..16 * 16)
+    .flat_map(|index| [255, 255, 255, alpha(index % 16, index / 16)])
+    .collect();
+
+  let mut bytes: Vec<u8> = Vec::new();
+
+  dds.write(&mut bytes).expect("a written DDS");
+
+  bytes
+}
+
+/// The cut-out `bytes` rebuild to, its levels decoded back to four channels, largest first.
+fn rebuild_levels(bytes: &[u8]) -> Vec<RgbaImage> {
   let rebuilt: DdsFile = DdsFile::read_from_bytes(
-    &DecodedTexture::rebuild_cut_out(&create_darkened_atlas(), 0)
+    &DecodedTexture::rebuild_cut_out(bytes, 0)
       .expect("a rebuilt cut-out")
       .expect("a texture that cuts"),
   )
@@ -55,6 +78,16 @@ fn rebuild() -> Vec<RgbaImage> {
   (0..rebuilt.metadata().mipmap_levels.max(1))
     .map(|level| rebuilt.decode_rgba(level).expect("a level that decodes"))
     .collect()
+}
+
+/// The darkened atlas's rebuilt levels.
+fn rebuild() -> Vec<RgbaImage> {
+  rebuild_levels(&create_darkened_atlas())
+}
+
+/// A rebuilt texel's alpha, which BC7 keeps within a few steps.
+fn get_alpha(level: &RgbaImage, column: u32, row: u32) -> u8 {
+  level.get_pixel(column, row).0[3]
 }
 
 /// Whether a texel is `expected` within the rounding of BC7's endpoints.
@@ -101,6 +134,49 @@ fn stores_a_rebuilt_cut_out_as_bc7() {
     (decoded.format, decoded.width, decoded.height, decoded.levels.len()),
     (wgpu::TextureFormat::Bc7RgbaUnorm, 8, 8, 2)
   );
+}
+
+// A one-bit edge stepping down a texel a row, cut on and above the diagonal, takes the straight line it steps along: a
+// cut texel on the diagonal and the solid one below it ramp a third of a texel either side of half-way, near the 37 and
+// 218 a line through the steps' midpoints gives, where the shipped alpha holds nought and full.
+#[test]
+fn smooths_a_one_bit_cut_outs_stepped_edge() {
+  let levels: Vec<RgbaImage> = rebuild_levels(&create_white_texture(|column, row| if column < row { 255 } else { 0 }));
+
+  for step in 4..12 {
+    let (cut, solid): (u8, u8) = (get_alpha(&levels[0], step, step), get_alpha(&levels[0], step, step + 1));
+
+    assert!(
+      cut.abs_diff(32) <= 8,
+      "a cut texel on the step ramps up to the line: {cut}"
+    );
+    assert!(
+      solid.abs_diff(223) <= 8,
+      "a solid texel below it ramps down to the line: {solid}"
+    );
+  }
+}
+
+// A blade a texel thin, which the smoothing alone would melt away, keeps its texels solid and its sides cut.
+#[test]
+fn keeps_a_one_texel_blade_whole() {
+  let levels: Vec<RgbaImage> = rebuild_levels(&create_white_texture(|column, _| if column == 8 { 255 } else { 0 }));
+
+  for row in 0..16 {
+    assert!(get_alpha(&levels[0], 8, row) >= 250, "the blade's texel stays solid");
+    assert!(
+      get_alpha(&levels[0], 7, row) <= 5 && get_alpha(&levels[0], 9, row) <= 5,
+      "its sides stay cut"
+    );
+  }
+}
+
+// An alpha graded between cut and solid is the artist's own edge, and is kept as drawn.
+#[test]
+fn keeps_a_graded_alpha_as_drawn() {
+  let levels: Vec<RgbaImage> = rebuild_levels(&create_white_texture(|column, _| if column < 4 { 0 } else { 128 }));
+
+  assert!(get_alpha(&levels[0], 10, 5).abs_diff(128) <= 2);
 }
 
 // A texture an alpha-tested surface names that cuts no texel, as the darkened atlas does with its largest level dropped

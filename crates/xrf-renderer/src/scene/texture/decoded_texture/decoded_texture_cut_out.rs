@@ -13,7 +13,7 @@ impl DecodedTexture {
 
   /// The revision of the rebuild, among every cached cut-out's inputs: raised with any change to what a file rebuilds
   /// to, so no cut-out cached from an older one is read.
-  pub(crate) const DERIVED_CUT_OUT_REVISION: u32 = 2;
+  pub(crate) const DERIVED_CUT_OUT_REVISION: u32 = 3;
 
   /// The layout a rebuilt cut-out is stored in: BC7 keeps the rebuilt colour under a cut texel, where BC1's cut-out
   /// mode writes black again, at a byte a texel, twice BC1 and a quarter of eight bits a channel.
@@ -38,8 +38,10 @@ impl DecodedTexture {
   /// their coverage. A compressor that averaged the cut texels' black into its smaller levels darkened them (vanilla's
   /// grass atlas loses two fifths of its brightness by its fifth level), and BC1 stores every cut texel black, which
   /// the filter blends into a cut-out's edge as a dark outline; a cut texel takes its coarser level's colour, so no
-  /// filtered edge reads black. None for a file whose largest kept level cuts no texel, which has no black to keep from
-  /// an edge and is drawn as shipped, at its own layout's size.
+  /// filtered edge reads black. A level whose alpha is one bit takes a smooth outline in place of the texel grid's
+  /// steps (`smooth_cut_out_edge`), at the same coverage; a graded alpha is kept as its artist drew it. None for a file
+  /// whose largest kept level cuts no texel, which has no black to keep from an edge and is drawn as shipped, at its own
+  /// layout's size.
   ///
   /// # Errors
   ///
@@ -91,6 +93,10 @@ impl DecodedTexture {
         };
 
         texel[..3].copy_from_slice(&rgb.map(byte));
+      }
+
+      if Self::is_one_bit(image) {
+        Self::smooth_cut_out_edge(image);
       }
     }
 
