@@ -11,7 +11,7 @@ use xrf_game_objects::ObjectId;
 use xrf_game_presentation::{GameCameraManager, GameConsole, GameFrameTimes};
 use xrf_game_server::fixtures::fixture_alife_history::{history, switched};
 use xrf_game_server::{GameAlifeEventKindReading, GameAlifeEventReading, GameAlifeHistory};
-use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_game_settings::{GameLoadedSettings, GameSettingsStore};
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::{CommandCount, hooked_state, start_loop};
 
@@ -34,7 +34,7 @@ fn read_events(
   after_tick: Option<u64>,
   rows: Option<u64>,
 ) -> Result<Value, String> {
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
 
   match ReadsFixture::default().read(
@@ -97,7 +97,7 @@ fn answers_the_bridges_events_read_as_json_each_kind_with_its_own_fields() {
 
 /// Fills `panel` as a build would with `history` lent, or `None` for no game.
 fn fill(panel: &mut GameAlifePanel, history: Option<&GameAlifeHistory>) {
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
 
   panel.fill(&GamePanelContext {

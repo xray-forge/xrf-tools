@@ -5,7 +5,7 @@ use std::sync::Mutex;
 use xrf_collections::BTreeSet;
 use xrf_game_devtools::{DevtoolsAlifePanel, DevtoolsGraphicsPanel, DevtoolsPanel, DevtoolsPanelKind};
 use xrf_game_presentation::GameFrameTimes;
-use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_game_settings::{GameLoadedSettings, GameSettingsStore};
 
 use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
@@ -67,7 +67,7 @@ fn create_journaled(journal: &Rc<RefCell<Vec<String>>>) -> GamePanelSources {
 
 /// Fills `sources` as a build with `open` would.
 fn fill(sources: &mut GamePanelSources, open: &BTreeSet<DevtoolsPanelKind>) {
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
 
   sources.fill(open, &create_lent(&store, &frame_times));

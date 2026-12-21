@@ -48,6 +48,7 @@ pub use crate::panel::items::devtools_items_panel::DevtoolsItemsPanel;
 pub use crate::panel::items::devtools_items_request::DevtoolsItemsRequest;
 pub use crate::panel::settings::devtools_setting::DevtoolsSetting;
 pub use crate::panel::settings::devtools_setting_choice::DevtoolsSettingChoice;
+pub use crate::panel::settings::devtools_setting_reference::DevtoolsSettingReference;
 pub use crate::panel::table::devtools_table::DevtoolsTable;
 pub use crate::panel::table::devtools_table_column::DevtoolsTableColumn;
 pub use crate::panel::weather::devtools_weather::DevtoolsWeather;

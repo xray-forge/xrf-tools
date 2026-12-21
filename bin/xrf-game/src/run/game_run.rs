@@ -15,7 +15,7 @@ use xrf_game_presentation::{
   GameQuitReason, GameRunEnd, GameScreenshotTaker, GameStartup, GameWindowInput,
 };
 use xrf_game_server::{GameLoadId, GameLoadRequest, GameReplayOutcome, GameServer, GameServerSaves};
-use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_game_settings::{GameLoadedSettings, GameSettings, GameSettingsStore};
 use xrf_game_tools::{GameControlLayer, GameScreenshotDirectories, GameTools, GameWaitLog};
 use xrf_game_wire::{GameDescribeResult, GameLaunch};
 use xrf_job::ExecutionRequest;
@@ -108,7 +108,8 @@ impl GameRun {
     directories: &GameDirectories,
     log: GameLog,
   ) -> XrfResult<GameRunEnd> {
-    let settings: GameSettings = GameSettings::load(&directories.get_settings_files(), window.preset, &window.sets);
+    let loaded: GameLoadedSettings = GameSettings::load(&directories.get_settings_files(), window.preset, &window.sets);
+    let settings: &GameSettings = &loaded.settings;
 
     log::info!(
       "Settings resolved: window {:?} {}x{}, antialiasing {:?}, shadows {} at {}",
@@ -174,7 +175,7 @@ impl GameRun {
       waker.to_waker(),
     )?;
 
-    let mut app: GameApp = GameApp::start(window.display, &settings, cache.as_ref(), workers, &waker)?;
+    let mut app: GameApp = GameApp::start(window.display, settings, cache.as_ref(), workers, &waker)?;
 
     if window.is_drawn_hidden {
       app.view.draw_hidden();
@@ -205,7 +206,7 @@ impl GameRun {
           &mut app.window,
           &app.view,
           // Play owns the run's settings; the console and, through it, the bridge borrow them a line at a time.
-          GameSettingsStore::new(settings, directories.get_settings_files()),
+          GameSettingsStore::new(loaded, directories.get_settings_files()),
           server,
           Self::get_window_input(window.window_input),
           console,

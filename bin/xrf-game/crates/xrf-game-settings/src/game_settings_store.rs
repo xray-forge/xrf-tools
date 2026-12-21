@@ -3,6 +3,8 @@ use std::path::PathBuf;
 use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
 
+use crate::game_loaded_settings::GameLoadedSettings;
+use crate::game_preset::GamePreset;
 use crate::game_setting_entry::GameSettingEntry;
 use crate::game_settings::GameSettings;
 use crate::game_settings_changes::GameSettingsChanges;
@@ -14,6 +16,8 @@ use crate::game_settings_group::GameSettingsGroup;
 #[derive(Clone, Debug)]
 pub struct GameSettingsStore {
   settings: GameSettings,
+  /// The preset the run's settings start from, which a setting resets to.
+  preset: GamePreset,
   /// Candidate settings files, best first.
   files: Vec<PathBuf>,
   /// Settings set since the last save, by path, with their values.
@@ -22,14 +26,22 @@ pub struct GameSettingsStore {
 }
 
 impl GameSettingsStore {
-  /// Creates a store over the run's starting `settings`, saving to the first existing file in `files`, else the first.
-  pub fn new(settings: GameSettings, files: Vec<PathBuf>) -> Self {
+  /// Creates a store over the run's settings as `loaded`, saving to the first existing file in `files`, else the first.
+  pub fn new(loaded: GameLoadedSettings, files: Vec<PathBuf>) -> Self {
+    let GameLoadedSettings { preset, settings } = loaded;
+
     Self {
       settings,
+      preset,
       files,
       unsaved: BTreeMap::new(),
       changes: GameSettingsChanges::default(),
     }
+  }
+
+  /// Returns the preset the settings start from.
+  pub fn get_preset(&self) -> GamePreset {
+    self.preset
   }
 
   /// Returns the current settings.

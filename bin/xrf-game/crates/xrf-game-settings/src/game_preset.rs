@@ -52,6 +52,14 @@ impl GamePreset {
     }
   }
 
+  /// Returns the preset as the panels name it to a user.
+  pub fn get_label(self) -> &'static str {
+    match self {
+      Self::High => "High preset",
+      Self::Ultra => "Ultra preset",
+    }
+  }
+
   /// Returns the preset's settings over the renderer defaults.
   pub fn get_settings(self) -> GameSettings {
     match self {

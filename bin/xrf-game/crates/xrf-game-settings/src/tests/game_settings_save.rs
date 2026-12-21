@@ -79,7 +79,8 @@ fn saves_changes_over_the_files_own_settings_and_reads_them_back() {
     std::slice::from_ref(&file),
     None,
     &[String::from("view.grass.radius=100")],
-  );
+  )
+  .settings;
 
   assert_eq!(run.view.shadows.resolution, 1024);
   assert!((run.view.grass.radius - 100.0).abs() < 1e-6);
@@ -89,7 +90,7 @@ fn saves_changes_over_the_files_own_settings_and_reads_them_back() {
     &[change("view.grass.is_shadowed", "false")],
   )
   .expect("saved");
-  let read: GameSettings = GameSettings::load(std::slice::from_ref(&file), None, &[]);
+  let read: GameSettings = GameSettings::load(std::slice::from_ref(&file), None, &[]).settings;
   let expected: GameSettings = create_changed();
 
   assert_eq!(written, file);
@@ -108,7 +109,8 @@ fn saves_a_volume_and_reads_it_back_under_a_runs_own_argument() {
     std::slice::from_ref(&file),
     None,
     &[String::from("audio.volumes.world=3")],
-  );
+  )
+  .settings;
   let text: String = xrf_fs::read_to_string(&file).expect("written");
 
   assert!(text.contains("[audio.volumes]"), "{text}");

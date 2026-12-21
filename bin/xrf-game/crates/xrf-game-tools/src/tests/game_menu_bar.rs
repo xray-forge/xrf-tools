@@ -6,7 +6,7 @@ use xrf_game_devtools::{DevtoolsMenu, DevtoolsMenuItem, DevtoolsPanelKind};
 use xrf_game_loop::{LoopPace, LoopPauseReason};
 use xrf_game_movement::MovementCamera;
 use xrf_game_presentation::{GameConsole, GameFreeFlight, GameViewTarget, GameWindowInput};
-use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_game_settings::{GameLoadedSettings, GameSettingsStore};
 use xrf_game_state::GamePauseReason;
 
 use crate::devtools::game_menu_bar::GameMenuBar;
@@ -88,7 +88,7 @@ fn get_lines(menu: &DevtoolsMenu) -> Vec<&str> {
 
 /// Runs `line` in `console` and returns its first line.
 fn run(console: &mut GameConsole, line: &str) -> String {
-  let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let mut store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let mut window_input: GameWindowInput = GameWindowInput::default();
   let ConsoleReply::Now(answer) = console.execute(lend_play(&mut store, &mut window_input), None, line) else {
     panic!("'{line}' answered later");
@@ -560,7 +560,7 @@ fn hands_each_item_clicked_over_as_its_console_line_which_the_console_runs() {
   let mut menu_bar: GameMenuBar = GameMenuBar::default();
   let tools: GameTools = GameTools::default();
   let mut window_input: GameWindowInput = GameWindowInput::default();
-  let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let mut store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let mut console: GameConsole = tools_console(&tools);
   let menus: Vec<DevtoolsMenu> = fill(&mut menu_bar, &BTreeSet::new());
 

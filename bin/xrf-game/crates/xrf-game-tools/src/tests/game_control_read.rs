@@ -26,7 +26,7 @@ use xrf_game_presentation::{
   GameViewTarget, GameWeatherReportReading,
 };
 use xrf_game_server::{GameAlifeHistory, GameAlifeRead, GameMovementReading, GameServerLine};
-use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_game_settings::{GameLoadedSettings, GameSettingsStore};
 use xrf_game_state::fixtures::fixture_states::{CommandCount, LEVEL, latest_frame, record, start_loop, state};
 use xrf_game_state::{GamePauseReason, GameState};
 use xrf_math::glam::Vec3;
@@ -168,7 +168,7 @@ struct Lending {
 impl Lending {
   fn new() -> Self {
     Self {
-      store: GameSettingsStore::new(GameSettings::default(), Vec::new()),
+      store: GameSettingsStore::new(GameLoadedSettings::default(), Vec::new()),
       frame_times: Mutex::new(GameFrameTimes::default()),
     }
   }

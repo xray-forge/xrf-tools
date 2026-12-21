@@ -7,7 +7,7 @@ use xrf_error::XrfResult;
 use xrf_game_console::ConsoleReply;
 use xrf_game_devtools::{DevtoolsAnswerAge, DevtoolsAudio, DevtoolsAudioRequest};
 use xrf_game_presentation::{GameConsole, GameFrameTimes, GameSoundServer, GameSoundView, GameWindowInput};
-use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_game_settings::{GameLoadedSettings, GamePreset, GameSettings, GameSettingsStore};
 use xrf_renderer_contract::RenderSceneId;
 use xrf_setting_schema::{SettingKind, SettingValue};
 use xrf_world::{
@@ -162,7 +162,13 @@ fn fill_with(
   now: Instant,
   settings: GameSettings,
 ) -> DevtoolsAudio {
-  let store: GameSettingsStore = GameSettingsStore::new(settings, Vec::new());
+  let store: GameSettingsStore = GameSettingsStore::new(
+    GameLoadedSettings {
+      preset: GamePreset::default(),
+      settings,
+    },
+    Vec::new(),
+  );
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
 
   panel.fill(&GamePanelContext {
@@ -302,7 +308,7 @@ fn refuses_a_track_no_line_takes_under_the_list_until_one_is_taken() {
 #[test]
 fn makes_each_setting_let_go_the_console_line_that_sets_it_and_the_console_takes_it_without_a_game() {
   let mut panel: GameAudioPanel = GameAudioPanel::default();
-  let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let mut store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let mut console: GameConsole = console();
 
   for (path, value) in [("audio.volumes.music", 0.25), ("audio.background", 0.33)] {

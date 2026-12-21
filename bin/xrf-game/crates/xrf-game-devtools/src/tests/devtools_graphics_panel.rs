@@ -5,10 +5,12 @@ use xrf_setting_schema::{SettingField, SettingKind, SettingNumber, SettingValue}
 
 use crate::panel::devtools_panel::DevtoolsPanel;
 use crate::panel::devtools_panels::DevtoolsPanels;
+use crate::panel::devtools_reset_button::DevtoolsResetButton;
 use crate::panel::graphics::devtools_graphics_panel::DevtoolsGraphicsPanel;
 use crate::panel::graphics::devtools_graphics_request::DevtoolsGraphicsRequest;
 use crate::panel::settings::devtools_setting::DevtoolsSetting;
 use crate::panel::settings::devtools_setting_choice::DevtoolsSettingChoice;
+use crate::panel::settings::devtools_setting_reference::DevtoolsSettingReference;
 
 /// Screen tall enough for every open section, since egui paints only visible content.
 const SCREEN: egui::Vec2 = egui::vec2(1600.0, 4000.0);
@@ -33,6 +35,8 @@ struct Drawn {
   texts: Vec<(String, egui::Pos2)>,
   /// Texts the last frame painted beyond their clip.
   cut: Vec<String>,
+  /// Where the resets the last frame painted stand, by the centre of each.
+  resets: Vec<egui::Pos2>,
   /// Panel windows when drawn as the layer draws it; `None` draws directly on screen.
   windows: Option<DevtoolsPanels>,
 }
@@ -73,6 +77,7 @@ impl Drawn {
       panel,
       texts: Vec::new(),
       cut: Vec::new(),
+      resets: Vec::new(),
       windows: None,
     };
 
@@ -101,16 +106,23 @@ impl Drawn {
     output.textures_delta.clear();
     self.texts.clear();
     self.cut.clear();
+    self.resets.clear();
 
     for clipped in output.shapes {
-      if let egui::Shape::Text(text) = clipped.shape {
-        let painted: egui::Rect = text.galley.rect.translate(text.pos.to_vec2());
+      match clipped.shape {
+        egui::Shape::Text(text) => {
+          let painted: egui::Rect = text.galley.rect.translate(text.pos.to_vec2());
 
-        if painted.right() > clipped.clip_rect.right() + 0.5 {
-          self.cut.push(text.galley.text().to_owned());
+          if painted.right() > clipped.clip_rect.right() + 0.5 {
+            self.cut.push(text.galley.text().to_owned());
+          }
+
+          self.texts.push((text.galley.text().to_owned(), text.pos));
         }
-
-        self.texts.push((text.galley.text().to_owned(), text.pos));
+        egui::Shape::Path(path) if path.points.len() == DevtoolsResetButton::RING_POINTS => {
+          self.resets.push(egui::Rect::from_points(&path.points).center());
+        }
+        _ => {}
       }
     }
   }
@@ -118,6 +130,14 @@ impl Drawn {
   /// Returns whether the last frame painted `text`.
   fn has_text(&self, text: &str) -> bool {
     self.texts.iter().any(|(painted, _)| painted == text)
+  }
+
+  /// Clicks the one reset painted.
+  fn click_reset(&mut self) {
+    assert_eq!(self.resets.len(), 1, "resets painted: {:?}", self.texts);
+
+    // `click_at` takes where a text starts.
+    self.click_at(self.resets[0] - egui::vec2(4.0, 6.0));
   }
 
   /// Clicks painted `text`, the first painted where it is painted more than once, pressing in one frame and releasing
@@ -130,6 +150,21 @@ impl Drawn {
       .map(|(_, at)| *at);
 
     self.click_at(at.unwrap_or_else(|| panic!("'{text}' is not painted")));
+  }
+
+  /// Double-clicks `at`, a press or a release in each frame.
+  fn double_click_at(&mut self, at: egui::Pos2) {
+    self.click_at(at);
+    self.click_at(at);
+  }
+
+  /// Returns where painted `text` stands.
+  fn find_text(&self, text: &str) -> egui::Pos2 {
+    self
+      .texts
+      .iter()
+      .find(|(painted, _)| painted == text)
+      .map_or_else(|| panic!("'{text}' is not painted: {:?}", self.texts), |(_, at)| *at)
   }
 
   /// Clicks painted `text`, the last painted, on top, where it is painted more than once: an open list's entry over
@@ -290,7 +325,8 @@ fn create_optional(path: &str, value: Option<SettingValue>, kind: SettingKind, n
   )
 }
 
-/// Creates a setting at `path` holding `value` that takes what `field` says, a choice's words labelled as they are.
+/// Creates a setting at `path` holding `value`, its reference's too, that takes what `field` says, a choice's words
+/// labelled as they are.
 fn create_any(path: &str, value: Option<SettingValue>, field: SettingField) -> DevtoolsSetting {
   let choices: Vec<DevtoolsSettingChoice> = match &field.kind {
     SettingKind::Choice { values } => values.iter().map(|word| create_choice(word, word)).collect(),
@@ -299,9 +335,18 @@ fn create_any(path: &str, value: Option<SettingValue>, field: SettingField) -> D
 
   DevtoolsSetting {
     path: path.to_owned(),
+    reference: create_reference(value.clone()),
     value,
     field,
     choices,
+  }
+}
+
+/// Creates the high preset's `value`, as a setting resets to.
+fn create_reference(value: Option<SettingValue>) -> DevtoolsSettingReference {
+  DevtoolsSettingReference {
+    label: String::from("High preset"),
+    value,
   }
 }
 
@@ -533,6 +578,210 @@ fn adds_a_list_entry_like_its_last_up_to_its_most_and_takes_the_last_away_down_t
 }
 
 #[test]
+fn resets_a_setting_of_any_kind_to_its_preset_s_value_and_offers_it_only_where_they_differ() {
+  let changed = |path: &str, value: SettingValue, preset: Option<SettingValue>, kind: SettingKind| DevtoolsSetting {
+    reference: create_reference(preset),
+    ..create_setting(path, value, kind)
+  };
+  let list: SettingKind = SettingKind::List {
+    min: 1.0,
+    max: 2000.0,
+    least: 1,
+    most: 3,
+  };
+  let limit: DevtoolsSetting = DevtoolsSetting {
+    reference: create_reference(None),
+    ..create_optional(
+      "render.frame_rate.limit",
+      Some(SettingValue::Whole(60)),
+      create_limit(),
+      "no limit",
+    )
+  };
+  let cases: [(DevtoolsSetting, DevtoolsGraphicsRequest); 4] = [
+    (
+      changed(
+        "view.shadows.resolution",
+        SettingValue::Whole(4096),
+        Some(SettingValue::Whole(2048)),
+        create_whole(256.0, 8192.0),
+      ),
+      ask_setting("view.shadows.resolution", SettingValue::Whole(2048)),
+    ),
+    (
+      changed(
+        "render.is_vsync",
+        SettingValue::Flag(false),
+        Some(SettingValue::Flag(true)),
+        SettingKind::Flag,
+      ),
+      ask_setting("render.is_vsync", SettingValue::Flag(true)),
+    ),
+    (
+      changed(
+        "view.shadows.cascades",
+        SettingValue::List(vec![20.0]),
+        Some(SettingValue::List(vec![20.0, 40.0])),
+        list,
+      ),
+      ask_setting("view.shadows.cascades", SettingValue::List(vec![20.0, 40.0])),
+    ),
+    (limit, ask_unset("render.frame_rate.limit")),
+  ];
+  let mut drawn: Drawn = Drawn::new();
+
+  drawn.click("Settings");
+
+  assert!(drawn.resets.is_empty(), "both settings hold their preset's value");
+
+  for (setting, asked) in cases {
+    let path: String = setting.path.clone();
+    let kept: DevtoolsSetting = DevtoolsSetting {
+      reference: create_reference(setting.value.clone()),
+      ..setting.clone()
+    };
+
+    drawn.panel.get_graphics_mut().set_settings(vec![kept]);
+    drawn.run(Vec::new());
+    drawn.run(Vec::new());
+
+    let kept: Vec<egui::Pos2> = drawn.texts.iter().map(|(_, at)| *at).collect();
+
+    assert!(drawn.resets.is_empty(), "{path}");
+
+    drawn.panel.get_graphics_mut().set_settings(vec![setting]);
+    drawn.run(Vec::new());
+    drawn.run(Vec::new());
+
+    assert!(
+      drawn.texts.iter().map(|(_, at)| *at).eq(kept),
+      "{path}: nothing moves as the reset comes"
+    );
+
+    drawn.click_reset();
+
+    assert_eq!(drawn.panel.get_graphics_mut().take_asked(), [asked]);
+  }
+}
+
+#[test]
+fn a_double_click_on_a_slider_s_rail_resets_it_and_one_on_its_value_types_it() {
+  let mut drawn: Drawn = Drawn::new();
+
+  drawn.panel.get_graphics_mut().set_settings(vec![DevtoolsSetting {
+    reference: create_reference(Some(SettingValue::Whole(2048))),
+    ..create_setting(
+      "view.shadows.resolution",
+      SettingValue::Whole(4096),
+      create_whole(256.0, 8192.0),
+    )
+  }]);
+  drawn.click("Settings");
+  drawn.run(Vec::new());
+
+  let value: egui::Pos2 = drawn.find_text("4096");
+
+  // Straight after the click that opened the section, which egui counts with these two.
+  drawn.double_click_at(value - egui::vec2(24.0, 0.0));
+
+  assert_eq!(
+    drawn.panel.get_graphics_mut().take_asked().last(),
+    Some(&ask_setting("view.shadows.resolution", SettingValue::Whole(2048)))
+  );
+
+  drawn.run(Vec::new());
+  drawn.double_click_at(value);
+
+  assert!(
+    drawn.panel.get_graphics_mut().take_asked().is_empty(),
+    "the value box takes its own clicks"
+  );
+}
+
+#[test]
+fn a_double_click_on_a_rail_unsets_a_setting_its_preset_leaves_unset() {
+  let mut drawn: Drawn = Drawn::new();
+
+  drawn.panel.get_graphics_mut().set_settings(vec![DevtoolsSetting {
+    reference: create_reference(None),
+    ..create_optional(
+      "render.frame_rate.limit",
+      Some(SettingValue::Whole(60)),
+      create_limit(),
+      "no limit",
+    )
+  }]);
+  drawn.click("Settings");
+  drawn.run(Vec::new());
+
+  let value: egui::Pos2 = drawn.find_text("60");
+
+  drawn.double_click_at(value - egui::vec2(24.0, 0.0));
+
+  assert_eq!(
+    drawn.panel.get_graphics_mut().take_asked().last(),
+    Some(&ask_unset("render.frame_rate.limit"))
+  );
+}
+
+#[test]
+fn offers_a_reset_between_two_choices_shown_by_one_name() {
+  let mut drawn: Drawn = Drawn::new();
+
+  drawn.panel.get_graphics_mut().set_settings(vec![DevtoolsSetting {
+    reference: create_reference(Some(SettingValue::Choice(String::from("10de:2c02")))),
+    choices: vec![
+      create_choice("10de:2684", "NVIDIA GeForce"),
+      create_choice("10de:2c02", "NVIDIA GeForce"),
+    ],
+    ..create_setting(
+      "render.gpu",
+      SettingValue::Choice(String::from("10de:2684")),
+      SettingKind::Supplied {
+        list: String::from("gpus"),
+      },
+    )
+  }]);
+  drawn.click("Settings");
+  drawn.run(Vec::new());
+  drawn.click_reset();
+
+  assert_eq!(
+    drawn.panel.get_graphics_mut().take_asked(),
+    [ask_setting(
+      "render.gpu",
+      SettingValue::Choice(String::from("10de:2c02"))
+    )]
+  );
+}
+
+#[test]
+fn a_reset_clicked_while_its_value_is_typed_sends_the_reset_alone() {
+  let mut drawn: Drawn = Drawn::new();
+
+  drawn.panel.get_graphics_mut().set_settings(vec![DevtoolsSetting {
+    reference: create_reference(Some(SettingValue::Whole(2048))),
+    ..create_setting(
+      "view.shadows.resolution",
+      SettingValue::Whole(4096),
+      create_whole(256.0, 8192.0),
+    )
+  }]);
+  drawn.click("Settings");
+  drawn.run(Vec::new());
+  drawn.click("4096");
+  drawn.run(vec![egui::Event::Text(String::from("512"))]);
+  drawn.click_reset();
+  drawn.run(Vec::new());
+  drawn.run(Vec::new());
+
+  assert_eq!(
+    drawn.panel.get_graphics_mut().take_asked(),
+    [ask_setting("view.shadows.resolution", SettingValue::Whole(2048))]
+  );
+}
+
+#[test]
 fn asks_for_a_flag_switched_and_a_choice_picked_by_its_label_as_its_word() {
   let mut drawn: Drawn = Drawn::new();
   let transform: DevtoolsSetting = DevtoolsSetting {
@@ -583,6 +832,7 @@ fn lists_a_supplied_choice_once_its_host_lists_its_words_and_shows_it_as_text_be
   let gpu = |choices: Vec<DevtoolsSettingChoice>| DevtoolsSetting {
     path: String::from("render.gpu"),
     value: Some(SettingValue::Choice(String::from("10de:2684"))),
+    reference: create_reference(None),
     field: SettingField {
       none: Some(String::from("the one the backend picks")),
       ..SettingField::from(SettingKind::Supplied {

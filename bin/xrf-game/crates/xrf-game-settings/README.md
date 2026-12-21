@@ -42,7 +42,8 @@ Settings build up in layers:
 3. the run's `--set` overrides change that again.
 
 `GameSettings::load(files, preset, sets)` uses the first existing file in `files`, starts from `preset` if given, else
-the file's preset, else the default, then applies the file's values and each `<path>=<value>` in `sets`.
+the file's preset, else the default, then applies the file's values and each `<path>=<value>` in `sets`. It returns the
+settings with the preset they start from (`GameLoadedSettings`).
 
 ## Settings file
 
@@ -77,7 +78,8 @@ height = 900
 
 `GameSettingsStore` holds the running settings and is the only place they change. The game owns it and lends it to each
 client in turn. `set` changes a setting and returns its new value. Changes are grouped by `GameSettingsGroup` until
-`take_changes`, so each part of the game applies only its own groups.
+`take_changes`, so each part of the game applies only its own groups. The store is created from the loaded settings and
+keeps their preset (`get_preset`), whose value a panel resets a setting to.
 
 ## Saving
 

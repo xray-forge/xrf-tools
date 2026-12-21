@@ -6,7 +6,7 @@ use xrf_game_command::{CommandArgument, CommandKind, CommandNoArguments, Command
 use xrf_game_presentation::GameFrameTimes;
 use xrf_game_server::fixtures::fixture_server::read_back;
 use xrf_game_server::{GameAlifeEventsReading, GameAlifeHistory, GameAlifeRead, GameFindRead};
-use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_game_settings::{GameLoadedSettings, GameSettingsStore};
 
 use crate::control::read::declared::game_control_alife_read::{GameControlAlifeArguments, GameControlAlifeRead};
 use crate::control::read::declared::game_control_events_read::{GameControlEventsArguments, GameControlEventsRead};
@@ -26,7 +26,7 @@ use crate::timing::commands::game_timings_frame_command::GameTimingsFrameCommand
 
 /// Runs the read `name` with `values` while no game runs.
 fn read(name: &str, values: Value) -> Result<Value, String> {
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
 
   match ReadsFixture::default().read(name, values, &create_lent(&store, &frame_times), || {

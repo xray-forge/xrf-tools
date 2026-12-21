@@ -9,7 +9,7 @@ use xrf_game_loop::{GameLoop, LoopClock, LoopPace, LoopSession, LoopStepper};
 use xrf_game_presentation::{
   GameConsole, GameFrameTimes, GameWeather, GameWeatherNames, GameWeatherView, GameWindowInput,
 };
-use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_game_settings::{GameLoadedSettings, GameSettingsStore};
 use xrf_game_state::fixtures::fixture_states::state;
 use xrf_game_state::{GamePauseReason, GameState};
 use xrf_world::{WorldWeatherEffectReport, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
@@ -72,7 +72,7 @@ fn fill(
   game: Option<(&GameLoop<GameState>, &GameWeather)>,
   view: &dyn GameWeatherView,
 ) -> DevtoolsWeather {
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
 
   panel.fill(&GamePanelContext {
@@ -265,7 +265,7 @@ fn refuses_a_cycle_no_line_takes_under_the_pickers_until_one_is_taken() {
 #[test]
 fn has_the_console_refuse_the_time_with_no_game_as_it_refuses_a_typed_line() {
   let mut panel: GameWeatherPanel = GameWeatherPanel::default();
-  let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let mut store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let mut console: GameConsole = console();
 
   panel

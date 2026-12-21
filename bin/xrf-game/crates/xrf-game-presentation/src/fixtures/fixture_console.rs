@@ -9,7 +9,7 @@ use xrf_game_server::{
   GameAlifeHistory, GameFlowStage, GameLoadArguments, GameLoadCommand, GameSaveArguments, GameSaveCommand,
   GameSaveContext, GameSavesDeleteArguments, GameSavesDeleteCommand, GameServerGame,
 };
-use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_game_settings::{GameLoadedSettings, GameSettingsStore};
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::state;
 use xrf_game_ui::UiMainMenuAsk;
@@ -98,7 +98,7 @@ fn run_lent(
   camera_manager: &Arc<GameCameraManager>,
   execute: impl FnOnce(GameConsolePlay<'_>, Option<GameConsoleGame<'_>>) -> ConsoleReply,
 ) -> ConsoleReply {
-  let mut settings: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let mut settings: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let mut window_input: GameWindowInput = GameWindowInput::default();
   let mut weather: GameWeather = GameWeather::default();
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());

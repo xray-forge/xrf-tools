@@ -3,6 +3,7 @@ use std::str::FromStr;
 
 use xrf_ltx::Ltx;
 
+use crate::game_loaded_settings::GameLoadedSettings;
 use crate::game_preset::GamePreset;
 use crate::game_setting_override::GameSettingOverride;
 use crate::game_settings::GameSettings;
@@ -23,7 +24,7 @@ impl GameSettings {
 
   /// Loads this run's settings: `preset` if given, else the file's, else the default; then the file's values, then each
   /// `<path>=<value>` in `sets`. Uses the first existing file in `files`; an unreadable file is logged and skipped.
-  pub fn load(files: &[PathBuf], preset: Option<GamePreset>, sets: &[String]) -> Self {
+  pub fn load(files: &[PathBuf], preset: Option<GamePreset>, sets: &[String]) -> GameLoadedSettings {
     let file: GameSettingsFile = files
       .iter()
       .find(|file| file.is_file())
@@ -49,7 +50,10 @@ impl GameSettings {
       overrides.len()
     );
 
-    preset.get_settings().merge(&overrides)
+    GameLoadedSettings {
+      preset,
+      settings: preset.get_settings().merge(&overrides),
+    }
   }
 
   /// Reads the settings file at `path`; empty, with a log, when unreadable.

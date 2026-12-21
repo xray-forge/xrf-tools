@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 use xrf_game_devtools::{DevtoolsAlife, DevtoolsAlifeRequest, DevtoolsAnswerAge};
 use xrf_game_loop::{GameLoop, LoopClock, LoopSession, LoopStepper};
 use xrf_game_presentation::GameFrameTimes;
-use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_game_settings::{GameLoadedSettings, GameSettingsStore};
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::state;
 
@@ -19,7 +19,7 @@ const WAIT: Duration = Duration::from_secs(5);
 
 /// Fills `panel` as a build would now, with `game_loop` running or none.
 fn fill(panel: &mut GameAlifePanel, game_loop: Option<&GameLoop<GameState>>) {
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
 
   panel.fill(&GamePanelContext {

@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 use xrf_game_devtools::{DevtoolsItems, DevtoolsItemsRequest};
 use xrf_game_presentation::{GameCatalogItem, GameFrameTimes, GameItemCatalog};
 use xrf_game_server::GameServerLine;
-use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_game_settings::{GameLoadedSettings, GameSettingsStore};
 use xrf_icon_renderer::{IconRenderConfig, IconView};
 use xrf_item::{Item, ItemCategory, ItemCells, ItemIcon, ItemIconRender, ItemIconSource};
 use xrf_math::Rect;
@@ -42,7 +42,7 @@ fn catalog() -> Arc<GameItemCatalog> {
 
 #[test]
 fn lists_the_hosts_catalog_on_its_shelf_or_says_no_tree_is_mounted() {
-  let settings: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let settings: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
   let mut panel: GameItemsPanel = GameItemsPanel::default();
 
@@ -74,7 +74,7 @@ fn lists_the_hosts_catalog_on_its_shelf_or_says_no_tree_is_mounted() {
 
 #[test]
 fn gives_as_many_give_lines_as_counted() {
-  let settings: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let settings: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
   let items: Arc<GameItemCatalog> = catalog();
   let mut panel: GameItemsPanel = GameItemsPanel::default();

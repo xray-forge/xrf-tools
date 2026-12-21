@@ -9,7 +9,7 @@ use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleReply};
 use xrf_game_loop::LoopSession;
 use xrf_game_server::fixtures::fixture_server::{GameServerFixture, WAIT, write_save};
 use xrf_game_server::{GameFlowStage, GameServerSaves};
-use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_game_settings::{GameLoadedSettings, GamePreset, GameSettings, GameSettingsStore};
 use xrf_game_state::GameState;
 
 use crate::console::context::game_console_game::GameConsoleGame;
@@ -68,7 +68,13 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
     let assembly: A = A::default();
 
     Self {
-      store: GameSettingsStore::new(settings, files),
+      store: GameSettingsStore::new(
+        GameLoadedSettings {
+          preset: GamePreset::default(),
+          settings,
+        },
+        files,
+      ),
       console: assembly.create_console(),
       server: Self::keep_saves(GameServerFixture::default()),
       weather: GameWeather::default(),

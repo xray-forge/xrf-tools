@@ -8,7 +8,7 @@ use xrf_game_devtools::{
   DevtoolsGraphics, DevtoolsGraphicsRequest, DevtoolsProcessMemory, DevtoolsSetting, DevtoolsSettingChoice,
 };
 use xrf_game_presentation::{GameConsole, GameFrameTimes, GameMainTimes, GameMemoryView, GameWindowInput};
-use xrf_game_settings::{GameSettings, GameSettingsGroup, GameSettingsStore};
+use xrf_game_settings::{GameLoadedSettings, GamePreset, GameSettingsGroup, GameSettingsStore};
 use xrf_renderer_contract::{RenderFrameReport, RenderMemoryReport};
 use xrf_setting_schema::{SettingField, SettingKind, SettingValue};
 
@@ -56,7 +56,7 @@ fn take_lines(panel: &mut GameGraphicsPanel) -> Vec<String> {
 #[test]
 fn fills_the_strip_the_report_and_the_render_view_and_upscaling_settings() {
   let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
   let report: Arc<RenderFrameReport> = Arc::new(RenderFrameReport {
     cpu_time: 4.0,
@@ -115,7 +115,7 @@ impl GameMemoryView for CountedView {
 #[test]
 fn walks_the_gpu_memory_only_while_its_section_shows_and_at_most_twice_a_second() {
   let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
   let view: CountedView = CountedView {
     asks: Cell::new(0),
@@ -161,7 +161,7 @@ fn walks_the_gpu_memory_only_while_its_section_shows_and_at_most_twice_a_second(
 #[test]
 fn lists_each_setting_with_what_its_schema_says_it_takes() {
   let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
 
   panel.fill(&lend(&store, &frame_times, None));
@@ -238,7 +238,7 @@ fn lists_each_setting_with_what_its_schema_says_it_takes() {
 
 #[test]
 fn lists_its_settings_typed_in_declared_order_a_choice_labelled_in_console_words_the_gpus_as_supplied() {
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let adapter: DevtoolsSettingChoice = DevtoolsSettingChoice {
     word: String::from("10de:2684"),
     label: String::from("NVIDIA GeForce RTX 4090 (10de:2684)"),
@@ -280,6 +280,39 @@ fn lists_its_settings_typed_in_declared_order_a_choice_labelled_in_console_words
 }
 
 #[test]
+fn lists_what_each_setting_resets_to_from_the_stores_preset() {
+  let mut store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::from(GamePreset::Ultra), Vec::new());
+
+  store.set("view.shadows.sway_cascades", "1").expect("set");
+  store.set("render.frame_rate.limit", "60").expect("set");
+
+  let listed: Vec<DevtoolsSetting> =
+    GamePanelSettings::list(&store, &[GameSettingsGroup::View, GameSettingsGroup::Render], |_| {
+      Vec::new()
+    });
+  let changed: Vec<&DevtoolsSetting> = listed
+    .iter()
+    .filter(|setting| setting.value != setting.reference.value)
+    .collect();
+
+  assert_eq!(
+    changed
+      .iter()
+      .map(|setting| setting.path.as_str())
+      .collect::<Vec<&str>>(),
+    ["render.frame_rate.limit", "view.shadows.sway_cascades"]
+  );
+  assert_eq!(changed[0].reference.value, None, "the preset sets no limit");
+  assert_eq!(
+    changed[1].reference.value,
+    Some(SettingValue::Whole(i64::from(
+      GamePreset::Ultra.get_settings().view.shadows.sway_cascades
+    )))
+  );
+  assert!(listed.iter().all(|setting| setting.reference.label == "Ultra preset"));
+}
+
+#[test]
 fn writes_a_typed_value_as_the_console_line_in_its_settings_words() {
   let line = |path: &str, value: Option<SettingValue>| GamePanelSettings::create_line(path, value.as_ref());
 
@@ -312,7 +345,7 @@ fn writes_a_typed_value_as_the_console_line_in_its_settings_words() {
 #[test]
 fn lists_every_setting_of_its_groups() {
   let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
 
   panel.fill(&lend(&store, &frame_times, None));
@@ -336,7 +369,7 @@ fn lists_every_setting_of_its_groups() {
 #[test]
 fn fills_the_processs_commit_and_working_set_as_last_read_and_none_once_a_read_failed() {
   let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
 
   panel.fill(&GamePanelContext {
@@ -366,7 +399,7 @@ fn fills_the_processs_commit_and_working_set_as_last_read_and_none_once_a_read_f
 #[test]
 fn fills_the_main_threads_table_from_its_times_with_every_part_listed() {
   let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
-  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
   let times: GameMainTimes = GameMainTimes::default();
 
@@ -386,7 +419,7 @@ fn fills_the_main_threads_table_from_its_times_with_every_part_listed() {
 #[test]
 fn lists_the_settings_again_only_once_the_store_changed() {
   let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
-  let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let mut store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
 
   panel.fill(&lend(&store, &frame_times, None));
@@ -413,7 +446,7 @@ fn lists_the_settings_again_only_once_the_store_changed() {
 #[test]
 fn sets_what_the_panel_asks_through_the_console_with_its_refusals() {
   let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
-  let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let mut store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let mut console: GameConsole = console();
   let graphics: &mut DevtoolsGraphics = panel.get_view_mut().get_graphics_mut();
 
@@ -458,7 +491,7 @@ fn sets_what_the_panel_asks_through_the_console_with_its_refusals() {
 #[test]
 fn lists_an_optional_setting_unset_as_holding_none_and_unsets_one_the_panel_asks_to() {
   let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
-  let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let mut store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
   let mut console: GameConsole = console();
 
@@ -514,7 +547,7 @@ fn lists_an_optional_setting_unset_as_holding_none_and_unsets_one_the_panel_asks
 #[test]
 fn carries_a_value_holding_spaces_to_the_setting_whole() {
   let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
-  let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let mut store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::default(), Vec::new());
   let mut console: GameConsole = console();
 
   panel

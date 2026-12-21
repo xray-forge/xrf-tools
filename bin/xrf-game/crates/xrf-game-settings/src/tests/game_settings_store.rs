@@ -1,12 +1,14 @@
 use crate::game_audio_settings::GameAudioSettings;
+use crate::game_loaded_settings::GameLoadedSettings;
 use crate::game_preset::GamePreset;
+use crate::game_settings::GameSettings;
 use crate::game_settings_changes::GameSettingsChanges;
 use crate::game_settings_group::GameSettingsGroup;
 use crate::game_settings_store::GameSettingsStore;
 
 #[test]
 fn sets_a_setting_and_keeps_its_group_as_changed_until_taken() {
-  let mut store: GameSettingsStore = GameSettingsStore::new(GamePreset::High.get_settings(), Vec::new());
+  let mut store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::from(GamePreset::High), Vec::new());
 
   assert_eq!(
     store.set("view.shadows.resolution", "1024").map(|entry| entry.value),
@@ -28,7 +30,7 @@ fn sets_a_setting_and_keeps_its_group_as_changed_until_taken() {
 
 #[test]
 fn leaves_the_settings_and_their_changes_as_they_are_for_a_value_a_setting_does_not_take() {
-  let mut store: GameSettingsStore = GameSettingsStore::new(GamePreset::High.get_settings(), Vec::new());
+  let mut store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::from(GamePreset::High), Vec::new());
 
   assert!(store.set("view.shadows.resolution", "high").is_err());
   assert!(store.set("view.nothing", "1").is_err());
@@ -39,9 +41,21 @@ fn leaves_the_settings_and_their_changes_as_they_are_for_a_value_a_setting_does_
 
 #[test]
 fn saves_nothing_where_nothing_changed() {
-  let mut store: GameSettingsStore = GameSettingsStore::new(GamePreset::High.get_settings(), Vec::new());
+  let mut store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::from(GamePreset::High), Vec::new());
 
   assert_eq!(store.save().ok(), Some(None));
+}
+
+#[test]
+fn keeps_the_preset_its_settings_start_from() {
+  let loaded: GameLoadedSettings = GameSettings::load(&[], Some(GamePreset::Ultra), &[]);
+  let mut store: GameSettingsStore = GameSettingsStore::new(loaded, Vec::new());
+
+  assert_eq!(store.get(), &GamePreset::Ultra.get_settings());
+
+  store.set("view.shadows.resolution", "1024").expect("set");
+
+  assert_eq!(store.get_preset(), GamePreset::Ultra);
 }
 
 #[test]
@@ -79,7 +93,7 @@ fn groups_a_path_by_its_first_part() {
 
 #[test]
 fn holds_each_volume_between_silent_and_full_as_an_audio_change() {
-  let mut store: GameSettingsStore = GameSettingsStore::new(GamePreset::High.get_settings(), Vec::new());
+  let mut store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::from(GamePreset::High), Vec::new());
   let mut set = |path: &str, value: &str| store.set(path, value).map(|entry| entry.value);
 
   assert_eq!(set("audio.volumes.music", "0.25"), Ok(String::from("0.25")));
@@ -106,7 +120,7 @@ fn starts_every_volume_full_as_the_mixer_does() {
 
 #[test]
 fn starts_silent_in_the_background_and_holds_its_share_between_silent_and_full() {
-  let mut store: GameSettingsStore = GameSettingsStore::new(GamePreset::High.get_settings(), Vec::new());
+  let mut store: GameSettingsStore = GameSettingsStore::new(GameLoadedSettings::from(GamePreset::High), Vec::new());
 
   assert_eq!(store.get().audio.get_gains(true).master, 0.0);
   assert_eq!(

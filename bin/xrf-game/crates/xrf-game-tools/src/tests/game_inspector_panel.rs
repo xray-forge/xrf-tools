@@ -9,7 +9,7 @@ use xrf_game_loop::{GameLoop, LoopSession};
 use xrf_game_objects::ObjectId;
 use xrf_game_overlay::OverlayViewClick;
 use xrf_game_presentation::{GameFrameTimes, GamePickView};
-use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_game_settings::{GameLoadedSettings, GameSettingsStore};
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::{player_id, start_loop, state};
 use xrf_math::glam::Vec3;
@@ -56,7 +56,7 @@ struct Lending {
 impl Lending {
   fn new() -> Self {
     Self {
-      store: GameSettingsStore::new(GameSettings::default(), Vec::new()),
+      store: GameSettingsStore::new(GameLoadedSettings::default(), Vec::new()),
       frame_times: Mutex::new(GameFrameTimes::default()),
     }
   }

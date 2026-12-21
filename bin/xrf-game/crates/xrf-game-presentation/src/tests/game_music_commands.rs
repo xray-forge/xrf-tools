@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::{GameLoop, LoopClock, LoopCommandLog, LoopSession, LoopStepper};
 use xrf_game_server::GameServerGame;
-use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_game_settings::{GameLoadedSettings, GameSettingsStore};
 use xrf_game_state::fixtures::fixture_states::{CommandCount, state};
 use xrf_game_state::{GameCommand, GameState};
 use xrf_renderer_contract::RenderSceneId;
@@ -85,7 +85,7 @@ impl Played {
     });
 
     Self {
-      store: GameSettingsStore::new(GameSettings::default(), Vec::new()),
+      store: GameSettingsStore::new(GameLoadedSettings::default(), Vec::new()),
       console: console(),
       game,
       weather: GameWeather::default(),

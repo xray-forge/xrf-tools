@@ -10,6 +10,7 @@ use crate::panel::devtools_answer_age::DevtoolsAnswerAge;
 use crate::panel::devtools_panel::DevtoolsPanel;
 use crate::panel::devtools_panels::DevtoolsPanels;
 use crate::panel::settings::devtools_setting::DevtoolsSetting;
+use crate::panel::settings::devtools_setting_reference::DevtoolsSettingReference;
 use crate::panel::table::devtools_table::DevtoolsTable;
 use crate::panel::table::devtools_table_column::DevtoolsTableColumn;
 
@@ -127,6 +128,10 @@ pub(super) fn create_audio() -> DevtoolsAudio {
     .map(|name| DevtoolsSetting {
       path: format!("audio.volumes.{name}"),
       value: Some(SettingValue::Fraction(0.5)),
+      reference: DevtoolsSettingReference {
+        label: String::from("High preset"),
+        value: Some(SettingValue::Fraction(1.0)),
+      },
       choices: Vec::new(),
       field: SettingField::from(SettingKind::Number(SettingNumber {
         min: 0.0,

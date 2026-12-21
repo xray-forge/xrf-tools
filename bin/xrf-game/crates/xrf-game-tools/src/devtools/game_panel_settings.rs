@@ -1,5 +1,5 @@
-use xrf_game_devtools::{DevtoolsSetting, DevtoolsSettingChoice};
-use xrf_game_settings::{GameSettings, GameSettingsGroup, GameSettingsStore};
+use xrf_game_devtools::{DevtoolsSetting, DevtoolsSettingChoice, DevtoolsSettingReference};
+use xrf_game_settings::{GamePreset, GameSettings, GameSettingsGroup, GameSettingsStore};
 use xrf_setting_schema::{
   SettingEntry, SettingField, SettingKind, SettingNode, SettingSchema, SettingValue, SettingWords,
 };
@@ -10,14 +10,16 @@ pub(crate) struct GamePanelSettings;
 
 impl GamePanelSettings {
   /// Lists `store`'s settings in `groups` in declared order, each typed as typed access reads it and with its schema's
-  /// field: a choice's words labelled as the console writes them, a supplied choice's as `supplied` lists them for its
-  /// list.
+  /// field, resetting to its value in the store's preset: a choice's words labelled as the console writes them, a
+  /// supplied choice's as `supplied` lists them for its list.
   pub(crate) fn list(
     store: &GameSettingsStore,
     groups: &[GameSettingsGroup],
     supplied: impl Fn(&str) -> Vec<DevtoolsSettingChoice>,
   ) -> Vec<DevtoolsSetting> {
     let described: SettingNode = GameSettings::describe();
+    let preset: GamePreset = store.get_preset();
+    let reference: GameSettings = preset.get_settings();
 
     store
       .get()
@@ -46,6 +48,10 @@ impl GamePanelSettings {
         Some(DevtoolsSetting {
           path,
           value,
+          reference: DevtoolsSettingReference {
+            label: preset.get_label().to_owned(),
+            value: reference.read_setting(&keys).ok()?,
+          },
           field,
           choices,
         })

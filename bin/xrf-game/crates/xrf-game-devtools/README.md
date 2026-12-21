@@ -78,6 +78,10 @@ describes it: a switch, a slider within its bounds, a list of choices shown by t
 entry of a list, one that may be unset offering its none word as well. A row takes its value typed (`DevtoolsSetting`)
 and asks a change typed, never parsing text; a supplied choice whose words the game has not listed yet shows as text.
 
+A setting that differs from its value in the preset the settings start from (`DevtoolsSettingReference`) has a reset
+beside it, whose hint names the preset and the value. A double click on a slider's rail resets it too, to unset where
+the preset leaves it so.
+
 ## Checks
 
 Run `cargo test --locked -p xrf-game-devtools` from the repository root, or `cargo make check-game` for every game

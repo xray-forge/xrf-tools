@@ -87,6 +87,7 @@ fn saves_the_settings_changed_here_once_and_says_so() {
   );
   assert_eq!(
     GameSettings::load(std::slice::from_ref(&file), None, &[])
+      .settings
       .view
       .shadows
       .resolution,

@@ -8,6 +8,7 @@ use crate::panel::audio::devtools_audio_request::DevtoolsAudioRequest;
 use crate::panel::devtools_answer_age::DevtoolsAnswerAge;
 use crate::panel::devtools_panel::DevtoolsPanel;
 use crate::panel::settings::devtools_setting::DevtoolsSetting;
+use crate::panel::settings::devtools_setting_reference::DevtoolsSettingReference;
 use crate::panel::table::devtools_table::DevtoolsTable;
 use crate::panel::table::devtools_table_column::DevtoolsTableColumn;
 
@@ -215,6 +216,10 @@ fn create_share(path: &str, value: f32) -> DevtoolsSetting {
   DevtoolsSetting {
     path: path.to_owned(),
     value: Some(SettingValue::Fraction(value)),
+    reference: DevtoolsSettingReference {
+      label: String::from("High preset"),
+      value: Some(SettingValue::Fraction(value)),
+    },
     choices: Vec::new(),
     field: SettingField::from(SettingKind::Number(SettingNumber {
       min: 0.0,
