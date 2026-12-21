@@ -1,6 +1,9 @@
 //! What an edit of a file's text changes, and that nothing else of it moves.
 
+use std::path::PathBuf;
+
 use xrf_error::XrfResult;
+use xrf_testing::GeneratedResources;
 
 use crate::editing::LtxSourceEditor;
 
@@ -181,4 +184,38 @@ fn a_comment_of_slashes_is_no_field() {
     edit("[a]\nx = 1\n  // note\n", |editor| editor.set("a", "y", "2")),
     "[a]\nx = 1\ny = 2\n  // note\n"
   );
+}
+
+#[test]
+fn a_field_is_removed_by_its_lines_alone() {
+  assert_eq!(
+    edit("[A]\n; note\nx = 1 ; one\ny = 2\nx = 3\n\n[b]:a\nx = 4\n", |editor| {
+      assert!(editor.has_section("a") && !editor.has_section("c"));
+      assert!(editor.is_inheriting("B") && !editor.is_inheriting("a"));
+      assert!(editor.remove("c", "x").is_err());
+
+      editor.remove("b", "y")?;
+      editor.remove("a", "x")
+    }),
+    "[A]\n; note\ny = 2\n\n[b]:a\nx = 4\n"
+  );
+}
+
+#[test]
+fn a_file_is_written_back_in_the_bytes_it_was_read_from() -> XrfResult {
+  let path: PathBuf = GeneratedResources::path("ltx_source_editor/encoded.ltx");
+  // `; \u{446}` in Windows-1251, which is no UTF-8.
+  let written: &[u8] = b"[a]\n; \xf6\nx = 1\n";
+
+  xrf_fs::create_dir_all(path.parent().expect("a directory"))?;
+  xrf_fs::write(&path, written)?;
+
+  let mut editor: LtxSourceEditor = LtxSourceEditor::read_from_path(&path)?;
+
+  editor.set("a", "x", "2")?;
+  editor.write_to_path(&path)?;
+
+  assert_eq!(xrf_fs::read(&path)?, b"[a]\n; \xf6\nx = 2\n");
+
+  Ok(())
 }

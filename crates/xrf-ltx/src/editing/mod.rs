@@ -1,5 +1,5 @@
-//! Changing one LTX file in place: its text held as the sections and lines it was written in, so an edit reads and moves
-//! only the section it is in.
+//! Changing one LTX file in place: its text held as the sections and lines it was written in, so an edit reads and
+//! moves only the section it is in.
 
 pub(crate) mod ltx_source_editor;
 pub(crate) mod ltx_source_line;

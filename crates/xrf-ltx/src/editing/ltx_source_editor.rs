@@ -1,5 +1,9 @@
+use std::path::Path;
+
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::{File, StagedFile};
+use xrf_text::XrayEncoding;
 
 use crate::document::{LtxItem, LtxItemKind, LtxParser, LtxSectionOperation};
 use crate::editing::{LtxSourceLine, LtxSourceSection};
@@ -47,8 +51,13 @@ impl LtxSourceEditor {
       };
 
       match item.map(|item| item.kind) {
-        Some(LtxItemKind::Section { name, operation, .. }) => {
-          let section: LtxSourceSection = LtxSourceSection::new(LtxSourceLine::new(line, None));
+        Some(LtxItemKind::Section {
+          name,
+          operation,
+          parents,
+          ..
+        }) => {
+          let section: LtxSourceSection = LtxSourceSection::new(LtxSourceLine::new(line, None), !parents.is_empty());
 
           if operation == LtxSectionOperation::Declare {
             editor.declare_section(name, section);
@@ -65,6 +74,28 @@ impl LtxSourceEditor {
     }
 
     Ok(editor)
+  }
+
+  /// Starts from the file at `path`, read in the Windows-1251 encoding every config is.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the file cannot be read, or does not parse.
+  pub fn read_from_path<P: AsRef<Path>>(path: P) -> XrfResult<Self> {
+    Self::new(&XrayEncoding::WINDOWS_1251.read_to_string(&mut File::open(path.as_ref())?)?)
+  }
+
+  /// Writes the file as it stands to `path`, through a staged file and creating its directories, as
+  /// [`crate::Ltx::write_to_path`] does.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the text holds a character Windows-1251 has not, or the file cannot be written.
+  pub fn write_to_path<P: AsRef<Path>>(&self, path: P) -> XrfResult {
+    Ok(StagedFile::write_creating_directories(
+      path.as_ref(),
+      &XrayEncoding::WINDOWS_1251.encode_owned(self.get_text())?,
+    )?)
   }
 
   /// The file as it stands.
@@ -87,6 +118,19 @@ impl LtxSourceEditor {
       .is_some_and(str::is_empty)
   }
 
+  /// Whether the file itself declares `section`.
+  pub fn has_section(&self, section: &str) -> bool {
+    self.positions.contains_key(&*fold_section_name(section))
+  }
+
+  /// Whether the file declares `section` with parents, which may answer for a field taken out of it.
+  pub fn is_inheriting(&self, section: &str) -> bool {
+    self
+      .positions
+      .get(&*fold_section_name(section))
+      .is_some_and(|at| self.sections[*at].is_inheriting())
+  }
+
   /// Writes `value` as the field `key` of `section`: in its line where the section has one, else in a line of its own
   /// after the section's last field.
   ///
@@ -96,11 +140,20 @@ impl LtxSourceEditor {
   /// `key` set to `value`.
   pub fn set(&mut self, section: &str, key: &str, value: &str) -> XrfResult {
     let line_break: &str = self.line_break;
-    let held: &mut LtxSourceSection = self
-      .find_section_mut(section)
-      .ok_or_else(|| XrfError::not_found(format!("The file declares no section [{section}]")))?;
 
-    Self::set_field(held, section, key, value, line_break)
+    Self::set_field(self.require_section_mut(section)?, section, key, value, line_break)
+  }
+
+  /// Takes out the field `key` of `section`, every line of it where it is written twice; a section without one stays as
+  /// it is, and one left without fields keeps its header and comments.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the file declares no such section.
+  pub fn remove(&mut self, section: &str, key: &str) -> XrfResult {
+    self.require_section_mut(section)?.retain_fields(|name| name != key);
+
+    Ok(())
   }
 
   /// Declares `section` holding `fields` at the end of the file, or makes those its only fields where the file declares
@@ -129,7 +182,7 @@ impl LtxSourceEditor {
     } else {
       let header: LtxSourceLine = LtxSourceLine::new_header(section, line_break)
         .ok_or_else(|| XrfError::invalid(format!("Section '{section}' would not read back by that name")))?;
-      let added: LtxSourceSection = write(LtxSourceSection::new(header))?;
+      let added: LtxSourceSection = write(LtxSourceSection::new(header, false))?;
 
       self.end_with_blank_line();
       self.declare_section(section, added);
@@ -179,6 +232,12 @@ impl LtxSourceEditor {
     if let Some(section) = self.sections.last_mut() {
       section.push(line);
     }
+  }
+
+  fn require_section_mut(&mut self, section: &str) -> XrfResult<&mut LtxSourceSection> {
+    self
+      .find_section_mut(section)
+      .ok_or_else(|| XrfError::not_found(format!("The file declares no section [{section}]")))
   }
 
   fn find_section_mut(&mut self, section: &str) -> Option<&mut LtxSourceSection> {

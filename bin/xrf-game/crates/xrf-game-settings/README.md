@@ -87,8 +87,12 @@ The store saves when the console's `save` runs and when the game quits. `GameSet
 writes to the first existing file in `files`, else creates the first.
 
 - Changes apply over the file's own settings, so run-only `--preset` and `--set` values are never saved.
-- The file is rewritten atomically with the preset and every setting that differs from it. Bindings are therefore
-  written only when the player set them.
+- Only the lines of the settings that changed are written; comments, unknown settings and layout stay as typed. A setting
+  is set where the file says it, else added to its group's section. One put back to its preset's value is taken out, so
+  the file holds only what the player set.
+- A new file starts with its preset. The write is atomic.
+- A file that does not read is left as it is, and the save says why. So is one whose `#include` declares the group a new
+  setting belongs to.
 
 ## Paths
 

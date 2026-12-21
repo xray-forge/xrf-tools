@@ -5,7 +5,7 @@ use crate::game_settings::GameSettings;
 
 impl GameSettings {
   /// What stands between the keys of a setting's path.
-  const SEPARATOR: &'static str = ".";
+  pub(crate) const SEPARATOR: &'static str = ".";
 
   /// Lists every setting in path order as the console and the file write it (`SettingWords::format`).
   pub fn get_entries(&self) -> Vec<GameSettingEntry> {

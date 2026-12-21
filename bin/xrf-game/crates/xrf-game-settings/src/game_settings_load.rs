@@ -86,7 +86,7 @@ impl GameSettings {
           Self::read_file_choice(&mut file, key, value, origin);
         } else {
           file.overrides.push(GameSettingOverride {
-            path: format!("{}.{}", section.trim(), key.trim()),
+            path: Self::format_field_path(section, key),
             value: value.trim().to_owned(),
             origin: origin.to_owned(),
           });
@@ -95,6 +95,11 @@ impl GameSettings {
     }
 
     file
+  }
+
+  /// The setting's path the field `key` of the file's `section` says, spelled as it is there.
+  pub(crate) fn format_field_path(section: &str, key: &str) -> String {
+    format!("{}.{}", section.trim(), key.trim())
   }
 
   fn read_file_choice(file: &mut GameSettingsFile, key: &str, value: &str, origin: &str) {

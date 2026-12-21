@@ -5,11 +5,20 @@ use crate::editing::LtxSourceLine;
 pub(crate) struct LtxSourceSection {
   /// The header first, for all but the lines before the first one.
   lines: Vec<LtxSourceLine>,
+  /// Whether the header names parents.
+  is_inheriting: bool,
 }
 
 impl LtxSourceSection {
-  pub(crate) fn new(header: LtxSourceLine) -> Self {
-    Self { lines: vec![header] }
+  pub(crate) fn new(header: LtxSourceLine, is_inheriting: bool) -> Self {
+    Self {
+      lines: vec![header],
+      is_inheriting,
+    }
+  }
+
+  pub(crate) fn is_inheriting(&self) -> bool {
+    self.is_inheriting
   }
 
   pub(crate) fn get_lines(&self) -> &[LtxSourceLine] {
