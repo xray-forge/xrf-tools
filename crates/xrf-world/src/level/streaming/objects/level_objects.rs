@@ -654,8 +654,8 @@ impl LevelObjects {
   }
 
   /// Places each wanted object whose model, lighting, group and parent are ready, removes newly hidden ones, and
-  /// requests lighting for objects waiting only on it; a first-person object is lit by no estimate. Settles
-  /// again next frame when an attached object waited on a parent placed after it.
+  /// requests lighting for objects waiting only on it; a first-person object is lit by no estimate. Settles again next
+  /// frame when an attached object still waits on its parent and this pass placed any object, which may be that parent.
   fn settle(&mut self, updates: &mut Vec<RenderSceneUpdate>, animation: &mut LevelAnimation) {
     let Self {
       wanted,
@@ -671,6 +671,7 @@ impl LevelObjects {
       groups: *hidden_groups,
       objects: hidden_objects,
     };
+    let (mut is_any_orphaned, mut is_any_placed): (bool, bool) = (false, false);
 
     for index in 0..wanted.count() {
       let is_orphan: bool = wanted.is_orphan(index);
@@ -698,7 +699,7 @@ impl LevelObjects {
       };
 
       if is_orphan {
-        *is_unsettled = true;
+        is_any_orphaned = true;
 
         continue;
       }
@@ -720,6 +721,7 @@ impl LevelObjects {
       let handle: ProxyHandle<RenderObject> = object_handles.allocate();
 
       object.standing = Some(handle);
+      is_any_placed = true;
       updates.push(RenderSceneUpdate::AddObject {
         handle,
         model: *model,
@@ -737,5 +739,7 @@ impl LevelObjects {
         );
       }
     }
+
+    *is_unsettled |= is_any_orphaned && is_any_placed;
   }
 }
