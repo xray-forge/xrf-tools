@@ -36,6 +36,7 @@ xrf-text = { workspace = true }
 
 [dev-dependencies]
 uuid = { workspace = true }
+xrf-fs = { workspace = true, features = ["staging-faults"] }
 xrf-shaders = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
 

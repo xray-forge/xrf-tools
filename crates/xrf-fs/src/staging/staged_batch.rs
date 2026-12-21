@@ -34,6 +34,19 @@ impl StagedBatch {
     Ok(())
   }
 
+  /// Stages a file as [`Self::stage`] does, creating the directories above it where they are missing.
+  ///
+  /// # Errors
+  ///
+  /// Returns an IO error naming `target` when the directories cannot be created, or as [`Self::stage`] does.
+  pub fn stage_creating_directories(&self, target: &Path, contents: &[u8]) -> IoResult<()> {
+    if let Some(parent) = target.parent() {
+      fs::create_dir_all(parent).map_err(|error| Self::name_error(target, &error))?;
+    }
+
+    self.stage(target, contents)
+  }
+
   /// What `target` is to hold once the batch is published, or none where nothing is staged for it.
   ///
   /// # Errors

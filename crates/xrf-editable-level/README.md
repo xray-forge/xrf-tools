@@ -208,7 +208,7 @@ Writes refuse:
 - what [xrf-ini](../xrf-ini/README.md) refuses, and text that would not read back as itself;
 - a part file in the scene's directory that the scene would not write (a removed tool, or a numbered file past a
   tool's last), since the editor would read it as part of the scene; names compare without case. Nothing is written
-  then, and `check_writable` runs this check alone, for a caller writing something else first;
+  then, and `check_writable` runs this check alone, for a caller that stages the scene with other files;
 - a scene tool whose name is not one file name, or two whose names differ only in case;
 - detail slots that do not fill the grid.
 

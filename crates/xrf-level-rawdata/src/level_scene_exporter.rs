@@ -10,7 +10,7 @@ use xrf_editable_level::{
   EditableToolObjects, EditableWallmarkTool, EditableWayObject,
 };
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{StagedFile, format_path};
+use xrf_fs::{StagedBatch, format_path};
 use xrf_level::{
   LevelEnvModFile, LevelFogVolFile, LevelGameFile, LevelPsStaticFile, LevelSndEnvFile, LevelSndStaticFile,
   LevelWallmarksFile,
@@ -131,17 +131,19 @@ impl LevelSceneExporter {
     Ok(files)
   }
 
-  /// Writes an export's files into a level directory, each staged, saying of each what it replaced. Whether files
+  /// Writes an export's files into a level directory together, saying of each what it replaced. Whether files
   /// already there may be replaced, and which of the build's own it no longer writes go, is the caller's
   /// ([`LevelBuildRequest::get_outputs`](crate::LevelBuildRequest::get_outputs)).
   ///
   /// # Errors
   ///
-  /// Returns an error when a file there cannot be read or one cannot be written.
+  /// Returns an error, with no file changed, when a file there cannot be read or one cannot be staged; or when a staged
+  /// file cannot be put in place.
   pub fn write_to_directory<K: Borrow<str> + Ord>(
     files: &BTreeMap<K, Vec<u8>>,
     directory: &Path,
   ) -> XrfResult<Vec<LevelExportedFile>> {
+    let batch: StagedBatch = StagedBatch::default();
     let mut written: Vec<LevelExportedFile> = Vec::with_capacity(files.len());
 
     for (name, bytes) in files {
@@ -159,14 +161,15 @@ impl LevelSceneExporter {
         }
       };
 
-      StagedFile::write_creating_directories(&path, bytes)
-        .map_err(|error| XrfError::io(format!("{} was not written: {error}", format_path(&path)), error.kind()))?;
+      batch.stage_creating_directories(&path, bytes)?;
       written.push(LevelExportedFile {
         name: name.to_owned(),
         size: bytes.len(),
         previous,
       });
     }
+
+    batch.publish()?;
 
     Ok(written)
   }

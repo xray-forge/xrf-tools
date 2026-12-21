@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use xrf_collections::HashSet;
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{HostFileName, format_path};
+use xrf_fs::{HostFileName, StagedBatch, format_path};
 
 use crate::level::editable_level_file::EditableLevelFile;
 use crate::level::editable_level_guid::EditableLevelGuid;
@@ -154,17 +154,34 @@ impl EditableLevelScene {
   ///
   /// # Errors
   ///
-  /// Returns an error, before writing anything, as [`Self::check_writable`] does, or when a file cannot be written.
+  /// Returns an error, with no file changed, as [`Self::check_writable`] and [`Self::stage`] do; or when a staged file
+  /// cannot be put in place.
   pub fn write_to_path<P: AsRef<Path>>(&self, level_path: &P) -> XrfResult {
+    let batch: StagedBatch = StagedBatch::default();
+
     self.check_writable(level_path.as_ref())?;
-    self.level.write_to_path(level_path)?;
+    self.stage(level_path.as_ref(), &batch)?;
+    batch.publish()?;
+
+    Ok(())
+  }
+
+  /// Stages what [`Self::write_to_path`] writes into `batch`, for a caller that puts other files in place with the
+  /// scene. What the directory already holds is not looked at: the caller runs [`Self::check_writable`] before it
+  /// publishes.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error as [`Self::get_part_paths`] does, or when a file does not encode or cannot be staged.
+  pub fn stage(&self, level_path: &Path, batch: &StagedBatch) -> XrfResult {
+    batch.stage_creating_directories(level_path, &self.level.write_to_bytes()?)?;
 
     for (path, part) in self
-      .get_part_paths(level_path.as_ref())?
+      .get_part_paths(level_path)?
       .iter()
       .zip(self.tools.iter().flat_map(|tool| &tool.parts))
     {
-      part.write_to_path(path)?;
+      batch.stage_creating_directories(path, &part.write_to_bytes()?)?;
     }
 
     Ok(())

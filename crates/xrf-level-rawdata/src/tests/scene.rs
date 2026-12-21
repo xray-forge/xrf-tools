@@ -10,7 +10,7 @@ use xrf_editable_level::{
 };
 use xrf_editable_object::EditableObjectFile;
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
-use xrf_fs::HostLinkPolicy;
+use xrf_fs::{HostLinkPolicy, StagingFaults};
 use xrf_gamemtl::{GameMtlFile, GameMtlMaterial};
 use xrf_job::{JobHandle, ProgressSink, RecordingSink};
 use xrf_level::{
@@ -42,6 +42,9 @@ use crate::scene::level_source_file::LevelSourceFile;
 use crate::scene::steps::level_geometry_libraries::LevelGeometryLibraries;
 use crate::surfaces::level_surfaces::LevelSurfaces;
 use crate::tests::fixtures::GUID;
+
+/// A name a file system takes, but not with what staging adds to it.
+const UNSTAGEABLE_NAME_LENGTH: usize = 250;
 
 fn respawn_point(game_types: u16) -> LevelGameRPoint {
   LevelGameRPoint {
@@ -413,6 +416,58 @@ fn refuses_a_link_before_removing_an_earlier_scenes_parts() -> XrfResult {
 }
 
 #[test]
+fn a_forced_decompile_that_does_not_write_leaves_the_earlier_scenes_parts() -> XrfResult {
+  let output: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), "unstaged_forced"))?;
+  let stale: PathBuf = output.join("test_level").join("stale.part");
+  let request: LevelDecompileRequest = LevelDecompileRequest {
+    source: level_directory("unstaged_forced_level", 10.0)?,
+    destination: output.join("test_level.level"),
+    objects: Some(output.join("objects")),
+    textures: Some(output.join("textures")),
+    is_forced: true,
+    ..LevelDecompileRequest::default()
+  };
+
+  xrf_fs::create_dir_all(output.join("test_level"))?;
+  xrf_fs::write(&stale, b"earlier")?;
+  StagingFaults::fail_next_write();
+
+  assert!(LevelSceneDecompiler::decompile_to_path(&request, &JobHandle::inert()).is_err());
+  assert!(stale.is_file(), "the earlier scene's part is left");
+
+  LevelSceneDecompiler::decompile_to_path(&request, &JobHandle::inert())?;
+
+  assert!(!stale.exists(), "a decompile that writes removes it");
+  assert!(request.destination.is_file());
+
+  Ok(())
+}
+
+// The textures go after the sidecars and objects, so one that cannot be staged fails a write already part way through.
+#[test]
+fn a_write_that_fails_part_way_leaves_no_file() -> XrfResult {
+  let mut decompiled: LevelSceneDecompile = decompile(&level_directory("part_way", 10.0)?)?;
+  let output: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), "part_way_scene"))?;
+  let scenes: PathBuf = output.join("scenes");
+  let textures: PathBuf = output.join("textures");
+
+  decompiled.textures.push(LevelSceneTextureFile {
+    name: "n".repeat(UNSTAGEABLE_NAME_LENGTH - ".dds".len()),
+    bytes: vec![0],
+    is_library: false,
+  });
+
+  assert!(
+    decompiled
+      .write_to_path(&scenes.join("test_level.level"), &output.join("objects"), &textures)
+      .is_err()
+  );
+  assert_eq!(xrf_fs::read_dir(&scenes)?.count(), 0, "not even the sidecar is left");
+
+  Ok(())
+}
+
+#[test]
 fn writes_the_scene_and_its_sidecar_and_reads_them_back() -> XrfResult {
   let decompiled: LevelSceneDecompile = decompile(&level_directory("written", 10.0)?)?;
   let output: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), "written_scene"))?;
@@ -477,6 +532,25 @@ fn writes_an_export_saying_what_each_file_replaced() -> XrfResult {
     ]
   );
   assert_eq!(xrf_fs::read(directory.join("level.game"))?, b"other");
+
+  Ok(())
+}
+
+#[test]
+fn an_export_with_a_file_that_cannot_be_staged_changes_none() -> XrfResult {
+  let directory: PathBuf =
+    GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), "unstaged_export"))?;
+
+  xrf_fs::write(directory.join("level.game"), b"earlier")?;
+  let unwritable: String = "n".repeat(UNSTAGEABLE_NAME_LENGTH);
+  let files: BTreeMap<&str, Vec<u8>> = BTreeMap::from_iter([
+    ("level.game", b"next".to_vec()),
+    (unwritable.as_str(), b"next".to_vec()),
+  ]);
+
+  assert!(LevelSceneExporter::write_to_directory(&files, &directory).is_err());
+  assert_eq!(xrf_fs::read(directory.join("level.game"))?, b"earlier");
+  assert_eq!(xrf_fs::read_dir(&directory)?.count(), 1, "nothing staged is left");
 
   Ok(())
 }

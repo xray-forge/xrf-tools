@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use xrf_error::XrfResult;
-use xrf_fs::{StagedFile, read_file};
+use xrf_fs::read_file;
 
 use crate::level::editable_level_guid::EditableLevelGuid;
 use crate::part::editable_binary_part::EditableBinaryPart;
@@ -52,18 +52,6 @@ impl EditableLevelPart {
     } else {
       Ok(Self::Binary(EditableBinaryPart::read_from_bytes(bytes, class_id)?))
     }
-  }
-
-  /// Writes the part through a staged file, creating the directories leading to it.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error as [`Self::write_to_bytes`] does, or when the file cannot be written.
-  pub fn write_to_path<P: AsRef<Path>>(&self, path: &P) -> XrfResult {
-    Ok(StagedFile::write_creating_directories(
-      path.as_ref(),
-      &self.write_to_bytes()?,
-    )?)
   }
 
   /// # Errors

@@ -487,11 +487,11 @@ the same cells, heights within a millimetre, every link the same, 6,353 planes t
 
 ### Write the decompile
 
-`LevelSceneDecompile::write_to_path` writes, in this order, so a failed write never leaves a decompile that looks
-authored:
+`LevelSceneDecompile::write_to_path` stages every file beside its place (`StagedBatch`), so none changes until all are
+written, then puts them in place in this order, so a failure part way never leaves a decompile that looks authored:
 
-1. the sidecar, `<name>.level.xrf.json` (`LevelSceneProvenance`);
-2. each object under the objects root, after its own sidecar;
+1. the sidecars, the scene's `<name>.level.xrf.json` (`LevelSceneProvenance`) and each object's;
+2. the objects under the objects root;
 3. the library copies, skipping files that already hold them;
 4. the textures the objects need (the impostor strips) under the textures root, but a library object's own texture
    the root holds;
@@ -514,9 +514,10 @@ name and digest.
 level's objects exists (`LevelDecompileRequest::get_scene_outputs` and `get_object_outputs`), and after the decompile
 when a library copy or texture it writes exists, names compared without case.
 `LevelSceneDecompile::get_existing_object_paths` and `get_existing_texture_paths` tell a front-end what a write would
-replace. Forced, it checks every path against the link policy before it removes anything, then removes the earlier
-scene's stale part files (only those the editor reads as parts) and the level's stale objects whose sidecar marks them
-as a decompile's, leaving the SDK's own.
+replace. Forced, it checks every path against the link policy and stages every file before it removes anything, so a
+refused link or a full disk leaves the earlier scene whole. It then removes that scene's stale part files (only those the
+editor reads as parts), puts the new files in place, and removes the level's stale objects whose sidecar marks them as a
+decompile's, leaving the SDK's own.
 
 ## Export a scene's game files
 

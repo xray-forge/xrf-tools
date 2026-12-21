@@ -2,7 +2,8 @@ use std::path::{Path, PathBuf};
 
 use xrf_editable_level::{EditableLevelFile, EditableLevelScene};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{HostDestination, HostLinkPolicy, HostRelativePath, StagedFile, WrittenFiles, format_path};
+use xrf_fs::{HostDestination, HostLinkPolicy, HostRelativePath, StagedBatch, WrittenFiles, format_path};
+use xrf_job::parallel::prelude::*;
 use xrf_object_rawdata::ObjectProvenance;
 
 use crate::provenance::level_scene_provenance::LevelSceneProvenance;
@@ -224,19 +225,19 @@ impl LevelSceneDecompile {
     self.write_to_path_with(level_path, objects_root, textures_root, HostLinkPolicy::Follow)
   }
 
-  /// Writes the decompile: the scene's sidecar, each object after its own sidecar, the library copies (skipping files
+  /// Writes the decompile: the sidecars of the scene and its objects, the objects, the library copies (skipping files
   /// that already hold them), the textures but a library object's own the root holds, then the scene at `level_path`
   /// with its parts beside it.
   ///
   /// Each file goes through a [`HostDestination`] at its root (the scene's directory, the objects root, the textures
-  /// root) under `link_policy`. Each sidecar goes before what it describes, so a failed write leaves a stray sidecar,
-  /// never a decompile taken for authored work.
+  /// root) under `link_policy`. All are staged before the first is put in place, and each sidecar goes before what it
+  /// describes, so a write that fails part way leaves a stray sidecar, never a decompile taken for authored work.
   ///
   /// # Errors
   ///
   /// Returns an error, writing nothing, when [`EditableLevelScene::check_writable`] refuses the scene, a name from data
-  /// leaves its root, or a refused link already stands where a file goes; otherwise when a file cannot be written, as
-  /// [`EditableLevelScene::write_to_path`] does.
+  /// leaves its root, or a refused link already stands where a file goes; with no file changed, when one does not
+  /// encode or cannot be staged; or when a staged file cannot be put in place.
   pub fn write_to_path_with(
     &self,
     level_path: &Path,
@@ -246,12 +247,16 @@ impl LevelSceneDecompile {
   ) -> XrfResult {
     let write: LevelSceneWrite<'_> = self.check_write(level_path, objects_root, textures_root, link_policy)?;
 
-    self.write_checked(write)
+    // Refused before anything is staged.
+    self.scene.check_writable(level_path)?;
+    self.stage_checked(write)?.publish()?;
+
+    Ok(())
   }
 
   /// Resolves every path a write writes and checks each against its root's link policy, creating nothing, so a caller
   /// can refuse before it changes anything on disk. Whether the scene's part directory holds parts it would not write
-  /// is left to [`Self::write_checked`].
+  /// is left to [`EditableLevelScene::check_writable`].
   ///
   /// # Errors
   ///
@@ -310,14 +315,14 @@ impl LevelSceneDecompile {
     })
   }
 
-  /// Carries out `write`, which [`Self::check_write`] made of this decompile, once
-  /// [`EditableLevelScene::check_writable`] accepts the scene.
+  /// Stages `write`, which [`Self::check_write`] made of this decompile, for the caller to publish once
+  /// [`EditableLevelScene::check_writable`] accepts the scene: a forced decompile removes an earlier scene's stale parts
+  /// between the two.
   ///
   /// # Errors
   ///
-  /// Returns an error, writing nothing, when [`EditableLevelScene::check_writable`] refuses the scene; otherwise when a
-  /// file cannot be written, as [`EditableLevelScene::write_to_path`] does.
-  pub(crate) fn write_checked(&self, write: LevelSceneWrite<'_>) -> XrfResult {
+  /// Returns an error, with no file changed, when one does not encode or cannot be staged.
+  pub(crate) fn stage_checked(&self, write: LevelSceneWrite<'_>) -> XrfResult<StagedBatch> {
     let LevelSceneWrite {
       level_path,
       scene_root,
@@ -329,25 +334,30 @@ impl LevelSceneDecompile {
       textures,
     } = write;
     let level_path: &Path = &level_path;
+    let batch: StagedBatch = StagedBatch::default();
 
-    // Refused before the sidecar is written, so a sidecar never lands beside an authored scene left as it was. Checked
-    // here rather than with the paths: a forced decompile removes an earlier scene's stale parts between the two.
-    self.scene.check_writable(level_path)?;
-
-    Self::write_file(
+    Self::stage_file(
+      &batch,
       &scene_root,
       &LevelSceneProvenance::sidecar_path(level_path),
       self.provenance.to_json()?.as_bytes(),
     )?;
 
     for (object, path) in self.objects.iter().zip(&objects) {
-      Self::write_file(
+      Self::stage_file(
+        &batch,
         &objects_root,
         &ObjectProvenance::sidecar_path(path),
         object.provenance.to_json()?.as_bytes(),
       )?;
-      Self::write_file(&objects_root, path, &object.object.write_to_bytes()?)?;
     }
+
+    // Every sidecar is staged by now, so the objects may follow in any order.
+    self
+      .objects
+      .par_iter()
+      .zip(&objects)
+      .try_for_each(|(object, path)| Self::stage_file(&batch, &objects_root, path, &object.object.write_to_bytes()?))?;
 
     for (
       file,
@@ -358,7 +368,7 @@ impl LevelSceneDecompile {
     ) in self.library.iter().zip(library)
     {
       if !Self::is_same_file(&path, &file.object) {
-        Self::write_file(&objects_root, &path, &file.object)?;
+        Self::stage_file(&batch, &objects_root, &path, &file.object)?;
       }
 
       if let Some(bytes) = file
@@ -366,22 +376,24 @@ impl LevelSceneDecompile {
         .as_deref()
         .filter(|bytes| !Self::is_same_file(&thumbnail, bytes))
       {
-        Self::write_file(&objects_root, &thumbnail, bytes)?;
+        Self::stage_file(&batch, &objects_root, &thumbnail, bytes)?;
       }
     }
 
     for LevelSceneTextureWrite { texture, path } in textures {
-      Self::write_file(&textures_root, &path, &texture.bytes)?;
+      Self::stage_file(&batch, &textures_root, &path, &texture.bytes)?;
     }
 
-    // The scene writes its own files, into the directories made and through the slots checked here.
+    // The scene stages its own files, into the directories made and through the slots checked here.
     scene_root.create_root()?;
 
     for path in &scene {
       scene_root.prepare_file(&Self::get_relative(&scene_root, path)?)?;
     }
 
-    self.scene.write_to_path(&level_path)
+    self.scene.stage(level_path, &batch)?;
+
+    Ok(batch)
   }
 
   /// `path`, which a getter joined below `destination`'s root, as the path below it.
@@ -405,16 +417,17 @@ impl LevelSceneDecompile {
     Ok(())
   }
 
-  /// Writes `bytes` at `path` below `destination`, creating the root where this is its first file: a root is made only
-  /// where something is written into it.
-  fn write_file(destination: &HostDestination, path: &Path, bytes: &[u8]) -> XrfResult {
+  /// Stages `bytes` for `path` below `destination` into `batch`, creating the root where this is its first file: a root
+  /// is made only where something is written into it.
+  fn stage_file(batch: &StagedBatch, destination: &HostDestination, path: &Path, bytes: &[u8]) -> XrfResult {
     let relative: HostRelativePath = Self::get_relative(destination, path)?;
 
     destination.create_root()?;
 
     let path: PathBuf = destination.prepare_file(&relative)?;
 
-    StagedFile::write(&path, bytes)
-      .map_err(|error| XrfError::io(format!("{} was not written: {error}", format_path(&path)), error.kind()))
+    batch.stage(&path, bytes)?;
+
+    Ok(())
   }
 }

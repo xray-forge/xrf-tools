@@ -85,15 +85,6 @@ impl EditableLevelFile {
     Ok(file)
   }
 
-  /// Writes the file through a staged file, creating the directories leading to it.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error as [`Self::write_to_bytes`] does, or when the file cannot be written.
-  pub fn write_to_path<P: AsRef<Path>>(&self, path: &P) -> XrfResult {
-    self.ini.write_to_path_as(path, &IniFormat::XRAY_SAVE_AS)
-  }
-
   /// # Errors
   ///
   /// Returns an error when the file would not read back as itself (`IniFile::write_to_string_as`) or does not encode
