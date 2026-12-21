@@ -126,10 +126,12 @@ impl GamePreset {
     view.reflections.probe = RenderReflectionProbeResolution::R1024;
     view.reflections.steps = 96;
     view.reflections.trace_roughness = defaults.reflections.trace_roughness;
-    // Contact shadows under the cascades at the default steps and lights, at half the frame's size, which flickered no
-    // more than the full size under DLSS and costs 0.7 ms less at 4K; the cascades' default filter; the trees swaying
-    // in the near two cascades alone, which Ultra sways in all four.
+    // Contact shadows under the cascades at the default lights and half the frame's size, in the fewest steps under
+    // which the ground beneath a tuft did not flicker: at 16 or 20 dark marks came and went there, and 24 cost 0.03 ms
+    // more than 16 at 4K, where the full size costs 0.23; the cascades' default filter; the trees swaying in the near
+    // two cascades alone, which Ultra sways in all four.
     view.shadows.contact.mode = RenderContactShadowMode::ScreenSpace;
+    view.shadows.contact.steps = 24;
     view.shadows.sway_cascades = 2;
     // The terrain's details hex tiled, so no repeat of the ground lines up with the next.
     view.terrain.tiling = RenderTerrainTiling::HexTiling;
