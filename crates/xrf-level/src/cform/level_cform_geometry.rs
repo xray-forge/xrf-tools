@@ -3,6 +3,7 @@ use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
 use xrf_error::{XrfError, XrfResult};
 use xrf_geometry::{BvhTracer, Triangle};
 use xrf_hash::ContentKeyHasher;
+use xrf_job::parallel::prelude::*;
 use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 
@@ -25,6 +26,9 @@ impl LevelCformGeometry {
 
   /// How many vertices or faces [`Self::hash_content`] lays out at a time, so the words it keys stay in cache.
   const HASH_BATCH: usize = 4096;
+
+  /// Faces one job looks through for those above a point: enough that a level's two million make a hundred jobs.
+  const SCAN_BLOCK: usize = 16 * 1024;
 
   /// Reads the payload the header counts, from just after the header.
   pub fn read_from_chunk<D: ChunkDataSource>(
@@ -129,9 +133,21 @@ impl LevelCformGeometry {
   /// Whether no face lies straight above each of `points`, which is under the open sky; a face seen edge-on from above
   /// covers nothing.
   pub fn list_open_above(&self, points: &[Vector3d<f32>]) -> Vec<bool> {
+    self
+      .faces
+      .par_chunks(Self::SCAN_BLOCK)
+      .map(|faces| self.list_open_above_among(faces, points))
+      .reduce(
+        || vec![true; points.len()],
+        |open, others| open.iter().zip(&others).map(|(left, right)| *left && *right).collect(),
+      )
+  }
+
+  /// Whether none of `faces` lies straight above each of `points`.
+  fn list_open_above_among(&self, faces: &[LevelCformFace], points: &[Vector3d<f32>]) -> Vec<bool> {
     let mut open: Vec<bool> = vec![true; points.len()];
 
-    for face in &self.faces {
+    for face in faces {
       let [a, b, c]: [Vector3d<f32>; 3] = self.get_triangle(face);
 
       for (point, is_open) in points.iter().zip(open.iter_mut()) {

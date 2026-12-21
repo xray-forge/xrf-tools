@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use xrf_job::parallel::prelude::*;
 use xrf_level::{LevelFile, LevelShaderEntry};
 use xrf_material::{XraySurfaceDescriptor, XraySurfaceResolver, XrayTextureScope};
 use xrf_session::{SessionPart, SessionParts, SessionSnapshot};
@@ -47,7 +48,8 @@ impl LevelSurfacesPart {
     current.parts.get::<Self>()
   }
 
-  /// Resolves every shader table entry in order, reading textures within `scope`.
+  /// Resolves every shader table entry in order, on the job pool, reading textures within `scope`: an entry reads its
+  /// textures' descriptors, which wait on the disk.
   pub(crate) fn resolve(
     level: &LevelFile,
     search: &XraySearch,
@@ -61,7 +63,7 @@ impl LevelSurfacesPart {
 
     shaders
       .entries
-      .iter()
+      .par_iter()
       .map(|entry| match entry {
         LevelShaderEntry::Reference(reference) => resolver.describe(&reference.shader, &reference.textures),
         // An entry the renderer cannot resolve holds the index it occupies rather than shifting every later one.

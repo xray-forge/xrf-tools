@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_collections::BTreeSet;
+use xrf_collections::HashSet;
 
 use crate::level::visuals::level_visual::LevelVisual;
 use crate::level::visuals::level_visuals_chunk::LevelVisualsChunk;
@@ -22,7 +22,7 @@ impl LevelSectorComposition {
   /// Walks one sector's root and records everything it reaches.
   pub fn of(visuals: &LevelVisualsChunk, root: u32) -> Self {
     let mut composition: Self = Self::default();
-    let mut seen: BTreeSet<u32> = BTreeSet::new();
+    let mut seen: HashSet<u32> = HashSet::default();
     let mut pending: Vec<u32> = vec![root];
 
     while let Some(index) = pending.pop() {

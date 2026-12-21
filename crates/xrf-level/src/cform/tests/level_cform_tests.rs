@@ -244,6 +244,40 @@ fn tells_which_points_have_nothing_straight_above_them() -> XrfResult {
   Ok(())
 }
 
+// A form is looked through in blocks of faces, so a roof covers whichever block it falls in. Two roofs, over x + z < 5
+// and the same twenty metres along x, stand at either end of faces that cover nothing.
+#[test]
+fn finds_a_roof_wherever_it_falls_among_a_large_forms_faces() -> XrfResult {
+  let mut faces: Vec<[u32; 3]> = vec![[0, 0, 0]; 40_000];
+
+  faces[0] = [0, 1, 2];
+  faces[39_999] = [3, 4, 5];
+
+  let bytes: Vec<u8> = new_form(
+    &[
+      [0.0, 10.0, 0.0],
+      [5.0, 10.0, 0.0],
+      [0.0, 10.0, 5.0],
+      [20.0, 10.0, 0.0],
+      [25.0, 10.0, 0.0],
+      [20.0, 10.0, 5.0],
+    ],
+    &faces,
+  )?;
+  let points: [Vector3d<f32>; 3] = [
+    Vector3d::new(1.0, 1.7, 1.0),
+    Vector3d::new(10.0, 1.7, 1.0),
+    Vector3d::new(21.0, 1.7, 1.0),
+  ];
+
+  assert_eq!(
+    LevelCformFile::read_geometry_from_bytes(bytes)?.list_open_above(&points),
+    vec![false, true, false]
+  );
+
+  Ok(())
+}
+
 #[test]
 fn reads_each_material_the_faces_name_once() -> XrfResult {
   let mut writer: ChunkWriter = ChunkWriter::new();
