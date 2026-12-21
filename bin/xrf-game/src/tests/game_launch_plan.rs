@@ -10,7 +10,7 @@ use xrf_game_platform::PlatformDisplay;
 use xrf_game_server::{GameLoadRequest, GameLoadSource, GameRecordingRequest};
 use xrf_game_state::GameRules;
 use xrf_game_wire::GameLaunch;
-use xrf_testing::SnapshotFile;
+use xrf_testing::{GeneratedResources, SnapshotFile};
 
 use crate::arguments::game_arguments::GameArguments;
 use crate::arguments::game_development_arguments::GameDevelopmentArguments;
@@ -466,10 +466,8 @@ fn starts_a_new_game_at_the_difficulty_its_words_name_as_the_console_reads_them(
 /// A replay starts the game its recording's header names: its spawn, mode, seed and rules.
 #[test]
 fn starts_a_replay_as_the_game_its_header_names_with_its_rules() {
-  let file: PathBuf = std::env::temp_dir().join(format!("xrf-game-arguments-replay-{}.jsonl", std::process::id()));
-
-  xrf_fs::write(
-    &file,
+  let file: PathBuf = GeneratedResources::write(
+    "game/arguments-replay.jsonl",
     concat!(
       r#"{"kind":"header","version":1,"spawn":"all","spawn_guid":"e08f2bd6-0991-7e8a-401f-acbc743ded58","seed":7,"#,
       r#""rules":{"difficulty":"veteran"},"mode":"walk","tick_rate":100}"#

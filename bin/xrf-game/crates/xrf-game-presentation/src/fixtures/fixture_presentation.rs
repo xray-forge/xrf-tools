@@ -7,6 +7,7 @@ use xrf_error::XrfResult;
 use xrf_game_overlay::OverlayViewClick;
 use xrf_game_platform::{PlatformEvent, PlatformEventKind};
 use xrf_renderer_contract::{RenderCapture, RenderMemoryReport, RenderPick};
+use xrf_testing::GeneratedResources;
 use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
 
 use crate::render::game_memory_view::GameMemoryView;
@@ -66,12 +67,10 @@ pub fn silent_audio() -> AudioServer {
   AudioServer::start_on(engine, None, |_: AudioEvent| {}).expect("the audio control starts")
 }
 
-/// Returns an emptied directory for test `name` under the system temporary directory.
+/// Returns the directory of test `name` among this run's generated resources; nothing is made, so it is not there
+/// until the test writes into it.
 pub fn temporary_directory(name: &str) -> PathBuf {
-  let directory: PathBuf = std::env::temp_dir().join(format!("xrf-game-{name}-{}", std::process::id()));
-  let _ = xrf_fs::remove_dir_all(&directory);
-
-  directory
+  GeneratedResources::path(&format!("game/{name}"))
 }
 
 /// Creates a window event of `kind` 7 ms into the run.

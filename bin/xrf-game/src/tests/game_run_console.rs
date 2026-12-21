@@ -11,6 +11,7 @@ use xrf_game_server::fixtures::fixture_game_server::{create_played_server, creat
 use xrf_game_server::fixtures::fixture_server::{saves_directory, write_save};
 use xrf_game_server::{GameServer, GameServerLine, GameServerSaves};
 use xrf_logging::{LogFilter, LogLevels};
+use xrf_testing::GeneratedResources;
 
 use crate::run::game_run::GameRun;
 use crate::run::game_run_console::GameRunConsole;
@@ -23,7 +24,7 @@ struct Ran {
 
 /// Creates a server with no game, on a tree no line it runs reads but a start's, which fails to mount it.
 fn idle() -> GameServer<()> {
-  create_server(std::env::temp_dir().join(format!("xrf-game-console-no-tree-{}", std::process::id())))
+  create_server(GeneratedResources::path("game/console-no-tree"))
 }
 
 /// Runs the lines of `input` over `server` in a development run, returning how the run ended and what it wrote.

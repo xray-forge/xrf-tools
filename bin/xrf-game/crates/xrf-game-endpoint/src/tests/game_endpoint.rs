@@ -12,6 +12,7 @@ use xrf_game_wire::{
   GameAttach, GameCaptureMode, GameConsoleDescription, GameDescribeResult, GameDescription, GameErrorCode,
   GameLaunchDescription, GameLine, GameRequest, GameRequestKind, GameResponse,
 };
+use xrf_testing::GeneratedResources;
 
 use crate::game_endpoint::GameEndpoint;
 use crate::game_endpoint_inbox::GameEndpointInbox;
@@ -107,7 +108,7 @@ fn answers_a_line_with_an_id_but_no_request_it_reads_and_skips_one_without_an_id
 
 #[test]
 fn answers_the_refusal_of_an_unreadable_line_to_its_driver() {
-  let directory: PathBuf = std::env::temp_dir().join(format!("xrf-game-endpoint-unreadable-{}", std::process::id()));
+  let directory: PathBuf = GeneratedResources::path("game/endpoint-unreadable");
   let mut endpoint: GameEndpoint = GameEndpoint::listen(
     &directory,
     GameDescribeResult {

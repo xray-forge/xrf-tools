@@ -24,6 +24,7 @@ use xrf_game_state::{
   GameStateDigests, GameTimeCommand, GameWorldCommand,
 };
 use xrf_spawn::ClsId;
+use xrf_testing::GeneratedResources;
 
 use crate::fixtures::fixture_saves::save_context;
 use crate::save::file::game_save_codec::GameSaveCodec;
@@ -46,9 +47,11 @@ const WAIT: Duration = Duration::from_secs(10);
 /// GUID of the spawn the recorded walk names.
 const SPAWN_GUID: Uuid = uuid!("78e55023-10b1-426f-9247-bb680e5fe0b7");
 
-/// Returns a recording file unique to the test and run.
+/// Returns a recording file unique to the test and run, in an emptied directory of its own.
 fn recording_file(name: &str) -> PathBuf {
-  std::env::temp_dir().join(format!("xrf-game-recording-{}-{name}.jsonl", std::process::id()))
+  GeneratedResources::create_dir(&format!("game/recording-{name}"))
+    .expect("the recording's directory is made")
+    .join(format!("{name}.jsonl"))
 }
 
 fn header() -> GameRecordingHeader {

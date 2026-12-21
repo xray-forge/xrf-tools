@@ -14,10 +14,10 @@ path = "src/lib.rs"
 tier = "presentation"
 
 [features]
-# Shared test helpers for a dependent crate's tests: view doubles, window events, a silent audio server, an emptied
-# temporary directory, the console's lends and a console played over the server's test game, plus the console's test
+# Shared test helpers for a dependent crate's tests: view doubles, window events, a silent audio server, a test's
+# generated directory, the console's lends and a console played over the server's test game, plus the console's test
 # reads of its registry. Nothing in a normal build turns this on.
-fixtures = ["xrf-game-server/fixtures", "xrf-game-state/fixtures", "xrf-logging/fixtures"]
+fixtures = ["xrf-game-server/fixtures", "xrf-game-state/fixtures", "xrf-logging/fixtures", "dep:xrf-testing"]
 
 [dependencies]
 egui = { workspace = true }
@@ -77,6 +77,7 @@ xrf-renderer-host = { workspace = true }
 xrf-spawn = { workspace = true }
 xrf-sprite = { workspace = true }
 xrf-streaming = { workspace = true }
+xrf-testing = { workspace = true, optional = true }
 xrf-translation = { workspace = true }
 xrf-units = { workspace = true }
 xrf-vfs = { workspace = true }

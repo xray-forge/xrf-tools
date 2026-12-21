@@ -9789,6 +9789,7 @@ dependencies = [
  "xrf-error",
  "xrf-fs",
  "xrf-game-wire",
+ "xrf-testing",
  "xrf-units",
 ]
 
@@ -10131,6 +10132,7 @@ dependencies = [
  "xrf-ltx",
  "xrf-renderer-contract",
  "xrf-setting-schema",
+ "xrf-testing",
  "xrf-world",
 ]
 

@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 use xrf_game_loop::{LoopFrame, LoopPace, LoopState};
 use xrf_game_movement::MovementMode;
 use xrf_game_state::{GameFrame, GamePauseReason, GameRules};
+use xrf_testing::GeneratedResources;
 
 use crate::console::game_server_effect::GameServerEffect;
 use crate::fixtures::fixture_game_server::{
@@ -28,7 +29,7 @@ const WAIT: Duration = Duration::from_secs(10);
 
 /// Returns a tree that is not there, which a load fails to mount.
 fn missing_tree() -> PathBuf {
-  std::env::temp_dir().join(format!("xrf-game-no-tree-{}", std::process::id()))
+  GeneratedResources::path("game/server-no-tree")
 }
 
 /// Creates a server of parts `P` on the missing tree.

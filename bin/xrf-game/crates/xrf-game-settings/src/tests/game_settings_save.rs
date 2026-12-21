@@ -1,18 +1,15 @@
 use std::path::PathBuf;
 
 use xrf_ltx::Ltx;
+use xrf_testing::GeneratedResources;
 
 use crate::game_preset::GamePreset;
 use crate::game_setting_entry::GameSettingEntry;
 use crate::game_settings::GameSettings;
 
-/// Returns a missing settings file path in its own temporary directory.
+/// Returns a missing settings file path in a directory of its own among this run's generated resources.
 fn create_file(name: &str) -> PathBuf {
-  let directory: PathBuf = std::env::temp_dir().join(format!("xrf-game-settings-{name}-{}", std::process::id()));
-
-  let _ = xrf_fs::remove_dir_all(&directory);
-
-  directory.join("settings.ltx")
+  GeneratedResources::path(&format!("game/settings-{name}/settings.ltx"))
 }
 
 fn change(path: &str, value: &str) -> GameSettingEntry {

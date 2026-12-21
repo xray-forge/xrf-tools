@@ -24,5 +24,8 @@ xrf-fs = { workspace = true }
 xrf-game-wire = { workspace = true }
 xrf-units = { workspace = true }
 
+[dev-dependencies]
+xrf-testing = { workspace = true }
+
 [lints]
 workspace = true

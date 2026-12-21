@@ -13,6 +13,7 @@ use xrf_game_state::{
   GameAttackCommand, GameCommand, GameControl, GameControlCommand, GameSpawnCommand, GameTimeCommand, GameWorldCommand,
 };
 use xrf_math::glam::Vec3;
+use xrf_testing::GeneratedResources;
 
 use crate::session::record::game_recorded_digest::GameRecordedDigest;
 use crate::session::record::game_recorded_level::{GameRecordedCommand, GameRecordedLevel};
@@ -127,11 +128,7 @@ fn forms() -> Vec<GameRecordedCommand> {
 
 /// Writes `lines` to a recording file unique to the test and run, returning its path.
 fn write_recording(name: &str, lines: &[&str]) -> PathBuf {
-  let file: PathBuf = std::env::temp_dir().join(format!("xrf-game-line-{}-{name}.jsonl", std::process::id()));
-
-  xrf_fs::write(&file, lines.join("\n")).expect("the recording is written");
-
-  file
+  GeneratedResources::write(&format!("game/lines/{name}.jsonl"), lines.join("\n")).expect("the recording is written")
 }
 
 /// Returns why reading the recording of `lines` failed.

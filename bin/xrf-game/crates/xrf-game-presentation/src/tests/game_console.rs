@@ -13,6 +13,7 @@ use xrf_game_settings::{GamePreset, GameSettings, GameSettingsGroup};
 use xrf_game_state::GameCommand;
 use xrf_game_state::fixtures::fixture_states::CommandCount;
 use xrf_math::glam::Vec3;
+use xrf_testing::GeneratedResources;
 
 use crate::input::game_action::GameAction;
 use crate::tests::fixtures::Played;
@@ -68,9 +69,8 @@ fn completes_a_name_from_the_settings_lent_to_it() {
 
 #[test]
 fn saves_the_settings_changed_here_once_and_says_so() {
-  let directory: PathBuf = std::env::temp_dir().join(format!("xrf-game-console-save-{}", std::process::id()));
+  let directory: PathBuf = GeneratedResources::path("game/console-save");
   let file: PathBuf = directory.join("settings.ltx");
-  let _ = xrf_fs::remove_dir_all(&directory);
   let mut played: Played = Played::new(GamePreset::High.get_settings(), vec![file.clone()]);
 
   assert_eq!(
