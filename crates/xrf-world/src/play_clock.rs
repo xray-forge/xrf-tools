@@ -6,9 +6,8 @@ use crate::host::world_host_pause::WorldHostPause;
 /// `Device.Pause` stops the timers its weather, effects and sound run on while the frames go on.
 ///
 /// While paused it stands where the last frame before the pause left it, moving only as far as the pause's own time
-/// moves (a step); once the pause ends it goes on
-/// with the frames from where it stood, behind them by every pause since. It never runs ahead of the frames' clock,
-/// so a host's steps outrunning the frames only bring it up to them.
+/// moves (a step); once the pause ends it goes on with the frames from where it stood, behind them by every pause
+/// since. It never runs ahead of the frames' clock, so a host's steps outrunning the frames only bring it up to them.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct PlayClock {
   /// How far it stands behind the frames' clock.

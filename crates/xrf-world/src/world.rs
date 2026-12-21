@@ -521,8 +521,7 @@ impl World {
   }
 
   /// Takes a viewport out of the scene it shows, released once no viewport shows it unless the host keeps it resident
-  /// (`release_scene`);
-  /// the next shows on drive it, standing its skinned objects as that viewport asks.
+  /// (`release_scene`); the next shows on drive it, standing its skinned objects as that viewport asks.
   fn leave_scene(&mut self, viewport: RenderViewportId) {
     let Some(id) = self.viewports.get_mut(&viewport).and_then(|world| world.scene.take()) else {
       return;

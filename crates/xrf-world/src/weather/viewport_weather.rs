@@ -139,9 +139,9 @@ impl ViewportWeather {
     self.player.play_effect(name);
   }
 
-  /// Takes what its scene read of the level (`level`) and the cycles the loaders read, moves the clock on to a frame and
-  /// lights the scene by it, striking as `thunder` lets it. `view` is where the camera stands, in engine space; `is_up`
-  /// says whether a lighting's skies are up.
+  /// Takes what its scene read of the level (`level`) and the cycles the loaders read, moves the clock on to a frame
+  /// and lights the scene by it, striking as `thunder` lets it. `view` is where the camera stands, in engine space;
+  /// `is_up` says whether a lighting's skies are up.
   pub(crate) fn advance(
     &mut self,
     now: Instant,

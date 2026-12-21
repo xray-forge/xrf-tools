@@ -55,7 +55,6 @@ impl LevelAnimation {
     self.animations.count_pending()
   }
 
-  /// Stands every skinned object its host does not animate as asked from the next frame on.
   /// Starts reading the skeleton skinned visual `visual` plays its motions on, ahead of any object of it posing; each
   /// frame takes it in once read ([`Self::take_skeletons`]), so it counts as read whether or not an object poses on it.
   pub(crate) fn preload_skeleton(&mut self, source: &Arc<dyn WorldLevelSource>, visual: &str) {
@@ -67,6 +66,7 @@ impl LevelAnimation {
     self.animations.take_read();
   }
 
+  /// Stands every skinned object its host does not animate as asked from the next frame on.
   pub(crate) fn set_pose(&mut self, pose: &WorldModelPose) {
     if self.pose != *pose {
       self.pose = pose.clone();

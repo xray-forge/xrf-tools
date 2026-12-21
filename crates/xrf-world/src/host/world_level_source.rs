@@ -112,7 +112,7 @@ pub trait WorldLevelSource: RenderLevelSource {
   /// Returns an error when no visual can be read for a shared reason.
   fn read_spawn_models(&self, names: &[String], pose: Option<&str>) -> XrfResult<RenderSpawnModels>;
 
-  /// Reads a batch of visuals a provider animates ([`crate::WorldHostObject::is_animated`]) as
+  /// Reads a batch of visuals a provider animates ([`crate::WorldObjectModel::is_animated`]) as
   /// [`WorldLevelSource::read_spawn_models`] does, a skinned one's skin kept with its skeleton for the renderer to pose
   /// by [`WorldLevelSource::read_animations`]. The default reads them in their `idle` instead, standing still.
   ///
@@ -176,8 +176,8 @@ pub trait WorldLevelSource: RenderLevelSource {
     None
   }
 
-  /// What a skinned visual plays motions on, its skeleton and the libraries it names, each library parsed once for every
-  /// visual naming it, called from a loader thread for a visual whose model came with a skeleton.
+  /// What a skinned visual plays motions on, its skeleton and the libraries it names, each library parsed once for
+  /// every visual naming it, called from a loader thread for a visual whose model came with a skeleton.
   ///
   /// # Errors
   ///
@@ -216,8 +216,8 @@ pub trait WorldLevelSource: RenderLevelSource {
     Ok(WorldLevelSounds::default())
   }
 
-  /// Reads the sound `reference` names (relative to `sounds\`, no extension) for a host one-shot sound; without info when the file
-  /// is missing or the source plays no sounds.
+  /// Reads the sound `reference` names (relative to `sounds\`, no extension) for a host one-shot sound; without info
+  /// when the file is missing or the source plays no sounds.
   fn read_sound(&self, reference: &str) -> WorldSound {
     WorldSound::new(reference, None)
   }

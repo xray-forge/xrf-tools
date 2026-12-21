@@ -77,8 +77,8 @@ impl WorldToggles {
     }
   }
 
-  /// Whether a group of spawned objects is drawn: its category is, and its released or detector-hidden objects are where
-  /// it holds them.
+  /// Whether a group of spawned objects is drawn: its category is, and its released or detector-hidden objects are
+  /// where it holds them.
   pub(crate) fn is_spawned_group(&self, group: RenderSpawnGroup) -> bool {
     self.is_spawned(group.category)
       && (!group.is_released || self.is_spawned_released)

@@ -16,9 +16,9 @@ pub struct WorldObjectFrame {
   pub objects: Vec<WorldHostObject>,
   /// Movable objects' transforms; only those that moved are needed, in any order.
   pub transforms: Vec<WorldHostTransform>,
-  /// The cycles animated objects ([`WorldHostObject::is_animated`]) play, each one's on every partition it plays, every
-  /// frame. A cycle named again while it plays only changes its rate; a new one blends in over the one playing on its
-  /// partitions.
+  /// The cycles animated objects ([`crate::WorldObjectModel::is_animated`]) play, each one's on every partition it
+  /// plays, every frame. A cycle named again while it plays only changes its rate; a new one blends in over the one
+  /// playing on its partitions.
   pub cycles: Vec<WorldHostCycle>,
   /// The effects started since the last read, each played once.
   pub effects: Vec<WorldHostEffect>,

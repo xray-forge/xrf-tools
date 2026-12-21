@@ -2,8 +2,8 @@ use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::CameraFrame;
 
 /// A camera's view as a cone about its line of sight, wide enough for the widest window the lens draws through: the
-/// world knows no viewport's aspect, so it stands in for the view frustum `CFrustum::testSphere` tests, keeping a little
-/// more than the frustum would and never less.
+/// world knows no viewport's aspect, so it stands in for the view frustum `CFrustum::testSphere` tests, keeping a
+/// little more than the frustum would and never less.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct ViewCone {
   apex: Vec3,
