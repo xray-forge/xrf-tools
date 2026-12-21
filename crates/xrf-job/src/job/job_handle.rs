@@ -61,14 +61,18 @@ impl JobHandle {
   #[track_caller]
   pub fn in_span<T>(&self, name: &str, work: impl FnOnce() -> T) -> T {
     let _zone: xrf_profiler::Scope = xrf_profiler::Scope::enter(name);
+    let opened: u64 = self.spans.open();
     let start: Duration = self.state.elapsed();
     let value: T = work();
 
-    self.spans.push(JobSpan {
-      name: name.to_owned(),
-      start,
-      duration: self.state.elapsed().saturating_sub(start),
-    });
+    self.spans.close(
+      opened,
+      JobSpan {
+        name: name.to_owned(),
+        start,
+        duration: self.state.elapsed().saturating_sub(start),
+      },
+    );
 
     value
   }

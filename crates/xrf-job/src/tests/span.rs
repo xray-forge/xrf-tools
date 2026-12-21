@@ -1,7 +1,8 @@
 use std::thread;
+use std::time::Duration;
 
 use crate::job::JobHandle;
-use crate::span::JobSpan;
+use crate::span::{JobSpan, SpanRecord};
 
 fn names(spans: &[JobSpan]) -> Vec<&str> {
   spans.iter().map(|span| span.name.as_str()).collect()
@@ -18,6 +19,23 @@ fn records_a_span_around_its_work_and_answers_the_work() {
   assert!(spans[0].start <= spans[1].start);
   assert!(spans[0].duration >= spans[1].duration);
   assert!(job.take_spans().is_empty());
+}
+
+// A span and the one inside it may open within one tick of the clock, the inner closing first.
+#[test]
+fn keeps_spans_the_clock_started_at_once_in_the_order_they_opened() {
+  let record: SpanRecord = SpanRecord::default();
+  let span = |name: &str| JobSpan {
+    name: name.to_owned(),
+    start: Duration::ZERO,
+    duration: Duration::ZERO,
+  };
+  let (outer, inner): (u64, u64) = (record.open(), record.open());
+
+  record.close(inner, span("inner"));
+  record.close(outer, span("outer"));
+
+  assert_eq!(names(&record.take()), ["outer", "inner"]);
 }
 
 #[test]

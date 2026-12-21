@@ -74,7 +74,8 @@ report names, never one per unit.
 - A handle, its clones and its `without_progress` handles share one record and may write to it from any thread. Work
   that runs in parallel records overlapping spans.
 - `recording_spans` returns a handle of the same run (progress, cancellation, clock) with a separate record, so a step's
-  report holds only its own spans. `take_spans` returns them in start order and empties the record.
+  report holds only its own spans. `take_spans` returns them in start order, an outer span before the ones inside it,
+  and empties the record.
 - Scopes are not timed. A `JobScope` may be left on another thread, where a profiler zone cannot end, and its id names a
   progress bar, not a phase.
 
