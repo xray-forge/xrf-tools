@@ -233,7 +233,7 @@ impl<'a> CascadePasses<'a, '_> {
       });
   }
 
-  /// Draws the dynamic casters landing in the cascade over its whole map, each kind as `view` sees it.
+  /// Draws the opaque dynamic casters landing in the cascade over its whole map, each kind as `view` sees it.
   fn add_moving(&self, graph: &mut FrameGraph<'a>, view: &'a ViewBinding) {
     for landed in self.shadows.list_landed(self.index) {
       for kind in self.kinds.iter().filter(|kind| kind.get_kind() == landed.kind) {
@@ -243,6 +243,7 @@ impl<'a> CascadePasses<'a, '_> {
             name: landed.passes[self.index],
             maps: self.textures.maps,
             layer: self.index as u32,
+            load: wgpu::LoadOp::Load,
             view,
           },
         );

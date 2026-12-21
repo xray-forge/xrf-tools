@@ -96,7 +96,7 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
       minSpeed: 0.1,
       mode: "sway",
       sssColor: 0.75,
-      sssIntensity: 1.0,
+      sssIntensity: 0.6,
       treesBend: 0.5,
       treesSpeed: 11.0,
       treesTrunk: 0.15,
@@ -108,6 +108,7 @@ export const RENDER_DEFAULT_VIEW_FEATURES: RenderViewFeatures = {
     radius: 49.0,
     shadowCascades: 0,
     shadowRadius: 50.0,
+    shadowStrength: 0.7,
     slopeLimit: 90.0,
   },
   hemiStrength: 1.0,
@@ -880,6 +881,16 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       kind: "number",
       max: 150.0,
       min: 5.0,
+      none: null,
+      recommended: null,
+      wastedAbove: null,
+    },
+    shadowStrength: {
+      isInteger: false,
+      isTuning: false,
+      kind: "number",
+      max: 1.0,
+      min: 0.0,
       none: null,
       recommended: null,
       wastedAbove: null,
@@ -3164,6 +3175,11 @@ export type RenderGrassSettings = {
    * far as their cascades reach, the contact shadows' past them.
    */
   shadowRadius: number | null;
+  /**
+   * The share of a light a blade keeps off what lies behind it, by every shadow the grass casts: one shades as a wall
+   * does, less lets light through as a tuft's thin blades do.
+   */
+  shadowStrength: number | null;
   /** How many of the sun's nearest cascades the cards are drawn into: none for the contact shadows alone. */
   shadowCascades: number;
 };

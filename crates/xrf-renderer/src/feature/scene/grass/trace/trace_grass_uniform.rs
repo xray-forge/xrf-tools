@@ -21,5 +21,7 @@ pub(crate) struct TraceGrassUniform {
   /// Metres within which the traced cards stand every tuft whole (`GrassCards::get_whole_reach`), so a water's ray
   /// meets them and walks no layer; none where no card is traced.
   pub card_reach: f32,
-  pub _pad: [f32; 2],
+  /// The share of a light the cards keep off what lies behind them (`RenderGrassSettings::get_shadow_strength`).
+  pub shadow_strength: f32,
+  pub _pad: f32,
 }

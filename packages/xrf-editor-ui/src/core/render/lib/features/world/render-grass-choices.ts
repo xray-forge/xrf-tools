@@ -1,4 +1,4 @@
-import { formatDegrees, formatNumber } from "@xrf/format";
+import { formatDegrees, formatNumber, formatPercent } from "@xrf/format";
 import { ERenderFoliageMode, RENDER_STRONGEST_WIND, RenderFoliageMode } from "@xrf/ipc/types/xrf-renderer-contract";
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
@@ -71,6 +71,11 @@ export function formatGrassShadowCascades(cascades: number): string {
   }
 
   return cascades === 1 ? "1 cascade" : `${formatNumber(cascades, 0)} cascades`;
+}
+
+/** @returns The share of a light the grass's shadows keep off what lies behind them. */
+export function formatGrassShadowStrength(strength: number): string {
+  return formatPercent(strength);
 }
 
 /** @returns The slope past which no grass grows, in degrees. */
@@ -172,6 +177,15 @@ export const RENDER_GRASS_SETTINGS: TRenderSettings<TRenderGrassSettings> = {
     isInert: isUnshadowedGrass,
     label: "Shadow radius",
     limits: toRenderLimits(RENDER_FEATURE_SCHEMA.grass.shadowRadius, 1),
+  },
+  shadowStrength: {
+    control: ERenderSettingControl.SLIDER,
+    description: "How dark the grass's shadows are: full blocks the light as a wall does, less lets some through.",
+    entryLabel: "Strength",
+    format: formatGrassShadowStrength,
+    isInert: isUnshadowedGrass,
+    label: "Shadow strength",
+    limits: toRenderLimits(RENDER_FEATURE_SCHEMA.grass.shadowStrength, 0.05),
   },
   slopeLimit: {
     control: ERenderSettingControl.SLIDER,

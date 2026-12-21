@@ -1,20 +1,20 @@
 use xrf_math::glam;
-use xrf_math::glam::{Vec3, Vec4};
+use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_contract::{CameraFrustum, CameraView, RENDER_MAX_SHADOW_CASCADES, RenderShadowSettings};
 
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::cascade_split_state::CascadeSplitState;
 use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCascadeView;
 use crate::feature::lighting::shadows::cascades::shadow_prefetch::ShadowPrefetch;
+use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
 use crate::feature::lighting::shadows::level_shadows::{LevelShadows, SWEEP_MOST, SWEEP_SLICES};
 use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
 use crate::feature::lighting::shadows::shadow_sway::ShadowSway;
 use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
 use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
 use crate::feature::scene::drawable::casters::shadow_caster_culling::ShadowCasterCulling;
-use crate::feature::scene::drawable::casters::shadow_update_mode::ShadowUpdateMode;
+use crate::feature::scene::drawable::casters::shadow_caster_opacity::ShadowCasterOpacity;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
-use crate::feature::scene::grass::cards::grass_shadow_casters::GrassShadowCasters;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
@@ -825,14 +825,13 @@ fn composes_a_far_cascade_s_map_from_its_kept_layer_through_sweeps_and_waits() {
   assert!(waited_most > 1, "a stale draw waited its turn");
 }
 
-fn casters(kind: DrawableKind, update: ShadowUpdateMode, culling: ShadowCasterCulling) -> DynamicCasters {
+fn casters(kind: DrawableKind, opacity: ShadowCasterOpacity, culling: ShadowCasterCulling) -> DynamicCasters {
   DynamicCasters {
     kind,
-    update,
+    opacity,
     culling,
     reach: 100.0,
     standing: 2.0,
-    rise: 0.0,
     passes: &["0", "1", "2", "3"],
     seed: 0.05,
   }
@@ -841,7 +840,7 @@ fn casters(kind: DrawableKind, update: ShadowUpdateMode, culling: ShadowCasterCu
 fn movable() -> DynamicCasters {
   casters(
     DrawableKind::Movable,
-    ShadowUpdateMode::OnChange,
+    ShadowCasterOpacity::Opaque,
     ShadowCasterCulling::Bounds,
   )
 }
@@ -849,20 +848,16 @@ fn movable() -> DynamicCasters {
 fn grass() -> DynamicCasters {
   casters(
     DrawableKind::Grass,
-    ShadowUpdateMode::EveryFrame,
+    ShadowCasterOpacity::Translucent { strength: 0.7 },
     ShadowCasterCulling::Reach,
   )
 }
 
-// Grass pixels rise by a tuft scaled with the grass's height while its cards cast, and by nothing while no kind asks.
 #[test]
-fn raises_a_kinds_own_pixels_only_while_it_casts() {
-  let cards: DynamicCasters = GrassShadowCasters::get_sun_casters(100.0, 2.0);
-
-  assert_eq!(cards.rise, 1.5);
-  assert_eq!(LevelShadows::get_rise(&[movable(), cards]), 1.5);
-  assert_eq!(LevelShadows::get_rise(&[movable()]), 0.0);
-  assert_eq!(LevelShadows::get_rise(&[]), 0.0);
+fn takes_the_translucent_casters_strength_alone() {
+  assert_eq!(LevelShadows::get_translucent_strength(&[movable(), grass()]), 0.7);
+  assert_eq!(LevelShadows::get_translucent_strength(&[movable()]), 0.0);
+  assert_eq!(LevelShadows::get_translucent_strength(&[]), 0.0);
 }
 
 #[test]
@@ -890,27 +885,15 @@ fn keeps_dynamic_casters_current_only_while_nothing_they_drew_changed() {
 }
 
 #[test]
-fn recomposes_a_kind_that_changes_every_frame_and_a_kind_starting_or_stopping() {
+fn recomposes_a_kind_starting_or_stopping() {
   let still = |_: usize| false;
 
   assert!(
-    !LevelShadows::is_dynamic_current(Some(&(7, vec![DrawableKind::Grass])), [grass()].into_iter(), still),
-    "the grass's cards change every frame"
-  );
-  assert!(
-    !LevelShadows::is_dynamic_current(
-      Some(&(7, vec![DrawableKind::Movable])),
-      [grass(), movable()].into_iter(),
-      still
-    ),
+    !LevelShadows::is_dynamic_current(Some(&(7, Vec::new())), [movable()].into_iter(), still),
     "a kind starting to land"
   );
   assert!(
-    !LevelShadows::is_dynamic_current(
-      Some(&(7, vec![DrawableKind::Grass, DrawableKind::Movable])),
-      [movable()].into_iter(),
-      still
-    ),
+    !LevelShadows::is_dynamic_current(Some(&(7, vec![DrawableKind::Movable])), [].into_iter(), still),
     "a kind stopping, whose shadow its map still shows"
   );
 }
@@ -1006,8 +989,46 @@ fn names_the_static_layer_its_map_was_drawn_over() {
 // map shows (`commit_band` asserts it).
 #[test]
 fn names_a_static_layer_every_frame_the_camera_moves() {
+  fly(&[]);
+}
+
+// The grass's cards beside a map leave its own draws alone: over the same flight none of its cascades is drawn for
+// them, no layer is kept under them, and each cascade they land in names its own translucent layer.
+#[test]
+fn draws_translucent_casters_beside_the_maps_they_shadow() {
+  let bare: Vec<Flown> = fly(&[]);
+  let grassy: Vec<Flown> = fly(&[grass()]);
+
+  assert_eq!(bare.len(), grassy.len());
+
+  for (frame, (bare, grassy)) in bare.iter().zip(&grassy).enumerate() {
+    assert_eq!(bare.matrices, grassy.matrices, "frame {frame}: drawn at the same fits");
+    assert_eq!(bare.static_layers, grassy.static_layers, "frame {frame}");
+    assert_eq!(
+      bare.translucent_layers,
+      [ShadowUniform::NO_LAYER; RENDER_MAX_SHADOW_CASCADES]
+    );
+    assert_eq!(
+      grassy.translucent_layers[0],
+      SunShadowMaps::TRANSLUCENT_FROM,
+      "frame {frame}: the nearest cascade shades the grass at the eye"
+    );
+  }
+}
+
+/// What the sun samples the cascades by after a frame of a flight.
+struct Flown {
+  matrices: [Mat4; RENDER_MAX_SHADOW_CASCADES],
+  static_layers: [u32; RENDER_MAX_SHADOW_CASCADES],
+  translucent_layers: [u32; RENDER_MAX_SHADOW_CASCADES],
+}
+
+/// Flies the camera over the swaying trees, `casters` standing about it, checking the static layers as it goes.
+fn fly(casters: &[DynamicCasters]) -> Vec<Flown> {
+  let mut flown: Vec<Flown> = Vec::new();
+
   let Some(context) = create_test_context("to hold the cascades") else {
-    return;
+    return flown;
   };
   let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
   let layout: wgpu::BindGroupLayout = ViewBinding::create_layout(device);
@@ -1036,7 +1057,7 @@ fn names_a_static_layer_every_frame_the_camera_moves() {
         time: at(f64::from(frame) / 120.0),
         places: &[],
       },
-      casters: &[],
+      casters,
     };
     let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
     let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
@@ -1051,16 +1072,23 @@ fn names_a_static_layer_every_frame_the_camera_moves() {
 
     if let Some(last) = last {
       assert!(
-        !layers[..count].contains(&ShadowUniform::NO_STATIC_LAYER),
+        !layers[..count].contains(&ShadowUniform::NO_LAYER),
         "frame {frame}: {layers:?}"
       );
       swaps += u32::from(last != layers);
     }
 
     last = Some(layers);
+    flown.push(Flown {
+      matrices: shadows.get_values().matrices,
+      static_layers: layers,
+      translucent_layers: shadows.get_values().translucent_layers.to_array(),
+    });
   }
 
   assert!(swaps > 10, "{swaps} layers drawn ahead and shown");
+
+  flown
 }
 
 /// The default cascades fitted, nearest first, to a camera at the origin looking north and down a little, the light

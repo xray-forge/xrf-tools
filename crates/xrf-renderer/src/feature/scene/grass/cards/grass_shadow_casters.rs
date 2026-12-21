@@ -7,7 +7,7 @@ use crate::feature::lighting::shadows::cascade_target::CascadeTarget;
 use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
 use crate::feature::scene::drawable::casters::light_casters::LightCasters;
 use crate::feature::scene::drawable::casters::shadow_caster_culling::ShadowCasterCulling;
-use crate::feature::scene::drawable::casters::shadow_update_mode::ShadowUpdateMode;
+use crate::feature::scene::drawable::casters::shadow_caster_opacity::ShadowCasterOpacity;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::feature::scene::grass::cards::grass_card_shadow_parameters::GrassCardShadowParameters;
 use crate::feature::scene::grass::grass_pass::GrassPass;
@@ -34,11 +34,6 @@ pub(crate) struct GrassShadowCasters<'a> {
 impl<'a> GrassShadowCasters<'a> {
   /// Metres the grass stands at most over the ground.
   const STANDING: f32 = 3.0;
-  /// Metres a grass pixel is raised towards the sun at a height of one, about a tuft's, so only what stands higher
-  /// than a tuft shades it. The cards cast the grass's shadow on the ground; read back on the tuft that drew them, they
-  /// turned it a black body a few metres off, where a cascade's texel is wider than a blade, and a lattice across its
-  /// blades nearer. Neither engine's grass casts at all.
-  const RISE: f32 = 0.75;
   /// Milliseconds a cascade's draw of the cards costs before the timer measured one.
   const SUN_SEED: f32 = 0.03;
   /// Metres from the eye within which a light casts the grass's shadow, as Screen Space Shaders' grass shadows for
@@ -49,28 +44,29 @@ impl<'a> GrassShadowCasters<'a> {
   /// tree is.
   const LEAN: f32 = 0.3;
 
-  /// The cards as the sun's cascades draw them every frame, standing out to `reach` metres from the eye, every tuft
-  /// scaled by `height`.
-  pub(crate) fn get_sun_casters(reach: f32, height: f32) -> DynamicCasters {
+  /// The cards as the sun's cascades draw them every frame, standing out to `reach` metres from the eye and taking
+  /// `strength` of the sun.
+  pub(crate) fn get_sun_casters(reach: f32, strength: f32) -> DynamicCasters {
     DynamicCasters {
       kind: DrawableKind::Grass,
-      update: ShadowUpdateMode::EveryFrame,
+      opacity: ShadowCasterOpacity::Translucent { strength },
       culling: ShadowCasterCulling::Reach,
       reach,
       standing: Self::STANDING,
-      rise: Self::RISE * height,
       passes: &SUN_PASSES,
       seed: Self::SUN_SEED,
     }
   }
 
-  /// The cards as the local lights' faces draw them, standing out to `reach` metres from the eye.
-  pub(crate) fn get_light_casters(reach: f32) -> LightCasters {
+  /// The cards as the local lights' faces draw them, standing out to `reach` metres from the eye and taking `strength`
+  /// of the light.
+  pub(crate) fn get_light_casters(reach: f32, strength: f32) -> LightCasters {
     LightCasters {
       kind: DrawableKind::Grass,
       reach,
       light_distance: Self::LIGHT_DISTANCE,
       lean: Self::LEAN,
+      strength,
     }
   }
 
@@ -91,7 +87,7 @@ impl<'a> GrassShadowCasters<'a> {
       .record_card_shadow(context, view, &self.parameters, self.textures, draw);
   }
 
-  /// Declares the cards' draw into a cascade of the sun's maps (`target`), over what it holds.
+  /// Declares the cards' draw into a cascade's layer of the sun's maps (`target`).
   pub(crate) fn add_pass(
     &self,
     graph: &mut FrameGraph<'a>,
@@ -99,6 +95,7 @@ impl<'a> GrassShadowCasters<'a> {
       name,
       maps,
       layer,
+      load,
       view,
     }: CascadeTarget<'a>,
   ) {
@@ -108,7 +105,7 @@ impl<'a> GrassShadowCasters<'a> {
       .declare(
         graph
           .add_raster_pass(name)
-          .depth(GraphDepthAttachment::new(maps, wgpu::LoadOp::Load).with_array_layer(layer)),
+          .depth(GraphDepthAttachment::new(maps, load).with_array_layer(layer)),
       )
       .record(move |context| casters.record(context, view));
   }

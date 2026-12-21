@@ -98,7 +98,7 @@ export function LevelGrassAction({
       <RenderSettingSection
         settings={RENDER_GRASS_SETTINGS}
         name={"isShadowed"}
-        names={["shadowRadius", "shadowCascades"]}
+        names={["shadowStrength", "shadowRadius", "shadowCascades"]}
         group={grass}
         features={drawn}
         onSet={set}

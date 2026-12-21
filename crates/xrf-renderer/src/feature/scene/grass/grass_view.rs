@@ -266,7 +266,8 @@ impl GrassView {
       } else {
         0.0
       },
-      _pad: [0.0; 2],
+      shadow_strength: settings.get_shadow_strength(),
+      _pad: 0.0,
     };
   }
 

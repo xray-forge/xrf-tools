@@ -72,7 +72,7 @@ impl LevelShadows {
         (index + 1 < count).then(|| blends[index]),
       );
 
-      let has_moving: bool = self.dynamic.iter().any(|landed| landed.cascades[index]);
+      let has_moving: bool = self.dynamic.iter().any(|landed| landed.is_opaque_in(index));
       // Its last draw of what lands in it still stands where nothing it drew changed within the box it drew at.
       let drawn: CameraFrustum = cascade.drawn_fit.view.get_frustum();
       let is_dynamic_current: bool = Self::is_dynamic_current(
@@ -80,7 +80,7 @@ impl LevelShadows {
         self
           .dynamic
           .iter()
-          .filter(|landed| landed.cascades[index])
+          .filter(|landed| landed.is_opaque_in(index))
           .map(|landed| landed.casters),
         |since| scene.is_movable_changed_since(since, |sphere| drawn.reaches(sphere)),
       );
@@ -95,16 +95,18 @@ impl LevelShadows {
         scheduler,
       );
 
-      // The dynamic casters are drawn with the cascade wherever they land and it draws: offered for what they cost, a
-      // job a kind.
-      if offer.is_some() {
-        for landed in self.dynamic.iter().filter(|landed| landed.cascades[index]) {
-          scheduler.offer(TimeSliceJob::new_now(
-            std::slice::from_ref(&landed.casters.passes[index]),
-            landed.casters.seed,
-            1.0,
-          ));
-        }
+      // The opaque dynamic casters are drawn with the cascade wherever they land and it draws, the translucent ones
+      // every frame: offered for what they cost, a job a kind.
+      for landed in self
+        .dynamic
+        .iter()
+        .filter(|landed| landed.is_translucent_in(index) || offer.is_some() && landed.is_opaque_in(index))
+      {
+        scheduler.offer(TimeSliceJob::new_now(
+          std::slice::from_ref(&landed.casters.passes[index]),
+          landed.casters.seed,
+          1.0,
+        ));
       }
 
       self.offers.extend(offer);
@@ -238,10 +240,9 @@ impl LevelShadows {
   /// Offers the draw a cascade keeping a static layer wants this frame, while the trees sway or anything moves, as
   /// [`CascadeSplitState::choose`] chooses it: over its static layer, at the fit that layer was drawn at, while the
   /// cascade's fit holds by it and nothing changed under it (the nearest cascade's only at the same snapped place, the
-  /// sun alone turned); else a new static layer at the cascade's fit. One dynamic casters land in (`has_moving`) draws
-  /// them at once every frame they changed: the grass sways every frame, and a shadow drawn at the sway's interval
-  /// would trail the blades drawn over it wherever the frame rate passes it. Where its own draw waits, its kept layer's
-  /// copy with them over it is offered too, drawn in its place.
+  /// sun alone turned); else a new static layer at the cascade's fit. One opaque dynamic casters land in (`has_moving`)
+  /// draws them at once every frame they changed. Where its own draw waits, its kept layer's copy with them over it is
+  /// offered too, drawn in its place.
   fn offer_split(
     index: usize,
     cascade: &mut ShadowCascadeView,

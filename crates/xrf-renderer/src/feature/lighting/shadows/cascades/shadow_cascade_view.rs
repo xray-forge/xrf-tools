@@ -14,7 +14,8 @@ use crate::scene::level::level_time::LevelTime;
 pub(crate) struct ShadowCascadeView {
   pub cascade: SunCascade,
   pub view: ViewBinding,
-  /// The view its dynamic casters are drawn by over its whole map, where its view draws one band of it.
+  /// The view its dynamic casters are drawn by over its whole map, at the fit that holds: the translucent ones every
+  /// frame, the opaque ones where its view draws one band of it.
   pub dynamic_view: ViewBinding,
   /// The version and what the scene held when its map was last drawn, or none before it was drawn.
   pub drawn: Option<(u64, usize)>,
@@ -24,14 +25,14 @@ pub(crate) struct ShadowCascadeView {
   pub drawn_fit: SunCascade,
   /// Its turn at the draws it wants.
   pub turn: TimeSliceTurn,
-  /// Whether its map holds dynamic casters (the grass's cards, movable objects), standing where they stood when drawn:
+  /// Whether its map holds opaque dynamic casters (movable objects), standing where they stood when drawn:
   /// it draws again once nothing moving lands in it, so none of it stays behind.
   pub has_drawn_moving: bool,
   /// Whether its kept layer holds its static layer and trees as its map was last drawn from, which a frame drawing
   /// only its dynamic casters copies in.
   pub is_kept: bool,
-  /// The scene's movable changes and the kinds of dynamic casters its map last drew over its static or kept layer, none
-  /// where it drew none: drawn again over its kept layer only once either changed.
+  /// The scene's movable changes and the kinds of opaque dynamic casters its map last drew over its static or kept
+  /// layer, none where it drew none: drawn again over its kept layer only once either changed.
   pub drawn_dynamic: Option<(usize, Vec<DrawableKind>)>,
   /// The eye and look its trees were last drawn for, where they were drawn only about the camera's view: a swaying
   /// cascade, or one whose trees went into its kept layer.

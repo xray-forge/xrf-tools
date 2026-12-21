@@ -5,7 +5,7 @@ use crate::feature::lighting::shadows::cascade_target::CascadeTarget;
 use crate::feature::lighting::shadows::shadow_casters::ShadowCasters;
 use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
 use crate::feature::scene::drawable::casters::shadow_caster_culling::ShadowCasterCulling;
-use crate::feature::scene::drawable::casters::shadow_update_mode::ShadowUpdateMode;
+use crate::feature::scene::drawable::casters::shadow_caster_opacity::ShadowCasterOpacity;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::feature::scene::drawable::movable::movable_cut::MovableCut;
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
@@ -42,11 +42,10 @@ impl<'a> MovableShadowCasters<'a> {
   pub(crate) fn get_sun_casters(reach: f32) -> DynamicCasters {
     DynamicCasters {
       kind: DrawableKind::Movable,
-      update: ShadowUpdateMode::OnChange,
+      opacity: ShadowCasterOpacity::Opaque,
       culling: ShadowCasterCulling::Bounds,
       reach,
       standing: Self::STANDING,
-      rise: 0.0,
       passes: &SUN_PASSES,
       seed: Self::SUN_SEED,
     }
@@ -60,6 +59,7 @@ impl<'a> MovableShadowCasters<'a> {
       name,
       maps,
       layer,
+      load,
       view,
     }: CascadeTarget<'a>,
   ) {
@@ -71,7 +71,7 @@ impl<'a> MovableShadowCasters<'a> {
     StaticDraws::declare_layouts(
       graph
         .add_raster_pass(name)
-        .depth(GraphDepthAttachment::new(maps, wgpu::LoadOp::Load).with_array_layer(layer))
+        .depth(GraphDepthAttachment::new(maps, load).with_array_layer(layer))
         .buffer(args, GraphBufferAccess::Indirect),
       &layouts,
     )

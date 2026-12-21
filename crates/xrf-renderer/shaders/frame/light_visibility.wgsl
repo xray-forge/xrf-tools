@@ -113,8 +113,8 @@ fn cs_visibility(@builtin(global_invocation_id) id: vec3<u32>) {
     var visible: f32 = 1.0;
 
     if (light.is_shadowed) {
-      visible = light_shadow(shadow_atlas, shadow_sampler, record, light.to_point, pixel.normal, record.axis.w > -1.0,
-        lights.shadow_filter == 1u);
+      visible = translucent_light_shadow(shadow_atlas, shadow_translucents, shadow_sampler, record, light.to_point,
+        pixel.normal, record.axis.w > -1.0, lights.shadow_filter == 1u);
     }
 
     // Among the strongest at the pixel and still reaching it past its shadow: the lesser of its shadow and what its

@@ -206,6 +206,7 @@ struct TraceGrass {
   model_count: u32,
   slope_limit: f32,
   card_reach: f32,
+  shadow_strength: f32,
 }
 
 struct GrassSlotLight {
@@ -350,7 +351,8 @@ struct Shadows {
   bias: f32,
   blends: vec4<f32>,
   static_layers: vec4<u32>,
-  rise: f32,
+  translucent_layers: vec4<u32>,
+  translucent_strength: f32,
 }
 
 struct ContactShadows {
@@ -363,7 +365,9 @@ struct ContactShadows {
   noise: f32,
   lights: u32,
   stride: u32,
-  grass: vec4<f32>,
+  grass_reach: f32,
+  grass_fade_from: f32,
+  grass_strength: f32,
   phase: vec2<u32>,
 }
 

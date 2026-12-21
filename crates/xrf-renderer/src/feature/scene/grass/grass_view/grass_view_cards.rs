@@ -38,10 +38,10 @@ impl GrassView {
     } = *frame;
     // The cards stand while the grass casts shadows or the water traces every pixel; traced cards always carry the
     // reflection bit.
-    let is_shadow_traced: bool = is_traced && settings.is_shadowed;
+    let is_shadow_traced: bool = is_traced && settings.is_casting();
 
     self.is_card_traced = is_shadow_traced || is_reflected;
-    self.card_cascade_reach = cascade_reach.filter(|_| settings.is_shadowed);
+    self.card_cascade_reach = cascade_reach.filter(|_| settings.is_casting());
     self.card_mask = GrassCards::REFLECTION_MASK | if is_shadow_traced { GrassCards::SHADOW_MASK } else { 0 };
 
     // Held for the water's trace, never smaller than they stand, as what the cascades alone ask is less.
@@ -117,13 +117,15 @@ impl GrassView {
   pub(crate) fn get_sun_casters(&self) -> Option<DynamicCasters> {
     self
       .get_cascade_reach()
-      .map(|reach| GrassShadowCasters::get_sun_casters(reach, self.values.height))
+      .map(|reach| GrassShadowCasters::get_sun_casters(reach, self.trace.shadow_strength))
   }
 
   /// What the grass casts into the local lights' faces: its cards, where they stand for the sun's cascades; none where
   /// they stand for none.
   pub(crate) fn get_light_casters(&self) -> Option<LightCasters> {
-    self.get_cascade_reach().map(GrassShadowCasters::get_light_casters)
+    self
+      .get_cascade_reach()
+      .map(|reach| GrassShadowCasters::get_light_casters(reach, self.trace.shadow_strength))
   }
 
   /// The cards of `level` as the cascades draw them, stood this frame (`cards`), where they do.

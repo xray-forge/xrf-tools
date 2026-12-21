@@ -489,7 +489,7 @@ fn run_probes_through(
     scene.geometry.indices.get_buffer(),
     scene.surfaces.buffer.get_buffer(),
   ];
-  // No light, an atlas of one texel and no sun's cascade: the probe lights nothing.
+  // No light, an atlas of one texel for both its kinds of casters and no sun's cascade: the probe lights nothing.
   let lights: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
     label: Some("trace probe lights"),
     size: size_of::<LightRecord>() as u64,
@@ -566,6 +566,7 @@ fn run_probes_through(
     .chain([
       lights.as_entire_binding(),
       light_view.as_entire_binding(),
+      wgpu::BindingResource::TextureView(&atlas),
       wgpu::BindingResource::TextureView(&atlas),
       wgpu::BindingResource::Sampler(&compare),
       wgpu::BindingResource::TextureView(&sun_maps),

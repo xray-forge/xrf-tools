@@ -84,18 +84,24 @@ impl StaticShadowPass {
     args: IndirectArgs<'_>,
     casters: ShadowCasters,
   ) {
-    Self::set_region(context, region);
-
     match restore {
       Some(restore) => {
+        Self::set_region(context, region);
         context.get_pass().set_pipeline(&self.pipelines.restore);
         context.bind(restore);
+        context.get_pass().draw(0..3, 0..1);
       }
-      None => context.get_pass().set_pipeline(&self.pipelines.clear),
+      None => self.record_clear(context, region),
     }
 
-    context.get_pass().draw(0..3, 0..1);
     self.record_casters(context, draw, args, casters);
+  }
+
+  /// Clears one region of the map the pass draws into, which what follows draws into alone.
+  pub(crate) fn record_clear(&self, context: &mut RasterContext<'_>, region: [u32; 4]) {
+    Self::set_region(context, region);
+    context.get_pass().set_pipeline(&self.pipelines.clear);
+    context.get_pass().draw(0..3, 0..1);
   }
 
   /// Shifts the whole of a top-down map that moved from its copy, each texel taking its old self's depth where the map

@@ -31,7 +31,8 @@ pub(crate) struct LightRecord {
   /// Each face's square of the shadow atlas in texture coordinates, then how far the face has faded.
   pub faces: [Vec4; 6],
   /// What a metre of the air scatters of its light where all of it reaches, its shafts' as the view's engine draws
-  /// them (`LightShafts::get_density`) for a shadowed light the level gives shafts, nought for any other; then nothing.
+  /// them (`LightShafts::get_density`) for a shadowed light the level gives shafts, nought for any other; then the
+  /// share of it the translucent casters shadowing it take, nought where none do; then nothing.
   pub scatter: Vec4,
 }
 

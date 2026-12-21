@@ -1,12 +1,11 @@
-use xrf_math::glam::Vec2;
-use xrf_renderer_contract::{RenderGrassSettings, RenderShadowSettings, RenderViewOptions};
+use xrf_renderer_contract::{RenderShadowSettings, RenderViewOptions};
 use xrf_renderer_core::{GraphColorAttachment, GraphDeclaration, GraphTexture, GraphTextureDescriptor, UniformBinding};
 
+use crate::feature::lighting::contact_shadows::contact_grass::ContactGrass;
 use crate::feature::lighting::contact_shadows::contact_shadow_parameters::ContactShadowParameters;
 use crate::feature::lighting::contact_shadows::contact_shadow_pass::ContactShadowPass;
 use crate::feature::lighting::contact_shadows::contact_shadow_uniform::ContactShadowUniform;
 use crate::feature::lighting::contact_shadows::contact_shadows_recorded::ContactShadowsRecorded;
-use crate::feature::scene::grass::cards::grass_cards::GrassCards;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::targets::view_target_handles::ViewTargetHandles;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
@@ -44,7 +43,7 @@ impl ContactShadowFeature {
         lighting.to_sun,
         height,
         noise_frame,
-        Self::get_grass_reach(options),
+        ContactGrass::new(&options.features.grass),
         shadows.contact.is_full_resolution || Self::is_half_scale_or_less(height, resolved_height),
       )
     } else {
@@ -58,20 +57,6 @@ impl ContactShadowFeature {
   /// more than half of a frame drawn whole.
   pub(crate) fn is_half_scale_or_less(height: u32, resolved_height: u32) -> bool {
     height * 2 <= resolved_height + 1
-  }
-
-  /// Metres from the eye the grass hides contact shadows' rays to, and from where it fades out: none while it casts
-  /// none.
-  fn get_grass_reach(options: &RenderViewOptions) -> Vec2 {
-    let grass: &RenderGrassSettings = &options.features.grass;
-
-    if !grass.is_enabled || !grass.is_shadowed {
-      return Vec2::ZERO;
-    }
-
-    let (reach, fade) = GrassCards::get_reach(grass, None);
-
-    Vec2::new(reach, reach - fade)
   }
 
   /// Lights each texel marches contact shadows towards at most this frame: none while the lights march none.

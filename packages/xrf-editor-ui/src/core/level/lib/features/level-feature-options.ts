@@ -107,6 +107,7 @@ export type TLevelGrassOptions = Pick<
   | "radius"
   | "shadowCascades"
   | "shadowRadius"
+  | "shadowStrength"
   | "slopeLimit"
 >;
 
@@ -217,6 +218,7 @@ const LEVEL_GROUP_KEYS: {
     radius: true,
     shadowCascades: true,
     shadowRadius: true,
+    shadowStrength: true,
     slopeLimit: true,
   },
   lights: {

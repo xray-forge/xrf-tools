@@ -275,8 +275,25 @@ fn shadow_tap(place: ShadowPlace, tap: u32) -> vec2<f32> {
   return clamp(place.centre + offset, place.least, place.most);
 }
 
-// How much of a shadowed light reaches a point, as `shadow_hw` finds it: its place in the light's map (`shadow_place`)
-// and its comparison filtered. `is_soft` compares as `shadow_pcss` does.
+// How much of a shadowed light a map of the atlas lets through at a point's `place` in it, its face's fade aside, as
+// `shadow_hw` finds it, or `is_soft`, as `shadow_pcss` does.
+fn place_lit(atlas: texture_depth_2d, compare: sampler_comparison, place: ShadowPlace, is_soft: bool) -> f32 {
+  if (is_soft) {
+    return penumbra_lit(atlas, compare, place.centre, place.least, place.most, place.moved);
+  }
+
+  let reference: f32 = 1.0 - place.moved;
+  var lit: f32 = 0.0;
+
+  for (var tap: u32 = 0u; tap < 4u; tap++) {
+    lit += compared_texels(atlas, compare, shadow_tap(place, tap), reference);
+  }
+
+  return lit / 4.0;
+}
+
+// How much of a shadowed light reaches a point past its opaque casters: its place in the light's map (`shadow_place`)
+// and its comparison filtered (`place_lit`).
 fn light_shadow(
   atlas: texture_depth_2d,
   compare: sampler_comparison,
@@ -288,18 +305,29 @@ fn light_shadow(
 ) -> f32 {
   let place: ShadowPlace = shadow_place(record, to_point, normal, is_spot, is_soft);
 
-  if (is_soft) {
-    return penumbra_lit(atlas, compare, place.centre, place.least, place.most, place.moved) * place.fade;
+  return place_lit(atlas, compare, place, is_soft) * place.fade;
+}
+
+// `light_shadow` past the light's translucent casters too, where it has any: they take their strength's share
+// (`scatter.y`) of what the map of theirs beside the light's, in the same square of `translucents`, shadows.
+fn translucent_light_shadow(
+  atlas: texture_depth_2d,
+  translucents: texture_depth_2d,
+  compare: sampler_comparison,
+  record: LightRecord,
+  to_point: vec3<f32>,
+  normal: vec3<f32>,
+  is_spot: bool,
+  is_soft: bool,
+) -> f32 {
+  let place: ShadowPlace = shadow_place(record, to_point, normal, is_spot, is_soft);
+  var lit: f32 = place_lit(atlas, compare, place, is_soft);
+
+  if (record.scatter.y > 0.0 && lit > 0.0) {
+    lit *= 1.0 - record.scatter.y * (1.0 - place_lit(translucents, compare, place, is_soft));
   }
 
-  let reference: f32 = 1.0 - place.moved;
-  var lit: f32 = 0.0;
-
-  for (var tap: u32 = 0u; tap < 4u; tap++) {
-    lit += compared_texels(atlas, compare, shadow_tap(place, tap), reference);
-  }
-
-  return lit / 4.0 * place.fade;
+  return lit * place.fade;
 }
 
 // `m_Lmap`: a point in a light's view, `x` right, `y` up, `along` its direction, over the square the widened cone

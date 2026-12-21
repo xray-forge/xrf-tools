@@ -18,7 +18,8 @@ pub(crate) struct LightShadowEntry {
   /// The most any swaying place in its range reaches for each metre it stands from the light: zero where none does.
   pub swaying: f32,
   /// The drawable kinds whose casters its light casts this frame (their casters stand within its reach and it stands
-  /// near the eye), and the most any of them leans, in metres.
+  /// near the eye), the most any of them leans, in metres, and the share of the light they take.
   pub casting: DrawableKinds,
   pub casting_lean: f32,
+  pub casting_strength: f32,
 }

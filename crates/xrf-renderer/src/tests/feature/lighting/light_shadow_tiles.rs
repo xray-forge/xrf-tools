@@ -17,6 +17,8 @@ use crate::feature::lighting::shadows::atlas::light_face_rank::LightFaceRank;
 use crate::feature::lighting::shadows::atlas::light_shadow_ask::LightShadowAsk;
 use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
 use crate::feature::lighting::shadows::shadow_sway::ShadowSway;
+use crate::feature::scene::drawable::casters::light_casters::LightCasters;
+use crate::feature::scene::grass::cards::grass_shadow_casters::GrassShadowCasters;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
@@ -227,6 +229,93 @@ fn gives_back_every_square_through_frames_of_lights_coming_and_going() {
   shadows.forget_lights();
 
   assert_eq!(shadows.get_atlas_use().used, 0, "every square given back");
+}
+
+// Until every face of a light holds what the grass casts into it, some hold another light's; and once the grass is gone
+// its shadow goes with it, at once.
+#[test]
+fn a_light_takes_its_translucent_casters_once_every_face_holds_them() {
+  let Some(context) = create_test_context("to hold the lights' shadow atlas") else {
+    return;
+  };
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let mut shadows: LevelLightShadows = LevelLightShadows::new(device, &ViewBinding::create_layout(device));
+  let statics: StaticScene = StaticScene::new(device, queue);
+  let mut culls: ShadowCulls = ShadowCulls::new(device);
+  let settings: RenderShadowSettings = RenderShadowSettings::default();
+  let camera: CameraView = CameraView::new(Vec3::ZERO, glam::Mat4::IDENTITY, 60.0, 1.0, 0.1, 1000.0);
+  let handle: ProxyHandle<LightDescription> = ProxyAllocator::new().allocate();
+  let lamp: LightDescription = light(LightKind::Point, 0.0);
+  let grass: [LightCasters; 1] = [GrassShadowCasters::get_light_casters(50.0, 0.7)];
+  let mut frame = |casters: &[LightCasters], is_granted: bool| {
+    let sway: ShadowSway<'_> = ShadowSway {
+      amplitude: 0.0,
+      reach: 0.0,
+      time: at(1.0),
+      places: &[],
+    };
+    let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
+    let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+
+    shadows.begin();
+    shadows.cast();
+    shadows.see(handle);
+    shadows.ask(&LightShadowAsk {
+      handle,
+      light: &lamp,
+      basis: &LightBasis::of(&lamp),
+      eye: Vec3::ZERO,
+      forward: Vec3::Z,
+      is_in_view: true,
+      is_driving: true,
+      is_cut: false,
+      statics: &statics,
+      sway: &sway,
+      casters,
+    });
+    scheduler.begin(1000.0, &[], &[]);
+
+    if is_granted {
+      shadows.offer(&mut scheduler);
+    }
+
+    scheduler.grant();
+    culls.begin(statics.cull.get_list_bytes());
+    shadows.prepare(
+      device,
+      &mut encoder,
+      &ShadowFrame {
+        scene: &statics,
+        camera: &camera,
+        settings: &settings,
+        sun_direction: Vec3::NEG_Y,
+        is_sunlit: true,
+        switches: Vec4::ONE,
+        sway,
+        casters: &[],
+      },
+      (&scheduler, &mut culls),
+    );
+
+    (
+      shadows.get_set(handle).is_some(),
+      shadows.get_translucent_strength(handle),
+    )
+  };
+
+  for _ in 0..4 {
+    frame(&[], true);
+  }
+
+  assert_eq!(frame(&[], true), (true, 0.0), "lit, with no grass about it");
+  assert_eq!(frame(&grass, false), (true, 0.0), "its faces yet to draw the grass");
+
+  for _ in 0..4 {
+    frame(&grass, true);
+  }
+
+  assert_eq!(frame(&grass, true), (true, 0.7));
+  assert_eq!(frame(&[], false), (true, 0.0), "the grass gone, its faces yet to draw");
 }
 
 // The level's lights read again take the handles of those before, whose faces stand elsewhere.

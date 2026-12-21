@@ -1,7 +1,8 @@
 use xrf_renderer_contract::RENDER_MAX_SHADOW_CASCADES;
 
 /// The sun's cascades' maps: one layer a cascade there can be, each a square of reversed depth seen from the sun. The
-/// maps the sun samples, or the static layers, which hold what stands still and are copied into them.
+/// maps the sun samples, with the nearest cascades' translucent layers past them, or the static layers, which hold what
+/// stands still and are copied into them.
 pub(crate) struct SunShadowMaps {
   pub resolution: u32,
   /// Every layer, as the sun samples them.
@@ -13,15 +14,25 @@ pub(crate) struct SunShadowMaps {
 impl SunShadowMaps {
   pub(crate) const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 
-  /// The maps the sun samples, which a static layer is copied into.
-  pub(crate) fn new(device: &wgpu::Device, resolution: u32) -> Self {
+  /// The translucent layer of the nearest cascade, the next cascades' after it: what takes a share of the sun drawn
+  /// alone, at the fit its cascade's map holds.
+  pub(crate) const TRANSLUCENT_FROM: u32 = RENDER_MAX_SHADOW_CASCADES as u32;
+
+  /// The maps the sun samples, which a static layer is copied into, with a translucent layer for each of the nearest
+  /// `translucents` cascades.
+  pub(crate) fn new(device: &wgpu::Device, resolution: u32, translucents: u32) -> Self {
     Self::create(
       device,
       resolution,
-      RENDER_MAX_SHADOW_CASCADES as u32,
+      Self::TRANSLUCENT_FROM + translucents,
       "sun shadow maps",
       wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
     )
+  }
+
+  /// How many of the nearest cascades have a translucent layer, of the maps the sun samples.
+  pub(crate) fn get_translucent_count(&self) -> u32 {
+    self.layers.len() as u32 - Self::TRANSLUCENT_FROM
   }
 
   /// `layers` static layers, copied into the maps, or a band of them restored by a draw.

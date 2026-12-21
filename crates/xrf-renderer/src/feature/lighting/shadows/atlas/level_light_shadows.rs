@@ -27,7 +27,7 @@ const FACE_BUDGET: usize = SHADOW_CULL_VIEWS;
 
 /// The passes that draw a frame's faces, as the timer names them; the view's shadow cull culls them with its other
 /// views.
-static FACE_PASSES: [&str; 2] = ["light shadows", "light shadow static"];
+static FACE_PASSES: [&str; 3] = ["light shadows", "light shadow static", "light shadow translucent"];
 
 /// Which of a light's two sets a face is of: the one it lights with, or the one drawn at another size to take its place.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -66,7 +66,7 @@ struct FaceCandidate {
 }
 
 /// A face this frame draws: its camera of `views`, its slot of the view's shadow culls, its square, how it is drawn and
-/// the drawable kinds whose casters go over it.
+/// the drawable kinds whose casters go into its translucent tile.
 #[derive(Clone, Copy, Debug)]
 struct FaceDue {
   view: usize,
@@ -131,6 +131,11 @@ pub(crate) struct LevelLightShadows {
   is_cast: bool,
   /// What stands still of the swaying lights' faces, tile for tile as the atlas, while any light asked for sways.
   statics: Option<wgpu::TextureView>,
+  /// The drawable kinds' casters of the faces, tile for tile as the atlas, while any light asked for casts them: they
+  /// take a share of its light, which the lookup weighs, as an atlas holds depth alone.
+  translucents: Option<wgpu::TextureView>,
+  /// Whether a light asked for this frame casts any drawable kind.
+  is_casting: bool,
   /// Whether a light asked for this frame has anything swaying in its reach: trees, or what a drawable kind leans.
   is_swaying: bool,
   allocator: ShadowTileAllocator,
@@ -170,6 +175,8 @@ impl LevelLightShadows {
       }),
       is_cast: false,
       statics: None,
+      translucents: None,
+      is_casting: false,
       is_swaying: false,
       allocator: ShadowTileAllocator::new(Self::ATLAS_SIZE, LIGHT_SHADOW_MIN_SIZE),
       entries: HashMap::new(),
@@ -194,10 +201,11 @@ impl LevelLightShadows {
     }
   }
 
-  /// The atlas the lights sample, or a texel of nothing while none is held, with the sampler comparing it.
+  /// The atlases the lights sample, or a texel of nothing for one not held, with the sampler comparing them.
   pub(crate) fn get_atlas(&self) -> LightShadowAtlas<'_> {
     LightShadowAtlas {
       view: self.atlas.as_ref().unwrap_or(&self.none),
+      translucents: self.translucents.as_ref().unwrap_or(&self.none),
       sampler: &self.sampler,
     }
   }
@@ -225,12 +233,28 @@ impl LevelLightShadows {
     self.candidates.clear();
     self.queue.clear();
     self.is_swaying = false;
+    self.is_casting = false;
     self.is_cast = false;
   }
 
   /// The faces a light lights with this frame, every one drawn, or none where it has none whole.
   pub(crate) fn get_set(&self, handle: ProxyHandle<LightDescription>) -> Option<&LightShadowSet> {
     self.entries.get(&handle)?.shown.as_ref().filter(|set| set.is_drawn())
+  }
+
+  /// The share of a light its translucent casters take where they shadow it, none until every face it lights with holds
+  /// them.
+  pub(crate) fn get_translucent_strength(&self, handle: ProxyHandle<LightDescription>) -> f32 {
+    self
+      .entries
+      .get(&handle)
+      .filter(|entry| {
+        entry
+          .shown
+          .as_ref()
+          .is_some_and(|set| set.faces.iter().all(|face| !face.casting.is_empty()))
+      })
+      .map_or(0.0, |entry| entry.casting_strength)
   }
 
   /// Forgets that the faces this frame drew were drawn, where its frame was not submitted: each draws again, and its
@@ -280,6 +304,7 @@ impl LevelLightShadows {
       (false, true) => {
         self.atlas = None;
         self.statics = None;
+        self.translucents = None;
         self.entries.clear();
         self.allocator = ShadowTileAllocator::new(Self::ATLAS_SIZE, LIGHT_SHADOW_MIN_SIZE);
       }
@@ -307,6 +332,35 @@ impl LevelLightShadows {
           .flat_map(|entry| entry.shown.iter_mut().chain(entry.next.iter_mut()))
         {
           set.faces.iter_mut().for_each(|face| face.drawn_static = None);
+        }
+      }
+      _ => {}
+    }
+  }
+
+  /// Makes the translucent atlas while a light asked for this frame casts any drawable kind, and lets it go, with what
+  /// every face holds of it, once none does.
+  fn hold_translucents(&mut self, device: &wgpu::Device) {
+    match (self.is_casting, self.translucents.is_some()) {
+      (true, false) => {
+        self.translucents = Some(Self::create_atlas(
+          device,
+          "light shadow translucent atlas",
+          Self::ATLAS_SIZE,
+        ));
+      }
+      (false, true) => {
+        self.translucents = None;
+
+        for set in self
+          .entries
+          .values_mut()
+          .flat_map(|entry| entry.shown.iter_mut().chain(entry.next.iter_mut()))
+        {
+          set
+            .faces
+            .iter_mut()
+            .for_each(|face| face.casting = DrawableKinds::default());
         }
       }
       _ => {}

@@ -50,6 +50,10 @@ fn scene_card_grass(hit: SceneHit, width: f32) -> SceneGrassPassed {
   return SceneGrassPassed(0.0, vec3<f32>(0.0), 0.0, -1.0, vec3<f32>(0.0, 1.0, 0.0), 1.0);
 }
 
+fn trace_scene_lit(origin: vec3<f32>, direction: vec3<f32>, far: f32, cone: SceneCone, passed: u32) -> f32 {
+  return 1.0;
+}
+
 fn trace_scene_blocked(origin: vec3<f32>, direction: vec3<f32>, far: f32, cone: SceneCone, passed: u32) -> bool {
   return false;
 }

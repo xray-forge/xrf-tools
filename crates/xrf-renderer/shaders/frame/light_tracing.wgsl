@@ -20,7 +20,8 @@ const LIFT_PER_METRE: f32 = 0.002;
 const PLANT_LIFT: f32 = 0.3;
 
 // How much of a shadowed light a pixel sees, as far as the light's map has faded (`shadow_fade`): all of it where a ray
-// reaches a point of the light's bulb, `drawn` placing the point, and none where something solid stands between them.
+// reaches a point of the light's bulb, `drawn` placing the point, none where something solid stands between them,
+// and what the grass lets through past its blades alone.
 fn traced_seen(pixel: LitPixel, record: LightRecord, is_plant: bool, drawn: vec2<f32>) -> f32 {
   let to_world: mat4x4<f32> = transpose(camera.view);
   let distance: f32 = -pixel.position.z;
@@ -54,7 +55,7 @@ fn traced_seen(pixel: LitPixel, record: LightRecord, is_plant: bool, drawn: vec2
 
   let cone: SceneCone = SceneCone(camera_pixel_footprint(distance), bulb / max(length_to, 1e-3));
 
-  return select(fade, 0.0, trace_scene_blocked(origin, toward / length_to, reach, cone, SCENE_NO_INSTANCE));
+  return fade * trace_scene_lit(origin, toward / length_to, reach, cone, SCENE_NO_INSTANCE);
 }
 
 @compute @workgroup_size(8, 8)

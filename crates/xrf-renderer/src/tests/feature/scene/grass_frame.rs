@@ -177,7 +177,7 @@ impl GrassFrames {
       textures,
       targets: ViewTargets::new(device, 64, 48),
       pyramid: DepthPyramid::new(device, 64, 48),
-      maps: SunShadowMaps::new(device, 64),
+      maps: SunShadowMaps::new(device, 64, 0),
       puddles_view: puddles.create_view(&wgpu::TextureViewDescriptor::default()),
       _puddles: puddles,
       settings: RenderGrassSettings {
@@ -283,6 +283,7 @@ impl GrassFrames {
           name: "grass test cascade",
           maps: cascades,
           layer: 0,
+          load: wgpu::LoadOp::Load,
           view: &self.view,
         },
       );
@@ -536,6 +537,14 @@ fn the_cards_stand_for_the_waters_trace_whether_or_not_they_shadow() {
     (Some(GrassCards::REFLECTION_MASK | GrassCards::SHADOW_MASK), whole)
   );
   assert_eq!(traced(&frames, &mut grass, (false, false)), (None, 0.0));
+
+  frames.settings.shadow_strength = 0.0;
+
+  assert_eq!(
+    traced(&frames, &mut grass, (true, false)),
+    (None, 0.0),
+    "a shadow taking no light stands no cards"
+  );
 }
 
 // While the water sees none of itself it traces no cards, but they keep their room for when it does, and are dropped

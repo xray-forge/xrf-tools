@@ -43,6 +43,8 @@ pub(crate) struct TraceParameters<'a> {
   pub trace_light_view: UniformBinding<LightsUniform>,
   #[texture(d2, depth)]
   pub trace_shadow_atlas: GraphTexture,
+  #[texture(d2, depth)]
+  pub trace_shadow_translucents: GraphTexture,
   #[sampler(comparison)]
   pub trace_shadow_sampler: &'a wgpu::Sampler,
   #[include]

@@ -1,4 +1,4 @@
-use xrf_math::glam::{Vec3, Vec4};
+use xrf_math::glam::{UVec4, Vec3, Vec4};
 use xrf_renderer_contract::{CameraView, RENDER_MAX_SHADOW_CASCADES, RenderRect};
 
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
@@ -10,6 +10,7 @@ use crate::feature::lighting::shadows::level_shadows::{
 use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
 use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
 use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
+use crate::feature::scene::drawable::casters::shadow_caster_opacity::ShadowCasterOpacity;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::feature::scene::statics::cull::shadow_cull::ShadowCull;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
@@ -43,6 +44,7 @@ impl LevelShadows {
     self.band_offers.clear();
     self.due.clear();
     self.bands.clear();
+    self.translucents.clear();
 
     self.dynamic.clear();
     self.dynamic.extend(frame.casters.iter().map(|&casters| LandedCasters {
@@ -50,7 +52,7 @@ impl LevelShadows {
       cascades: [false; RENDER_MAX_SHADOW_CASCADES],
     }));
     self.values.blends = Self::get_cascade_blends(settings.blend);
-    self.values.rise = Self::get_rise(frame.casters);
+    self.values.translucent_strength = Self::get_translucent_strength(frame.casters);
 
     self.fit_layers(device, frame, count);
 
@@ -67,15 +69,44 @@ impl LevelShadows {
     self.values.bias = settings.bias;
   }
 
-  /// Metres a pixel of a dynamic caster's own kind is raised towards the sun this frame: the most any of `casters`
-  /// asks, none without any.
-  pub(crate) fn get_rise(casters: &[DynamicCasters]) -> f32 {
-    casters.iter().map(|it| it.rise).fold(0.0, f32::max)
+  /// The share of the sun the translucent ones of `casters` take: the most any does, as they share a layer.
+  pub(crate) fn get_translucent_strength(casters: &[DynamicCasters]) -> f32 {
+    casters
+      .iter()
+      .filter_map(|casters| match casters.opacity {
+        ShadowCasterOpacity::Opaque => None,
+        ShadowCasterOpacity::Translucent { strength } => Some(strength),
+      })
+      .fold(0.0, f32::max)
+  }
+
+  /// How many of the nearest cascades the opaque ones of the frame's dynamic casters reach (`is_opaque`), or the
+  /// translucent.
+  fn get_layer_count(frame: &ShadowFrame<'_>, is_opaque: bool) -> u32 {
+    frame
+      .casters
+      .iter()
+      .filter(|casters| casters.opacity.is_opaque() == is_opaque)
+      .map(|casters| Self::get_reached_count(frame.settings, casters.reach) as u32)
+      .max()
+      .unwrap_or(0)
   }
 
   /// Makes the static and kept layers the first `count` cascades are drawn over this frame, letting go of those nothing
-  /// is drawn over.
+  /// is drawn over, and the translucent layers they are read beside, held until the maps are made anew so casters
+  /// coming and going never have every cascade drawn again.
   fn fit_layers(&mut self, device: &wgpu::Device, frame: &ShadowFrame<'_>, count: usize) {
+    let translucents: u32 = Self::get_layer_count(frame, false);
+
+    if let Some(resolution) = self
+      .maps
+      .as_ref()
+      .filter(|maps| maps.get_translucent_count() < translucents)
+      .map(|maps| maps.resolution)
+    {
+      self.make_maps(device, resolution, translucents);
+    }
+
     // The static layers pay only while the trees sway or any dynamic casters cast: still, a cascade draws again only
     // where its static layer would.
     let is_moving: bool = frame.sway.amplitude * frame.sway.reach > 0.0 || !frame.casters.is_empty();
@@ -94,16 +125,16 @@ impl LevelShadows {
       _ => {}
     }
 
-    let kept_count: usize = frame
-      .casters
-      .iter()
-      .map(|casters| Self::get_reached_count(frame.settings, casters.reach))
-      .max()
-      .unwrap_or(0);
+    let kept_count: u32 = Self::get_layer_count(frame, true);
 
     match (&self.maps, self.statics.is_some() && kept_count > 0) {
-      (Some(maps), true) if self.kept.as_ref().is_none_or(|kept| kept.layers.len() != kept_count) => {
-        self.kept = Some(SunShadowMaps::new_kept(device, maps.resolution, kept_count as u32));
+      (Some(maps), true)
+        if self
+          .kept
+          .as_ref()
+          .is_none_or(|kept| kept.layers.len() as u32 != kept_count) =>
+      {
+        self.kept = Some(SunShadowMaps::new_kept(device, maps.resolution, kept_count));
 
         for cascade in &mut self.cascades {
           cascade.is_kept = false;
@@ -137,8 +168,31 @@ impl LevelShadows {
       self.commit_band(encoder, frame, (scheduler, &mut *culls), index);
     }
 
+    self.commit_translucents(encoder);
+
     for (index, cascade) in self.cascades.iter().enumerate() {
-      self.values.static_layers[index] = cascade.shown_static.unwrap_or(ShadowUniform::NO_STATIC_LAYER);
+      self.values.static_layers[index] = cascade.shown_static.unwrap_or(ShadowUniform::NO_LAYER);
+    }
+  }
+
+  /// Readies the translucent layer of every cascade translucent casters land in, at the fit its map holds, which is
+  /// sampled with it.
+  fn commit_translucents(&mut self, encoder: &mut FrameEncoder) {
+    let resolution: u32 = self.maps.as_ref().map_or(1, |maps| maps.resolution);
+
+    self.values.translucent_layers = UVec4::splat(ShadowUniform::NO_LAYER);
+
+    for (index, cascade) in self.cascades.iter().enumerate() {
+      if cascade.drawn.is_none() || !self.dynamic.iter().any(|landed| landed.is_translucent_in(index)) {
+        continue;
+      }
+
+      cascade.dynamic_view.write(
+        encoder,
+        &Self::create_camera(&cascade.drawn_fit.view, [0, 0, resolution, resolution]),
+      );
+      self.values.translucent_layers[index] = SunShadowMaps::TRANSLUCENT_FROM + index as u32;
+      self.translucents.push(index);
     }
   }
 

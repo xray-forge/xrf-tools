@@ -136,6 +136,7 @@ impl LightsFeature {
         );
         let shadowing: LightShadowingParameters<'a> = LightShadowingParameters {
           shadow_atlas: bindings.import_view(&mut *graph, "light shadow atlas", atlas.view),
+          shadow_translucents: bindings.import_view(&mut *graph, "light shadow translucent atlas", atlas.translucents),
           shadow_sampler: atlas.sampler,
           light_contact,
           light_threshold,

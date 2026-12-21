@@ -1,8 +1,10 @@
-use xrf_math::glam::{Vec2, Vec4};
+use xrf_math::glam::Vec4;
 use xrf_renderer_contract::{
-  RENDER_MAX_CONTACT_SHADOW_LIGHTS, RenderContactShadowMode, RenderContactShadowSettings, RenderShadowSettings,
+  RENDER_MAX_CONTACT_SHADOW_LIGHTS, RenderContactShadowMode, RenderContactShadowSettings, RenderGrassSettings,
+  RenderShadowSettings,
 };
 
+use crate::feature::lighting::contact_shadows::contact_grass::ContactGrass;
 use crate::feature::lighting::contact_shadows::contact_shadow_feature::ContactShadowFeature;
 use crate::feature::lighting::contact_shadows::contact_shadow_uniform::ContactShadowUniform;
 
@@ -14,7 +16,7 @@ fn marches_by_the_settings_over_the_drawn_height() {
     intensity: 2.0,
     ..RenderContactShadowSettings::default()
   };
-  let uniform = |frame: u32| ContactShadowUniform::new(&settings, Vec4::Z, 1600, frame, Vec2::ZERO, false);
+  let uniform = |frame: u32| ContactShadowUniform::new(&settings, Vec4::Z, 1600, frame, ContactGrass::default(), false);
 
   assert_eq!(uniform(0).reach, 200.0);
   assert_eq!(uniform(0).intensity, 1.0);
@@ -23,7 +25,7 @@ fn marches_by_the_settings_over_the_drawn_height() {
   assert_ne!(uniform(0).noise, uniform(1).noise);
   assert_eq!(uniform(0).stride, 2);
   assert_eq!(
-    ContactShadowUniform::new(&settings, Vec4::Z, 1600, 0, Vec2::ZERO, true).stride,
+    ContactShadowUniform::new(&settings, Vec4::Z, 1600, 0, ContactGrass::default(), true).stride,
     1
   );
 }
@@ -83,8 +85,59 @@ fn marches_towards_the_lights_with_or_without_the_sun_shadows() {
     .is_sun_contact_drawn()
   );
   assert_eq!(
-    ContactShadowUniform::new(&screen_space, Vec4::Z, 1600, 0, Vec2::ZERO, false).lights,
+    ContactShadowUniform::new(&screen_space, Vec4::Z, 1600, 0, ContactGrass::default(), false).lights,
     4
   );
   assert_eq!(ContactShadowUniform::default().lights, 0);
+}
+
+// Grass hides a ray by its shadow's strength out to its shadows' radius, fading before it, and not at all where it is
+// not drawn, casts none or takes none of the light.
+#[test]
+fn takes_grass_as_a_caster_by_its_shadows_strength() {
+  let settings: RenderGrassSettings = RenderGrassSettings {
+    is_shadowed: true,
+    radius: 150.0,
+    shadow_radius: 75.0,
+    shadow_strength: 0.7,
+    ..RenderGrassSettings::default()
+  };
+  let grass: ContactGrass = ContactGrass::new(&settings);
+  let uniform: ContactShadowUniform =
+    ContactShadowUniform::new(&RenderContactShadowSettings::default(), Vec4::Z, 1600, 0, grass, false);
+
+  assert_eq!((grass.reach, grass.strength), (75.0, 0.7));
+  assert!(grass.fade_from > 0.0 && grass.fade_from < grass.reach);
+  assert_eq!(
+    (uniform.grass_reach, uniform.grass_fade_from, uniform.grass_strength),
+    (grass.reach, grass.fade_from, grass.strength)
+  );
+
+  for (shadow_strength, taken) in [(2.0, 1.0), (f32::NAN, 1.0)] {
+    assert_eq!(
+      ContactGrass::new(&RenderGrassSettings {
+        shadow_strength,
+        ..settings
+      })
+      .strength,
+      taken
+    );
+  }
+
+  for unshadowed in [
+    RenderGrassSettings {
+      is_shadowed: false,
+      ..settings
+    },
+    RenderGrassSettings {
+      is_enabled: false,
+      ..settings
+    },
+    RenderGrassSettings {
+      shadow_strength: 0.0,
+      ..settings
+    },
+  ] {
+    assert_eq!(ContactGrass::new(&unshadowed), ContactGrass::default());
+  }
 }

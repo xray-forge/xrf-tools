@@ -47,10 +47,11 @@ fn contact_view_ray(pixel: vec2<f32>) -> vec3<f32> {
   );
 }
 
-// How much a read hides as a caster by what it shows: whole, but grass only within the metres from the eye the grass
-// casts to (`contact.grass.x`, none where it casts none), fading out from `contact.grass.y`, and never on grass
-// (`is_grass_receiver`). Marched over grass, a blade's ray met the blades about it in the depth and turned a far tuft a
-// black body; the cards cast the grass's shadow into the tufts where the cascades take them.
+// How much a read hides as a caster by what it shows: whole, but grass only by its shadow's strength, within the metres
+// from the eye it casts to (`contact.grass_reach`, none where it casts none), fading out from
+// `contact.grass_fade_from`, and never on grass (`is_grass_receiver`). Marched over grass, a blade's ray met the blades
+// about it in the depth and turned a far tuft a black body; the cards cast the grass's shadow into the tufts where the
+// cascades take them.
 fn contact_grass_weight(contact: ContactShadows, marks: f32, distance: f32, is_grass_receiver: bool) -> f32 {
   if (!has_gbuffer_flag(marks, GBUFFER_FLAG_GRASS)) {
     return 1.0;
@@ -60,7 +61,10 @@ fn contact_grass_weight(contact: ContactShadows, marks: f32, distance: f32, is_g
     return 0.0;
   }
 
-  return 1.0 - smoothstep(contact.grass.y, max(contact.grass.x, contact.grass.y + 1e-3), distance);
+  let faded: f32 =
+    smoothstep(contact.grass_fade_from, max(contact.grass_reach, contact.grass_fade_from + 1e-3), distance);
+
+  return contact.grass_strength * (1.0 - faded);
 }
 
 // How much of a light the point a pixel shows keeps past what stands within `ray_length` metres of it along

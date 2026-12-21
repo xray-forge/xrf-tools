@@ -50,7 +50,16 @@ export function SettingsRendererGrass(): ReactElement {
 
         <RenderSettingRows
           settings={RENDER_GRASS_SETTINGS}
-          names={["radius", "height", "slopeLimit", "isAligned", "isShadowed", "shadowRadius", "shadowCascades"]}
+          names={[
+            "radius",
+            "height",
+            "slopeLimit",
+            "isAligned",
+            "isShadowed",
+            "shadowStrength",
+            "shadowRadius",
+            "shadowCascades",
+          ]}
           group={grass}
           features={features}
           onSet={onSet}

@@ -14,14 +14,8 @@ impl DrawableKinds {
     self.0 & Self::get_bit(kind) != 0
   }
 
-  /// The kinds in this set or in `other`.
-  pub(crate) fn union(self, other: Self) -> Self {
-    Self(self.0 | other.0)
-  }
-
-  /// The kinds in this set and in `other`.
-  pub(crate) fn intersect(self, other: Self) -> Self {
-    Self(self.0 & other.0)
+  pub(crate) fn is_empty(self) -> bool {
+    self.0 == 0
   }
 
   fn get_bit(kind: DrawableKind) -> u8 {

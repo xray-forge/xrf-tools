@@ -28,7 +28,7 @@ impl<'a> DrawableKindRef<'a> {
     }
   }
 
-  /// Declares its draw of what moves every frame into a cascade of the sun's maps, over what that holds.
+  /// Declares its dynamic casters' draw into a cascade of the sun's maps, or into its translucent layer.
   pub(crate) fn add_sun_pass(&self, graph: &mut FrameGraph<'a>, target: CascadeTarget<'a>) {
     match self {
       Self::Grass(casters) => casters.add_pass(graph, target),

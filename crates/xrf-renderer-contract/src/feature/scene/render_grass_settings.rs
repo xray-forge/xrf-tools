@@ -45,6 +45,10 @@ pub struct RenderGrassSettings {
   /// far as their cascades reach, the contact shadows' past them.
   #[setting(min = 5, max = 150)]
   pub shadow_radius: f32,
+  /// The share of a light a blade keeps off what lies behind it, by every shadow the grass casts: one shades as a wall
+  /// does, less lets light through as a tuft's thin blades do.
+  #[setting(min = 0, max = 1)]
+  pub shadow_strength: f32,
   /// How many of the sun's nearest cascades the cards are drawn into: none for the contact shadows alone.
   // The renderer's own: the fourth cascade starts past the 150 m the grass casts to at most, so drawing into it
   // buys nothing.
@@ -53,7 +57,7 @@ pub struct RenderGrassSettings {
 }
 
 impl Default for RenderGrassSettings {
-  /// The engine's own grass.
+  /// The engine's own grass, which casts no shadow; what tunes the shadows is the renderer's own.
   fn default() -> Self {
     Self {
       is_enabled: true,
@@ -66,12 +70,27 @@ impl Default for RenderGrassSettings {
       bending: RenderGrassBendingSettings::default(),
       is_shadowed: false,
       shadow_radius: 50.0,
+      shadow_strength: 0.7,
       shadow_cascades: 0,
     }
   }
 }
 
 impl RenderGrassSettings {
+  /// Whether grass that is drawn casts any shadow: one taking no light is none, and costs none.
+  pub fn is_casting(&self) -> bool {
+    self.is_shadowed && self.get_shadow_strength() > 0.0
+  }
+
+  /// The share of a light a blade keeps off what lies behind it, from nothing to one; one for one not a number.
+  pub fn get_shadow_strength(&self) -> f32 {
+    if self.shadow_strength.is_nan() {
+      1.0
+    } else {
+      self.shadow_strength.clamp(0.0, 1.0)
+    }
+  }
+
   /// Metres grass is planted to, from nought to `RENDER_MAX_GRASS_RADIUS`; nought for one not a number.
   pub fn get_radius(&self) -> f32 {
     if self.radius.is_nan() {

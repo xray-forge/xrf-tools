@@ -9,7 +9,6 @@ use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCasc
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
 use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
 use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
-use crate::feature::scene::drawable::casters::shadow_update_mode::ShadowUpdateMode;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
@@ -148,6 +147,18 @@ struct LandedCasters {
   cascades: [bool; RENDER_MAX_SHADOW_CASCADES],
 }
 
+impl LandedCasters {
+  /// Whether they land in a cascade and are drawn into its map.
+  fn is_opaque_in(&self, index: usize) -> bool {
+    self.cascades[index] && self.casters.opacity.is_opaque()
+  }
+
+  /// Whether they land in a cascade and are drawn into its translucent layer.
+  fn is_translucent_in(&self, index: usize) -> bool {
+    self.cascades[index] && !self.casters.opacity.is_opaque()
+  }
+}
+
 /// A point of a kind's reach the camera sees: the cascade it is shaded by so far, as the sun's pass chooses one, and
 /// whether it blends into the next there.
 struct SeenPoint {
@@ -159,16 +170,17 @@ struct SeenPoint {
 /// A level's sun shadow: its cascades fitted along the camera's view every frame, each culled and drawn into its map
 /// only when its box moved, the scene changed under it, its trees' sway shows or what moves in it changed.
 /// Its casters go by how often they move: what stands still into a cascade's static layer, the trees swaying over its
-/// copy at the sway's interval, and the drawable kinds' dynamic casters (the grass's cards, movable objects) over a
-/// kept layer whenever they change.
+/// copy at the sway's interval, the drawable kinds' opaque dynamic casters (movable objects) over a kept layer whenever
+/// they change, and their translucent ones (the grass's cards) into a layer beside the map every frame.
 #[derive(Default)]
 pub(crate) struct LevelShadows {
   /// The maps, while any cascade is drawn.
   maps: Option<SunShadowMaps>,
   /// The cascades' static layers, while any cascade is drawn and the trees sway or any dynamic casters cast.
   statics: Option<SunShadowMaps>,
-  /// The kept layers of the cascades dynamic casters reach, while they cast: each its static layer with the trees over
-  /// it as last drawn, which they are drawn over whenever they change while the trees redraw at their interval.
+  /// The kept layers of the cascades opaque dynamic casters reach, while they cast: each its static layer with the
+  /// trees over it as last drawn, which they are drawn over whenever they change while the trees redraw at their
+  /// interval.
   kept: Option<SunShadowMaps>,
   values: ShadowUniform,
   cascades: Vec<ShadowCascadeView>,
@@ -178,6 +190,8 @@ pub(crate) struct LevelShadows {
   /// The cascades and the bands this frame draws, as `commit_cascades` took them.
   due: Vec<CascadeDue>,
   bands: Vec<BandDue>,
+  /// The cascades whose translucent layer this frame draws.
+  translucents: Vec<usize>,
   /// The dynamic casters this frame, by kind, and the cascades they land in: by reach, each the sun's pass samples
   /// somewhere in their reach the camera sees, so their shadows end where they end (the grass's where the cards fade
   /// out) and not at the edge of a cascade the view turns; by bounds, each whose map can show any of them.
@@ -185,22 +199,22 @@ pub(crate) struct LevelShadows {
 }
 
 impl LevelShadows {
-  /// Whether any dynamic casters land in a cascade this frame.
+  /// Whether any opaque dynamic casters land in a cascade this frame.
   fn has_moving(&self, index: usize) -> bool {
-    self.dynamic.iter().any(|landed| landed.cascades[index])
+    self.dynamic.iter().any(|landed| landed.is_opaque_in(index))
   }
 
-  /// The kinds whose dynamic casters land in a cascade this frame, in the order the frame offered them.
+  /// The kinds whose opaque dynamic casters land in a cascade this frame, in the order the frame offered them.
   fn list_landed(&self, index: usize) -> impl Iterator<Item = DynamicCasters> + Clone + '_ {
     self
       .dynamic
       .iter()
-      .filter(move |landed| landed.cascades[index])
+      .filter(move |landed| landed.is_opaque_in(index))
       .map(|landed| landed.casters)
   }
 
-  /// The view each cascade this frame draws `kind`'s dynamic casters into is drawn at: those drawn over a static or
-  /// kept layer that it lands in.
+  /// The view each cascade this frame draws `kind`'s opaque dynamic casters into is drawn at: those drawn over a static
+  /// or kept layer that it lands in.
   pub(crate) fn get_drawn_cascades(&self, kind: DrawableKind) -> [Option<CameraView>; RENDER_MAX_SHADOW_CASCADES] {
     let mut drawn: [Option<CameraView>; RENDER_MAX_SHADOW_CASCADES] = [None; RENDER_MAX_SHADOW_CASCADES];
 
@@ -230,20 +244,16 @@ impl LevelShadows {
       .any(|sphere| fits.iter().any(|frustum| frustum.reaches(sphere)))
   }
 
-  /// Whether a cascade's map still shows the dynamic casters landing in it (`landed`) as they stand: its last draw of
-  /// them (`drawn`, the scene's movable changes then and the kinds drawn) took the same kinds, each drawn again only on
-  /// a change, and `is_changed_since` finds none since where the cascade reaches.
+  /// Whether a cascade's map still shows the opaque dynamic casters landing in it (`landed`) as they stand: its last
+  /// draw of them (`drawn`, the scene's movable changes then and the kinds drawn) took the same kinds, and
+  /// `is_changed_since` finds no change since where the cascade reaches.
   pub(crate) fn is_dynamic_current(
     drawn: Option<&(usize, Vec<DrawableKind>)>,
-    landed: impl Iterator<Item = DynamicCasters> + Clone,
+    landed: impl Iterator<Item = DynamicCasters>,
     is_changed_since: impl Fn(usize) -> bool,
   ) -> bool {
     drawn.is_some_and(|(contents, kinds)| {
-      landed
-        .clone()
-        .all(|casters| casters.update == ShadowUpdateMode::OnChange)
-        && landed.map(|casters| casters.kind).eq(kinds.iter().copied())
-        && !is_changed_since(*contents)
+      landed.map(|casters| casters.kind).eq(kinds.iter().copied()) && !is_changed_since(*contents)
     })
   }
 
@@ -294,14 +304,19 @@ impl LevelShadows {
     let resolution: u32 = resolution.clamp(1, device.limits().max_texture_dimension_2d);
 
     if self.maps.as_ref().is_none_or(|maps| maps.resolution != resolution) {
-      self.maps = Some(SunShadowMaps::new(device, resolution));
-      self.statics = None;
-      self.kept = None;
+      self.make_maps(device, resolution, 0);
+    }
+  }
 
-      for (index, cascade) in self.cascades.iter_mut().enumerate() {
-        cascade.drawn = None;
-        cascade.forget_static(index);
-      }
+  /// Makes the maps anew, the nearest `translucents` cascades with a translucent layer: every cascade draws again.
+  fn make_maps(&mut self, device: &wgpu::Device, resolution: u32, translucents: u32) {
+    self.maps = Some(SunShadowMaps::new(device, resolution, translucents));
+    self.statics = None;
+    self.kept = None;
+
+    for (index, cascade) in self.cascades.iter_mut().enumerate() {
+      cascade.drawn = None;
+      cascade.forget_static(index);
     }
   }
 

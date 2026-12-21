@@ -3,6 +3,7 @@
 
 use xrf_math::glam::{Vec3, Vec4};
 
+use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_context::create_test_context;
 
@@ -35,10 +36,34 @@ fn cs_probe(@builtin(global_invocation_id) id: vec3<u32>) {{
 /// Runs `body` over each case after `module`'s functions (`probe`), answering each case's `answer`; none without a GPU
 /// to run it on (`create_test_context`). Panics where the probe does not validate.
 pub(crate) fn run_gpu_probe(module: &str, body: &str, cases: &[(Vec4, Vec4)]) -> Option<Vec<Vec3>> {
+  run(module, "", body, cases, &[])
+}
+
+/// `run_gpu_probe` with a depth map of a layer for each of `depths`, held all over it, which `body` reads as
+/// `probe_maps`, compared reversed by `probe_compare`: lit where the reference is no nearer.
+pub(crate) fn run_mapped_gpu_probe(
+  module: &str,
+  depths: &[f32],
+  body: &str,
+  cases: &[(Vec4, Vec4)],
+) -> Option<Vec<Vec3>> {
+  run(
+    module,
+    "
+@group(1) @binding(0) var probe_maps: texture_depth_2d_array;
+@group(1) @binding(1) var probe_compare: sampler_comparison;
+",
+    body,
+    cases,
+    depths,
+  )
+}
+
+fn run(module: &str, declarations: &str, body: &str, cases: &[(Vec4, Vec4)], depths: &[f32]) -> Option<Vec<Vec3>> {
   let context = create_test_context(&format!("to run {module}'s functions"))?;
   let (device, queue) = (&context.device, &context.queue);
   let scope: wgpu::ErrorScopeGuard = device.push_error_scope(wgpu::ErrorFilter::Validation);
-  let source: String = ShaderLibrary::default().compose(module).unwrap() + &probe(body);
+  let source: String = ShaderLibrary::default().compose(module).unwrap() + declarations + &probe(body);
   let shader: wgpu::ShaderModule = device.create_shader_module(wgpu::ShaderModuleDescriptor {
     label: Some("gpu probe"),
     source: wgpu::ShaderSource::Wgsl(source.into()),
@@ -77,12 +102,19 @@ pub(crate) fn run_gpu_probe(module: &str, body: &str, cases: &[(Vec4, Vec4)]) ->
     }],
   });
   let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&Default::default());
+  let maps: Option<wgpu::BindGroup> =
+    (!depths.is_empty()).then(|| create_maps(device, &mut encoder, &pipeline.get_bind_group_layout(1), depths));
 
   {
     let mut pass: wgpu::ComputePass<'_> = encoder.begin_compute_pass(&Default::default());
 
     pass.set_pipeline(&pipeline);
     pass.set_bind_group(0, &group, &[]);
+
+    if let Some(maps) = &maps {
+      pass.set_bind_group(1, maps, &[]);
+    }
+
     pass.dispatch_workgroups(cases.len() as u32, 1, 1);
   }
 
@@ -98,4 +130,49 @@ pub(crate) fn run_gpu_probe(module: &str, body: &str, cases: &[(Vec4, Vec4)]) ->
   }
 
   Some(answers.chunks(2).map(|case| case[0].truncate()).collect())
+}
+
+/// A depth map of a layer for each of `depths`, cleared to it, and the sampler comparing it, as `layout` binds them.
+fn create_maps(
+  device: &wgpu::Device,
+  encoder: &mut wgpu::CommandEncoder,
+  layout: &wgpu::BindGroupLayout,
+  depths: &[f32],
+) -> wgpu::BindGroup {
+  let maps: SunShadowMaps = SunShadowMaps::new_static(device, 8, depths.len() as u32);
+
+  for (layer, depth) in maps.layers.iter().zip(depths) {
+    encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+      label: Some("gpu probe map"),
+      depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+        view: layer,
+        depth_ops: Some(wgpu::Operations {
+          load: wgpu::LoadOp::Clear(*depth),
+          store: wgpu::StoreOp::Store,
+        }),
+        stencil_ops: None,
+      }),
+      ..Default::default()
+    });
+  }
+
+  let sampler: wgpu::Sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+    compare: Some(wgpu::CompareFunction::GreaterEqual),
+    ..Default::default()
+  });
+
+  device.create_bind_group(&wgpu::BindGroupDescriptor {
+    label: Some("gpu probe maps"),
+    layout,
+    entries: &[
+      wgpu::BindGroupEntry {
+        binding: 0,
+        resource: wgpu::BindingResource::TextureView(&maps.view),
+      },
+      wgpu::BindGroupEntry {
+        binding: 1,
+        resource: wgpu::BindingResource::Sampler(&sampler),
+      },
+    ],
+  })
 }

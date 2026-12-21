@@ -122,6 +122,10 @@ impl LightsFeature {
           // Only the shadowed lights the level gives shafts scatter, as thickly as their shafts: a campfire or a wall
           // lamp lighting the whole air about it would glow through the dark as a ball of fog.
           record.scatter.x = shafts.as_ref().map_or(0.0, LightShafts::get_density);
+          record.scatter.y = it
+            .key
+            .get_level()
+            .map_or(0.0, |handle| shadows.get_translucent_strength(handle));
 
           for (face, state) in set.faces.iter().enumerate() {
             record.faces[face] = Vec4::new(

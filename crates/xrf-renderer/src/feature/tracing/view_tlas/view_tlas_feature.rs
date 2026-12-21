@@ -395,6 +395,11 @@ impl ViewTlasFeature {
             "light shadow atlas",
             scene.light_shadows.get_atlas().view,
           ),
+          trace_shadow_translucents: bindings.import_view(
+            &mut *graph,
+            "light shadow translucent atlas",
+            scene.light_shadows.get_atlas().translucents,
+          ),
           trace_shadow_sampler: scene.light_shadows.get_atlas().sampler,
           trace_sun_maps: lit.sun_maps,
           trace_sun_shadows: lit.shadows,

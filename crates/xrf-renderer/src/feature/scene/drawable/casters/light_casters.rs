@@ -11,4 +11,6 @@ pub(crate) struct LightCasters {
   pub light_distance: f32,
   /// Metres they lean at most for the wind's amplitude, which a face over them is drawn again for as a tree is.
   pub lean: f32,
+  /// The share of the light they take.
+  pub strength: f32,
 }

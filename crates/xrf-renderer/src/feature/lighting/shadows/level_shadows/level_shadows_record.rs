@@ -1,5 +1,7 @@
-use xrf_renderer_core::{FrameGraph, GraphDeclaration, GraphDepthAttachment};
+use xrf_renderer_core::{FrameGraph, GraphDeclaration, GraphDepthAttachment, GraphTexture};
 
+use crate::feature::lighting::shadows::cascade_target::CascadeTarget;
+use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
 use crate::feature::lighting::shadows::level_shadows::level_shadows_cascade::{
   CascadePasses, CascadeTextures, CutHandles,
 };
@@ -13,14 +15,15 @@ use crate::pass::build::indirect_args::IndirectArgs;
 impl LevelShadows {
   /// Declares the cascades due this frame and the bands drawn ahead, each from its slot of the view's shadow culls: each
   /// cascade drawn into its layer of the maps, whole or over its static layer's copy with what of the drawable `kinds`
-  /// moves over those it lands in, and each band into its cascade's hidden static layer.
+  /// moves over those it lands in, each band into its cascade's hidden static layer, and the translucent kinds into the
+  /// translucent layers of those they land in.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
     record: ViewRecord<'a>,
     kinds: &[DrawableKindRef<'a>],
   ) {
-    if self.due.is_empty() && self.bands.is_empty() {
+    if self.due.is_empty() && self.bands.is_empty() && self.translucents.is_empty() {
       return;
     }
 
@@ -49,6 +52,38 @@ impl LevelShadows {
 
     for &due in &self.bands {
       self.add_band(&mut *graph, record, textures, due);
+    }
+
+    for &index in &self.translucents {
+      self.add_translucents(&mut *graph, textures.maps, kinds, index);
+    }
+  }
+
+  /// Draws the translucent casters landing in a cascade into its translucent layer of the `maps` alone, the first kind
+  /// clearing it.
+  fn add_translucents<'a>(
+    &'a self,
+    graph: &mut FrameGraph<'a>,
+    maps: GraphTexture,
+    kinds: &[DrawableKindRef<'a>],
+    index: usize,
+  ) {
+    let mut load: wgpu::LoadOp<f32> = wgpu::LoadOp::Clear(0.0);
+
+    for landed in self.dynamic.iter().filter(|landed| landed.is_translucent_in(index)) {
+      for kind in kinds.iter().filter(|kind| kind.get_kind() == landed.casters.kind) {
+        kind.add_sun_pass(
+          graph,
+          CascadeTarget {
+            name: landed.casters.passes[index],
+            maps,
+            layer: SunShadowMaps::TRANSLUCENT_FROM + index as u32,
+            load,
+            view: &self.cascades[index].dynamic_view,
+          },
+        );
+        load = wgpu::LoadOp::Load;
+      }
     }
   }
 

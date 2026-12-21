@@ -6,5 +6,6 @@ mod level_shadows;
 mod light_shadow_fade;
 mod light_shadow_tiles;
 mod shadow_tile_allocator;
+mod sun_shadow;
 mod top_down_map;
 mod vbao;

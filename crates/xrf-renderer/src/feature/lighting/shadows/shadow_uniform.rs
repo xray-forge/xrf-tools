@@ -20,18 +20,19 @@ pub(crate) struct ShadowUniform {
   /// The share of each cascade's map from its edge over which it blends into the next.
   pub blends: Vec4,
   /// The layer of the static layers holding what stands still in each cascade's map at the fit the map was last drawn
-  /// at, `NO_STATIC_LAYER` where none does.
+  /// at, `NO_LAYER` where none does.
   pub static_layers: UVec4,
-  /// Metres a pixel of a dynamic caster's own kind is raised towards the sun before its lookup: the most any kind cast
-  /// this frame asks (`DynamicCasters::rise`), the grass's tuft while its cards cast, none while nothing asks it. The
-  /// grass's pixels alone take it.
-  pub rise: f32,
+  /// The layer of the maps holding each cascade's translucent casters at the fit the map was last drawn at, `NO_LAYER`
+  /// where none land in it this frame.
+  pub translucent_layers: UVec4,
+  /// The share of the sun a translucent caster takes.
+  pub translucent_strength: f32,
   pub _pad: [u32; 3],
 }
 
 impl ShadowUniform {
-  /// A cascade with no static layer to read, as `common/sun_shadow.wgsl` names it.
-  pub(crate) const NO_STATIC_LAYER: u32 = u32::MAX;
+  /// A cascade with no static or no translucent layer to read, as `common/sun_shadow.wgsl` names it.
+  pub(crate) const NO_LAYER: u32 = u32::MAX;
 }
 
 impl Default for ShadowUniform {
@@ -45,8 +46,9 @@ impl Default for ShadowUniform {
       resolution: 1.0,
       bias: 0.0,
       blends: Vec4::ZERO,
-      static_layers: UVec4::splat(Self::NO_STATIC_LAYER),
-      rise: 0.0,
+      static_layers: UVec4::splat(Self::NO_LAYER),
+      translucent_layers: UVec4::splat(Self::NO_LAYER),
+      translucent_strength: 0.0,
       _pad: [0; 3],
     }
   }

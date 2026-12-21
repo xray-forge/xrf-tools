@@ -172,9 +172,52 @@ fn scene_card_grass(hit: SceneHit, width: f32) -> SceneGrassPassed {
     mix(GRASS_FOOT_OPEN, 1.0, height));
 }
 
+// How much of a light reaches a point along a ray within `far` metres: none past anything solid of the level's static
+// geometry, the cut-out geometry at `passed` (an instance, or `SCENE_NO_INSTANCE`) aside, and what the grass's shadow
+// lets through (`trace_grass.shadow_strength`) past the cards the view stands near its eye while the grass casts its
+// shadows, however many the ray passes: as the cascades' maps shade by it.
+fn trace_scene_lit(origin: vec3<f32>, direction: vec3<f32>, far: f32, cone: SceneCone, passed: u32) -> f32 {
+  let mask: u32 = SCENE_MASK_SCENE | SCENE_MASK_CARD_SHADOWS;
+  var query: ray_query;
+  var is_past_grass: bool = false;
+
+  rayQueryInitialize(&query, trace_scene,
+    RayDesc(RAY_FLAG_TERMINATE_ON_FIRST_HIT, mask, 0.0, far, origin, direction));
+
+  while (rayQueryProceed(&query)) {
+    let candidate: RayIntersection = rayQueryGetCandidateIntersection(&query);
+    let width: f32 = cone.width + cone.spread * candidate.t;
+
+    if (candidate.kind != RAY_QUERY_INTERSECTION_TRIANGLE) {
+      continue;
+    }
+
+    if (candidate.instance_custom_data != SCENE_GRASS_CARDS) {
+      if (is_instance_solid(candidate, width, passed)) {
+        rayQueryConfirmIntersection(&query);
+      }
+
+      continue;
+    }
+
+    is_past_grass = is_past_grass || is_grass_card_solid(candidate.primitive_index, candidate.barycentrics, width);
+
+    // Whole, the first blade met ends the ray.
+    if (is_past_grass && trace_grass.shadow_strength >= 1.0) {
+      return 0.0;
+    }
+  }
+
+  if (rayQueryGetCommittedIntersection(&query).kind != RAY_QUERY_INTERSECTION_NONE) {
+    return 0.0;
+  }
+
+  return select(1.0, 1.0 - trace_grass.shadow_strength, is_past_grass);
+}
+
 // Whether anything solid of the level's static geometry, or of the grass's cards the view stands near its eye while the
 // grass casts its shadows, stands along a ray within `far` metres, the cut-out geometry at `passed` (an instance, or
-// `SCENE_NO_INSTANCE`) aside.
+// `SCENE_NO_INSTANCE`) aside: what hides the sky, a blade whole.
 fn trace_scene_blocked(origin: vec3<f32>, direction: vec3<f32>, far: f32, cone: SceneCone, passed: u32) -> bool {
   let mask: u32 = SCENE_MASK_SCENE | SCENE_MASK_CARD_SHADOWS;
   let ray: RayDesc = RayDesc(RAY_FLAG_TERMINATE_ON_FIRST_HIT, mask, 0.0, far, origin, direction);
@@ -205,11 +248,7 @@ fn traverse_solid(ray: RayDesc, cone: SceneCone, passed: u32) -> SceneHit {
       continue;
     }
 
-    let instance: TraceInstance = trace_instances[candidate.instance_custom_data];
-
-    if (instance.place != passed &&
-      is_scene_solid(instance, candidate.geometry_index, candidate.primitive_index, candidate.barycentrics, width,
-        normals_to_world(candidate.world_to_object))) {
+    if (is_instance_solid(candidate, width, passed)) {
       rayQueryConfirmIntersection(&query);
     }
   }
@@ -231,6 +270,15 @@ fn traverse_solid(ray: RayDesc, cone: SceneCone, passed: u32) -> SceneHit {
 
   return SceneHit(hit.t, instance.first_record + hit.geometry_index, hit.primitive_index, hit.barycentrics,
     instance.place, ray.origin + ray.dir * hit.t, normals_to_world(hit.world_to_object), are_cards_met);
+}
+
+// Whether a ray's `candidate` triangle of the scene's own instances is solid where the ray, its cone `width` wide
+// there, passes it, and none of the instance `passed`.
+fn is_instance_solid(candidate: RayIntersection, width: f32, passed: u32) -> bool {
+  let instance: TraceInstance = trace_instances[candidate.instance_custom_data];
+
+  return instance.place != passed && is_scene_solid(instance, candidate.geometry_index, candidate.primitive_index,
+    candidate.barycentrics, width, normals_to_world(candidate.world_to_object));
 }
 
 // What turns an instance's geometry's normals into renderer space, from what takes renderer space into its geometry:
@@ -465,15 +513,14 @@ fn shade_scene_hit(
 }
 
 // How much of the sun reaches a traced point: the cascades' share where one covers it, sampled along `normal` as the
-// frame's surfaces are; past them, whether a ray towards the sun meets nothing solid, the cut-out geometry at `passed`
-// aside.
+// frame's surfaces are; past them, what a ray towards the sun keeps of it, the cut-out geometry at `passed` aside.
 fn scene_sun_lit(position: vec3<f32>, normal: vec3<f32>, to_sun: vec3<f32>, cone: SceneCone, passed: u32) -> f32 {
   if (is_sun_mapped(trace_sun_shadows, position)) {
     return sun_shadow(trace_sun_maps_cascades, trace_sun_compare,
       trace_sun_shadows, position, normal, dot(normal, to_sun), normal);
   }
 
-  return f32(!trace_scene_blocked(position + normal * SCENE_SUN_BIAS, to_sun, SCENE_SUN_REACH, cone, passed));
+  return trace_scene_lit(position + normal * SCENE_SUN_BIAS, to_sun, SCENE_SUN_REACH, cone, passed);
 }
 
 // Metres the occlusion's rays reach from a traced hit, and how many it casts: opposite each other about a turn its
@@ -598,7 +645,8 @@ fn scene_lamps(
     }
 
     if (is_shadowed) {
-      light *= light_shadow(trace_shadow_atlas, trace_shadow_sampler, record, to_point, view_normal, is_spot, is_soft);
+      light *= translucent_light_shadow(trace_shadow_atlas, trace_shadow_translucents, trace_shadow_sampler, record,
+        to_point, view_normal, is_spot, is_soft);
     }
 
     total += record.color * light;
