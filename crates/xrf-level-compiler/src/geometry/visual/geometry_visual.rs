@@ -132,74 +132,68 @@ impl GeometryVisual {
   }
 
   /// `OGF::Optimize` for a compiler shader that optimizes coordinates: each group of faces joined by shared vertices
-  /// has its base coordinates moved by the whole tiles nearest the middle of their span. The span's upper end starts
-  /// from the smallest positive float, as xrLC's does.
+  /// (`OGF::adjacent_select`) has its base coordinates moved by the whole tiles nearest the middle of their span. The
+  /// span's upper end starts from the smallest positive float, as xrLC's does.
   pub fn shift_texture_coordinates(&mut self) {
-    let mut is_vertex_taken: Vec<bool> = vec![false; self.vertices.len()];
-    let mut is_face_taken: Vec<bool> = vec![false; self.faces.len()];
+    // Each vertex points at one of its group nearer the first, which points at itself.
+    let mut links: Vec<u16> = (0..self.vertices.len()).map(|vertex| vertex as u16).collect();
+    let mut is_used: Vec<bool> = vec![false; self.vertices.len()];
 
-    loop {
-      let mut group: Vec<u16> = Vec::new();
+    for face in &self.faces {
+      for vertex in face {
+        let (own, other): (u16, u16) = (
+          Self::find_first(&mut links, face[0]),
+          Self::find_first(&mut links, *vertex),
+        );
 
-      loop {
-        let before: usize = group.len();
-
-        self.select_adjacent(&mut group, &mut is_vertex_taken, &mut is_face_taken);
-
-        if group.len() == before {
-          break;
-        }
+        links[usize::from(own.max(other))] = own.min(other);
+        is_used[usize::from(*vertex)] = true;
       }
+    }
 
-      if group.is_empty() {
-        break;
-      }
+    // Each group's span, by its first vertex.
+    let mut spans: Vec<(Vector2d, Vector2d)> = vec![
+      (
+        Vector2d::new(f32::MAX, f32::MAX),
+        Vector2d::new(f32::MIN_POSITIVE, f32::MIN_POSITIVE)
+      );
+      self.vertices.len()
+    ];
 
-      let mut low: Vector2d = Vector2d::new(f32::MAX, f32::MAX);
-      let mut high: Vector2d = Vector2d::new(f32::MIN_POSITIVE, f32::MIN_POSITIVE);
+    for (index, vertex) in self.vertices.iter().enumerate().filter(|(index, _)| is_used[*index]) {
+      let coordinate: Vector2d = vertex.texture_coordinate;
+      let (low, high) = &mut spans[usize::from(Self::find_first(&mut links, index as u16))];
 
-      for vertex in &group {
-        let coordinate: Vector2d = self.vertices[usize::from(*vertex)].texture_coordinate;
+      *low = Vector2d::new(low.x.min(coordinate.x), low.y.min(coordinate.y));
+      *high = Vector2d::new(high.x.max(coordinate.x), high.y.max(coordinate.y));
+    }
 
-        low = Vector2d::new(low.x.min(coordinate.x), low.y.min(coordinate.y));
-        high = Vector2d::new(high.x.max(coordinate.x), high.y.max(coordinate.y));
-      }
-
+    for (index, vertex) in self
+      .vertices
+      .iter_mut()
+      .enumerate()
+      .filter(|(index, _)| is_used[*index])
+    {
+      let (low, high) = spans[usize::from(Self::find_first(&mut links, index as u16))];
       let shift: Vector2d = Vector2d::new(
         ((high.x - low.x) / 2.0 + low.x).floor(),
         ((high.y - low.y) / 2.0 + low.y).floor(),
       );
+      let coordinate: &mut Vector2d = &mut vertex.texture_coordinate;
 
-      for vertex in &group {
-        let coordinate: &mut Vector2d = &mut self.vertices[usize::from(*vertex)].texture_coordinate;
-
-        *coordinate = Vector2d::new(coordinate.x - shift.x, coordinate.y - shift.y);
-      }
+      *coordinate = Vector2d::new(coordinate.x - shift.x, coordinate.y - shift.y);
     }
   }
 
-  /// `OGF::adjacent_select`: one sweep over the faces not yet taken.
-  fn select_adjacent(&self, group: &mut Vec<u16>, is_vertex_taken: &mut [bool], is_face_taken: &mut [bool]) {
-    for (index, face) in self.faces.iter().enumerate() {
-      if is_face_taken[index] {
-        continue;
-      }
+  /// The first vertex of `vertex`'s group, the way there shortened for the next to walk it.
+  fn find_first(links: &mut [u16], mut vertex: u16) -> u16 {
+    while links[usize::from(vertex)] != vertex {
+      let next: u16 = links[usize::from(links[usize::from(vertex)])];
 
-      let is_first: bool = group.is_empty();
-
-      // A vertex taken is this group's: an earlier group took every face sharing one of its own.
-      if !is_first && !face.iter().any(|vertex| is_vertex_taken[usize::from(*vertex)]) {
-        continue;
-      }
-
-      is_face_taken[index] = true;
-
-      for vertex in face {
-        if is_first || !is_vertex_taken[usize::from(*vertex)] {
-          group.push(*vertex);
-          is_vertex_taken[usize::from(*vertex)] = true;
-        }
-      }
+      links[usize::from(vertex)] = next;
+      vertex = next;
     }
+
+    vertex
   }
 }

@@ -270,6 +270,42 @@ fn joins_a_sectors_near_visuals_under_a_node_and_lists_each_portal_on_both_sides
 }
 
 #[test]
+fn grows_each_sector_by_the_smallest_joined_box_and_a_size_at_a_time() -> XrfResult {
+  // Sector 0 holds three visuals within the first size, the nearest listed last, and one within a later size; sector 1
+  // holds a pair.
+  let visuals: GeometryVisuals = GeometryVisuals {
+    visuals: vec![
+      visual_at(0.0, 0),
+      visual_at(5.0, 0),
+      visual_at(2.0, 0),
+      visual_at(20.0, 0),
+      visual_at(200.0, 1),
+      visual_at(203.0, 1),
+    ],
+  };
+  let hierarchy: GeometryHierarchy = GeometryHierarchy::build(&visuals, &no_models(), &project(&[[0.0; 3]], &[])?)?;
+
+  assert_eq!(
+    hierarchy.nodes[6..]
+      .iter()
+      .map(|node| (node.sector, node.kind.clone()))
+      .collect::<Vec<_>>(),
+    vec![
+      (0, GeometryNodeKind::Hierarchy(vec![0, 2, 1])),
+      (0, GeometryNodeKind::Hierarchy(vec![3, 6])),
+      (1, GeometryNodeKind::Hierarchy(vec![4, 5])),
+    ]
+  );
+  assert_eq!(
+    hierarchy.sectors.iter().map(|sector| sector.root).collect::<Vec<_>>(),
+    vec![7, 8]
+  );
+  assert_eq!(hierarchy.nodes[7].bounds.bounds.max.x, 21.0 + EPS_L);
+
+  Ok(())
+}
+
+#[test]
 fn refuses_a_sector_holding_no_visual_and_a_portal_into_one_past_the_last() -> XrfResult {
   let mut file: BuildPrjFile = project(&[[0.0; 3]], &[])?;
   let skipping: GeometryVisuals = GeometryVisuals {

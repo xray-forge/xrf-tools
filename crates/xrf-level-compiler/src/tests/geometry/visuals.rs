@@ -216,6 +216,44 @@ fn shifts_each_joined_groups_coordinates_by_the_whole_tiles_at_its_middle() -> X
 }
 
 #[test]
+fn shifts_groups_a_later_face_joins_as_one() -> XrfResult {
+  let mut builder: GeometryVisualBuilder = builder(GeometryFastPath::Joined);
+  let (left, right) = (
+    corner([1.0, 0.0, 1.0], [1.0, 1.0], 255),
+    corner([5.0, 0.0, 0.0], [5.0, 0.0], 255),
+  );
+
+  // A face mapped from 0 to 1 tiles along u, one from 5 to 6, then one between them.
+  builder.add_face([
+    corner([0.0, 0.0, 0.0], [0.0, 0.0], 255),
+    left,
+    corner([1.0, 0.0, 0.0], [1.0, 0.0], 255),
+  ])?;
+  builder.add_face([
+    right,
+    corner([6.0, 0.0, 1.0], [6.0, 1.0], 255),
+    corner([6.0, 0.0, 0.0], [6.0, 0.0], 255),
+  ])?;
+  builder.add_face([left, right, corner([3.0, 0.0, 5.0], [3.0, 0.0], 255)])?;
+
+  let mut visual: GeometryVisual = builder.build();
+
+  visual.shift_texture_coordinates();
+
+  // The span is 0 to 6 along u, its middle 3.
+  assert_eq!(
+    visual
+      .vertices
+      .iter()
+      .map(|vertex| vertex.texture_coordinate.x)
+      .collect::<Vec<_>>(),
+    [-3.0, -2.0, -2.0, 2.0, 3.0, 3.0, 0.0]
+  );
+
+  Ok(())
+}
+
+#[test]
 fn refuses_a_vertex_past_what_the_visuals_16_bit_indices_reach() -> XrfResult {
   let mut builder: GeometryVisualBuilder = builder(GeometryFastPath::Joined);
 

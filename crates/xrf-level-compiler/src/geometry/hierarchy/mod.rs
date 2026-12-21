@@ -6,3 +6,4 @@ pub(crate) mod geometry_hierarchy_points;
 pub(crate) mod geometry_node;
 pub(crate) mod geometry_node_kind;
 pub(crate) mod geometry_sector;
+pub(crate) mod geometry_sector_growth;

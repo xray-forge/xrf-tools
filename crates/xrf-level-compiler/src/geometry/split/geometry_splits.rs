@@ -216,25 +216,20 @@ impl GeometrySplits {
 
   /// `xrPhase_ResolveMaterials`: a split a material, in the order faces first name it.
   fn by_material(mesh: &GeometryMesh, shaders: &CompilerShaders) -> Vec<Vec<u32>> {
-    let mut materials: Vec<u16> = Vec::new();
-
-    for face in &mesh.faces {
-      if !materials.contains(&face.material) {
-        materials.push(face.material);
-      }
-    }
-
-    let mut splits: Vec<Vec<u32>> = vec![Vec::new(); materials.len()];
+    let mut slots: HashMap<u16, usize> = HashMap::new();
+    let mut splits: Vec<Vec<u32>> = Vec::new();
 
     for (index, face) in mesh.faces.iter().enumerate() {
-      if shaders.get(face.material).is_some_and(|shader| shader.is_rendered())
-        && let Some(slot) = materials.iter().position(|material| *material == face.material)
-      {
+      if shaders.get(face.material).is_some_and(|shader| shader.is_rendered()) {
+        let slot: usize = *slots.entry(face.material).or_insert_with(|| {
+          splits.push(Vec::new());
+          splits.len() - 1
+        });
+
         splits[slot].push(index as u32);
       }
     }
 
-    splits.retain(|split| !split.is_empty());
     splits
   }
 

@@ -1,5 +1,6 @@
 use xrf_chunk::FormatWidth;
 use xrf_error::{XrfError, XrfResult};
+use xrf_job::parallel::prelude::*;
 use xrf_level::BuildPrjFile;
 use xrf_math::{Aabb, EPS_L, Vector3d};
 
@@ -8,8 +9,10 @@ use crate::geometry::hierarchy::geometry_hierarchy_points::GeometryHierarchyPoin
 use crate::geometry::hierarchy::geometry_node::GeometryNode;
 use crate::geometry::hierarchy::geometry_node_kind::GeometryNodeKind;
 use crate::geometry::hierarchy::geometry_sector::GeometrySector;
+use crate::geometry::hierarchy::geometry_sector_growth::GeometrySectorGrowth;
 use crate::geometry::model::geometry_models::GeometryModels;
 use crate::geometry::model::geometry_placement::GeometryPlacement;
+use crate::geometry::model::geometry_tree::GeometryTree;
 use crate::geometry::visual::geometry_visuals::GeometryVisuals;
 
 /// A level's visual tree and its sectors, as `CBuild::BuildSectors` lays them out (`g_tree`).
@@ -27,10 +30,13 @@ pub struct GeometryHierarchy {
   pub sectors: Vec<GeometrySector>,
 }
 
-impl GeometryHierarchy {
-  /// The smallest size a hierarchy node starts from, `c_SS_maxsize / 4`.
-  pub const FIRST_SIZE: f32 = 8.0;
+/// A node of the tree whose bounds are not taken yet.
+struct PlacedNode {
+  kind: GeometryNodeKind,
+  sector: u16,
+}
 
+impl GeometryHierarchy {
   /// The tree of `visuals` and `models`, with `project`'s portals.
   ///
   /// # Errors
@@ -38,78 +44,43 @@ impl GeometryHierarchy {
   /// Returns an error for a sector holding no visual, or a portal naming a sector past the last or the same sector on
   /// both sides, which xrLC asserts on.
   pub fn build(visuals: &GeometryVisuals, models: &GeometryModels, project: &BuildPrjFile) -> XrfResult<Self> {
-    let mut points: GeometryHierarchyPoints = GeometryHierarchyPoints::default();
-    let mut nodes: Vec<GeometryNode> = Vec::new();
+    let leaves: Vec<PlacedNode> = Self::list_leaves(visuals, models);
+    let mut points: GeometryHierarchyPoints = Self::gather_points(&leaves, visuals, models);
+    let mut nodes: Vec<GeometryNode> = Self::bound(leaves, 0, &points);
+    let growths: Vec<(Vec<usize>, GeometrySectorGrowth)> = Self::grow_sectors(&nodes, models);
+    let mut grown: Vec<PlacedNode> = Vec::new();
+    let mut sectors: Vec<GeometrySector> = Vec::with_capacity(growths.len());
 
-    for (index, visual) in visuals.visuals.iter().enumerate() {
-      let geometry: Vec<Vector3d> = visual.vertices.iter().map(|vertex| vertex.position).collect();
+    for (sector, (members, growth)) in growths.iter().enumerate() {
+      let first: usize = nodes.len() + grown.len();
+      // A node's place in the tree, by its number within the sector.
+      let place = |number: usize| {
+        members
+          .get(number)
+          .copied()
+          .unwrap_or_else(|| first + number - members.len())
+      };
 
-      nodes.push(Self::node(
-        GeometryNodeKind::Visual(index as u32),
-        visual.sector,
-        geometry.iter(),
-      ));
-      points.push_leaf(geometry);
-    }
-
-    let mut lods = models.lods.iter().enumerate().peekable();
-
-    for (index, tree) in models.trees.iter().enumerate() {
-      let visual = &models.models[tree.model as usize].visuals[tree.visual as usize];
-      let geometry: Vec<Vector3d> = visual
-        .vertices
-        .iter()
-        .map(|vertex| GeometryPlacement::transform(&tree.transform, &vertex.position))
-        .collect();
-
-      nodes.push(Self::node(
-        GeometryNodeKind::Tree(index as u32),
-        tree.sector,
-        geometry.iter(),
-      ));
-      points.push_leaf(geometry);
-
-      let is_last_of_reference: bool = models
-        .trees
-        .get(index + 1)
-        .is_none_or(|next| next.reference != tree.reference);
-
-      if is_last_of_reference && let Some((lod_index, lod)) = lods.next_if(|(_, lod)| lod.reference == tree.reference) {
-        points.push_over(nodes.len() - lod.trees.len()..nodes.len());
-        nodes.push(Self::node(
-          GeometryNodeKind::Lod(lod_index as u32),
-          lod.sector,
-          points.get(nodes.len()),
-        ));
+      for children in growth.get_grown() {
+        points.push_over(children.iter().map(|child| place(*child)));
+        grown.push(PlacedNode {
+          kind: GeometryNodeKind::Hierarchy(children.iter().map(|child| place(*child) as u32).collect()),
+          sector: sector as u16,
+        });
       }
-    }
-
-    let sector_count: usize = nodes
-      .iter()
-      .map(|node| usize::from(node.sector))
-      .max()
-      .map_or(0, |last| last + 1);
-    // A LOD took its trees in when it was made (`OGF_Node::AddChield`).
-    let mut is_under_lod: Vec<bool> = vec![false; models.trees.len()];
-
-    for tree in models.lods.iter().flat_map(|lod| &lod.trees) {
-      is_under_lod[*tree as usize] = true;
-    }
-
-    let mut is_connected: Vec<bool> = nodes
-      .iter()
-      .map(|node| matches!(node.kind, GeometryNodeKind::Tree(tree) if is_under_lod[tree as usize]))
-      .collect();
-    let mut sectors: Vec<GeometrySector> = Vec::with_capacity(sector_count);
-
-    for sector in 0..sector_count {
-      let root: u32 = Self::grow(&mut nodes, &mut points, &mut is_connected, sector as u16)?;
 
       sectors.push(GeometrySector {
-        root,
+        root: growth
+          .get_root()
+          .map(|root| place(root) as u32)
+          .ok_or_else(|| XrfError::invalid(format!("Sector {sector} holds no visual")))?,
         portals: Vec::new(),
       });
     }
+
+    nodes.extend(Self::bound(grown, nodes.len(), &points));
+
+    let sector_count: usize = sectors.len();
 
     for (index, portal) in project.portals.iter().enumerate() {
       let number: u16 = u16::narrow(index, "A portal number")?;
@@ -136,14 +107,131 @@ impl GeometryHierarchy {
     Ok(Self { nodes, sectors })
   }
 
-  /// One sector's hierarchy, and its root.
-  fn grow(
-    nodes: &mut Vec<GeometryNode>,
-    points: &mut GeometryHierarchyPoints,
-    is_connected: &mut Vec<bool>,
-    sector: u16,
-  ) -> XrfResult<u32> {
-    let scene: Aabb = nodes
+  /// The static visuals in order, then each multi-use reference's trees and its LOD.
+  fn list_leaves(visuals: &GeometryVisuals, models: &GeometryModels) -> Vec<PlacedNode> {
+    let mut leaves: Vec<PlacedNode> = visuals
+      .visuals
+      .iter()
+      .enumerate()
+      .map(|(index, visual)| PlacedNode {
+        kind: GeometryNodeKind::Visual(index as u32),
+        sector: visual.sector,
+      })
+      .collect();
+    let mut lods = models.lods.iter().enumerate().peekable();
+
+    for (index, tree) in models.trees.iter().enumerate() {
+      leaves.push(PlacedNode {
+        kind: GeometryNodeKind::Tree(index as u32),
+        sector: tree.sector,
+      });
+
+      let is_last_of_reference: bool = models
+        .trees
+        .get(index + 1)
+        .is_none_or(|next| next.reference != tree.reference);
+
+      if is_last_of_reference && let Some((lod_index, lod)) = lods.next_if(|(_, lod)| lod.reference == tree.reference) {
+        leaves.push(PlacedNode {
+          kind: GeometryNodeKind::Lod(lod_index as u32),
+          sector: lod.sector,
+        });
+      }
+    }
+
+    leaves
+  }
+
+  /// The points of `leaves`: a visual's, a tree's as placed, and a LOD's over its trees, which stand right before it.
+  fn gather_points(
+    leaves: &[PlacedNode],
+    visuals: &GeometryVisuals,
+    models: &GeometryModels,
+  ) -> GeometryHierarchyPoints {
+    let own: Vec<Vec<Vector3d>> = leaves
+      .par_iter()
+      .map(|leaf| match &leaf.kind {
+        GeometryNodeKind::Visual(index) => visuals.visuals[*index as usize]
+          .vertices
+          .iter()
+          .map(|vertex| vertex.position)
+          .collect(),
+        GeometryNodeKind::Tree(index) => {
+          let tree: &GeometryTree = &models.trees[*index as usize];
+
+          models.models[tree.model as usize].visuals[tree.visual as usize]
+            .vertices
+            .iter()
+            .map(|vertex| GeometryPlacement::transform(&tree.transform, &vertex.position))
+            .collect()
+        }
+        GeometryNodeKind::Lod(_) | GeometryNodeKind::Hierarchy(_) => Vec::new(),
+      })
+      .collect();
+    let mut points: GeometryHierarchyPoints = GeometryHierarchyPoints::default();
+
+    for (index, (leaf, own)) in leaves.iter().zip(own).enumerate() {
+      match &leaf.kind {
+        GeometryNodeKind::Lod(lod) => points.push_over(index - models.lods[*lod as usize].trees.len()..index),
+        _ => points.push_leaf(own),
+      }
+    }
+
+    points
+  }
+
+  /// `placed` with their bounds, their points standing in `points` from `first` on.
+  fn bound(placed: Vec<PlacedNode>, first: usize, points: &GeometryHierarchyPoints) -> Vec<GeometryNode> {
+    placed
+      .into_par_iter()
+      .enumerate()
+      .map(|(index, PlacedNode { kind, sector })| GeometryNode {
+        kind,
+        sector,
+        bounds: GeometryBounds::of(points.get(first + index)),
+      })
+      .collect()
+  }
+
+  /// Each sector's nodes among `leaves`, by index, and the hierarchy grown over them.
+  fn grow_sectors(leaves: &[GeometryNode], models: &GeometryModels) -> Vec<(Vec<usize>, GeometrySectorGrowth)> {
+    let sector_count: usize = leaves
+      .iter()
+      .map(|node| usize::from(node.sector))
+      .max()
+      .map_or(0, |last| last + 1);
+    let mut members: Vec<Vec<usize>> = vec![Vec::new(); sector_count];
+
+    for (index, node) in leaves.iter().enumerate() {
+      members[usize::from(node.sector)].push(index);
+    }
+
+    // A LOD took its trees in when it was made (`OGF_Node::AddChield`).
+    let mut is_under_lod: Vec<bool> = vec![false; models.trees.len()];
+
+    for tree in models.lods.iter().flat_map(|lod| &lod.trees) {
+      is_under_lod[*tree as usize] = true;
+    }
+
+    let widest: f32 = Self::get_widest_side(leaves);
+
+    members
+      .into_par_iter()
+      .map(|members| {
+        let boxes: Vec<Aabb> = members.iter().map(|index| leaves[*index].bounds.bounds).collect();
+        let is_taken: Vec<bool> = members
+          .iter()
+          .map(|index| matches!(leaves[*index].kind, GeometryNodeKind::Tree(tree) if is_under_lod[tree as usize]))
+          .collect();
+
+        (members, GeometrySectorGrowth::grow(boxes, is_taken, widest))
+      })
+      .collect()
+  }
+
+  /// The widest side of the box around `leaves`, grown by `EPS_L`. A hierarchy node's box adds nothing to it.
+  fn get_widest_side(leaves: &[GeometryNode]) -> f32 {
+    let scene: Aabb = leaves
       .iter()
       .map(|node| node.bounds.bounds)
       .reduce(|first, second| first.merge(&second))
@@ -151,101 +239,8 @@ impl GeometryHierarchy {
         min: Vector3d::ZERO,
         max: Vector3d::ZERO,
       });
-    let grow = |value: f32, by: f32| value + by;
-    let scene_size: Vector3d = Vector3d::new(
-      grow(scene.max.x, EPS_L) - grow(scene.min.x, -EPS_L),
-      grow(scene.max.y, EPS_L) - grow(scene.min.y, -EPS_L),
-      grow(scene.max.z, EPS_L) - grow(scene.min.z, -EPS_L),
-    );
-    let mut delimiter: f32 = scene_size.x.max(scene_size.y.max(scene_size.z)) * 2.0;
-    let mut limit: f32 = Self::FIRST_SIZE;
-    let mut root: Option<u32> = None;
+    let side = |min: f32, max: f32| (max + EPS_L) - (min - EPS_L);
 
-    if delimiter <= limit {
-      delimiter *= 2.0;
-    }
-
-    while limit <= delimiter {
-      let size: usize = nodes.len();
-      let members: Vec<usize> = (0..size).filter(|index| nodes[*index].sector == sector).collect();
-
-      for start in &members {
-        if is_connected[*start] {
-          continue;
-        }
-
-        let mut children: Vec<u32> = vec![*start as u32];
-        let mut bounds: Aabb = nodes[*start].bounds.bounds;
-
-        is_connected[*start] = true;
-
-        loop {
-          let mut best: Option<(usize, f32)> = None;
-
-          for candidate in &members {
-            if is_connected[*candidate] {
-              continue;
-            }
-
-            let merged: Aabb = bounds.merge(&nodes[*candidate].bounds.bounds);
-            let side: Vector3d = &merged.max - &merged.min;
-
-            if [side.x, side.y, side.z].iter().any(|value| value + EPS_L > limit) {
-              continue;
-            }
-
-            let volume: f32 = side.x * side.y * side.z;
-
-            if best.is_none_or(|(_, smallest)| volume < smallest) {
-              best = Some((*candidate, volume));
-            }
-          }
-
-          let Some((chosen, _)) = best else {
-            break;
-          };
-
-          children.push(chosen as u32);
-          is_connected[chosen] = true;
-          bounds = bounds.merge(&nodes[chosen].bounds.bounds);
-        }
-
-        if children.len() > 1 {
-          points.push_over(children.iter().map(|child| *child as usize));
-          nodes.push(Self::node(
-            GeometryNodeKind::Hierarchy(children),
-            sector,
-            points.get(nodes.len()),
-          ));
-          is_connected.push(false);
-          root = Some((nodes.len() - 1) as u32);
-        } else {
-          is_connected[*start] = false;
-        }
-      }
-
-      limit *= 2.0;
-    }
-
-    match root {
-      Some(root) => Ok(root),
-      None => (0..nodes.len())
-        .find(|index| nodes[*index].sector == sector && !is_connected[*index])
-        .map(|index| index as u32)
-        .ok_or_else(|| XrfError::invalid(format!("Sector {sector} holds no visual"))),
-    }
-  }
-
-  /// A node of `kind` in `sector`, its bounds from `geometry`.
-  fn node<'a>(
-    kind: GeometryNodeKind,
-    sector: u16,
-    geometry: impl Iterator<Item = &'a Vector3d> + Clone,
-  ) -> GeometryNode {
-    GeometryNode {
-      kind,
-      sector,
-      bounds: GeometryBounds::of(geometry),
-    }
+    side(scene.min.x, scene.max.x).max(side(scene.min.y, scene.max.y).max(side(scene.min.z, scene.max.z)))
   }
 }
