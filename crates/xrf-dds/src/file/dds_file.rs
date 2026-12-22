@@ -14,6 +14,7 @@ use crate::file::dds_metadata::DdsMetadata;
 use crate::file::dds_png::DdsPng;
 use crate::file::dds_sdk_alpha_decoder::DdsSdkAlphaDecoder;
 use crate::file::dds_uncompressed_decoder::DdsUncompressedDecoder;
+use crate::mip::dds_mip_chain::DdsMipChain;
 use crate::renderer::dds_format_support::DdsFormatSupport;
 use crate::renderer::dds_renderer::DdsRenderer;
 
@@ -40,7 +41,7 @@ impl DdsFile {
   pub fn read_from_path<P: AsRef<Path>>(path: P) -> XrfResult<Self> {
     let mut file: File = File::open(path.as_ref())?;
     let file_size: u64 = file.metadata()?.len();
-    let dds: Dds = Dds::read(&mut file).map_err(|error| {
+    let dds: Dds = Self::parse(&mut file).map_err(|error| {
       XrfError::invalid(format!(
         "Failed to read texture by path {}, error: {}",
         format_path(path.as_ref()),
@@ -59,10 +60,15 @@ impl DdsFile {
   /// answers all live in the first 148 bytes of each file.
   ///
   /// The payload size is derived from the file length rather than measured, since the payload was never read.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the file cannot be opened, does not begin with a readable DDS header, or states more mip
+  /// levels than its size carries.
   pub fn read_metadata_from_path<P: AsRef<Path>>(path: P) -> XrfResult<DdsMetadata> {
     let file: File = File::open(path.as_ref())?;
     let file_size: u64 = file.metadata()?.len();
-    let dds: Dds = Dds::read(&mut file.take(DX10_HEADER_SIZE)).map_err(|error| {
+    let dds: Dds = Self::parse(&mut file.take(DX10_HEADER_SIZE)).map_err(|error| {
       XrfError::invalid(format!(
         "Failed to read texture header by path {}, error: {}",
         format_path(path.as_ref()),
@@ -95,7 +101,7 @@ impl DdsFile {
   pub fn read_from_bytes(bytes: &[u8]) -> XrfResult<Self> {
     let file_size: u64 =
       u64::try_from(bytes.len()).map_err(|_| XrfError::invalid("DDS input exceeds the supported size range"))?;
-    let dds: Dds = Dds::read(&mut Cursor::new(bytes))
+    let dds: Dds = Self::parse(&mut Cursor::new(bytes))
       .map_err(|error| XrfError::invalid(format!("Failed to read DDS from memory: {error}.")))?;
 
     Self::from_parsed(dds, file_size)
@@ -329,7 +335,25 @@ impl DdsFile {
   ///
   /// `Dds::read` checks no payload length, so the longest header's worth of bytes yields the whole header.
   fn read_header(bytes: &[u8]) -> Result<Dds, ddsfile::Error> {
-    Dds::read(&mut Cursor::new(&bytes[..bytes.len().min(Self::MAX_HEADER_SIZE)]))
+    Self::parse(&mut Cursor::new(&bytes[..bytes.len().min(Self::MAX_HEADER_SIZE)]))
+  }
+
+  /// The header and whatever payload `reader` holds after it, refused where the header states more mip levels than the
+  /// texture's size carries. Every read goes through here, since `image_dds` allocates by the stated count unchecked.
+  fn parse(reader: &mut impl Read) -> Result<Dds, ddsfile::Error> {
+    let dds: Dds = Dds::read(reader)?;
+    let (width, height, depth): (u32, u32, u32) = (dds.get_width(), dds.get_height(), dds.get_depth());
+    let levels: u32 = dds.get_num_mipmap_levels();
+    // A header claiming no texels still reads, and its one level is refused where it is decoded.
+    let most: u32 = DdsMipChain::level_count(width.max(height), depth.max(1));
+
+    if levels > most {
+      return Err(ddsfile::Error::InvalidField(format!(
+        "{levels} mip levels, where {width}x{height}x{depth} texels carry at most {most}"
+      )));
+    }
+
+    Ok(dds)
   }
 
   fn from_parsed(dds: Dds, file_size: u64) -> XrfResult<Self> {
@@ -369,7 +393,7 @@ impl DdsFile {
 
 #[cfg(test)]
 mod tests {
-  use ddsfile::{AlphaMode, D3D10ResourceDimension, Dds, DxgiFormat, NewDxgiParams};
+  use ddsfile::{AlphaMode, Caps2, D3D10ResourceDimension, D3DFormat, Dds, DxgiFormat, NewD3dParams, NewDxgiParams};
   use image::RgbaImage;
   use image_dds::{ImageFormat, Quality};
   use xrf_fs::StagingFaults;
@@ -559,5 +583,62 @@ mod tests {
   #[test]
   fn rejects_malformed_bytes() {
     assert!(DdsFile::read_from_bytes(b"not a DDS").is_err());
+  }
+
+  #[test]
+  fn refuses_more_mip_levels_than_the_size_carries() {
+    let mut bytes: Vec<u8> = encoded_file(64, 32, DdsMipmaps::Filtered(DdsMipFilter::Box))
+      .write_to_bytes()
+      .expect("expect DDS bytes");
+
+    assert_eq!(
+      DdsFile::read_metadata_from_bytes(&bytes)
+        .expect("expect a full chain to parse")
+        .declared_mipmap_levels,
+      Some(7)
+    );
+
+    for count in [8, u32::MAX] {
+      // The header's mip count.
+      bytes[28..32].copy_from_slice(&count.to_le_bytes());
+
+      let path = GeneratedResources::write("xrf-dds/impossible-mip-count.dds", &bytes).expect("expect scratch DDS");
+
+      for error in [
+        DdsFile::read_from_bytes(&bytes).err(),
+        DdsFile::read_from_vec(bytes.clone()).err(),
+        DdsFile::read_from_path(&path).err(),
+        DdsFile::read_metadata_from_bytes(&bytes).err(),
+        DdsFile::read_metadata_from_path(&path).err(),
+        DdsFile::read_xray_compatibility_from_bytes(&bytes).err(),
+      ] {
+        let message: String = error.expect("expect the count to be refused").to_string();
+
+        assert!(message.contains("64x32x1 texels carry at most 7"), "got {message}");
+      }
+    }
+  }
+
+  #[test]
+  fn counts_a_volumes_levels_by_its_depth_too() {
+    let volume: Dds = Dds::new_d3d(NewD3dParams {
+      height: 4,
+      width: 4,
+      depth: Some(16),
+      format: D3DFormat::DXT1,
+      mipmap_levels: Some(5),
+      caps2: Some(Caps2::VOLUME),
+    })
+    .expect("expect the test DDS to be constructible");
+    let mut bytes: Vec<u8> = Vec::new();
+
+    volume.write(&mut bytes).expect("expect the test DDS to serialize");
+
+    assert_eq!(
+      DdsFile::read_metadata_from_bytes(&bytes)
+        .expect("expect the header to parse")
+        .mipmap_levels,
+      5
+    );
   }
 }
