@@ -4,10 +4,11 @@ use xrf_renderer_contract::{CameraFrustum, CameraView, RENDER_MAX_SHADOW_CASCADE
 
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::cascade_split_state::CascadeSplitState;
+use crate::feature::lighting::shadows::cascades::cascade_stray::CascadeStray;
 use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCascadeView;
 use crate::feature::lighting::shadows::cascades::shadow_prefetch::ShadowPrefetch;
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
-use crate::feature::lighting::shadows::level_shadows::{LevelShadows, SWEEP_MOST, SWEEP_SLICES};
+use crate::feature::lighting::shadows::level_shadows::{BANDS, LevelShadows, SWEEP_MOST, SWEEP_SLICES};
 use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
 use crate::feature::lighting::shadows::shadow_sway::ShadowSway;
 use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
@@ -17,6 +18,7 @@ use crate::feature::scene::drawable::casters::shadow_caster_opacity::ShadowCaste
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::frame::frame_encoder::FrameEncoder;
+use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
@@ -1239,5 +1241,170 @@ fn draws_every_cascade_at_once_after_a_cut() {
       "cascade {index} after a cut"
     );
     assert!(cascade.drawn_static.is_none() && !cascade.is_kept && cascade.prefetch.is_none());
+  }
+}
+
+#[test]
+fn a_stray_tells_how_soon_its_map_stops_holding() {
+  let mut stray: CascadeStray = CascadeStray::default();
+
+  assert_eq!(stray.follow(0.0), None, "standing");
+  assert_eq!(stray.follow(0.25), Some(4));
+  assert_eq!(stray.follow(0.5), Some(3));
+  assert_eq!(stray.follow(0.5), None, "standing again");
+  assert_eq!(stray.follow(0.9), Some(1), "past it the next frame");
+  assert_eq!(stray.follow(0.6), None, "coming back");
+  assert_eq!(stray.follow(f32::INFINITY), Some(1), "never held");
+  assert_eq!(stray.follow(f32::INFINITY), None, "no further");
+
+  let mut slow: CascadeStray = CascadeStray::default();
+
+  assert_eq!(slow.follow(1e-12), Some(u32::MAX), "too slow to count the frames of");
+}
+
+// A map drawn anew before it stops holding is not where its next static layer, drawn ahead, is there in time.
+#[test]
+fn a_cascade_is_renewed_only_where_its_next_layer_comes_too_late() {
+  let Some(context) = create_test_context("to hold a cascade") else {
+    return;
+  };
+  let device: &wgpu::Device = &context.device;
+  let layout: wgpu::BindGroupLayout = ViewBinding::create_layout(device);
+  let mut cascade: ShadowCascadeView = ShadowCascadeView::new(device, &layout, 2);
+  let fit_moved = |cascade: &mut ShadowCascadeView, share: f32| {
+    let view: CameraView = camera(Vec3::X * 160.0 / 16.0 * share, (0.0, 10.0), 60.0);
+
+    cascade.cascade.fit(
+      &view,
+      &mut SunViewRays::new(&view),
+      Vec3::NEG_Y,
+      160.0,
+      2048,
+      StaticDepthRange {
+        nearest: -200.0,
+        farthest: 200.0,
+      },
+    );
+  };
+
+  fit_moved(&mut cascade, 0.0);
+  cascade.note_drawn(CascadeDraw::Static, cascade.cascade, 0, at(0.0), (false, false));
+
+  // Each case: how far the fit strayed by the frame before, the bands of its next layer drawn, and the frames answered.
+  for (before, bands, held_for) in [
+    (0.3, None, None),
+    (0.5, None, Some(2)),
+    (0.7, None, Some(1)),
+    (0.5, Some(BANDS - 1), None),
+    (0.5, Some(BANDS - 2), Some(2)),
+    (0.7, Some(BANDS - 1), Some(1)),
+  ] {
+    fit_moved(&mut cascade, before);
+    cascade.follow_stray();
+    fit_moved(&mut cascade, before + 0.2);
+    cascade.prefetch = bands.map(|bands| ShadowPrefetch {
+      fit: cascade.cascade,
+      contents: 0,
+      bands,
+      turn: TimeSliceTurn::default(),
+    });
+
+    assert_eq!(cascade.follow_stray(), held_for, "strayed {before}, {bands:?} bands");
+  }
+}
+
+// A turning camera strays the far cascades past their maps together: asked for ahead, their redraws share a
+// frame less than half as often, and come little oftener than the maps stop holding.
+#[test]
+fn cascades_strayed_together_seldom_share_a_frame() {
+  const FRAMES: u32 = 240;
+  let Some(context) = create_test_context("to hold the cascades") else {
+    return;
+  };
+  let device: &wgpu::Device = &context.device;
+  let layout: wgpu::BindGroupLayout = ViewBinding::create_layout(device);
+  let settings: RenderShadowSettings = RenderShadowSettings::default();
+
+  // The far cascades drawn on each frame of a turn of `pace` degrees a frame, asked for ahead or once they must.
+  let turn = |pace: f32, is_ahead: bool| -> Vec<u32> {
+    let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
+    let mut cascades: Vec<ShadowCascadeView> = (0..RENDER_MAX_SHADOW_CASCADES)
+      .map(|index| ShadowCascadeView::new(device, &layout, index))
+      .collect();
+
+    (0..FRAMES)
+      .map(|frame| {
+        let view: CameraView = camera(Vec3::ZERO, (frame as f32 * pace, 10.0), 67.5);
+        let mut rays: SunViewRays = SunViewRays::new(&view);
+
+        scheduler.begin(0.5, &[], &[]);
+        // What a turn draws beside them: the nearest cascade at once, and a small job always late.
+        scheduler.offer(LevelShadows::get_cascade_job(0, CascadeDraw::Static, true));
+        scheduler.offer_waited(TimeSliceJob::new_waiting(&["light shadows"], 0.01, 1.0, 8), 10);
+
+        for (index, cascade) in cascades.iter_mut().enumerate() {
+          cascade.cascade.fit(
+            &view,
+            &mut rays,
+            HIGH_SUN.normalize(),
+            settings.get_cascade_width(index),
+            2048,
+            StaticDepthRange {
+              nearest: -1000.0,
+              farthest: 1000.0,
+            },
+          );
+
+          if index == 0 {
+            continue;
+          }
+
+          let held_for: Option<u32> = cascade.follow_stray().filter(|_| is_ahead);
+          let is_now: bool = LevelShadows::is_drawn_now(index, cascade, true, false);
+
+          if is_now || held_for.is_some() {
+            cascade.turn.offer(
+              &mut scheduler,
+              LevelShadows::get_cascade_job(index, CascadeDraw::Static, is_now).with_hard_deadline(held_for),
+            );
+          } else {
+            cascade.turn.rest();
+          }
+        }
+
+        scheduler.grant();
+
+        cascades
+          .iter_mut()
+          .map(|cascade| {
+            let is_drawn: bool = cascade.turn.take(&scheduler) > 0;
+
+            if is_drawn {
+              cascade.note_drawn(CascadeDraw::Static, cascade.cascade, 0, at(0.0), (false, false));
+            }
+
+            u32::from(is_drawn)
+          })
+          .sum()
+      })
+      .collect()
+  };
+
+  for pace in [0.3, 0.7, 1.1, 1.6, 2.0] {
+    let ahead: Vec<u32> = turn(pace, true);
+    let late: Vec<u32> = turn(pace, false);
+    let count_shared = |drawn: &[u32]| drawn.iter().skip(1).filter(|drawn| **drawn > 1).count();
+
+    let (shared, late_shared): (usize, usize) = (count_shared(&ahead), count_shared(&late));
+    let (drawn, late_drawn): (u32, u32) = (ahead.iter().sum(), late.iter().sum());
+
+    assert!(
+      shared * 2 < late_shared,
+      "{pace} degrees a frame: {shared} frames drew several, {late_shared} once they must"
+    );
+    assert!(
+      drawn * 10 <= late_drawn * 11,
+      "{pace} degrees a frame: {drawn} draws, {late_drawn} once they must"
+    );
   }
 }

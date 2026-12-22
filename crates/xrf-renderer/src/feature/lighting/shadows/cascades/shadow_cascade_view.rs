@@ -1,8 +1,9 @@
 use xrf_math::glam::Vec3;
 
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
+use crate::feature::lighting::shadows::cascades::cascade_stray::CascadeStray;
 use crate::feature::lighting::shadows::cascades::shadow_prefetch::ShadowPrefetch;
-use crate::feature::lighting::shadows::level_shadows::SWEEP_SLICES;
+use crate::feature::lighting::shadows::level_shadows::{BANDS, RENEW_AHEAD, SWEEP_SLICES};
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
 use crate::lighting::sun::sun_cascade::SunCascade;
@@ -23,6 +24,8 @@ pub(crate) struct ShadowCascadeView {
   pub drawn_at: LevelTime,
   /// The fit its map was last drawn at, which a fit strayed too far from draws again whatever its stagger.
   pub drawn_fit: SunCascade,
+  /// How far its fit has strayed from that, and so how soon it is drawn whatever its stagger.
+  pub stray: CascadeStray,
   /// Its turn at the draws it wants.
   pub turn: TimeSliceTurn,
   /// Whether its map holds opaque dynamic casters (movable objects), standing where they stood when drawn:
@@ -60,6 +63,7 @@ impl ShadowCascadeView {
       drawn: None,
       drawn_at: LevelTime::default(),
       drawn_fit: SunCascade::default(),
+      stray: CascadeStray::default(),
       turn: TimeSliceTurn::default(),
       has_drawn_moving: false,
       is_kept: false,
@@ -113,6 +117,10 @@ impl ShadowCascadeView {
       _ => self.shown_static = Some(self.static_layer),
     }
 
+    if self.drawn_fit.version != fit.version {
+      self.stray = CascadeStray::default();
+    }
+
     self.drawn_fit = fit;
     self.has_drawn_moving = draw != CascadeDraw::Full && has_moving;
     self.is_kept = draw != CascadeDraw::Full && has_kept && has_moving;
@@ -122,6 +130,18 @@ impl ShadowCascadeView {
       self.static_fit = fit;
       self.prefetch = None;
     }
+  }
+
+  /// Follows its fit's stray from the one its map was drawn at, once a frame, and answers how many frames the map still
+  /// holds where that is ending: within `RENEW_AHEAD`, and its next static layer, drawn ahead, not there in time.
+  pub(crate) fn follow_stray(&mut self) -> Option<u32> {
+    let held_for: u32 = self.stray.follow(self.cascade.get_strayed(&self.drawn_fit))?;
+    let is_followed: bool = self.is_swapped()
+      || self
+        .prefetch
+        .is_some_and(|prefetch| BANDS.saturating_sub(prefetch.bands) < held_for);
+
+    (held_for <= RENEW_AHEAD && !is_followed).then_some(held_for)
   }
 
   /// Whether its static layer was replaced by the one drawn ahead since its map was drawn, which still shows the last.

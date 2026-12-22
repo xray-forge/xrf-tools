@@ -118,6 +118,9 @@ pub(crate) const SWEEP_MOST: u32 = SWEEP_SLICES / 2;
 pub(crate) const SWEEP_TURNS: [(u64, u64); RENDER_MAX_SHADOW_CASCADES] = [(1, 0), (2, 1), (4, 0), (4, 2)];
 /// The share of what a static layer may hold past which its next is drawn ahead.
 const PREFETCH_HOLD: f32 = 0.5;
+/// Frames before its map stops holding a cascade's static layer is asked for anew: with the frame it stops on, one for
+/// each cascade but the nearest, which draws every frame it moves.
+pub(crate) const RENEW_AHEAD: u32 = RENDER_MAX_SHADOW_CASCADES as u32 - 2;
 /// Static layers kept: one a cascade, and a second for each drawn ahead.
 const STATIC_LAYERS: u32 = (2 * RENDER_MAX_SHADOW_CASCADES - BANDED_FROM) as u32;
 
@@ -150,11 +153,13 @@ struct BandDue {
 }
 
 /// The draw a cascade asks for: how it is drawn, the fit it is drawn at, whether it is drawn at once whatever its
-/// stagger, and whether its kept layer's copy with its dynamic casters is drawn in its place while it waits.
+/// stagger, the frames its map still holds where that is ending, and whether its kept layer's copy with its dynamic
+/// casters is drawn in its place while it waits.
 struct CascadeRequest {
   draw: CascadeDraw,
   fit: SunCascade,
   is_urgent: bool,
+  held_for: Option<u32>,
   is_cached_while_waiting: bool,
 }
 

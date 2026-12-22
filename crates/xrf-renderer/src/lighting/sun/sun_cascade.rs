@@ -130,10 +130,11 @@ impl SunCascade {
 
   /// Whether a map drawn at `drawn` still holds this fit near enough to wait for its turn to be redrawn.
   ///
-  /// It holds at the same width and resolution, within `DRIFT` of the drawn centre on each axis, under a light turned
-  /// by less than moves a caster `TURN_TEXELS` texels, and with each end of the level's span along the light moved by
-  /// less than the `DEPTH_STEP` that `fit` keeps past it, less the turn's own move. The map is sampled with the matrix
-  /// it was drawn with, so this keeps every caster and receiver the span names within its depth.
+  /// It holds at the same width and resolution, within `DRIFT` of the drawn centre on each axis across the light, under
+  /// a light turned by less than moves a caster `TURN_TEXELS` texels, and with each end of the level's span along the
+  /// light moved by less than the `DEPTH_STEP` that `fit` keeps past it, less the turn's own move. The map is sampled
+  /// with the matrix it was drawn with, so this keeps every caster and receiver the span names within its depth,
+  /// wherever along the light the centre went.
   pub(crate) fn is_held_by(&self, drawn: &Self) -> bool {
     self.is_held_within(drawn, 1.0)
   }
@@ -154,7 +155,13 @@ impl SunCascade {
   /// Whether a map drawn at `drawn` holds this fit within `share` of what `is_held_by` allows: a map about to stop
   /// holding has its successor drawn ahead.
   pub(crate) fn is_held_within(&self, drawn: &Self, share: f32) -> bool {
-    let [x, y, z, width, resolution, nearest, farthest, light @ ..] = self.key;
+    self.get_strayed(drawn) <= share
+  }
+
+  /// How far this fit strayed from `drawn`, as the share of what a map drawn there holds: past one where it no longer
+  /// does (`is_held_by`), without end where it never would.
+  pub(crate) fn get_strayed(&self, drawn: &Self) -> f32 {
+    let [x, y, _, width, resolution, nearest, farthest, light @ ..] = self.key;
     let [
       drawn_x,
       drawn_y,
@@ -165,8 +172,13 @@ impl SunCascade {
       drawn_farthest,
       drawn_light @ ..,
     ] = drawn.key;
-    let slack: f32 = width * DRIFT * share;
     let facing: f32 = Vec3::from(light).dot(Vec3::from(drawn_light));
+
+    // A map never drawn compares as no number, which is neither equal nor facing.
+    if width != drawn_width || resolution != drawn_resolution || facing.is_nan() || facing <= 0.0 {
+      return f32::INFINITY;
+    }
+
     // The turn's sine, as a cosine this near one rounds to it.
     let turn: f32 = Vec3::from(light).cross(Vec3::from(drawn_light)).length();
     // Where along its light the drawn map's depth starts and ends.
@@ -177,18 +189,18 @@ impl SunCascade {
     let moved: f32 = (drawn_x.hypot(drawn_y) + width) * turn + drawn_from.abs().max(drawn_to.abs()) * (1.0 - facing);
     // `fit` draws a step past each end of the level's span, so an end that moved by less, the turn's move counted, is
     // still within the map.
-    let span_slack: f32 = (width * DEPTH_STEP - moved) * share;
-    let is_end_held = |end: f32, drawn_end: f32| end == drawn_end || (end - drawn_end).abs() <= span_slack;
+    let span_slack: f32 = width * DEPTH_STEP - moved;
+    let span_moved: f32 = (nearest - drawn_nearest).abs().max((farthest - drawn_farthest).abs());
+    let span: f32 = match (span_moved > 0.0, span_slack > 0.0) {
+      (false, _) => 0.0,
+      (true, true) => span_moved / span_slack,
+      (true, false) => f32::INFINITY,
+    };
+    let across: f32 = (x - drawn_x).abs().max((y - drawn_y).abs()) / (width * DRIFT);
 
-    width == drawn_width
-      && resolution == drawn_resolution
-      && is_end_held(nearest, drawn_nearest)
-      && is_end_held(farthest, drawn_farthest)
-      && facing > 0.0
-      && turn <= TURN_TEXELS * share * self.texel / self.back.max(1.0)
-      && [x - drawn_x, y - drawn_y, z - drawn_z]
-        .iter()
-        .all(|offset| offset.abs() <= slack)
+    across
+      .max(span)
+      .max(turn * self.back.max(1.0) / (TURN_TEXELS * self.texel))
   }
 
   /// The camera rows `first` to `last` (past the end) of its map `resolution` texels across are drawn by: its own, its

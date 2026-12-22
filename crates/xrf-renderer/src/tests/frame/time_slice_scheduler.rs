@@ -193,6 +193,61 @@ fn steps_a_late_job_off_the_large_draw_it_met() {
   assert!(drawn.windows(2).all(|pair| pair[1] - pair[0] <= 4), "{drawn:?}");
 }
 
+// Three draws that must be done two frames on take this frame and the two after it, one each; two need only those two.
+#[test]
+fn starts_a_draw_early_only_where_hard_deadlines_crowd() {
+  let granted = |deadlines: &[Option<u32>]| {
+    let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
+
+    scheduler.begin(0.5, &[], &[]);
+    // What must draw spends the budget, so nothing is granted for fitting it.
+    scheduler.offer(TimeSliceJob::new_now(&OTHER, 0.6, 1.0));
+
+    let tickets: Vec<TimeSliceTicket> = deadlines
+      .iter()
+      .map(|deadline| scheduler.offer(waiting(0.4, 4).with_hard_deadline(*deadline)))
+      .collect();
+
+    scheduler.grant();
+
+    tickets
+      .into_iter()
+      .map(|ticket| scheduler.is_granted(ticket))
+      .collect::<Vec<bool>>()
+  };
+
+  assert_eq!(granted(&[Some(2), Some(2), Some(2)]), [true, false, false]);
+  assert_eq!(granted(&[Some(2), Some(2)]), [false, false]);
+  assert_eq!(
+    granted(&[Some(2), Some(1), Some(1)]),
+    [false, true, false],
+    "the nearest first"
+  );
+  assert_eq!(granted(&[Some(1)]), [false], "one alone waits for its own");
+  assert_eq!(
+    granted(&[None, None, None]),
+    [false, false, false],
+    "none that may be late"
+  );
+}
+
+#[test]
+fn takes_a_crowded_hard_deadline_before_an_overdue_job() {
+  let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
+
+  scheduler.begin(0.0, &[], &[]);
+
+  let late: TimeSliceTicket = scheduler.offer_waited(waiting(0.1, 4), 9);
+  let first: TimeSliceTicket = scheduler.offer(waiting(1.0, 4).with_hard_deadline(Some(1)));
+  let second: TimeSliceTicket = scheduler.offer(waiting(1.0, 4).with_hard_deadline(Some(1)));
+
+  scheduler.grant();
+
+  assert!(scheduler.is_granted(first));
+  assert!(!scheduler.is_granted(second));
+  assert!(!scheduler.is_granted(late));
+}
+
 #[test]
 fn withdraws_what_a_view_offered() {
   let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();

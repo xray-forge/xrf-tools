@@ -14,6 +14,9 @@ pub(crate) struct TimeSliceJob {
   pub parts_least: u32,
   /// Frames it may wait at most; none for a job drawn this frame whatever the budget.
   pub wait_most: u32,
+  /// Frames until it must draw whatever the frame carries, its owner then offering it as due now, where waiting longer
+  /// would show; none where one past its wait is only late.
+  pub hard_deadline: Option<u32>,
 }
 
 impl TimeSliceJob {
@@ -26,6 +29,7 @@ impl TimeSliceJob {
       parts: 1,
       parts_least: 1,
       wait_most: 0,
+      hard_deadline: None,
     }
   }
 
@@ -38,6 +42,7 @@ impl TimeSliceJob {
       parts: 1,
       parts_least: 1,
       wait_most: wait_most.max(1),
+      hard_deadline: None,
     }
   }
 
@@ -49,6 +54,14 @@ impl TimeSliceJob {
     Self {
       parts,
       parts_least: parts_least.clamp(1, parts),
+      ..self
+    }
+  }
+
+  /// The same job, which must draw in `frames` frames whatever they carry; none where it may be late.
+  pub(crate) fn with_hard_deadline(self, frames: Option<u32>) -> Self {
+    Self {
+      hard_deadline: frames,
       ..self
     }
   }

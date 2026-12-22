@@ -117,7 +117,12 @@ impl LevelShadows {
           .band
           .get_or_insert_with(|| ViewBinding::new(device, view_layout));
 
-        if Self::offer_band(index, cascade, frame, scheduler) {
+        let is_static_offered: bool = self
+          .offers
+          .last()
+          .is_some_and(|offer| offer.index == index && offer.draw == CascadeDraw::Static);
+
+        if !is_static_offered && Self::offer_band(index, cascade, frame, scheduler) {
           self.band_offers.push(index);
         }
       }
@@ -233,6 +238,7 @@ impl LevelShadows {
         draw: CascadeDraw::Full,
         fit,
         is_urgent: cascade.has_drawn_moving,
+        held_for: None,
         is_cached_while_waiting: false,
       },
     ))
@@ -262,12 +268,14 @@ impl LevelShadows {
 
       scene.is_changed_since(contents, |sphere| frustum.reaches(sphere))
     });
+    // A map about to stop holding is drawn anew while its draw may still wait.
+    let held_for: Option<u32> = cascade.follow_stray();
     let is_held: bool = cascade.drawn_static.is_some()
       && !is_changed
       && if index == 0 {
         current.is_held_in_place_by(&static_fit)
       } else {
-        current.is_held_by(&static_fit)
+        current.is_held_by(&static_fit) && held_for.is_none()
       };
     // Trees kept only where the camera saw their shadows are drawn again once it turned or moved far from where it was.
     let is_left: bool = cascade.received_at.is_some_and(|(eye, look)| {
@@ -320,14 +328,15 @@ impl LevelShadows {
         draw,
         fit: draw.get_fit(current, static_fit, cascade.drawn_fit),
         is_urgent,
+        held_for,
         is_cached_while_waiting: state.is_cached_while_waiting(),
       },
     ))
   }
 
   /// Offers the draw a cascade asks for (`request`): at once for the nearest, one never drawn, staggering off, one whose
-  /// box strayed past its map, or an urgent one; else within its stagger, its kept layer's copy offered at once beside
-  /// it where that is drawn in its place while it waits.
+  /// box strayed past its map, or an urgent one; else within its stagger and before its map stops holding, its kept
+  /// layer's copy offered at once beside it where that is drawn in its place while it waits.
   fn offer(
     index: usize,
     cascade: &mut ShadowCascadeView,
@@ -337,14 +346,16 @@ impl LevelShadows {
       draw,
       fit,
       is_urgent,
+      held_for,
       is_cached_while_waiting,
     }: CascadeRequest,
   ) -> CascadeOffer {
     let is_now: bool = Self::is_drawn_now(index, cascade, frame.settings.is_staggered, is_urgent);
 
-    cascade
-      .turn
-      .offer(scheduler, Self::get_cascade_job(index, draw, is_now));
+    cascade.turn.offer(
+      scheduler,
+      Self::get_cascade_job(index, draw, is_now).with_hard_deadline(held_for),
+    );
 
     CascadeOffer {
       index,

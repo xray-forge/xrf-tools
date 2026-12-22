@@ -233,6 +233,18 @@ fn sun_cascade_is_held_by_its_map_through_a_walk_but_not_a_sharp_turn() {
   assert!(!fit_first(&create_camera(position, position - Vec3::Z), DOWN, 160.0).is_held_by(&drawn));
 }
 
+// The map spans the level along the light whatever the camera does, so only a move across the light strays it.
+#[test]
+fn sun_cascade_is_held_by_its_map_however_far_the_camera_moves_along_the_light() {
+  let position: Vec3 = Vec3::new(0.0, 1.7, 0.0);
+  let drawn: SunCascade = fit_first(&create_forward_camera(position), DOWN, 160.0);
+  let along: SunCascade = fit_first(&create_forward_camera(position - DOWN * 40.0), DOWN, 160.0);
+  let across: SunCascade = fit_first(&create_forward_camera(position + Vec3::X * 40.0), DOWN, 160.0);
+
+  assert!(along.is_held_by(&drawn));
+  assert!(!across.is_held_by(&drawn));
+}
+
 // A running clock turns the sun a little every frame; each side measures the level along its own light, so the turn
 // moves the level's span too.
 #[test]
