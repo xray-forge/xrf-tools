@@ -89,7 +89,7 @@ impl GameViewProvider {
     }
 
     WorldHostClock {
-      time: read.previous.state.blend_time_of_day(&read.latest.state, read.alpha),
+      time: GameFrame::blend_time_of_day(&read.previous, &read.latest, read.alpha),
       rate: read.latest.state.time_factor,
     }
   }

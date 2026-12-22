@@ -3,11 +3,11 @@ use std::time::{Duration, Instant};
 
 use xrf_collections::BTreeMap;
 use xrf_game_animation::{AnimationConfig, CreatureGait, CreatureGaits};
-use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind, MovementInputState, ViewState};
+use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind};
 use xrf_game_loop::{
   GameLoop, LoopClock, LoopFrame, LoopModelRead, LoopOutcome, LoopSession, LoopSpans, LoopState, LoopStepper,
 };
-use xrf_game_movement::{MovementCamera, MovementError, MovementInput, MovementMode, WalkMode, WalkStance};
+use xrf_game_movement::{MovementCamera, MovementError, MovementInput, WalkMode, WalkStance};
 use xrf_game_navigation::NavigationGrid;
 use xrf_game_objects::{
   ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports, ObjectVisual, TeleportCause,
@@ -18,8 +18,8 @@ use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
 use crate::fixtures::fixture_states::{
-  ARRIVAL, ARRIVAL_NODE, LEVEL, NEXT_LEVEL, SPAWN_LEVEL, assert_near, holds_player, navigation_grid, next_level,
-  player_control, player_id, press, record, state, static_data_mut, stepper, travel_state, walking_state,
+  ARRIVAL, ARRIVAL_NODE, LEVEL, NEXT_LEVEL, SPAWN_LEVEL, assert_near, holds_player, latest_frame, navigation_grid,
+  next_level, player_control, player_id, press, record, state, static_data_mut, stepper, travel_state, walking_state,
 };
 use crate::model::arrival::game_arrival_model::GameArrivalModel;
 use crate::model::arrival::game_arrival_model_read::GameArrivalModelRead;
@@ -250,33 +250,39 @@ fn runs_the_games_own_time_by_its_ticks() {
   assert!((stepper.get_frame().state.time_of_day - start - 10.0).abs() < 1e-3);
 }
 
+/// The test frame of `tick` at `time_of_day` seconds, `elapsed` game milliseconds into the game.
+fn frame_at(tick: u64, time_of_day: f32, elapsed: u64) -> LoopFrame<GameFrame> {
+  let mut frame: LoopFrame<GameFrame> = latest_frame(tick);
+
+  frame.state.time_of_day = time_of_day;
+  frame.state.elapsed = elapsed;
+
+  frame
+}
+
 #[test]
 fn runs_the_day_forward_across_midnight_between_frames() {
-  let frame = |time_of_day: f32| GameFrame {
-    camera: MovementCamera::default(),
-    view: ViewState::default(),
-    teleports: ObjectTeleports::default(),
-    held: MovementInputState::default(),
-    feet: Vec3::ZERO,
-    mode: MovementMode::Fly,
-    stance: WalkStance::Standing,
-    lean: 0.0,
-    control: 0.0,
-    gait: None,
-    is_limping: false,
-    ground: None,
-    time_of_day,
-    elapsed: 0,
-    time_factor: 10.0,
-    poses: Vec::new(),
-    level_entered: 0,
-    graph_level: None,
-    player: ObjectId::of_index(0),
-    hand: None,
-  };
-  let time: f32 = frame(86_399.0).blend_time_of_day(&frame(1.0), 0.5);
+  let time: f32 = GameFrame::blend_time_of_day(&frame_at(4, 86_399.99, 40), &frame_at(5, 0.01, 50), 0.5);
 
   assert!(time.abs() < 1e-2, "{time} is not midnight");
+}
+
+#[test]
+fn shows_no_hour_the_clock_was_set_past() {
+  let morning: LoopFrame<GameFrame> = frame_at(4, 9.0 * 3600.0, 40);
+  let noon: LoopFrame<GameFrame> = frame_at(5, 12.0 * 3600.0, 40 + 3 * 3_600_000 + 10);
+  let mut loaded: LoopFrame<GameFrame> = frame_at(5, 15.0 * 3600.0, 50);
+
+  loaded.restores = 1;
+
+  assert_eq!(
+    GameFrame::blend_time_of_day(&morning, &noon, 0.25),
+    noon.state.time_of_day
+  );
+  assert_eq!(
+    GameFrame::blend_time_of_day(&morning, &loaded, 0.25),
+    loaded.state.time_of_day
+  );
 }
 
 #[test]

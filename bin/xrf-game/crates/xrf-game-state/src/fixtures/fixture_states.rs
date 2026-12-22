@@ -148,6 +148,7 @@ pub fn latest_frame(tick: u64) -> LoopFrame<GameFrame> {
       ground: None,
       time_of_day: 9.0 * 3600.0,
       elapsed: tick * 10,
+      elapsed_per_tick: 10,
       time_factor: 10.0,
       poses: Vec::new(),
       level_entered: 0,

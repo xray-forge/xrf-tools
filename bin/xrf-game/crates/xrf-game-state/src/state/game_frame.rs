@@ -50,6 +50,9 @@ pub struct GameFrame {
   pub time_of_day: f32,
   /// Game milliseconds since the game began, never wrapping with the day.
   pub elapsed: u64,
+  /// Game milliseconds the clock runs in a tick. More than its ticks' worth between two frames means the clock was set
+  /// ahead, not run (`is_clock_set`).
+  pub elapsed_per_tick: u64,
   /// Game seconds per simulated second.
   pub time_factor: f32,
   /// Poses of every online object, by id.
@@ -66,11 +69,24 @@ pub struct GameFrame {
 }
 
 impl GameFrame {
-  /// Returns the time of day `alpha` of the way from this frame to `next`, wrapping forward across midnight.
-  pub fn blend_time_of_day(&self, next: &Self, alpha: f32) -> f32 {
-    let ahead: f32 = (next.time_of_day - self.time_of_day).rem_euclid(GameClock::DAY);
+  /// Returns the time of day `alpha` of the way from `previous` to `latest`, wrapping forward across midnight; the
+  /// latest's where the clock was set between them, as the hours it was set past are none to show.
+  pub fn blend_time_of_day(previous: &LoopFrame<Self>, latest: &LoopFrame<Self>, alpha: f32) -> f32 {
+    let (from, to): (f32, f32) = (previous.state.time_of_day, latest.state.time_of_day);
 
-    (self.time_of_day + ahead * alpha).rem_euclid(GameClock::DAY)
+    if Self::is_clock_set(previous, latest) {
+      return to;
+    }
+
+    (from + (to - from).rem_euclid(GameClock::DAY) * alpha).rem_euclid(GameClock::DAY)
+  }
+
+  /// Returns whether the game's clock was set between `previous` and `latest`, by a load or an advance to another time
+  /// of day, rather than run there by the ticks between them.
+  fn is_clock_set(previous: &LoopFrame<Self>, latest: &LoopFrame<Self>) -> bool {
+    let ran: u64 = latest.tick.saturating_sub(previous.tick) * latest.state.elapsed_per_tick;
+
+    latest.is_restored_since(previous) || latest.state.elapsed.saturating_sub(previous.state.elapsed) > ran
   }
 
   /// Returns the strongest jump of the player's camera between `previous` and `latest`, however far apart: a cut

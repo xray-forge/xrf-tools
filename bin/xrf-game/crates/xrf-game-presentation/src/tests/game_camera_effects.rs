@@ -215,6 +215,7 @@ fn walk_frame(tick: u64, held: &[MovementAction], control: f32) -> LoopFrame<Gam
       ground: Some(GroundState::OnGround),
       time_of_day: 0.0,
       elapsed: 0,
+      elapsed_per_tick: 10,
       time_factor: 1.0,
       poses: Vec::new(),
       level_entered: 0,

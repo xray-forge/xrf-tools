@@ -177,6 +177,7 @@ fn create_frame(tick: u64, position: Vec3) -> LoopFrame<GameFrame> {
       ground: None,
       time_of_day: 0.0,
       elapsed: 0,
+      elapsed_per_tick: 10,
       time_factor: 1.0,
       poses: Vec::new(),
       level_entered: 0,

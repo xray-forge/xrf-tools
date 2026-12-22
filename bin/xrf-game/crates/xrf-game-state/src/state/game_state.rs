@@ -561,6 +561,7 @@ impl LoopState for GameState {
         .map(|character| character.ground),
       time_of_day: self.progress.time.get_time_of_day(),
       elapsed: self.progress.time.get_elapsed(),
+      elapsed_per_tick: self.progress.time.get_elapsed_per_tick(),
       time_factor: self.progress.time.get_clock().factor,
       poses: objects
         .get_online()

@@ -61,17 +61,27 @@ impl GameTime {
     self.elapsed
   }
 
+  /// Returns game milliseconds the clock runs over one of the loop's ticks; zero before the first step.
+  pub fn get_elapsed_per_tick(&self) -> u64 {
+    self.get_elapsed_over(self.step)
+  }
+
   /// Returns game seconds since midnight.
   pub fn get_time_of_day(&self) -> f32 {
     self.clock.get_time_of_day(self.elapsed as f64 / 1000.0)
   }
 
-  /// Advances by the game time a simulated `step` covers at the clock factor, rounded to the millisecond. Exact at Call
-  /// of Pripyat 10 ms ticks and factor ten.
+  /// Advances by the game time a simulated `step` covers at the clock factor.
   pub(crate) fn advance(&mut self, step: Duration) {
+    self.elapsed = self.elapsed.saturating_add(self.get_elapsed_over(step));
+  }
+
+  /// The game milliseconds a simulated `step` covers at the clock factor, rounded to the millisecond. Exact at Call of
+  /// Pripyat 10 ms ticks and factor ten.
+  fn get_elapsed_over(&self, step: Duration) -> u64 {
     let game: f64 = step.as_secs_f64() * f64::from(self.clock.factor) * 1000.0;
 
-    self.elapsed = self.elapsed.saturating_add(game.round() as u64);
+    game.round() as u64
   }
 }
 
