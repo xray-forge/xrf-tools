@@ -17,7 +17,7 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "lint": "eslint . --max-warnings 0 --cache --cache-location target/eslint/cache.json --cache-strategy content",
-    "storybook": "storybook dev --port 6006 --exact-port --no-open",
+    "storybook": "storybook dev --port 6006 --exact-port",
     "build:storybook": "storybook build --output-dir target/storybook",
     "format": "prettier --write --ignore-path ../../.prettierignore \"**/*.(js|cjs|mjs|ts|tsx|md)\" && pnpm run lint --fix"
   },
@@ -54,7 +54,7 @@
   "devDependencies": {
     "@jest/globals": "catalog:",
     "@storybook/addon-a11y": "^11.0.5",
-    "@storybook/react-vite": "^10.6.9",
+    "@storybook/react-vite": "^11.0.5",
     "@tailwindcss/vite": "catalog:",
     "@testing-library/jest-dom": "catalog:",
     "@testing-library/react": "catalog:",
@@ -72,7 +72,7 @@
     "prettier-plugin-tailwindcss": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "storybook": "^10.6.9",
+    "storybook": "^11.0.5",
     "typescript": "catalog:",
     "vite": "catalog:"
   }
