@@ -222,6 +222,23 @@ fn asks_play_to_travel_to_a_level_of_its_graph_named_in_any_case() {
   );
 }
 
+/// A seamless travel leaves the game played, so the line is told apart by the load alone.
+#[test]
+fn refuses_to_travel_while_a_load_runs_over_the_game_played() {
+  let mut played: ServerConsole = ServerConsole::running(LoopSession::default());
+  let mut line: GameServerLine<'_> = played.server.lend(&played.log_levels, &mut played.effects);
+
+  line.is_loading = true;
+
+  let answer: ConsoleAnswer = wait_line(&mut played.registry.execute(&mut line, "travel hilltop"));
+
+  assert_eq!(
+    answer,
+    ConsoleAnswer::fail("The game is moving to a level already: travel again once it is there")
+  );
+  assert!(played.take_effects().is_empty());
+}
+
 #[test]
 fn asks_play_to_preload_a_level_of_its_graph_only_while_a_game_plays() {
   let mut played: ServerConsole = ServerConsole::running(LoopSession::default());
@@ -500,6 +517,7 @@ fn says_no_answer_came_once_the_loop_stopped_before_reading() {
     frame: None,
     is_development: true,
     is_played: true,
+    is_loading: false,
     levels: Vec::new(),
     log_levels: &played.log_levels,
     effects: &mut played.effects,

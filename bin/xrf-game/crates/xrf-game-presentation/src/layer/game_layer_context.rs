@@ -158,6 +158,7 @@ impl<'a> GameLayerContext<'a> {
   ) -> GameConsoleRequestId {
     let view: &GameView = self.view;
     let flow: GameFlowStage = self.server.get_stage();
+    let is_loading: bool = self.server.is_loading();
     let levels: Vec<String> = self.list_levels();
     let hud_visibility: Arc<GameHudVisibility> = Arc::clone(self.flow.get_hud_visibility());
     let reply: ConsoleReply = execute(
@@ -167,6 +168,7 @@ impl<'a> GameLayerContext<'a> {
         window_input: &mut self.window_input,
         main_times: &self.main_times,
         flow,
+        is_loading,
         levels,
         saves: self.server.get_saves(),
         hud_visibility: &hud_visibility,
@@ -295,6 +297,7 @@ impl<'a> GameLayerContext<'a> {
   /// Completes console line `text` as Tab does: the completed line and choices with hints.
   pub fn complete_console(&mut self, text: &str) -> ConsoleCompletion {
     let flow: GameFlowStage = self.server.get_stage();
+    let is_loading: bool = self.server.is_loading();
     let levels: Vec<String> = self.list_levels();
 
     self.console.complete(
@@ -303,6 +306,7 @@ impl<'a> GameLayerContext<'a> {
         window_input: &mut self.window_input,
         main_times: &self.main_times,
         flow,
+        is_loading,
         levels,
         saves: self.server.get_saves(),
         hud_visibility: self.flow.get_hud_visibility(),

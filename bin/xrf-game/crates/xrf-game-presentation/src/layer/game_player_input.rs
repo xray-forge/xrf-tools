@@ -18,13 +18,13 @@ use crate::layer::game_player_situation::GamePlayerSituation;
 
 /// Player layer input handling for events no layer above kept. Following the actor, the mouse turns the control
 /// rotation and bound keys become the player's commands; with a free camera, the mouse turns it, movement keys fly it,
-/// the wheel sets speed and Escape ends the flight. While the loop is held every key of the player's is dropped, as
-/// X-Ray drops them, and those down as the hold begins are let go, staying so until pressed again. A release is sent
-/// only for what is held: the actor's keys as the loop took them (`GamePlayerHeld`), the trigger and the sights as last
-/// sent, so any other release sends and records nothing.
+/// the wheel sets speed and Escape ends the flight. While the player is held every key of theirs is dropped, as X-Ray
+/// drops them, and those down as the hold begins are let go, staying so until pressed again. A release is sent only for
+/// what is held: the actor's keys as the loop took them (`GamePlayerHeld`), the trigger and the sights as last sent, so
+/// any other release sends and records nothing.
 #[derive(Debug, Default)]
 pub struct GamePlayerInput {
-  /// Whether the loop was held when last looked at.
+  /// Whether the player was held when last looked at.
   was_held: bool,
   /// Whether the view followed a free camera when last looked at.
   was_free: bool,
@@ -83,7 +83,7 @@ impl GamePlayerInput {
     press.map_or(GameInputReply::Unhandled, |press| self.press(press, situation, acts))
   }
 
-  /// Takes the bound key `press`: the player's, dropped while the loop is held, or the overlay's, left to it.
+  /// Takes the bound key `press`: the player's, dropped while they are held, or the overlay's, left to it.
   fn press(
     &mut self,
     press: GameBindingPress,

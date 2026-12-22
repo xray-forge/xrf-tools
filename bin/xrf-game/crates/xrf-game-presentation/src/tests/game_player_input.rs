@@ -2,9 +2,11 @@ use std::time::{Duration, Instant};
 
 use xrf_game_contract::{MovementAction, MovementInputKind, MovementInputState, WeaponCommand};
 use xrf_game_inventory::InventoryCommand;
+use xrf_game_loop::LoopPace;
 use xrf_game_movement::{MovementCamera, MovementInput};
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformScancode};
-use xrf_game_state::GameControl;
+use xrf_game_server::GameFlowStage;
+use xrf_game_state::{GameControl, GamePauseReason};
 use xrf_math::glam::Vec3;
 
 use crate::input::game_binding_press::GameBindingPress;
@@ -597,6 +599,30 @@ fn a_step_is_a_hold_to_the_keys_and_lets_go_of_nothing_twice() {
     assert!(player.take(trigger(false)).1.is_empty());
     assert!(player.take(trigger(true)).1.is_empty());
     assert!(player.update().is_empty());
+  }
+}
+
+/// A load holds the player over a loop running on, as under a save put in place, so keys let go meanwhile stay let go.
+#[test]
+fn holds_the_player_under_a_load_or_a_pause_and_not_in_play() {
+  let paused: LoopPace = LoopPace::Paused {
+    tick: 7,
+    holds: vec![GamePauseReason::MENU],
+  };
+
+  for (stage, pace, is_held) in [
+    (GameFlowStage::Menu, None, false),
+    (GameFlowStage::Loading, None, true),
+    (GameFlowStage::Loading, Some(&LoopPace::Running), true),
+    (GameFlowStage::Loading, Some(&paused), true),
+    (GameFlowStage::Playing, Some(&LoopPace::Running), false),
+    (GameFlowStage::Playing, Some(&paused), true),
+  ] {
+    assert_eq!(
+      GamePlayerSituation::is_player_held(stage, pace),
+      is_held,
+      "{stage:?}, {pace:?}"
+    );
   }
 }
 

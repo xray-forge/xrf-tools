@@ -186,10 +186,8 @@ impl<P: GameLoadParts> GameServer<P> {
   /// Returns the game a save of `origin` is put in place of: the one settled on the save's spawn and level; `None`
   /// otherwise.
   fn find_restorable(&self, origin: &SaveOrigin) -> Option<&GameSimulation> {
-    let is_settled: bool = self.get_stage() == GameFlowStage::Playing;
-
     self.simulation.as_ref().filter(|simulation| {
-      is_settled
+      !self.is_loading()
         && simulation.get_save_context().get_spawn() == origin.spawn
         && simulation.get_level() == origin.level.name
     })
@@ -252,10 +250,10 @@ impl<P: GameLoadParts> GameServer<P> {
   ///
   /// # Errors
   ///
-  /// Returns an error unless the game is settled (played, with no load holding it), or for a replay, which changes
-  /// levels where its recording did.
+  /// Returns an error unless the game is settled (played, with no load running), or for a replay, which changes levels
+  /// where its recording did.
   pub(crate) fn travel(&mut self, level: &str) -> XrfResult<()> {
-    if self.get_stage() != GameFlowStage::Playing {
+    if self.simulation.is_none() || self.is_loading() {
       return Err(XrfError::invalid(
         "a level changes only in a game played, with no load running",
       ));
@@ -682,16 +680,25 @@ impl<P: GameLoadParts> GameServer<P> {
     std::mem::take(&mut self.events)
   }
 
-  /// Returns the flow stage: loading while a load of any kind holds the game, else playing, the game settled, or no
-  /// game.
+  /// Returns the flow stage: loading while a load holds the game, else playing, a seamless travel under way or not
+  /// (`is_loading`), or no game.
   pub fn get_stage(&self) -> GameFlowStage {
-    if self.load.is_some() {
+    if self
+      .load
+      .as_ref()
+      .is_some_and(|load| load.kind != GameLoadKind::SeamlessTravel)
+    {
       GameFlowStage::Loading
     } else if self.simulation.is_some() {
       GameFlowStage::Playing
     } else {
       GameFlowStage::Menu
     }
+  }
+
+  /// Returns whether a load runs, a seamless travel's over a game played on included.
+  pub fn is_loading(&self) -> bool {
+    self.load.is_some()
   }
 
   /// Returns the running game's simulation, held by a load or played; `None` while it opens or none runs.

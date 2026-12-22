@@ -135,6 +135,11 @@ fn travels_seamlessly_to_a_level_still_held_the_loop_playing_on_and_the_view_tol
       !simulation(&server).get_pace().is_held_by(GamePauseReason::LOAD),
       "a seamless travel never holds the loop"
     );
+    assert_eq!(
+      server.get_stage(),
+      GameFlowStage::Playing,
+      "the player plays on while it crosses"
+    );
     server.wait(WAIT);
     server.pump().expect("the game runs on");
 
@@ -156,10 +161,37 @@ fn travels_seamlessly_to_a_level_still_held_the_loop_playing_on_and_the_view_tol
     "the view is told before the loop takes the level"
   );
   assert_eq!(simulation(&server).get_level(), "hilltop");
+  assert_eq!(
+    server.get_stage(),
+    GameFlowStage::Playing,
+    "its view has not released it"
+  );
+  assert!(server.is_loading());
 
   server.release(load);
 
   assert_eq!(server.get_stage(), GameFlowStage::Playing);
+  assert!(!server.is_loading());
+  drop(held);
+}
+
+/// The game is played while it crosses, yet the crossing is a load still, which another travel would cut short.
+#[test]
+fn refuses_a_travel_while_a_seamless_one_runs() {
+  let mut server: GameServer<ShownParts> = create_played_server_with("seamless-refusal", &level_files(), |_| {});
+  let host: Arc<GameHost> = Arc::clone(simulation(&server).get_levels().get_host());
+  let held: GameLevel = GameLevel::open(&host, "hilltop", &create_test_pool(1)).expect("the level opens");
+
+  server.travel("hilltop").expect("a settled game travels");
+
+  assert_eq!(server.get_stage(), GameFlowStage::Playing);
+  assert!(
+    server
+      .travel("shore")
+      .expect_err("refused")
+      .to_string()
+      .contains("a level changes only in a game played, with no load running")
+  );
   drop(held);
 }
 

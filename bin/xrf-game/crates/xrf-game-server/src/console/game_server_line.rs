@@ -30,6 +30,8 @@ pub struct GameServerLine<'a> {
   pub is_development: bool,
   /// Whether a game is played: open, with no load's view over it.
   pub is_played: bool,
+  /// Whether a load runs, over a game played on as a seamless level change included: no level change begins under it.
+  pub is_loading: bool,
   /// Game graph level names of the game running, in graph order; empty with none.
   pub levels: Vec<String>,
   /// The process logger's levels, which `log level` shows and sets.

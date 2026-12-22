@@ -139,6 +139,7 @@ impl GameRunConsole {
             frame: None,
             is_development: self.is_development,
             is_played: self.server.get_stage() == GameFlowStage::Playing,
+            is_loading: self.server.is_loading(),
             levels: simulation.map(GameSimulation::list_level_names).unwrap_or_default(),
             log_levels: &self.log_levels,
             effects: &mut effects,
@@ -221,8 +222,8 @@ impl GameRunConsole {
     }
   }
 
-  /// Pumps the server until no load holds the game, keeping each load's failure in `failures`, and one that has not
-  /// settled by [`Self::SETTLE_DEADLINE`].
+  /// Pumps the server until no load runs, keeping each load's failure in `failures`, and one that has not settled by
+  /// [`Self::SETTLE_DEADLINE`].
   ///
   /// # Errors
   ///
@@ -230,7 +231,7 @@ impl GameRunConsole {
   fn settle(&mut self, failures: &mut Vec<String>) -> XrfResult<()> {
     let deadline: Instant = Instant::now() + Self::SETTLE_DEADLINE;
 
-    while self.server.get_stage() == GameFlowStage::Loading {
+    while self.server.is_loading() {
       if Instant::now() >= deadline {
         failures.push(format!(
           "The game did not settle in {} s",

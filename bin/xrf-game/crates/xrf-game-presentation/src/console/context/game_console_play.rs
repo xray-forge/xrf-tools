@@ -14,6 +14,8 @@ pub struct GameConsolePlay<'a> {
   pub(crate) hud_visibility: &'a GameHudVisibility,
   pub(crate) main_times: &'a GameMainTimes,
   pub(crate) flow: GameFlowStage,
+  /// Whether a load runs, over a game played on included, lent on to the server's line.
+  pub(crate) is_loading: bool,
   /// Game graph level names of the game running, in graph order; empty with none.
   pub(crate) levels: Vec<String>,
   /// The run's saves, lent on to the server's line; `None` for a run that keeps none.

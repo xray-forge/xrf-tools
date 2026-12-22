@@ -57,6 +57,7 @@ pub fn lend_play<'a>(
     hud_visibility: &HUD_SHOWN,
     main_times: &UNTIMED,
     flow: GameFlowStage::Playing,
+    is_loading: false,
     levels: Vec::new(),
     saves: None,
     frame: None,

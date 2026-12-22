@@ -19,8 +19,8 @@ use crate::layer::game_player_taken::GamePlayerTaken;
 use crate::view::game_camera_manager::GameCameraManager;
 
 /// Game itself as the bottom layer, taking what no layer above kept through `GamePlayerInput`. Each frame it checks the
-/// loop still steps and plays step events such as footsteps. The player is held while the loading view covers the
-/// level, and the control rotation follows a replay.
+/// loop still steps and plays step events such as footsteps. A load holds the player as a pause does, and the control
+/// rotation follows a replay.
 #[derive(Debug, Default)]
 pub struct GamePlayerLayer {
   input: GamePlayerInput,
@@ -38,7 +38,10 @@ impl GamePlayerLayer {
     let simulation: Option<&GameSimulation> = context.server.get_simulation();
     let situation: GamePlayerSituation<'_> = GamePlayerSituation {
       camera_manager: &camera_manager,
-      is_held: simulation.is_some_and(|simulation| !simulation.get_pace().is_running()),
+      is_held: GamePlayerSituation::is_player_held(
+        context.server.get_stage(),
+        simulation.map(GameSimulation::get_pace).as_ref(),
+      ),
       is_replaying: simulation.is_some_and(|simulation| simulation.get_loop().is_replaying()),
       taken: simulation
         .and_then(GameSimulation::get_latest)
@@ -80,10 +83,6 @@ impl GamePlayerLayer {
 
 impl GameLayer<GameLayerContext<'_>> for GamePlayerLayer {
   fn take_event(&mut self, event: &PlatformEvent, context: &mut GameLayerContext<'_>) -> GameInputReply {
-    if context.server.get_stage() == GameFlowStage::Loading {
-      return GameInputReply::Unhandled;
-    }
-
     // The screenshot key is the overlay's, which takes it before this layer whatever holds the input.
     let press: Option<GameBindingPress> = context.flow.get_running().and_then(|running| running.read_input(event));
 

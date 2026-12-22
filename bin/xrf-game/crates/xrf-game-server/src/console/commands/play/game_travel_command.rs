@@ -46,6 +46,12 @@ impl ConsoleDeclaration<GameServerFamily> for GameTravelCommand {
       )));
     }
 
+    if line.is_loading {
+      return ConsoleReply::Now(ConsoleAnswer::fail(
+        "The game is moving to a level already: travel again once it is there",
+      ));
+    }
+
     if line.get_loop().is_some_and(GameLoop::is_replaying) {
       return ConsoleReply::Now(ConsoleAnswer::fail(
         "The game replays a recording, which enters its own levels",

@@ -1,6 +1,7 @@
 //! A save loaded while a game plays: put in place of the game settled on its spawn and level, under a load of its own
 //! held until its view releases it, or opened from its spawn as a new session; and its asker answered however it ends.
 
+use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
 
@@ -8,17 +9,20 @@ use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::LoopPace;
 use xrf_game_save::{SaveListing, SaveName};
 use xrf_game_state::{GamePauseReason, GameRules};
+use xrf_job::testing::create_test_pool;
 use xrf_logging::{LogFilter, LogLevels};
 
 use crate::console::commands::save::game_save_command::GameSaveCommand;
 use crate::console::game_server_commands::GameServerCommands;
 use crate::console::game_server_line::GameServerLine;
-use crate::fixtures::fixture_game_server::{create_played_server, wait_failure};
+use crate::fixtures::fixture_game_server::{create_played_server_with, wait_failure};
 use crate::fixtures::fixture_server::{WAIT, saves_directory};
 use crate::flow::game_flow_stage::GameFlowStage;
 use crate::flow::game_server::GameServer;
 use crate::flow::game_server_notice::GameServerNotice;
 use crate::flow::game_simulation::GameSimulation;
+use crate::host::game_host::GameHost;
+use crate::level::game_level::GameLevel;
 use crate::load::game_load_id::GameLoadId;
 use crate::load::game_load_kind::GameLoadKind;
 use crate::load::game_load_parts::GameLoadParts;
@@ -30,6 +34,7 @@ use crate::save::game_save_read::GameSaveRead;
 use crate::save::game_server_saves::GameServerSaves;
 use crate::session::game_load_source::GameLoadSource;
 use crate::tests::fixtures::ShownParts;
+use crate::tests::session::fixtures::level_files;
 
 /// Name of the save every test writes of the game played.
 const NAME: &str = "first light";
@@ -55,8 +60,16 @@ fn save_name() -> SaveName {
 /// Creates a server of parts `P` playing the test game, keeping its saves in directories named `name`, with the game
 /// saved as [`NAME`]; returns it with the tick saved at.
 fn create_saved_server<P: GameLoadParts<Start = (), Level = ()>>(name: &str) -> (GameServer<P>, u64) {
-  let server: GameServer<P> =
-    create_played_server(name).with_saves(GameServerSaves::new(saves_directory(&format!("server-{name}"))));
+  create_saved_server_with(name, &[])
+}
+
+/// Creates a saved server as [`create_saved_server`] does, its tree holding the level files `levels`, by path.
+fn create_saved_server_with<P: GameLoadParts<Start = (), Level = ()>>(
+  name: &str,
+  levels: &[(&str, Vec<u8>)],
+) -> (GameServer<P>, u64) {
+  let server: GameServer<P> = create_played_server_with(name, levels, |_| {})
+    .with_saves(GameServerSaves::new(saves_directory(&format!("server-{name}"))));
   let tick: u64 = saves(&server)
     .save(simulation(&server).lend_console(), Some(save_name()), None)
     .recv_timeout(WAIT)
@@ -250,6 +263,7 @@ fn refuses_travel_and_saves_while_a_save_is_put_in_place() {
       frame: None,
       is_development: true,
       is_played: server.get_stage() == GameFlowStage::Playing,
+      is_loading: server.is_loading(),
       levels: Vec::new(),
       log_levels: &log_levels,
       effects: &mut Vec::new(),
@@ -439,6 +453,39 @@ fn leaves_the_load_of_a_game_started_over_a_save_alone() {
       ..
     }] if *failed == load
   ));
+}
+
+/// The level under the player is about to change, so the save opens its game anew rather than take the crossing's place
+/// over a level the loop leaves next.
+#[test]
+fn opens_a_save_loaded_during_a_seamless_travel_from_its_spawn() {
+  let (mut server, _): (GameServer<ShownParts>, u64) =
+    create_saved_server_with("restore-over-crossing", &level_files());
+  let host: Arc<GameHost> = Arc::clone(simulation(&server).get_levels().get_host());
+  let held: GameLevel = GameLevel::open(&host, "hilltop", &create_test_pool(1)).expect("the level opens");
+
+  server.travel("hilltop").expect("a settled game travels");
+
+  assert_eq!(server.get_stage(), GameFlowStage::Playing);
+
+  server.take_notices();
+
+  let (read, answer): (GameSaveRead, Receiver<GameLoadAnswer>) = read(&server);
+
+  server.load_read(read);
+
+  assert!(matches!(
+    server.take_notices().as_slice(),
+    [
+      GameServerNotice::Stopped,
+      GameServerNotice::Loading {
+        kind: GameLoadKind::Opening,
+        ..
+      },
+    ]
+  ));
+  assert!(matches!(answer.try_recv(), Ok(Ok(GameLoadOutcome::Opening { .. }))));
+  drop(held);
 }
 
 /// The save is what the player asked for last, so a travel still waiting for its preload does not follow it.

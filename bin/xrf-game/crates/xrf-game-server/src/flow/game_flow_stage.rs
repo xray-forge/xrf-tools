@@ -6,7 +6,7 @@ pub enum GameFlowStage {
   /// A load holds the game: it opens, changes levels or takes a save, or a run showing it has not yet released its view
   /// of the load.
   Loading,
-  /// A game is played.
+  /// A game is played, on through a seamless level change too.
   Playing,
 }
 

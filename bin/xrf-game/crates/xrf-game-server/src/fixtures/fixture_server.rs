@@ -123,6 +123,7 @@ impl GameServerFixture {
       frame: None,
       is_development: true,
       is_played: self.is_played(),
+      is_loading: false,
       levels: self.list_levels(),
       log_levels,
       effects,

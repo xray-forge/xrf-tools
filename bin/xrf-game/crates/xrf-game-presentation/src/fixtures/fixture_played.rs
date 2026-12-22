@@ -150,6 +150,7 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
         hud_visibility: &self.hud_visibility,
         main_times: &self.main_times,
         flow,
+        is_loading: false,
         levels,
         saves: self.server.saves.as_ref(),
         frame: None,
