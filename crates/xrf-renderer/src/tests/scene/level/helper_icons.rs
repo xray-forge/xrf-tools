@@ -97,7 +97,7 @@ fn generate_helper_icon_atlas() {
       ),
       inner
     );
-    let tree: usvg::Tree = usvg::Tree::from_str(&svg, &usvg::Options::default())
+    let tree: usvg::Tree = usvg::Tree::from_str(&svg, &usvg::Options::default(), &usvg::Resolvers::default())
       .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
     let mut pixmap: tiny_skia::Pixmap =
       tiny_skia::Pixmap::new(HelperIconAtlas::CELL, HelperIconAtlas::CELL).expect("a cell has pixels");

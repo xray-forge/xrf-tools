@@ -1,9 +1,9 @@
 use std::fmt::Write;
 use std::path::Path;
-use std::sync::{Arc, OnceLock};
+use std::sync::LazyLock;
 
 use image::{Rgba, RgbaImage};
-use resvg::usvg::fontdb::Database;
+use resvg::usvg::FontdbResolver;
 use resvg::{tiny_skia, usvg};
 use xrf_editor_core::TauriResult;
 use xrf_fs::StagedFile;
@@ -334,12 +334,12 @@ impl AnnotationCanvas {
   ///
   /// Returns an error for an SVG that cannot be read, or a size of no pixels.
   pub(crate) fn rasterise(svg: &str, (width, height): (u32, u32)) -> TauriResult<RgbaImage> {
-    let options: usvg::Options<'_> = usvg::Options {
-      fontdb: Self::get_system_fonts(),
-      ..usvg::Options::default()
+    let resolvers: usvg::Resolvers<'_> = usvg::Resolvers {
+      font: Self::get_system_fonts(),
+      ..usvg::Resolvers::default()
     };
-    let tree: usvg::Tree =
-      usvg::Tree::from_str(svg, &options).map_err(|error| format!("Failed to read the annotations: {error}"))?;
+    let tree: usvg::Tree = usvg::Tree::from_str(svg, &usvg::Options::default(), &resolvers)
+      .map_err(|error| format!("Failed to read the annotations: {error}"))?;
     let mut pixmap: tiny_skia::Pixmap = tiny_skia::Pixmap::new(width, height)
       .ok_or_else(|| format!("Cannot draw the annotations at {width} by {height} pixels"))?;
     let size: tiny_skia::Size = tree.size();
@@ -362,16 +362,10 @@ impl AnnotationCanvas {
   }
 
   /// The system fonts, read once per run since reading takes a few hundred milliseconds.
-  fn get_system_fonts() -> Arc<Database> {
-    static SYSTEM_FONTS: OnceLock<Arc<Database>> = OnceLock::new();
+  fn get_system_fonts() -> &'static FontdbResolver {
+    static SYSTEM_FONTS: LazyLock<FontdbResolver> = LazyLock::new(FontdbResolver::system);
 
-    Arc::clone(SYSTEM_FONTS.get_or_init(|| {
-      let mut fonts: Database = Database::new();
-
-      fonts.load_system_fonts();
-
-      Arc::new(fonts)
-    }))
+    &SYSTEM_FONTS
   }
 
   fn escape(text: &str) -> String {
