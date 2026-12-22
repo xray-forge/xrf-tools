@@ -1,52 +1,51 @@
-use xrf_renderer_core::{GraphBuffer, GraphBufferAccess, GraphDeclaration, StorageValue, StorageValueMut};
+use xrf_renderer_core::{GraphBuffer, GraphDeclaration, StorageValue, StorageValueMut, UniformBinding};
 
-use crate::feature::view::record::lighting_handles::LightingHandles;
-use crate::feature::weather::sky::irradiance::sky_harmonics::SkyHarmonics;
+use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::weather::sky::irradiance::sky_irradiance_parameters::SkyIrradianceParameters;
+use crate::feature::weather::sky::irradiance::sky_level_uniform::SkyLevelUniform;
 use crate::feature::weather::sky::sky_parameters::SkyParameters;
-use crate::frame::readback::value_readback::ValueReadback;
-use crate::pass::level_passes::LevelPasses;
+use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
-/// Linear lighting's sky irradiance: the harmonics the GPU projects the sky into each frame, copied out without
-/// waiting, and the last that came back, which the lighting uniform carries to every pass lighting by the hemisphere.
+/// Linear lighting's sky irradiance: the frame's first pass projects the sky as the frame draws it into harmonics and
+/// writes the frame's lighting with the levels they give it, so every pass after it lights by the sky it shows, a
+/// weather's or a clock's jump in the same frame.
 pub(crate) struct SkyIrradiance {
-  buffer: wgpu::Buffer,
-  readback: ValueReadback<SkyHarmonics>,
-  harmonics: SkyHarmonics,
+  /// The lighting as levelled last, a `LightingUniform` every pass binds as its uniform.
+  levelled: wgpu::Buffer,
+  level: SkyLevelUniform,
 }
 
 impl SkyIrradiance {
   pub(crate) fn new(device: &wgpu::Device) -> Self {
     Self {
-      buffer: device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some("sky harmonics"),
-        size: size_of::<SkyHarmonics>() as u64,
-        usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
+      levelled: device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("levelled lighting"),
+        size: size_of::<LightingUniform>() as u64,
+        usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::UNIFORM,
         mapped_at_creation: false,
       }),
-      readback: ValueReadback::new(device, "sky harmonics readback"),
-      harmonics: SkyHarmonics::default(),
+      level: SkyLevelUniform::default(),
     }
   }
 
-  /// The harmonics last read back, refreshed from a copy back since the last frame; none projected before the first.
-  pub(crate) fn take_harmonics(&mut self) -> SkyHarmonics {
-    if let Some(Ok(harmonics)) = self.readback.take() {
-      self.harmonics = harmonics;
-    }
-
-    self.harmonics
+  /// Takes what brings this frame's sky to the light's `level`.
+  pub(crate) fn prepare(&mut self, level: SkyLevelUniform) {
+    self.level = level;
   }
 
-  /// Projects the sky this frame and copies the harmonics out, unless an earlier copy is still on its way.
-  pub(crate) fn add_passes<'a>(
+  /// Projects the `sky` this frame and answers the view's lighting at the levels it gives, which every pass declared
+  /// after this one binds in its place.
+  pub(crate) fn add_pass<'a>(
     &'a self,
-    GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
-    passes: LevelPasses<'a>,
-    sky: &SkyParameters<'a>,
-    lit: &LightingHandles<'a>,
-  ) {
-    let buffer: GraphBuffer = bindings.import_buffer(&mut *graph, "sky harmonics", &self.buffer);
+    GraphDeclaration {
+      graph,
+      bindings,
+      runtime,
+    }: GraphDeclaration<'_, 'a>,
+    ViewRecord { passes, lit, .. }: ViewRecord<'a>,
+    sky: SkyParameters<'a>,
+  ) -> UniformBinding<LightingUniform> {
+    let levelled: GraphBuffer = bindings.import_buffer(&mut *graph, "levelled lighting", &self.levelled);
     let parameters: SkyIrradianceParameters<'_> = SkyIrradianceParameters {
       sky_cube_0: sky.sky_cube_0,
       sky_cube_1: sky.sky_cube_1,
@@ -57,32 +56,16 @@ impl SkyIrradiance {
       sky_clamp: sky.sky_clamp,
       sky_repeat: sky.sky_repeat,
       lighting: lit.lighting,
+      sky_level: runtime.push_uniform(&self.level),
       exposure: StorageValue::new(lit.exposure),
-      harmonics: StorageValueMut::new(buffer),
+      levelled: StorageValueMut::new(levelled),
     };
 
     graph
       .add_compute_pass("sky irradiance")
       .parameters(&parameters)
       .record(move |context| passes.weather.sky_irradiance.record(context, &parameters));
-    graph
-      .add_encoder_pass("sky irradiance readback")
-      .buffer(buffer, GraphBufferAccess::CopySource)
-      .keep()
-      .record(move |context| {
-        let source: &wgpu::Buffer = context.get_buffer(buffer);
 
-        self.readback.record(context.get_encoder(), source, 0);
-      });
-  }
-
-  /// Asks for the harmonics copied out with the frame just submitted.
-  pub(crate) fn request(&self) {
-    self.readback.request();
-  }
-
-  /// Drops the harmonics a frame that was never submitted copied out.
-  pub(crate) fn abandon(&self) {
-    self.readback.abandon();
+    UniformBinding::from_buffer(levelled)
   }
 }

@@ -175,6 +175,64 @@ fn derives_bindings_naga_accepts_in_a_shader() {
     .unwrap();
 }
 
+/// `Scale`'s body: each input times the settings' factor.
+const SCALE: &str = "output[id.x] = input[id.x] * u32(settings.factor.x);";
+
+/// A compute pipeline binding `P` whose 64 invocations run `body` over their index, `id`.
+fn create_pipeline<P: PassParameters>(
+  device: &wgpu::Device,
+  runtime: &mut GraphRuntime,
+  body: &str,
+) -> wgpu::ComputePipeline {
+  let mut declarations: ShaderDeclarations = ShaderDeclarations::new();
+
+  P::declare(&mut declarations);
+
+  let module: wgpu::ShaderModule = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+    label: Some(P::LAYOUT_KEY),
+    source: wgpu::ShaderSource::Wgsl(
+      format!(
+        "{}\n{}\n@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id: vec3<u32>) {{ {body} }}",
+        declarations.to_wgsl(),
+        P::get_wgsl_bindings()
+      )
+      .into(),
+    ),
+  });
+  let layout: wgpu::PipelineLayout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+    label: Some(P::LAYOUT_KEY),
+    bind_group_layouts: &[Some(&runtime.bind_groups.get_layout::<P>(device))],
+    ..Default::default()
+  });
+
+  device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+    label: Some(P::LAYOUT_KEY),
+    layout: Some(&layout),
+    module: &module,
+    entry_point: Some("main"),
+    compilation_options: Default::default(),
+    cache: None,
+  })
+}
+
+/// The words `buffer` holds once every submission is done.
+fn read_words((device, queue): (&wgpu::Device, &wgpu::Queue), buffer: &wgpu::Buffer) -> Vec<u32> {
+  let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
+    label: Some("readback"),
+    size: buffer.size(),
+    usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+    mapped_at_creation: false,
+  });
+  let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&Default::default());
+
+  encoder.copy_buffer_to_buffer(buffer, 0, &readback, 0, buffer.size());
+  queue.submit([encoder.finish()]);
+  readback.slice(..).map_async(wgpu::MapMode::Read, |_| {});
+  device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
+
+  bytemuck::cast_slice(&readback.slice(..).get_mapped_range().unwrap()).to_vec()
+}
+
 #[test]
 fn binds_parameters_in_a_compute_pass_and_reuses_the_bind_group() {
   let Some((device, queue)) = crate::tests::test_device::create_device() else {
@@ -191,7 +249,6 @@ fn binds_parameters_in_a_compute_pass_and_reuses_the_bind_group() {
   };
   let input_buffer: wgpu::Buffer = buffer("input", wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST);
   let output_buffer: wgpu::Buffer = buffer("output", wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC);
-  let readback: wgpu::Buffer = buffer("readback", wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ);
 
   queue.write_buffer(
     &input_buffer,
@@ -200,36 +257,7 @@ fn binds_parameters_in_a_compute_pass_and_reuses_the_bind_group() {
   );
 
   let mut runtime: GraphRuntime = GraphRuntime::new(&device, &queue);
-  let mut declarations: ShaderDeclarations = ShaderDeclarations::new();
-
-  Scale::declare(&mut declarations);
-
-  let module: wgpu::ShaderModule = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-    label: Some("scale"),
-    source: wgpu::ShaderSource::Wgsl(
-      format!(
-        "{}\n{}\n@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id: vec3<u32>) {{
-           output[id.x] = input[id.x] * u32(settings.factor.x);
-         }}",
-        declarations.to_wgsl(),
-        Scale::get_wgsl_bindings()
-      )
-      .into(),
-    ),
-  });
-  let layout: wgpu::PipelineLayout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-    label: Some("scale"),
-    bind_group_layouts: &[Some(&runtime.bind_groups.get_layout::<Scale>(&device))],
-    ..Default::default()
-  });
-  let pipeline: wgpu::ComputePipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-    label: Some("scale"),
-    layout: Some(&layout),
-    module: &module,
-    entry_point: Some("main"),
-    compilation_options: Default::default(),
-    cache: None,
-  });
+  let pipeline: wgpu::ComputePipeline = create_pipeline::<Scale>(&device, &mut runtime, SCALE);
 
   for factor in [2.0f32, 3.0] {
     let settings = runtime.push_uniform(&Settings {
@@ -274,14 +302,7 @@ fn binds_parameters_in_a_compute_pass_and_reuses_the_bind_group() {
     "the second frame binds the same resources"
   );
 
-  let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&Default::default());
-
-  encoder.copy_buffer_to_buffer(&output_buffer, 0, &readback, 0, size);
-  queue.submit([encoder.finish()]);
-  readback.slice(..).map_async(wgpu::MapMode::Read, |_| {});
-  device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
-
-  let words: Vec<u32> = bytemuck::cast_slice(&readback.slice(..).get_mapped_range().unwrap()).to_vec();
+  let words: Vec<u32> = read_words((&device, &queue), &output_buffer);
 
   assert_eq!(
     words[..4],
@@ -289,6 +310,88 @@ fn binds_parameters_in_a_compute_pass_and_reuses_the_bind_group() {
     "the second frame's factor, read at its own offset"
   );
   assert_eq!(words[63], 189);
+}
+
+/// A uniform bound from a graph buffer is declared to the graph, which runs the pass writing it first, and reads what
+/// that pass wrote this frame.
+#[test]
+fn reads_a_uniform_an_earlier_pass_of_the_frame_wrote() {
+  let Some((device, queue)) = crate::tests::test_device::create_device() else {
+    return;
+  };
+  let size: u64 = 64 * 4;
+  let buffer = |label: &'static str, size: u64, usage: wgpu::BufferUsages| {
+    device.create_buffer(&wgpu::BufferDescriptor {
+      label: Some(label),
+      size,
+      usage: usage | wgpu::BufferUsages::STORAGE,
+      mapped_at_creation: false,
+    })
+  };
+  let state_size: u64 = size_of::<Settings>() as u64;
+  let given_buffer: wgpu::Buffer = buffer("given", size, wgpu::BufferUsages::COPY_DST);
+  let state_buffer: wgpu::Buffer = buffer("state", state_size, wgpu::BufferUsages::UNIFORM);
+  let output_buffer: wgpu::Buffer = buffer("output", size, wgpu::BufferUsages::COPY_SRC);
+  let mut words: Vec<u32> = (0..64u32).collect();
+
+  // The settings the first pass reads at the buffer's head are the input's first words too.
+  words[..4].copy_from_slice(&[2.0f32.to_bits(); 4]);
+  queue.write_buffer(&given_buffer, 0, bytemuck::cast_slice(&words));
+
+  let mut runtime: GraphRuntime = GraphRuntime::new(&device, &queue);
+  let head_pipeline: wgpu::ComputePipeline = create_pipeline::<Head>(
+    &device,
+    &mut runtime,
+    "if (id.x == 0u) { state.factor = settings.factor + 3.0; }",
+  );
+  let scale_pipeline: wgpu::ComputePipeline = create_pipeline::<Scale>(&device, &mut runtime, SCALE);
+  let mut graph: FrameGraph<'_> = FrameGraph::new();
+  let given = graph.import_buffer(GraphBufferDescriptor::new("given", size));
+  let output = graph.import_buffer(GraphBufferDescriptor::new("output", size));
+  let state = graph.import_buffer(GraphBufferDescriptor::new("state", state_size));
+  let head: Head = Head {
+    settings: StorageValue::new(given),
+    state: StorageValueMut::new(state),
+  };
+  let scale: Scale = Scale {
+    settings: UniformBinding::from_buffer(state),
+    input: StorageArray::new(given),
+    output: StorageArrayMut::new(output),
+  };
+
+  assert!(
+    scale
+      .list_buffer_accesses()
+      .contains(&(state, GraphBufferAccess::Uniform))
+  );
+  assert_eq!(scale.list_dynamic_offsets(), [0]);
+
+  graph.add_compute_pass("head").parameters(&head).record(|context| {
+    context.bind(&head);
+    context.get_pass().set_pipeline(&head_pipeline);
+    context.get_pass().dispatch_workgroups(1, 1, 1);
+  });
+  graph.add_compute_pass("scale").parameters(&scale).record(|context| {
+    context.bind(&scale);
+    context.get_pass().set_pipeline(&scale_pipeline);
+    context.get_pass().dispatch_workgroups(1, 1, 1);
+  });
+
+  let compiled = graph.compile(&GraphCompileOptions::default()).unwrap();
+  let mut bindings: GraphBindings<'_> = GraphBindings::new();
+
+  bindings
+    .bind_buffer(given, &given_buffer)
+    .bind_buffer(state, &state_buffer)
+    .bind_buffer(output, &output_buffer);
+  queue.submit(
+    compiled
+      .execute((&device, &queue), &mut runtime, &bindings)
+      .unwrap()
+      .commands,
+  );
+
+  assert_eq!(read_words((&device, &queue), &output_buffer)[4..7], [20, 25, 30]);
 }
 
 #[test]

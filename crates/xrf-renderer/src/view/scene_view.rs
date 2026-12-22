@@ -77,6 +77,8 @@ pub(crate) struct SceneView {
   held_time: Option<LevelTime>,
   /// How far it has caught up with its camera's cuts.
   settle: ViewSettle,
+  /// The cuts its lighting made as of its last frame (`RenderViewFrame::lighting_cuts`).
+  lighting_cuts: u64,
   /// What it owed again after its latest cut settled.
   audit: ViewAudit,
   /// How far this frame fades to black, as its camera's host covers a jump (`CameraFrame::fade`).
@@ -96,6 +98,7 @@ impl SceneView {
       last_time: None,
       held_time: None,
       settle: ViewSettle::default(),
+      lighting_cuts: 0,
       audit: ViewAudit::default(),
       fade: 0.0,
     }
@@ -365,7 +368,7 @@ impl SceneView {
       &scene.statics,
       self.features.wind.get_uniform(),
     )?;
-    let record: ViewRecord<'a> = ViewRecord {
+    let mut record: ViewRecord<'a> = ViewRecord {
       passes,
       view,
       textures,
@@ -374,6 +377,7 @@ impl SceneView {
       cull: self.features.statics.get_cull(),
       shadow_culls: self.features.shadow_culls.import(&mut *graph, &mut *bindings),
       lit: self.import_lighting(GraphDeclaration::new(graph, bindings, runtime), passes),
+      sky: self.features.sky.import(&mut *graph, &mut *bindings, passes),
       untraced: bindings.import_view(
         &mut *graph,
         "reflections none",
@@ -382,6 +386,12 @@ impl SceneView {
     };
 
     graph.begin_group("scene");
+
+    // The sky settles the light's levels, so what it lights reads them of this frame's sky.
+    record.lit.lighting = self
+      .features
+      .sky
+      .add_irradiance_pass(GraphDeclaration::new(graph, bindings, runtime), record);
 
     let drawn: SceneRecorded<'a> = self.record_scene(scene, GraphDeclaration::new(graph, bindings, runtime), record);
 
@@ -427,7 +437,7 @@ impl SceneView {
       marks: handles.nothing,
     };
 
-    let lit: LightingRecorded<'a> = self.record_lighting(
+    let lit: LightingRecorded = self.record_lighting(
       scene,
       GraphDeclaration::new(graph, bindings, runtime),
       record,

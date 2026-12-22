@@ -118,8 +118,8 @@ impl WeatherPasses {
     use crate::feature::weather::sky::dome::sky_behind_parameters::SkyBehindParameters;
     use crate::feature::weather::sky::dome::sky_haze_parameters::SkyHazeParameters;
     use crate::feature::weather::sky::dome::sky_motion_parameters::SkyMotionParameters;
-    use crate::feature::weather::sky::irradiance::sky_harmonics::SkyHarmonics;
     use crate::feature::weather::sky::irradiance::sky_irradiance_parameters::SkyIrradianceParameters;
+    use crate::feature::weather::sky::irradiance::sky_level_uniform::SkyLevelUniform;
     use crate::feature::weather::sky::prefilter::sky_prefilter_parameters::SkyPrefilterParameters;
     use crate::feature::weather::sky::prefilter::sky_prefilter_uniform::SkyPrefilterUniform;
     use crate::feature::weather::sky::sky_parameters::SkyParameters;
@@ -156,7 +156,7 @@ impl WeatherPasses {
       .declare::<FogScatteringUniform>()
       .declare::<PuddleSitesUniform>()
       .declare::<SkyPrefilterUniform>()
-      .declare::<SkyHarmonics>()
+      .declare::<SkyLevelUniform>()
       .declare::<WetUniform>();
     modules
       .add::<WaterDepthParameters>("generated/static/water")?

@@ -69,6 +69,8 @@ impl ExposureHistogramUniform {
   /// The share of a scene's distance from a daylit exterior it keeps, as the engine's own exposure adapts only a
   /// little of the way.
   pub(crate) const KEPT_SHARE: f32 = 0.81;
+  /// What the law's scale changes by a stop its land brightens, log2: what it does not keep.
+  pub(crate) const LAW_SLOPE: f32 = Self::KEPT_SHARE - 1.0;
   /// Stops under the aim the physical light levels show the darkest scene at most, so a moonlit night shows dark but
   /// readable; the authored levels' dark never reaches it.
   pub(crate) const PHYSICAL_DARKEST_STOPS: f32 = 4.0;
@@ -99,14 +101,20 @@ impl ExposureHistogramUniform {
     scale * Self::DAYLIT_LOG.exp2()
   }
 
-  /// The scale the law exposes a frame whose `land` averages so much (log2 at a scale of one) at, raised by
-  /// `compensation`, as `cs_settle` settles it with no dark's limit: a daylit exterior's average brought `DAYLIT_STOPS`
-  /// under the aim, the frame keeping `KEPT_SHARE` of its distance from it, within the scale's bounds.
-  pub(crate) fn get_law_scale(compensation: f32, land: f32) -> f32 {
-    let aim: f32 = Self::MIDDLE_GREY.log2() + compensation + Self::DAYLIT_STOPS;
-    let shown: f32 = aim + Self::KEPT_SHARE * (land - Self::DAYLIT_LOG);
+  /// The scale the law exposes a frame whose land averages one cd/m² at, log2, raised by `compensation`: each stop its
+  /// land is brighter changes it by `LAW_SLOPE`. As `cs_settle` settles it with no dark's limit: a daylit exterior's
+  /// average brought `DAYLIT_STOPS` under the aim, a frame keeping `KEPT_SHARE` of its distance from it, within the
+  /// scale's bounds.
+  pub(crate) fn get_law_offset(compensation: f32) -> f32 {
+    Self::MIDDLE_GREY.log2() + compensation + Self::DAYLIT_STOPS - Self::KEPT_SHARE * Self::DAYLIT_LOG
+  }
 
-    (shown - land).clamp(Self::LEAST_SCALE_LOG, Self::MOST_SCALE_LOG).exp2()
+  /// The scale the law exposes a frame whose `land` averages so much (log2 at a scale of one) at (`get_law_offset`).
+  #[cfg(test)]
+  pub(crate) fn get_law_scale(compensation: f32, land: f32) -> f32 {
+    (Self::get_law_offset(compensation) + Self::LAW_SLOPE * land)
+      .clamp(Self::LEAST_SCALE_LOG, Self::MOST_SCALE_LOG)
+      .exp2()
   }
 
   /// The authored levels' scale for the engine's scale `engine`, raised by `compensation`: the authored frame is the

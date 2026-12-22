@@ -197,6 +197,7 @@ fn draw_views(
           cull: view.statics.get_cull(),
           shadow_culls: shadow_handles,
           lit,
+          sky: None,
           untraced: none,
         },
       );

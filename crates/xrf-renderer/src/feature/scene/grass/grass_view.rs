@@ -383,6 +383,7 @@ impl ViewFeature for GrassView {
     match restart {
       ViewRestart::Motion => self.wind = GrassWind::default(),
       ViewRestart::Cut => self.is_cut = true,
+      ViewRestart::Light => {}
     }
 
     self.bent = None;

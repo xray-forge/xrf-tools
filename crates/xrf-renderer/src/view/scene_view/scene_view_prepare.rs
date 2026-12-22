@@ -296,6 +296,7 @@ impl SceneView {
   ) {
     self.shared.lighting = LightingUniform::new(frame.lighting, frame.view.view, frame.options, lighting_frame);
     self.shared.lighting.height_fog.w *= FogFeature::get_indoor_share(level.camera_hemi);
+    self.features.sky.prepare_irradiance(frame, lighting_frame);
   }
 
   /// Writes where the rain shadow map and the level's surface now stand into what reads them, once `commit_time_sliced`
@@ -425,7 +426,6 @@ impl SceneView {
       is_mip_chain_bloomed: features.bloom.is_mip_chain_drawn(),
       is_engine_built: features.bloom.is_engine_built(),
       grass_reach: features.grass.get_cascade_reach(),
-      light: self.shared.lighting.get_light_encoding(),
       display: self.shared.display,
       grain_frame: noise_frame,
       fade: self.fade,

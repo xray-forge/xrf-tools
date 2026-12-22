@@ -132,7 +132,7 @@ impl ReflectionHistory {
     if let Some(frames) = &mut self.frames {
       match restart {
         ViewRestart::Motion => frames.restart(),
-        ViewRestart::Cut => frames.invalidate(),
+        ViewRestart::Cut | ViewRestart::Light => frames.invalidate(),
       }
     }
 

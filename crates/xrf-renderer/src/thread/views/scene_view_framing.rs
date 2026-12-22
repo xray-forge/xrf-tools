@@ -23,6 +23,8 @@ pub(crate) struct SceneViewFraming<'a> {
   pub drawn: RenderRect,
   pub options: &'a RenderViewOptions,
   pub lighting: &'a RenderLighting,
+  /// How often that lighting cut to another (`RenderViewFrame::lighting_cuts`); a capture's own never does.
+  pub lighting_cuts: u64,
   pub weather: Option<&'a Arc<RenderLevelWeather>>,
   /// What it draws over its frame, and what of its level is selected; none for a map's tile.
   pub overlays: Option<&'a ViewportOverlays>,

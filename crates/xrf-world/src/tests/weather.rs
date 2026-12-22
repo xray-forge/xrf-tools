@@ -162,6 +162,92 @@ fn fades_into_another_weather_once_its_skies_are_up() {
   assert!((sun_of(&done) - 1.5).abs() < 1e-6);
 }
 
+// A cut shows nothing of a sky still going up: what was shown stays until it is, then the cut is counted as it lands.
+#[test]
+fn cuts_to_another_weather_and_time_once_their_skies_are_up() {
+  let start: Instant = Instant::now();
+  let mut player: WeatherPlayer = WeatherPlayer::default();
+  let show = |player: &mut WeatherPlayer, after: u64, is_up: bool| -> (f32, u64) {
+    let at: Instant = start + Duration::from_millis(after);
+    let lit: RenderLighting = player.advance(at, [0.0; 3], ThunderPlay::Held, |_| is_up).unwrap();
+
+    (sun_of(&lit), player.get_cuts())
+  };
+
+  player.take(Some(afternoon()), WorldWeatherTransition::Cut);
+  player.seek(NOON as f32);
+
+  assert_eq!(
+    show(&mut player, 0, true),
+    (0.5, 1),
+    "the first lighting is itself a cut"
+  );
+
+  let bright: PlayedWeather = PlayedWeather::cycle(
+    vec![keyframe(0, 1.5), keyframe(NOON, 1.5)],
+    Arc::new(WorldLevelWeather::default()),
+  );
+
+  player.take(Some(bright), WorldWeatherTransition::Cut);
+
+  assert_eq!(show(&mut player, 10, false), (0.5, 1), "its skies still going up");
+  assert_eq!(show(&mut player, 20, true), (1.5, 2), "whole on one frame");
+
+  player.take(Some(afternoon()), WorldWeatherTransition::Cut);
+  show(&mut player, 30, true);
+  player.seek((NOON + 7200) as f32);
+
+  assert_eq!(show(&mut player, 40, false), (0.5, 3));
+
+  // A clock dragged along seeks again before its skies are up, and the wait it began with still ends it.
+  player.seek((NOON + 7100) as f32);
+
+  assert_eq!(show(&mut player, 1000, false).1, 3);
+
+  player.seek((NOON + 7200) as f32);
+
+  assert_eq!(
+    show(&mut player, 2040, false),
+    (1.0, 4),
+    "after two seconds, whatever is up"
+  );
+
+  // A fade crosses over, which cuts nothing.
+  player.take(Some(afternoon()), WorldWeatherTransition::Fade);
+
+  for after in [2100, 3000, 6000] {
+    assert_eq!(show(&mut player, after, true).1, 4);
+  }
+
+  player.take(None, WorldWeatherTransition::Cut);
+
+  assert_eq!(player.get_cuts(), 5, "to the default lighting");
+}
+
+// What a cut waits with is what was shown to the last value, the hour, the fog and the wind among them: an hour ahead of
+// its sky would light the old sky by the new sun.
+#[test]
+fn holds_what_was_shown_whole_while_a_cut_waits_for_its_skies() {
+  let start: Instant = Instant::now();
+  let mut player: WeatherPlayer = WeatherPlayer::default();
+
+  player.take(Some(afternoon()), WorldWeatherTransition::Cut);
+  player.seek(NOON as f32);
+
+  let shown: RenderLighting = player.advance(start, [0.0; 3], ThunderPlay::Held, |_| true).unwrap();
+
+  player.seek((NOON + 7200) as f32);
+
+  let mut show = |after: u64, is_up: bool| -> RenderLighting {
+    let at: Instant = start + Duration::from_millis(after);
+
+    player.advance(at, [0.0; 3], ThunderPlay::Held, |_| is_up).unwrap()
+  };
+
+  assert_eq!(show(10, false), shown);
+  assert_eq!(show(20, true).time_of_day, (NOON + 7200) as f32);
+}
+
 /// A plain cycle on a level whose effect `fx` lasts a minute.
 fn with_effect() -> PlayedWeather {
   let effect: Vec<WeatherDescriptor> = vec![keyframe(0, 2.0), keyframe(60, 2.0)];

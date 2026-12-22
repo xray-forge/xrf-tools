@@ -47,7 +47,7 @@ fn frame_exposure(state: Lighting, exposure: Exposure) -> f32 {
 }
 
 // The share of the frame's exposure the game's pictures (the sky, the clouds, the fog's colour) are shown at
-// (`PictureShares`), so they show as the engine's curve shows them at the authored levels: one there.
+// (`Lighting::pictures`), so they show as the engine's curve shows them at the authored levels: one there.
 fn picture_share(state: Lighting) -> f32 {
   return state.pictures.x;
 }
@@ -64,7 +64,7 @@ fn picture_exposure(state: Lighting, exposure: Exposure) -> f32 {
 }
 
 // Whether the pictures' share is of the pre-exposure rather than of the frame's exposure
-// (`PictureShares::is_pre_exposed`): at the physical levels, whose sky has an exposure of its own.
+// (`Lighting::pictures`): at the physical levels, whose sky has an exposure of its own.
 fn are_pictures_pre_exposed(state: Lighting) -> bool {
   return state.pictures.y > 0.5;
 }

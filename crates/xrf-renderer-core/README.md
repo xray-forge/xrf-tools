@@ -191,7 +191,9 @@ kinds).
 
 **`UniformBinding<T>`** (from `GraphRuntime::push_uniform`) binds the upload ring's buffer once, with the value's offset
 as a dynamic offset, so one bind group serves every frame's uniforms. The buffer is resolved at bind time, after
-`execute` flushed the ring, so a grown ring is never bound stale.
+`execute` flushed the ring, so a grown ring is never bound stale. `UniformBinding::from_buffer` binds the value at the
+head of a graph buffer instead, one an earlier pass of the frame may have written: the graph sees it read, and a
+parameter struct takes either.
 
 **Storage.** A storage field takes a graph buffer. `StorageArray::new_range` binds part of one, from an offset aligned
 to the device's storage offset alignment.

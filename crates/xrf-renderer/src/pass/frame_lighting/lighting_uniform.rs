@@ -11,18 +11,22 @@ use crate::feature::image::exposure::adaptation::pre_exposure::PreExposure;
 use crate::feature::lighting::bitmask::bitmask_search::BitmaskSearch;
 use crate::feature::tracing::reflections::trace::reflection_trace::ReflectionTrace;
 use crate::lighting::srgb::{anchored_light, authored_light};
-use crate::pass::frame_lighting::light_encoding::LightEncoding;
 use crate::pass::frame_lighting::lighting_frame::LightingFrame;
-use crate::pass::frame_lighting::picture_shares::PictureShares;
 
 /// The lighting the shaders read as their `Lighting`: one viewport's, since the sun is given in its view space.
+///
+/// Linear lighting takes its levels from the sky as the frame draws it, which only the GPU knows: the frame's first
+/// pass (`SkyIrradiance`) projects the sky and writes this again with them (`levelled_lighting` in
+/// `common/sky_level.wgsl`), and every pass reads that one. What that pass writes is named so here; the CPU leaves it
+/// as if there were no sky.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 #[shader(name = "Lighting")]
 pub(crate) struct LightingUniform {
   /// Towards the sun, in view space.
   pub to_sun: Vec4,
-  /// The sun's colour, then its specular weight, at the pre-exposure.
+  /// The sun's colour, then its specular weight, at the pre-exposure. At the anchored levels the projected sky's: the
+  /// sun anchored over the hemisphere and the ambient, here over the ambient alone.
   pub sun: Vec4,
   /// The ambient light, at the pre-exposure.
   pub ambient: Vec4,
@@ -30,14 +34,14 @@ pub(crate) struct LightingUniform {
   pub environment: Vec4,
   /// The irradiance's stand-in, then one once both cubes are up.
   pub sky_irradiance: Vec4,
-  /// The sky's irradiance over π as harmonics, which linear lighting lights the hemisphere by (`SkyHarmonics`), times
-  /// the hemisphere's light scale: the first's `w` one once the sky was projected.
+  /// The sky's irradiance over π as order-2 spherical harmonics in the engine's units, which linear lighting lights the
+  /// hemisphere by, the projected sky's; none under the engine's light.
   pub sky_harmonics: [Vec4; 9],
-  /// What the sky's light the reflections read is multiplied by, per channel: at the anchored levels the scale its
-  /// harmonics take to the anchored hemisphere (`SkyHarmonics::get_level_scale`), so a rough reflection of the sky and
-  /// the diffuse light the sky gives agree where both join as linear light; one elsewhere, and while the sky is too
-  /// dark to have a shape. Then the share of the fog's colour the sky along the view gives (`RenderFogColour`) at the
-  /// anchored levels while the harmonics hold the sky's shape; nought elsewhere, the fog the weather's colour.
+  /// What the sky's light the reflections read is multiplied by, per channel, the projected sky's: at the anchored
+  /// levels the scale its harmonics take to the anchored hemisphere, so a rough reflection of the sky and the diffuse
+  /// light the sky gives agree where both join as linear light; one elsewhere, and while the sky is too dark to have a
+  /// shape. Then the share of the fog's colour the sky along the view gives (`RenderFogColour`) at the anchored levels
+  /// while the harmonics hold the sky's shape; nought elsewhere, the fog the weather's colour.
   pub sky_reflected: Vec4,
   /// The fog's colour as the weather authors it (a display value: the passes take it along their view through
   /// `common/fog_colour`), then one where it fogs.
@@ -60,8 +64,8 @@ pub(crate) struct LightingUniform {
   pub engine: Vec4,
   /// The scale the frame's light is written at per cd/m² (`PreExposure`), then the last frame's, by which a history is
   /// brought to this one's, then the cd/m² a light of one in the engine's units stands for (`LightUnits`), the weather's
-  /// and the local lights'. The sun and the ambient here arrive at the weather's and the pre-exposure; the shaders give
-  /// the light they make from the engine's values the same.
+  /// (at the physical levels the projected sky's) and the local lights'. The sun and the ambient here arrive at the
+  /// weather's and the pre-exposure; the shaders give the light they make from the engine's values the same.
   pub pre_exposure: Vec4,
   /// How much light the occlusion's creases bounce back (VBAO's alone), then ones where the scene is
   /// lit, the exposure adapts and the occlusion darkens.
@@ -95,8 +99,9 @@ pub(crate) struct LightingUniform {
   /// The roughness from which a traced reflection fades into the prefiltered sky, and past which a surface is not
   /// traced; then how bright the studio's panels are that surfaces reflect (`common/studio`), nothing for none.
   pub reflection_cut: Vec4,
-  /// The share of the frame's exposure the game's pictures (the sky, the clouds, the fog's colour) are shown at
-  /// (`PictureShares`), then one where it is of the pre-exposure.
+  /// The share of the frame's exposure the game's pictures (the sky, the clouds, the fog's colour) are shown at, the
+  /// whole of it but at the physical levels, where it is the projected sky's (`PictureLaw`) and, the second one, of the
+  /// pre-exposure.
   pub pictures: Vec4,
   /// The gain the lights took (`LightUnits::light_gain`) where their diffuse sum is decoded once, as the engine's display
   /// shows it (`authored_diffuse` in `common/hmodel`), at the authored levels, nought elsewhere; then the sun's colour as
@@ -139,9 +144,9 @@ impl LightingUniform {
     let environment: Vec3 = lighting.get_environment(scales);
 
     // The sun as the world lights it at the physical levels, a white surface facing it showing its illuminance over π;
-    // at the anchored levels anchored over the hemisphere a level surface facing up takes and the ambient, its specular
-    // following it; else the weather's, its specular weighed as the engine weighs it, which the authored levels'
-    // `hmodel` adds to the diffuse in display values as the engine's does (`hmodel_terms`).
+    // at the anchored levels anchored over the ambient, its specular following it; else the weather's, its specular
+    // weighed as the engine weighs it, which the authored levels' `hmodel` adds to the diffuse in display values as the
+    // engine's does (`hmodel_terms`).
     let sun: Vec4 = match frame.daylight {
       Some(daylight) => {
         let sun: Vec3 = daylight.sun / std::f32::consts::PI;
@@ -149,12 +154,7 @@ impl LightingUniform {
         (sun * pre_exposure.current).extend(get_light_specular(sun, true) * pre_exposure.current)
       }
       None if is_anchored => {
-        // The hemisphere's zenith as the irradiance pass last looked it up, the weather's stand-in cube's before.
-        let zenith: Vec3 = frame
-          .sky_harmonics
-          .get_authored_zenith()
-          .unwrap_or_else(|| (environment * lighting.sky_irradiance).powf(2.0));
-        let sun: Vec3 = anchored_light(lighting.get_sun_color(scales), zenith + ambient);
+        let sun: Vec3 = anchored_light(lighting.get_sun_color(scales), ambient);
 
         (sun * light_scale).extend(get_light_specular(sun, true) * light_scale)
       }
@@ -171,24 +171,11 @@ impl LightingUniform {
         Some(RenderLightLevel::Authored) | None => light(ambient).extend(0.0),
       },
       // The hemisphere's colour by the weather's lights' gain, which `srgb_light` keeps as it scales; then one where
-      // the hemisphere is the engine's own square, which the anchored levels' harmonics anchor.
+      // the hemisphere is the engine's own square, which the anchored levels anchor.
       environment: (environment * gain).extend(flag(is_anchored)),
       sky_irradiance: lighting.sky_irradiance.extend(flag(frame.is_irradiance_up)),
-      sky_harmonics: frame
-        .sky_harmonics
-        .at_level(options.features.light_level, scales.hemi, ambient),
-      sky_reflected: match level {
-        Some(RenderLightLevel::Anchored) => {
-          match frame
-            .sky_harmonics
-            .get_level_scale(RenderLightLevel::Anchored, scales.hemi, ambient)
-          {
-            Some(scale) => scale.extend(options.features.fog.colour.get_sky_share()),
-            None => Vec4::new(1.0, 1.0, 1.0, 0.0),
-          }
-        }
-        Some(RenderLightLevel::Authored | RenderLightLevel::Physical) | None => Vec4::new(1.0, 1.0, 1.0, 0.0),
-      },
+      sky_harmonics: [Vec4::ZERO; 9],
+      sky_reflected: Vec4::new(1.0, 1.0, 1.0, 0.0),
       fog_color: fog.map_or(Vec3::ZERO, |fog| fog.color).extend(flag(fog.is_some())),
       fog: Vec4::new(
         offset,
@@ -271,7 +258,7 @@ impl LightingUniform {
 
         Vec4::new(limit * (2.0 / 3.0), limit, lighting.studio, 0.0)
       },
-      pictures: PictureShares::of(options, lighting, frame).to_vec4(),
+      pictures: Vec4::new(1.0, flag(level == Some(RenderLightLevel::Physical)), 0.0, 0.0),
       summed_light: {
         let sun: Vec3 = lighting.get_sun_color(scales);
 
@@ -283,15 +270,6 @@ impl LightingUniform {
       },
       display: frame.display,
       eye: view.inverse().w_axis.truncate().extend(0.0),
-    }
-  }
-
-  /// How the light is written, as `common/lighting` reads it: a light in the engine's units scaled to its luminance at
-  /// the pre-exposure (`light_scale`), and whether it is the authored levels' summed light (`is_light_summed`).
-  pub(crate) fn get_light_encoding(&self) -> LightEncoding {
-    LightEncoding {
-      scale: self.pre_exposure.z * self.pre_exposure.x,
-      is_summed: self.summed_light.x > 0.0,
     }
   }
 

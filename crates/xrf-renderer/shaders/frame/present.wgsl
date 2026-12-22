@@ -211,10 +211,10 @@ fn shown_target(texel: vec2<i32>) -> vec3<f32> {
       }
 
       // What the rays met as the display value combine adds it, in the engine's units: the light by the light's scale,
-      // encoded where the light is summed (`PresentUniform::inspect`). Its alpha is the distance met at.
-      let met: vec3<f32> = max(traced.rgb, vec3<f32>(0.0)) / max(present.inspect.y, 1e-12);
+      // encoded where the light is summed. Its alpha is the distance met at.
+      let met: vec3<f32> = max(traced.rgb, vec3<f32>(0.0)) / max(light_scale(lighting), 1e-12);
 
-      return select(met, srgb_encoded(met), present.inspect.z > 0.5);
+      return select(met, srgb_encoded(met), is_light_summed(lighting));
     }
     // The G-buffer draws the parallax, the bumps, the heights or the sampled mip into the albedo for these views alone.
     case VIEW_PARALLAX, VIEW_NORMAL_MAPS, VIEW_HEIGHT_MAPS, VIEW_SAMPLED_MIP: {

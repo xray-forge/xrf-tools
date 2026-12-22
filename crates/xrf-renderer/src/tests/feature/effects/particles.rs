@@ -13,7 +13,6 @@ use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDec
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
 use crate::feature::lighting::shadows::cascades::sun_shadow_map_parameters::SunShadowMapParameters;
 use crate::feature::lighting::shadows::shadow_uniform::ShadowUniform;
-use crate::feature::weather::sky::irradiance::sky_harmonics::SkyHarmonics;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::lighting::unit::light_units::LightUnits;
@@ -182,22 +181,27 @@ fn draw_sprite(gpu: &GpuState, shaders: &ShaderLibrary, case: SpriteCase<'_>) ->
   );
   queue.submit([encoder.finish().0]);
 
-  let uniform: LightingUniform = LightingUniform::new(
+  let mut uniform: LightingUniform = LightingUniform::new(
     lighting,
     Mat4::IDENTITY,
     options,
     &LightingFrame {
       exposure: ExposureDecisions::default(),
       display: Vec4::ZERO,
-      light_units: LightUnits::of(options, lighting, &SkyHarmonics::default(), None),
+      light_units: LightUnits::of(options, lighting),
       daylight: None,
       sky_blend: 0.0,
       is_irradiance_up: false,
       cloud_drift: Vec4::ZERO,
       sun_sprite: Vec4::ZERO,
-      sky_harmonics: SkyHarmonics::default(),
     },
   );
+
+  // The sky the frame's first pass projects, here the same all over.
+  if options.is_light_linear() {
+    uniform.sky_harmonics[0] = lighting.hemisphere_color.extend(0.0);
+  }
+
   // Every point lands in the middle of the one cascade.
   let shadow_uniform: ShadowUniform = ShadowUniform {
     matrices: [Mat4::from_cols(Vec4::ZERO, Vec4::ZERO, Vec4::ZERO, Vec4::new(0.0, 0.0, 0.5, 1.0)); 4],

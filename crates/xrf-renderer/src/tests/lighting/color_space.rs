@@ -1,25 +1,20 @@
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_contract::{
-  CameraView, RenderColorSpace, RenderDisplayTransform, RenderExposureSettings, RenderFogColour, RenderLightFalloff,
-  RenderLightLevel, RenderLightScales, RenderLighting, RenderRect, RenderTonemapMode, RenderViewOptions,
-  get_light_specular, luminance,
+  CameraView, RenderColorSpace, RenderDisplayTransform, RenderExposureSettings, RenderLightFalloff, RenderLightLevel,
+  RenderLightScales, RenderLighting, RenderRect, RenderTonemapMode, RenderViewOptions, get_light_specular, luminance,
 };
 
 use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
-use crate::feature::image::exposure::adaptation::exposure_metering::ExposureMetering;
 use crate::feature::image::exposure::adaptation::pre_exposure::PreExposure;
 use crate::feature::image::exposure::exposure_step::ExposureStep;
 use crate::feature::image::exposure::exposure_uniform::ExposureUniform;
 use crate::feature::image::exposure::histogram::exposure_histogram_uniform::ExposureHistogramUniform;
 use crate::feature::image::present::display::display_mode::DisplayMode;
-use crate::feature::weather::sky::irradiance::sky_harmonics::SkyHarmonics;
 use crate::lighting::srgb::{anchored_light, authored_colour, authored_light, srgb_decoded, srgb_encoded};
-use crate::lighting::unit::daylight::Daylight;
 use crate::lighting::unit::light_unit::PHYSICAL_LIGHT_UNIT;
 use crate::lighting::unit::light_units::LightUnits;
 use crate::pass::frame_lighting::lighting_frame::LightingFrame;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
-use crate::pass::frame_lighting::picture_shares::PictureShares;
 use crate::pass::view::camera_uniform::CameraUniform;
 
 fn linear() -> RenderViewOptions {
@@ -45,13 +40,12 @@ fn lighting_at(options: &RenderViewOptions, lighting: &RenderLighting, pre_expos
         ..ExposureDecisions::default()
       },
       display: Vec4::ZERO,
-      light_units: LightUnits::of(options, lighting, &SkyHarmonics::default(), None),
+      light_units: LightUnits::of(options, lighting),
       daylight: None,
       sky_blend: 0.0,
       is_irradiance_up: false,
       cloud_drift: Vec4::ZERO,
       sun_sprite: Vec4::ZERO,
-      sky_harmonics: SkyHarmonics::default(),
     },
   )
 }
@@ -102,7 +96,7 @@ fn only_the_authored_levels_sum_their_diffuse_light() {
 
   levels.features.light_level = RenderLightLevel::Physical;
 
-  let gain: f32 = LightUnits::of(&linear(), &lighting, &SkyHarmonics::default(), None).light_gain;
+  let gain: f32 = LightUnits::of(&linear(), &lighting).light_gain;
 
   assert!((authored.summed_light.x - gain).abs() < 1e-6);
   assert_eq!(
@@ -133,7 +127,7 @@ fn only_the_physical_levels_weigh_the_specular_by_the_light() {
   assert!(levels.is_specular_linear());
 
   let weight: f32 = lighting_with(&engine, &lighting).sun.w;
-  let units: LightUnits = LightUnits::of(&authored, &lighting, &SkyHarmonics::default(), None);
+  let units: LightUnits = LightUnits::of(&authored, &lighting);
   let summed: f32 = lighting_with(&authored, &lighting).sun.w / (units.weather * units.light_gain);
 
   assert!(
@@ -244,7 +238,7 @@ fn the_lighting_arrives_at_the_pre_exposure() {
   };
   let plain: LightingUniform = lighting_with(&linear(), &lighting);
   let scaled: LightingUniform = lighting_at(&linear(), &lighting, pre_exposure);
-  let unit: f32 = LightUnits::of(&linear(), &lighting, &SkyHarmonics::default(), None).weather;
+  let unit: f32 = LightUnits::of(&linear(), &lighting).weather;
 
   assert!((scaled.sun - plain.sun * 4.0).length() < 1e-5);
   assert!((scaled.ambient - plain.ambient * 4.0).length() < 1e-5);
@@ -284,7 +278,8 @@ fn each_view_is_shown_by_its_color_spaces_display_mode() {
 }
 
 // A light of one in the engine's units is ten thousand cd/m² under linear lighting at its authored levels, the
-// weather's lights taking the key light's gain, and has no units under the engine's; the physical exposure starts, and
+// weather's lights taking the key light's gain, and has no units under the engine's; at the physical levels the lamps
+// come to a thousandth, and the weather's light to what the GPU makes of its sky. The physical exposure starts, and
 // holds while it does not adapt, where a daylit exterior's average is shown, raised by the compensation's stops.
 #[test]
 fn the_physical_light_is_in_cd_per_square_metre() {
@@ -292,15 +287,27 @@ fn the_physical_light_is_in_cd_per_square_metre() {
   let sun: Vec3 = lighting.get_sun_color(&RenderLightScales::default());
 
   assert_eq!(
-    LightUnits::of(&RenderViewOptions::default(), &lighting, &SkyHarmonics::default(), None),
+    LightUnits::of(&RenderViewOptions::default(), &lighting),
     LightUnits::NONE
   );
   assert_eq!(
-    LightUnits::of(&linear(), &lighting, &SkyHarmonics::default(), None),
+    LightUnits::of(&linear(), &lighting),
     LightUnits {
       weather: PHYSICAL_LIGHT_UNIT,
       local: PHYSICAL_LIGHT_UNIT,
       light_gain: LightUnits::get_key_gain(sun),
+    }
+  );
+
+  let mut levels: RenderViewOptions = linear();
+
+  levels.features.light_level = RenderLightLevel::Physical;
+  assert_eq!(
+    LightUnits::of(&levels, &lighting),
+    LightUnits {
+      weather: PHYSICAL_LIGHT_UNIT,
+      local: PHYSICAL_LIGHT_UNIT * LightUnits::PHYSICAL_LOCAL,
+      light_gain: 1.0,
     }
   );
 
@@ -370,52 +377,6 @@ fn the_authored_levels_expose_as_the_engines_meter_does() {
   }
 }
 
-// The irradiance over π harmonics give a level surface facing up, per channel.
-fn zenith_of(coefficients: &[Vec4; 9]) -> Vec3 {
-  coefficients[0].truncate() * 0.282_095 + coefficients[1].truncate() * 0.488_603
-    - coefficients[6].truncate() * 0.315_392
-    - coefficients[8].truncate() * 0.546_274
-}
-
-// At the authored levels the sky's irradiance keeps its shape but gives a level surface facing up what the authored
-// hemisphere gives it, in its colour, each channel its own: an orange sunset sky lights the shade in the game's blue,
-// and a top-heavy sky lights level ground no brighter than the game's. A channel the sky all but lacks is held to a share
-// of its luminance; the physical levels keep the sky's own.
-#[test]
-fn the_authored_levels_light_the_shade_in_the_authored_hemispheres_colour() {
-  let authored_zenith: Vec3 = Vec3::new(0.3, 0.35, 0.45);
-  let mut harmonics: SkyHarmonics = SkyHarmonics::default();
-
-  harmonics.coefficients[0] = Vec4::new(1.0, 0.5, 0.2, 1.0);
-  harmonics.coefficients[1] = Vec4::new(0.4, 0.2, 0.1, 0.5);
-  harmonics.coefficients[2].w = 0.5;
-  harmonics.coefficients[3].w = 0.5;
-  harmonics.coefficients[4].w = authored_zenith.x;
-  harmonics.coefficients[5].w = authored_zenith.y;
-  harmonics.coefficients[6].w = authored_zenith.z;
-
-  let levelled: [Vec4; 9] = harmonics.at_level(RenderLightLevel::Authored, 1.0, Vec3::ZERO);
-
-  assert!(
-    (zenith_of(&levelled) - authored_zenith).length() < 1e-5,
-    "{}",
-    zenith_of(&levelled)
-  );
-  assert!((levelled[1].truncate() / levelled[0].truncate() - Vec3::new(0.4, 0.4, 0.5)).length() < 1e-5);
-  assert_eq!(
-    harmonics.at_level(RenderLightLevel::Physical, 1.0, Vec3::ZERO)[0],
-    harmonics.coefficients[0]
-  );
-
-  harmonics.coefficients[0] = Vec4::new(1.0, 0.5, 0.0, 1.0);
-
-  assert!(
-    harmonics.at_level(RenderLightLevel::Authored, 1.0, Vec3::ZERO)[1]
-      .z
-      .is_finite()
-  );
-}
-
 // At the anchored levels each light is decoded over the lights under it: open shade shows the decoded hemisphere and
 // ambient, full sun the decoded sum of all three, as the engine's display shows them, and the lights add linearly
 // between, so half the sky's visibility gives half the hemisphere's anchored light where the summed decode gives less.
@@ -432,234 +393,4 @@ fn the_anchored_levels_add_the_lights_the_engines_display_shows_at_their_anchors
   assert!((fill + sky + sunlit - decoded(sun + hemisphere + ambient)).length() < 1e-5);
   assert!(fill.x + sky.x * 0.5 > decoded(hemisphere * 0.5 + ambient).x * 1.5);
   assert_eq!(anchored_light(Vec3::ZERO, ambient), Vec3::ZERO);
-
-  // The harmonics bring a level surface facing up to the hemisphere's anchored light.
-  let mut harmonics: SkyHarmonics = SkyHarmonics::default();
-
-  harmonics.coefficients[0] = Vec4::new(1.0, 0.8, 0.6, 1.0);
-  harmonics.coefficients[1] = Vec4::new(0.4, 0.3, 0.2, 0.5);
-  harmonics.coefficients[2].w = 0.5;
-  harmonics.coefficients[3].w = 0.5;
-  harmonics.coefficients[4].w = hemisphere.x;
-  harmonics.coefficients[5].w = hemisphere.y;
-  harmonics.coefficients[6].w = hemisphere.z;
-
-  let levelled: [Vec4; 9] = harmonics.at_level(RenderLightLevel::Anchored, 1.0, ambient);
-
-  assert!((zenith_of(&levelled) - sky).length() < 1e-5, "{}", zenith_of(&levelled));
-}
-
-// Linear lighting lights the hemisphere by the sky's irradiance as the sky feature read it back, keeping whether the
-// sky was projected: at the physical levels the sky's own times the look's hemisphere scale; at the authored levels the
-// sky's shape at the authored hemisphere's level facing up (the scale already in it); a sky too dark to have a shape
-// evenly, at the authored hemisphere's first coefficient.
-#[test]
-fn the_sky_irradiance_stands_at_its_levels() {
-  let mut options: RenderViewOptions = linear();
-
-  options.features.light_scales.hemi = 2.0;
-
-  let mut harmonics: SkyHarmonics = SkyHarmonics::default();
-
-  harmonics.coefficients[0] = Vec4::new(0.5, 0.25, 0.125, 1.0);
-  harmonics.coefficients[1] = Vec4::new(0.1, 0.2, 0.3, 0.6);
-  harmonics.coefficients[2].w = 0.6;
-  harmonics.coefficients[3].w = 0.6;
-  harmonics.coefficients[4].w = 0.4;
-  harmonics.coefficients[5].w = 0.4;
-  harmonics.coefficients[6].w = 0.4;
-
-  let lit = |options: &RenderViewOptions, harmonics: SkyHarmonics| -> [Vec4; 9] {
-    let frame: LightingFrame = LightingFrame {
-      exposure: ExposureDecisions::default(),
-      display: Vec4::ZERO,
-      light_units: LightUnits::NONE,
-      daylight: None,
-      sky_blend: 0.0,
-      is_irradiance_up: false,
-      cloud_drift: Vec4::ZERO,
-      sun_sprite: Vec4::ZERO,
-      sky_harmonics: harmonics,
-    };
-
-    LightingUniform::new(&RenderLighting::default(), Mat4::IDENTITY, options, &frame).sky_harmonics
-  };
-
-  options.features.light_level = RenderLightLevel::Physical;
-  assert_eq!(lit(&options, harmonics)[0], Vec4::new(1.0, 0.5, 0.25, 1.0));
-
-  options.features.light_level = RenderLightLevel::Authored;
-
-  let authored: [Vec4; 9] = lit(&options, harmonics);
-
-  assert!(
-    (zenith_of(&authored) - Vec3::splat(0.4)).length() < 1e-5,
-    "{}",
-    zenith_of(&authored)
-  );
-  assert!((authored[1].truncate() / authored[0].truncate() - Vec3::new(0.2, 0.8, 2.4)).length() < 1e-4);
-  assert_eq!(authored[0].w, 1.0);
-
-  harmonics.coefficients[0] = Vec4::new(0.0, 0.0, 0.0, 1.0);
-
-  let dark: [Vec4; 9] = lit(&options, harmonics);
-
-  assert_eq!(dark[0], Vec4::new(0.6, 0.6, 0.6, 1.0));
-  assert_eq!(dark[1].truncate(), Vec3::ZERO);
-}
-
-// The fog's colour setting reaches the shaders as the sky's share of it at the anchored levels alone, and only while the
-// harmonics hold the sky's shape: a sky too dark to have one leaves them the authored hemisphere, which is no sky to
-// colour the fog by.
-#[test]
-fn the_fog_takes_the_skys_colour_only_at_the_anchored_levels() {
-  let mut options: RenderViewOptions = linear();
-  let mut harmonics: SkyHarmonics = SkyHarmonics::default();
-
-  harmonics.coefficients[0] = Vec4::new(0.5, 0.25, 0.125, 1.0);
-  harmonics.coefficients[1] = Vec4::new(0.1, 0.2, 0.3, 0.6);
-  harmonics.coefficients[2].w = 0.6;
-  harmonics.coefficients[3].w = 0.6;
-  harmonics.coefficients[4].w = 0.4;
-  harmonics.coefficients[5].w = 0.4;
-  harmonics.coefficients[6].w = 0.4;
-
-  let share = |options: &RenderViewOptions, harmonics: SkyHarmonics| -> f32 {
-    let frame: LightingFrame = LightingFrame {
-      exposure: ExposureDecisions::default(),
-      display: Vec4::ZERO,
-      light_units: LightUnits::NONE,
-      daylight: None,
-      sky_blend: 0.0,
-      is_irradiance_up: false,
-      cloud_drift: Vec4::ZERO,
-      sun_sprite: Vec4::ZERO,
-      sky_harmonics: harmonics,
-    };
-
-    LightingUniform::new(&RenderLighting::default(), Mat4::IDENTITY, options, &frame)
-      .sky_reflected
-      .w
-  };
-
-  options.features.light_level = RenderLightLevel::Anchored;
-
-  for (colour, expected) in [
-    (RenderFogColour::Weather, 0.0),
-    (RenderFogColour::Blend, 0.5),
-    (RenderFogColour::Sky, 1.0),
-  ] {
-    options.features.fog.colour = colour;
-    assert_eq!(share(&options, harmonics), expected, "{colour:?}");
-  }
-
-  options.features.light_level = RenderLightLevel::Authored;
-  assert_eq!(share(&options, harmonics), 0.0);
-
-  options.features.light_level = RenderLightLevel::Anchored;
-  harmonics.coefficients[0] = Vec4::new(0.0, 0.0, 0.0, 1.0);
-  assert_eq!(share(&options, harmonics), 0.0);
-}
-
-// At the physical levels the sky's unit brings the projected sky to the world's sky on a level surface, the sun stands
-// apart in the daylight, and the lamps come to a thousandth.
-#[test]
-fn the_physical_levels_bring_the_sky_to_the_worlds() {
-  let mut options: RenderViewOptions = linear();
-
-  options.features.light_level = RenderLightLevel::Physical;
-
-  let lighting: RenderLighting = RenderLighting::default();
-  let mut harmonics: SkyHarmonics = SkyHarmonics::default();
-
-  harmonics.coefficients[0] = Vec4::new(0.5, 0.5, 0.5, 1.0);
-
-  let daylight: Daylight = Daylight::of(&lighting, 0.0);
-  let units: LightUnits = LightUnits::of(&options, &lighting, &harmonics, Some(&daylight));
-  let zenith: f32 = harmonics.get_zenith_irradiance(options.features.light_scales.hemi);
-
-  assert!((std::f32::consts::PI * zenith * units.weather - daylight.sky).abs() / daylight.sky < 1e-4);
-  assert_eq!(units.local, PHYSICAL_LIGHT_UNIT * LightUnits::PHYSICAL_LOCAL);
-  // Before the sky was projected it lights at the unit.
-  assert_eq!(
-    LightUnits::of(&options, &lighting, &SkyHarmonics::default(), Some(&daylight)).weather,
-    PHYSICAL_LIGHT_UNIT
-  );
-}
-
-fn metered_frame(units: LightUnits, current: f32, metering: ExposureMetering) -> LightingFrame {
-  LightingFrame {
-    exposure: ExposureDecisions {
-      is_adapting: true,
-      pre_exposure: PreExposure {
-        current,
-        previous: current,
-      },
-      metering,
-    },
-    display: Vec4::ZERO,
-    light_units: units,
-    daylight: None,
-    sky_blend: 0.0,
-    is_irradiance_up: false,
-    cloud_drift: Vec4::ZERO,
-    sun_sprite: Vec4::ZERO,
-    sky_harmonics: SkyHarmonics::default(),
-  }
-}
-
-// The pictures take the whole exposure at the authored levels, under every display: a transform's lift and look are
-// undone where the sky enters the scene (`picture_for_display`). At the physical levels a night's land, lifted past the
-// authored law, leaves its pictures shown as the law exposes that land in the authored levels' units, the share of the
-// pre-exposure it was set against, so the frame's exposure snapping ahead of it cannot carry the sky.
-#[test]
-fn the_pictures_show_as_the_authored_law_shows_them() {
-  let lighting: RenderLighting = RenderLighting::default();
-  let metering: ExposureMetering = ExposureMetering {
-    key: 0.01,
-    land: Some(-6.0),
-    ..ExposureMetering::default()
-  };
-  let units: LightUnits = LightUnits::of(&linear(), &lighting, &SkyHarmonics::default(), None);
-
-  for transform in [
-    RenderDisplayTransform::Engine,
-    RenderDisplayTransform::Agx,
-    RenderDisplayTransform::PbrNeutral,
-  ] {
-    let mut authored: RenderViewOptions = linear();
-
-    authored.features.display_transform = transform;
-
-    assert_eq!(
-      PictureShares::of(&authored, &lighting, &metered_frame(units, 0.01, metering)),
-      PictureShares::WHOLE,
-      "{transform:?}"
-    );
-  }
-
-  let mut levels: RenderViewOptions = linear();
-
-  levels.features.light_level = RenderLightLevel::Physical;
-
-  let world: LightUnits = LightUnits {
-    weather: 0.5,
-    ..LightUnits::NONE
-  };
-  let lifted: PictureShares = PictureShares::of(&levels, &lighting, &metered_frame(world, 64.0, metering));
-  let gain: f32 = LightUnits::get_key_gain(lighting.get_sun_color(&levels.features.light_scales));
-  let law: f32 = ExposureHistogramUniform::get_law_scale(0.0, -6.0 + (PHYSICAL_LIGHT_UNIT * gain / 0.5).log2());
-
-  assert!((0.5 * 64.0 * lifted.share / (PHYSICAL_LIGHT_UNIT * law) - 1.0).abs() < 1e-4);
-  assert!(lifted.share < 1.0);
-  assert!(lifted.is_pre_exposed);
-  assert_eq!(lifted.to_vec4().y, 1.0);
-  assert!(
-    PictureShares::of(
-      &levels,
-      &lighting,
-      &metered_frame(world, 64.0, ExposureMetering::default())
-    )
-    .is_pre_exposed
-  );
 }

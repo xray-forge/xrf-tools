@@ -325,17 +325,26 @@ impl ViewFeature for ResolveFeature {
 
   /// Its motion restarted, it starts again from nothing at the next frame: no history, made anew; the jitter's
   /// sequence from its first place; no last frame's cameras; and the noise from its first turn. Its frames from then on
-  /// follow from those alone. A cut it found itself (`is_cut`), and its prepare resets the history for it.
+  /// follow from those alone. A cut it found itself (`is_cut`), and its prepare resets the history for it; one of the
+  /// lighting resets the history here, the cameras kept, as nothing moved for it.
   fn restart(&mut self, restart: ViewRestart) {
-    if restart == ViewRestart::Motion {
-      self.resolve = None;
-      self.jitter = TemporalJitter::default();
-      self.motion_previous = None;
-      self.view_projection_previous = None;
-      self.prepared_at = None;
-      self.noise_frame = 0;
-      self.last_camera = None;
-      self.is_camera_cut = false;
+    match restart {
+      ViewRestart::Motion => {
+        self.resolve = None;
+        self.jitter = TemporalJitter::default();
+        self.motion_previous = None;
+        self.view_projection_previous = None;
+        self.prepared_at = None;
+        self.noise_frame = 0;
+        self.last_camera = None;
+        self.is_camera_cut = false;
+      }
+      ViewRestart::Cut => {}
+      ViewRestart::Light => {
+        if let Some(resolve) = &mut self.resolve {
+          resolve.reset();
+        }
+      }
     }
   }
 }

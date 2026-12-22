@@ -11,5 +11,6 @@
 @group(0) @binding(6) var sky_clamp: sampler;
 @group(0) @binding(7) var sky_repeat: sampler;
 @group(0) @binding(8) var<uniform> lighting: Lighting;
-@group(0) @binding(9) var<storage, read> exposure: Exposure;
-@group(0) @binding(10) var<storage, read_write> harmonics: SkyHarmonics;
+@group(0) @binding(9) var<uniform> sky_level: SkyLevel;
+@group(0) @binding(10) var<storage, read> exposure: Exposure;
+@group(0) @binding(11) var<storage, read_write> levelled: Lighting;

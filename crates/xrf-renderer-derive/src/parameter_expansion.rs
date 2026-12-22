@@ -71,6 +71,11 @@ impl<'a> ParameterExpansion<'a> {
     self
       .declares
       .push(quote!(<<#ty as #core::UniformField>::Value as #core::ShaderType>::declare(declarations);));
+    self.buffer_accesses.push(quote! {
+      if let ::core::option::Option::Some(buffer) = #core::UniformField::get_graph_buffer(&self.#ident) {
+        accesses.push((buffer, #core::GraphBufferAccess::Uniform));
+      }
+    });
     self
       .resources
       .push(quote!(bindings.push(#core::UniformField::get_binding(&self.#ident, resources));));

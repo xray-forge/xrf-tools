@@ -95,6 +95,22 @@ fn fills_whole_again_at_once_after_a_fill_that_was_never_submitted() {
   assert_eq!(frame(&mut refill, &mut scheduler, 0.0, false), None);
 }
 
+// The lighting cut to another partway through a refill: the cube holds the sky of the one before in every mip, so it is
+// filled whole that frame, whether or not the probe fills its first mip.
+#[test]
+fn fills_whole_again_at_once_after_the_lighting_cut() {
+  for is_probed in [false, true] {
+    let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
+    let mut refill: SkyRefill = SkyRefill::default();
+    let whole: Option<SkyRefillParts> = frame(&mut refill, &mut scheduler, 0.0, is_probed);
+
+    frame(&mut refill, &mut scheduler, 0.0, is_probed);
+    refill.forget();
+
+    assert_eq!(frame(&mut refill, &mut scheduler, 0.0, is_probed), whole);
+  }
+}
+
 // Partway through a refill in parts, the probe draws every face a cut left it none of: the refill starts over and fills
 // every part that frame, so no rougher mip blurs a face of where the camera was; then it goes on a part a frame.
 #[test]

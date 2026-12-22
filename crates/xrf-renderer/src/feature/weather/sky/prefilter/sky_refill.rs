@@ -97,12 +97,17 @@ impl SkyRefill {
     }
   }
 
+  /// Forgets what it holds, lit by a lighting since cut from: it fills again as one never filled, whole at once.
+  pub(crate) fn forget(&mut self) {
+    self.is_filled = false;
+    self.parts_filled = 0;
+  }
+
   /// Forgets what this frame filled, where its frame was not submitted: the cube holds nothing it can be read by, and
   /// fills whole again at once.
   pub(crate) fn abandon_frame(&mut self) {
     if self.drawn.is_some() {
-      self.is_filled = false;
-      self.parts_filled = 0;
+      self.forget();
     }
   }
 

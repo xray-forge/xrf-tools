@@ -13,6 +13,9 @@ pub struct RenderViewFrame {
   pub scene: Option<RenderSceneId>,
   pub camera: CameraFrame,
   pub lighting: RenderLighting,
+  /// How often its lighting cut to another rather than crossed over to it, as a forced clock or weather does. A reader
+  /// keeps the count it last saw, so one that skips frames still hears of every cut.
+  pub lighting_cuts: u64,
   /// The level's weather the lighting was played from, whose rain, bolts and models the frame draws.
   pub weather: Option<Arc<RenderLevelWeather>>,
   /// Game seconds the weather's clock runs a real second.

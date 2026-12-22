@@ -1,7 +1,6 @@
 use xrf_math::glam::Vec4;
 
 use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
-use crate::feature::weather::sky::irradiance::sky_harmonics::SkyHarmonics;
 use crate::lighting::unit::daylight::Daylight;
 use crate::lighting::unit::light_units::LightUnits;
 
@@ -26,6 +25,4 @@ pub(crate) struct LightingFrame {
   /// The sun's sprite colour times how far it has faded in, then half its side as a share of the distance it stands
   /// at; zero where none is drawn.
   pub sun_sprite: Vec4,
-  /// The sky's irradiance linear lighting lights the hemisphere by; none under the engine's.
-  pub sky_harmonics: SkyHarmonics,
 }

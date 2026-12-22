@@ -12,7 +12,6 @@ use crate::feature::tracing::reflections::history::reflection_history::Reflectio
 use crate::feature::tracing::reflections::reflection_uniform::ReflectionUniform;
 use crate::feature::tracing::reflections::trace::reflection_trace::ReflectionTrace;
 use crate::feature::tracing::reflections::trace::reflection_trace_frame::ReflectionTraceFrame;
-use crate::feature::weather::sky::irradiance::sky_harmonics::SkyHarmonics;
 use crate::lighting::unit::light_units::LightUnits;
 use crate::pass::frame_lighting::lighting_frame::LightingFrame;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
@@ -58,7 +57,6 @@ fn lighting_uniform(options: &RenderViewOptions, lighting: &RenderLighting) -> L
       is_irradiance_up: false,
       cloud_drift: Vec4::ZERO,
       sun_sprite: Vec4::ZERO,
-      sky_harmonics: SkyHarmonics::default(),
     },
   )
 }

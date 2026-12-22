@@ -61,8 +61,6 @@ pub(crate) struct WeatherPlayer {
   fader: WeatherFader,
   advanced_at: Option<Instant>,
   is_changed: bool,
-  /// Whether the next change is forced, as a seek or a cut is, and shown at once.
-  is_forced: bool,
   /// Whether a pair the clock never walked to was set since the last frame, as an effect starting or ending sets one.
   is_jumped: bool,
   thunder: WeatherThunder,
@@ -70,6 +68,8 @@ pub(crate) struct WeatherPlayer {
   is_flashing: bool,
   /// What the clock the bolts strike by runs from: the first frame's time, none before it.
   epoch: Option<Instant>,
+  /// How often what it shows cut to another lighting rather than crossed over to it.
+  cuts: u64,
 }
 
 impl Default for WeatherPlayer {
@@ -89,11 +89,11 @@ impl Default for WeatherPlayer {
       fader: WeatherFader::default(),
       advanced_at: None,
       is_changed: false,
-      is_forced: false,
       is_jumped: false,
       thunder: WeatherThunder::new(Self::THUNDER_SEED),
       is_flashing: false,
       epoch: None,
+      cuts: 0,
     }
   }
 }
@@ -117,14 +117,11 @@ impl WeatherPlayer {
 
   /// Plays a weather from now on, or nothing; it takes over from what was shown as the transition says.
   pub(crate) fn take(&mut self, weather: Option<PlayedWeather>, transition: WorldWeatherTransition) {
-    let duration: Duration = transition.get_duration();
-
     match &self.shown {
-      Some(shown) if weather.is_some() && !duration.is_zero() => self.fader.start(shown.clone(), duration),
+      Some(shown) if weather.is_some() => self.fader.start(shown.clone(), transition.get_duration()),
       _ => self.fader.stop(),
     }
 
-    self.is_forced = duration.is_zero();
     self.weather = weather;
     self.effect = None;
     self.mix = None;
@@ -133,7 +130,7 @@ impl WeatherPlayer {
     self.is_changed = true;
 
     if self.weather.is_none() {
-      self.shown = None;
+      self.cuts += u64::from(self.shown.take().is_some());
       self.ambients = WeatherAmbients::default();
     }
   }
@@ -146,6 +143,11 @@ impl WeatherPlayer {
   /// The weather as last mixed, none while nothing plays.
   pub(crate) fn get_mix(&self) -> Option<&WeatherMix> {
     self.weather.as_ref().and(self.mix.as_ref())
+  }
+
+  /// How often what it shows cut to another lighting rather than crossed over to it.
+  pub(crate) fn get_cuts(&self) -> u64 {
+    self.cuts
   }
 
   /// Seconds since midnight.
@@ -204,13 +206,20 @@ impl WeatherPlayer {
     }
   }
 
-  /// A forced start from a time of day, which ends the effect playing.
+  /// A forced start from a time of day, which ends the effect playing: what was shown stays until the time's skies are
+  /// up, and is then cut from.
   pub(crate) fn seek(&mut self, time: f32) {
     self.time = WeatherTime::of_day(time);
     self.effect = None;
     self.pair.reset();
-    self.is_forced = true;
     self.is_changed = true;
+
+    // One already waiting goes on: a clock dragged along starts no wait again.
+    if let Some(shown) = &self.shown
+      && !self.fader.is_cutting()
+    {
+      self.fader.start(shown.clone(), Duration::ZERO);
+    }
   }
 
   /// `SetWeatherFX`, or `StopWFX` for none: an effect already playing gives the cycle back first.
@@ -394,7 +403,6 @@ impl WeatherPlayer {
 
     // Faded over rather than cut to, as the skies of the engine's own blend never jump.
     if self.is_jumped
-      && !self.is_forced
       && !self.fader.is_fading()
       && let Some(shown) = &self.shown
     {
@@ -404,10 +412,12 @@ impl WeatherPlayer {
       self.fader.ask(now);
     }
 
-    self.is_forced = false;
     self.is_jumped = false;
 
+    let is_cutting: bool = self.shown.is_none() || self.fader.is_cutting();
     let lighting: RenderLighting = self.fader.apply(now, &target, FadeSkies::of(is_up(&target)));
+
+    self.cuts += u64::from(is_cutting && !self.fader.is_fading());
 
     self.mix = Some(mix);
     self.shown = Some(lighting.clone());

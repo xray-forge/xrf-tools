@@ -576,8 +576,12 @@ struct SkyPrefilter {
   shape: vec4<f32>,
 }
 
-struct SkyHarmonics {
-  coefficients: array<vec4<f32>, 9>,
+struct SkyLevel {
+  ambient: vec4<f32>,
+  picture_law: vec4<f32>,
+  fog_share: f32,
+  sky_illuminance: f32,
+  padding: vec2<f32>,
 }
 
 struct Wet {

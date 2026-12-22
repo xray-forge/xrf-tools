@@ -1,16 +1,15 @@
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderLightLevel, RenderLighting, RenderViewOptions, luminance};
 
-use crate::feature::weather::sky::irradiance::sky_harmonics::SkyHarmonics;
 use crate::lighting::srgb::{authored_colour, authored_light};
-use crate::lighting::unit::daylight::Daylight;
 use crate::lighting::unit::light_unit::PHYSICAL_LIGHT_UNIT;
 
 /// The cd/m² a light of one in the engine's units stands for, the weather's and the local lights' apart, and the gain
 /// the lights take: one each under the engine's light; at the authored levels linear lighting's unit for both, every
 /// light by the key light's gain; at the anchored levels the unit with no gain, each light decoded where it is anchored
-/// (`anchored_light`); at the physical levels the weather's set so its sky lights a level surface as the
-/// world's does (`Daylight`), and the local lights' brought to real lamps'.
+/// (`anchored_light`); at the physical levels the local lights' brought to real lamps', and the weather's set on the
+/// GPU so its sky lights a level surface as the world's does (`physical_sky` in `common/sky_level.wgsl`), the unit here
+/// what it stands at while its sky gives no light.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct LightUnits {
   /// The sky's, the clouds', the hemisphere's, the ambient's and the fog's, and at the authored levels the sun's.
@@ -37,43 +36,25 @@ impl LightUnits {
   /// would take the night's fill with it.
   pub(crate) const LEAST_KEY_GAIN: f32 = 1.0 / 12.92;
 
-  /// The units a view's light is in under `lighting`, its sky's irradiance `harmonics` as last projected and the
-  /// world's light where the levels are physical.
-  pub(crate) fn of(
-    options: &RenderViewOptions,
-    lighting: &RenderLighting,
-    harmonics: &SkyHarmonics,
-    daylight: Option<&Daylight>,
-  ) -> Self {
+  /// The units a view's light is in under `lighting`.
+  pub(crate) fn of(options: &RenderViewOptions, lighting: &RenderLighting) -> Self {
     if !options.is_light_linear() {
       return Self::NONE;
     }
 
-    match (options.features.light_level, daylight) {
-      (RenderLightLevel::Physical, Some(daylight)) => {
-        let zenith: f32 = harmonics.get_zenith_irradiance(options.features.light_scales.hemi);
+    let (local, light_gain): (f32, f32) = match options.features.light_level {
+      RenderLightLevel::Physical => (PHYSICAL_LIGHT_UNIT * Self::PHYSICAL_LOCAL, 1.0),
+      RenderLightLevel::Anchored => (PHYSICAL_LIGHT_UNIT, 1.0),
+      RenderLightLevel::Authored => (
+        PHYSICAL_LIGHT_UNIT,
+        Self::get_key_gain(lighting.get_sun_color(&options.features.light_scales)),
+      ),
+    };
 
-        Self {
-          // A sky not yet projected lights at the unit until it is.
-          weather: if zenith > 0.0 {
-            daylight.sky / (std::f32::consts::PI * zenith)
-          } else {
-            PHYSICAL_LIGHT_UNIT
-          },
-          local: PHYSICAL_LIGHT_UNIT * Self::PHYSICAL_LOCAL,
-          light_gain: 1.0,
-        }
-      }
-      (RenderLightLevel::Anchored, _) => Self {
-        weather: PHYSICAL_LIGHT_UNIT,
-        local: PHYSICAL_LIGHT_UNIT,
-        light_gain: 1.0,
-      },
-      _ => Self {
-        weather: PHYSICAL_LIGHT_UNIT,
-        local: PHYSICAL_LIGHT_UNIT,
-        light_gain: Self::get_key_gain(lighting.get_sun_color(&options.features.light_scales)),
-      },
+    Self {
+      weather: PHYSICAL_LIGHT_UNIT,
+      local,
+      light_gain,
     }
   }
 

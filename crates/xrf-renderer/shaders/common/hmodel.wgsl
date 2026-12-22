@@ -22,7 +22,7 @@ fn physical_hemisphere(colour: vec3<f32>, irradiance: vec3<f32>, gain: f32) -> v
 }
 
 // `env_color * lerp(env_s0, env_s1, w)` along a world direction, squared as `hmodel` squares it: the authored
-// hemisphere the sky's harmonics are levelled to (`SkyHarmonics::at_level`). The cubes take the engine's coordinate,
+// hemisphere the sky's harmonics are levelled to (`levelled_lighting`). The cubes take the engine's coordinate,
 // whose `z` is the renderer's negated.
 fn authored_hemisphere(state: Lighting, cube_0: texture_cube<f32>, cube_1: texture_cube<f32>, cube_sampler: sampler,
   direction: vec3<f32>) -> vec3<f32> {
@@ -50,10 +50,10 @@ fn authored_hemisphere_of(state: Lighting, irradiance: vec3<f32>) -> vec3<f32> {
   return environment * environment * light_scale(state);
 }
 
-// The hemisphere a surface is lit by or reflects from the weather's cubes, the lighting's stand-in until the sky is
-// first projected and the engine's reflections' environment: the authored hemisphere, at the anchored levels anchored
-// over the ambient as the harmonics, the sun and the lamps are (`anchored_light`); left the engine's square, it lit and
-// reflected at the engine's display values as linear light.
+// The hemisphere a surface is lit by or reflects from the weather's cubes, under the engine's light and as the engine's
+// reflections' environment: the authored hemisphere, at the anchored levels anchored over the ambient as the harmonics,
+// the sun and the lamps are (`anchored_light`); left the engine's square, it lit and reflected at the engine's display
+// values as linear light.
 fn hemisphere_environment(state: Lighting, cube_0: texture_cube<f32>, cube_1: texture_cube<f32>, cube_sampler: sampler,
   direction: vec3<f32>) -> vec3<f32> {
   return anchored_hemisphere(state, authored_hemisphere(state, cube_0, cube_1, cube_sampler, direction));
@@ -152,17 +152,17 @@ fn air_greyed(light: vec3<f32>) -> vec3<f32> {
 // times its albedo is what it shows, of the lights `hmodel` lights a surface by and in their units: the sky's as level
 // ground under it takes it and the flat ambient, greyed (`air_greyed`), and the sun's colour by a sphere's mean cosine
 // where it reaches (`sunlit`, its shadow's share), summed as the light's level sums them (`authored_diffuse`), so it
-// stands in the same proportion to the ground by day and by night. Before the sky is projected the hemisphere is the
+// stands in the same proportion to the ground by day and by night. Under the engine's light the hemisphere is the
 // lighting's stand-in, as a surface's is before its cubes are up, so nothing lit by this binds the cubes. Nothing bakes
 // how much of the sky reaches a point in the air, so it takes the whole sky, under a roof too; the local lights do not
 // reach it, as they do not the translucent surfaces.
 fn unfacing_light(state: Lighting, sunlit: f32) -> vec3<f32> {
   var sky: vec3<f32>;
 
-  if (is_sky_irradiance(state)) {
+  if (is_lighting_physical(state)) {
     sky = sky_irradiance_at(state, vec3<f32>(0.0, 1.0, 0.0));
   } else {
-    sky = anchored_hemisphere(state, authored_hemisphere_of(state, state.sky_irradiance.rgb));
+    sky = authored_hemisphere_of(state, state.sky_irradiance.rgb);
   }
 
   let even: vec3<f32> = air_greyed(sky + state.ambient.rgb);
@@ -223,7 +223,7 @@ fn hmodel_terms(state: Lighting, table: texture_3d<f32>, table_sampler: sampler,
   // hemisphere its visibility; then the flat ambient, which the physical light levels leave out (`LightingUniform`).
   var sky: vec3<f32>;
 
-  if (is_sky_irradiance(state)) {
+  if (is_lighting_physical(state)) {
     sky = sky_irradiance_at(state, normal_world);
   } else {
     sky = hemisphere_environment(state, cube_0, cube_1, cube_sampler, normal_world);

@@ -30,7 +30,7 @@ impl SceneView {
       runtime,
     }: GraphDeclaration<'_, 'a>,
     record: ViewRecord<'a>,
-    lit_frame: LightingRecorded<'a>,
+    lit_frame: LightingRecorded,
     shadowed: ShadowsRecorded,
     output: &mut SceneOutput,
   ) {
@@ -39,6 +39,7 @@ impl SceneView {
       view,
       statics,
       lit,
+      sky,
       ..
     } = record;
     let LightingRecorded {
@@ -46,18 +47,15 @@ impl SceneView {
       before_water,
       opaque,
       depth_with_water,
-      sky,
       ..
     } = lit_frame;
     let is_drawn: bool = !self.shared.is_wireframe;
-    let translucent_draw: Option<(TranslucentDraw<'_>, SkyParameters<'_>)> = sky
-      .filter(|_| is_drawn && self.features.sky.get_views().is_some())
-      .map(|sky| {
-        (
-          TranslucentDraw::new(record, self.features.statics.get_draw_args(&statics)),
-          sky,
-        )
-      });
+    let translucent_draw: Option<(TranslucentDraw<'_>, SkyParameters<'_>)> = sky.filter(|_| is_drawn).map(|sky| {
+      (
+        TranslucentDraw::new(record, self.features.statics.get_draw_args(&statics)),
+        sky,
+      )
+    });
 
     if let Some((draw, sky)) = &translucent_draw {
       self.features.translucency.add_passes(&mut *graph, passes, draw, *sky);

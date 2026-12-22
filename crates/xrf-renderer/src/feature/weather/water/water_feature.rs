@@ -65,12 +65,11 @@ impl WaterFeature {
       guides,
       rings,
       sun_seen,
-      sky,
       traced,
       nearest_depth,
     }: WaterInputs<'a>,
   ) -> Option<GraphTexture> {
-    let traced: Option<TracedWater<'a>> = sky.zip(traced).map(|(sky, scene)| TracedWater { sky, scene });
+    let traced: Option<TracedWater<'a>> = record.sky.zip(traced).map(|(sky, scene)| TracedWater { sky, scene });
     let views: &SkyViews = views.filter(|_| self.is_drawn())?;
     let passes: LevelPasses<'a> = record.passes;
     let draw: WaterDraw<'a> = WaterDraw {
@@ -275,7 +274,8 @@ impl ViewFeature for WaterFeature {
   }
 
   /// A motion restart starts the maps' scroll, the traced pixels' turn and the reflection's histories over; a cut drops
-  /// the reflection's history and counts its water seen, which may come into sight whole at once.
+  /// the reflection's history and counts its water seen, which may come into sight whole at once; one of the lighting
+  /// drops the history alone.
   fn restart(&mut self, restart: ViewRestart) {
     match restart {
       ViewRestart::Motion => {
@@ -287,6 +287,11 @@ impl ViewFeature for WaterFeature {
         if let Some(reflection) = &mut self.reflection {
           reflection.histories.invalidate();
           reflection.visibility.see();
+        }
+      }
+      ViewRestart::Light => {
+        if let Some(reflection) = &mut self.reflection {
+          reflection.histories.invalidate();
         }
       }
     }

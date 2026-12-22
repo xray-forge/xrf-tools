@@ -257,7 +257,7 @@ impl ViewFeature for VolumetricFeature {
     if let Some(froxels) = &mut self.froxels {
       match restart {
         ViewRestart::Motion => froxels.histories.restart(),
-        ViewRestart::Cut => froxels.histories.invalidate(),
+        ViewRestart::Cut | ViewRestart::Light => froxels.histories.invalidate(),
       }
     }
   }

@@ -577,6 +577,7 @@ impl RenderThread {
       drawn: drawn_rect,
       options: &options,
       lighting: &lighting,
+      lighting_cuts: world.lighting_cuts,
       weather,
       overlays: Some(overlays),
       selection,
@@ -676,6 +677,7 @@ impl RenderThread {
         drawn: drawn_rect,
         options: &options,
         lighting: &lighting,
+        lighting_cuts: 0,
         weather,
         overlays: None,
         selection: None,
@@ -723,6 +725,7 @@ impl RenderThread {
       drawn: drawn_rect,
       options,
       lighting,
+      lighting_cuts,
       weather,
       overlays,
       selection,
@@ -741,6 +744,7 @@ impl RenderThread {
     let first_person: Option<FirstPersonLens> = FirstPersonLens::of(&view, first_person);
     let motion: ViewMotion = view_state.next_motion(&view, drawn.get_view_projection(), jumps);
 
+    view_state.follow_lighting(lighting_cuts);
     view_state.set_scene_ready(scene.is_ready(&gpu.textures));
 
     view_state.set_fade(fade);

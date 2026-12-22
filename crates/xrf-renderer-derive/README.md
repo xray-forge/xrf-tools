@@ -93,7 +93,8 @@ Each field carries exactly one kind attribute:
 | `#[sampler(..)]`            | `&wgpu::Sampler`                        | `sampler`, `sampler_comparison`     |
 | `#[acceleration_structure]` | `AccelerationStructureBinding<'_>`      | `acceleration_structure`            |
 
-- A uniform is a value pushed to the graph runtime's upload ring this frame and read at its dynamic offset.
+- A uniform is a value pushed to the graph runtime's upload ring this frame and read at its dynamic offset, or one a
+  graph buffer holds, which the struct declares it reads.
 - A storage value is one `T` read from the buffer's start. The `Mut` storage forms are `read_write`. A storage array
   whose elements WGSL spaces further apart than Rust (such as `Vec3`) fails the build.
 - `#[texture(dimension, sample)]`: dimension `d2`, `d2_array`, `cube`, `cube_array` or `d3`; sample type `float`,

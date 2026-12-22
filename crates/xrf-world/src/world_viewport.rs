@@ -166,6 +166,7 @@ impl WorldViewport {
       scene: self.scene,
       camera: self.camera.get_frame(),
       lighting: self.get_lighting(),
+      lighting_cuts: self.weather.get_player().get_cuts(),
       weather: self.weather.get_level().map(|level| Arc::clone(&level.render)),
       clock_rate: self.weather.get_player().get_clock_rate(),
     }

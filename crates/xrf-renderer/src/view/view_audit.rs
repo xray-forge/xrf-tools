@@ -69,6 +69,11 @@ impl ViewAudit {
     }
   }
 
+  /// Ends the span unlogged, where the view owes work again for another reason.
+  pub(crate) fn end(&mut self) {
+    self.settled_at = None;
+  }
+
   /// Whether it saw owed work since the latest cut settled.
   pub(crate) fn is_late(&self) -> bool {
     self.is_claim_late || self.is_warm_up_late

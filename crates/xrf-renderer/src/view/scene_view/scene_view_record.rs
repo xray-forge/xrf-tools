@@ -324,7 +324,7 @@ impl SceneView {
     SceneRecorded { kinds, nearest_depth }: &SceneRecorded<'a>,
     wet: WetTargets,
     rings: GraphTexture,
-  ) -> LightingRecorded<'a> {
+  ) -> LightingRecorded {
     let ViewRecord { handles, statics, .. } = record;
     let nearest_depth: Option<GraphTexture> = *nearest_depth;
     // Each kind's part of the scene's trace, where the view traces it, recorded whether or not the kind readied: the
@@ -385,7 +385,8 @@ impl SceneView {
       handles.light,
     );
     let reflection_probe: &ReflectionProbeCube = &self.features.reflection_probe;
-    let sky: Option<SkyParameters<'_>> = self.features.sky.add_passes(
+
+    self.features.sky.add_passes(
       GraphDeclaration::new(graph, bindings, runtime),
       record,
       reflection_probe.is_active().then_some(reflection_probe),
@@ -396,7 +397,7 @@ impl SceneView {
     // The reflections and combine record in a group of their own, encoded beside the lights before them.
     graph.begin_group("reflections");
 
-    if let Some(sky) = sky {
+    if let Some(sky) = record.sky {
       // The traced indirect light, where it is traced, in place of the bitmask's.
       let indirect: Option<RtgiOutput> =
         self
@@ -471,7 +472,6 @@ impl SceneView {
         guides: ray_guides,
         rings,
         sun_seen,
-        sky,
         traced,
         nearest_depth,
       },
@@ -480,7 +480,6 @@ impl SceneView {
     LightingRecorded {
       indirect_light,
       reflections,
-      sky,
       ray_guides,
       before_water,
       opaque,

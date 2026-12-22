@@ -246,6 +246,7 @@ impl<'r, 'a> FrameRecorder<'r, 'a> {
       reflections: output.reflections,
       reflection_ends: output.reflection_ends,
       mark_target: output.marks,
+      lighting: output.lighting,
     }
   }
 }

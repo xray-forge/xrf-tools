@@ -16,11 +16,12 @@ use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
 use crate::pass::view::camera_uniform::CameraUniform;
 
 impl ReflectionProbeCube {
-  /// Offers `scheduler` this frame's faces, if any is due: a face drawn again band by band and now whole first, lit
-  /// from where it was drawn; then every face never drawn at this size or forgotten by a cut, whole, together; then the
-  /// next band of the face drawn again, or the first band of one the camera or the scene left behind, each after the
-  /// last in turn, seen from where the viewport's camera stands; else, `REFRESH_SPACING` frames past the last face lit,
-  /// one the sun turned from, then the one lit longest ago past `REFRESH_FRAMES`, lit again from where they were drawn.
+  /// Offers `scheduler` this frame's faces, if any is due: every face it holds first, lit again together, where the
+  /// lighting cut to another; then a face drawn again band by band and now whole, lit from where it was drawn; then
+  /// every face never drawn at this size or forgotten by a cut, whole, together; then the next band of the face drawn
+  /// again, or the first band of one the camera or the scene left behind, each after the last in turn, seen from where
+  /// the viewport's camera stands; else, `REFRESH_SPACING` frames past the last face lit, one the sun turned from, then
+  /// the one lit longest ago past `REFRESH_FRAMES`, lit again from where they were drawn.
   pub(crate) fn offer(
     &mut self,
     device: &wgpu::Device,
@@ -54,11 +55,15 @@ impl ReflectionProbeCube {
       self.redraw = None;
     }
 
-    if !self.offer_finished(scheduler, size, to_sun)
-      && !self.offer_undrawn(scheduler, size, camera, texels)
-      && !self.offer_band(scheduler, frame, texels)
-    {
-      self.offer_relit(scheduler, to_sun);
+    let finished: Option<u32> = self.swap_finished(size, to_sun);
+    let held: [bool; 6] = self.drawn.map(|drawn| drawn.is_some_and(|it| it.size == size));
+
+    if std::mem::take(&mut self.is_relit) && held.contains(&true) {
+      self.offer_light(scheduler, held);
+    } else if let Some(face) = finished {
+      self.offer_light(scheduler, Self::mask_face(face));
+    } else if !self.offer_undrawn(scheduler, size, camera, texels) && !self.offer_band(scheduler, frame, texels) {
+      self.offer_refresh(scheduler, to_sun);
     }
   }
 
@@ -69,11 +74,16 @@ impl ReflectionProbeCube {
     (1..=6).map(move |step| (last + step) % 6)
   }
 
-  /// Gives a face now drawn whole into the spare its place, offering it lit from there at once; answers whether one was.
-  fn offer_finished(&mut self, scheduler: &mut TimeSliceScheduler, size: u32, to_sun: Vec3) -> bool {
-    let Some(redraw) = self.redraw.take_if(|redraw| redraw.parts == ReflectionProbeBand::PARTS) else {
-      return false;
-    };
+  /// The six faces, `face` alone of them set.
+  fn mask_face(face: u32) -> [bool; 6] {
+    std::array::from_fn(|index| index == face as usize)
+  }
+
+  /// Gives a face now drawn whole into the spare its place, which has it lit there at once; answers the one it gave.
+  fn swap_finished(&mut self, size: u32, to_sun: Vec3) -> Option<u32> {
+    let redraw: FaceRedraw = self
+      .redraw
+      .take_if(|redraw| redraw.parts == ReflectionProbeBand::PARTS)?;
 
     if let Some(faces) = &mut self.faces {
       faces.swap(redraw.face);
@@ -86,9 +96,8 @@ impl ReflectionProbeCube {
       to_sun,
       lit: self.frame,
     });
-    self.offer_light(scheduler, redraw.face, redraw.position);
 
-    true
+    Some(redraw.face)
   }
 
   /// Offers every face never drawn at this `size`, whole and together, each its `texels`, from where the `camera`
@@ -107,8 +116,7 @@ impl ReflectionProbeCube {
     self.offer = Some(CubeOffer::Faces {
       ticket: scheduler.offer(job),
       faces,
-      is_redrawn: true,
-      position: camera,
+      redrawn_at: Some(camera),
     });
     self.is_completing = true;
 
@@ -167,7 +175,7 @@ impl ReflectionProbeCube {
 
   /// Offers the next face the sun turned from, or the one lit longest ago past `REFRESH_FRAMES`, lit again from where it
   /// was drawn, once `REFRESH_SPACING` frames passed since any was lit.
-  fn offer_relit(&mut self, scheduler: &mut TimeSliceScheduler, to_sun: Vec3) {
+  fn offer_refresh(&mut self, scheduler: &mut TimeSliceScheduler, to_sun: Vec3) {
     let age = |face: u32| self.drawn[face as usize].map_or(0, |it| self.frame.wrapping_sub(it.lit));
 
     if (0..6).any(|face| self.drawn[face as usize].is_some() && age(face) < Self::REFRESH_SPACING) {
@@ -181,22 +189,20 @@ impl ReflectionProbeCube {
       .filter(|face| age(*face) >= Self::REFRESH_FRAMES)
       .max_by_key(|face| age(*face));
 
-    if let Some(face) = turned.or(aged)
-      && let Some(drawn) = self.drawn[face as usize]
-    {
-      self.offer_light(scheduler, face, drawn.position);
+    if let Some(face) = turned.or(aged) {
+      self.offer_light(scheduler, Self::mask_face(face));
     }
   }
 
-  /// Offers `face` lit again from where it was drawn.
-  fn offer_light(&mut self, scheduler: &mut TimeSliceScheduler, face: u32, position: Vec3) {
-    let job: TimeSliceJob = TimeSliceJob::new_now(&LIGHT_PASSES, Self::LIGHT_SEED, 1.0);
+  /// Offers `faces` lit again together, each from where it was drawn.
+  fn offer_light(&mut self, scheduler: &mut TimeSliceScheduler, faces: [bool; 6]) {
+    let count: usize = faces.iter().filter(|is_lit| **is_lit).count();
+    let job: TimeSliceJob = TimeSliceJob::new_now(&LIGHT_PASSES, Self::LIGHT_SEED, count as f32);
 
     self.offer = Some(CubeOffer::Faces {
       ticket: scheduler.offer(job),
-      faces: std::array::from_fn(|index| index == face as usize),
-      is_redrawn: false,
-      position,
+      faces,
+      redrawn_at: None,
     });
   }
 
@@ -224,8 +230,7 @@ impl ReflectionProbeCube {
     let CubeOffer::Faces {
       ticket,
       faces,
-      is_redrawn,
-      position,
+      redrawn_at,
     } = offer
     else {
       self.commit_band(encoder, frame, (scheduler, culls), drawn);
@@ -241,9 +246,13 @@ impl ReflectionProbeCube {
 
     self.to_sun = to_sun;
     self.size = size;
-    self.is_redrawn = is_redrawn;
+    self.is_redrawn = redrawn_at.is_some();
 
     for face in (0..6_u32).filter(|face| faces[*face as usize]) {
+      let kept: Option<FaceDrawn> = self.drawn[face as usize];
+      let Some(position) = redrawn_at.or(kept.map(|it| it.position)) else {
+        continue;
+      };
       let camera: CameraUniform = CameraUniform::new(
         &Self::create_view(face, position),
         RenderRect {
@@ -254,7 +263,7 @@ impl ReflectionProbeCube {
         },
         frame.switches,
       );
-      let slot: Option<u32> = if is_redrawn {
+      let slot: Option<u32> = if self.is_redrawn {
         let Some(slot) = culls.add(encoder, &scene.cull, &camera.planes, ShadowCull::Cascade) else {
           continue;
         };
@@ -269,8 +278,8 @@ impl ReflectionProbeCube {
       self.face = face;
       self.drawn[face as usize] = Some(FaceDrawn {
         position,
-        contents: match self.drawn[face as usize] {
-          Some(it) if !is_redrawn => it.contents,
+        contents: match kept {
+          Some(it) if !self.is_redrawn => it.contents,
           _ => scene.get_contents(),
         },
         size,

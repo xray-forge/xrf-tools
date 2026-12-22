@@ -1,6 +1,6 @@
 #import "common/lighting"
 
-// The sky's irradiance as order-2 spherical harmonics (`frame/sky_irradiance.wgsl` projects it, `SkyHarmonics`): the
+// The sky's irradiance as order-2 spherical harmonics (`frame/sky_irradiance.wgsl` projects it each frame): the
 // nine real harmonics a direction is weighed by, and the irradiance over π a normal facing them takes.
 
 // The nine real spherical harmonics of order 2 at a unit direction.
@@ -20,11 +20,6 @@ fn sky_harmonics_basis(direction: vec3<f32>) -> array<f32, 9> {
     1.092548 * x * z,
     0.546274 * (x * x - y * y),
   );
-}
-
-// Whether linear lighting lights the hemisphere by the sky's irradiance: once the sky was projected.
-fn is_sky_irradiance(state: Lighting) -> bool {
-  return is_lighting_physical(state) && state.sky_harmonics[0].w > 0.5;
 }
 
 // The sky's irradiance over π at a world normal, at the light's scale: what a white surface facing it shows of the

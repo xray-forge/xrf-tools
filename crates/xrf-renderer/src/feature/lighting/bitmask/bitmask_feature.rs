@@ -403,12 +403,13 @@ impl ViewFeature for BitmaskFeature {
   }
 
   /// A motion restart starts the accumulations over as if just made, noise included; a cut only drops their history,
-  /// which no longer matches the place, the noise turning on.
+  /// which no longer matches the place, the noise turning on. One of the lighting drops the occlusion's too, since the
+  /// frames it gathered weigh the light's.
   fn restart(&mut self, restart: ViewRestart) {
     for history in [&mut self.occlusion, &mut self.light].into_iter().flatten() {
       match restart {
         ViewRestart::Motion => history.restart(),
-        ViewRestart::Cut => history.invalidate(),
+        ViewRestart::Cut | ViewRestart::Light => history.invalidate(),
       }
     }
   }

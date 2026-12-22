@@ -4,7 +4,6 @@ use xrf_renderer_core::ShaderStruct;
 
 use crate::feature::image::present::present_frame::PresentFrame;
 use crate::feature::page::present_marks::PresentMarks;
-use crate::pass::frame_lighting::light_encoding::LightEncoding;
 
 /// What the present pass shows and the overlays drawn over it read, as WGSL's `Present`.
 #[repr(C)]
@@ -45,8 +44,7 @@ pub(crate) struct PresentUniform {
   /// the transform's lift at the frame's key and bright end (`DisplayMode::get_lift`).
   pub display: Vec4,
   /// What the debug views read: the metres from the camera the grass's cards cast the sun's shadow to, none where they
-  /// cast none, which the cascades' view marks; then the light's scale and one where it is summed, by which the
-  /// reflections' view shows what the rays met as the display value combine adds it.
+  /// cast none, which the cascades' view marks; the rest unused.
   pub inspect: Vec4,
   /// The camera's film grain (`RenderCameraSettings`): its strength, nought for none, its size in pixels, and the frame
   /// its grains are drawn for.
@@ -101,16 +99,7 @@ impl PresentUniform {
   /// they cast none.
   pub(crate) fn with_grass_reach(self, reach: Option<f32>) -> Self {
     Self {
-      inspect: Vec4::new(reach.unwrap_or(0.0), self.inspect.y, self.inspect.z, 0.0),
-      ..self
-    }
-  }
-
-  /// The same, the reflections' view showing what the rays met as the display value combine adds it: the light by the
-  /// frame's `light` encodes it.
-  pub(crate) fn with_reflection_light(self, light: LightEncoding) -> Self {
-    Self {
-      inspect: Vec4::new(self.inspect.x, light.scale, f32::from(u8::from(light.is_summed)), 0.0),
+      inspect: Vec4::new(reach.unwrap_or(0.0), 0.0, 0.0, 0.0),
       ..self
     }
   }

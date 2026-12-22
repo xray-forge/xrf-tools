@@ -7,7 +7,6 @@ use xrf_visual::HemiEstimator;
 use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
 use crate::feature::weather::fog::fog_feature::FogFeature;
 use crate::feature::weather::fog::fog_scattering_uniform::FogScatteringUniform;
-use crate::feature::weather::sky::irradiance::sky_harmonics::SkyHarmonics;
 use crate::lighting::unit::light_units::LightUnits;
 use crate::pass::frame_lighting::lighting_frame::LightingFrame;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
@@ -58,7 +57,6 @@ fn height_fog(options: &RenderViewOptions, lighting: &RenderLighting) -> Vec4 {
       is_irradiance_up: false,
       cloud_drift: Vec4::ZERO,
       sun_sprite: Vec4::ZERO,
-      sky_harmonics: SkyHarmonics::default(),
     },
   )
   .height_fog

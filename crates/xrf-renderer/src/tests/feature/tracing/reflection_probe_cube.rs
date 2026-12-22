@@ -2,6 +2,7 @@ use xrf_math::glam;
 use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::{CameraView, RenderReflectionProbeResolution, RenderShadowSettings};
 
+use crate::context::gpu_context::GpuContext;
 use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
 use crate::feature::lighting::shadows::shadow_sway::ShadowSway;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
@@ -15,6 +16,79 @@ use crate::scene::static_scene::static_scene::StaticScene;
 use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_time::at;
 
+const PROBE: RenderReflectionProbeResolution = RenderReflectionProbeResolution::R256;
+
+/// A cube over an empty scene, and what each of its frames is granted by.
+struct ProbedScene<'a> {
+  device: &'a wgpu::Device,
+  statics: StaticScene,
+  culls: ShadowCulls,
+  cube: ReflectionProbeCube,
+}
+
+impl<'a> ProbedScene<'a> {
+  fn new(context: &'a GpuContext) -> Self {
+    let device: &wgpu::Device = &context.device;
+
+    Self {
+      device,
+      statics: StaticScene::new(device, &context.queue),
+      culls: ShadowCulls::new(device),
+      cube: ReflectionProbeCube::new(device, &ViewBinding::create_layout(device)),
+    }
+  }
+
+  /// A frame with no time to spare, seen from `position`.
+  fn frame(&mut self, position: Vec3) {
+    let Self {
+      device,
+      statics,
+      culls,
+      cube,
+    } = self;
+    let camera: CameraView = CameraView::new(
+      position,
+      glam::camera::rh::view::look_at_mat4(position, position + Vec3::Z, Vec3::Y),
+      60.0,
+      1.0,
+      0.1,
+      1000.0,
+    );
+    let settings: RenderShadowSettings = RenderShadowSettings::default();
+    let shadow: ShadowFrame<'_> = ShadowFrame {
+      scene: statics,
+      camera: &camera,
+      settings: &settings,
+      sun_direction: Vec3::NEG_Y,
+      foliage_strength: 1.0,
+      is_sunlit: true,
+      switches: Vec4::ONE,
+      sway: ShadowSway {
+        amplitude: 0.0,
+        reach: 0.0,
+        time: at(0.0),
+        places: &[],
+      },
+      casters: &[],
+    };
+    let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
+    let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+
+    scheduler.begin(0.0, &[], &[]);
+    cube.offer(device, &shadow, PROBE, &mut scheduler);
+    scheduler.grant();
+    culls.begin(statics.cull.get_list_bytes());
+    cube.commit(&mut encoder, &shadow, PROBE, (&scheduler, culls));
+  }
+
+  /// The faces last drawn from `position`.
+  fn count_drawn_from(&self, position: Vec3) -> usize {
+    let drawn: [Option<Vec3>; 6] = self.cube.list_drawn_from();
+
+    drawn.iter().filter(|it| **it == Some(position)).count()
+  }
+}
+
 // A cube draws every face on its first frame. A camera that jumped redraws the faces band by band, each in its turn, on
 // a frame with no time to spare; after a cut every face is drawn whole again from where it stands, all six that frame.
 #[test]
@@ -22,80 +96,56 @@ fn draws_every_face_again_from_where_the_camera_cut_to() {
   let Some(context) = create_test_context("to hold the reflection probe's faces") else {
     return;
   };
-  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
-  let statics: StaticScene = StaticScene::new(device, queue);
-  let settings: RenderShadowSettings = RenderShadowSettings::default();
-  let mut culls: ShadowCulls = ShadowCulls::new(device);
-  let probe: RenderReflectionProbeResolution = RenderReflectionProbeResolution::R256;
   let there: Vec3 = Vec3::new(40.0, 0.0, 0.0);
 
   for is_cut in [false, true] {
-    let mut cube: ReflectionProbeCube = ReflectionProbeCube::new(device, &ViewBinding::create_layout(device));
-    let mut frame = |cube: &mut ReflectionProbeCube, position: Vec3| {
-      let camera: CameraView = CameraView::new(
-        position,
-        glam::camera::rh::view::look_at_mat4(position, position + Vec3::Z, Vec3::Y),
-        60.0,
-        1.0,
-        0.1,
-        1000.0,
-      );
-      let shadow: ShadowFrame<'_> = ShadowFrame {
-        scene: &statics,
-        camera: &camera,
-        settings: &settings,
-        sun_direction: Vec3::NEG_Y,
-        foliage_strength: 1.0,
-        is_sunlit: true,
-        switches: Vec4::ONE,
-        sway: ShadowSway {
-          amplitude: 0.0,
-          reach: 0.0,
-          time: at(0.0),
-          places: &[],
-        },
-        casters: &[],
-      };
-      let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
-      let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+    let mut scene: ProbedScene<'_> = ProbedScene::new(&context);
 
-      scheduler.begin(0.0, &[], &[]);
-      cube.offer(device, &shadow, probe, &mut scheduler);
-      scheduler.grant();
-      culls.begin(statics.cull.get_list_bytes());
-      cube.commit(&mut encoder, &shadow, probe, (&scheduler, &mut culls));
-    };
-    let count_there = |cube: &ReflectionProbeCube| {
-      cube
-        .list_drawn_from()
-        .iter()
-        .filter(|position| **position == Some(there))
-        .count()
-    };
+    scene.frame(Vec3::ZERO);
 
-    frame(&mut cube, Vec3::ZERO);
-
-    assert!(
-      cube.list_drawn_from().iter().all(Option::is_some),
-      "every face on its first frame"
-    );
+    assert_eq!(scene.count_drawn_from(Vec3::ZERO), 6, "every face on its first frame");
 
     if is_cut {
-      cube.restart(ViewRestart::Cut);
-      frame(&mut cube, there);
+      scene.cube.restart(ViewRestart::Cut);
+      scene.frame(there);
 
       assert_eq!(
-        count_there(&cube),
+        scene.count_drawn_from(there),
         6,
         "every face from where the camera cut to, that frame"
       );
-      assert!(cube.is_completing(), "the sky's refill blurs them that frame");
+      assert!(scene.cube.is_completing(), "the sky's refill blurs them that frame");
     } else {
       for _ in 0..6 {
-        frame(&mut cube, there);
+        scene.frame(there);
       }
 
-      assert!(count_there(&cube) < 2, "a jump's faces wait their bands");
+      assert!(scene.count_drawn_from(there) < 2, "a jump's faces wait their bands");
     }
   }
+}
+
+// A cube at rest lights a face every few frames. Once the lighting cut to another it lights all six on that frame, from
+// the geometry it kept, though the camera strayed from where that was drawn; then each in its turn again.
+#[test]
+fn lights_every_face_again_the_frame_the_lighting_cut() {
+  let Some(context) = create_test_context("to hold the reflection probe's faces") else {
+    return;
+  };
+  let mut scene: ProbedScene<'_> = ProbedScene::new(&context);
+
+  scene.frame(Vec3::ZERO);
+  scene.frame(Vec3::ZERO);
+
+  assert_eq!(scene.cube.count_lit(), 0, "at rest");
+
+  scene.cube.restart(ViewRestart::Light);
+  scene.frame(Vec3::new(40.0, 0.0, 0.0));
+
+  assert_eq!(scene.cube.count_lit(), 6);
+  assert_eq!(scene.count_drawn_from(Vec3::ZERO), 6, "none drawn again");
+
+  scene.frame(Vec3::ZERO);
+
+  assert_eq!(scene.cube.count_lit(), 0);
 }

@@ -1,12 +1,12 @@
 use xrf_renderer_core::{GraphTexture, PassParameters, StorageValue, StorageValueMut, UniformBinding};
 
 use crate::feature::image::exposure::adaptation::exposure_state::ExposureState;
-use crate::feature::weather::sky::irradiance::sky_harmonics::SkyHarmonics;
+use crate::feature::weather::sky::irradiance::sky_level_uniform::SkyLevelUniform;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 
 /// What projecting the sky's irradiance reads and writes: both keyframes' sky cubes, irradiance cubes and clouds and
-/// their samplers, the lighting that blends and tints them, the exposure whose scale the sky is drawn on, and the
-/// harmonics.
+/// their samplers, the lighting that blends and tints them, what brings it to the light's level, the exposure whose
+/// scale the sky is drawn on, and the lighting so levelled, which holds the last frame's till then.
 #[derive(Clone, Copy, PassParameters)]
 #[parameters(group = 0)]
 pub(crate) struct SkyIrradianceParameters<'a> {
@@ -28,8 +28,10 @@ pub(crate) struct SkyIrradianceParameters<'a> {
   pub sky_repeat: &'a wgpu::Sampler,
   #[uniform]
   pub lighting: UniformBinding<LightingUniform>,
+  #[uniform]
+  pub sky_level: UniformBinding<SkyLevelUniform>,
   #[storage]
   pub exposure: StorageValue<ExposureState>,
   #[storage]
-  pub harmonics: StorageValueMut<SkyHarmonics>,
+  pub levelled: StorageValueMut<LightingUniform>,
 }

@@ -55,7 +55,7 @@ impl WeatherFade {
       },
       engine: to.engine,
       thunderbolt: to.thunderbolt.clone(),
-      // Both lightings stand at the same moment; a fade changes the weather, not the clock.
+      // Both lightings stand at the same moment: a fade changes the weather, not the clock, whose jumps are cuts.
       time_of_day: to.time_of_day,
     }
   }

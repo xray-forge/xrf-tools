@@ -18,3 +18,4 @@
 @group(1) @binding(13) var reflections: texture_2d<f32>;
 @group(1) @binding(14) var reflection_ends: texture_2d<f32>;
 @group(1) @binding(15) var mark_target: texture_2d<f32>;
+@group(1) @binding(16) var<uniform> lighting: Lighting;

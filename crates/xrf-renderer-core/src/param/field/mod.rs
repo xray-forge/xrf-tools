@@ -7,6 +7,7 @@ mod storage_value;
 mod storage_value_mut;
 mod uniform_binding;
 mod uniform_field;
+mod uniform_source;
 
 pub use storage_array::StorageArray;
 pub use storage_array_mut::StorageArrayMut;

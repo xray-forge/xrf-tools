@@ -52,6 +52,8 @@ pub(crate) struct ReflectionProbeCube {
   offer: Option<CubeOffer>,
   /// Whether its camera cut away since it last offered, which forgets every face.
   is_cut: bool,
+  /// Whether its lighting cut to another since every face was last lit, which lights them all again together.
+  is_relit: bool,
 }
 
 /// The passes that draw a face whole, a band of each face, and that light one again, as the timer names them; the view's
@@ -105,15 +107,14 @@ struct FaceDue {
   slot: Option<u32>,
 }
 
-/// What a frame offers: faces drawn whole or lit again at once, together, from where; or the next band of the face
-/// drawn again, on its turn.
+/// What a frame offers: faces lit at once, together, each drawn whole first from where the camera stands (`redrawn_at`)
+/// or, none, as it was kept from where it was drawn; or the next band of the face drawn again, on its turn.
 #[derive(Clone, Copy)]
 enum CubeOffer {
   Faces {
     ticket: TimeSliceTicket,
     faces: [bool; 6],
-    is_redrawn: bool,
-    position: Vec3,
+    redrawn_at: Option<Vec3>,
   },
   Band,
 }
@@ -162,6 +163,7 @@ impl ReflectionProbeCube {
       frame: 0,
       offer: None,
       is_cut: false,
+      is_relit: false,
     }
   }
 
@@ -180,6 +182,12 @@ impl ReflectionProbeCube {
   #[cfg(test)]
   pub(crate) fn list_drawn_from(&self) -> [Option<Vec3>; 6] {
     self.drawn.map(|drawn| drawn.map(|it| it.position))
+  }
+
+  /// The faces this frame lights.
+  #[cfg(test)]
+  pub(crate) fn count_lit(&self) -> usize {
+    self.due.len()
   }
 
   /// Texels a side a face is drawn at for a cube `size` texels a side.
@@ -231,10 +239,13 @@ impl ViewFeature for ReflectionProbeCube {
   }
 
   /// Forgets every face after a cut, held about where the camera stood: each is drawn whole again from where it
-  /// stands, a face a frame and at once, rather than band by band each in its turn.
+  /// stands, all together and at once, rather than band by band each in its turn. After a cut of the lighting it keeps
+  /// them and lights them all again together, rather than each in its turn.
   fn restart(&mut self, restart: ViewRestart) {
-    if restart == ViewRestart::Cut {
-      self.is_cut = true;
+    match restart {
+      ViewRestart::Motion => {}
+      ViewRestart::Cut => self.is_cut = true,
+      ViewRestart::Light => self.is_relit = true,
     }
   }
 }

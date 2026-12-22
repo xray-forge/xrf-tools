@@ -62,6 +62,15 @@ impl SceneView {
     motion
   }
 
+  /// Drops what its units hold lit by the lighting before (`ViewRestart::Light`) where it cut to another since the last
+  /// frame, as its `cuts` tell; what they owe for it is no cut's of the camera.
+  pub(crate) fn follow_lighting(&mut self, cuts: u64) {
+    if std::mem::replace(&mut self.lighting_cuts, cuts) != cuts {
+      self.audit.end();
+      self.restart_units(ViewRestart::Light);
+    }
+  }
+
   /// Fades this frame to black by `fade`, from 0 for none to 1 whole, as its camera's host covers a jump.
   pub(crate) fn set_fade(&mut self, fade: f32) {
     self.fade = fade.clamp(0.0, 1.0);

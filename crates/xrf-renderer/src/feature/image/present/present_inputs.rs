@@ -2,7 +2,6 @@ use xrf_math::glam::Vec4;
 
 use crate::feature::page::present_marks::PresentMarks;
 use crate::frame::targets::screen_tiles::ScreenTiles;
-use crate::pass::frame_lighting::light_encoding::LightEncoding;
 
 /// What the other units settled this frame that the window pass reads.
 #[derive(Clone, Copy, Debug, Default)]
@@ -22,7 +21,6 @@ pub(crate) struct PresentInputs {
   pub is_engine_built: bool,
   /// Metres from the camera the grass's cards cast the sun's shadow to, none where they cast none.
   pub grass_reach: Option<f32>,
-  pub light: LightEncoding,
   /// How the frame is shown (`DisplayMode::get_display`), its transform lifted by what the exposure metered.
   pub display: Vec4,
   /// The frame the film's grains are drawn for.
