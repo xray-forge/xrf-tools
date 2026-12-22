@@ -76,30 +76,19 @@ impl<'a> DdsBlockDecoder<'a> {
   fn of(dds: &'a Dds, mipmap_level: u32) -> Option<Self> {
     let surface: Surface<&'a [u8]> = Surface::from_dds(dds).ok()?;
 
-    // A header claiming no texels leaves no stripe to split; the whole-level path answers its error.
-    if surface.layers != 1
-      || surface.depth != 1
-      || surface.width == 0
-      || surface.height == 0
-      || mipmap_level >= surface.mipmaps
-    {
+    if surface.layers != 1 || surface.depth != 1 {
       return None;
     }
 
-    let block_bytes: usize = DdsBlockLayout::block_bytes(surface.image_format)?;
+    let layout: DdsBlockLayout = DdsBlockLayout::of_compressed(surface.image_format)?;
     let (width, height): (u32, u32) = DdsMipChain::level_size(surface.width, surface.height, mipmap_level);
-    // `Surface::get` lends the level for the surface value's life alone; the same bytes are taken again out of the
-    // payload, which lives as long as `dds`.
-    let level: &[u8] = surface.get(0, 0, mipmap_level)?;
-    let start: usize = (level.as_ptr() as usize).checked_sub(surface.data.as_ptr() as usize)?;
-    let blocks: &'a [u8] = surface.data.get(start..start + level.len())?;
 
     Some(Self {
       format: surface.image_format,
-      blocks,
+      blocks: layout.get_level(dds, mipmap_level).ok()?,
       width,
       height,
-      block_row_bytes: DdsBlockLayout::block_row_bytes(width, block_bytes),
+      block_row_bytes: layout.row_bytes(width),
     })
   }
 
@@ -230,21 +219,6 @@ mod tests {
       .write_to_bytes()?;
 
     let dds: Dds = Dds::read(&mut bytes.as_slice()).expect("expect the DDS to read back");
-
-    assert_eq!(DdsBlockDecoder::decode(&dds, 0), None);
-
-    Ok(())
-  }
-
-  #[test]
-  fn leaves_a_header_claiming_no_texels_to_the_caller() -> XrfResult {
-    let chain: DdsMipChain = DdsMipChain::build(RgbaImage::new(8, 8), DdsMipmaps::Disabled)?;
-    let bytes: Vec<u8> = DdsEncoding::new(ImageFormat::BC1RgbaUnorm, Quality::Fast)
-      .encode(&chain)?
-      .write_to_bytes()?;
-    let mut dds: Dds = Dds::read(&mut bytes.as_slice()).expect("expect the DDS to read back");
-
-    dds.header.width = 0;
 
     assert_eq!(DdsBlockDecoder::decode(&dds, 0), None);
 

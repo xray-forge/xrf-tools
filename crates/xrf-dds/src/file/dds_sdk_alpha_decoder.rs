@@ -29,16 +29,10 @@ impl DdsSdkAlphaDecoder {
       return Err(XrfError::invalid("The SDK's image library reads no DX10 header"));
     }
 
-    if width == 0 || height == 0 {
-      return Err(XrfError::invalid(format!(
-        "A {width} by {height} level holds no texels"
-      )));
-    }
-
     match format.fourcc.as_ref().map(|fourcc| fourcc.0) {
-      Some(FourCC::DXT1) => Self::decode_blocks(dds, DdsBlockLayout::NARROW_BYTES, Self::decode_dxt1_block),
-      Some(FourCC::DXT3) => Self::decode_blocks(dds, DdsBlockLayout::WIDE_BYTES, Self::decode_dxt3_block),
-      Some(FourCC::DXT5) => Self::decode_blocks(dds, DdsBlockLayout::WIDE_BYTES, Self::decode_dxt5_block),
+      Some(FourCC::DXT1) => Self::decode_blocks(dds, DdsBlockLayout::NARROW, Self::decode_dxt1_block),
+      Some(FourCC::DXT3) => Self::decode_blocks(dds, DdsBlockLayout::WIDE, Self::decode_dxt3_block),
+      Some(FourCC::DXT5) => Self::decode_blocks(dds, DdsBlockLayout::WIDE, Self::decode_dxt5_block),
       Some(fourcc) => Err(XrfError::invalid(format!(
         "The SDK's image library does not load the layout {:?}",
         fourcc.to_le_bytes().map(char::from)
@@ -46,7 +40,7 @@ impl DdsSdkAlphaDecoder {
       None if format.flags.contains(PixelFormatFlags::RGB) => match format.rgb_bit_count {
         Some(32) if format.flags.contains(PixelFormatFlags::ALPHA_PIXELS) => {
           // FreeImage copies each pixel's four bytes as they are, and the alpha it reads is the last of them.
-          let level: &[u8] = Self::get_level(dds, u128::from(width) * u128::from(height) * 4)?;
+          let level: &[u8] = DdsBlockLayout::of_pixels(4).get_level(dds, 0)?;
 
           Ok(GrayImage::from_fn(width, height, |x, y| {
             image::Luma([level[(y as usize * width as usize + x as usize) * 4 + 3]])
@@ -54,7 +48,7 @@ impl DdsSdkAlphaDecoder {
         }
         Some(bits @ (16 | 24 | 32)) => {
           // No alpha is read, but the level must still be there before an image of its size is made.
-          Self::get_level(dds, u128::from(width) * u128::from(height) * u128::from(bits / 8))?;
+          DdsBlockLayout::of_pixels((bits / 8) as usize).get_level(dds, 0)?;
 
           Ok(GrayImage::from_pixel(width, height, image::Luma([u8::MAX])))
         }
@@ -69,7 +63,7 @@ impl DdsSdkAlphaDecoder {
   }
 
   /// Every block of the base level decoded by `decode_block`, which writes one block's sixteen alphas in rows.
-  fn decode_blocks(dds: &Dds, block_bytes: usize, decode_block: fn(&[u8], &mut [u8; 16])) -> XrfResult<GrayImage> {
+  fn decode_blocks(dds: &Dds, layout: DdsBlockLayout, decode_block: fn(&[u8], &mut [u8; 16])) -> XrfResult<GrayImage> {
     let (width, height) = (dds.get_width(), dds.get_height());
 
     if width % DdsBlockLayout::SIDE != 0 || height % DdsBlockLayout::SIDE != 0 {
@@ -78,12 +72,7 @@ impl DdsSdkAlphaDecoder {
       )));
     }
 
-    let blocks_wide: u32 = width / DdsBlockLayout::SIDE;
-    let blocks_high: u32 = height / DdsBlockLayout::SIDE;
-    let level: &[u8] = Self::get_level(
-      dds,
-      u128::from(blocks_wide) * u128::from(blocks_high) * block_bytes as u128,
-    )?;
+    let level: &[u8] = layout.get_level(dds, 0)?;
     let mut image: GrayImage = GrayImage::new(width, height);
     let side: usize = DdsBlockLayout::SIDE as usize;
     let row_bytes: usize = width as usize;
@@ -92,11 +81,11 @@ impl DdsSdkAlphaDecoder {
     // A row of blocks on each worker: its blocks decoded in turn, each block's four rows of alpha written in place.
     pixels
       .par_chunks_mut(row_bytes * side)
-      .zip(level.par_chunks(blocks_wide as usize * block_bytes))
+      .zip(level.par_chunks(layout.row_bytes(width)))
       .for_each(|(rows, blocks)| {
         let mut alphas: [u8; 16] = [0; 16];
 
-        for (column, block) in blocks.chunks_exact(block_bytes).enumerate() {
+        for (column, block) in blocks.chunks_exact(layout.bytes).enumerate() {
           decode_block(block, &mut alphas);
 
           for (row, alpha_row) in alphas.chunks_exact(side).enumerate() {
@@ -153,19 +142,6 @@ impl DdsSdkAlphaDecoder {
     for (texel, alpha) in alphas.iter_mut().enumerate() {
       *alpha = palette[((indices >> (texel * 3)) & 0b111) as usize] as u8;
     }
-  }
-
-  /// The base level's bytes, which lead the payload. `length` is `u128` so a product of a header's sides cannot wrap.
-  fn get_level(dds: &Dds, length: u128) -> XrfResult<&[u8]> {
-    usize::try_from(length)
-      .ok()
-      .and_then(|length| dds.data.get(..length))
-      .ok_or_else(|| {
-        XrfError::invalid(format!(
-          "DDS payload holds {} bytes, and its base level needs {length}",
-          dds.data.len()
-        ))
-      })
   }
 }
 
@@ -325,19 +301,11 @@ mod tests {
     let alpha_only: Dds = dds([2, 2], 0x2, 0, 8, [0, 0, 0, 0xff], &[0; 4]);
     let partial_blocks: Dds = dds([2, 2], 0x4, FourCC::DXT5, 0, [0; 4], &dxt5_block([0, 0], 0));
     let short: Dds = dds([8, 8], 0x4, FourCC::DXT5, 0, [0; 4], &dxt5_block([0, 0], 0));
-    let empty: Dds = dds([0, 4], 0x4, FourCC::DXT5, 0, [0; 4], &[]);
     // A header claiming a side no payload holds, which must not size an image before the payload is checked.
     let huge_without_alpha: Dds = dds([65_535, 65_535], 0x40, 0, 16, [0x7c00, 0x03e0, 0x001f, 0], &[0; 8]);
     let huge_blocks: Dds = dds([1 << 30, 1 << 30], 0x4, FourCC::DXT5, 0, [0; 4], &dxt5_block([0, 0], 0));
 
-    for dds in [
-      alpha_only,
-      partial_blocks,
-      short,
-      empty,
-      huge_without_alpha,
-      huge_blocks,
-    ] {
+    for dds in [alpha_only, partial_blocks, short, huge_without_alpha, huge_blocks] {
       assert!(DdsSdkAlphaDecoder::decode(&dds).is_err());
     }
   }

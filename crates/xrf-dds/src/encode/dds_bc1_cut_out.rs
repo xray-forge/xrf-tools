@@ -12,7 +12,7 @@ impl DdsBc1CutOut {
   pub(crate) const THRESHOLD: u8 = 128;
 
   /// Bytes one block occupies: two endpoints and sixteen two-bit indices.
-  const BLOCK_BYTES: usize = DdsBlockLayout::NARROW_BYTES;
+  const BLOCK_BYTES: usize = DdsBlockLayout::NARROW.bytes;
 
   /// The index a three-colour block draws transparent.
   const TRANSPARENT: u32 = 3;

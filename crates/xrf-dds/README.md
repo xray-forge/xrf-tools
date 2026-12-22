@@ -49,7 +49,7 @@ A successful metadata read does not validate the texture.
 - **Decode alpha as the SDK's compilers read it:** `decode_sdk_alpha` gives the base level's alpha as their image
   library, FreeImage 3.9, decodes it. DXT5 interpolated alpha rounds to nearest, one step off `decode_rgba` on some
   texels, and 16-bit and 24-bit packings read opaque. It refuses what FreeImage does not load (a DX10 header, an
-  alpha-only or luminance layout), a level with no texels, and a block-compressed level that is not whole blocks.
+  alpha-only or luminance layout) and a block-compressed level that is not whole blocks.
 - **Write:** `write_to_path` or `write_to_bytes`.
 - **Encode:** build a `DdsMipChain`, then call `DdsEncoding::encode`, or `encode_cube` with six square chains
   (`+x -x +y -y +z -z`).
@@ -127,9 +127,9 @@ BC7.
 
 Read, decode and encode return `XrfResult`.
 
-- Reading fails, metadata alone included, for a header stating more mip levels than the texture's size carries.
-- Decoding fails for a layout neither decoder reads, a cubemap or volume, a texture with no texels, or a
-  missing or cut short mip level.
+- Reading fails, metadata alone included, for a header stating a side of no texels or more mip levels than the size
+  carries.
+- Decoding fails for a layout neither decoder reads, a cubemap or volume, or a mip level missing or cut short.
 - Building a chain fails for an image with no pixels.
 - `encode_cube` fails unless there are six square faces of equal size and level count.
 

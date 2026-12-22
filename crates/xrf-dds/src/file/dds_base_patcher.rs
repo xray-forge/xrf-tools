@@ -11,6 +11,7 @@ use crate::encode::dds_encoding::DdsEncoding;
 use crate::file::dds_base_patch::DdsBasePatch;
 use crate::file::dds_block_layout::DdsBlockLayout;
 use crate::file::dds_file::DdsFile;
+
 /// Where one block of a patched level comes from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum DdsBlockSource {
@@ -49,8 +50,8 @@ impl<'a> DdsBasePatcher<'a> {
   /// # Errors
   ///
   /// Returns an error for a cube, an array, a volume or a texture with mip levels, whose other levels and layers a
-  /// patch of the base would leave telling another story; for a layout this crate cannot name; and where `base` is not
-  /// the level's size or a patch lies off it.
+  /// patch of the base would leave telling another story; for a layout this crate cannot name; for a new level of no
+  /// texels; and where `base` is not the level's size or a patch lies off it.
   pub(crate) fn new(
     dds: &'a Dds,
     base: &RgbaImage,
@@ -74,6 +75,12 @@ impl<'a> DdsBasePatcher<'a> {
         base.height(),
         surface.width,
         surface.height
+      )));
+    }
+
+    if width == 0 || height == 0 {
+      return Err(XrfError::invalid(format!(
+        "A texture cannot be cut to {width}x{height} pixels"
       )));
     }
 
@@ -102,8 +109,8 @@ impl<'a> DdsBasePatcher<'a> {
   ///
   /// Returns an error when the payload is short of the level, or the encoder refuses the pixels.
   pub(crate) fn patch(&self) -> XrfResult<DdsFile> {
-    let data: Vec<u8> = match DdsBlockLayout::block_bytes(self.encoding.format) {
-      Some(block_bytes) => self.patch_blocks(block_bytes)?,
+    let data: Vec<u8> = match DdsBlockLayout::of_compressed(self.encoding.format) {
+      Some(layout) => self.patch_blocks(layout)?,
       None => self.encoding.encode_level(&self.painted)?,
     };
     let mut header: Header = self.dds.header.clone();
@@ -122,19 +129,13 @@ impl<'a> DdsBasePatcher<'a> {
   }
 
   /// The level's payload with the blocks every patch changes written anew, on every worker a row of blocks at a time.
-  fn patch_blocks(&self, block_bytes: usize) -> XrfResult<Vec<u8>> {
-    let side: u32 = DdsBlockLayout::SIDE;
-    let read_row_bytes: usize = DdsBlockLayout::block_row_bytes(self.read_width, block_bytes);
-    let row_bytes: usize = DdsBlockLayout::block_row_bytes(self.width, block_bytes);
-    let original: &[u8] = self
-      .dds
-      .data
-      .get(..self.read_height.div_ceil(side) as usize * read_row_bytes)
-      .ok_or_else(|| XrfError::invalid("The texture's payload is shorter than its level"))?;
-    let mut data: Vec<u8> = vec![0; self.height.div_ceil(side) as usize * row_bytes];
+  fn patch_blocks(&self, layout: DdsBlockLayout) -> XrfResult<Vec<u8>> {
+    let read_row_bytes: usize = layout.row_bytes(self.read_width);
+    let original: &[u8] = layout.get_level(self.dds, 0)?;
+    let mut data: Vec<u8> = vec![0; layout.image_bytes(self.width, self.height)];
 
     data
-      .par_chunks_mut(row_bytes)
+      .par_chunks_mut(layout.row_bytes(self.width))
       .enumerate()
       .try_for_each(|(row, blocks)| {
         self.patch_row(original, read_row_bytes, blocks, u32::try_from(row).map_invalid_err()?)
@@ -365,6 +366,16 @@ mod tests {
         .is_err()
     );
     assert!(encode(&tiles(), DdsMipmaps::Disabled)?.patch_base(&outside).is_err());
+
+    Ok(())
+  }
+
+  #[test]
+  fn refuses_a_new_size_of_no_texels() -> XrfResult {
+    let file: DdsFile = encode(&tiles(), DdsMipmaps::Disabled)?;
+
+    assert!(file.patch_base_sized(0, 8, &[]).is_err());
+    assert!(file.patch_base_sized(16, 0, &[]).is_err());
 
     Ok(())
   }

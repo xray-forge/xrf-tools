@@ -63,8 +63,7 @@ impl DdsFile {
   ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be opened, does not begin with a readable DDS header, or states more mip
-  /// levels than its size carries.
+  /// Returns an error when the file cannot be opened or does not begin with a readable DDS header.
   pub fn read_metadata_from_path<P: AsRef<Path>>(path: P) -> XrfResult<DdsMetadata> {
     let file: File = File::open(path.as_ref())?;
     let file_size: u64 = file.metadata()?.len();
@@ -175,8 +174,8 @@ impl DdsFile {
   ///
   /// # Errors
   ///
-  /// Returns an error when neither decoder reads the layout, when the file is a cubemap or volume or holds no texels, or
-  /// when the requested level is not whole in the file.
+  /// Returns an error when neither decoder reads the layout, when the file is a cubemap or volume, or when the
+  /// requested level is not whole in the file.
   pub fn decode_rgba(&self, mipmap_level: u32) -> XrfResult<RgbaImage> {
     // A flat block-compressed level, most of what a tree holds, decodes in stripes on every worker; anything that
     // refuses takes the whole-level path below, which answers its pixels or its error as it would alone.
@@ -215,8 +214,8 @@ impl DdsFile {
   ///
   /// # Errors
   ///
-  /// Returns an error for a layout FreeImage 3.9 does not load (a DX10 header, alpha-only, luminance), a level with no
-  /// texels, a block-compressed level whose sides are not whole blocks, or a payload shorter than the level.
+  /// Returns an error for a layout FreeImage 3.9 does not load (a DX10 header, alpha-only, luminance), a
+  /// block-compressed level whose sides are not whole blocks, or a payload shorter than the level.
   pub fn decode_sdk_alpha(&self) -> XrfResult<GrayImage> {
     DdsSdkAlphaDecoder::decode(&self.dds)
   }
@@ -250,7 +249,7 @@ impl DdsFile {
   ///
   /// # Errors
   ///
-  /// As [`Self::patch_base`], and where a patch paints off the new level.
+  /// As [`Self::patch_base`], and where the new level has no texels or a patch paints off it.
   pub fn patch_base_sized(&self, width: u32, height: u32, patches: &[DdsBasePatch]) -> XrfResult<Self> {
     DdsBasePatcher::new(&self.dds, &self.decode_rgba(0)?, patches, width, height)?.patch()
   }
@@ -338,18 +337,28 @@ impl DdsFile {
     Self::parse(&mut Cursor::new(&bytes[..bytes.len().min(Self::MAX_HEADER_SIZE)]))
   }
 
-  /// The header and whatever payload `reader` holds after it, refused where the header states more mip levels than the
-  /// texture's size carries. Every read goes through here, since `image_dds` allocates by the stated count unchecked.
+  /// The header and whatever payload `reader` holds after it. Every read goes through here, so past it a texture has
+  /// texels on both sides and no more mip levels than they halve into, which the decoders rely on.
+  ///
+  /// The payload is not held against the size here: a read of the header alone has none, and a chain cut short still
+  /// gives the levels it holds whole.
   fn parse(reader: &mut impl Read) -> Result<Dds, ddsfile::Error> {
     let dds: Dds = Dds::read(reader)?;
     let (width, height, depth): (u32, u32, u32) = (dds.get_width(), dds.get_height(), dds.get_depth());
-    let levels: u32 = dds.get_num_mipmap_levels();
-    // A header claiming no texels still reads, and its one level is refused where it is decoded.
-    let most: u32 = DdsMipChain::level_count(width.max(height), depth.max(1));
 
-    if levels > most {
+    if width == 0 || height == 0 {
       return Err(ddsfile::Error::InvalidField(format!(
-        "{levels} mip levels, where {width}x{height}x{depth} texels carry at most {most}"
+        "a size of {width}x{height}, which holds no texels"
+      )));
+    }
+
+    // A volume's chain halves its depth too.
+    let limit: u32 = DdsMipChain::level_count(width.max(depth), height);
+    let levels: u32 = dds.get_num_mipmap_levels();
+
+    if levels > limit {
+      return Err(ddsfile::Error::InvalidField(format!(
+        "{levels} mip levels, more than the {limit} of {width}x{height}x{depth} texels"
       )));
     }
 
@@ -435,6 +444,25 @@ mod tests {
     dds.write(&mut bytes).expect("expect the test DDS to serialize");
 
     DdsFile::read_from_bytes(&bytes).expect("expect the test DDS to parse")
+  }
+
+  /// What every way of reading `bytes` answers once the header's word at `offset` is `value`, each of them an error.
+  fn list_refusals(mut bytes: Vec<u8>, offset: usize, value: u32) -> Vec<String> {
+    bytes[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+
+    let path = GeneratedResources::write("xrf-dds/refused-header.dds", &bytes).expect("expect scratch DDS");
+
+    [
+      DdsFile::read_from_bytes(&bytes).err(),
+      DdsFile::read_from_path(&path).err(),
+      DdsFile::read_metadata_from_bytes(&bytes).err(),
+      DdsFile::read_metadata_from_path(&path).err(),
+      DdsFile::read_xray_compatibility_from_bytes(&bytes).err(),
+      DdsFile::read_from_vec(bytes).err(),
+    ]
+    .into_iter()
+    .map(|error| error.expect("expect the header to be refused").to_string())
+    .collect()
   }
 
   /// A write that fails part way leaves the texture a caller had, and nothing staged beside it.
@@ -587,7 +615,7 @@ mod tests {
 
   #[test]
   fn refuses_more_mip_levels_than_the_size_carries() {
-    let mut bytes: Vec<u8> = encoded_file(64, 32, DdsMipmaps::Filtered(DdsMipFilter::Box))
+    let bytes: Vec<u8> = encoded_file(64, 32, DdsMipmaps::Filtered(DdsMipFilter::Box))
       .write_to_bytes()
       .expect("expect DDS bytes");
 
@@ -599,22 +627,21 @@ mod tests {
     );
 
     for count in [8, u32::MAX] {
-      // The header's mip count.
-      bytes[28..32].copy_from_slice(&count.to_le_bytes());
+      for message in list_refusals(bytes.clone(), 28, count) {
+        assert!(message.contains("more than the 7 of 64x32x1 texels"), "got {message}");
+      }
+    }
+  }
 
-      let path = GeneratedResources::write("xrf-dds/impossible-mip-count.dds", &bytes).expect("expect scratch DDS");
+  #[test]
+  fn refuses_a_side_of_no_texels() {
+    let bytes: Vec<u8> = encoded_file(8, 8, DdsMipmaps::Disabled)
+      .write_to_bytes()
+      .expect("expect DDS bytes");
 
-      for error in [
-        DdsFile::read_from_bytes(&bytes).err(),
-        DdsFile::read_from_vec(bytes.clone()).err(),
-        DdsFile::read_from_path(&path).err(),
-        DdsFile::read_metadata_from_bytes(&bytes).err(),
-        DdsFile::read_metadata_from_path(&path).err(),
-        DdsFile::read_xray_compatibility_from_bytes(&bytes).err(),
-      ] {
-        let message: String = error.expect("expect the count to be refused").to_string();
-
-        assert!(message.contains("64x32x1 texels carry at most 7"), "got {message}");
+    for (offset, size) in [(12, "8x0"), (16, "0x8")] {
+      for message in list_refusals(bytes.clone(), offset, 0) {
+        assert!(message.contains(size), "got {message}");
       }
     }
   }

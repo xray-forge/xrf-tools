@@ -190,13 +190,9 @@ impl DdsEncoding {
   /// Bytes a `width` by `height` piece takes in this encoding's layout: whole blocks for a block-compressed one, four
   /// a pixel uncompressed; `None` for a layout whose size this crate does not know.
   fn encoded_size(&self, width: u32, height: u32) -> Option<usize> {
-    if let Some(block_bytes) = DdsBlockLayout::block_bytes(self.format) {
-      return Some(
-        height.div_ceil(DdsBlockLayout::SIDE) as usize * DdsBlockLayout::block_row_bytes(width, block_bytes),
-      );
-    }
-
-    (self.format == ImageFormat::Rgba8Unorm).then(|| width as usize * height as usize * 4)
+    DdsBlockLayout::of_compressed(self.format)
+      .or_else(|| (self.format == ImageFormat::Rgba8Unorm).then_some(DdsBlockLayout::of_pixels(4)))
+      .map(|layout| layout.image_bytes(width, height))
   }
 
   /// One level as surfaces of [`Self::STRIPE_ROWS`] rows each, the last holding what remains.

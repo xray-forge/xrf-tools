@@ -118,7 +118,7 @@ impl DdsMipChain {
     (halve(width), halve(height))
   }
 
-  /// Levels a texture of this size carries, counting the base. One side at least is not zero.
+  /// Levels a texture of this size carries, counting the base; one side at least holds a texel.
   pub(crate) fn level_count(width: u32, height: u32) -> u32 {
     width.max(height).ilog2() + 1
   }
