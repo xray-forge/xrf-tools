@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use clap::builder::PossibleValuesParser;
@@ -11,6 +11,7 @@ use xrf_fs::{StagedBatch, WrittenFiles, create_dir_all, format_path};
 use xrf_icon_renderer::{IconPicture, IconQuality, IconRenderConfig, ItemTree, OffscreenRenderer};
 use xrf_item::Item;
 use xrf_job::JobScope;
+use xrf_job::parallel::join;
 use xrf_output::OutputOptions;
 
 use crate::arguments::{IconPictureArguments, ItemRenderArguments, ItemSelection, ItemTreeArguments};
@@ -20,6 +21,15 @@ use crate::render_items::skipped_item::SkippedItem;
 
 #[derive(Default)]
 pub(crate) struct RenderItemsCommand;
+
+impl RenderItemsCommand {
+  /// Encodes `icon` as the file `path` names and stages it among `icons`.
+  fn stage(icons: &StagedBatch, path: &Path, icon: &RgbaImage) -> XrfResult {
+    icons.stage(path, &IconPicture::encode(icon, path)?)?;
+
+    Ok(())
+  }
+}
 
 impl GenericCommand for RenderItemsCommand {
   fn operation(&self) -> &'static str {
@@ -122,19 +132,24 @@ impl GenericCommand for RenderItemsCommand {
     let working: JobScope = CliJob::for_output(&output).enter("Drawing icons", Some(renders.len() as u64));
     let mut rendered: Vec<String> = Vec::new();
     let mut skipped: Vec<SkippedItem> = Vec::new();
+    // The last icon drawn, staged while the next one is, so the renderer never waits for an encode.
+    let mut last: Option<(PathBuf, RgbaImage)> = None;
 
     create_dir_all(destination)?;
 
     for ((item, render), name) in renders.into_iter().zip(names) {
-      let drawn: XrfResult<RgbaImage> = renderer.get_icons().render_item(item, &render, quality, &tree.files);
+      let before: Option<(PathBuf, RgbaImage)> = last.take();
+      let (drawn, staged): (XrfResult<RgbaImage>, XrfResult) = join(
+        || renderer.get_icons().render_item(item, &render, quality, &tree.files),
+        || before.map_or(Ok(()), |(path, icon)| Self::stage(&icons, &path, &icon)),
+      );
 
+      staged?;
       working.advance();
 
       match drawn {
         Ok(icon) => {
-          let path: PathBuf = destination.join(name);
-
-          icons.stage(&path, &IconPicture::encode(&icon, &path)?)?;
+          last = Some((destination.join(name), icon));
           rendered.push(item.section.clone());
         }
         // The renderer failing is no item's fault: every other would wait on it in turn.
@@ -144,6 +159,10 @@ impl GenericCommand for RenderItemsCommand {
           reason: error.to_string(),
         }),
       }
+    }
+
+    if let Some((path, icon)) = last {
+      Self::stage(&icons, &path, &icon)?;
     }
 
     for SkippedItem { section, reason } in &skipped {
