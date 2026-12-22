@@ -2,6 +2,7 @@
 
 use std::time::Duration;
 
+use xrf_game_archive::StateReadNote;
 use xrf_game_collision::CreatureShapes;
 use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
 use xrf_game_config::ConfigFile;
@@ -13,7 +14,9 @@ use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
 use crate::fixtures::fixture_states::{LEVEL, player_control, player_id, record, static_data_mut, walking_state};
+use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_control::GameControl;
+use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
 
 /// Ticks of 10 ms the player walks forward for: two seconds, metres past where anything stands.
@@ -100,17 +103,19 @@ fn stops_the_player_at_an_item_lying_on_the_floor_and_lets_it_pass_once_the_item
   assert!(walk(carried).z > AHEAD.z + 1.0, "past where it lay");
 }
 
+/// The body forms of the fixtures' creatures: a stalker's.
+fn shapes() -> CreatureShapes {
+  CreatureShapes::read(
+    &ConfigFile::parse(
+      "system.ltx",
+      "[stalker]\nph_box0_center = 0.0, 0.9, 0.0\nph_box0_size = 0.35, 0.9, 0.35\n",
+    )
+    .expect("the configs"),
+  )
+}
+
 #[test]
 fn stops_the_player_at_a_living_stalker_and_lets_it_pass_a_dead_one() {
-  let shapes = || {
-    CreatureShapes::read(
-      &ConfigFile::parse(
-        "system.ltx",
-        "[stalker]\nph_box0_center = 0.0, 0.9, 0.0\nph_box0_size = 0.35, 0.9, 0.35\n",
-      )
-      .expect("the configs"),
-    )
-  };
   let stalker_at = |health: f32| {
     let mut game: GameState = walking_state();
     let stalker: ObjectId = add(&mut game, "guard", ClsId::AiStlS, AHEAD, None);
@@ -123,4 +128,81 @@ fn stops_the_player_at_a_living_stalker_and_lets_it_pass_a_dead_one() {
 
   assert!(walk(stalker_at(1.0)).z < AHEAD.z - 0.3, "stopped by the living stalker");
   assert!(walk(stalker_at(0.0)).z > AHEAD.z + 1.0, "past the dead one");
+}
+
+/// Walks the player between two living stalkers standing closer than it fits, the later made of them online first, and
+/// returns the state's digest at each tick, saved and loaded back in place after every one when `is_saved`.
+fn press_between(is_saved: bool) -> Vec<GameStateDigest> {
+  let mut game: GameState = walking_state();
+  let [left, right]: [ObjectId; 2] = [("left", -0.52), ("right", 0.47)].map(|(name, aside)| {
+    let id: ObjectId = game
+      .world
+      .objects
+      .create(
+        record(String::from(name), ClsId::AiStlS, AHEAD.with_x(aside), 900),
+        Some(LEVEL),
+      )
+      .expect("the stalker created");
+
+    game.world.objects.set_creature(id, ObjectCreature { health: 1.0 });
+
+    id
+  });
+
+  static_data_mut(&mut game).creature_shapes = shapes();
+  game.world.objects.bring_online(right, 0);
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
+
+  stepper
+    .step([player_control(GameControl::Input(MovementInput {
+      at: Duration::ZERO,
+      kind: MovementInputKind::Action {
+        action: MovementAction::Forward,
+        is_pressed: true,
+      },
+    }))])
+    .expect("a step");
+
+  let tick: u64 = stepper.get_time().tick;
+
+  stepper
+    .restore(tick, |state: &mut GameState| {
+      state.world.objects.bring_online(left, tick);
+
+      Ok(())
+    })
+    .expect("the other stalker online");
+
+  (0..WALK_TICKS)
+    .map(|_| {
+      stepper.step([]).expect("a step");
+
+      let tick: u64 = stepper.get_time().tick;
+
+      if is_saved {
+        stepper
+          .restore(tick, |state: &mut GameState| {
+            let body: Vec<u8> = state.take_saved().encode(&state.static_data.get_state_keys())?;
+            let (saved, notes): (GameSaved, Vec<StateReadNote>) = state.read_saved(&body)?;
+
+            assert!(notes.is_empty(), "{notes:?}");
+
+            state.load_saved(saved)
+          })
+          .expect("loaded");
+      }
+
+      GameStateDigest::of(tick, stepper.get_state())
+    })
+    .collect()
+}
+
+/// A player touching two creatures at once slides off both the same, whichever body the physics made first.
+#[test]
+fn presses_the_player_between_two_stalkers_the_same_saved_every_tick() {
+  let [kept, saved]: [Vec<GameStateDigest>; 2] = [false, true].map(press_between);
+  let parted: Option<usize> = kept.iter().zip(&saved).position(|(kept, saved)| kept != saved);
+
+  assert_eq!(parted, None, "the first tick the saved run parts at");
 }
