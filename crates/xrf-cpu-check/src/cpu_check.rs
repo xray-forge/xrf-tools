@@ -54,18 +54,31 @@ impl CpuCheck {
   /// Asks the processor itself: `is_x86_feature_detected!` answers yes to whatever the build is compiled for.
   #[cfg(all(target_arch = "x86_64", target_feature = "avx2"))]
   fn is_supported() -> bool {
-    use std::arch::x86_64::__cpuid;
+    use std::arch::x86_64::{__cpuid, _xgetbv};
 
     /// The leaf of the extended features, and AVX2's bit in its `ebx`.
     const EXTENDED_LEAF: u32 = 7;
     const AVX2: u32 = 1 << 5;
-    /// The bits of leaf 1's `ecx`: fused multiply-add, and the system keeping the wide registers across a switch.
+    /// The bits of leaf 1's `ecx`: fused multiply-add, and the system answering which registers it keeps.
     const FMA: u32 = 1 << 12;
     const OSXSAVE: u32 = 1 << 27;
+    /// The bits of its answer (`XCR0`) for both halves of the wide registers, which a system may leave off on a
+    /// processor with AVX2: every instruction on them is then illegal.
+    const WIDE_REGISTERS: u64 = 0b110;
 
-    __cpuid(0).eax >= EXTENDED_LEAF
+    let is_capable: bool = __cpuid(0).eax >= EXTENDED_LEAF
       && __cpuid(1).ecx & (FMA | OSXSAVE) == FMA | OSXSAVE
-      && __cpuid(EXTENDED_LEAF).ebx & AVX2 != 0
+      && __cpuid(EXTENDED_LEAF).ebx & AVX2 != 0;
+
+    if !is_capable {
+      return false;
+    }
+
+    #[expect(unsafe_code, reason = "the instruction is illegal where the system does not answer")]
+    // SAFETY: `OSXSAVE` is set, which says the system answers.
+    let kept: u64 = unsafe { _xgetbv(0) };
+
+    kept & WIDE_REGISTERS == WIDE_REGISTERS
   }
 
   #[cfg(not(all(target_arch = "x86_64", target_feature = "avx2")))]

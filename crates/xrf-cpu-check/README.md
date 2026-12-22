@@ -3,9 +3,9 @@
 Tells the user that the processor is too old for the build, instead of letting the program die on an illegal
 instruction.
 
-x86-64 builds target `x86-64-v3` and need AVX2 and FMA (see `.cargo/config.toml`). The check reads CPUID for AVX2, FMA
-and OS support of the wide registers. A build without AVX2, or for another architecture, checks nothing and always
-passes.
+x86-64 builds target `x86-64-v3` and need AVX2 and FMA (see `.cargo/config.toml`). The check asks the processor for AVX2
+and FMA, and the operating system whether it keeps the wide registers, which it can leave off. A build without AVX2, or
+for another architecture, checks nothing and always passes.
 
 Call it first in `main`, and keep the rest of the program in a separate function marked `#[inline(never)]`, so no
 AVX2 code runs before the check:
