@@ -17,8 +17,10 @@ pub struct AnimationConfig {
 
 impl AnimationConfig {
   /// Returns the kind and gait an object of class `class` and section `section` walks by once online; `None` for one
-  /// that plays no motions.
+  /// that plays no motions. The class is asked first: most online objects are items and props, which have no gait.
   pub fn find_gait(&self, class: &ClsId, section: &str) -> Option<(CreatureKind, &CreatureGait)> {
-    CreatureKind::of_class(class).zip(self.gaits.get(section))
+    let kind: CreatureKind = CreatureKind::of_class(class)?;
+
+    Some((kind, self.gaits.get(section)?))
   }
 }

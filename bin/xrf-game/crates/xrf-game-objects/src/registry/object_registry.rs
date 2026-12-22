@@ -59,11 +59,11 @@ pub struct ObjectRegistry {
   /// Online objects, at most a few thousand, so per-frame walks visit only them.
   online: ObjectTable<ObjectOnline>,
   /// Teleport count per object since creation or insertion (`teleport_to`), with rows only for teleported objects;
-  /// moves never touch it.
-  teleports: ObjectTable<u64>,
+  /// moves never touch it. Dense, as every online object's count is read each tick.
+  teleports: IdMap<u64>,
   /// How many of each object's teleports were cuts, with rows only for objects cut; a save written before cuts were
   /// counted reads as none.
-  cuts: ObjectTable<u64>,
+  cuts: IdMap<u64>,
   /// Graph level of each object on one.
   levels: IdMap<u8>,
   /// Holder of each held object, as a stalker holds an item.
@@ -769,7 +769,7 @@ impl ObjectRegistry {
   }
 
   /// Adds one to `id`'s count in `counts`.
-  fn count_in(counts: &mut ObjectTable<u64>, id: ObjectId) {
+  fn count_in(counts: &mut IdMap<u64>, id: ObjectId) {
     match counts.get_mut(id) {
       Some(count) => *count += 1,
       None => {
