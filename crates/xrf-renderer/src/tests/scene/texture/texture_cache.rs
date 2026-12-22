@@ -409,6 +409,20 @@ impl RenderAssetSource for ReadTellingSource {
   }
 }
 
+/// Holds the one thread of `workers` until the sender it returns is dropped, so the loads submitted meanwhile start in
+/// the order the queue gives them. The pool is handed two loads at once, one running and one waiting: both are taken
+/// here, or the first load submitted could start ahead of a more urgent one after it.
+fn hold(workers: &LoadWorkers) -> Sender<()> {
+  let (open, gate) = channel::<()>();
+
+  workers.submit(LoadPriority::Critical, move || {
+    let _ = gate.recv_timeout(WAIT);
+  });
+  workers.submit(LoadPriority::Critical, || {});
+
+  open
+}
+
 // A terrain's heights are the longest loads, so they start ahead of every other texture still queued, and a level's
 // load does not end on them.
 #[test]
@@ -420,12 +434,8 @@ fn starts_a_terrains_heights_ahead_of_the_loads_queued_before_them() {
   let source: Arc<dyn RenderAssetSource> = Arc::new(ReadTellingSource { told: Mutex::new(told) });
   let workers: LoadWorkers = LoadWorkers::new(Arc::new(create_test_pool(1)));
   let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &workers);
-  let (open, gate) = channel::<()>();
+  let open: Sender<()> = hold(&workers);
 
-  // The one worker is held, so the loads queue behind it.
-  workers.submit(LoadPriority::Normal, move || {
-    let _ = gate.recv_timeout(WAIT);
-  });
   cache.want_heights();
 
   for (reference, role) in [
@@ -444,7 +454,7 @@ fn starts_a_terrains_heights_ahead_of_the_loads_queued_before_them() {
     .collect();
   let position = |name: &str| reads.iter().position(|read| read.starts_with(name)).expect("read");
 
-  assert!(position("terrain") < position("second"), "read in the order {reads:?}");
+  assert!(position("terrain") < position("first"), "read in the order {reads:?}");
 }
 
 // A texture loads at the priority of the most urgent scene asking for it: one queued for a scene kept loaded behind is
@@ -460,13 +470,9 @@ fn moves_a_texture_still_loading_for_a_scene_behind_under_a_scene_ahead_asking_f
   let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &workers);
   let handle: LoadHandle = workers.create_handle();
   let behind: LoadWorkers = workers.with_handle(&handle);
-  let (open, gate) = channel::<()>();
+  let open: Sender<()> = hold(&workers);
 
   handle.set_priority(StreamingPriority::Low);
-  // The one worker is held, so the loads queue behind it.
-  workers.submit(LoadPriority::Normal, move || {
-    let _ = gate.recv_timeout(WAIT);
-  });
   cache.ask_as(&behind, |cache| {
     for reference in ["first", "second", "third"] {
       cache.request(reference, TextureRole::Base, &source, &mut BTreeSet::new());
@@ -482,10 +488,9 @@ fn moves_a_texture_still_loading_for_a_scene_behind_under_a_scene_ahead_asking_f
     .map(|_| heard.recv_timeout(WAIT).expect("a texture is read"))
     .collect();
 
-  // The first is handed to the pool beside the held load, two rounds of its width being in flight.
   assert_eq!(
     reads,
-    ["first", "third", "second"],
+    ["third", "first", "second"],
     "the texture asked for ahead is read before those still queued behind, once"
   );
   assert!(
