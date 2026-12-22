@@ -94,7 +94,7 @@ impl StaticScene {
       .collect();
 
     self.cull.add_capacities(&capacities);
-    self.note_object_change(place.mobility, placed);
+    self.note_object_change(model, place.mobility, placed);
 
     let replaced: Option<ProxyHandle<RenderObject>> = self.objects.insert(
       handle,
@@ -139,7 +139,7 @@ impl StaticScene {
       self.geometry.bones.free(bones.rows);
     }
 
-    self.note_object_change(object.mobility, object.sphere);
+    self.note_object_change(object.model, object.mobility, object.sphere);
 
     true
   }
@@ -172,11 +172,11 @@ impl StaticScene {
     Ok(Some(StaticObjectBones { rows, count }))
   }
 
-  /// Counts a spawned object's coming or going, at its sphere.
-  fn note_object_change(&mut self, mobility: StaticModelMobility, sphere: Vec4) {
-    // A first-person object stands nowhere in the world, so no cache or shadow drawn of it hears of it.
+  /// Counts the coming or going of a spawned object standing as `model`, at its sphere.
+  fn note_object_change(&mut self, model: ProxyHandle<RenderModel>, mobility: StaticModelMobility, sphere: Vec4) {
+    // A first-person object stands nowhere in the world, so no cache, shadow or ray meets it.
     if mobility != StaticModelMobility::FirstPerson {
-      self.note_change(sphere);
+      self.note_change(sphere, self.is_model_traced(model));
     }
 
     if mobility == StaticModelMobility::Movable {

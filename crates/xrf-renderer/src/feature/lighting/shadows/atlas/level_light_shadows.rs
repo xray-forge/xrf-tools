@@ -10,6 +10,8 @@ use crate::feature::lighting::shadows::atlas::light_shadow_maps::LightShadowMaps
 use crate::feature::lighting::shadows::atlas::light_shadow_set::LightShadowSet;
 use crate::feature::lighting::shadows::atlas::shadow_tile::ShadowTile;
 use crate::feature::lighting::shadows::atlas::shadow_tile_allocator::ShadowTileAllocator;
+use crate::feature::lighting::shadows::shadow_sway::ShadowSway;
+use crate::feature::scene::drawable::casters::light_casters::LightCasters;
 use crate::feature::scene::drawable::drawable_kinds::DrawableKinds;
 use crate::feature::scene::statics::cull::shadow_cull_uniform::SHADOW_CULL_VIEWS;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
@@ -130,9 +132,9 @@ pub(crate) struct LevelLightShadows {
   sampler: wgpu::Sampler,
   /// Whether a view cast the lights' shadows this frame.
   is_cast: bool,
-  /// Whether a light asked for this frame casts any drawable kind.
+  /// Whether a view casting this frame has any drawable kind to cast.
   is_casting: bool,
-  /// Whether a light asked for this frame has anything swaying in its reach: trees, or what a drawable kind leans.
+  /// Whether anything sways in the scene a view casts this frame: trees, or what a drawable kind leans.
   is_swaying: bool,
   allocator: ShadowTileAllocator,
   entries: HashMap<ProxyHandle<LightDescription>, LightShadowEntry>,
@@ -208,9 +210,14 @@ impl LevelLightShadows {
     }
   }
 
-  /// Takes a view casting the lights' shadows this frame, which holds the atlas.
-  pub(crate) fn cast(&mut self) {
+  /// Takes a view casting the lights' shadows this frame, which holds the atlases its scene may need: over what sways
+  /// (`sway`) and what the drawable kinds cast (`casters`), wherever either stands, so no light coming into reach of
+  /// them later has an atlas made.
+  pub(crate) fn cast(&mut self, sway: &ShadowSway<'_>, casters: &[LightCasters]) {
     self.is_cast = true;
+    self.is_casting |= !casters.is_empty();
+    self.is_swaying |=
+      sway.amplitude > 0.0 && (!sway.places.is_empty() || casters.iter().any(|casters| casters.lean > 0.0));
   }
 
   /// Marks a light in view this frame before any view asks for faces, so no ask makes room from a light some view sees.
@@ -293,7 +300,7 @@ impl LevelLightShadows {
       .sum()
   }
 
-  /// Makes the atlases the lights asked for need while a view casts their shadows, and lets them all go, with every
+  /// Makes the atlases the scene's lights may need while a view casts their shadows, and lets them all go, with every
   /// light's faces, once none does.
   fn hold_maps(&mut self, device: &wgpu::Device) {
     if self.is_cast {

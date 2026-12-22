@@ -98,7 +98,7 @@ impl StaticScene {
     self.cull.add_capacities(&writer.capacities);
     self.sway_reach = swaying.iter().map(|place| place.reach).fold(self.sway_reach, f32::max);
     self.swaying.extend(swaying);
-    self.note_change(sphere);
+    self.note_change(sphere, true);
 
     self.sectors.insert(
       handle,

@@ -164,7 +164,7 @@ fn gives_back_every_square_through_frames_of_lights_coming_and_going() {
     let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
 
     shadows.begin();
-    shadows.cast();
+    shadows.cast(&sway, &[]);
     lights
       .iter()
       .zip(&in_view)
@@ -259,7 +259,7 @@ fn a_light_takes_its_translucent_casters_once_every_face_holds_them() {
     let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
 
     shadows.begin();
-    shadows.cast();
+    shadows.cast(&sway, casters);
     shadows.see(handle);
     shadows.ask(&LightShadowAsk {
       handle,
@@ -454,7 +454,7 @@ fn draws_an_unlit_lights_faces_in_view_at_once() {
     let basis: LightBasis = LightBasis::of(&spot.1);
 
     shadows.begin();
-    shadows.cast();
+    shadows.cast(&sway, &[]);
     shadows.see(spot.0);
     shadows.ask(&LightShadowAsk {
       handle: spot.0,
@@ -496,4 +496,53 @@ fn draws_an_unlit_lights_faces_in_view_at_once() {
       "lit by its shadow this frame, cut {is_cut}"
     );
   }
+}
+
+// Else the first lamp the eye brings into reach of grass or of a tree has an atlas made, which holds up its frame.
+#[test]
+fn holds_the_atlases_its_scene_may_need_before_any_light_asks() {
+  let Some(context) = create_test_context("to hold the lights' shadow atlas") else {
+    return;
+  };
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let mut shadows: LevelLightShadows = LevelLightShadows::new(device, &ViewBinding::create_layout(device));
+  let statics: StaticScene = StaticScene::new(device, queue);
+  let mut culls: ShadowCulls = ShadowCulls::new(device);
+  let settings: RenderShadowSettings = RenderShadowSettings::default();
+  let camera: CameraView = CameraView::new(Vec3::ZERO, glam::Mat4::IDENTITY, 60.0, 1.0, 0.1, 1000.0);
+  let grass: [LightCasters; 1] = [GrassShadowCasters::get_light_casters(50.0, 0.7)];
+  let mut hold = |casters: &[LightCasters]| -> u32 {
+    let sway: ShadowSway<'_> = ShadowSway {
+      amplitude: 1.0,
+      reach: 0.0,
+      time: at(1.0),
+      places: &[],
+    };
+    let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+
+    shadows.begin();
+    shadows.cast(&sway, casters);
+    culls.begin(statics.cull.get_list_bytes());
+    shadows.prepare(
+      device,
+      &mut encoder,
+      &ShadowFrame {
+        scene: &statics,
+        camera: &camera,
+        settings: &settings,
+        sun_direction: Vec3::NEG_Y,
+        foliage_strength: 1.0,
+        is_sunlit: true,
+        switches: Vec4::ONE,
+        sway,
+        casters: &[],
+      },
+      (&TimeSliceScheduler::new(), &mut culls),
+    );
+
+    shadows.get_atlas().translucents.texture().width()
+  };
+
+  assert_eq!(hold(&[]), 1, "none for a scene with nothing translucent to cast");
+  assert_eq!(hold(&grass), LevelLightShadows::ATLAS_SIZE);
 }

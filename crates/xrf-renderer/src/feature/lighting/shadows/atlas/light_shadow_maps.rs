@@ -1,6 +1,7 @@
 /// The depth atlases the local lights' faces are drawn into, each face the same square of every one. The atlas the lights
-/// read stands from the start; the others once a light first needs them, and then as long as it, since lights needing
-/// them come into reach and leave it as the eye moves and an atlas made anew costs over a millisecond.
+/// read stands from the start; the others once the scene holds what they are for, whether or not a light reaches it yet,
+/// and then as long as it: lights come into reach and leave it as the eye moves, and an atlas made then costs that frame
+/// over a millisecond.
 pub(crate) struct LightShadowMaps {
   pub atlas: wgpu::TextureView,
   /// What stands still of the faces something sways in, which each of their draws starts from.
@@ -24,8 +25,8 @@ impl LightShadowMaps {
     Self::create_atlas(device, "light shadow atlas none", 1)
   }
 
-  /// Makes the static atlas where a light sways (`is_swaying`) and the translucent where one casts any drawable kind
-  /// (`is_casting`), each once.
+  /// Makes the static atlas where anything in the scene sways (`is_swaying`) and the translucent where it has any
+  /// drawable kind to cast (`is_casting`), each once.
   pub(crate) fn reserve(&mut self, device: &wgpu::Device, is_swaying: bool, is_casting: bool) {
     let size: u32 = self.atlas.texture().width();
 

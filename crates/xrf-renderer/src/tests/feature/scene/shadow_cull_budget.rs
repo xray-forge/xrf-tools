@@ -201,7 +201,7 @@ fn draws_a_cut_frame_within_the_slots_its_faces_last() {
       cube.offer(device, &shadow, probe, &mut scheduler);
       maps.iter_mut().for_each(|map| map.offer(&shadow, &mut scheduler));
       shadows.begin();
-      shadows.cast();
+      shadows.cast(&sway, &[]);
 
       for (handle, light) in &lights {
         let basis: LightBasis = LightBasis::of(light);
@@ -306,7 +306,7 @@ fn lights_unlit_lights_in_view_at_once_without_a_cut() {
 
     scheduler.begin(0.0, &[], &[]);
     shadows.begin();
-    shadows.cast();
+    shadows.cast(&sway, &[]);
 
     // Every light in view is seen before any asks, as the scene settles them, so none makes room from another.
     lights.iter().for_each(|(handle, _)| shadows.see(*handle));

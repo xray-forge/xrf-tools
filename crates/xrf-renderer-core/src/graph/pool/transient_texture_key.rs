@@ -1,8 +1,9 @@
 use crate::graph::resource::GraphTextureDescriptor;
 
 /// What makes two transient textures interchangeable: everything but the label, and the usage the graph gathered. A
-/// colour attachment may always be sampled, whether or not this frame samples it, so a reader coming or going, as a
-/// distortion's does, leaves it the texture it was rather than asking for another.
+/// colour texture no shader writes takes every other usage, which costs it nothing, so a pass coming or going, as a copy
+/// for an effect only some views show, leaves a texture the one it was, and one drawn into and one copied into share the
+/// pool's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct TransientTextureKey {
   pub size: wgpu::Extent3d,
@@ -15,9 +16,20 @@ pub struct TransientTextureKey {
 }
 
 impl TransientTextureKey {
+  /// The usages a colour texture fit to be drawn into has for nothing.
+  const FREE_USAGES: wgpu::TextureUsages = wgpu::TextureUsages::TEXTURE_BINDING
+    .union(wgpu::TextureUsages::COPY_SRC)
+    .union(wgpu::TextureUsages::COPY_DST);
+
   pub fn new(descriptor: &GraphTextureDescriptor, mut usage: wgpu::TextureUsages) -> Self {
-    if usage.contains(wgpu::TextureUsages::RENDER_ATTACHMENT) && !descriptor.format.is_depth_stencil_format() {
-      usage |= wgpu::TextureUsages::TEXTURE_BINDING;
+    // A depth texture none samples stays compressible, and so does a storage texture none copies into: wgpu makes it a
+    // render target too, to clear it, only until it is a copy's destination.
+    if !descriptor.format.is_depth_stencil_format() && !usage.contains(wgpu::TextureUsages::STORAGE_BINDING) {
+      usage |= Self::FREE_USAGES;
+
+      if Self::is_attachable(descriptor) {
+        usage |= wgpu::TextureUsages::RENDER_ATTACHMENT;
+      }
     }
 
     Self {
@@ -29,5 +41,15 @@ impl TransientTextureKey {
       view_dimension: descriptor.view_dimension,
       usage,
     }
+  }
+
+  /// Whether every device draws into a texture of the descriptor's kind.
+  fn is_attachable(descriptor: &GraphTextureDescriptor) -> bool {
+    descriptor.dimension == wgpu::TextureDimension::D2
+      && descriptor
+        .format
+        .guaranteed_format_features(wgpu::Features::empty())
+        .allowed_usages
+        .contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
   }
 }

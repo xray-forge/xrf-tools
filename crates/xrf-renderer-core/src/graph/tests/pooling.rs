@@ -1,7 +1,7 @@
 use crate::graph::tests::fixtures::{clear, color_texture, draw, load, present};
 use crate::graph::{
-  FrameGraph, GraphBufferAccess, GraphBufferDescriptor, GraphCompileOptions, GraphTexture, GraphTextureDescriptor,
-  TransientPool, TransientTextureKey,
+  FrameGraph, GraphBufferAccess, GraphBufferDescriptor, GraphCompileOptions, GraphTexture, GraphTextureAccess,
+  GraphTextureDescriptor, TransientPool, TransientTextureKey,
 };
 use crate::tests::test_device::create_device;
 
@@ -112,8 +112,11 @@ fn gathers_a_transients_usage_from_its_accesses() {
 
   assert_eq!(
     compiled.get_texture_slot(scene).unwrap().key.usage,
-    wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_SRC,
-    "sampled by none this frame, but fit to be"
+    wgpu::TextureUsages::RENDER_ATTACHMENT
+      | wgpu::TextureUsages::TEXTURE_BINDING
+      | wgpu::TextureUsages::COPY_SRC
+      | wgpu::TextureUsages::COPY_DST,
+    "sampled and copied into by none this frame, but fit to be"
   );
 }
 
@@ -136,6 +139,40 @@ fn keys_a_colour_attachment_alike_whether_or_not_it_is_sampled() {
     key(&depth, false),
     key(&depth, true),
     "a depth none samples stays compressible"
+  );
+}
+
+// Else the first frame an effect copies the scene for makes a texture while others of its kind stand idle.
+#[test]
+fn shares_a_slot_between_a_drawn_texture_and_a_copied_one() {
+  let mut graph: FrameGraph<'_> = FrameGraph::new();
+  let drawn: GraphTexture = graph.create_texture(color_texture("drawn"));
+  let scene: GraphTexture = graph.create_texture(color_texture("scene"));
+  let copied: GraphTexture = graph.create_texture(color_texture("copied"));
+
+  draw(&mut graph, "drawn", drawn, &[]);
+  draw(&mut graph, "scene", scene, &[drawn]);
+  graph
+    .add_encoder_pass("copy")
+    .texture(scene, GraphTextureAccess::CopySource)
+    .texture(copied, GraphTextureAccess::CopyDestination)
+    .record(|_| {});
+  present(&mut graph, copied);
+
+  let compiled = graph.compile(&GraphCompileOptions::default()).unwrap();
+  let [drawn, copied] = [drawn, copied].map(|texture| compiled.get_texture_slot(texture).unwrap());
+
+  assert_eq!((drawn.key, drawn.ordinal), (copied.key, copied.ordinal));
+}
+
+// A storage texture fit to be copied into is stored uncompressed, which slows every pass writing and reading it.
+#[test]
+fn leaves_a_storage_texture_the_usage_gathered() {
+  let gathered: wgpu::TextureUsages = wgpu::TextureUsages::STORAGE_BINDING | wgpu::TextureUsages::TEXTURE_BINDING;
+
+  assert_eq!(
+    TransientTextureKey::new(&color_texture("written"), gathered).usage,
+    gathered
   );
 }
 

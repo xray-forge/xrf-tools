@@ -4,7 +4,7 @@ use xrf_collections::HashMap;
 use xrf_math::glam::{Mat4, Vec3, Vec4};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderModel, RenderObject, RenderSector, StaticLayout, StaticMeshCluster, StaticModel,
-  StaticModelMobility, StaticModelPart, StaticModelPlace, StaticObjectTransform, StaticSector,
+  StaticModelMobility, StaticModelPart, StaticModelPlace, StaticModelSkin, StaticObjectTransform, StaticSector,
 };
 use xrf_renderer_core::{PassParameters, ProxyAllocator, ProxyHandle};
 use xrf_testing::TestSkip;
@@ -278,8 +278,8 @@ fn keeps_a_sector_s_structure_when_the_arenas_grow() {
   assert!(answers[0].error < 1e-3 && answers[1].error < 1e-3, "{answers:?}");
 }
 
-/// Structures are built as a frame's budget of triangles allows, the first whatever it holds, and the top level holds
-/// only those built: of two sectors, a budget of one triangle builds one a frame and stands it alone, then the other.
+/// Structures are built as a frame's budget of triangles allows, the first whatever it holds, and the instances are of
+/// those built alone: of two sectors, a budget of one triangle builds one a frame and stands it alone, then the other.
 /// Skipped, and says so, on a device without ray queries.
 #[test]
 fn builds_structures_a_budget_of_triangles_a_frame() {
@@ -335,7 +335,7 @@ fn builds_structures_a_budget_of_triangles_a_frame() {
   );
 }
 
-/// A scene with nothing in it builds a top level all the same, which no ray meets anything in. Skipped, and says so, on
+/// A scene with nothing in it fills a top level all the same, which no ray meets anything in. Skipped, and says so, on
 /// a device without ray queries.
 #[test]
 fn traces_nothing_in_an_empty_scene() {
@@ -370,15 +370,21 @@ fn traces_nothing_in_an_empty_scene() {
   assert!(answers.iter().all(|answer| answer.distance < 0.0), "{answers:?}");
 }
 
-/// Traces each probe's ray against the scene's structure and reads back what it met.
+/// Traces each probe's ray against a top level of the trace's instances alone and reads back what it met.
 fn run_probes(
   device: &wgpu::Device,
   queue: &wgpu::Queue,
-  encoder: FrameEncoder,
+  mut encoder: FrameEncoder,
   scene: &StaticScene,
   trace: &StaticTrace,
   probes: &[[f32; 8]],
 ) -> Vec<Answer> {
+  // Its structures are built in an encoder of their own first, as a frame builds them before its views' top levels.
+  queue.submit([encoder.finish().0]);
+  encoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+
+  let tlas: wgpu::Tlas = build_tlas(device, &mut encoder, trace, &[]);
+
   run_probes_through(
     device,
     queue,
@@ -386,13 +392,13 @@ fn run_probes(
     ProbedScene {
       scene,
       trace,
-      tlas: trace.get_structure().tlas,
+      tlas: &tlas,
     },
     probes,
   )
 }
 
-/// Probe targets: the static scene, its trace, and a top level over it, the scene's or a view's.
+/// Probe targets: the static scene, its trace, and a top level over it.
 struct ProbedScene<'a> {
   scene: &'a StaticScene,
   trace: &'a StaticTrace,
@@ -726,15 +732,13 @@ fn traces_spawned_objects_where_they_stand() {
   assert!((answers[1].distance - 7.0).abs() < 1e-3, "{:?}", answers[1]);
 }
 
-/// Builds a view's top level over `trace` as `ViewTlasFeature` does: every built instance, then each movable object of
-/// `scene` at its position.
-fn build_view_tlas(
+/// Builds a top level over `trace` as `ViewTlasFeature` does: every listed instance, then the `movable` ones.
+fn build_tlas(
   device: &wgpu::Device,
   encoder: &mut FrameEncoder,
-  scene: &StaticScene,
   trace: &StaticTrace,
+  movable: &[DrawableTraceInstance<'_>],
 ) -> wgpu::Tlas {
-  let movable: Vec<DrawableTraceInstance<'_>> = trace.list_movable_instances(scene).collect();
   let first: usize = trace.get_instance_count();
   let mut tlas: wgpu::Tlas = device.create_tlas(&wgpu::CreateTlasDescriptor {
     label: Some("trace test view"),
@@ -743,7 +747,7 @@ fn build_view_tlas(
     update_mode: wgpu::AccelerationStructureUpdateMode::Build,
   });
 
-  trace.fill_view_tlas(&mut tlas, &HashMap::new());
+  trace.fill_tlas(&mut tlas, &HashMap::new());
 
   for (index, instance) in movable.iter().enumerate() {
     tlas[first + index] = Some(wgpu::TlasInstance::new(
@@ -761,8 +765,20 @@ fn build_view_tlas(
   tlas
 }
 
-/// Movable objects are in no scene top-level build, and transform updates trigger none; a view's top level places them
-/// each frame by their own instance entry.
+/// Builds a view's top level over `trace`, each movable object of `scene` standing in it at its position.
+fn build_view_tlas(
+  device: &wgpu::Device,
+  encoder: &mut FrameEncoder,
+  scene: &StaticScene,
+  trace: &StaticTrace,
+) -> wgpu::Tlas {
+  let movable: Vec<DrawableTraceInstance<'_>> = trace.list_movable_instances(scene).collect();
+
+  build_tlas(device, encoder, trace, &movable)
+}
+
+/// Movable objects are in none of the trace's instances, and transform updates list none anew; a view's top level places
+/// them each frame by their own instance entry.
 #[test]
 fn traces_a_movable_object_through_a_view_s_own_top_level_where_it_stands_now() {
   let Some(context) = create_tracing_context() else {
@@ -833,7 +849,7 @@ fn traces_a_movable_object_through_a_view_s_own_top_level_where_it_stands_now() 
   assert!((answers[0].distance - 7.0).abs() < 1e-3, "{:?}", answers[0]);
   assert!(
     answers[1].distance < 0.0,
-    "the scene's top level leaves the movable object out: {:?}",
+    "the trace's instances leave the movable object out: {:?}",
     answers[1]
   );
 
@@ -856,7 +872,7 @@ fn traces_a_movable_object_through_a_view_s_own_top_level_where_it_stands_now() 
   assert!(answers[1].error < 1e-3, "{:?}", answers[1]);
   assert!(answers[2].distance < 0.0, "{:?}", answers[2]);
 
-  // Its transform updated, the scene's trace builds nothing again; the view's next top level stands it where it moved
+  // Its transform updated, the scene's trace lists nothing anew; the view's next top level stands it where it moved
   // to.
   let version: u64 = trace.get_version();
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
@@ -880,7 +896,7 @@ fn traces_a_movable_object_through_a_view_s_own_top_level_where_it_stands_now() 
   assert_eq!(
     trace.get_version(),
     version,
-    "a transform update builds no top level of the scene"
+    "a transform update lists no instances anew"
   );
 
   let view: wgpu::Tlas = build_view_tlas(device, &mut encoder, &scene, &trace);
@@ -967,4 +983,110 @@ fn builds_a_models_structure_ahead_of_its_objects() {
 
   assert_eq!(trace.get_structures_built(), 1, "its object builds none");
   assert_eq!(trace.get_instance_count(), 1);
+}
+
+// A creature coming online changes nothing rays meet, so the level's instances stand as they were listed.
+#[test]
+fn lists_no_instances_anew_for_what_no_ray_meets() {
+  let Some(context) = create_tracing_context() else {
+    return;
+  };
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let source: Arc<dyn RenderAssetSource> = Arc::new(EmptySource);
+  let mut textures: TextureCache = TextureCache::new(device, queue, &create_workers());
+  let mut scene: StaticScene = StaticScene::new(device, queue);
+  let mut models: ProxyAllocator<RenderModel> = ProxyAllocator::new();
+  let mut objects: ProxyAllocator<RenderObject> = ProxyAllocator::new();
+  let (rigid, skinned): (ProxyHandle<RenderModel>, ProxyHandle<RenderModel>) = (models.allocate(), models.allocate());
+  let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+  let mut trace: StaticTrace = StaticTrace::new(device, queue);
+  let place = |mobility: StaticModelMobility| StaticModelPlace {
+    object: 0,
+    transform: Mat4::IDENTITY,
+    lighting: None,
+    group: 0,
+    mobility,
+  };
+  let creature: StaticModel = StaticModel {
+    skin: Some(StaticModelSkin {
+      bones: 1,
+      links: vec![0; 3 * 2],
+    }),
+    ..create_model()
+  };
+  let mut list = |scene: &mut StaticScene, encoder: &mut FrameEncoder| -> u64 {
+    scene.prepare_draws(device, queue, encoder);
+    trace.update(FrameUpload { device, queue, encoder }, scene, |_| u64::MAX);
+
+    trace.get_version()
+  };
+
+  scene
+    .add_model(
+      &mut StaticItemContext {
+        device,
+        queue,
+        encoder: &mut encoder,
+        textures: &mut textures,
+        source: &source,
+      },
+      rigid,
+      &create_model(),
+    )
+    .unwrap();
+
+  let listed: u64 = list(&mut scene, &mut encoder);
+  let creature_object: ProxyHandle<RenderObject> = objects.allocate();
+
+  scene
+    .add_model(
+      &mut StaticItemContext {
+        device,
+        queue,
+        encoder: &mut encoder,
+        textures: &mut textures,
+        source: &source,
+      },
+      skinned,
+      &creature,
+    )
+    .unwrap();
+  scene
+    .add_object(
+      device,
+      queue,
+      creature_object,
+      skinned,
+      &place(StaticModelMobility::Movable),
+    )
+    .unwrap();
+  scene
+    .add_object(
+      device,
+      queue,
+      objects.allocate(),
+      rigid,
+      &place(StaticModelMobility::FirstPerson),
+    )
+    .unwrap();
+  assert_eq!(
+    list(&mut scene, &mut encoder),
+    listed,
+    "a creature and what the player holds"
+  );
+
+  scene.remove_object(creature_object);
+  scene.remove_model(skinned);
+  assert_eq!(list(&mut scene, &mut encoder), listed, "the creature gone");
+
+  scene
+    .add_object(
+      device,
+      queue,
+      objects.allocate(),
+      rigid,
+      &place(StaticModelMobility::Static),
+    )
+    .unwrap();
+  assert_ne!(list(&mut scene, &mut encoder), listed, "an object rays meet");
 }

@@ -165,7 +165,7 @@ impl StaticScene {
 
     writer.relocate(&spans);
     self.geometry.write(&spans, &writer);
-    self.note_change(Self::NOWHERE);
+    self.note_change(Self::NOWHERE, !writer.trace_geometries.is_empty());
 
     self.models.insert(
       handle,
@@ -214,11 +214,11 @@ impl StaticScene {
       self.remove_object(object);
     }
 
+    self.note_change(Self::NOWHERE, self.is_model_traced(handle));
+
     if let Some(model) = self.models.remove(handle) {
       self.geometry.release(model.spans);
     }
-
-    self.note_change(Self::NOWHERE);
 
     true
   }

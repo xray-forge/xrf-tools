@@ -7,12 +7,12 @@ use xrf_renderer_core::{
 
 use crate::feature::lighting::lights::lights_feature::LightsFeature;
 use crate::feature::scene::drawable::drawable_kind_traced::DrawableKindTraced;
-use crate::feature::scene::drawable::drawable_trace_instance::DrawableTraceInstance;
 use crate::feature::scene::grass::trace::traced_grass::TracedGrass;
 use crate::feature::tracing::view_tlas::sway::trace_sway_parameters::TraceSwayParameters;
 use crate::feature::tracing::view_tlas::sway::trace_sway_slot::TraceSwaySlot;
 use crate::feature::tracing::view_tlas::trace_parameters::TraceParameters;
 use crate::feature::tracing::view_tlas::traced_scene::TracedScene;
+use crate::feature::tracing::view_tlas::view_tlas_contents::ViewTlasContents;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_prepare::ViewPrepare;
@@ -25,10 +25,11 @@ use crate::scene::static_scene::trace::static_trace_geometry::StaticTraceGeometr
 use crate::scene::static_scene::trace::static_trace_group::StaticTraceGroup;
 use crate::scene::static_scene::trace::static_trace_swaying::StaticTraceSwaying;
 
-/// View's own trace top level. It holds the nearest tree instances within `REACH` metres (at most `MOST` instances and
-/// `MOST_VERTICES` vertices), swayed by the view's wind with rebuilt structures, plus drawable kind instances such as
-/// grass cards and movable objects (`DrawableTraceInstance`). Rebuilt each frame any of these exists; otherwise the
-/// scene's top level is used.
+/// A view's top level over the scene's trace, which every ray of the view is traced through: the scene's instances, the
+/// nearest tree instances within `REACH` metres (at most `MOST` instances and `MOST_VERTICES` vertices) swayed by the
+/// view's wind with structures of their own, and the drawable kinds' instances, such as grass cards and movable objects
+/// (`DrawableTraceInstance`). Built again each frame either of the last stands in it; one of the scene's instances alone
+/// is kept until the scene's trace changes.
 #[derive(Default)]
 pub(crate) struct ViewTlasFeature {
   trace: Option<ViewTlas>,
@@ -40,6 +41,11 @@ pub(crate) struct ViewTlasFeature {
 struct ViewTlas {
   tlas: wgpu::Tlas,
   key: u64,
+  /// The version of the scene's trace whose instances it holds and nothing else; none where a tree sways or a kind
+  /// stands in it.
+  still_version: Option<u64>,
+  /// Whether a submitted frame built what it holds: until one did, the frame's graph builds it.
+  is_built: bool,
   swayed: Vec<SwayedInstance>,
   slots: wgpu::Buffer,
   slot_count: u32,
@@ -62,36 +68,50 @@ impl ViewTlasFeature {
   const MOST: usize = 64;
   const MOST_VERTICES: u32 = 1 << 20;
 
-  /// Prepares the view's top level over the scene `trace`: the nearest swaying trees (`choose`) with their own
-  /// structures, then the drawable `kinds`' instances. Without wind the trees share the scene's structures; without
-  /// kinds as well, the view traces the scene's top level.
+  /// Prepares the view's top level over `contents`, none where the scene has no trace, and lets it go where the view
+  /// traces nothing.
   pub(crate) fn prepare(
     &mut self,
     &ViewPrepare {
       device,
       passes,
-      view,
       options,
       ..
     }: &ViewPrepare<'_>,
     encoder: &mut FrameEncoder,
-    trace: Option<&StaticTrace>,
-    sway_amplitude: f32,
-    kinds: &[DrawableTraceInstance<'_>],
+    contents: Option<&ViewTlasContents<'_>>,
   ) {
-    let camera: Vec3 = view.position;
     let is_traced: bool = options.is_scene_traced() && passes.tracing.scene_trace.is_traced();
 
-    let Some(trace) = trace.filter(|_| is_traced) else {
-      self.trace = None;
+    match contents.filter(|_| is_traced) {
+      Some(contents) => self.fill(device, encoder, contents),
+      None => self.trace = None,
+    }
+  }
 
-      return;
-    };
+  /// Fills the top level for this frame's graph to build: the scene's instances, the nearest swaying trees (`choose`)
+  /// among them with their own structures, then the drawable kinds'. Without wind the trees share the scene's
+  /// structures; without kinds as well, one built over the same scene's trace already is left as it stands.
+  pub(crate) fn fill(
+    &mut self,
+    device: &wgpu::Device,
+    encoder: &mut FrameEncoder,
+    &ViewTlasContents {
+      trace,
+      camera,
+      sway_amplitude,
+      kinds,
+    }: &ViewTlasContents<'_>,
+  ) {
     let chosen: Vec<StaticTraceSwaying> = Self::choose(trace.get_swaying(), camera, sway_amplitude);
+    let still_version: Option<u64> = (chosen.is_empty() && kinds.is_empty()).then(|| trace.get_version());
 
-    if chosen.is_empty() && kinds.is_empty() {
-      self.trace = None;
-
+    if still_version.is_some()
+      && self
+        .trace
+        .as_ref()
+        .is_some_and(|held| held.is_built && held.still_version == still_version)
+    {
       return;
     }
 
@@ -172,7 +192,7 @@ impl ViewTlasFeature {
 
     let replaced: HashMap<u32, &wgpu::Blas> = swayed.iter().map(|it| (it.index, &it.blas)).collect();
 
-    trace.fill_view_tlas(&mut tlas, &replaced);
+    trace.fill_tlas(&mut tlas, &replaced);
 
     for (index, kind) in kinds.iter().enumerate() {
       tlas[scene_instances + index] = Some(wgpu::TlasInstance::new(
@@ -188,6 +208,8 @@ impl ViewTlasFeature {
     self.trace = Some(ViewTlas {
       tlas,
       key,
+      still_version,
+      is_built: false,
       swayed,
       slots: slot_buffer,
       slot_count: slots.len() as u32,
@@ -196,9 +218,15 @@ impl ViewTlasFeature {
     });
   }
 
-  /// Sways the chosen trees' vertices and builds their structures and the view's top level over them and the grass's
-  /// cards, built before it, answering the top level the view's TLAS binds; none where neither stands, the scene's
-  /// standing.
+  /// Whether this frame's graph builds the top level.
+  #[cfg(test)]
+  pub(crate) fn is_build_due(&self) -> bool {
+    self.trace.as_ref().is_some_and(|trace| !trace.is_built)
+  }
+
+  /// Sways the chosen trees' vertices and builds their structures and the view's top level over them, the grass's cards
+  /// built before it, unless it stands built already, answering what the view's rays are traced through; none where the
+  /// view traces none.
   fn add_passes<'a>(
     &'a self,
     GraphDeclaration { graph, bindings, .. }: GraphDeclaration<'_, 'a>,
@@ -206,6 +234,12 @@ impl ViewTlasFeature {
     statics: &StaticSceneHandles,
   ) -> Option<AccelerationStructureBinding<'a>> {
     let trace: &'a ViewTlas = self.trace.as_ref()?;
+    let structure: AccelerationStructureBinding<'a> = AccelerationStructureBinding::new(&trace.tlas, trace.key);
+
+    if trace.is_built {
+      return Some(structure);
+    }
+
     let vertices: GraphBuffer = bindings.import_buffer(graph, "trace swayed vertices", &trace.vertices);
     let slots: GraphBuffer = bindings.import_buffer(graph, "trace sway slots", &trace.slots);
     let indices: GraphBuffer = statics.indices;
@@ -271,7 +305,7 @@ impl ViewTlasFeature {
           .build_acceleration_structures(entries.iter(), std::iter::once(&trace.tlas));
       });
 
-    Some(AccelerationStructureBinding::new(&trace.tlas, trace.key))
+    Some(structure)
   }
 
   /// The nearest swaying instances within reach, as many as the limits let in; none while `sway_amplitude` is nought.
@@ -315,9 +349,11 @@ impl ViewTlasFeature {
     )
   }
 
+  /// A top level of room for `instances`, made for quick builds: trees and kinds come and go as the eye moves, and one
+  /// made anew for the frames without them would hold those up.
   fn create_tlas(device: &wgpu::Device, instances: usize) -> wgpu::Tlas {
     device.create_tlas(&wgpu::CreateTlasDescriptor {
-      label: Some("trace swayed"),
+      label: Some("view trace"),
       max_instances: (instances.max(1) as u32).next_power_of_two(),
       flags: wgpu::AccelerationStructureFlags::PREFER_FAST_BUILD,
       update_mode: wgpu::AccelerationStructureUpdateMode::Build,
@@ -339,7 +375,7 @@ impl ViewTlasFeature {
   }
 
   /// The level's geometry a ray the screen does not answer is traced against, as one parameter set a frame which every
-  /// consumer binds (the reflections, the water), where the device traces rays; with the drawable `kinds`' parts, which
+  /// consumer binds (the reflections, the water), where the view traces rays; with the drawable `kinds`' parts, which
   /// each kind recorded over the same trace. The trace's shaders bind the grass's by name, so it traces nothing without
   /// it.
   pub(crate) fn add_scene_trace<'a>(
@@ -363,15 +399,14 @@ impl ViewTlasFeature {
       ..
     } = record;
 
-    // The view's own top level where its nearest trees stand swayed or a kind's instance stands, the scene's otherwise.
-    let swayed: Option<AccelerationStructureBinding<'a>> =
-      self.add_passes(GraphDeclaration::new(graph, bindings, runtime), passes, &statics);
+    let structure: AccelerationStructureBinding<'a> =
+      self.add_passes(GraphDeclaration::new(graph, bindings, runtime), passes, &statics)?;
 
     Self::get_scene_trace(scene, passes)
       .zip(grass)
       .map(|(trace, grass)| TracedScene {
         trace: TraceParameters {
-          trace_scene: swayed.unwrap_or_else(|| trace.get_structure()),
+          trace_scene: structure,
           trace_instances: StorageArray::new(bindings.import_buffer(
             &mut *graph,
             "static trace instances",
@@ -417,4 +452,11 @@ impl ViewTlasFeature {
   }
 }
 
-impl ViewFeature for ViewTlasFeature {}
+impl ViewFeature for ViewTlasFeature {
+  /// The top level stands built once the frame that built it is submitted.
+  fn end_frame(&mut self) {
+    if let Some(trace) = &mut self.trace {
+      trace.is_built = true;
+    }
+  }
+}

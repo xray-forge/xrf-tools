@@ -192,6 +192,7 @@ pub use crate::model::static_layout::StaticLayout;
 pub use crate::model::static_mesh_cluster::StaticMeshCluster;
 pub use crate::model::static_model::StaticModel;
 pub use crate::model::static_model_part::StaticModelPart;
+pub use crate::model::static_model_skin::StaticModelSkin;
 pub use crate::model::static_sector::StaticSector;
 pub use crate::model::static_vertex_words::StaticVertexWords;
 pub use crate::overlay::render_helper_icon::{RENDER_HELPER_ICONS, RenderHelperIcon, RenderHelperIconEntry};

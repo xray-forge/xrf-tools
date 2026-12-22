@@ -152,8 +152,11 @@ impl TransientPool {
         ..Default::default()
       });
 
+      let bytes: u64 = GraphTextureDescriptor::from_texture("graph transient", &texture).get_byte_size();
+
+      log::debug!("Transient texture made, {} KiB: {key:?}", bytes / 1024);
       entries.push(PooledTexture {
-        bytes: GraphTextureDescriptor::from_texture("graph transient", &texture).get_byte_size(),
+        bytes,
         texture,
         view,
         last_frame: frame,

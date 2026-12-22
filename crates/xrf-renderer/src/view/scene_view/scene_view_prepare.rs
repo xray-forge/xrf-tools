@@ -19,6 +19,7 @@ use crate::feature::scene::grass::grass_view_frame::GrassViewFrame;
 use crate::feature::scene::grass::slots::grass_slot_value::GrassSlotValue;
 use crate::feature::tracing::reflections::trace::reflection_trace::ReflectionTrace;
 use crate::feature::tracing::sun_trace::sun_trace_feature::SunTraceFeature;
+use crate::feature::tracing::view_tlas::view_tlas_contents::ViewTlasContents;
 use crate::feature::view::top_down_windows::TopDownWindows;
 use crate::feature::view::view_prepare::ViewPrepare;
 use crate::feature::weather::fog::fog_feature::FogFeature;
@@ -271,13 +272,14 @@ impl SceneView {
       kind.list_trace_instances(&mut trace_instances);
     }
 
-    self.features.view_tlas.prepare(
-      frame,
-      &mut *encoder,
-      scene.trace.as_ref(),
-      self.features.wind.get_sway_amplitude(),
-      &trace_instances,
-    );
+    let contents: Option<ViewTlasContents<'_>> = scene.trace.as_ref().map(|trace| ViewTlasContents {
+      trace,
+      camera: frame.view.position,
+      sway_amplitude: self.features.wind.get_sway_amplitude(),
+      kinds: &trace_instances,
+    });
+
+    self.features.view_tlas.prepare(frame, &mut *encoder, contents.as_ref());
     self
       .features
       .translucency

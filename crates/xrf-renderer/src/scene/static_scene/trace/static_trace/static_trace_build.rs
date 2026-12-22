@@ -1,8 +1,8 @@
 use xrf_collections::{HashMap, HashSet};
 use xrf_renderer_contract::{RenderModel, StaticLayout};
-use xrf_renderer_core::{AccelerationStructureBinding, ProxyHandle};
+use xrf_renderer_core::ProxyHandle;
 
-use crate::frame::frame_upload::FrameUpload;
+use crate::frame::frame_encoder::FrameEncoder;
 use crate::scene::static_scene::trace::static_trace::StaticTrace;
 use crate::scene::static_scene::trace::static_trace::trace_blas::TraceBlas;
 use crate::scene::static_scene::trace::static_trace::trace_inputs::TraceInputs;
@@ -92,8 +92,8 @@ impl StaticTrace {
 
   /// Takes the queued structures in the order their geometry came in, until the next would spend more than
   /// `triangles`, the first one whatever it holds, so the largest is never held back, and marks them built: the build
-  /// that follows encodes them ahead of the top level that stands them. A queued structure whose geometry left, or that
-  /// was built already, is passed over.
+  /// that follows encodes them ahead of the views' top levels that stand them. A queued structure whose geometry left, or
+  /// that was built already, is passed over.
   pub(super) fn choose_structures<'s>(
     &mut self,
     inputs: &TraceInputs<'s>,
@@ -148,14 +148,8 @@ impl StaticTrace {
     chosen
   }
 
-  /// Builds the `chosen` structures and, in the same pass so it reads them built, the top level over every built one,
-  /// with the instance table and the records listed with it, and keeps what it was built over.
-  pub(super) fn build(
-    &mut self,
-    FrameUpload { device, queue, encoder }: &mut FrameUpload<'_>,
-    inputs: &TraceInputs<'_>,
-    chosen: &[TracePendingBuild<'_>],
-  ) {
+  /// Lists the instances of every built structure, and writes the instance table and the records listed with them.
+  pub(super) fn list_instances(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, inputs: &TraceInputs<'_>) {
     let TraceListing {
       table,
       records,
@@ -167,24 +161,22 @@ impl StaticTrace {
     });
 
     self.write_tables(device, queue, &table, &records);
+    self.listed_instances = instances;
+    self.movable_instances = movable_instances;
+    self.swaying = swaying;
+    self.version = Self::next_version();
 
-    if instances.len() > self.tlas.get().len() {
-      self.tlas = Self::create_tlas(device, (instances.len() as u32).next_power_of_two());
-      self.key = AccelerationStructureBinding::next_key();
-    }
+    log::debug!(
+      "Static trace: {} instances and {} records listed, {} structures built in all, {} queued",
+      self.listed_instances.len(),
+      records.len(),
+      self.structures_built,
+      self.unbuilt.len()
+    );
+  }
 
-    for index in 0..self.tlas.get().len() {
-      self.tlas[index] = instances.get(index).map(|instance| {
-        let blas: &wgpu::Blas = Self::find_blas(&self.sectors, &self.models, instance.structure);
-
-        Self::create_instance(blas, instance, index as u32)
-      });
-    }
-
-    if instances.is_empty() {
-      self.tlas[0] = Some(Self::create_placeholder_instance(&self.placeholder));
-    }
-
+  /// Builds the `chosen` structures.
+  pub(super) fn build(&self, encoder: &mut FrameEncoder, inputs: &TraceInputs<'_>, chosen: &[TracePendingBuild<'_>]) {
     let entries: Vec<wgpu::BlasBuildEntry<'_>> = chosen
       .iter()
       .map(|build| wgpu::BlasBuildEntry {
@@ -211,21 +203,7 @@ impl StaticTrace {
       })
       .collect();
 
-    encoder.build_acceleration_structures(entries.iter(), std::iter::once(&self.tlas));
-
-    self.built_instances = instances;
-    self.movable_instances = movable_instances;
-    self.swaying = swaying;
-    self.version += 1;
-
-    log::debug!(
-      "Static trace: {} structures built, {} in all, {} queued; top level of {} instances and {} records",
-      chosen.len(),
-      self.structures_built,
-      self.unbuilt.len(),
-      self.built_instances.len(),
-      records.len()
-    );
+    encoder.build_acceleration_structures(entries.iter(), std::iter::empty());
   }
 
   /// A structure made over `geometries`, not built yet.

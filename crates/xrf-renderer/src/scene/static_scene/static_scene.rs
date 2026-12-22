@@ -57,6 +57,8 @@ pub(crate) struct StaticScene {
   /// Movable objects moved, posed, added and removed, at their spheres before and after, which what draws them over a
   /// kept layer draws again for.
   movable_contents: StaticChangeLog,
+  /// Changes of what rays are traced against (`get_traced_contents`).
+  traced_contents: usize,
   /// Frames with any movable transform update; no cache counts them.
   transform_updates: usize,
   /// Movable objects updated this frame and the previous one; those not updated again get last frame's transform
@@ -83,6 +85,7 @@ impl StaticScene {
       sway_reach: 0.0,
       contents: StaticChangeLog::default(),
       movable_contents: StaticChangeLog::default(),
+      traced_contents: 0,
       transform_updates: 0,
       updated: Vec::new(),
       previously_updated: Vec::new(),
@@ -164,7 +167,7 @@ impl StaticScene {
       })
   }
 
-  /// Lists every static spawned object traced in the scene's top level.
+  /// Lists every static spawned object rays are traced against, which the scene's trace holds an instance of.
   pub(crate) fn list_trace_objects(&self) -> impl Iterator<Item = StaticTraceObject<'_>> {
     self.list_traced(
       self
@@ -174,9 +177,17 @@ impl StaticScene {
     )
   }
 
-  /// Lists every movable traced object. A view's top level places them each frame; the scene's leaves them out.
+  /// Lists every movable traced object. A view's top level places them each frame; the scene's trace holds none.
   pub(crate) fn list_traced_movable(&self) -> impl Iterator<Item = StaticTraceObject<'_>> {
     self.list_traced(self.objects.list_movable())
+  }
+
+  /// Whether rays are traced against a model: one in the scene with a rigid part, as a skinned one is left out.
+  fn is_model_traced(&self, model: ProxyHandle<RenderModel>) -> bool {
+    self
+      .models
+      .get(model)
+      .is_some_and(|model| !model.trace_geometries.is_empty())
   }
 
   /// Lists the traced ones of `objects`.
@@ -185,12 +196,7 @@ impl StaticScene {
     objects: impl Iterator<Item = (ProxyHandle<RenderObject>, &'s StaticObjectProxy)> + 's,
   ) -> impl Iterator<Item = StaticTraceObject<'s>> + 's {
     objects
-      .filter(|(_, object)| {
-        self
-          .models
-          .get(object.model)
-          .is_some_and(|model| !model.trace_geometries.is_empty())
-      })
+      .filter(|(_, object)| self.is_model_traced(object.model))
       .map(|(_, object)| StaticTraceObject {
         model: object.model,
         place: object.place.get_offset(),
@@ -209,6 +215,12 @@ impl StaticScene {
     self.contents.is_changed_since(since, touches)
   }
 
+  /// Changes so far of what rays are traced against: the sectors, the rigid models and the objects standing as those. A
+  /// skinned model or its object coming or going, as a level's creatures do, is none.
+  pub(crate) fn get_traced_contents(&self) -> usize {
+    self.traced_contents
+  }
+
   /// Movable objects' changes so far (moved, posed, added, removed): what a draw of them over a kept layer notes it was
   /// drawn with, and asks `is_movable_changed_since` about.
   pub(crate) fn get_movable_contents(&self) -> usize {
@@ -221,9 +233,11 @@ impl StaticScene {
     self.movable_contents.is_changed_since(since, touches)
   }
 
-  /// Counts a change of what the scene holds, at the sphere of the item added or removed.
-  fn note_change(&mut self, sphere: Vec4) {
+  /// Counts a change of what the scene holds, at the sphere of the item added or removed, and of what rays are traced
+  /// against where they are against the item (`is_traced`).
+  fn note_change(&mut self, sphere: Vec4, is_traced: bool) {
     self.contents.note(sphere);
+    self.traced_contents += usize::from(is_traced);
   }
 
   /// Counts a change of a movable object, at a sphere it stood at.

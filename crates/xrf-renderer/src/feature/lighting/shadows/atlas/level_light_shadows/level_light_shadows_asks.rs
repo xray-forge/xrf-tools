@@ -208,8 +208,6 @@ impl LevelLightShadows {
     // holding nothing draw at once, as a cut's do, rather than light it a face a frame over the time slice.
     let is_unlit: bool = is_in_view && entry.shown.is_none();
 
-    self.is_swaying |= sway.amplitude * swaying > 0.0;
-    self.is_casting |= !casting.is_empty();
     // How wide a face's texels are, for each metre from the light, times the square's side.
     let spread: f32 = 2.0 * f32::midpoint(cone, LIGHT_SHADOW_WIDENING).tan();
 

@@ -1,6 +1,8 @@
+use std::sync::atomic::{AtomicU64, Ordering};
+
 use xrf_collections::{HashMap, VecDeque};
 use xrf_renderer_contract::RenderModel;
-use xrf_renderer_core::{AccelerationStructureBinding, BufferInit, ProxyHandle};
+use xrf_renderer_core::{BufferInit, ProxyHandle};
 
 use crate::feature::scene::drawable::drawable_trace_instance::DrawableTraceInstance;
 use crate::frame::frame_upload::FrameUpload;
@@ -27,27 +29,25 @@ mod trace_tlas_instance;
 
 /// The level's static geometry as rays are traced against it by hardware ray query: bottom-level acceleration
 /// structures read in place from the scene's vertex and index arenas, a sector's deferred baked sections in one, each
-/// of its instanced meshes and each rigid spawned model in one of its own; and one top-level structure, an instance for
-/// each sector's baked geometry, for each place an instanced mesh stands at and for each object a model stands as. Each
-/// instance names an entry of the instance table, its first record and its place, so a hit finds its geometry, its
-/// triangle's corners, its surface and its hemisphere (`TraceParameters`).
+/// of its instanced meshes and each rigid spawned model in one of its own; and the instances of a top level over them,
+/// which each view builds its own of (`ViewTlasFeature`): one for each sector's baked geometry, for each place an
+/// instanced mesh stands at and for each object a model stands as. Each instance names an entry of the instance table,
+/// its first record and its place, so a hit finds its geometry, its triangle's corners, its surface and its hemisphere
+/// (`TraceParameters`).
 ///
 /// A bottom-level structure is built once, when its geometry comes in, and kept until its geometry leaves or changes: a
 /// built structure holds its own copy of the triangles and no longer reads the arena it was built from, so an arena
 /// growing, which keeps every range where it was, builds nothing again. Structures are built in the order their geometry
 /// came in, as many a frame as a budget of triangles the caller gives allows, so a level streaming in spreads its builds
-/// over frames rather than holding one on the GPU. The top level is built again over the built ones whenever the
-/// contents change or more were built, a structure not built yet standing in it only once it is.
+/// over frames rather than holding one on the GPU. The instances are listed again over the built ones whenever what rays
+/// meet of the scene changes or more were built, a structure not built yet standing in them only once it is.
 pub(crate) struct StaticTrace {
-  tlas: wgpu::Tlas,
-  /// The key the top-level structure is bound by, a new one each time it is made.
-  key: u64,
   instances: wgpu::Buffer,
   records: wgpu::Buffer,
   /// What a trace binding with nothing to hold is given: a few records of nothing.
   empty: wgpu::Buffer,
-  /// One triangle no ray meets, the top level's instance while it holds nothing else: a top level of no instances is a
-  /// build some drivers fail (WARP divides by its instance count).
+  /// One triangle no ray meets, a top level's instance while the scene holds nothing else: a top level of no instances
+  /// is a build some drivers fail (WARP divides by its instance count).
   placeholder: wgpu::Blas,
   /// Each sector's structures, by its index in the level.
   sectors: HashMap<u32, TraceSector>,
@@ -56,25 +56,22 @@ pub(crate) struct StaticTrace {
   /// The structures made and not built yet, in the order their geometry came in. One made again, as a sector moved in
   /// its arena, may stand twice; one whose geometry left stays until it is reached, and is passed over then.
   unbuilt: VecDeque<TraceStructure>,
-  /// The scene's contents revision as last listed.
-  built_contents: Option<usize>,
-  /// Every top-level instance as last built, by its index.
-  built_instances: Vec<TraceTlasInstance>,
-  /// Instance table entry of each movable object's place as last built, after all instances. The top level skips them;
-  /// a view's top level places them each frame by that entry.
+  /// The scene's traced contents (`StaticScene::get_traced_contents`) as last listed.
+  listed_contents: Option<usize>,
+  /// Every top-level instance as last listed, by its index.
+  listed_instances: Vec<TraceTlasInstance>,
+  /// Instance table entry of each movable object's place as last listed, after all instances. The instances skip them; a
+  /// view's top level places them each frame by that entry.
   movable_instances: HashMap<u32, u32>,
   /// The instances of trees' geometry, which the wind sways.
   swaying: Vec<StaticTraceSwaying>,
-  /// Builds made, which a view's own top level is filled again after.
+  /// Its instances' version, a new one each time they are listed, no other trace's.
   version: u64,
   /// Bottom-level structures built since it was made.
   structures_built: u64,
 }
 
 impl StaticTrace {
-  /// Instances the top-level structure holds at first; it is made again twice as large when outgrown.
-  const INSTANCES: u32 = 64;
-
   /// Records and instance table entries their buffers hold at first.
   const RECORDS: u64 = 1024;
 
@@ -89,7 +86,6 @@ impl StaticTrace {
   const ORIGIN_PLACE: u32 = 0;
 
   pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
-    let mut tlas: wgpu::Tlas = Self::create_tlas(device, Self::INSTANCES);
     let size: wgpu::BlasTriangleGeometrySizeDescriptor = Self::get_placeholder_size();
     let placeholder: wgpu::Blas = device.create_blas(
       &wgpu::CreateBlasDescriptor {
@@ -113,8 +109,6 @@ impl StaticTrace {
       label: Some("static trace"),
     });
 
-    // Built over the placeholder alone, so it is bound built before any sector is in.
-    tlas[0] = Some(Self::create_placeholder_instance(&placeholder));
     encoder.build_acceleration_structures(
       std::iter::once(&wgpu::BlasBuildEntry {
         blas: &placeholder,
@@ -130,13 +124,11 @@ impl StaticTrace {
           transform_buffer_offset: None,
         }]),
       }),
-      std::iter::once(&tlas),
+      std::iter::empty(),
     );
     queue.submit([encoder.finish()]);
 
     Self {
-      tlas,
-      key: AccelerationStructureBinding::next_key(),
       instances: Self::create_table::<StaticTraceInstance>(device, "static trace instances", Self::RECORDS),
       records: Self::create_table::<StaticTraceRecord>(device, "static trace records", Self::RECORDS),
       empty: Self::create_table::<[u32; 16]>(device, "static trace empty", 1),
@@ -144,18 +136,13 @@ impl StaticTrace {
       sectors: HashMap::new(),
       models: HashMap::new(),
       unbuilt: VecDeque::new(),
-      built_contents: None,
-      built_instances: Vec::new(),
+      listed_contents: None,
+      listed_instances: Vec::new(),
       movable_instances: HashMap::new(),
       swaying: Vec::new(),
-      version: 0,
+      version: Self::next_version(),
       structures_built: 0,
     }
-  }
-
-  /// The top-level structure, as a pass binds it.
-  pub(crate) fn get_structure(&self) -> AccelerationStructureBinding<'_> {
-    AccelerationStructureBinding::new(&self.tlas, self.key)
   }
 
   /// Each instance's first record and place, by its custom index.
@@ -173,18 +160,17 @@ impl StaticTrace {
     &self.records
   }
 
-  /// The instances of trees' geometry, which the wind sways, as last built.
+  /// The instances of trees' geometry, which the wind sways, as last listed.
   pub(crate) fn get_swaying(&self) -> &[StaticTraceSwaying] {
     &self.swaying
   }
 
-  /// Top-level instances as last built.
+  /// Top-level instances as last listed.
   pub(crate) fn get_instance_count(&self) -> usize {
-    self.built_instances.len()
+    self.listed_instances.len()
   }
 
-  /// Number of builds so far.
-  #[cfg(test)]
+  /// Its instances' version: a top level filled at another version, or over another trace, is out of date.
   pub(crate) fn get_version(&self) -> u64 {
     self.version
   }
@@ -195,8 +181,8 @@ impl StaticTrace {
     self.structures_built
   }
 
-  /// Lists the movable objects of `statics` from the last build as view top-level instances at their current position,
-  /// on their shared model structure. Objects added since wait for the next build.
+  /// Lists the movable objects of `statics` last listed as view top-level instances at their current position, on their
+  /// shared model structure. Objects added since wait for the next listing.
   pub(crate) fn list_movable_instances<'s>(
     &'s self,
     statics: &'s StaticScene,
@@ -211,11 +197,12 @@ impl StaticTrace {
     })
   }
 
-  /// Fills a view's own top level with every instance as last built, those `swayed` names standing as the structure
-  /// given beside each, swayed in its tree's own space, so a hit on it is turned to the renderer's as a still one is.
-  pub(crate) fn fill_view_tlas(&self, tlas: &mut wgpu::Tlas, swayed: &HashMap<u32, &wgpu::Blas>) {
+  /// Fills a view's top level with every instance as last listed, those `swayed` names standing as the structure given
+  /// beside each, swayed in its tree's own space, so a hit on it is turned to the renderer's as a still one is; with the
+  /// placeholder where there is none.
+  pub(crate) fn fill_tlas(&self, tlas: &mut wgpu::Tlas, swayed: &HashMap<u32, &wgpu::Blas>) {
     for index in 0..tlas.get().len() {
-      tlas[index] = self.built_instances.get(index).map(|instance| {
+      tlas[index] = self.listed_instances.get(index).map(|instance| {
         let blas: &wgpu::Blas = swayed
           .get(&(index as u32))
           .copied()
@@ -224,28 +211,32 @@ impl StaticTrace {
         Self::create_instance(blas, instance, index as u32)
       });
     }
+
+    if self.listed_instances.is_empty() {
+      tlas[0] = Some(Self::create_placeholder_instance(&self.placeholder));
+    }
   }
 
   /// About how many structures of `statics` are not built yet: those queued, some of whose geometry may have left, or
   /// at least one where the scene changed since they were last made.
   pub(crate) fn count_unbuilt(&self, statics: &StaticScene) -> u32 {
-    let is_changed: bool = self.built_contents != Some(statics.get_contents());
+    let is_changed: bool = self.listed_contents != Some(statics.get_traced_contents());
 
     (self.unbuilt.len() as u32).max(u32::from(is_changed))
   }
 
   /// Brings it up to the scene into `encoder`: makes the structures of each sector come in or moved and each model
   /// come in, asks `allow` how many of the triangles queued unbuilt this frame builds, none where nothing waits, builds
-  /// queued ones up to that many, the first whatever it holds, and the top level over every built one where that
-  /// changed it. Answers the triangles it built.
+  /// queued ones up to that many, the first whatever it holds, and lists the instances of every built one where that
+  /// changed them. Answers the triangles it built.
   pub(crate) fn update(
     &mut self,
-    mut upload: FrameUpload<'_>,
+    upload: FrameUpload<'_>,
     statics: &StaticScene,
     allow: impl FnOnce(u64) -> u64,
   ) -> u64 {
-    let contents: usize = statics.get_contents();
-    let is_changed: bool = self.built_contents != Some(contents);
+    let contents: usize = statics.get_traced_contents();
+    let is_changed: bool = self.listed_contents != Some(contents);
 
     // Nothing changed and nothing waits: what was built stands, and nothing need be listed to tell.
     if !is_changed && self.unbuilt.is_empty() {
@@ -254,10 +245,12 @@ impl StaticTrace {
       return 0;
     }
 
+    xrf_profiler::scope!("update trace");
+
     let inputs: TraceInputs<'_> = TraceInputs::of(statics);
 
     if is_changed {
-      self.built_contents = Some(contents);
+      self.listed_contents = Some(contents);
       self.refresh(upload.device, &inputs);
     }
 
@@ -269,21 +262,32 @@ impl StaticTrace {
 
     let built: u64 = chosen.iter().map(|build| build.triangles).sum();
 
+    if !chosen.is_empty() {
+      self.build(upload.encoder, &inputs, &chosen);
+    }
+
     if is_changed || !chosen.is_empty() {
-      self.build(&mut upload, &inputs, &chosen);
+      self.list_instances(upload.device, upload.queue, &inputs);
     }
 
     built
   }
 
-  /// A built bottom-level structure, of the sectors' or the models', which the top level names.
+  /// A version no trace's instances held before.
+  fn next_version() -> u64 {
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+
+    NEXT.fetch_add(1, Ordering::Relaxed)
+  }
+
+  /// A built bottom-level structure, of the sectors' or the models', which an instance names.
   fn find_blas<'b>(
     sectors: &'b HashMap<u32, TraceSector>,
     models: &'b HashMap<ProxyHandle<RenderModel>, TraceBlas>,
     structure: TraceStructure,
   ) -> &'b wgpu::Blas {
     &Self::find(sectors, models, structure)
-      .expect("the top level names structures present")
+      .expect("the instances name structures present")
       .blas
   }
 
@@ -346,15 +350,6 @@ impl StaticTrace {
       0,
       wgpu::AccelerationStructureInstanceFlags::empty(),
     )
-  }
-
-  fn create_tlas(device: &wgpu::Device, instances: u32) -> wgpu::Tlas {
-    device.create_tlas(&wgpu::CreateTlasDescriptor {
-      label: Some("static trace"),
-      max_instances: instances,
-      flags: wgpu::AccelerationStructureFlags::PREFER_FAST_TRACE,
-      update_mode: wgpu::AccelerationStructureUpdateMode::Build,
-    })
   }
 
   fn create_table<T>(device: &wgpu::Device, label: &'static str, count: u64) -> wgpu::Buffer {

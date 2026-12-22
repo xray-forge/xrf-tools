@@ -35,14 +35,14 @@ impl LevelLightShadows {
         continue;
       }
 
-      self.cast();
-
       let sway: ShadowSway<'_> = ShadowSway {
         amplitude: frame.sway_amplitude,
         reach: statics.get_sway_reach(),
         time: frame.time,
         places: statics.list_swaying(),
       };
+
+      self.cast(&sway, frame.casters.as_slice());
 
       for (it, is_in_view) in asks
         .in_view
