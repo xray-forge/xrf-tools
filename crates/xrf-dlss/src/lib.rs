@@ -8,6 +8,8 @@ mod dlss_task;
 #[cfg(xrf_dlss_sdk)]
 mod ngx;
 mod reconstruction;
+#[cfg(all(test, windows, xrf_dlss_sdk))]
+mod tests;
 mod upscaler;
 
 pub use crate::dlss::Dlss;

@@ -26,6 +26,9 @@ windows-core = { version = "0.62.2", optional = true }
 bindgen = { version = "0.73.2", optional = true }
 cc = { version = "1.4.5", optional = true }
 
+[dev-dependencies]
+xrf-testing = { workspace = true }
+
 [features]
 # Builds against NVIDIA's DLSS SDK (`DLSS_SDK`, `VULKAN_SDK` and libclang, as DEVELOPMENT.md sets them up); without it
 # no device has DLSS, as none has on a target NVIDIA ships no SDK for, where the build script leaves `xrf_dlss_sdk`

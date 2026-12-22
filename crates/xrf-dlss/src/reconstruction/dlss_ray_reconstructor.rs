@@ -42,7 +42,8 @@ impl DlssRayReconstructor {
   ///
   /// # Errors
   ///
-  /// Returns NGX's error where it refuses the inputs.
+  /// Returns NGX's error where it refuses the inputs, or one where the GPU never made a texture of theirs, as when it was
+  /// out of memory; `encoder` stands as it was.
   pub fn record(
     &self,
     encoder: &mut wgpu::CommandEncoder,

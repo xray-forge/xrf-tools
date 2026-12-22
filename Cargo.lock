@@ -8686,6 +8686,7 @@ dependencies = [
  "windows-core 0.62.2",
  "xrf-error",
  "xrf-math",
+ "xrf-testing",
 ]
 
 [[package]]

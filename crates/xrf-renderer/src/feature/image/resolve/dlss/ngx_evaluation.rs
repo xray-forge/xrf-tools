@@ -4,7 +4,8 @@ use std::sync::{Mutex, PoisonError};
 /// The first refusal of a DLSS feature's evaluations since the prepare last looked, recorded while the frame graph
 /// runs.
 ///
-/// NGX refusing at run time refuses every frame after, so the prepare hands the frame to the next resolve.
+/// NGX refusing at run time refuses every frame after, and a texture the GPU had no memory for asks for a resolve that
+/// takes less, so the prepare hands the frame to the next one either way.
 #[derive(Default)]
 pub(crate) struct NgxEvaluation {
   refusal: Mutex<Option<String>>,

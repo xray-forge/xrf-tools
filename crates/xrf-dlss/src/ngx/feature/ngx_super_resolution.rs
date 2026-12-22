@@ -84,22 +84,24 @@ impl NgxSuperResolution {
   }
 
   /// Records the upscale of `inputs`: their barriers into `encoder`, NGX's work into the command buffer answered,
-  /// which must be submitted right after `encoder`'s commands.
+  /// which must be submitted right after `encoder`'s commands. Nothing is recorded where it fails.
   pub(crate) fn record(
     &self,
     encoder: &mut wgpu::CommandEncoder,
     adapter: &wgpu::Adapter,
     inputs: &DlssInputs<'_>,
   ) -> XrfResult<wgpu::CommandBuffer> {
-    NgxFeature::transition_inputs(encoder, inputs.get_read(), inputs.output);
-
-    self
+    let commands: wgpu::CommandBuffer = self
       .feature
       .evaluate("DLSS refused the frame", |commands, sdk, handle| match commands {
-        NgxCommands::Vulkan(list) => Ok(Self::evaluate_vulkan(list, (handle, sdk, adapter), inputs)),
+        NgxCommands::Vulkan(list) => Self::evaluate_vulkan(list, (handle, sdk, adapter), inputs),
         #[cfg(windows)]
-        NgxCommands::D3d12(list) => Ok(Self::evaluate_d3d12(list, (handle, sdk), inputs)),
-      })
+        NgxCommands::D3d12(list) => Self::evaluate_d3d12(list, (handle, sdk), inputs),
+      })?;
+
+    NgxFeature::transition_inputs(encoder, inputs.get_read(), inputs.output);
+
+    Ok(commands)
   }
 
   /// NGX's upscale of `inputs` recorded into a Vulkan command buffer.
@@ -107,15 +109,15 @@ impl NgxSuperResolution {
     list: ash::vk::CommandBuffer,
     (handle, sdk, adapter): (*mut NVSDK_NGX_Handle, &NgxSdk, &wgpu::Adapter),
     inputs: &DlssInputs<'_>,
-  ) -> NVSDK_NGX_Result {
+  ) -> XrfResult<NVSDK_NGX_Result> {
     // NGX reads these through pointers while it records, so they live until it is done.
     // SAFETY: the inputs are Vulkan views of the device NGX runs on, borrowed past the evaluation.
     let (mut color, mut depth, mut motion, mut output) = unsafe {
       (
-        NgxVulkanResource::of(inputs.color, adapter),
-        NgxVulkanResource::of(inputs.depth, adapter),
-        NgxVulkanResource::of(inputs.motion, adapter),
-        NgxVulkanResource::of(inputs.output, adapter),
+        NgxVulkanResource::of(inputs.color, adapter)?,
+        NgxVulkanResource::of(inputs.depth, adapter)?,
+        NgxVulkanResource::of(inputs.motion, adapter)?,
+        NgxVulkanResource::of(inputs.output, adapter)?,
       )
     };
     let origin = NVSDK_NGX_Coordinates { X: 0, Y: 0 };
@@ -151,7 +153,7 @@ impl NgxSuperResolution {
 
     // SAFETY: `evaluate` lends the feature's handle, the SDK's parameters under NGX's lock and a fresh command list,
     // and every resource the parameters point at lives until the call returns.
-    unsafe { NGX_VULKAN_EVALUATE_DLSS_EXT(list, handle, sdk.parameters, &raw mut parameters) }
+    Ok(unsafe { NGX_VULKAN_EVALUATE_DLSS_EXT(list, handle, sdk.parameters, &raw mut parameters) })
   }
 
   /// NGX's upscale of `inputs` recorded into a D3D12 command list.
@@ -160,7 +162,7 @@ impl NgxSuperResolution {
     list: *mut ID3D12GraphicsCommandList,
     (handle, sdk): (*mut NVSDK_NGX_Handle, &NgxSdk),
     inputs: &DlssInputs<'_>,
-  ) -> NVSDK_NGX_Result {
+  ) -> XrfResult<NVSDK_NGX_Result> {
     let origin = NVSDK_NGX_Coordinates { X: 0, Y: 0 };
 
     // SAFETY: as on Vulkan: zeroed is "left out" for the C struct, the inputs are D3D12 textures alive past the call,
@@ -168,12 +170,12 @@ impl NgxSuperResolution {
     unsafe {
       let mut parameters = NVSDK_NGX_D3D12_DLSS_Eval_Params {
         Feature: NVSDK_NGX_D3D12_Feature_Eval_Params {
-          pInColor: NgxD3d12Resource::of(inputs.color),
-          pInOutput: NgxD3d12Resource::of(inputs.output),
+          pInColor: NgxD3d12Resource::of(inputs.color)?,
+          pInOutput: NgxD3d12Resource::of(inputs.output)?,
           InSharpness: 0.0,
         },
-        pInDepth: NgxD3d12Resource::of(inputs.depth),
-        pInMotionVectors: NgxD3d12Resource::of(inputs.motion),
+        pInDepth: NgxD3d12Resource::of(inputs.depth)?,
+        pInMotionVectors: NgxD3d12Resource::of(inputs.motion)?,
         InJitterOffsetX: inputs.jitter[0],
         InJitterOffsetY: inputs.jitter[1],
         InRenderSubrectDimensions: NVSDK_NGX_Dimensions {
@@ -195,7 +197,12 @@ impl NgxSuperResolution {
         ..std::mem::zeroed()
       };
 
-      NGX_D3D12_EVALUATE_DLSS_EXT(list, handle, sdk.parameters, &raw mut parameters)
+      Ok(NGX_D3D12_EVALUATE_DLSS_EXT(
+        list,
+        handle,
+        sdk.parameters,
+        &raw mut parameters,
+      ))
     }
   }
 }

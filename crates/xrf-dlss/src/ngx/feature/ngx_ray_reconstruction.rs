@@ -100,28 +100,30 @@ impl NgxRayReconstruction {
   }
 
   /// Records the reconstruction of `inputs`: their barriers into `encoder`, NGX's work into the command buffer
-  /// answered, which must be submitted right after `encoder`'s commands.
+  /// answered, which must be submitted right after `encoder`'s commands. Nothing is recorded where it fails.
   pub(crate) fn record(
     &self,
     encoder: &mut wgpu::CommandEncoder,
     adapter: &wgpu::Adapter,
     inputs: &DlssRayInputs<'_>,
   ) -> XrfResult<wgpu::CommandBuffer> {
-    NgxFeature::transition_inputs(encoder, inputs.get_read(), inputs.output);
-
     // NGX reads the matrices through pointers while it records, row after row.
     let mut world_to_view: [f32; 16] = inputs.world_to_view.transpose().to_cols_array();
     let mut view_to_clip: [f32; 16] = inputs.view_to_clip.transpose().to_cols_array();
     let matrices: (*mut f32, *mut f32) = (world_to_view.as_mut_ptr(), view_to_clip.as_mut_ptr());
 
-    self.feature.evaluate(
+    let commands: wgpu::CommandBuffer = self.feature.evaluate(
       "DLSS refused to reconstruct the frame",
       |commands, sdk, handle| match commands {
-        NgxCommands::Vulkan(list) => Ok(Self::evaluate_vulkan(list, (handle, sdk, adapter), inputs, matrices)),
+        NgxCommands::Vulkan(list) => Self::evaluate_vulkan(list, (handle, sdk, adapter), inputs, matrices),
         #[cfg(windows)]
-        NgxCommands::D3d12(list) => Ok(Self::evaluate_d3d12(list, (handle, sdk), inputs, matrices)),
+        NgxCommands::D3d12(list) => Self::evaluate_d3d12(list, (handle, sdk), inputs, matrices),
       },
-    )
+    )?;
+
+    NgxFeature::transition_inputs(encoder, inputs.get_read(), inputs.output);
+
+    Ok(commands)
   }
 
   /// NGX's reconstruction of `inputs` recorded into a Vulkan command buffer.
@@ -130,22 +132,23 @@ impl NgxRayReconstruction {
     (handle, sdk, adapter): (*mut NVSDK_NGX_Handle, &NgxSdk, &wgpu::Adapter),
     inputs: &DlssRayInputs<'_>,
     (world_to_view, view_to_clip): (*mut f32, *mut f32),
-  ) -> NVSDK_NGX_Result {
+  ) -> XrfResult<NVSDK_NGX_Result> {
     // NGX reads these through pointers while it records, so they live until it is done.
     // SAFETY: the inputs are Vulkan views of the device NGX runs on, borrowed past the evaluation.
     let resource = |view: &wgpu::TextureView| unsafe { NgxVulkanResource::of(view, adapter) };
-    let mut color = resource(inputs.color);
-    let mut output = resource(inputs.output);
-    let mut depth = resource(inputs.depth);
-    let mut motion = resource(inputs.motion);
-    let mut diffuse_albedo = resource(inputs.diffuse_albedo);
-    let mut specular_albedo = resource(inputs.specular_albedo);
-    let mut normals = resource(inputs.normals);
-    let mut hit_distance = resource(inputs.specular_hit_distance);
-    let mut diffuse_hit_distance = inputs.diffuse_hit_distance.map(resource);
-    let mut transparency = inputs
-      .transparency
-      .map(|(before, after)| (resource(before), resource(after)));
+    let mut color = resource(inputs.color)?;
+    let mut output = resource(inputs.output)?;
+    let mut depth = resource(inputs.depth)?;
+    let mut motion = resource(inputs.motion)?;
+    let mut diffuse_albedo = resource(inputs.diffuse_albedo)?;
+    let mut specular_albedo = resource(inputs.specular_albedo)?;
+    let mut normals = resource(inputs.normals)?;
+    let mut hit_distance = resource(inputs.specular_hit_distance)?;
+    let mut diffuse_hit_distance = inputs.diffuse_hit_distance.map(resource).transpose()?;
+    let mut transparency = match inputs.transparency {
+      Some((before, after)) => Some((resource(before)?, resource(after)?)),
+      None => None,
+    };
     // SAFETY: a plain C struct of pointers and scalars, for which all zeros is "left out".
     let mut parameters: NVSDK_NGX_VK_DLSSD_Eval_Params = unsafe { std::mem::zeroed() };
 
@@ -185,7 +188,7 @@ impl NgxRayReconstruction {
 
     // SAFETY: `evaluate` lends the feature's handle, the SDK's parameters under NGX's lock and a fresh command list,
     // and every resource and matrix the parameters point at lives until the call returns.
-    unsafe { NGX_VULKAN_EVALUATE_DLSSD_EXT(list, handle, sdk.parameters, &raw mut parameters) }
+    Ok(unsafe { NGX_VULKAN_EVALUATE_DLSSD_EXT(list, handle, sdk.parameters, &raw mut parameters) })
   }
 
   /// NGX's reconstruction of `inputs` recorded into a D3D12 command list.
@@ -195,29 +198,29 @@ impl NgxRayReconstruction {
     (handle, sdk): (*mut NVSDK_NGX_Handle, &NgxSdk),
     inputs: &DlssRayInputs<'_>,
     (world_to_view, view_to_clip): (*mut f32, *mut f32),
-  ) -> NVSDK_NGX_Result {
+  ) -> XrfResult<NVSDK_NGX_Result> {
     // SAFETY: as on Vulkan: zeroed is "left out" for the C struct, the inputs are D3D12 textures alive past the call,
     // and `evaluate` lends the handle, the parameters under NGX's lock and a fresh command list.
     unsafe {
       // The optional inputs left out: null resources and zero scalars.
       let mut parameters: NVSDK_NGX_D3D12_DLSSD_Eval_Params = std::mem::zeroed();
 
-      parameters.pInColor = NgxD3d12Resource::of(inputs.color);
-      parameters.pInOutput = NgxD3d12Resource::of(inputs.output);
-      parameters.pInDepth = NgxD3d12Resource::of(inputs.depth);
-      parameters.pInMotionVectors = NgxD3d12Resource::of(inputs.motion);
-      parameters.pInDiffuseAlbedo = NgxD3d12Resource::of(inputs.diffuse_albedo);
-      parameters.pInSpecularAlbedo = NgxD3d12Resource::of(inputs.specular_albedo);
-      parameters.pInNormals = NgxD3d12Resource::of(inputs.normals);
-      parameters.pInSpecularHitDistance = NgxD3d12Resource::of(inputs.specular_hit_distance);
+      parameters.pInColor = NgxD3d12Resource::of(inputs.color)?;
+      parameters.pInOutput = NgxD3d12Resource::of(inputs.output)?;
+      parameters.pInDepth = NgxD3d12Resource::of(inputs.depth)?;
+      parameters.pInMotionVectors = NgxD3d12Resource::of(inputs.motion)?;
+      parameters.pInDiffuseAlbedo = NgxD3d12Resource::of(inputs.diffuse_albedo)?;
+      parameters.pInSpecularAlbedo = NgxD3d12Resource::of(inputs.specular_albedo)?;
+      parameters.pInNormals = NgxD3d12Resource::of(inputs.normals)?;
+      parameters.pInSpecularHitDistance = NgxD3d12Resource::of(inputs.specular_hit_distance)?;
 
       if let Some(diffuse) = inputs.diffuse_hit_distance {
-        parameters.pInDiffuseHitDistance = NgxD3d12Resource::of(diffuse);
+        parameters.pInDiffuseHitDistance = NgxD3d12Resource::of(diffuse)?;
       }
 
       if let Some((before, after)) = inputs.transparency {
-        parameters.pInColorBeforeTransparency = NgxD3d12Resource::of(before);
-        parameters.pInColorAfterTransparency = NgxD3d12Resource::of(after);
+        parameters.pInColorBeforeTransparency = NgxD3d12Resource::of(before)?;
+        parameters.pInColorAfterTransparency = NgxD3d12Resource::of(after)?;
       }
 
       parameters.pInWorldToViewMatrix = world_to_view;
@@ -235,7 +238,12 @@ impl NgxRayReconstruction {
       parameters.InFrameTimeDeltaInMsec = inputs.frame_time.as_secs_f32() * 1000.0;
       parameters.InPreExposure = inputs.pre_exposure;
 
-      NGX_D3D12_EVALUATE_DLSSD_EXT(list, handle, sdk.parameters, &raw mut parameters)
+      Ok(NGX_D3D12_EVALUATE_DLSSD_EXT(
+        list,
+        handle,
+        sdk.parameters,
+        &raw mut parameters,
+      ))
     }
   }
 }
