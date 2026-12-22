@@ -8,4 +8,11 @@ pub trait NavFloor {
   /// Walks straight from `from`, stood on node `near` when known, toward `to`, and returns where the walk ends: at
   /// `to`, or short of it where the map leads no further; `None` when `from` is off the map.
   fn walk(&self, from: Vec3, near: Option<u32>, to: Vec3) -> Option<NavFloorLocation>;
+
+  /// Returns where a creature that landed on `feet` stands on the map; `None` where it landed off it.
+  fn find_landing(&self, feet: Vec3) -> Option<NavFloorLocation>;
+
+  /// Returns the middles of the map's cells within `reach` metres beside `feet` that one standing there may jump down
+  /// to, the nearest first.
+  fn find_below(&self, feet: Vec3, reach: f32) -> Vec<NavFloorLocation>;
 }

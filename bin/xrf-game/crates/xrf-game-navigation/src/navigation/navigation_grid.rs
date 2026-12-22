@@ -114,6 +114,39 @@ impl NavigationGrid {
       .filter(|ground| Self::is_within_step(position, ground.position))
   }
 
+  /// The ground a creature that landed with its feet at `position` walks on from: under it, or beside it within a cell
+  /// where its own has no node, as against a wall; `None` where there is none within the heights links lead over. A
+  /// floor just over the feet comes before one below, as the map and the level's faces differ by centimetres.
+  pub fn find_landing(&self, position: Vec3) -> Option<NavigationLocation> {
+    self
+      .find_nearest(position + Vec3::Y * Self::MOST_CLIMB)
+      .filter(|ground| {
+        Self::is_within_step(position, ground.position)
+          && (ground.position - position).with_y(0.0).length() <= self.get_cell_size()
+      })
+  }
+
+  /// The middles of the cells within `reach` metres beside `position` whose floor lies no more under it than links drop
+  /// and none over it, the nearest first, the first by column and row of equals.
+  pub fn find_below(&self, position: Vec3, reach: f32) -> Vec<NavigationLocation> {
+    let (column, row): (i64, i64) = self.grid.find_cell(position.x, position.z);
+    let cells: i64 = (reach / self.get_cell_size()).ceil() as i64;
+    let mut found: Vec<(f32, NavigationLocation)> = (-cells..=cells)
+      .flat_map(|beside| (-cells..=cells).map(move |along| (column + beside, row + along)))
+      .filter_map(|(column, row)| {
+        let index: u32 = self.search_node(self.grid.pack_cell(column, row)?, position)?;
+        let location: NavigationLocation = self.get_node_location(index)?;
+        let distance: f32 = (location.position - position).with_y(0.0).length();
+
+        (distance <= reach && (0.0..=Self::MOST_DROP).contains(&(position.y - location.position.y)))
+          .then_some((distance, location))
+      })
+      .collect();
+
+    found.sort_by(|(distance, _), (other, _)| distance.total_cmp(other));
+    found.into_iter().map(|(_, location)| location).collect()
+  }
+
   /// Whether links lead from feet at `position` to `ground` by their height.
   fn is_within_step(position: Vec3, ground: Vec3) -> bool {
     (-Self::MOST_DROP..=Self::MOST_CLIMB).contains(&(ground.y - position.y))

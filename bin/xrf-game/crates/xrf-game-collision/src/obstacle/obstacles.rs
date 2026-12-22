@@ -2,9 +2,10 @@ use std::sync::Arc;
 
 use xrf_collections::BTreeMap;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
-use xrf_physics::{ObstacleId, ObstacleShape, PhysicsWorld};
+use xrf_physics::{CharacterControllerSettings, ObstacleId, ObstacleShape, PhysicsWorld};
 use xrf_spawn::ClsId;
 
+use crate::creature::creature_shape::CreatureShape;
 use crate::creature::creature_shapes::CreatureShapes;
 use crate::obstacle::obstacle_entry::ObstacleEntry;
 use crate::obstacle::obstacle_stand::ObstacleStand;
@@ -42,6 +43,19 @@ impl Obstacles {
     ClsId::OSearch,
     ClsId::SInvBox,
   ];
+
+  /// Returns the character creature `id` leaves the ground as: its section's form among `creatures`, passing through
+  /// the obstacle it stands as to others; `None` for one of no form.
+  pub fn find_character(
+    &self,
+    creatures: &CreatureShapes,
+    objects: &ObjectRegistry,
+    id: ObjectId,
+  ) -> Option<CharacterControllerSettings> {
+    let shape: &CreatureShape = creatures.find(&objects.get_records().get(id)?.section)?;
+
+    Some(shape.to_character(self.find(id).and_then(|entry| entry.obstacle)))
+  }
 
   /// Makes the obstacles what the registry stands now, in id order: makes those missing, makes again those whose form
   /// changed, places again those that moved, and sweeps those whose object went offline, was taken or died. An object

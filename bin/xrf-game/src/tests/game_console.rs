@@ -60,6 +60,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "inventory take_all",
       "inventory use",
       "inventory wield",
+      "launch",
       "load",
       "log",
       "log level",

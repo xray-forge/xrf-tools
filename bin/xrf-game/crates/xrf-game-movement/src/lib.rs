@@ -4,6 +4,7 @@ pub(crate) mod camera;
 pub(crate) mod character_body;
 pub(crate) mod collision;
 pub(crate) mod event;
+pub(crate) mod fall;
 pub(crate) mod floor;
 pub(crate) mod input;
 pub(crate) mod ladder;

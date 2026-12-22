@@ -80,7 +80,7 @@ impl ObstacleStand<'_> {
   pub(crate) fn find_shape(&self, shells: &mut ShellCache, creatures: &CreatureShapes) -> Option<ObstacleShape> {
     match self {
       Self::Prop { visual, .. } => shells.find_or_read(visual).ok().cloned(),
-      Self::Creature { section, .. } => creatures.find(section).cloned(),
+      Self::Creature { section, .. } => creatures.find(section).map(|shape| shape.obstacle.clone()),
     }
   }
 

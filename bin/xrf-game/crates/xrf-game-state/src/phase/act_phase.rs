@@ -11,11 +11,12 @@ use xrf_game_loop::LoopTime;
 use xrf_game_movement::{
   CharacterBody, Movement, MovementContext, MovementMode, Mover, NavFloor, WalkStance, WalkState,
 };
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_vitals::StaminaLoad;
 use xrf_game_weapons::{WeaponShooter, Weapons, WeaponsContext};
 use xrf_game_world::{GameWorld, Online, RowMut, Store};
 use xrf_math::glam::Vec3;
+use xrf_physics::CharacterControllerSettings;
 
 use crate::phase::act_system::ActSystem;
 use crate::state::game_holder_inventory::GameHolderInventory;
@@ -164,13 +165,16 @@ impl GameState {
       let mut body: Option<RowMut<'_, CharacterBody>> = character_bodies.get_mut(id, time.tick);
       let intent: Option<&CreatureIntent> = intents.get(id);
       let input: MoveInput = intent.map(|intent| intent.input).unwrap_or_default();
-      let heading: MovementHeading = match (intent, &body) {
-        (Some(intent), _) => intent.heading,
-        (None, Some(body)) => body.get_camera().get_heading(),
-        (None, None) => objects.get_place(id).map_or_else(MovementHeading::default, |place| {
-          MovementHeading::of_angles(place.direction)
-        }),
-      };
+      let heading: MovementHeading = Self::find_heading(intent, body.as_deref(), objects, id);
+      let character: Option<CharacterControllerSettings> = mover
+        .needs_character()
+        .then(|| {
+          self
+            .level
+            .obstacles
+            .find_character(&self.static_data.creature_shapes, objects, id)
+        })
+        .flatten();
       let look: ViewState = Self::hold_look(views, id, heading, time.tick);
       let mut exertion: StaminaExertion = StaminaExertion::of_creature(id);
 
@@ -185,6 +189,7 @@ impl GameState {
             input: &input,
             heading: heading.turned(look.yaw, look.pitch),
             capabilities,
+            character,
             physics: &mut self.level.physics,
             ladders: &self.level.ladders,
             floor: floor.as_ref().map(|floor| floor as &dyn NavFloor),
@@ -208,6 +213,22 @@ impl GameState {
     }
 
     Ok(())
+  }
+
+  /// Where creature `id` faces: where its `intent` asks, or as its `body` or record stands with none.
+  pub(crate) fn find_heading(
+    intent: Option<&CreatureIntent>,
+    body: Option<&CharacterBody>,
+    objects: &ObjectRegistry,
+    id: ObjectId,
+  ) -> MovementHeading {
+    match (intent, body) {
+      (Some(intent), _) => intent.heading,
+      (None, Some(body)) => body.get_camera().get_heading(),
+      (None, None) => objects.get_place(id).map_or_else(MovementHeading::default, |place| {
+        MovementHeading::of_angles(place.direction)
+      }),
+    }
   }
 
   /// `id`'s view, its pitch first held so the eye's never passes vertical over `heading`, as a kick past the camera's

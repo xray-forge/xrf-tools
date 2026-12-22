@@ -132,8 +132,10 @@ past the last slot stand still.
 - **Node lookup:** `NavigationGrid::find_node` tries the last node first, then its four neighbours, then a binary search
   over the sorted cells. With stacked floors in one cell, it takes the highest at or below the point, else the lowest
   above it, as X-Ray does.
-- **Standing:** `find_standing` gives the node a creature stands on, only a floor from 1.5 m over the feet to 4 m under
-  them, the heights links lead over. A creature farther off is off the map, and its walk fails.
+- **Standing and landing:** `find_standing` gives the node a creature stands on, and `find_landing` the one it walks on
+  from after a fall, up to a cell beside its feet. Both take only floors from 1.5 m over the feet to 4 m under them, the
+  heights links lead over. A creature farther off is off the map, and its walk fails. `find_below` lists the floors
+  round a creature that it may jump down to.
 
 The stores are saved; the configs are read once at game start and shared. The crate depends on the loop, the object
 registry, the world's stores, the contract, the game graph, configs and `xrf-level`'s AI map, never on another system.

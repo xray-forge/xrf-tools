@@ -1,3 +1,5 @@
+use crate::obstacle::obstacle_id::ObstacleId;
+
 /// Shape and movement limits of a character's upright capsule.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CharacterControllerSettings {
@@ -11,6 +13,8 @@ pub struct CharacterControllerSettings {
   /// Step-up height in metres. The round capsule bottom adds about 0.25 m, so the character climbs ledges up to this
   /// plus 0.25.
   pub step_up: f32,
+  /// The obstacle others meet the same body as, which it passes through; `None` for a body that stands as none.
+  pub own_obstacle: Option<ObstacleId>,
 }
 
 impl Default for CharacterControllerSettings {
@@ -23,6 +27,7 @@ impl Default for CharacterControllerSettings {
       mass: 94.0,
       max_slope_degrees: 45.0,
       step_up: 0.3,
+      own_obstacle: None,
     }
   }
 }

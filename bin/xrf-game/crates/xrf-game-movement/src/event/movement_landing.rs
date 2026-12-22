@@ -2,7 +2,7 @@ use xrf_math::glam::Vec3;
 
 use crate::event::movement_crash::MovementCrash;
 
-/// The walking player touching ground after a fall, a jump's descent included (`CActor_on_land`).
+/// A mover touching ground after a fall, a jump's descent included (`CActor_on_land`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MovementLanding {
   /// Feet in engine space where it landed.
@@ -12,6 +12,6 @@ pub struct MovementLanding {
   pub material: Option<u16>,
   /// Speed downwards in m/s at the moment of contact.
   pub speed: f32,
-  /// The hurt it does, landing past the actor's least crash speed.
+  /// The hurt it does, landing past the actor's least crash speed; `None` for a creature not moved by keys.
   pub crash: Option<MovementCrash>,
 }

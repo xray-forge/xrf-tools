@@ -62,6 +62,12 @@ impl WalkState {
   /// Seconds after a jump or a landing before the next jump (`s_fJumpTime`).
   pub(crate) const JUMP_WAIT: f32 = 0.3;
 
+  /// Lets go of any ladder and leaves the ground at `rise` m/s more upwards, as a launch asks.
+  pub(crate) fn launch(&mut self, rise: f32) {
+    self.ladder = None;
+    self.fall += rise;
+  }
+
   /// Returns whether the actor climbs a ladder, gravity off (`mcClimb`).
   pub fn is_climbing(&self) -> bool {
     self.ladder.is_some_and(|ladder| ladder.climb.is_climbing())

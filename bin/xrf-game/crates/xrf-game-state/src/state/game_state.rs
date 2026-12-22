@@ -284,6 +284,10 @@ impl GameState {
         Ok(()) => LoopOutcome::Taken,
         Err(error) => LoopOutcome::Refused(GameError::Attack(error)),
       },
+      GameWorldCommand::Launch(command) => match self.launch(command) {
+        Ok(()) => LoopOutcome::Taken,
+        Err(error) => LoopOutcome::Refused(GameError::Launch(error)),
+      },
       GameWorldCommand::Give { owner, section } => match self.give(owner, &section) {
         Ok(()) => LoopOutcome::Taken,
         Err(refusal) => LoopOutcome::Refused(GameError::Inventory(refusal)),
@@ -515,7 +519,13 @@ impl LoopState for GameState {
       script_callbacks,
     } = self;
 
-    if let Err(error) = Movement::forget(physics, &mut stores.character_bodies, &lifecycle) {
+    if let Err(error) = Movement::forget(
+      physics,
+      objects,
+      &mut stores.movers,
+      &mut stores.character_bodies,
+      &lifecycle,
+    ) {
       log::error!("Bodies gone left their actors in the physics world: {error}");
     }
 
@@ -572,7 +582,7 @@ impl LoopState for GameState {
       lean: walk.lean_roll,
       control: match mode {
         MovementMode::Walk => walk.control,
-        MovementMode::Fly | MovementMode::NavWalk => 0.0,
+        MovementMode::Fly | MovementMode::NavWalk | MovementMode::Falling => 0.0,
       },
       gait: walk.footing.map(|footing| footing.pace),
       is_limping: self.world.stores.health.limping.contains(self.world.player),

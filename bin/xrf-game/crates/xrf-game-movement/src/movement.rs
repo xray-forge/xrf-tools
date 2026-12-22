@@ -22,18 +22,18 @@ use crate::movement_context::MovementContext;
 use crate::mover::Mover;
 
 /// Creatures' movement: each mover row moves as its controller asks, flying or walking in the physics world by keys, or
-/// walking on the level's AI map at a velocity. The rules keep no state: a step reads the game's `MovementConfig` and
-/// writes the mover, its body, the physics world and the registry.
-/// Teleports of a creature's record are counted by the registry: a step counts poses, and the game counts new game
-/// starts and level entries.
+/// walking on the level's AI map at a velocity, and falls through the physics world once launched off that map. The
+/// rules keep no state: a step reads the game's `MovementConfig` and writes the mover, its body, the physics world and
+/// the registry. Teleports of a creature's record are counted by the registry: a step counts poses, and the game counts
+/// new game starts and level entries.
 #[derive(Clone, Copy, Debug)]
 pub struct Movement;
 
 impl Movement {
-  /// Depth in metres below the level's lowest face at which a falling actor has left the level.
+  /// Depth in metres below the level's lowest face at which a falling creature has left the level.
   const FALL_OUT_DEPTH: f32 = 10.0;
 
-  /// Moves the context's mover by its mode, facing the context's heading.
+  /// Moves the context's mover by its mode, facing the context's heading, a launch it was given taken first.
   ///
   /// # Errors
   ///
@@ -42,8 +42,16 @@ impl Movement {
   pub fn step(time: &LoopTime, context: MovementContext<'_>) -> XrfResult<()> {
     match context.mover.mode {
       MovementMode::Fly | MovementMode::Walk => Self::step_character(time, context),
-      MovementMode::NavWalk => Self::step_nav_walk(time, context),
+      MovementMode::NavWalk if context.mover.launch.is_none() => Self::step_nav_walk(time, context),
+      MovementMode::NavWalk | MovementMode::Falling => Self::step_fall(time, context),
     }
+  }
+
+  /// Whether `feet` lie so far below the level's lowest face that nothing is left to stop the fall.
+  pub(crate) fn is_out_of_level(physics: &PhysicsWorld, feet: Vec3) -> bool {
+    physics
+      .get_level_bounds()
+      .is_some_and(|bounds| feet.y < bounds.min.y - Self::FALL_OUT_DEPTH)
   }
 
   /// Walks the context's creature on the AI map at the velocity asked, its record written as a move when it changes.
@@ -90,6 +98,7 @@ impl Movement {
       input,
       heading,
       capabilities,
+      character: _,
       physics,
       ladders,
       floor: _,
@@ -102,6 +111,8 @@ impl Movement {
       body.ok_or_else(|| XrfError::internal(format!("the game holds no body of {id}, moved by keys")))?;
     let input: &MovementInputState = &input.get_keys();
     let mut walk_events: Vec<MovementEvent> = Vec::new();
+
+    let launch: Option<Vec3> = mover.launch.take();
 
     body.camera = MovementCamera::facing(body.camera.position, heading);
     body.sprint.take_presses(input);
@@ -116,10 +127,7 @@ impl Movement {
       config.modes.fly.step(&mut body.camera, input, time.step);
     } else {
       // Nothing lies below the level's lowest face to stop a fall, and the physics world has a bounded frame.
-      let is_out_of_level: bool = body.walk.character.is_held()
-        && physics
-          .get_level_bounds()
-          .is_some_and(|bounds| body.get_feet().y < bounds.min.y - Self::FALL_OUT_DEPTH);
+      let is_out_of_level: bool = body.walk.character.is_held() && Self::is_out_of_level(physics, body.get_feet());
 
       if is_out_of_level && body.teleport.is_none() {
         match body.walk.ground_feet {
@@ -152,6 +160,11 @@ impl Movement {
         physics.remove_character(character)?;
         body.walk = WalkState::default();
         body.strides = WalkStrides::default();
+      }
+
+      if let Some(launch) = launch {
+        mover.velocity += launch.with_y(0.0);
+        body.walk.launch(launch.y);
       }
 
       config.modes.walk.step(
@@ -198,23 +211,30 @@ impl Movement {
   }
 
   /// Returns where mover `id`'s record stands.
-  fn get_place(objects: &ObjectRegistry, id: ObjectId) -> XrfResult<ObjectPlace> {
+  pub(crate) fn get_place(objects: &ObjectRegistry, id: ObjectId) -> XrfResult<ObjectPlace> {
     objects
       .get_place(id)
       .ok_or_else(|| XrfError::internal(format!("the game holds no record of its mover {id}")))
   }
 
-  /// Forgets the bodies of creatures `lifecycle` released or took offline, their walking actors leaving the physics
-  /// world, as X-Ray destroys a character's physics shell as it goes offline.
+  /// Forgets the movers and bodies of creatures `lifecycle` released or took offline, their walking actors leaving the
+  /// physics world, as X-Ray destroys a character's physics shell as it goes offline, and those in the air standing
+  /// where they left the ground.
   ///
   /// # Errors
   ///
   /// Returns an error when the physics world refuses to remove an actor, the bodies not yet reached kept.
   pub fn forget(
     physics: &mut PhysicsWorld,
+    objects: &mut ObjectRegistry,
+    movers: &mut Store<Mover, Online>,
     bodies: &mut Store<CharacterBody, Online>,
     lifecycle: &ObjectLifecycle,
   ) -> XrfResult<()> {
+    for (id, mover) in movers.extract_forgotten(lifecycle) {
+      Self::end_fall(id, &mover, objects);
+    }
+
     for (_, body) in bodies.extract_forgotten(lifecycle) {
       if let Some(character) = body.walk.character.get() {
         physics.remove_character(character)?;

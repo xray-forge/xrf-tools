@@ -3,7 +3,7 @@
 Creatures' moving bodies. `Movement` keeps no state: it steps one creature at a time over two rows of the world, using
 the game's `MovementConfig`. The player is one mover among others.
 
-- `Mover`, which every online creature has: its `MovementMode` and its velocity.
+- `Mover`, which every online creature has: its `MovementMode`, its velocity and a launch it has yet to take.
 - `CharacterBody`, only for a creature moved by keys, today the player: the eye, the walking state with its physics
   character, the strides, the sprint toggle and a pending teleport.
 
@@ -14,6 +14,7 @@ Each step's `MovementContext` lends:
 - its `MovementCapabilities`, which say what the body may do. Movement obeys them without asking why. The game builds
   them from the creature's stamina ([xrf-game-vitals](../xrf-game-vitals/README.md));
 - the physics world, the level's ladders, its AI map as a `NavFloor`, the object registry and the game's time factor;
+- the physics character of a creature that is launched or falling (`Mover::needs_character`);
 - where to send `MoverEvent`s, and the `StaminaExertion` ([xrf-game-contract](../xrf-game-contract/README.md)) it
   writes for vitals to spend.
 
@@ -50,6 +51,7 @@ Flying and walking apply the heading first, then move.
   the velocity asked as far as the `NavFloor` leads, stands the creature on the floor there with the node under it, and
   turns its record to the heading. It decides nothing: speed, turning rate and arrival are the controller's. Off the
   map, on a level without one, or asked nothing, the creature stands. `Mover::get_velocity` is what it really moved at.
+- **`FallMode`** carries a launched creature through the physics world, under gravity, until ground holds it (Launches).
 - **`FlyMode`** is a spectator camera that passes through everything: forward and back along the view, sideways, and
   straight up and down, at `speed` m/s times `boost` with the accelerate key held. Diagonals are not faster. Its `step`
   is public, so the game's free camera flies by the same rule.
@@ -85,6 +87,28 @@ to scripts' `CActor_on_jump` and `CActor_on_land` listeners.
 whole speed on a passable material), times the material's `fBounceDamageFactor`. Above `[actor]` `ph_crash_speed_min`,
 the landing carries a `MovementCrash` with power scaled towards `ph_crash_speed_max`: radiation on an injurious
 material, else a strike. The engine counts every contact, but walking never reaches the minimum, so only landings count.
+
+## Launches
+
+`Mover::launch` queues a change of velocity, which the mover takes at its next step, like Unreal's `LaunchCharacter`.
+Launches queued in one tick add up. The player is thrown as by a jump of its own, a flyer ignores a launch, and a
+creature on the AI map leaves it:
+
+- It enters `MovementMode::Falling` and falls by the walking actor's rules, with nothing steering it. It passes through
+  its own obstacle and meets every other.
+- Its physics character is made on its feet for each step and removed after it. A character made anew moves on bit for
+  bit, so a save, a level change or going offline has nothing of a fall to carry over.
+- Where ground holds it within 0.3 m of the map's floor (`NavFloor::find_landing`), it walks on at the speed it landed
+  with.
+- On anything else, such as a crate, a railing or another creature, it stands for 0.3 s and then hops (`Hop`) to the
+  nearest floor within 2.5 m that its body gets to freely. A hop that fails goes for the next floor. After three, or
+  with nowhere to hop, it is put on the floor nearest it. Off the map it stands where it landed, and its path fails.
+- `FallState` keeps where it left the map. One that falls out of the level or goes offline in the air is stood back
+  there. Creatures take no fall damage yet.
+- In the air and before a hop its mind goes on: it turns and aims, keeps its path, and asks for no move.
+- A launch with no lift lands at the next tick.
+
+In the air a player holding no key keeps its speed, as in X-Ray; the keys steer it by `air_control_param`.
 
 **Falling out of the level:** a fall accelerates up to 150 m/s, X-Ray's character speed limit. Once the feet are 10 m
 below the level's lowest face, a warning names the spot and the actor is placed back where it last stood on solid

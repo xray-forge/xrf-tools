@@ -9,8 +9,29 @@ pub(crate) struct GameNavFloor<'a> {
 
 impl NavFloor for GameNavFloor<'_> {
   fn walk(&self, from: Vec3, near: Option<u32>, to: Vec3) -> Option<NavFloorLocation> {
-    let NavigationLocation { position, level_vertex } = self.grid.raycast(from, near, to)?.location;
+    self
+      .grid
+      .raycast(from, near, to)
+      .map(|walk| Self::to_floor(walk.location))
+  }
 
-    Some(NavFloorLocation { position, level_vertex })
+  fn find_landing(&self, feet: Vec3) -> Option<NavFloorLocation> {
+    self.grid.find_landing(feet).map(Self::to_floor)
+  }
+
+  fn find_below(&self, feet: Vec3, reach: f32) -> Vec<NavFloorLocation> {
+    self
+      .grid
+      .find_below(feet, reach)
+      .into_iter()
+      .map(Self::to_floor)
+      .collect()
+  }
+}
+
+impl GameNavFloor<'_> {
+  /// Returns `location` of the grid as movement names it.
+  fn to_floor(NavigationLocation { position, level_vertex }: NavigationLocation) -> NavFloorLocation {
+    NavFloorLocation { position, level_vertex }
   }
 }

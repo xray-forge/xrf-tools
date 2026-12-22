@@ -311,17 +311,19 @@ fn forgets_a_released_bodys_actor_in_the_physics_world() {
 
   step_once(&mut movement, &mut physics, &mut objects);
 
+  let mut movers: Store<Mover, Online> = Store::default();
   let mut bodies: Store<CharacterBody, Online> = Store::default();
   let player: ObjectId = player_id();
 
+  movers.insert(player, movement.mover.clone(), 0);
   bodies.insert(player, movement.body.clone(), 0);
   objects.release(player);
 
   let lifecycle: ObjectLifecycle = objects.take_lifecycle();
 
-  Movement::forget(&mut physics, &mut bodies, &lifecycle).expect("the actor removed");
+  Movement::forget(&mut physics, &mut objects, &mut movers, &mut bodies, &lifecycle).expect("the actor removed");
 
-  assert!(bodies.is_empty());
+  assert!(movers.is_empty() && bodies.is_empty());
   assert!(
     movement
       .get_walk()

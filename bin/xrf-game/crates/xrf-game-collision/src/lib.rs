@@ -10,6 +10,7 @@ pub mod fixtures;
 #[cfg(test)]
 mod tests;
 
+pub use crate::creature::creature_shape::CreatureShape;
 pub use crate::creature::creature_shapes::CreatureShapes;
 pub use crate::obstacle::obstacle_entry::ObstacleEntry;
 pub use crate::obstacle::obstacle_form::ObstacleForm;

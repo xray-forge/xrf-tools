@@ -92,6 +92,7 @@ impl GameMovementReading {
       MovementMode::Walk => "walk",
       MovementMode::Fly => "fly",
       MovementMode::NavWalk => "navWalk",
+      MovementMode::Falling => "falling",
     }
   }
 

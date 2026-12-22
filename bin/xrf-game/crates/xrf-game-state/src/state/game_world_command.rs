@@ -4,6 +4,7 @@ use xrf_game_movement::MovementCamera;
 use xrf_game_navigation::PatrolCommand;
 
 use crate::state::game_attack_command::GameAttackCommand;
+use crate::state::game_launch_command::GameLaunchCommand;
 use crate::state::game_spawn_command::GameSpawnCommand;
 use crate::state::level::game_level_entry::GameLevelEntry;
 use crate::time::game_time_command::GameTimeCommand;
@@ -28,6 +29,8 @@ pub enum GameWorldCommand<L = Box<GameLevelEntry>> {
   Spawn(GameSpawnCommand),
   /// Tells a creature to attack another with its firearm, or to stop.
   Attack(GameAttackCommand),
+  /// Throws a creature off its feet at a velocity.
+  Launch(GameLaunchCommand),
   /// A new item of `section` is made in `owner`'s hands, as a script's `alife():create` with a parent.
   Give { owner: u64, section: String },
   /// Changes the game's difficulty, as X-Ray's options menu does in play: the ticks after it play by it, and its saves
@@ -46,6 +49,7 @@ impl<L> GameWorldCommand<L> {
       Self::ReplaceLevel(level) => GameWorldCommand::ReplaceLevel(level),
       Self::Spawn(command) => GameWorldCommand::Spawn(command.clone()),
       Self::Attack(command) => GameWorldCommand::Attack(*command),
+      Self::Launch(command) => GameWorldCommand::Launch(*command),
       Self::Give { owner, section } => GameWorldCommand::Give {
         owner: *owner,
         section: section.clone(),
@@ -68,6 +72,7 @@ impl<L> GameWorldCommand<L> {
       Self::ReplaceLevel(level) => GameWorldCommand::ReplaceLevel(turn(level)?),
       Self::Spawn(command) => GameWorldCommand::Spawn(command),
       Self::Attack(command) => GameWorldCommand::Attack(command),
+      Self::Launch(command) => GameWorldCommand::Launch(command),
       Self::Give { owner, section } => GameWorldCommand::Give { owner, section },
       Self::SetDifficulty(difficulty) => GameWorldCommand::SetDifficulty(difficulty),
     })

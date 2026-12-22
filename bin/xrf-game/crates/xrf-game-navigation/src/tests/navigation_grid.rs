@@ -113,3 +113,50 @@ fn stands_a_creature_no_further_from_the_ground_than_links_lead() {
   assert_eq!([3.9, -1.4].map(find_height), [Some(0.0); 2]);
   assert_eq!([4.1, -1.6].map(find_height), [None; 2]);
 }
+
+#[test]
+fn lands_a_creature_on_the_floor_at_its_feet_or_beside_a_cell_without_one() {
+  let grid: NavigationGrid = navigation_grid();
+  let land = |x: f32, y: f32, z: f32| {
+    grid
+      .find_landing(Vec3::new(x, y, z))
+      .map(|ground| (ground.level_vertex, ground.position))
+  };
+  let node = |x: f32, y: f32, z: f32| land(x, y, z).map(|(node, _)| node);
+
+  // Of two floors, the upper one, a little over the feet, and the lower one from well under it.
+  assert_eq!(node(0.0, 2.9, 1.0), Some(2));
+  assert_eq!(node(0.0, 0.1, 1.0), Some(1));
+
+  // Past node 4's edge, over a cell without one.
+  let (node, stood): (u32, Vec3) = land(2.8, 1.0, 0.0).expect("beside it");
+
+  assert_eq!(node, 4);
+  assert!(stood.x > 2.4 && stood.x < 2.5, "{stood}");
+
+  // Too far beside it, and too far under.
+  assert_eq!(land(3.8, 1.0, 0.0), None);
+  assert_eq!(land(2.0, 5.5, 0.0), None);
+}
+
+#[test]
+fn finds_the_floors_below_the_nearest_first() {
+  let grid: NavigationGrid = navigation_grid();
+  let find = |x: f32, y: f32, z: f32, reach: f32| -> Vec<u32> {
+    grid
+      .find_below(Vec3::new(x, y, z), reach)
+      .into_iter()
+      .map(|floor| floor.level_vertex)
+      .collect()
+  };
+
+  // Over the upper of two floors, under it, and too high over either.
+  assert_eq!(find(0.0, 3.5, 1.0, 0.5), [2]);
+  assert_eq!(find(0.0, 2.9, 1.0, 0.5), [1]);
+  assert!(find(0.0, 7.5, 1.0, 0.5).is_empty());
+
+  let around: Vec<u32> = find(2.0, 1.0, 0.0, 2.5);
+
+  assert_eq!(around.first(), Some(&4), "under it: {around:?}");
+  assert!(around.len() > 1, "{around:?}");
+}

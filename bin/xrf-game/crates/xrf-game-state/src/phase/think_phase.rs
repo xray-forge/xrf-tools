@@ -99,7 +99,7 @@ impl GameState {
       }
       ThinkSystem::Path => {
         let requests: Vec<PathRequest> = self
-          .find_nav_walkers()
+          .find_thinkers()
           .into_iter()
           .filter(|creature| self.world.objects.is_alive(*creature))
           .filter_map(|id| match self.find_move(id, time)? {
@@ -120,17 +120,24 @@ impl GameState {
         );
       }
       ThinkSystem::Intent => {
-        for creature in self.find_nav_walkers() {
+        for creature in self.find_thinkers() {
           self.think_intent(creature, time);
         }
       }
     }
   }
 
-  /// Returns what moves `creature` at the tick of `time`: the hit it reacts to, which holds it, else its strongest goal
-  /// source; `None` for one nothing moves.
+  /// Returns what moves `creature` at the tick of `time`: a fall or the hit it reacts to, which hold it, else its
+  /// strongest goal source; `None` for one nothing moves.
   pub fn find_move(&self, creature: ObjectId, time: &LoopTime) -> Option<MoveRequest> {
-    if self.find_reaction(creature, time).is_some() {
+    let is_falling: bool = self
+      .world
+      .stores
+      .movers
+      .get(creature)
+      .is_some_and(|mover| mover.get_mode() == MovementMode::Falling);
+
+    if is_falling || self.find_reaction(creature, time).is_some() {
       return Some(MoveRequest::Hold);
     }
 
@@ -142,14 +149,14 @@ impl GameState {
       .map(|PathRequest { source, goal, .. }| MoveRequest::Go { source, goal })
   }
 
-  /// Returns every creature that walks the AI map by its own mind, in id order.
-  fn find_nav_walkers(&self) -> Vec<ObjectId> {
+  /// Returns every creature that moves by its own mind, on the AI map or fallen off it, in id order.
+  fn find_thinkers(&self) -> Vec<ObjectId> {
     self
       .world
       .stores
       .movers
       .iter()
-      .filter(|(_, mover)| mover.get_mode() == MovementMode::NavWalk)
+      .filter(|(_, mover)| matches!(mover.get_mode(), MovementMode::NavWalk | MovementMode::Falling))
       .map(|(id, _)| id)
       .collect()
   }

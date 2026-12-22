@@ -170,14 +170,14 @@ impl GameStores {
     alife.enter_level();
   }
 
-  /// Forgets the rows of objects released or gone offline at `tick` in every store but two, each by its policy. Every
+  /// Forgets the rows of objects released or gone offline at `tick` in every store but three, each by its policy. Every
   /// field is named, so a new one does not build until it is forgotten here or skipped with a reason.
   pub(crate) fn forget(&mut self, lifecycle: &ObjectLifecycle, tick: u64) {
     let Self {
       intents,
       requests,
-      movers,
-      // Movement forgets them with the physics world that holds their actors, in `GameState::apply_deferred`.
+      // Movement forgets them, with the physics world that holds the bodies' actors, in `GameState::apply_deferred`.
+      movers: _,
       character_bodies: _,
       stamina,
       inventory,
@@ -202,7 +202,6 @@ impl GameStores {
     inventory.forget(lifecycle);
     intents.forget(lifecycle);
     requests.forget(lifecycle);
-    movers.forget(lifecycle);
     stamina.forget(lifecycle);
     weapons.forget(lifecycle, tick);
     health.forget(lifecycle);

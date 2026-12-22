@@ -177,3 +177,61 @@ fn refuses_a_form_of_no_parts_or_a_flat_part() {
   );
   assert_eq!(crate_of(Vec3::ONE).get_parts(), 1);
 }
+
+#[test]
+fn a_character_passes_through_its_own_obstacle_and_no_other() {
+  let mut world: PhysicsWorld = Form::default().add_floor().build();
+  let [own, other]: [ObstacleId; 2] = [0.0, 2.0].map(|z| {
+    world
+      .create_obstacle(
+        &crate_of(Vec3::new(0.7, 1.8, 0.7)),
+        ObstacleMotion::Kinematic,
+        at(Vec3::new(0.0, 0.0, z)),
+      )
+      .expect("a body")
+  });
+  let mut walk_as = |own_obstacle: ObstacleId| {
+    let settings: CharacterControllerSettings = CharacterControllerSettings {
+      own_obstacle: Some(own_obstacle),
+      ..CharacterControllerSettings::default()
+    };
+    let character: CharacterControllerId = world
+      .create_character(&settings, Vec3::new(0.0, 0.0, 0.8))
+      .expect("the character");
+
+    walk(&mut world, character, AHEAD, 100).feet.z
+  };
+
+  assert!(walk_as(own) < 1.5, "stopped by the other");
+  assert!(walk_as(other) > 3.0, "walked through its own");
+}
+
+#[test]
+fn has_room_for_a_character_clear_of_walls_and_obstacles_but_its_own() {
+  let mut world: PhysicsWorld = Form::default().add_floor().build();
+  let own: ObstacleId = world
+    .create_obstacle(
+      &crate_of(Vec3::new(1.0, 1.8, 1.0)),
+      ObstacleMotion::Kinematic,
+      at(Vec3::new(0.0, 0.01, 0.0)),
+    )
+    .expect("a body");
+  let has_room = |own_obstacle: Option<ObstacleId>, feet: Vec3| {
+    world
+      .has_room(
+        &CharacterControllerSettings {
+          own_obstacle,
+          ..CharacterControllerSettings::default()
+        },
+        feet,
+      )
+      .expect("an answer")
+  };
+
+  let beside: Vec3 = Vec3::new(1.5, 0.01, 0.0);
+
+  assert!(has_room(None, beside));
+  assert!(!has_room(None, beside.with_x(0.6)), "in the obstacle");
+  assert!(has_room(Some(own), beside.with_x(0.6)), "in its own");
+  assert!(!has_room(None, beside.with_y(-0.5)), "in the floor");
+}

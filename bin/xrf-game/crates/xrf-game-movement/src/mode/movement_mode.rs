@@ -16,14 +16,19 @@ pub enum MovementMode {
   #[archived(tag = 2)]
   #[serde(skip)]
   NavWalk,
+  /// In the air through the physics world, launched off the AI map until it lands. No game starts its player so, whose
+  /// walk falls by itself.
+  #[archived(tag = 3)]
+  #[serde(skip)]
+  Falling,
 }
 
 impl MovementMode {
-  /// Returns the mode the noclip toggle leads to: flight from either walk, and back from it on foot.
+  /// Returns the mode the noclip toggle leads to: flight from any other, and back from it on foot.
   pub fn toggled(self) -> Self {
     match self {
       Self::Fly => Self::Walk,
-      Self::Walk | Self::NavWalk => Self::Fly,
+      Self::Walk | Self::NavWalk | Self::Falling => Self::Fly,
     }
   }
 }

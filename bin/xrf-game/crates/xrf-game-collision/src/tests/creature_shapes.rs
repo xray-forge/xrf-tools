@@ -2,7 +2,7 @@
 
 use xrf_game_config::ConfigFile;
 use xrf_math::glam::{Quat, Vec3};
-use xrf_physics::ObstaclePart;
+use xrf_physics::{CharacterControllerSettings, ObstaclePart};
 
 use crate::creature::creature_shapes::CreatureShapes;
 
@@ -11,14 +11,20 @@ fn stands_each_section_naming_a_first_box_in_a_form_and_leaves_one_without_a_box
   let system: ConfigFile = ConfigFile::parse(
     "system.ltx",
     "[stm_stalker]\nph_box0_center = 0.0, 0.9, 0.0\nph_box0_size = 0.35, 0.9, 0.35\n\
-     [m_dog]\nph_box0_center = 0.0, 0.5, 0.0\nph_box0_size = 0.6, 0.5, 0.3\n\
+     [m_dog]\nph_box0_center = 0.0, 0.5, 0.0\nph_box0_size = 0.6, 0.5, 0.3\nph_mass = 40\n\
+     [m_ghost]\nph_box0_center = 0.0, 0.5, 0.0\nph_box0_size = 0.3, 0.5, 0.3\nph_mass = 0\n\
      [wpn_ak74]\ncost = 100\n",
   )
   .expect("the configs");
   let shapes: CreatureShapes = CreatureShapes::read(&system);
 
   assert!(shapes.find("stm_stalker").is_some());
-  assert!(shapes.find("m_dog").is_some());
+  assert_eq!(shapes.find("m_dog").map(|shape| shape.mass), Some(40.0));
+  assert_eq!(
+    shapes.find("m_ghost").map(|shape| shape.mass),
+    Some(CharacterControllerSettings::default().mass),
+    "no body weighs nothing"
+  );
   assert!(shapes.find("wpn_ak74").is_none());
 }
 

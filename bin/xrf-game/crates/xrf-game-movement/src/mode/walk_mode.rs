@@ -107,7 +107,7 @@ impl WalkMode {
 
   /// Fastest the actor moves in m/s, falling included: X-Ray's character velocity limit (`default_l_limit`, to which
   /// `CPHSimpleCharacter::SetVelocity` shortens a longer velocity).
-  const SPEED_LIMIT: f32 = 150.0;
+  pub(crate) const SPEED_LIMIT: f32 = 150.0;
 
   /// Distance in metres above and below the feet within which ground straight under them counts as stood on.
   const GROUND_PROBE: f32 = 0.1;
@@ -232,12 +232,19 @@ impl WalkMode {
       _ => keyed,
     };
     let wanted: Vec3 = direction * acceleration * Self::SPEED_PER_ACCELERATION;
+    // One leaving the ground may still count as standing for a tick.
+    let is_in_air: bool = before.ground == GroundState::InAir || state.fall > 0.0;
     // The ground speeds the actor up and slows it down at its acceleration; the air barely steers it.
     let grip: f32 = match before.ground {
-      GroundState::OnGround => 1.0,
-      GroundState::OnSteepGround | GroundState::InAir => self.air_control,
+      GroundState::OnGround if !is_in_air => 1.0,
+      _ => self.air_control,
     };
-    let change: Vec3 = wanted - *ground_velocity;
+    // With no key held the air takes none of its speed (`CPHSimpleCharacter::ApplyAcceleration`).
+    let change: Vec3 = if is_in_air && direction == Vec3::ZERO {
+      Vec3::ZERO
+    } else {
+      wanted - *ground_velocity
+    };
     // Stopping slows at least as hard as a run speeds up.
     let most: f32 = acceleration.max(self.walk_accel * self.run) * grip * seconds;
 

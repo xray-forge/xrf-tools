@@ -140,15 +140,16 @@ impl PhysicsWorld {
       .world
       .create_character(&character, JoltVectors::create_position(feet), Quat::IDENTITY)
       .map_err(Self::create_error)?;
-    self.refresh_contacts(id)?;
     self.characters.insert(
       id.to_raw(),
       CharacterControllerEntry {
         update: ExtendedUpdateSettings::default().walk_stairs_step_up(oxijolt::Vec3::new(0.0, settings.step_up, 0.0)),
         radius: settings.radius,
         height: settings.height,
+        own_obstacle: settings.own_obstacle,
       },
     );
+    self.refresh_contacts(CharacterControllerId(id))?;
 
     Ok(CharacterControllerId(id))
   }
@@ -162,7 +163,7 @@ impl PhysicsWorld {
   pub fn reshape_character(&mut self, controller: CharacterControllerId, height: f32) -> XrfResult<bool> {
     let entry: CharacterControllerEntry = self.get_entry(controller)?;
     let capsule: Shape = Self::create_capsule(entry.radius, height)?;
-    let is_solid = self.create_solid_predicate();
+    let is_solid = self.create_solid_predicate(entry.own_obstacle);
     let filter: QueryFilter<'_> = QueryFilter::new().body_filter(&is_solid);
     let offset: oxijolt::Vec3 = self
       .world
@@ -244,8 +245,10 @@ impl PhysicsWorld {
     velocity: Vec3,
     step: f32,
   ) -> XrfResult<CharacterControllerState> {
-    let update: ExtendedUpdateSettings = self.get_entry(controller)?.update;
-    let is_solid = self.create_solid_predicate();
+    let CharacterControllerEntry {
+      update, own_obstacle, ..
+    } = self.get_entry(controller)?;
+    let is_solid = self.create_solid_predicate(own_obstacle);
 
     self
       .world
@@ -263,7 +266,7 @@ impl PhysicsWorld {
         &QueryFilter::new().body_filter(&is_solid),
       )
       .map_err(Self::create_error)?;
-    self.refresh_contacts(controller.0)?;
+    self.refresh_contacts(controller)?;
 
     self.get_character(controller)
   }
@@ -332,7 +335,7 @@ impl PhysicsWorld {
       JoltVectors::create_position(point),
       oxijolt::Vec3::new(0.0, -depth, 0.0),
     );
-    let is_solid = self.create_solid_predicate();
+    let is_solid = self.create_solid_predicate(None);
 
     Ok(
       self
@@ -436,6 +439,31 @@ impl PhysicsWorld {
     Ok(!hits.is_empty())
   }
 
+  /// Returns whether `character` standing on `feet` would meet nothing it collides with, from either side of a face;
+  /// a surface it only touches is not met.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the character's shape is refused or the feet are out of the engine's range.
+  pub fn has_room(&self, character: &CharacterControllerSettings, feet: Vec3) -> XrfResult<bool> {
+    let capsule: Shape = Self::create_capsule(character.radius, character.height)?;
+    let is_solid = self.create_solid_predicate(character.own_obstacle);
+    let hits: Vec<CollideShapeHit> = self
+      .world
+      .collide_shape(
+        &CollideShape::new(
+          &capsule,
+          JoltVectors::create_position(feet + Vec3::Y * (character.height / 2.0)),
+          Quat::IDENTITY,
+        )
+        .collide_with_back_faces(true),
+        &QueryFilter::new().body_filter(&is_solid),
+      )
+      .map_err(Self::create_error)?;
+
+    Ok(hits.is_empty())
+  }
+
   /// Returns the passable material a character of `entry`'s shape standing on `feet` is deepest in, the lowest id of
   /// equals, so the answer never depends on the engine's hit order; `None` outside any.
   fn find_passable_material(&self, entry: CharacterControllerEntry, feet: Vec3) -> XrfResult<Option<u16>> {
@@ -472,20 +500,21 @@ impl PhysicsWorld {
     )
   }
 
-  /// Collects the contacts and ground of character `id` where it stands, colliding with the solid bodies its updates
+  /// Collects the contacts and ground of `controller` where it stands, colliding with the solid bodies its updates
   /// collide with.
-  fn refresh_contacts(&mut self, id: CharacterId) -> XrfResult {
-    let is_solid = self.create_solid_predicate();
+  fn refresh_contacts(&mut self, controller: CharacterControllerId) -> XrfResult {
+    let is_solid = self.create_solid_predicate(self.get_entry(controller)?.own_obstacle);
 
     self
       .world
-      .refresh_character_contacts(id, &QueryFilter::new().body_filter(&is_solid))
+      .refresh_character_contacts(controller.0, &QueryFilter::new().body_filter(&is_solid))
       .map_err(Self::create_error)
   }
 
-  /// Returns a predicate keeping every body but the level's passable and injurious faces, which characters pass through.
-  fn create_solid_predicate(&self) -> impl Fn(BodyId) -> bool + Sync + use<> {
-    let passed: [Option<BodyId>; 2] = [self.passable, self.injurious];
+  /// Returns a predicate keeping every body but the level's passable and injurious faces, which characters pass
+  /// through, and `own_obstacle`, which the character that is the same body does.
+  fn create_solid_predicate(&self, own_obstacle: Option<ObstacleId>) -> impl Fn(BodyId) -> bool + Sync + use<> {
+    let passed: [Option<BodyId>; 3] = [self.passable, self.injurious, own_obstacle.map(|obstacle| obstacle.0)];
 
     move |body: BodyId| !passed.contains(&Some(body))
   }

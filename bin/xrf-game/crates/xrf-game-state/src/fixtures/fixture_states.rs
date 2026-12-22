@@ -12,6 +12,7 @@ use xrf_engine_target::XrayEngine;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::AlifeSettings;
 use xrf_game_animation::{AnimationConfig, CreatureGait, CreatureGaits};
+use xrf_game_archive::StateReadNote;
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BulletMaterials};
 use xrf_game_behaviour::PerceptionConfigs;
@@ -59,6 +60,7 @@ use crate::state::game_frame::GameFrame;
 use crate::state::game_hand_frame::GameHandFrame;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_rules::GameRules;
+use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
 use crate::state::game_stores::GameStores;
@@ -707,4 +709,24 @@ pub(crate) fn edit_inventory(game: &mut GameState) -> (InventoryMut<'_>, &mut Ob
 /// Panics when the configs are shared already, as with a save context made from them.
 pub fn static_data_mut(state: &mut GameState) -> &mut GameStaticData {
   Arc::get_mut(&mut state.static_data).expect("the test game's configs, shared with nothing yet")
+}
+
+/// Puts `stepper`'s state through a save and back.
+///
+/// # Panics
+///
+/// Panics when the save does not read back whole.
+pub fn reload(stepper: &mut LoopStepper<GameState>) {
+  let tick: u64 = stepper.get_time().tick;
+
+  stepper
+    .restore(tick, |state: &mut GameState| {
+      let body: Vec<u8> = state.take_saved().encode(&state.static_data.get_state_keys())?;
+      let (saved, notes): (GameSaved, Vec<StateReadNote>) = state.read_saved(&body)?;
+
+      assert!(notes.is_empty(), "{notes:?}");
+
+      state.load_saved(saved)
+    })
+    .expect("loaded");
 }

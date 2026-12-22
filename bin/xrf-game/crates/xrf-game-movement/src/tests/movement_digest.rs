@@ -13,6 +13,7 @@ use xrf_physics::{CharacterControllerId, CharacterControllerSettings, PhysicsWor
 
 use crate::camera::movement_camera::MovementCamera;
 use crate::character_body::CharacterBody;
+use crate::fall::fall_state::FallState;
 use crate::input::movement_input::MovementInput;
 use crate::ladder::ladder_climb::LadderClimb;
 use crate::ladder::walk_ladder::WalkLadder;
@@ -220,10 +221,15 @@ fn moves_with_each_field_of_the_strides_and_the_input() {
 
 #[test]
 fn tells_every_variant_of_a_mode_pace_and_stance_apart() {
-  let modes: BTreeSet<u64> = [MovementMode::Fly, MovementMode::Walk, MovementMode::NavWalk]
-    .iter()
-    .map(StateHasher::hash_of)
-    .collect();
+  let modes: BTreeSet<u64> = [
+    MovementMode::Fly,
+    MovementMode::Walk,
+    MovementMode::NavWalk,
+    MovementMode::Falling,
+  ]
+  .iter()
+  .map(StateHasher::hash_of)
+  .collect();
   let paces: BTreeSet<u64> = [WalkPace::Walk, WalkPace::Run, WalkPace::Sprint, WalkPace::Crouch]
     .iter()
     .map(StateHasher::hash_of)
@@ -233,14 +239,23 @@ fn tells_every_variant_of_a_mode_pace_and_stance_apart() {
     .map(StateHasher::hash_of)
     .collect();
 
-  assert_eq!((modes.len(), paces.len(), stances.len()), (3, 4, 3));
+  assert_eq!((modes.len(), paces.len(), stances.len()), (4, 4, 3));
 }
 
 /// Mover and body fields are the crate's, so each reaches the digest through a command or step; the controller's input
 /// and heading join it as the game digests them.
 #[test]
 fn moves_with_each_field_of_the_mover_and_its_controller() {
-  let Mover { mode: _, velocity: _ } = Mover::default();
+  let Mover {
+    mode: _,
+    velocity: _,
+    launch: _,
+    fall: FallState {
+      left: _,
+      perch: _,
+      hops: _,
+    },
+  } = Mover::default();
   let CharacterBody {
     camera: _,
     walk: _,
@@ -256,6 +271,10 @@ fn moves_with_each_field_of_the_mover_and_its_controller() {
       DigestChange::new("camera, with its heading", |movement| {
         movement.apply(TestCommand::Pose(MovementCamera::looking_at(Vec3::X, Vec3::ZERO)));
       }),
+      DigestChange::new("launch", |movement| movement.mover.launch(Vec3::Y)),
+      DigestChange::new("fall, where it began", |movement| movement.mover.fall.left = Vec3::X),
+      DigestChange::new("fall, its wait", |movement| movement.mover.fall.perch = 0.1),
+      DigestChange::new("fall, its hops", |movement| movement.mover.fall.hops = 1),
       DigestChange::new("heading", |movement| {
         movement.apply(TestCommand::Face(MovementHeading { yaw: 1.0, pitch: 0.0 }));
       }),

@@ -1,6 +1,9 @@
 mod camera;
+mod fall_mode;
+mod fixture_levels;
 mod fixtures;
 mod fly_mode;
+mod jump_arc;
 mod movement;
 mod movement_digest;
 mod nav_walk_mode;

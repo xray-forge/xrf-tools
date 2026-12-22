@@ -43,6 +43,7 @@ use crate::console::commands::inventory::game_inventory_wield_command::{
 };
 use crate::console::commands::log::game_log_level::GameLogLevel;
 use crate::console::commands::log::game_log_level_command::{GameLogLevelArguments, GameLogLevelCommand};
+use crate::console::commands::movement::game_launch_command::{GameLaunchArguments, GameLaunchCommand};
 use crate::console::commands::movement::game_noclip_command::GameNoclipCommand;
 use crate::console::commands::pace::game_pause_command::{GamePauseArguments, GamePauseCommand};
 use crate::console::commands::pace::game_step_command::{GameStepArguments, GameStepCommand};
@@ -263,6 +264,15 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
   read_back::<GameStopCommand>(&CommandNoArguments {});
   read_back::<GameSavesCommand>(&CommandNoArguments {});
   read_back::<GameNoclipCommand>(&CommandNoArguments {});
+
+  for forward in [Some(-3.5), None] {
+    read_back::<GameLaunchCommand>(&GameLaunchArguments {
+      creature: 12,
+      up: 6.0,
+      forward,
+    });
+  }
+
   read_back::<GameStatusCommand>(&CommandNoArguments {});
   read_back::<GameStateCheckCommand>(&CommandNoArguments {});
   read_back::<GameHooksCommand>(&CommandNoArguments {});

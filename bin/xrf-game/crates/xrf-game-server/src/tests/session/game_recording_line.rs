@@ -10,7 +10,8 @@ use xrf_game_inventory::{InventoryCommand, ItemPlace};
 use xrf_game_movement::{MovementCamera, MovementInput};
 use xrf_game_navigation::{PatrolCommand, PatrolRouteType};
 use xrf_game_state::{
-  GameAttackCommand, GameCommand, GameControl, GameControlCommand, GameSpawnCommand, GameTimeCommand, GameWorldCommand,
+  GameAttackCommand, GameCommand, GameControl, GameControlCommand, GameLaunchCommand, GameSpawnCommand,
+  GameTimeCommand, GameWorldCommand,
 };
 use xrf_math::glam::Vec3;
 use xrf_testing::GeneratedResources;
@@ -109,6 +110,11 @@ fn forms() -> Vec<GameRecordedCommand> {
     GameWorldCommand::Attack(GameAttackCommand {
       attacker: 7311,
       target: None,
+    }),
+    GameWorldCommand::Launch(GameLaunchCommand {
+      creature: 7311,
+      forward: 3.5,
+      up: -1.25,
     }),
     GameWorldCommand::Give {
       owner: 982,

@@ -1678,6 +1678,42 @@
         "answer": null
       },
       {
+        "name": "launch",
+        "about": "throws an online creature off its feet at a speed up and the way it faces; it falls by the level's collision and walks on from where it lands",
+        "availability": "development",
+        "usage": "<creature> <up> [forward]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "creature": {
+              "description": "The online creature's id, as find shows it",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "forward": {
+              "description": "Metres a second the way it faces, back below 0; straight up unless given",
+              "maximum": 50.0,
+              "minimum": -50.0,
+              "type": "number"
+            },
+            "up": {
+              "description": "Metres a second upwards, down below 0",
+              "maximum": 50.0,
+              "minimum": -50.0,
+              "type": "number"
+            }
+          },
+          "required": [
+            "creature",
+            "up"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "load",
         "about": "loads save name, or the last save written, as X-Ray's load_last_save: in place of the running game on its level, else from its spawn",
         "availability": "release",

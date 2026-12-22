@@ -27,7 +27,9 @@ helicopters, mounted guns and search lights. Inventory boxes also stand as obsta
 - **`ShellParts`** builds a physics object's shell as X-Ray does: a boned visual's bone shapes in its bind pose
   (skipping bones without a shape or marked `sfNoPhysics`), else the box its header declares, never thinner than 1 cm.
 - **`CreatureShapes`** reads each section's first box (`ph_box0_center`, `ph_box0_size`) and turns it into a capsule:
-  the radius is half the narrower width, the height is the box's. A stalker is 0.7 m across and 1.8 m tall.
+  the radius is half the narrower width, the height is the box's. It reads the mass (`ph_mass`) too. A stalker is 0.7 m
+  across and 1.8 m tall. A launched creature falls as a character of the same `CreatureShape`, which passes through its
+  own obstacle.
 
 ## Limits
 

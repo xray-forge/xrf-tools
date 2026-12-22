@@ -132,6 +132,7 @@ impl TestMover {
         capabilities,
         physics,
         ladders,
+        character: None,
         floor: None,
         objects,
         time_factor,

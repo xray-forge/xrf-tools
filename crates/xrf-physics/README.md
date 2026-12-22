@@ -25,7 +25,9 @@ other crate depends on the engine.
   shares, built apart from any world. `create_obstacle` stands one at an `ObstaclePlace`, still (`Static`, a prop) or
   `Kinematic` (a creature's form, moved by `place_obstacle` each step); `remove_obstacle` takes it away. Characters
   collide with, stand on and climb obstacles as they do level faces, and `find_ground` meets their tops; level rays
-  pass them, and a character standing on one names no ground material.
+  pass them, and a character standing on one names no ground material. A character whose settings name an
+  `own_obstacle`, being the same body, passes through that one alone. `has_room` tells whether a character would
+  stand somewhere clear of all it collides with.
 - A character controller is a Jolt `CharacterVirtual` capsule shaped by `CharacterControllerSettings`, which default to
   X-Ray's standing actor. `move_character` moves it at a velocity, sliding along walls, climbing steps and sticking to
   the floor going down, and returns its `CharacterControllerState`: feet, `GroundState` (on ground, on steep ground, in

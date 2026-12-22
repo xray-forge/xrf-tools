@@ -6,6 +6,7 @@ use xrf_game_navigation::PatrolError;
 
 use crate::state::game_attack_error::GameAttackError;
 use crate::state::game_control_error::GameControlError;
+use crate::state::game_launch_error::GameLaunchError;
 use crate::state::game_spawn_error::GameSpawnError;
 use crate::state::level::game_level_error::GameLevelError;
 use crate::time::game_time_error::GameTimeError;
@@ -21,6 +22,7 @@ pub enum GameError {
   Level(GameLevelError),
   Spawn(GameSpawnError),
   Attack(GameAttackError),
+  Launch(GameLaunchError),
 }
 
 impl fmt::Display for GameError {
@@ -29,6 +31,7 @@ impl fmt::Display for GameError {
       Self::Control(error) => error.fmt(formatter),
       Self::Movement(error) => error.fmt(formatter),
       Self::Attack(error) => error.fmt(formatter),
+      Self::Launch(error) => error.fmt(formatter),
       Self::Time(error) => error.fmt(formatter),
       Self::Patrol(error) => error.fmt(formatter),
       Self::Inventory(refusal) => refusal.fmt(formatter),

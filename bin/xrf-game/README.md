@@ -201,6 +201,7 @@ Commands worth knowing:
 | `inspect <id>`                               | Open the inspector on an object.                                          |
 | `camera goto <id>`                           | Fly the free camera to an object.                                         |
 | `patrol walk <id> [patrol] [continue\|stop]` | Walk a creature or squad along a spawn patrol; without a patrol, stop it. |
+| `launch <id> <up> [forward]`                 | Throw an online creature off its feet, in m/s up and the way it faces.    |
 | `patrol list [count]`                        | List the level's patrols, nearest first.                                  |
 | `alife events [count]`                       | Show recent A-Life switches.                                              |
 | `log level [target] [level\|default]`        | Show or set the log level for all targets or a prefix.                    |

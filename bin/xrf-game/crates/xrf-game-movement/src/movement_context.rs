@@ -1,6 +1,6 @@
 use xrf_game_contract::{MoveInput, MovementCapabilities, MovementHeading, StaminaExertion};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
-use xrf_physics::PhysicsWorld;
+use xrf_physics::{CharacterControllerSettings, PhysicsWorld};
 
 use crate::character_body::CharacterBody;
 use crate::event::mover_event::MoverEvent;
@@ -11,9 +11,9 @@ use crate::mover::Mover;
 
 /// One mover's step: the movers' settings, the creature with its mover row and the body of one moved by keys, what its
 /// controller asks (keys or a velocity, which movement reads and never writes, and the heading it faces), what its body
-/// may do, which it obeys, the ground it moves on (the physics world and the level's ladders, or the level's AI map),
-/// the object registry, whose place of the creature it writes as a move or teleport, the game's time factor, the event
-/// destination and the exertion it writes for stamina to spend.
+/// may do, which it obeys, the character it falls as, the ground it moves on (the physics world and the level's
+/// ladders, or the level's AI map), the object registry, whose place of the creature it writes as a move or teleport,
+/// the game's time factor, the event destination and the exertion it writes for stamina to spend.
 pub struct MovementContext<'a> {
   pub config: &'a MovementConfig,
   pub id: ObjectId,
@@ -24,6 +24,9 @@ pub struct MovementContext<'a> {
   /// Where the body faces: the controller's heading turned by any kick the view took.
   pub heading: MovementHeading,
   pub capabilities: MovementCapabilities,
+  /// The character it falls as; needed only where `Mover::needs_character`, and `None` for a body of no form, which
+  /// never leaves the ground.
+  pub character: Option<CharacterControllerSettings>,
   pub physics: &'a mut PhysicsWorld,
   pub ladders: &'a [MovementLadder],
   /// The level's AI map; `None` for a level without one, whose creatures stand.

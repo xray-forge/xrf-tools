@@ -28,6 +28,14 @@ impl NavFloor for TestFloor {
       level_vertex: 7,
     })
   }
+
+  fn find_landing(&self, _: Vec3) -> Option<NavFloorLocation> {
+    None
+  }
+
+  fn find_below(&self, _: Vec3, _: f32) -> Vec<NavFloorLocation> {
+    Vec::new()
+  }
 }
 
 /// Steps `mover` a tenth of a second over `floor`, asked `input` and to face `yaw`.
@@ -42,6 +50,7 @@ fn step(mover: &mut Mover, objects: &mut ObjectRegistry, floor: Option<&dyn NavF
       input: &input,
       heading: MovementHeading { yaw, pitch: 0.0 },
       capabilities: MovementCapabilities::default(),
+      character: None,
       physics: &mut PhysicsWorld::new().expect("a world"),
       ladders: &[],
       floor,
@@ -135,4 +144,17 @@ fn stands_off_the_floor_without_one_and_asked_by_keys() {
 
     assert_eq!((place(&objects), mover.get_velocity()), (before, Vec3::ZERO));
   }
+}
+
+#[test]
+fn never_leaves_the_ground_as_a_body_of_no_form() {
+  let mut objects: ObjectRegistry = objects();
+  let mut mover: Mover = Mover::new(MovementMode::NavWalk);
+  let before: ObjectPlace = place(&objects);
+
+  mover.launch(Vec3::Y * 5.0);
+  step(&mut mover, &mut objects, None, MoveInput::Velocity(Vec3::ZERO), 0.0);
+
+  assert_eq!(place(&objects), before);
+  assert_eq!(mover, Mover::new(MovementMode::NavWalk), "the launch is spent");
 }

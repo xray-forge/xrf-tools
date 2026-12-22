@@ -2,6 +2,7 @@ use xrf_game_archive::Archived;
 use xrf_math::glam::Vec3;
 
 use crate::character_body::CharacterBody;
+use crate::fall::fall_state::FallState;
 use crate::mode::movement_mode::MovementMode;
 use crate::movement_config::MovementConfig;
 use crate::movement_error::MovementError;
@@ -13,8 +14,12 @@ use crate::movement_error::MovementError;
 pub struct Mover {
   pub(crate) mode: MovementMode,
   /// Engine-space velocity in metres a second its last step moved it at: along the ground on foot, a jump or fall kept
-  /// apart by its walk (`WalkState::fall`), and zero in flight.
+  /// apart by its walk (`WalkState::fall`), up and down too when falling, and zero in flight.
   pub(crate) velocity: Vec3,
+  /// Change of velocity in metres a second its next step takes (Unreal `PendingLaunchVelocity`).
+  pub(crate) launch: Option<Vec3>,
+  /// Its fall while it is falling, and nothing otherwise.
+  pub(crate) fall: FallState,
 }
 
 impl Mover {
@@ -23,6 +28,8 @@ impl Mover {
     Self {
       mode,
       velocity: Vec3::ZERO,
+      launch: None,
+      fall: FallState::default(),
     }
   }
 
@@ -32,6 +39,22 @@ impl Mover {
 
   pub fn get_velocity(&self) -> Vec3 {
     self.velocity
+  }
+
+  /// Launches the mover, changing its velocity by `change` metres a second at its next step, on top of any launch it
+  /// has yet to take (Unreal `LaunchCharacter`): a walker of the AI map leaves it and falls by the physics world until
+  /// it lands, one moved by keys is thrown off its feet as its own jump would, and a flyer stays as it is.
+  pub fn launch(&mut self, change: Vec3) {
+    self.launch = Some(self.launch.unwrap_or(Vec3::ZERO) + change);
+  }
+
+  /// Whether its next step falls through the physics world as a character made for it.
+  pub fn needs_character(&self) -> bool {
+    match self.mode {
+      MovementMode::Falling => true,
+      MovementMode::NavWalk => self.launch.is_some(),
+      MovementMode::Fly | MovementMode::Walk => false,
+    }
   }
 
   /// Toggles between walking and flying, as noclip does, for the mover of `body`.
