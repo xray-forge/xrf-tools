@@ -312,3 +312,15 @@ pub(crate) fn geometry_bytes() -> Vec<u8> {
 
   bytes
 }
+
+/// Returns the files of both levels of the test graph, each the fixtures' floor with nothing drawn.
+pub(crate) fn level_files() -> [(&'static str, Vec<u8>); 6] {
+  [
+    ("levels/shore/level", level_bytes()),
+    ("levels/shore/level.geom", geometry_bytes()),
+    ("levels/shore/level.cform", collision_bytes()),
+    ("levels/hilltop/level", level_bytes()),
+    ("levels/hilltop/level.geom", geometry_bytes()),
+    ("levels/hilltop/level.cform", collision_bytes()),
+  ]
+}

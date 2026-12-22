@@ -16,9 +16,9 @@ use crate::session::game_level_loader::GameLevelLoader;
 
 /// A level read as a load while the running game plays on, unheld: what the parts `P` show it by, read through the
 /// level opened for the world, for a run showing the game to keep loaded beside the level played. Its simulated part is
-/// not read, so no loop takes it. It reads under a handle of its own, behind the loads of the level played, until a
-/// travel to its level joins it. Dropped early, its read never starts where it has not, else finishes alone with its
-/// result discarded.
+/// not read, so no loop takes it. It reads under a handle of its own, behind the loads of the level played, while no
+/// travel to its level waits for it. Dropped early, its read never starts where it has not, else finishes alone with
+/// its result discarded.
 pub(crate) struct GamePreload<P: GameLoadParts> {
   /// The level's name.
   name: String,
@@ -66,6 +66,12 @@ impl<P: GameLoadParts> GamePreload<P> {
   pub(crate) fn join(&mut self) {
     self.is_joined = true;
     self.handle.set_priority(StreamingPriority::Highest);
+  }
+
+  /// Has no travel wait for it any more, its read back to a preload's priority.
+  pub(crate) fn leave(&mut self) {
+    self.is_joined = false;
+    self.handle.set_priority(Self::PRIORITY);
   }
 
   /// Whether a travel to its level waits for it.

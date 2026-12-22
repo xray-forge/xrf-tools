@@ -48,6 +48,8 @@ pub(crate) enum LoopControl<S: LoopState> {
   Subscribe(LoopModelRefresh<S>),
   /// Replaces the state between ticks and moves the loop to `tick`, the tick it was saved at.
   Restore { tick: u64, load: LoopLoad<S> },
+  /// Hands the next tick a command, which ticks whatever holds the loop.
+  SendPastHolds(LoopSentCommand<S>),
   /// Hands the replay the command it waits for.
   Supply(LoopSentCommand<S>),
 }

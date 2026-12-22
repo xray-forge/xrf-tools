@@ -605,6 +605,74 @@ fn answers_a_command_sent_with_a_reply_at_the_tick_that_takes_it_taken_or_refuse
 }
 
 #[test]
+fn takes_a_command_sent_past_its_holds_in_one_tick_after_those_waiting_and_stands_held_again() {
+  let thread: GameLoop<TestState> = start();
+
+  wait_past(&thread, 1);
+  pause(&thread, MENU);
+
+  let paused: u64 = pause_at(&thread, DEVELOPER);
+  let waiting: Receiver<LoopAnswer<String>> = thread
+    .send_answered(TestCommand::SetSpeed(4.0))
+    .expect("the thread takes commands while paused");
+  let past: Receiver<LoopAnswer<String>> = thread
+    .send_past_holds(TestCommand::SetSpeed(1.0))
+    .expect("the thread takes commands while paused");
+
+  for answer in [past, waiting] {
+    assert_eq!(
+      answer.recv_timeout(WAIT),
+      Ok(LoopAnswer {
+        tick: paused,
+        outcome: LoopOutcome::Taken
+      })
+    );
+  }
+
+  // Time enough for a loop let go to run on.
+  std::thread::sleep(Duration::from_millis(30));
+
+  let (tick, value): (u64, f32) = thread
+    .snapshot(|stepper| (stepper.get_time().tick, stepper.get_state().counter.value))
+    .recv_timeout(WAIT)
+    .expect("a held loop answers a snapshot");
+
+  assert_eq!(
+    (tick, value),
+    (paused + 1, 1.0),
+    "stepped once, the command sent past the holds taken last"
+  );
+  assert_eq!(
+    thread.get_snapshots().get_pace(),
+    LoopPace::Paused {
+      tick: paused + 1,
+      holds: vec![MENU, DEVELOPER],
+    }
+  );
+}
+
+#[test]
+fn leaves_its_pace_alone_to_take_a_command_sent_past_holds_it_does_not_stand_by() {
+  let thread: GameLoop<TestState> = start();
+
+  thread
+    .send_past_holds(TestCommand::Add(1.0))
+    .expect("a running loop takes commands")
+    .recv_timeout(WAIT)
+    .expect("answered by its next tick");
+  assert_eq!(thread.get_snapshots().get_pace(), LoopPace::Running);
+
+  let LoopStepTaken { until, .. } = step(&thread, DEVELOPER, 20);
+
+  thread
+    .send_past_holds(TestCommand::Add(1.0))
+    .expect("a stepping loop takes commands")
+    .recv_timeout(WAIT)
+    .expect("answered by its next tick");
+  assert_eq!(wait_still(&thread), until, "the step runs on to its end");
+}
+
+#[test]
 fn says_an_answer_will_never_come_once_the_loop_stopped_before_taking_its_command() {
   let thread: GameLoop<TestState> = start_session(LoopSession {
     paused_by: Some(DEVELOPER),

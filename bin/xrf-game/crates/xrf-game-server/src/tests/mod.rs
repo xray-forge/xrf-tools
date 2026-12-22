@@ -22,6 +22,7 @@ mod game_save_load;
 mod game_save_round_trip;
 mod game_server;
 mod game_state_check_read;
+mod game_travel;
 mod game_weapon_report;
 mod history;
 mod reads;

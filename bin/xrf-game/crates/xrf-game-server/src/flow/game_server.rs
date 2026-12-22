@@ -245,9 +245,10 @@ impl<P: GameLoadParts> GameServer<P> {
   /// Moves the game played to game graph level `level`, under a load of its own: holds the game and its loop
   /// (`GamePauseReason::LOAD`) until the load settles, reads the level beside it, enters it at a stepped tick and tells
   /// it `Entered`. A level the world still holds, its preload done, travels seamlessly: the loop plays on while it
-  /// reads and enters it at its next tick. A level still preloading joins that read, raised to a shown level's
-  /// priority, and travels seamlessly once it is read, the game playing on meanwhile. A level that does not read or
-  /// that the loop refuses leaves the game on its level, told as `Failed`.
+  /// reads and enters it at its next tick, which a menu or a developer's pause does not keep from it. A level still
+  /// preloading joins that read, raised to a shown level's priority, and travels seamlessly once it is read, the game
+  /// playing on meanwhile; any load begun or other level joined before then takes its place. A level that does not read
+  /// or that the loop refuses leaves the game on its level, told as `Failed`.
   ///
   /// # Errors
   ///
@@ -271,10 +272,11 @@ impl<P: GameLoadParts> GameServer<P> {
     }
 
     // A level still preloading joins its read rather than reading it again, and is entered once it is held.
-    if let Some(preload) = self.preloads.iter_mut().find(|preload| preload.get_name() == level) {
-      if !preload.is_joined() {
+    if let Some(joined) = self.preloads.iter().position(|preload| preload.get_name() == level) {
+      if !self.preloads[joined].is_joined() {
+        self.leave_preloads();
         log::info!("Moving the game to level '{level}' once its preload is read");
-        preload.join();
+        self.preloads[joined].join();
       }
 
       return Ok(());
@@ -541,9 +543,23 @@ impl<P: GameLoadParts> GameServer<P> {
     load
   }
 
+  /// Gives up the travel waiting for its preload, if any, for what moves the game instead; the level is read on as a
+  /// preload.
+  fn leave_preloads(&mut self) {
+    for preload in self.preloads.iter_mut().filter(|preload| preload.is_joined()) {
+      log::info!(
+        "The game no longer moves to level '{}' once it is read",
+        preload.get_name()
+      );
+      preload.leave();
+    }
+  }
+
   /// Begins the load of `work` named `name` from now, its stages reported to `progress`, told as `Loading` and holding
-  /// the game until it settles.
+  /// the game until it settles. A travel still waiting for its preload is given up for it.
   fn begin_load(&mut self, work: GameLoadWork<P>, name: String, progress: Arc<GameLoadProgress>) -> GameLoadId {
+    self.leave_preloads();
+
     let load: GameLoad<P> = GameLoad::new(self.next_load(), work);
     let GameLoad { id, kind, .. } = load;
 

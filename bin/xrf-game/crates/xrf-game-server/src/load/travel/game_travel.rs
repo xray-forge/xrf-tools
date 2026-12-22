@@ -32,8 +32,8 @@ use crate::session::game_level_loader::GameLevelLoader;
 /// Level change of the running game: reads on its own thread while the loop stands, or plays on for a seamless one, the
 /// level for the world beside its AI map on the pool, then the level's physics over its collision form; the simulated
 /// part these make is entered with the visuals of the level read for the world, then what the parts `P` show it by. The
-/// level read is handed to the loop, which enters it at a stepped tick, or a seamless change's at its next. Dropped
-/// early, its thread finishes alone and its result is discarded.
+/// level read is handed to the loop, which enters it at a stepped tick, or a seamless change's at its next, whatever
+/// holds it. Dropped early, its thread finishes alone and its result is discarded.
 pub(crate) struct GameTravel<P: GameLoadParts> {
   /// The level's reading; `None` once it answered.
   reading: Option<GameLoadTask<GameTravelled<P>>>,
@@ -42,7 +42,8 @@ pub(crate) struct GameTravel<P: GameLoadParts> {
   entering: Option<Box<GameTravelLevel<P>>>,
   /// Level read and waiting on the loop; `None` until read.
   arrival: Option<GameArrival<P>>,
-  /// Whether the loop plays on while the level reads, entering it at its next tick rather than one stepped.
+  /// Whether the loop is left as it is while the level reads, playing or held by a person, and enters it at its next
+  /// tick rather than one stepped.
   is_seamless: bool,
 }
 
@@ -174,7 +175,8 @@ impl<P: GameLoadParts> GameTravel<P> {
   }
 
   /// Hands `level`'s simulated part to `game_loop`, supplied to a replay that waits for it or else sent, and steps the
-  /// one tick that takes it under the hold; a seamless change's loop plays on into it.
+  /// one tick that takes it under the hold; a seamless change holds nothing of its own, so its level is sent past the
+  /// holds a menu or a developer's pause may have taken.
   ///
   /// # Errors
   ///
@@ -191,12 +193,12 @@ impl<P: GameLoadParts> GameTravel<P> {
     let answer: Receiver<LoopAnswer<GameError>> = if game_loop.is_replaying() {
       drop(game_loop.step(GamePauseReason::LOAD, 1));
       game_loop.supply(command)
+    } else if is_seamless {
+      game_loop.send_past_holds(command)?
     } else {
       let answer: Receiver<LoopAnswer<GameError>> = game_loop.send_answered(command)?;
 
-      if !is_seamless {
-        drop(game_loop.step(GamePauseReason::LOAD, 1));
-      }
+      drop(game_loop.step(GamePauseReason::LOAD, 1));
 
       answer
     };

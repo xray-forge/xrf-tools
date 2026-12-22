@@ -10,7 +10,6 @@ use uuid::Uuid;
 use xrf_game_loop::{LoopCommandLog, LoopPace, LoopReplay, LoopStatus};
 use xrf_game_movement::MovementMode;
 use xrf_game_state::{GameCommand, GamePauseReason, GameRules, GameState, GameStateDigest};
-use xrf_job::testing::create_test_pool;
 use xrf_testing::GeneratedResources;
 
 use crate::fixtures::fixture_game_server::create_played_server_with;
@@ -19,8 +18,6 @@ use crate::flow::game_flow_stage::GameFlowStage;
 use crate::flow::game_server::GameServer;
 use crate::flow::game_server_notice::GameServerNotice;
 use crate::flow::game_simulation::GameSimulation;
-use crate::host::game_host::GameHost;
-use crate::level::game_level::GameLevel;
 use crate::load::game_load_id::GameLoadId;
 use crate::load::game_load_kind::GameLoadKind;
 use crate::load::game_load_parts::GameLoadParts;
@@ -35,25 +32,13 @@ use crate::session::record::game_replay::GameReplay;
 use crate::session::record::game_replay_session::GameReplaySession;
 use crate::session::record::game_replay_verdict::{GameReplayVerdict, GameReplayVerdictSlot};
 use crate::tests::fixtures::ShownParts;
-use crate::tests::session::fixtures::{collision_bytes, geometry_bytes, level_bytes};
+use crate::tests::session::fixtures::level_files;
 
 /// Ticks the test replay enters `hilltop` and then `shore` again at.
 const ENTERED_AT: [u64; 2] = [50, 150];
 
 /// Tick the test replay ends at.
 const END: u64 = 260;
-
-/// Returns the files of both levels of the test graph, each the fixtures' floor with nothing drawn.
-fn level_files() -> [(&'static str, Vec<u8>); 6] {
-  [
-    ("levels/shore/level", level_bytes()),
-    ("levels/shore/level.geom", geometry_bytes()),
-    ("levels/shore/level.cform", collision_bytes()),
-    ("levels/hilltop/level", level_bytes()),
-    ("levels/hilltop/level.geom", geometry_bytes()),
-    ("levels/hilltop/level.cform", collision_bytes()),
-  ]
-}
 
 /// Returns the replay of a session that only entered `hilltop` and then `shore` again.
 fn replay() -> LoopReplay<GameState> {
@@ -384,102 +369,4 @@ fn refuses_to_travel_in_a_replay() {
       .contains("only where its recording did")
   );
   assert_eq!(server.get_stage(), GameFlowStage::Playing);
-}
-
-#[test]
-fn travels_seamlessly_to_a_level_still_held_the_loop_playing_on_and_the_view_told_first() {
-  let mut server: GameServer<ShownParts> = create_played_server_with("seamless-travel", &level_files(), |_| {});
-  let host: Arc<GameHost> = Arc::clone(simulation(&server).get_levels().get_host());
-  let held: GameLevel = GameLevel::open(&host, "hilltop", &create_test_pool(1)).expect("the level opens");
-
-  server.travel("hilltop").expect("a settled game travels");
-
-  let load: GameLoadId = match server.take_notices().as_slice() {
-    [
-      GameServerNotice::Loading {
-        load,
-        kind: GameLoadKind::SeamlessTravel,
-        ..
-      },
-    ] => *load,
-    _ => panic!("a travel to a level held is told as one seamless load"),
-  };
-  let deadline: Instant = Instant::now() + WAIT;
-  let mut told: Vec<&str> = Vec::new();
-
-  while !told.contains(&"entered") {
-    assert!(
-      !simulation(&server).get_pace().is_held_by(GamePauseReason::LOAD),
-      "a seamless travel never holds the loop"
-    );
-    server.wait(WAIT);
-    server.pump().expect("the game runs on");
-
-    for notice in server.take_notices() {
-      match notice {
-        GameServerNotice::Entering => told.push("entering"),
-        GameServerNotice::Entered(_) => told.push("entered"),
-        GameServerNotice::Failed { failure, .. } => panic!("{failure}"),
-        _ => {}
-      }
-    }
-
-    assert!(Instant::now() < deadline, "the level was never entered");
-  }
-
-  assert_eq!(
-    told,
-    ["entering", "entered"],
-    "the view is told before the loop takes the level"
-  );
-  assert_eq!(simulation(&server).get_level(), "hilltop");
-
-  server.release(load);
-
-  assert_eq!(server.get_stage(), GameFlowStage::Playing);
-  drop(held);
-}
-
-#[test]
-fn joins_a_travel_to_a_level_still_preloading_and_moves_seamlessly_once_it_is_read() {
-  let mut server: GameServer<ShownParts> = create_played_server_with("preloading-travel", &level_files(), |_| {});
-  let host: Arc<GameHost> = Arc::clone(simulation(&server).get_levels().get_host());
-  // The test parts keep nothing of a level read, so this stands in for the view's preloaded level holding it.
-  let held: GameLevel = GameLevel::open(&host, "hilltop", &create_test_pool(1)).expect("the level opens");
-
-  server.preload("hilltop").expect("a played game preloads");
-  server.travel("hilltop").expect("a settled game travels");
-
-  assert!(
-    server.take_notices().is_empty(),
-    "the travel waits for the preload rather than reading the level a second time"
-  );
-
-  let deadline: Instant = Instant::now() + WAIT;
-  let mut told: Vec<GameLoadKind> = Vec::new();
-
-  while simulation(&server).get_level() != "hilltop" {
-    server.wait(WAIT);
-    server.pump().expect("the game runs on");
-
-    for notice in server.take_notices() {
-      match notice {
-        GameServerNotice::Loading { load, kind, .. } => {
-          told.push(kind);
-          server.release(load);
-        }
-        GameServerNotice::Failed { failure, .. } => panic!("{failure}"),
-        _ => {}
-      }
-    }
-
-    assert!(Instant::now() < deadline, "the level was never entered");
-  }
-
-  assert_eq!(
-    told,
-    [GameLoadKind::SeamlessTravel],
-    "the preload read, the level is held and the travel seamless"
-  );
-  drop(held);
 }

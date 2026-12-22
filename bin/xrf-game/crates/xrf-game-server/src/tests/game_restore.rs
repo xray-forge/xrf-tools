@@ -2,7 +2,7 @@
 //! held until its view releases it, or opened from its spawn as a new session; and its asker answered however it ends.
 
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::LoopPace;
@@ -439,4 +439,35 @@ fn leaves_the_load_of_a_game_started_over_a_save_alone() {
       ..
     }] if *failed == load
   ));
+}
+
+/// The save is what the player asked for last, so a travel still waiting for its preload does not follow it.
+#[test]
+fn gives_up_a_travel_waiting_for_its_preload_for_a_save_put_in_place() {
+  let (mut server, tick): (GameServer<()>, u64) = create_saved_server("restore-over-travel");
+
+  server.preload("hilltop").expect("a played game preloads");
+  server.travel("hilltop").expect("a settled game travels");
+
+  let (_, answer) = restore(&mut server);
+
+  // The save in place before the server looks, so no pump finds the preload read while its load still runs.
+  simulation(&server)
+    .get_loop()
+    .snapshot(|_| ())
+    .recv_timeout(WAIT)
+    .expect("the loop answers");
+  wait_restored(&mut server);
+  assert_loaded(&answer, tick);
+
+  // Time enough for the preload, which reads nothing on this tree, to end.
+  let deadline: Instant = Instant::now() + Duration::from_millis(200);
+
+  while Instant::now() < deadline {
+    server.wait(Duration::from_millis(10));
+    server.pump().expect("the game plays on");
+    assert!(server.take_notices().is_empty(), "the travel was given up");
+  }
+
+  assert_eq!(server.get_stage(), GameFlowStage::Playing);
 }
