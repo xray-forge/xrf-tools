@@ -42,10 +42,11 @@ impl RenderAssetSource for ChangedSource {
   }
 }
 
-/// A source that counts its reads.
+/// A source that counts its reads, and how often it was told to forget where its textures resolved.
 #[derive(Default)]
 struct CountingSource {
   reads: AtomicUsize,
+  forgets: AtomicUsize,
 }
 
 impl RenderAssetSource for CountingSource {
@@ -57,6 +58,10 @@ impl RenderAssetSource for CountingSource {
     self.reads.fetch_add(1, Ordering::AcqRel);
 
     Ok(Some(write_flat(4)))
+  }
+
+  fn forget_textures(&self, _: &[String]) {
+    self.forgets.fetch_add(1, Ordering::AcqRel);
   }
 }
 
@@ -168,4 +173,34 @@ fn holds_no_source_a_texture_was_read_from() {
   cache.request("cloud", WeatherTextureKind::Flat, &source);
   wait_until("the texture lands", || get_size(&mut cache, &context) == Some((4, 4)));
   wait_until("its load lets go of the source", || Arc::strong_count(&source) == 1);
+}
+
+#[test]
+fn has_every_source_forget_a_changed_file_read_again_once() {
+  let Some(context) = create_test_context("to upload to") else {
+    return;
+  };
+  let levels: [Arc<CountingSource>; 2] = Default::default();
+  let mut cache: WeatherTextureCache = WeatherTextureCache::new(&context.device, &context.queue, &create_workers());
+
+  for level in &levels {
+    let source: Arc<dyn RenderAssetSource> = Arc::clone(level) as Arc<dyn RenderAssetSource>;
+
+    cache.request("cloud", WeatherTextureKind::Flat, &source);
+  }
+
+  let count = |counter: fn(&CountingSource) -> &AtomicUsize| {
+    levels.each_ref().map(|level| counter(level).load(Ordering::Acquire))
+  };
+
+  wait_until("each source reads it", || count(|level| &level.reads) == [1, 1]);
+
+  cache.reload(&[String::from("other")]);
+
+  assert_eq!(count(|level| &level.forgets), [0, 0], "another file changed");
+
+  cache.reload(&[String::from("cloud")]);
+  wait_until("the changed file is read", || count(|level| &level.reads) == [1, 2]);
+
+  assert_eq!(count(|level| &level.forgets), [1, 1]);
 }

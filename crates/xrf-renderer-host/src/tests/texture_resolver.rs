@@ -96,3 +96,27 @@ fn states_the_shared_trees_scope_for_a_texture_found_there() {
     zaton.forget(&["wood", "map"].map(get_texture_name));
   }
 }
+
+/// A loose texture has its file's stamp before its first read, the one a load records and a later check compares, so an
+/// unchanged file is not read again. One found nowhere has none.
+#[test]
+fn stamps_a_file_not_read_yet() {
+  let root: PathBuf = GeneratedResources::path("render/texture_stamps");
+
+  let _ = xrf_fs::remove_dir_all(&root);
+
+  xrf_fs::create_dir_all(root.join("textures")).expect("tree made");
+  xrf_fs::write(root.join("textures").join("wood.dds"), "texels").expect("the file");
+
+  let host: XrayVfsHost = XrayVfsHost::default();
+  let roots: XrayRoots = XrayRoots::one(root, XrayMountMode::Directory);
+  let resolver: TextureResolver = TextureResolver::new(roots, XrayTextureScope::shared(), []);
+  let stamp: Option<u64> = resolver.get_stamp(&host, "wood");
+
+  assert!(stamp.is_some());
+
+  resolver.read(&host, "wood").expect("the read");
+
+  assert_eq!(resolver.get_stamp(&host, "wood"), stamp);
+  assert_eq!(resolver.get_stamp(&host, "gone"), None);
+}

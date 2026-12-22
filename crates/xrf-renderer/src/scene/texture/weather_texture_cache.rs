@@ -30,7 +30,7 @@ struct SkyTextureLoad {
 /// One weather texture: its view once up, whether its load settled, and the sources it is read for.
 struct SkyTextureEntry {
   kind: WeatherTextureKind,
-  /// The sources that asked for it, the last to begin asking last: a texture outlives a level closed, so it holds none.
+  /// The sources that asked for it, in the order they first did, held weakly since a texture outlives a closed level.
   sources: Vec<Weak<dyn RenderAssetSource>>,
   view: Option<(wgpu::TextureView, WeatherTextureUpload)>,
   /// The number its last load was asked under: an earlier one still on its way is dropped when it lands.
