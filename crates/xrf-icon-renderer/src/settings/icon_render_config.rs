@@ -207,7 +207,6 @@ impl IconRenderConfig {
     }
   }
 
-  /// Where `item` drawn from the model at `visual` starts from.
   /// [`Self::start`] with the section `item`'s category names applied, where it names one.
   fn start_configured(
     ltx: &Ltx,
@@ -239,6 +238,7 @@ impl IconRenderConfig {
       .map_err(|refusal| XrfError::invalid(format!("[{name}], which draws '{}': {refusal}", item.section)))
   }
 
+  /// Where `item` drawn from the model at `visual` starts from, before its configs say anything.
   fn start(item: &Item, visual: Option<&XrayLogicalPath>, find_shape: &dyn Fn(&XrayLogicalPath) -> ModelShape) -> Self {
     let view: IconView = IconView::of_item(item.category, item.icon.cells, || {
       visual.map(find_shape).unwrap_or_default()
