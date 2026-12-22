@@ -20,18 +20,13 @@ pub(crate) struct GrassCards {
   /// The cascades' indirect draw of the corners that stand and the triangles the last layout asked for
   /// (`GrassCardDraw`).
   pub draw: wgpu::Buffer,
-  /// Triangles they hold at most (`get_capacity`).
+  /// Triangles they hold at most (`GrassCardCapacity`).
   pub capacity: u32,
   /// The structure over them, on a device that traces rays alone: one that cannot holds no structure's input.
   pub blas: Option<wgpu::Blas>,
 }
 
 impl GrassCards {
-  /// The least and the most triangles the cards hold, and how much more room than their tufts asked they are given
-  /// (`get_capacity`).
-  const ASKED_MARGIN: f32 = 1.25;
-  const LEAST_CAPACITY: u32 = 1 << 14;
-  const MOST_CAPACITY: u32 = 1 << 21;
   /// Metres the cards reach at most.
   const MOST_REACH: f32 = 150.0;
   /// Bytes a triangle's corners and its record take.
@@ -122,20 +117,6 @@ impl GrassCards {
 
     if Self::get_words(&self.firsts) != tufts {
       self.firsts = Self::create_window_buffer(device, "grass card firsts", tufts);
-    }
-  }
-
-  /// Triangles the cards hold, `current` held now and their tufts having last asked for `asked`: `ASKED_MARGIN` more
-  /// than asked, as a power of two; grown at once and shrunk only once that falls to half the room.
-  pub(crate) fn get_capacity(current: u32, asked: u32) -> u32 {
-    let wanted: u32 = ((asked as f32 * Self::ASKED_MARGIN) as u32)
-      .next_power_of_two()
-      .clamp(Self::LEAST_CAPACITY, Self::MOST_CAPACITY);
-
-    if wanted > current || wanted.saturating_mul(2) <= current {
-      wanted
-    } else {
-      current
     }
   }
 

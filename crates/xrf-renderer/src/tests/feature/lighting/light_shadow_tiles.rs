@@ -318,6 +318,11 @@ fn a_light_takes_its_translucent_casters_once_every_face_holds_them() {
 
   assert_eq!(frame(&grass, true), (true, 0.7));
   assert_eq!(frame(&[], false), (true, 0.0), "the grass gone, its faces yet to draw");
+  assert_eq!(
+    shadows.get_atlas().translucents.texture().width(),
+    LevelLightShadows::ATLAS_SIZE,
+    "held for the grass to come back"
+  );
 }
 
 // The level's lights read again take the handles of those before, whose faces stand elsewhere.

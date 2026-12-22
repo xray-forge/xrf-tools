@@ -201,11 +201,10 @@ impl WaterFeature {
     self.is_fully_traced
   }
 
-  /// Whether the refractive water draws and is asked to trace every pixel's reflected ray but does not this frame, none
-  /// of the water in the frustum showing lately: the grass's cards keep their room for when it shows. Water outside the
-  /// frustum holds nothing, as it counts as seen the frame it comes in.
-  pub(crate) fn is_full_trace_held(&self) -> bool {
-    self.is_drawn && self.is_full_trace_asked && !self.is_fully_traced
+  /// Whether the refractive water is asked to trace every pixel's reflected ray, though it does so only while it shows
+  /// (`is_fully_traced`).
+  pub(crate) fn is_full_trace_asked(&self) -> bool {
+    self.is_full_trace_asked
   }
 
   /// Whether the refractive water draws, reading the scene before it to refract.

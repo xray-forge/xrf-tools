@@ -135,8 +135,8 @@ struct GrassFrames {
   _puddles: wgpu::Texture,
   puddles_view: wgpu::TextureView,
   settings: RenderGrassSettings,
-  /// Whether the view's water is asked to trace every pixel but sees none of its water (`is_reflection_held`).
-  is_reflection_held: bool,
+  /// Whether the view's water is asked to trace every pixel, whether or not any of it shows.
+  is_reflection_asked: bool,
   camera: CameraView,
   runtime: GraphRuntime,
 }
@@ -183,7 +183,7 @@ impl GrassFrames {
         is_shadowed: true,
         ..RenderGrassSettings::default()
       },
-      is_reflection_held: false,
+      is_reflection_asked: false,
       camera: Self::create_camera(Vec3::new(0.0, 1.0, 0.0)),
       runtime: GraphRuntime::new(device, &context.queue),
     }
@@ -207,7 +207,7 @@ impl GrassFrames {
         puddles: (&self.puddles_view, GrassPuddlesUniform::default()),
         is_traced: traced.0,
         is_reflected: traced.1,
-        is_reflection_held: self.is_reflection_held,
+        is_reflection_asked: self.is_reflection_asked,
         cascade_reach: Some(40.0),
         slot_value: None,
         benders: &[],
@@ -546,10 +546,10 @@ fn the_cards_stand_for_the_waters_trace_whether_or_not_they_shadow() {
   );
 }
 
-// While the water sees none of itself it traces no cards, but they keep their room for when it does, and are dropped
-// once the water no longer asks for them.
+// While none of the water shows it traces no cards, but they are kept for when some does, and dropped once the water no
+// longer asks for them.
 #[test]
-fn the_cards_keep_their_room_while_the_water_sees_none_of_itself() {
+fn the_cards_are_kept_while_none_of_the_water_that_asks_for_them_shows() {
   let Some(context) = create_test_context("to trace with") else {
     return;
   };
@@ -576,18 +576,18 @@ fn the_cards_keep_their_room_while_the_water_sees_none_of_itself() {
 
   assert!(traced.is_some(), "the water's trace stands the cards");
 
-  frames.is_reflection_held = true;
+  frames.is_reflection_asked = true;
   frames.prepare(&context, &mut grass, &level, 1, (true, false));
 
   assert_eq!(
     grass.get_cards().map(|cards| cards.capacity),
     traced,
-    "held, the cards keep their room"
+    "asked for, the cards are kept as they stand"
   );
-  assert!(grass.get_trace_instance().is_none(), "held, the cards are not traced");
+  assert!(grass.get_trace_instance().is_none(), "unseen, the cards are not traced");
   assert_eq!(grass.get_trace_uniform().card_reach, 0.0);
 
-  frames.is_reflection_held = false;
+  frames.is_reflection_asked = false;
   frames.prepare(&context, &mut grass, &level, 2, (true, false));
 
   assert_eq!(grass.get_cards().map(|cards| cards.capacity), None);

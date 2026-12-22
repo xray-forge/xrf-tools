@@ -23,7 +23,7 @@ use crate::scene::static_scene::trace::static_trace::StaticTrace;
 
 impl GrassView {
   /// Fits the cards to what reads them this frame, making them again where the radius or what their tufts ask wants them
-  /// to hold another number of triangles, and dropping them where they stand for nothing.
+  /// to hold another number of triangles, and dropping them where they stand for nothing and the water asks for none.
   pub(super) fn fit_cards(
     &mut self,
     device: &wgpu::Device,
@@ -33,7 +33,7 @@ impl GrassView {
     let GrassViewFrame {
       is_traced,
       is_reflected,
-      is_reflection_held,
+      is_reflection_asked,
       cascade_reach,
       ..
     } = *frame;
@@ -45,17 +45,16 @@ impl GrassView {
     self.card_cascade_reach = cascade_reach.filter(|_| settings.is_casting());
     self.card_mask = GrassCards::REFLECTION_MASK | if is_shadow_traced { GrassCards::SHADOW_MASK } else { 0 };
 
-    // Held for the water's trace, never smaller than they stand, as what the cascades alone ask is less.
     let current: u32 = self.cards.as_ref().map_or(0, |cards| cards.capacity);
-    let asked: u32 = GrassCards::get_capacity(current, self.card_demand.take()[0]);
-    let capacity: u32 = if is_reflection_held { asked.max(current) } else { asked };
+    let asked: u32 = self.card_demand.take()[0];
+    let capacity: u32 = self.card_capacity.fit(current, asked, self.is_card_traced);
 
     if self.is_card_standing() {
       if self.cards.as_ref().is_none_or(|cards| cards.capacity != capacity) {
         self.cards = Some(GrassCards::new(device, capacity));
         self.card_build.forget();
       }
-    } else if !is_reflection_held {
+    } else if !is_reflection_asked {
       self.cards = None;
     }
   }
@@ -164,7 +163,7 @@ impl GrassView {
       return None;
     };
 
-    // Cards only held for the water's trace stand for nothing this frame.
+    // Cards kept for when the water shows stand for nothing this frame.
     if !self.is_drawn || !self.is_card_standing() {
       return None;
     }

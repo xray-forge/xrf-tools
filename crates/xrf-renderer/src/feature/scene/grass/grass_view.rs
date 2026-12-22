@@ -10,6 +10,7 @@ use crate::feature::scene::grass::build::grass_build::GrassBuild;
 use crate::feature::scene::grass::build::grass_build_size::GrassBuildSize;
 use crate::feature::scene::grass::build::grass_ring::GrassRing;
 use crate::feature::scene::grass::cards::grass_card_build::GrassCardBuild;
+use crate::feature::scene::grass::cards::grass_card_capacity::GrassCardCapacity;
 use crate::feature::scene::grass::cards::grass_cards::GrassCards;
 use crate::feature::scene::grass::draw::grass_wind_uniform::GrassWindUniform;
 use crate::feature::scene::grass::grass_uniform::GrassUniform;
@@ -58,6 +59,8 @@ pub(crate) struct GrassView {
   card_mask: u8,
   /// Whether the cards are laid out and their structure built anew this frame, or refit in place.
   card_build: GrassCardBuild,
+  /// How many triangles the cards are made to hold.
+  card_capacity: GrassCardCapacity,
   /// Metres from the eye the sun cascades draw the cards to this frame, none where they draw none; traced cards may
   /// stand further out.
   card_cascade_reach: Option<f32>,
@@ -93,6 +96,7 @@ impl GrassView {
       is_card_traced: false,
       card_mask: 0,
       card_build: GrassCardBuild::default(),
+      card_capacity: GrassCardCapacity::default(),
       card_cascade_reach: None,
       trace: TraceGrassUniform::default(),
       stats: StatsReadback::new(device),

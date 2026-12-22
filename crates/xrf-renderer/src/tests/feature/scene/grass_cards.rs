@@ -2,6 +2,7 @@ use xrf_math::glam::{Vec3, Vec4};
 use xrf_renderer_contract::{RenderGrassSettings, RenderShadowSettings};
 
 use crate::feature::scene::grass::cards::grass_card_build::GrassCardBuild;
+use crate::feature::scene::grass::cards::grass_card_capacity::GrassCardCapacity;
 use crate::feature::scene::grass::cards::grass_card_layout::GrassCardLayout;
 use crate::feature::scene::grass::cards::grass_cards::GrassCards;
 use crate::tests::shader::wgsl_probe::run_wgsl_probe;
@@ -215,19 +216,42 @@ fn leads_the_eye_across_its_slot() {
   assert!(corner.distance(across) <= GrassCardLayout::get_lead());
 }
 
-// The cards hold more than their tufts asked, as a power of two: grown at once, kept while what is asked moves a
-// little, and shrunk back once it falls to half the room.
+// The cards hold more than their tufts asked, as a power of two, and grow the frame more is asked.
 #[test]
 fn sizes_the_cards_to_what_their_tufts_ask() {
-  let least: u32 = GrassCards::get_capacity(0, 0);
+  let mut capacity: GrassCardCapacity = GrassCardCapacity::default();
+  let least: u32 = capacity.fit(0, 0, true);
 
   assert_eq!(least, 16_384);
 
-  let grown: u32 = GrassCards::get_capacity(least, 40_000);
+  let grown: u32 = capacity.fit(least, 40_000, true);
 
   assert_eq!(grown, 65_536);
-  assert_eq!(GrassCards::get_capacity(grown, 36_000), grown);
-  assert_eq!(GrassCards::get_capacity(grown, 20_000), 32_768);
+  assert_eq!(capacity.fit(grown, 36_000, true), grown);
+}
+
+// Cards the cascades alone draw ask for far less than the traced ones, so their capacity outlives water leaving sight;
+// it shrinks only where the traced cards ask for less for long.
+#[test]
+fn the_cards_shrink_only_once_traced_ones_long_ask_for_less() {
+  let mut capacity: GrassCardCapacity = GrassCardCapacity::default();
+  let grown: u32 = capacity.fit(0, 40_000, true);
+
+  for _ in 0..GrassCardCapacity::SHRINK_FRAMES * 2 {
+    assert_eq!(capacity.fit(grown, 1_000, false), grown, "untraced");
+  }
+
+  for _ in 1..GrassCardCapacity::SHRINK_FRAMES {
+    assert_eq!(capacity.fit(grown, 20_000, true), grown, "traced, not yet for long");
+  }
+
+  assert_eq!(capacity.fit(grown, 40_000, true), grown, "asked for again");
+
+  for _ in 1..GrassCardCapacity::SHRINK_FRAMES {
+    assert_eq!(capacity.fit(grown, 20_000, true), grown, "counted anew");
+  }
+
+  assert_eq!(capacity.fit(grown, 20_000, true), 32_768);
 }
 
 // The water's rays meet the cards there rather than walking the grass's layers.

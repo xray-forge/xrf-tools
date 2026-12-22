@@ -25,9 +25,9 @@ pub(crate) struct GrassViewFrame<'a> {
   pub is_traced: bool,
   /// Whether the view's water traces every pixel's reflected ray, which meets the cards whether or not they shadow.
   pub is_reflected: bool,
-  /// Whether the view's water is asked to trace every pixel's reflected ray but does not this frame, none of it showing
-  /// lately: the cards keep the room tracing asked for, so water coming into sight meets them whole at once.
-  pub is_reflection_held: bool,
+  /// Whether the view's water is asked to trace every pixel's reflected ray, though it does so only while it shows: cards
+  /// standing for nothing else are kept while it does not.
+  pub is_reflection_asked: bool,
   /// How far the sun's cascades reach where they draw the cards, none where they do not.
   pub cascade_reach: Option<f32>,
   /// The slots' light value the view's debug view shows over the ground, none where it shows none.

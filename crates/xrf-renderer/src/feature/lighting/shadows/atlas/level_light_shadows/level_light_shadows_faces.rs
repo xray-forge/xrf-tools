@@ -105,9 +105,7 @@ impl LevelLightShadows {
 
     self.due.clear();
     self.drawn.clear();
-    self.hold_atlas(device);
-    self.hold_statics(device);
-    self.hold_translucents(device);
+    self.hold_maps(device);
     culls.defer(std::mem::take(&mut self.deferred));
 
     if self.queue.is_empty() {
@@ -120,7 +118,7 @@ impl LevelLightShadows {
       };
       // What sways in its reach, trees or a kind's leaning casters, splits it into what stands still, kept in its static
       // tile, and the trees over its copy: drawing it whole again for the grass alone redrew every caster.
-      let is_split: bool = self.statics.is_some() && (entry.swaying > 0.0 || entry.casting_lean > 0.0);
+      let is_split: bool = self.is_swaying && (entry.swaying > 0.0 || entry.casting_lean > 0.0);
       let casting: DrawableKinds = entry.casting;
       let set: Option<&mut LightShadowSet> = match key.set {
         FaceSet::Shown => entry.shown.as_mut(),

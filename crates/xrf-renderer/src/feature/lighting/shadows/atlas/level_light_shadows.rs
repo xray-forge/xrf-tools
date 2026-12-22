@@ -6,6 +6,7 @@ use xrf_visual::LightDescription;
 use crate::feature::lighting::shadows::atlas::light_face_rank::LightFaceRank;
 use crate::feature::lighting::shadows::atlas::light_shadow_atlas::LightShadowAtlas;
 use crate::feature::lighting::shadows::atlas::light_shadow_entry::LightShadowEntry;
+use crate::feature::lighting::shadows::atlas::light_shadow_maps::LightShadowMaps;
 use crate::feature::lighting::shadows::atlas::light_shadow_set::LightShadowSet;
 use crate::feature::lighting::shadows::atlas::shadow_tile::ShadowTile;
 use crate::feature::lighting::shadows::atlas::shadow_tile_allocator::ShadowTileAllocator;
@@ -122,18 +123,13 @@ const DEFAULT_NEAR: f32 = 0.1;
 /// while the scene it casts from stays, a few faces a frame as the frame's scheduler grants them, the nearest first. A
 /// scene's alone, beside its lights, whichever of its views asks: the faces stand in the world.
 pub(crate) struct LevelLightShadows {
-  /// The atlas, while a view casts the lights' shadows, and what is bound in its place while none does.
-  atlas: Option<wgpu::TextureView>,
+  /// The atlases, while a view casts the lights' shadows, and what is bound in the place of one not held.
+  maps: Option<LightShadowMaps>,
   none: wgpu::TextureView,
   /// Compares a depth with the atlas between four texels, lit where the stored depth, reversed, is no nearer.
   sampler: wgpu::Sampler,
   /// Whether a view cast the lights' shadows this frame.
   is_cast: bool,
-  /// What stands still of the swaying lights' faces, tile for tile as the atlas, while any light asked for sways.
-  statics: Option<wgpu::TextureView>,
-  /// The drawable kinds' casters of the faces, tile for tile as the atlas, while any light asked for casts them: they
-  /// take a share of its light, which the lookup weighs, as an atlas holds depth alone.
-  translucents: Option<wgpu::TextureView>,
   /// Whether a light asked for this frame casts any drawable kind.
   is_casting: bool,
   /// Whether a light asked for this frame has anything swaying in its reach: trees, or what a drawable kind leans.
@@ -164,8 +160,8 @@ impl LevelLightShadows {
 
   pub(crate) fn new(device: &wgpu::Device, view_layout: &wgpu::BindGroupLayout) -> Self {
     Self {
-      atlas: None,
-      none: Self::create_atlas(device, "light shadow atlas none", 1),
+      maps: None,
+      none: LightShadowMaps::create_none(device),
       sampler: device.create_sampler(&wgpu::SamplerDescriptor {
         label: Some("light shadow atlas"),
         mag_filter: wgpu::FilterMode::Linear,
@@ -174,8 +170,6 @@ impl LevelLightShadows {
         ..Default::default()
       }),
       is_cast: false,
-      statics: None,
-      translucents: None,
       is_casting: false,
       is_swaying: false,
       allocator: ShadowTileAllocator::new(Self::ATLAS_SIZE, LIGHT_SHADOW_MIN_SIZE),
@@ -204,8 +198,12 @@ impl LevelLightShadows {
   /// The atlases the lights sample, or a texel of nothing for one not held, with the sampler comparing them.
   pub(crate) fn get_atlas(&self) -> LightShadowAtlas<'_> {
     LightShadowAtlas {
-      view: self.atlas.as_ref().unwrap_or(&self.none),
-      translucents: self.translucents.as_ref().unwrap_or(&self.none),
+      view: self.maps.as_ref().map_or(&self.none, |maps| &maps.atlas),
+      translucents: self
+        .maps
+        .as_ref()
+        .and_then(|maps| maps.translucents.as_ref())
+        .unwrap_or(&self.none),
       sampler: &self.sampler,
     }
   }
@@ -295,96 +293,17 @@ impl LevelLightShadows {
       .sum()
   }
 
-  /// Makes the atlas while a view casts the lights' shadows, and lets it go, with every light's faces, once none does.
-  fn hold_atlas(&mut self, device: &wgpu::Device) {
-    match (self.is_cast, self.atlas.is_some()) {
-      (true, false) => {
-        self.atlas = Some(Self::create_atlas(device, "light shadow atlas", Self::ATLAS_SIZE));
-      }
-      (false, true) => {
-        self.atlas = None;
-        self.statics = None;
-        self.translucents = None;
-        self.entries.clear();
-        self.allocator = ShadowTileAllocator::new(Self::ATLAS_SIZE, LIGHT_SHADOW_MIN_SIZE);
-      }
-      _ => {}
+  /// Makes the atlases the lights asked for need while a view casts their shadows, and lets them all go, with every
+  /// light's faces, once none does.
+  fn hold_maps(&mut self, device: &wgpu::Device) {
+    if self.is_cast {
+      self
+        .maps
+        .get_or_insert_with(|| LightShadowMaps::new(device, Self::ATLAS_SIZE))
+        .reserve(device, self.is_swaying, self.is_casting);
+    } else if self.maps.take().is_some() {
+      self.entries.clear();
+      self.allocator = ShadowTileAllocator::new(Self::ATLAS_SIZE, LIGHT_SHADOW_MIN_SIZE);
     }
-  }
-
-  /// Makes the static atlas while a light asked for this frame sways, and lets it go, with every face's static tile,
-  /// once none does.
-  fn hold_statics(&mut self, device: &wgpu::Device) {
-    match (self.is_swaying, self.statics.is_some()) {
-      (true, false) => {
-        self.statics = Some(Self::create_atlas(
-          device,
-          "light shadow static atlas",
-          Self::ATLAS_SIZE,
-        ));
-      }
-      (false, true) => {
-        self.statics = None;
-
-        for set in self
-          .entries
-          .values_mut()
-          .flat_map(|entry| entry.shown.iter_mut().chain(entry.next.iter_mut()))
-        {
-          set.faces.iter_mut().for_each(|face| face.drawn_static = None);
-        }
-      }
-      _ => {}
-    }
-  }
-
-  /// Makes the translucent atlas while a light asked for this frame casts any drawable kind, and lets it go, with what
-  /// every face holds of it, once none does.
-  fn hold_translucents(&mut self, device: &wgpu::Device) {
-    match (self.is_casting, self.translucents.is_some()) {
-      (true, false) => {
-        self.translucents = Some(Self::create_atlas(
-          device,
-          "light shadow translucent atlas",
-          Self::ATLAS_SIZE,
-        ));
-      }
-      (false, true) => {
-        self.translucents = None;
-
-        for set in self
-          .entries
-          .values_mut()
-          .flat_map(|entry| entry.shown.iter_mut().chain(entry.next.iter_mut()))
-        {
-          set
-            .faces
-            .iter_mut()
-            .for_each(|face| face.casting = DrawableKinds::default());
-        }
-      }
-      _ => {}
-    }
-  }
-
-  /// A depth atlas `size` texels a side the faces are drawn into and the lights sample.
-  fn create_atlas(device: &wgpu::Device, label: &'static str, size: u32) -> wgpu::TextureView {
-    device
-      .create_texture(&wgpu::TextureDescriptor {
-        label: Some(label),
-        size: wgpu::Extent3d {
-          width: size,
-          height: size,
-          depth_or_array_layers: 1,
-        },
-        mip_level_count: 1,
-        sample_count: 1,
-        dimension: wgpu::TextureDimension::D2,
-        format: wgpu::TextureFormat::Depth32Float,
-        usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
-        view_formats: &[],
-        texture_binding_view_dimension: None,
-      })
-      .create_view(&Default::default())
   }
 }
