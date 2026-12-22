@@ -55,13 +55,13 @@ impl LevelAiVersion {
   }
 
   /// Where a node of this version keeps each field.
-  pub(crate) const fn get_node_layout(self) -> LevelAiNodeLayout {
+  pub(crate) const fn get_node_layout(self) -> &'static LevelAiNodeLayout {
     match self {
-      Self::Soc | Self::Priquel => LevelAiNodeLayout::NODE_7,
-      Self::CsCop => LevelAiNodeLayout::NODE_10,
-      Self::Borsht => LevelAiNodeLayout::NODE_11,
-      Self::BorshtBig => LevelAiNodeLayout::NODE_12,
-      Self::Skyloader => LevelAiNodeLayout::NODE_13,
+      Self::Soc | Self::Priquel => &LevelAiNodeLayout::NODE_7,
+      Self::CsCop => &LevelAiNodeLayout::NODE_10,
+      Self::Borsht => &LevelAiNodeLayout::NODE_11,
+      Self::BorshtBig => &LevelAiNodeLayout::NODE_12,
+      Self::Skyloader => &LevelAiNodeLayout::NODE_13,
     }
   }
 }

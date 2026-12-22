@@ -55,7 +55,7 @@ impl LevelAiNodes {
     let mut bytes: Vec<u8> = vec![0; nodes.len() * size];
 
     for (node, packed) in nodes.iter().zip(bytes.chunks_exact_mut(size)) {
-      node.encode(packed, &version.get_node_layout())?;
+      node.encode(packed, version.get_node_layout())?;
     }
 
     Ok(Self { version, bytes })
@@ -73,13 +73,23 @@ impl LevelAiNodes {
 
   /// One node, by index, or none past the end.
   pub fn get_node(&self, index: usize) -> Option<LevelAiNode> {
-    let size: usize = self.version.get_node_size() as usize;
-    let start: usize = index.checked_mul(size)?;
-
     self
-      .bytes
-      .get(start..start.checked_add(size)?)
-      .map(|bytes| LevelAiNode::decode(bytes, &self.version.get_node_layout()))
+      .get_packed(index)
+      .map(|bytes| LevelAiNode::decode(bytes, self.version.get_node_layout()))
+  }
+
+  /// The links of one node alone, [`LevelAiNode::links`], for a walk over many nodes that asks nothing else of them.
+  pub fn get_links(&self, index: usize) -> Option<[u32; 4]> {
+    self
+      .get_packed(index)
+      .map(|bytes| LevelAiNode::decode_links(bytes, self.version.get_node_layout()))
+  }
+
+  /// The packed cell of one node alone, [`LevelAiNode::packed_xz`].
+  pub fn get_packed_xz(&self, index: usize) -> Option<u32> {
+    self
+      .get_packed(index)
+      .map(|bytes| LevelAiNode::decode_cell(bytes, self.version.get_node_layout()))
   }
 
   /// Every node, in order.
@@ -87,7 +97,15 @@ impl LevelAiNodes {
     self
       .bytes
       .chunks_exact(self.version.get_node_size() as usize)
-      .map(|bytes| LevelAiNode::decode(bytes, &self.version.get_node_layout()))
+      .map(|bytes| LevelAiNode::decode(bytes, self.version.get_node_layout()))
+  }
+
+  /// The packed bytes of one node, by index, or none past the end.
+  fn get_packed(&self, index: usize) -> Option<&[u8]> {
+    let size: usize = self.version.get_node_size() as usize;
+    let start: usize = index.checked_mul(size)?;
+
+    self.bytes.get(start..start.checked_add(size)?)
   }
 
   /// Writes the nodes back as they were read.

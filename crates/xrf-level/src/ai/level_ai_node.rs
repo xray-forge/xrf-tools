@@ -35,28 +35,41 @@ impl LevelAiNode {
   ///
   /// `bytes` holds at least `layout.size` bytes, which the caller guarantees by slicing whole nodes.
   pub(crate) fn decode(bytes: &[u8], layout: &LevelAiNodeLayout) -> Self {
-    let mask: u32 = (1 << layout.link_bits) - 1;
     let position: &[u8] = &bytes[layout.position..];
     let light_bits: u32 = layout.get_light_bits();
 
     Self {
-      links: layout
-        .links
-        .map(|(offset, shift)| (XrayBytes::read_u32(&bytes[offset..offset + 4]) >> shift) & mask),
+      links: Self::decode_links(bytes, layout),
       high_cover: Self::decode_cover(&bytes[layout.high_cover..]),
       low_cover: Self::decode_cover(&bytes[layout.low_cover..]),
       plane: XrayBytes::read_u16(&bytes[layout.plane..]),
-      packed_xz: if layout.is_wide_position {
-        XrayBytes::read_u32(position)
-      } else {
-        XrayBytes::read_u24(position)
-      },
+      packed_xz: Self::decode_cell(bytes, layout),
       packed_y: XrayBytes::read_u16(&position[if layout.is_wide_position { 4 } else { 3 }..]),
       light: if light_bits == 0 {
         0
       } else {
         bytes[layout.high_cover - 1] >> (8 - light_bits)
       },
+    }
+  }
+
+  /// Decodes the links alone from a node's packed bytes, as [`Self::decode`] does.
+  pub(crate) fn decode_links(bytes: &[u8], layout: &LevelAiNodeLayout) -> [u32; 4] {
+    let mask: u32 = (1 << layout.link_bits) - 1;
+
+    layout
+      .links
+      .map(|(offset, shift)| (XrayBytes::read_u32(&bytes[offset..offset + 4]) >> shift) & mask)
+  }
+
+  /// Decodes the packed cell alone from a node's packed bytes, as [`Self::decode`] does.
+  pub(crate) fn decode_cell(bytes: &[u8], layout: &LevelAiNodeLayout) -> u32 {
+    let position: &[u8] = &bytes[layout.position..];
+
+    if layout.is_wide_position {
+      XrayBytes::read_u32(position)
+    } else {
+      XrayBytes::read_u24(position)
     }
   }
 
