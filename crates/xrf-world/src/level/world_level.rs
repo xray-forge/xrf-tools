@@ -30,6 +30,8 @@ use crate::level::effects::socket_places::SocketPlaces;
 use crate::level::engine_clock::EngineClock;
 use crate::level::grass::grass_view::GrassView;
 use crate::level::grass::level_grass_benders::LevelGrassBenders;
+use crate::level::level_clock::LevelClock;
+use crate::level::level_clock_time::LevelClockTime;
 use crate::level::level_update_context::LevelUpdateContext;
 use crate::level::loading::loader_slot::LoaderSlot;
 use crate::level::streaming::level_streaming::LevelStreaming;
@@ -43,11 +45,11 @@ use crate::sound::weather::rain_frame::RainFrame;
 /// sound, and what bends its grass. Every load it reads goes under its own handle, which sets how soon they run and
 /// drops those not started once the level goes.
 ///
-/// It owns the level's clock, begun at its first frame (`RenderSceneFrame::opened`) and run by its driver's play time
-/// (`RenderSceneFrame::level_time`) so effects, sound and picture keep one time, held together while its host pauses,
-/// and the `EngineClock` its effects and particles step by. Its sound starts once the scene stands ready, as
-/// the game starts a level's sound after loading; a sequence is heard either way, starting its schedules afresh,
-/// and what plays at its end plays on.
+/// It owns the level's clock ([`LevelClock`]), begun at its first frame (`RenderSceneFrame::opened`) and held by its
+/// driver's pauses (`RenderSceneFrame::level_time`) so effects, sound and picture keep one time from the preload on, and
+/// the `EngineClock` its effects and particles step by. Its sound starts once the scene stands ready, as the game starts
+/// a level's sound after loading; a sequence is heard either way, starting its schedules afresh, and what plays at its
+/// end plays on.
 pub(crate) struct WorldLevel {
   streaming: LevelStreaming,
   animation: LevelAnimation,
@@ -55,8 +57,7 @@ pub(crate) struct WorldLevel {
   weather: LoaderSlot<Arc<WorldLevelWeather>>,
   sound: LevelSound,
   grass_benders: LevelGrassBenders,
-  /// When the level's clock began, on its driver's play time; none before its first frame.
-  opened: Option<Instant>,
+  clock: LevelClock,
   /// The engine's clock its effects and its scene's particles step by, which never jumps as the level's clock may.
   engine_clock: EngineClock,
   /// Whether the level's scene has been ready, as it told the world.
@@ -84,7 +85,7 @@ impl WorldLevel {
       streaming: LevelStreaming::start(source, &workers),
       animation: LevelAnimation::new(&workers),
       grass_benders: LevelGrassBenders::new(),
-      opened: None,
+      clock: LevelClock::default(),
       engine_clock: EngineClock::default(),
       has_been_ready: false,
       queued: Vec::new(),
@@ -220,9 +221,10 @@ impl WorldLevel {
   }
 
   /// The level's scene frame at `now` on the frames' clock, as its driving viewport gives it: its host's objects are
-  /// read at `now`, and everything living in it runs by `played`, the time its driver's world plays at, which its
-  /// host's pause holds. The first such frame opens the place its sound plays; the sound plays on as `sound` gives it,
-  /// once the scene stands ready or a sequence draws it, its schedules by `played` and its audio by `now`.
+  /// read at `now`, and everything living in it runs by the level's clock, which holds as `played`, the time its
+  /// driver's world plays at, does, and stands at `now` while a viewport draws a sequence of it. The first such frame
+  /// opens the place its sound plays; the sound plays on as `sound` gives it, once the scene stands ready or a sequence
+  /// draws it, its schedules by the level's clock and its audio by the frames'.
   pub(crate) fn advance(
     &mut self,
     now: Instant,
@@ -231,13 +233,15 @@ impl WorldLevel {
     sound: &SoundUpdateContext<'_>,
   ) -> RenderSceneFrame {
     let mut updates: Vec<RenderSceneUpdate> = std::mem::take(&mut self.queued);
-    let opened: Instant = *self.opened.get_or_insert(played);
-    let clock: Duration = played.saturating_duration_since(opened);
+    let driver: RenderViewportId = context.viewport;
+    let clock: LevelClockTime = match sound.sequence {
+      Some(_) => self.clock.play_sequence(now),
+      None => self.clock.play(now, driver, played),
+    };
 
     self.sound.open_outlet(self.streaming.get_source());
 
-    let engine: Duration = self.engine_clock.advance(clock);
-    let driver: RenderViewportId = context.viewport;
+    let engine: Duration = self.engine_clock.advance(clock.level);
     let is_detector_hidden_lit: bool = context.toggles.is_spawned_detector_hidden;
     let is_covered: bool = context.is_covered;
 
@@ -275,7 +279,10 @@ impl WorldLevel {
 
     let mut effects: EffectsFrame = self.effects.advance(
       &mut updates,
-      EffectClocks { level: clock, engine },
+      EffectClocks {
+        level: clock.level,
+        engine,
+      },
       context,
       self.streaming.list_light_campfires(),
       self.streaming.list_light_motions(),
@@ -312,8 +319,8 @@ impl WorldLevel {
 
     // The audio's mixer runs on through a pause, so the sound hears how far the frames have run past the level's clock.
     let sound_clock: SoundClock = SoundClock {
-      level: clock,
-      behind: now.saturating_duration_since(played),
+      level: clock.level,
+      behind: clock.behind,
     };
 
     if self.has_been_ready || sound_context.sequence.is_some() {
@@ -329,8 +336,8 @@ impl WorldLevel {
     RenderSceneFrame {
       source: Arc::clone(self.streaming.get_source()) as Arc<dyn RenderLevelSource>,
       workers: self.workers.clone(),
-      opened,
-      level_time: clock,
+      opened: clock.opened,
+      level_time: clock.level,
       engine_time: engine,
       driver: Some(driver),
       is_released: false,
@@ -353,8 +360,7 @@ impl WorldLevel {
   /// The frame of the level's scene `scene` at `now` while it is resident and no viewport shows it: its parts stream
   /// in, its spawn filtered by `toggles`, and its particles are placed, so it stands loaded once shown; its host's
   /// objects stand as they were and nothing in it plays, a sound that played falls silent where it stands, and a level
-  /// no viewport has shown opens no sound. Its clock runs from its first frame either way, as its scene keeps the time
-  /// it opened at.
+  /// no viewport has shown opens no sound. Its clock runs from its first frame either way, and on once shown.
   pub(crate) fn advance_resident(
     &mut self,
     now: Instant,
@@ -362,9 +368,8 @@ impl WorldLevel {
     toggles: &WorldToggles,
   ) -> RenderSceneFrame {
     let mut updates: Vec<RenderSceneUpdate> = std::mem::take(&mut self.queued);
-    let opened: Instant = *self.opened.get_or_insert(now);
-    let clock: Duration = now.saturating_duration_since(opened);
-    let engine: Duration = self.engine_clock.advance(clock);
+    let clock: LevelClockTime = self.clock.play_undriven(now);
+    let engine: Duration = self.engine_clock.advance(clock.level);
 
     self.streaming.set_shown(false);
     self.streaming.set_covered(false);
@@ -382,8 +387,8 @@ impl WorldLevel {
 
     self.sound.fall_silent(
       SoundClock {
-        level: clock,
-        behind: Duration::ZERO,
+        level: clock.level,
+        behind: clock.behind,
       },
       scene,
       weather.as_deref(),
@@ -392,8 +397,8 @@ impl WorldLevel {
     RenderSceneFrame {
       source: Arc::clone(self.streaming.get_source()) as Arc<dyn RenderLevelSource>,
       workers: self.workers.clone(),
-      opened,
-      level_time: clock,
+      opened: clock.opened,
+      level_time: clock.level,
       engine_time: engine,
       driver: None,
       is_released: false,

@@ -5,10 +5,16 @@ use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 use xrf_collections::HashMap;
-use xrf_renderer_contract::{RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderViewportId, RenderWorld};
+use xrf_renderer_contract::{
+  RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderViewInput, RenderViewOptions, RenderViewportId,
+  RenderWorld,
+};
 
+use crate::host::world_host_pause::WorldHostPause;
+use crate::host::world_host_view::WorldHostView;
 use crate::host::world_level_source::WorldLevelSource;
-use crate::tests::fixtures::{SilentSink, TestLevelReads, TestLevelSource};
+use crate::host::world_view_provider::WorldViewProvider;
+use crate::tests::fixtures::{HeldViewProvider, NoSkies, SilentSink, TestLevelReads, TestLevelSource};
 use crate::tests::test_workers::create_workers;
 use crate::world::World;
 
@@ -253,6 +259,74 @@ fn a_resident_level_streams_with_no_viewport_until_let_go() {
   world.unload_level(resident);
 
   assert!(list_drivers(&mut world).is_empty());
+}
+
+/// A level preloaded behind a game that had paused, then shown, paused and left resident again: its clock runs on through
+/// all of it, held by the pause it was shown through alone.
+#[test]
+fn a_preloaded_levels_clock_runs_on_as_it_is_shown_by_a_viewport_that_paused_before() {
+  let mut world: World = World::new(create_workers());
+  let viewport: RenderViewportId = RenderViewportId(1);
+  let host: Arc<HeldViewProvider> = Arc::new(HeldViewProvider::default());
+
+  world.attach(viewport, Box::new(SilentSink));
+  world.show_level(viewport, Some(source(Some("zaton"))));
+  world.set_view_provider(viewport, Arc::clone(&host) as Arc<dyn WorldViewProvider>);
+
+  let start: Instant = Instant::now();
+  let options: RenderViewOptions = RenderViewOptions::default();
+  let mut frame: u32 = 0;
+  // Plays `seconds`, the host paused where `is_paused`, and answers how long each scene has played.
+  let mut play = |world: &mut World, seconds: u32, is_paused: bool| -> HashMap<RenderSceneId, Duration> {
+    let mut times: HashMap<RenderSceneId, Duration> = HashMap::new();
+
+    host.set(WorldHostView {
+      pause: is_paused.then(WorldHostPause::default),
+      ..WorldHostView::default()
+    });
+
+    for _ in 0..seconds * 10 {
+      let now: Instant = start + Duration::from_millis(100) * frame;
+
+      world.advance_view(
+        viewport,
+        RenderViewInput {
+          now,
+          delta: Duration::from_millis(100),
+          height: 600.0,
+          options: &options,
+          skies: &mut NoSkies,
+          sequence: None,
+        },
+      );
+      times = world
+        .advance_scenes(now, HashMap::new())
+        .into_iter()
+        .map(|(id, frame)| (id, frame.level_time))
+        .collect();
+      frame += 1;
+    }
+
+    times
+  };
+
+  play(&mut world, 1, false);
+  play(&mut world, 60, true);
+
+  let preloaded: RenderSceneId = world.load_level(source(Some("jupiter")), None);
+  let first: Duration = Duration::from_millis(100);
+
+  // Its first frame stands at nought.
+  assert_eq!(play(&mut world, 3, false)[&preloaded] + first, Duration::from_secs(3));
+
+  world.show_level(viewport, Some(source(Some("jupiter"))));
+
+  assert_eq!(play(&mut world, 2, false)[&preloaded] + first, Duration::from_secs(5));
+  assert_eq!(play(&mut world, 4, true)[&preloaded] + first, Duration::from_secs(5));
+
+  world.show_level(viewport, None);
+
+  assert_eq!(play(&mut world, 1, false)[&preloaded] + first, Duration::from_secs(6));
 }
 
 /// Tells the world that every scene it keeps was ready, and that `evicted` was let go, answering

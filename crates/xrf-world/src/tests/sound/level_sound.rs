@@ -6,9 +6,8 @@ use xrf_collections::HashMap;
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{
-  CameraJump, CameraJumps, RenderMotionPose, RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderSky,
-  RenderSkyTextures, RenderViewInput, RenderViewOptions, RenderViewSequenceCapture, RenderViewportId, RenderWorld,
-  WeatherTextureKind,
+  CameraJump, CameraJumps, RenderMotionPose, RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderViewInput,
+  RenderViewOptions, RenderViewSequenceCapture, RenderViewportId, RenderWorld,
 };
 use xrf_streaming::LoadWorkers;
 
@@ -34,7 +33,7 @@ use crate::sound::level::sound_update_context::SoundUpdateContext;
 use crate::sound::schedule::zone_states::ZoneStates;
 use crate::sound::weather::rain_frame::RainFrame;
 use crate::sound::weather::thunder_sound::ThunderSound;
-use crate::tests::fixtures::{HeldViewProvider, SilentSink, TestLevelSource};
+use crate::tests::fixtures::{HeldViewProvider, NoSkies, SilentSink, TestLevelSource};
 use crate::tests::sound::found;
 use crate::tests::test_workers::create_workers;
 use crate::world::World;
@@ -351,17 +350,6 @@ fn starts_the_level_sound_once_its_scene_stands_ready_on_the_scenes_clock() {
       .flat_map(|frame| &frame.sound.emitters)
       .all(|emitter| emitter.start >= Duration::from_secs(2))
   );
-}
-
-/// Skies asked for by a viewport whose frames no GPU draws.
-struct NoSkies;
-
-impl RenderSkyTextures for NoSkies {
-  fn request_sky(&mut self, _: &RenderSky) -> bool {
-    true
-  }
-
-  fn prefetch(&mut self, _: &str, _: WeatherTextureKind) {}
 }
 
 // A host pausing for two seconds over a level whose sound plays: the audio is told at once that nothing is heard, its

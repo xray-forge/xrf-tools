@@ -20,11 +20,12 @@ pub struct RenderSceneFrame {
   /// The workers the level's own loads go under, its handle's: the renderer stages the scene's sectors and loads the
   /// textures it asks for under them, so they follow the level's priority, and a level let go drops what it queued.
   pub workers: LoadWorkers,
-  /// The frame on which the world first played the level; the level's clock (`LevelScene::get_time`), effects and
-  /// sound all run from it, so they keep one time, and a sequence's times count from it.
+  /// The frame on which the world first played the level, shown or preloaded; the level's clock
+  /// (`LevelScene::get_time`), effects and sound all run from it, so they keep one time, and a sequence's times count
+  /// from it.
   pub opened: Instant,
-  /// How long the level has played at this frame, its host's pauses left out: the level's clock, which its picture
-  /// moves by as its effects and sound do.
+  /// How long the level has played at this frame, the pauses it was driven through left out: the level's clock, which
+  /// its picture moves by as its effects and sound do.
   pub level_time: Duration,
   /// The engine's time (`Device.dwTimeGlobal`): frame steps summed, never running back, which particles step by as
   /// the world's effects do, so a sequence's jump of the level clock is one short step to them.

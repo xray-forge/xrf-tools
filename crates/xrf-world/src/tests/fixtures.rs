@@ -10,7 +10,8 @@ use xrf_material::XraySurfaceDescriptor;
 use xrf_math::{Aabb, Sphere, Vector3d};
 use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource,
-  RenderLevelSpawn, RenderLoadFailure, RenderSpawnModel, RenderSpawnModels, StaticObjectHemisphere,
+  RenderLevelSpawn, RenderLoadFailure, RenderSky, RenderSkyTextures, RenderSpawnModel, RenderSpawnModels,
+  StaticObjectHemisphere, WeatherTextureKind,
 };
 use xrf_streaming::{LoadNode, LoadWorkers};
 use xrf_visual::{
@@ -329,4 +330,15 @@ impl WorldViewProvider for HeldViewProvider {
   fn read(&self, _: Instant) -> WorldHostView {
     *self.view.lock().unwrap_or_else(PoisonError::into_inner)
   }
+}
+
+/// Skies asked for by a viewport whose frames no GPU draws.
+pub(crate) struct NoSkies;
+
+impl RenderSkyTextures for NoSkies {
+  fn request_sky(&mut self, _: &RenderSky) -> bool {
+    true
+  }
+
+  fn prefetch(&mut self, _: &str, _: WeatherTextureKind) {}
 }

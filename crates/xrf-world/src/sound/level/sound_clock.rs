@@ -8,7 +8,7 @@ use std::time::Duration;
 pub(crate) struct SoundClock {
   /// The level's clock, standing still while its host pauses and moving by a paused step.
   pub level: Duration,
-  /// How far the frames' clock has run past the level's: every pause of its host's, less its steps.
+  /// How far the frames' clock has run past the level's: every pause it was driven through, less its steps.
   pub behind: Duration,
 }
 
