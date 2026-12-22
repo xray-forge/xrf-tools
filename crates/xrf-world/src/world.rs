@@ -299,8 +299,9 @@ impl World {
     }
   }
 
-  /// Lets go of a level `load_level` kept: once no viewport shows it, its scene goes where it was never ready, else it
-  /// is released, kept at the lowest priority until the renderer evicts it, unless a source asks for its level again.
+  /// Lets go of a level `load_level` kept: once no viewport shows it, its scene goes where it was never ready or has no
+  /// key to be asked for by, else it is released, kept at the lowest priority until the renderer evicts it, unless a
+  /// source asks for its level again.
   pub fn unload_level(&mut self, scene: RenderSceneId) {
     if let Some(kept) = self.scenes.get_mut(&scene) {
       kept.is_resident = false;
@@ -541,13 +542,13 @@ impl World {
     self.release_scene(id);
   }
 
-  /// Drops scene `id` where it was let go before it was ever ready, as nothing whole would be kept of it and its loads
-  /// would run on for nothing; one ready stays released.
+  /// Drops scene `id` where it was let go and nothing would come of keeping it: one never ready, whose loads would run
+  /// on for nothing, or one of no key, which no source can ask for again. Any other stays released.
   fn release_scene(&mut self, id: RenderSceneId) {
     if self
       .scenes
       .get(&id)
-      .is_some_and(|scene| scene.is_released() && !scene.level.has_been_ready())
+      .is_some_and(|scene| scene.is_released() && (scene.key.is_none() || !scene.level.has_been_ready()))
     {
       self.scenes.remove(&id);
     }

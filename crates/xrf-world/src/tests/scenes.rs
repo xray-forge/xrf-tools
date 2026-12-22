@@ -320,6 +320,32 @@ fn keeps_a_ready_level_let_go_released_until_evicted() {
   assert!(list_drivers(&mut world).is_empty(), "evicted");
 }
 
+// No source asks for a scene of no key again, so one let go is not kept however whole it stands: a host showing model
+// after model holds the last one alone.
+#[test]
+fn drops_a_ready_scene_of_no_key_once_let_go() {
+  let mut world: World = World::new(create_workers());
+  let viewport: RenderViewportId = RenderViewportId(1);
+
+  world.attach(viewport, Box::new(SilentSink));
+
+  let first: RenderSceneId = world.show_level(viewport, Some(source(None))).expect("a scene");
+
+  assert_eq!(tell_ready(&mut world, None), HashMap::from_iter([(first, false)]));
+
+  let second: RenderSceneId = world.show_level(viewport, Some(source(None))).expect("a scene");
+
+  assert_eq!(
+    tell_ready(&mut world, None),
+    HashMap::from_iter([(second, false)]),
+    "the one before went"
+  );
+
+  world.show_level(viewport, None);
+
+  assert!(list_drivers(&mut world).is_empty(), "nothing is kept");
+}
+
 #[test]
 fn a_shown_level_let_go_as_resident_stays_while_shown() {
   let mut world: World = World::new(create_workers());

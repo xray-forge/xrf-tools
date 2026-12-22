@@ -11,8 +11,8 @@ use crate::world_viewport::WorldViewport;
 
 /// Level played for every viewport showing it, or kept resident with none: streaming, posing and effects. Holds the
 /// source key, viewports in start order (the first drives simulation with its camera as the actor), and the host's
-/// object provider, if any. One neither shown nor kept is released: kept for a level asked again until the renderer
-/// evicts it to keep its streaming pools.
+/// object provider, if any. One neither shown nor kept is released: kept for a level asked again by its key until the
+/// renderer evicts it to keep its streaming pools.
 pub(crate) struct WorldScene {
   pub level: WorldLevel,
   /// What another source of the same level names, none for one no other shares.
