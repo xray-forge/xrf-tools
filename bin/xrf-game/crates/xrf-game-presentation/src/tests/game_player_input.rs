@@ -82,6 +82,15 @@ impl Player {
     self.taken = GamePlayerTaken {
       tick: self.taken.tick + ticks,
       held,
+      ..self.taken
+    };
+  }
+
+  /// Puts a load in place in the loop, its state `taken` but for the loads counted.
+  fn restore(&mut self, taken: GamePlayerTaken) {
+    self.taken = GamePlayerTaken {
+      restores: self.taken.restores + 1,
+      ..taken
     };
   }
 
@@ -130,6 +139,14 @@ fn release_at(at: Duration) -> GamePlayerAct {
     at,
     kind: MovementInputKind::ReleaseAll,
   }))
+}
+
+fn released_trigger() -> GamePlayerAct {
+  GamePlayerAct::Control(GameControl::Weapon(WeaponCommand::Fire { is_down: false }))
+}
+
+fn released_sights() -> GamePlayerAct {
+  GamePlayerAct::Control(GameControl::Weapon(WeaponCommand::Aim { is_down: false }))
 }
 
 #[test]
@@ -657,4 +674,91 @@ fn a_trigger_the_loop_refused_is_not_held() {
   player.take(trigger(true));
   player.is_refused = false;
   assert!(player.take(trigger(false)).1.is_empty());
+}
+
+/// A save made walking, firing and aiming holds all three down, which nobody presses in the game it is put in place of.
+#[test]
+fn lets_go_once_of_what_a_load_put_in_place_holds() {
+  let mut player: Player = Player::new();
+
+  player.update();
+  player.step(500, MovementInputState::default());
+  player.restore(GamePlayerTaken {
+    tick: 20,
+    held: walking(),
+    is_trigger_held: true,
+    is_sights_held: true,
+    ..GamePlayerTaken::default()
+  });
+
+  assert_eq!(
+    player.update(),
+    [release_at(Duration::ZERO), released_trigger(), released_sights()]
+  );
+  assert!(player.update().is_empty(), "once");
+}
+
+#[test]
+fn a_load_of_an_earlier_tick_forgets_the_keys_sent_before_it() {
+  let mut player: Player = Player::new();
+
+  player.step(500, MovementInputState::default());
+  player.take(key("W", true));
+  player.restore(GamePlayerTaken {
+    tick: 20,
+    ..GamePlayerTaken::default()
+  });
+
+  assert!(player.update().is_empty(), "the state loaded stands");
+
+  player.is_held = true;
+  assert!(player.update().is_empty(), "and holds no key to let go");
+}
+
+#[test]
+fn leaves_a_replay_the_keys_a_load_in_it_holds_until_it_ends() {
+  let mut player: Player = Player::new();
+
+  player.is_replaying = true;
+  player.update();
+  player.restore(GamePlayerTaken {
+    tick: 20,
+    held: walking(),
+    ..GamePlayerTaken::default()
+  });
+  assert!(player.update().is_empty(), "the replay's own");
+
+  player.is_replaying = false;
+  assert_eq!(player.update(), [release_at(Duration::ZERO)]);
+}
+
+#[test]
+fn lets_go_a_trigger_and_sights_a_replay_left_held_as_it_ends() {
+  let mut player: Player = Player::new();
+
+  player.is_replaying = true;
+  player.update();
+  player.taken.is_trigger_held = true;
+  player.taken.is_sights_held = true;
+  assert!(player.update().is_empty(), "the replay's own");
+
+  player.is_replaying = false;
+  assert_eq!(player.update(), [released_trigger(), released_sights()]);
+  assert!(player.update().is_empty(), "once");
+}
+
+/// A press the restored frame does not show yet is let go rather than forgotten, so the trigger never stays held.
+#[test]
+fn lets_go_a_trigger_pressed_before_the_loaded_frame_is_seen() {
+  let mut player: Player = Player::new();
+
+  player.update();
+  player.act(|_, _, acts| {
+    acts.push(GamePlayerAct::Control(GameControl::Weapon(WeaponCommand::Fire {
+      is_down: true,
+    })));
+  });
+  player.restore(GamePlayerTaken::default());
+
+  assert_eq!(player.update(), [released_trigger()]);
 }

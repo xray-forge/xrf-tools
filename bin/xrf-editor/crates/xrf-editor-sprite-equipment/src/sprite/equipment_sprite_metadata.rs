@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_sprite::EquipmentSprite;
+use xrf_sprite::{EquipmentSheetSize, EquipmentSprite};
 
 use crate::sprite::{EquipmentSheetLocation, EquipmentSpriteOpen};
 
@@ -18,6 +18,8 @@ pub struct EquipmentSpriteMetadata {
   pub sprites: Vec<EquipmentSprite>,
   /// Pixels a grid cell spans on the sheet, as the configuration declares it or as every X-Ray engine reads it.
   pub cell_size: u32,
+  /// The sheet file's whole cells.
+  pub size: EquipmentSheetSize,
   /// Whether a new sheet can be made from the items it shows.
   pub can_compose: bool,
 }

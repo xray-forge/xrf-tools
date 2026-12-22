@@ -68,7 +68,6 @@ jobs:
       # Restores the release dependencies `build-editor-windows` saves; the CLI's are nearly all among them.
       - uses: ./.github/actions/rust-job
         with:
-          native-sdks: false
           shared-key: release-windows
           save: false
 

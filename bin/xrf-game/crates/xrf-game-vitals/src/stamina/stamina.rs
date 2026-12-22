@@ -14,8 +14,6 @@ pub struct Stamina {
   is_winded: bool,
   /// Unable to move (`m_bCantWalk`).
   is_exhausted: bool,
-  /// Unable to run (`m_bLimping`, its stamina half).
-  is_limping: bool,
   /// Carrying more than it can walk with (`IsCantWalkWeight`).
   is_overloaded: bool,
   /// What the creature carries and wears, which weighs on its costs and may stop it.
@@ -29,7 +27,6 @@ impl Default for Stamina {
       value: 1.0,
       is_winded: false,
       is_exhausted: false,
-      is_limping: false,
       is_overloaded: false,
       load: StaminaLoad::default(),
     }
@@ -56,11 +53,6 @@ impl Stamina {
   /// Returns whether the creature may jump, which the engine ties to sprinting (`CanJump`).
   pub fn can_jump(&self) -> bool {
     !self.is_winded
-  }
-
-  /// Returns whether its stamina lets the creature run (`IsLimping`, its stamina half).
-  pub fn can_run(&self) -> bool {
-    !self.is_limping
   }
 
   /// Returns whether the creature may move at all: neither exhausted (`IsCantWalk`) nor overloaded
@@ -142,14 +134,11 @@ impl Stamina {
       sprint_end,
       walk_begin,
       walk_end,
-      limp_begin,
-      limp_end,
       ..
     } = *config;
 
     self.is_winded = Self::get_latched(self.is_winded, self.value, sprint_begin, sprint_end);
     self.is_exhausted = Self::get_latched(self.is_exhausted, self.value, walk_begin, walk_end);
-    self.is_limping = Self::get_latched(self.is_limping, self.value, limp_begin, limp_end);
   }
 
   /// Returns a latch that switches on below `begin` and off over `end`, else keeps `is_on`.
@@ -165,12 +154,12 @@ impl Stamina {
 }
 
 impl From<&Stamina> for MovementCapabilities {
-  /// What `stamina`'s latches and load let its creature do: move unless exhausted or overloaded, run unless limping,
-  /// sprint and jump unless winded.
+  /// What `stamina`'s latches and load let its creature do: move unless exhausted or overloaded, sprint and jump unless
+  /// winded. A limp, which stops a run, is of its health too and none of the stamina's to tell.
   fn from(stamina: &Stamina) -> Self {
     Self {
       can_walk: stamina.can_walk(),
-      can_run: stamina.can_run(),
+      can_run: true,
       can_sprint: stamina.can_sprint(),
       can_jump: stamina.can_jump(),
     }

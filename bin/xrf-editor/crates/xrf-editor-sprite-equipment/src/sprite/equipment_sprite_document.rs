@@ -11,7 +11,7 @@ use xrf_error::XrfResult;
 use xrf_item::ItemIconSheet;
 use xrf_ltx::Ltx;
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};
-use xrf_sprite::EquipmentSprite;
+use xrf_sprite::{EquipmentSheetSize, EquipmentSprite};
 use xrf_vfs::{XrayAsset, XrayAssetType, XrayInputRecord, XrayLogicalPath, XraySearch};
 
 use crate::sprite::{
@@ -67,6 +67,7 @@ impl EquipmentSpriteDocument {
         config_error,
         sprites: content.sprites,
         cell_size: content.layout.cell_size,
+        size: EquipmentSheetSize::of_pixels(preview.width, preview.height, content.layout.cell_size),
       },
       preview: Bytes::from(preview.bytes),
       record,

@@ -124,27 +124,22 @@ fn a_jump_spends_its_power_through_the_worn_loss() {
 }
 
 #[test]
-fn latches_sprint_walk_and_run_between_their_thresholds() {
+fn latches_sprint_and_walk_between_their_thresholds() {
   let config: StaminaConfig = StaminaConfig::default();
   let mut stamina: Stamina = Stamina::default();
 
   // Under cant_sprint_power_begin 0.08: neither a sprint nor a jump.
   stamina.set_value(0.07, &config);
   assert!(!stamina.can_sprint() && !stamina.can_jump());
-  assert!(!stamina.can_run(), "under limping_power_begin too");
   assert!(stamina.can_walk());
 
   // Between begin and end the latch holds.
   stamina.set_value(0.09, &config);
   assert!(!stamina.can_sprint());
 
-  // Over cant_sprint_power_end 0.10 it lets go; limping holds until over 0.29.
+  // Over cant_sprint_power_end 0.10 it lets go.
   stamina.set_value(0.11, &config);
   assert!(stamina.can_sprint() && stamina.can_jump());
-  assert!(!stamina.can_run());
-
-  stamina.set_value(0.3, &config);
-  assert!(stamina.can_run());
 
   stamina.set_value(0.001, &config);
   assert!(!stamina.can_walk());
@@ -268,13 +263,12 @@ fn its_capabilities_follow_each_latch_and_the_load() {
 
   // A mover with no stamina row moves as one at rest does.
   assert_eq!(MovementCapabilities::from(&Stamina::default()), free);
-  // Limping under limping_power_begin 0.18: no run, still a sprint and a jump.
-  assert_eq!(at(0.15), MovementCapabilities { can_run: false, ..free });
-  // Winded under cant_sprint_power_begin 0.08, and limping too.
+  // A limp, under limping_power_begin 0.18, is not the stamina's to tell.
+  assert_eq!(at(0.15), free);
+  // Winded under cant_sprint_power_begin 0.08.
   assert_eq!(
     at(0.05),
     MovementCapabilities {
-      can_run: false,
       can_sprint: false,
       can_jump: false,
       ..free
@@ -285,9 +279,9 @@ fn its_capabilities_follow_each_latch_and_the_load() {
     at(0.001),
     MovementCapabilities {
       can_walk: false,
-      can_run: false,
       can_sprint: false,
       can_jump: false,
+      ..free
     }
   );
   // Overloaded at full stamina: no move, every other latch off.

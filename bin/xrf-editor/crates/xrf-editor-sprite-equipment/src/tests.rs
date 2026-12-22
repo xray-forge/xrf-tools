@@ -47,6 +47,7 @@ fn document(bytes: &'static [u8]) -> EquipmentSpriteDocument {
       config_error: None,
       sprites: Vec::new(),
       cell_size: ItemIconSheet::default().cell_size,
+      size: EquipmentSheetSize { columns: 20, rows: 20 },
       can_compose: false,
     },
     preview: Bytes::from_static(bytes),

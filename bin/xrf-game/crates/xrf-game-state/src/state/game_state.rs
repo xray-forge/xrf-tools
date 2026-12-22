@@ -551,8 +551,7 @@ impl LoopState for GameState {
         MovementMode::Fly => 0.0,
       },
       gait: walk.footing.map(|footing| footing.pace),
-      is_limping: !Self::find_capabilities(&self.world.stores.stamina, &self.world.stores.health, self.world.player)
-        .can_run,
+      is_limping: self.world.stores.health.limping.contains(self.world.player),
       // Read, never stepped: a frame is presentation's copy and changes nothing it reads.
       ground: walk
         .character

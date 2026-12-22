@@ -3,11 +3,12 @@ use xrf_fs::{FileSource, HostRelativePath};
 use xrf_vfs::XrayLogicalPath;
 
 use crate::level::{LevelPaths, LevelTextureSource};
+use crate::tests::directory_form::write_spawn;
 use crate::tests::fixtures::Trees;
 use crate::tree::{AssetReads, AssetTree};
 use crate::{
-  AssetRule, GamedataCompileOptions, GamedataCompileResult, GamedataCompiler, GamedataDecompileResult,
-  GamedataDecompiler, GamedataProfile,
+  AssetRule, GamedataCompileOptions, GamedataCompileResult, GamedataCompiler, GamedataDecompileOptions,
+  GamedataDecompileResult, GamedataDecompiler, GamedataProfile,
 };
 
 /// The trees of the test `name`, the gamedata holding a level whose main file does not read.
@@ -132,6 +133,36 @@ fn keeps_a_level_no_scene_gives_back_whole_and_says_why() -> XrfResult {
     xrf_fs::read_to_string(trees.compiled.join("levels/l01/level"))?,
     "geometry"
   );
+
+  Ok(())
+}
+
+#[test]
+fn holds_a_file_of_a_level_kept_whole_as_it_is_where_told_to() -> XrfResult {
+  for (name, kept, is_held) in [
+    ("kept_file", "levels/l01/level.spawn", true),
+    ("kept_none", "particles.xr", false),
+  ] {
+    let trees: Trees = unreadable(name)?;
+
+    write_spawn(&trees.gamedata)?;
+
+    let result: GamedataDecompileResult = GamedataDecompiler::decompile_opt(
+      &Trees::search(&trees.gamedata)?,
+      &trees.rawdata,
+      &GamedataDecompileOptions {
+        kept: Some(vec![kept.parse()?]),
+        ..GamedataDecompileOptions::default()
+      },
+    )?;
+
+    assert_eq!(result.count_findings(), 0, "{result:?}");
+    assert_eq!(
+      trees.rawdata.join("levels/l01/level.spawn").is_file(),
+      is_held,
+      "{name}"
+    );
+  }
 
   Ok(())
 }

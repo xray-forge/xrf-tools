@@ -154,6 +154,32 @@ describe("EquipmentSaveService", () => {
     expect(service.confirmation).toBeNull();
   });
 
+  it("sizes the sheet back by an undo past the save that resized it", async () => {
+    const { configs, document, grid, save: service } = mockEquipmentServices();
+
+    mockIpcCommands({
+      ...mockItemCommands(configs, VISUAL, FOLLOWS),
+      [ESpriteEquipmentCommand.RELOAD_SPRITE]: mockSessionResponse(
+        mockEquipmentSpriteMetadata({ size: { columns: 22, rows: 20 }, sprites: [RIFLE, BREAD, OLD_BREAD] })
+      ),
+    });
+    grid.resize({ columns: 22, rows: 20 });
+
+    const saved: Promise<boolean> = service.save();
+
+    await waitFor(() => expect(service.confirmation).not.toBeNull());
+    service.answer(true);
+    expect(await saved).toBe(true);
+    expect(document.edits.size).toBeNull();
+
+    document.document.history.undo();
+    expect(document.edits.size).toEqual({ columns: 20, rows: 20 });
+    expect(service.published.unsavedCount).toBe(1);
+
+    document.document.history.redo();
+    expect(document.edits.size).toBeNull();
+  });
+
   it("writes the sheet as shown to a file of its own, leaving the document as it is", async () => {
     const { grid, save: service } = mockEquipmentServices();
 

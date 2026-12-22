@@ -34,6 +34,7 @@ impl RenderEventSink for GameRenderSink {
   fn send(&self, event: RenderViewportEvent) -> bool {
     match event {
       RenderViewportEvent::Failure { message } => log::error!("The renderer cannot draw the game's view: {message}"),
+      RenderViewportEvent::Recovery => log::info!("The renderer draws the game's view again"),
       // A report of a scene hidden since, read before it was let go, tells nothing of the level shown.
       RenderViewportEvent::Load { report } if u64::from(report.scene) != self.scene.load(Ordering::Acquire) => {}
       RenderViewportEvent::Load { report } => {

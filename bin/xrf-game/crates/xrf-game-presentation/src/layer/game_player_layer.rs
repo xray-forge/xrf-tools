@@ -47,7 +47,10 @@ impl GamePlayerLayer {
         .and_then(GameSimulation::get_latest)
         .map(|frame| GamePlayerTaken {
           tick: frame.tick,
+          restores: frame.restores,
           held: frame.state.held,
+          is_trigger_held: frame.state.hand.as_ref().is_some_and(|hand| hand.hand.is_working),
+          is_sights_held: frame.state.hand.as_ref().is_some_and(|hand| hand.hand.is_zoomed),
         }),
       sensitivity: context.settings.get().input.sensitivity,
       now: Instant::now(),

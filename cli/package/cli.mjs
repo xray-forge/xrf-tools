@@ -2,17 +2,22 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as process from "node:process";
 
-import { LICENSES_DIRECTORY, packArchive, parsePackageArguments } from "./archive.mjs";
+import { BINARIES_DIRECTORY, LICENSES_DIRECTORY, packArchive, parsePackageArguments } from "./archive.mjs";
+import { copyBundledFiles, listBundledFiles } from "./bundles.mjs";
 import { REPOSITORY_ROOT, writeBinaryLicenses } from "./licenses.mjs";
 
 /**
- * Packs a built CLI into the archive it ships as, laid out as a game install's top level: the executable and
- * `licenses/` with the repository's licence and the notices of every crate compiled into it.
+ * Packs a built CLI into the archive it ships as, laid out as a game install's top level: the executable, on Windows
+ * `bin/` with the shader compiler its GPU commands use on D3D12, and `licenses/` with that library's licences, the
+ * repository's own and the notices of every crate compiled into the executable.
  *
  * Usage: node cli/package/cli.mjs [--profile release] --name xrf-cli-windows-x64
  * Writes `target/package/<name>.zip` on Windows and `target/package/<name>.tar.gz` on Linux.
  */
 const EXECUTABLE = process.platform === "win32" ? "xrf-cli.exe" : "xrf-cli";
+const DXC = path.join(REPOSITORY_ROOT, ".sdks", "dxc");
+// What the CLI loads from its install (`BundledLibrary`, `RendererLibraries`), checked in the packed install.
+const DXC_LIBRARY = path.join(BINARIES_DIRECTORY, "dxcompiler.dll");
 
 if (process.platform !== "win32" && process.platform !== "linux") {
   throw new Error(`The CLI is packaged on Windows and Linux only, not '${process.platform}'`);
@@ -27,5 +32,16 @@ if (!fs.existsSync(executable)) {
 
 packArchive(name, (install) => {
   fs.copyFileSync(executable, path.join(install, EXECUTABLE));
+
+  if (process.platform === "win32") {
+    const bundled = listBundledFiles(["tauri.windows.conf.json"]).filter((file) => path.dirname(file.source) === DXC);
+
+    copyBundledFiles(install, bundled);
+
+    if (!fs.existsSync(path.join(install, DXC_LIBRARY))) {
+      throw new Error(`The application's bundle maps no longer place '${DXC_LIBRARY}', which the CLI loads`);
+    }
+  }
+
   writeBinaryLicenses(path.join(install, LICENSES_DIRECTORY), { binary: "xrf-cli" });
 });

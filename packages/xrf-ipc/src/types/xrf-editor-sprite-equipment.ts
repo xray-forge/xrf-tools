@@ -5,7 +5,7 @@ import { IconRenderConfig, ItemIconSettings, ItemRenderChange } from "#/types/xr
 import { JobOutcome } from "#/types/xrf-job";
 import { Rect } from "#/types/xrf-math";
 import { SessionId } from "#/types/xrf-session";
-import { EquipmentSheetPicture, EquipmentSlotEdits, EquipmentSprite } from "#/types/xrf-sprite";
+import { EquipmentSheetPicture, EquipmentSheetSize, EquipmentSlotEdits, EquipmentSprite } from "#/types/xrf-sprite";
 import { XrayAsset, XrayLogicalPath, XrayRoots } from "#/types/xrf-vfs";
 
 /** Making an equipment sprite sheet from its items, their models drawn. */
@@ -142,6 +142,8 @@ export type EquipmentSpriteMetadata = {
   sprites: Array<EquipmentSprite>;
   /** Pixels a grid cell spans on the sheet, as the configuration declares it or as every X-Ray engine reads it. */
   cellSize: number;
+  /** The sheet file's whole cells. */
+  size: EquipmentSheetSize;
   /** Whether a new sheet can be made from the items it shows. */
   canCompose: boolean;
 };

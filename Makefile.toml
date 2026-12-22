@@ -253,6 +253,10 @@ dependencies = ["build-cli-release"]
 command = "node"
 args = ["cli/package/cli.mjs", "--name", "${PACKAGE_NAME}"]
 
+# Windows alone ships a library with the CLI, the shader compiler.
+[tasks.package-cli.windows]
+dependencies = ["fetch-sdks", "build-cli-release"]
+
 [tasks.package-cli.env]
 PACKAGE_NAME = { value = "xrf-cli-${CARGO_MAKE_RUST_TARGET_OS}-x64", condition = { env_not_set = ["PACKAGE_NAME"] } }
 

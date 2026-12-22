@@ -17,6 +17,7 @@ serde_json = { workspace = true }
 walkdir = { workspace = true }
 xrf-build-info = { workspace = true }
 xrf-collections = { workspace = true }
+xrf-directories = { workspace = true }
 xrf-dltx = { workspace = true }
 xrf-engine-target = { workspace = true }
 xrf-env-flags = { workspace = true }

@@ -22,10 +22,16 @@ impl GamePlayerHeld {
     self.sent.push(GamePlayerSent { tick, kind });
   }
 
+  /// Forgets every input sent, as the loop's state was replaced: its frames may stand at earlier ticks, which would
+  /// keep them for as long as it had played on.
+  pub(crate) fn forget(&mut self) {
+    self.sent.clear();
+  }
+
   /// Returns whether the actor holds any key per `taken` with later inputs over it; inputs `taken` certainly holds are
   /// dropped.
   pub(crate) fn is_any_held(&mut self, taken: Option<GamePlayerTaken>) -> bool {
-    let GamePlayerTaken { tick, held } = taken.unwrap_or_default();
+    let GamePlayerTaken { tick, held, .. } = taken.unwrap_or_default();
     let mut held: MovementInputState = held;
 
     self.sent.retain(|sent| sent.tick + Self::TAKEN_WITHIN > tick);

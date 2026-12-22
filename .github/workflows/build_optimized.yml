@@ -28,7 +28,6 @@ jobs:
       # of its own for a build dispatched once or twice a week would only push theirs out of the 10 GB limit.
       - uses: ./.github/actions/rust-job
         with:
-          native-sdks: false
           cache: none
 
       - name: Record the build timestamp

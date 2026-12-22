@@ -38,7 +38,7 @@ fn write_particles(gamedata: &Path, groups: &[&str]) -> XrfResult {
   .write_to_path(&gamedata.join("particles.xr"))
 }
 
-fn write_spawn(gamedata: &Path) -> XrfResult {
+pub(crate) fn write_spawn(gamedata: &Path) -> XrfResult {
   LevelSpawnFile {
     objects: vec![LevelSpawnObject {
       id: 0,

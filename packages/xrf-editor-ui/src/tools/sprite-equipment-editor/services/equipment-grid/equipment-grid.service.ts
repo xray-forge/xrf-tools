@@ -115,12 +115,7 @@ export class EquipmentGridService {
   /** The whole cells of the sheet file. */
   @Computed()
   public get ownSize(): Nullable<EquipmentSheetSize> {
-    const sprite: Nullable<IOpenEquipmentSprite> = this.editorService.spriteImage.value;
-    const size: number = this.editorService.cellSize;
-
-    return sprite
-      ? { columns: Math.floor(sprite.image.width / size), rows: Math.floor(sprite.image.height / size) }
-      : null;
+    return this.editorService.sprite.value?.size ?? null;
   }
 
   /** The sheet's whole cells, which every item has to lie within: as sized here, else the file's own. */
@@ -340,22 +335,18 @@ export class EquipmentGridService {
   }
 
   /**
-   * Grows or shrinks the sheet's grid from its top left as one step, where every item still lies on it; back to the
-   * file's own cells, the edit goes.
+   * Grows or shrinks the sheet's grid from its top left as one step, where every item still lies on it.
    *
    * @param size - The whole cells it has from now on.
    */
   @BoundAction()
   public resize(size: EquipmentSheetSize): void {
-    const { ownSize } = this;
-    const { grid } = this.documentService;
-
-    if (!ownSize || !this.canMove || this.findResizeRefusal(size) !== null) {
+    if (!this.canMove || this.findResizeRefusal(size) !== null) {
       return;
     }
 
     this.documentService.document.step(`Resize the sheet to ${size.columns} x ${size.rows} cells`, () =>
-      size.columns === ownSize.columns && size.rows === ownSize.rows ? grid.revert(["size"]) : grid.change({ size })
+      this.documentService.grid.change({ size })
     );
   }
 

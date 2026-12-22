@@ -194,6 +194,20 @@ describe("NativeViewportService", () => {
     service.dispose();
   });
 
+  it("says why the viewport cannot be drawn until the renderer recovers", async () => {
+    const { service } = mockService();
+
+    service.attach(document.createElement("div"));
+    await flush();
+    emit({ kind: ERenderViewportEvent.FAILURE, message: "No GPU adapter" });
+    expect(service.failure).toBe("No GPU adapter");
+
+    emit({ kind: ERenderViewportEvent.RECOVERY });
+    expect(service.failure).toBeNull();
+
+    service.dispose();
+  });
+
   it("says why the viewport cannot be drawn until a view attaches it again", async () => {
     const { service } = mockService();
 

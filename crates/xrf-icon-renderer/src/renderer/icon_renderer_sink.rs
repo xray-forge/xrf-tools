@@ -10,17 +10,22 @@ pub(crate) struct IconRendererSink {
 }
 
 impl IconRendererSink {
-  /// Why nothing is drawn, where the renderer said so since it was last asked.
-  pub(crate) fn take_failure(&self) -> Option<String> {
-    self.failure.lock().unwrap_or_else(PoisonError::into_inner).take()
+  /// Why nothing is drawn, from a failure until the renderer recovers: told once, however many icons meet it.
+  pub(crate) fn get_failure(&self) -> Option<String> {
+    self.failure.lock().unwrap_or_else(PoisonError::into_inner).clone()
   }
 }
 
 impl RenderEventSink for IconRendererSink {
   fn send(&self, event: RenderViewportEvent) -> bool {
-    if let RenderViewportEvent::Failure { message } = event {
-      *self.failure.lock().unwrap_or_else(PoisonError::into_inner) = Some(message);
-    }
+    let failure: Option<String> = match event {
+      RenderViewportEvent::Failure { message } => Some(message),
+      RenderViewportEvent::Recovery => None,
+      // Told of a scene and its frames, which says nothing of a failure standing.
+      _ => return true,
+    };
+
+    *self.failure.lock().unwrap_or_else(PoisonError::into_inner) = failure;
 
     true
   }

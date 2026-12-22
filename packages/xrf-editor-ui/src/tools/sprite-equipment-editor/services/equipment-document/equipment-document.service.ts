@@ -52,8 +52,8 @@ export interface IEquipmentSheetPictures {
 
 /** The sheet's grid as a person sizes it. */
 export interface IEquipmentSheetGrid {
-  /** Its whole cells, or null for the sheet's own. */
-  size: Nullable<EquipmentSheetSize>;
+  /** Its whole cells. */
+  size: EquipmentSheetSize;
 }
 
 /** A picture pasted over the slot an item lies in, held by the backend, which a save paints wherever the item lies. */
@@ -126,9 +126,9 @@ export class EquipmentDocumentService {
     read: () => null,
   });
 
-  /** How many cells the sheet has; its own as read. */
+  /** How many cells the sheet has; the file's own as read, so an undo past a save sizes it back. */
   public readonly grid: IEditedPart<IEquipmentSheetGrid> = this.document.part<IEquipmentSheetGrid>({
-    read: () => null,
+    read: (source: IEquipmentSource) => source.sheet.value.size,
   });
 
   /** The last read of items. */
@@ -161,7 +161,7 @@ export class EquipmentDocumentService {
   /** The sheet's whole cells as sized here, or null for its own. */
   @Computed()
   public get size(): Nullable<EquipmentSheetSize> {
-    return this.document.source ? this.grid.get("size") : null;
+    return this.grid.changes.size ?? null;
   }
 
   /** Every item of the sheet, lying where it is placed here. */

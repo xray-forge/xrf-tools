@@ -212,10 +212,7 @@ impl RenderThread {
       Ok(running) => {
         self.running = Some(running);
         self.failure = None;
-
-        for viewport in self.viewports.values_mut() {
-          viewport.get_page_mut().recover();
-        }
+        self.tell_recovery();
       }
       Err(error) => {
         for viewport in self.viewports.values_mut() {
@@ -234,6 +231,20 @@ impl RenderThread {
       (Some(_), _) => None,
       (None, Some(failure)) => Some(failure),
       (None, None) => self.window_failures.get(&window),
+    }
+  }
+
+  /// Tells each viewport nothing stands against drawing any more that it can be drawn again, once its GPU started or
+  /// its window opened: with either still failed, it waits for the other.
+  pub(crate) fn tell_recovery(&mut self) {
+    if self.failure.is_some() {
+      return;
+    }
+
+    for viewport in self.viewports.values_mut() {
+      if !self.window_failures.contains_key(&viewport.get_window()) {
+        viewport.get_page_mut().recover();
+      }
     }
   }
 

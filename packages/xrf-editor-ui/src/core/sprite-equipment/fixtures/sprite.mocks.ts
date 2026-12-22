@@ -95,6 +95,7 @@ export function mockEquipmentSpriteMetadata(overrides: Partial<EquipmentSpriteMe
     configError: null,
     sprites: [],
     cellSize: VANILLA_ICON_CELL_SIZE,
+    size: { columns: 20, rows: 20 },
     canCompose: true,
     ...overrides,
   };

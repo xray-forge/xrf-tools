@@ -23,8 +23,8 @@ This package is the binary alone. Every command builds on `xrf-cli-core`, and ea
 `icon` draws with the renderer and needs a GPU, but no display.
 
 `level compile` and `gamedata compile` trace light, detail and AI map rays with GPU ray queries when the machine
-supports them, and on the CPU otherwise. They use D3D12 when DXC's `dxcompiler.dll` sits beside the CLI, and Vulkan
-otherwise.
+supports them, and on the CPU otherwise. They use D3D12 when DXC's `dxcompiler.dll` sits in the `bin/`
+beside the CLI, as the Windows release ships it, and Vulkan otherwise.
 
 No other command starts a GPU.
 

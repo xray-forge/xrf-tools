@@ -15,13 +15,15 @@ use crate::layer::game_input_reply::GameInputReply;
 use crate::layer::game_player_act::GamePlayerAct;
 use crate::layer::game_player_held::GamePlayerHeld;
 use crate::layer::game_player_situation::GamePlayerSituation;
+use crate::layer::game_player_taken::GamePlayerTaken;
 
 /// Player layer input handling for events no layer above kept. Following the actor, the mouse turns the control
 /// rotation and bound keys become the player's commands; with a free camera, the mouse turns it, movement keys fly it,
 /// the wheel sets speed and Escape ends the flight. While the player is held every key of theirs is dropped, as X-Ray
 /// drops them, and those down as the hold begins are let go, staying so until pressed again. A release is sent only for
 /// what is held: the actor's keys as the loop took them (`GamePlayerHeld`), the trigger and the sights as last sent, so
-/// any other release sends and records nothing.
+/// any other release sends and records nothing. What a save opened or put in place, or a replay ended, holds down is
+/// let go, as nobody presses it.
 #[derive(Debug, Default)]
 pub struct GamePlayerInput {
   /// Whether the player was held when last looked at.
@@ -30,6 +32,8 @@ pub struct GamePlayerInput {
   was_free: bool,
   /// Whether the loop replayed when last looked at.
   was_replaying: bool,
+  /// The loads the loop had put in place when last looked at (`GamePlayerTaken::restores`); `None` without a game.
+  restores: Option<u64>,
   /// Platform time of the last offered event, stamping its own releases.
   last_at: Duration,
   /// Actor input as play knows it.
@@ -148,26 +152,43 @@ impl GamePlayerInput {
   }
 
   /// Follows `situation` from the last look, at each event and frame, so no key is dropped before what dropped it is
-  /// seen: releases the actor's keys where a flight or a hold began or a replay ended, and the trigger and the sights
-  /// where a hold began, since their own releases would not reach the loop.
+  /// seen: releases the actor's keys where a flight or a hold began, and with a hold the trigger and the sights, since
+  /// their own releases would not reach the loop; and all three where play is taken over from a state that may hold
+  /// them with nobody pressing: a game begun, a load put in place, or a replay ended, whose keys are its own until
+  /// then.
   fn follow(&mut self, situation: &GamePlayerSituation<'_>, acts: &mut Vec<GamePlayerAct>) {
     let is_free: bool = situation.camera_manager.is_free();
     let is_flight_begun: bool = is_free && !self.was_free;
     let is_hold_begun: bool = situation.is_held && !self.was_held;
-    let is_replay_ended: bool = self.was_replaying && !situation.is_replaying;
+    let restores: Option<u64> = situation.taken.map(|taken| taken.restores);
+    let is_replaced: bool = restores.is_some() && restores != self.restores;
+    let taken_over: Option<GamePlayerTaken> = situation
+      .taken
+      .filter(|_| !situation.is_replaying && (is_replaced || self.was_replaying));
+
+    if is_replaced {
+      self.held.forget();
+    }
+
+    // Beside what was sent since, which that state may not hold yet and whose own release must still go.
+    if let Some(taken) = taken_over {
+      self.is_trigger_held |= taken.is_trigger_held;
+      self.is_sights_held |= taken.is_sights_held;
+    }
 
     // Taken by the tick the loop next takes, so the actor stops where the flight or the hold begins.
-    if is_flight_begun || is_hold_begun || is_replay_ended {
+    if is_flight_begun || is_hold_begun || taken_over.is_some() {
       self.release_actor(self.last_at, situation, acts);
     }
 
-    if is_hold_begun {
+    if is_hold_begun || taken_over.is_some() {
       self.release_weapon(acts);
     }
 
     self.was_free = is_free;
     self.was_held = situation.is_held;
     self.was_replaying = situation.is_replaying;
+    self.restores = restores;
   }
 
   /// Records what `control` holds down, taken into the loop's channel when the latest frame stood at `tick`: the

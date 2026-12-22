@@ -10,6 +10,7 @@ import {
   parsePackageArguments,
   requireNoLfsPointers,
 } from "./archive.mjs";
+import { copyBundledFiles, listBundledFiles } from "./bundles.mjs";
 import { REPOSITORY_ROOT, writeBinaryLicenses } from "./licenses.mjs";
 
 /**
@@ -24,7 +25,6 @@ import { REPOSITORY_ROOT, writeBinaryLicenses } from "./licenses.mjs";
  */
 const EXECUTABLES = ["xrf-game.exe", "xrf-game-mcp.exe"];
 const SDL = path.join(REPOSITORY_ROOT, ".sdks", "sdl3");
-const EDITOR = path.join(REPOSITORY_ROOT, "bin", "xrf-editor");
 // The application's bundled files on Windows with DLSS: the game ships the libraries the application does.
 const BUNDLE_MAPS = ["tauri.conf.json", "tauri.windows.conf.json", "tauri.dlss.conf.json"];
 // What the game loads from its install (`RendererLibraries`, `AudioAcoustics`, `PlatformLibrary`), checked in the packed
@@ -37,7 +37,7 @@ if (process.platform !== "win32") {
 
 const { profile, name } = parsePackageArguments();
 const built = path.join(REPOSITORY_ROOT, "target", profile);
-const bundled = readBundleMaps();
+const bundled = listBundledFiles(BUNDLE_MAPS);
 
 for (const required of [...EXECUTABLES.map((it) => path.join(built, it)), ...bundled.map((it) => it.source)]) {
   if (!fs.existsSync(required)) {
@@ -61,9 +61,7 @@ packArchive(name, (install) => {
   fs.copyFileSync(path.join(SDL, "SDL3.dll"), path.join(binaries, "SDL3.dll"));
   fs.copyFileSync(path.join(SDL, "LICENSE.txt"), path.join(licenses, "SDL3-LICENSE.txt"));
 
-  for (const file of bundled) {
-    fs.cpSync(file.source, path.join(install, file.target), { recursive: true });
-  }
+  copyBundledFiles(install, bundled);
 
   const missing = LOADED_LIBRARIES.filter((file) => !fs.existsSync(path.join(binaries, file)));
 
@@ -75,25 +73,3 @@ packArchive(name, (install) => {
   copyShaderSources(install);
   writeBinaryLicenses(licenses, graph);
 });
-
-/**
- * @typedef {object} BundledFile
- * @property {string} source - The file in the checkout.
- * @property {string} target - Its path in the packed install.
- */
-
-/**
- * @returns {Array<BundledFile>} Every file the desktop application's Tauri configurations bundle on Windows with DLSS,
- *   as source and packed path.
- */
-function readBundleMaps() {
-  return BUNDLE_MAPS.flatMap((file) => {
-    /** @type {Record<string, string>} */
-    const map = JSON.parse(fs.readFileSync(path.join(EDITOR, file), "utf8")).bundle?.resources ?? {};
-
-    return Object.entries(map).map(([source, target]) => ({
-      source: path.resolve(EDITOR, source),
-      target: path.normalize(target),
-    }));
-  });
-}

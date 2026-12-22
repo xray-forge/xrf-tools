@@ -4795,8 +4795,10 @@ export enum ERenderViewportEvent {
   LOAD = "load",
   /** How far its view has caught up with its camera's cuts, sent as it changes. */
   SETTLE = "settle",
-  /** The renderer cannot draw this viewport, and why. */
+  /** The renderer cannot draw this viewport, and why, sent once until it recovers. */
   FAILURE = "failure",
+  /** The renderer can draw this viewport again after a failure. */
+  RECOVERY = "recovery",
 }
 
 /** What the renderer tells a viewport's page. */
@@ -4809,8 +4811,10 @@ export type RenderViewportEvent =
   | { kind: "load"; report: RenderLoadReport }
   /** How far its view has caught up with its camera's cuts, sent as it changes. */
   | { kind: "settle"; report: RenderSettleReport }
-  /** The renderer cannot draw this viewport, and why. */
-  | { kind: "failure"; message: string };
+  /** The renderer cannot draw this viewport, and why, sent once until it recovers. */
+  | { kind: "failure"; message: string }
+  /** The renderer can draw this viewport again after a failure. */
+  | { kind: "recovery" };
 
 /** One viewport of the renderer, numbered by the renderer as it is attached. */
 export type RenderViewportId = number;

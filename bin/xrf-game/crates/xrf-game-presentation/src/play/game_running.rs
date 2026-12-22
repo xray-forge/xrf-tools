@@ -74,8 +74,8 @@ pub struct GameRunning {
   streaming: GameLevelStreamingPolicy,
   /// The levels kept loaded beside the one shown, the one shown among them once a travel took it there.
   preloaded: Vec<GamePreloadedLevel>,
-  /// Levels the streaming policy asked the server to preload, until they are; one that does not read stays here, so
-  /// it is not asked again.
+  /// Levels the streaming policy asked the server to preload, until they are read or shown; one that does not read
+  /// stays here, so it is not asked again.
   requested: Vec<String>,
 }
 
@@ -156,6 +156,9 @@ impl GameRunning {
       heading,
     } = entered;
 
+    // It reads, whatever became of a preload of it before.
+    self.forget_request(&name);
+
     // The loop faced the player anew, and no mouse turn tells the view: without this it draws the heading left behind
     // while a walk goes the arrival's way.
     self.camera_manager.get_control_rotation().face(heading);
@@ -218,21 +221,17 @@ impl GameRunning {
   /// before. The policy chooses again, as the level may no longer be wanted. A level read while it came to be shown is
   /// not kept: the level shown has its own scene, and a second would hold the level twice.
   pub(crate) fn preload(&mut self, view: &GameView, shown: &str, name: &str, level: Arc<dyn WorldLevelSource>) {
+    let is_requested: bool = self.forget_request(name);
+
     if name.eq_ignore_ascii_case(shown) {
       log::info!("Level '{name}' is shown, so its preload is not kept");
 
       return;
     }
 
-    let is_requested: bool = self
-      .requested
-      .iter()
-      .any(|requested| requested.eq_ignore_ascii_case(name));
     let scene: RenderSceneId = view.load_level(level);
 
     log::info!("Keeping level '{name}' loaded as scene {}", scene.0);
-
-    self.requested.retain(|requested| !requested.eq_ignore_ascii_case(name));
 
     if let Some(index) = self.preloaded.iter().position(|preloaded| preloaded.is_named(name)) {
       let before: GamePreloadedLevel = self.preloaded.swap_remove(index);
@@ -244,6 +243,15 @@ impl GameRunning {
 
     self.preloaded.push(GamePreloadedLevel::new(name, scene, !is_requested));
     self.streaming.choose_again();
+  }
+
+  /// Takes level `name` as asked for no more, so the policy may ask for it again; returns whether it was asked for.
+  fn forget_request(&mut self, name: &str) -> bool {
+    let asked: usize = self.requested.len();
+
+    self.requested.retain(|requested| !requested.eq_ignore_ascii_case(name));
+
+    self.requested.len() < asked
   }
 
   /// Chooses the levels kept loaded as `settings` say from the next frame (`GameLevelStreamingPolicy`).

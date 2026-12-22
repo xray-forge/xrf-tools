@@ -141,6 +141,8 @@ impl GameState {
           game_step: time.step.mul_f32(self.progress.time.get_clock().factor),
           tick: time.tick,
         });
+        // Last, as a limp is of the health and the stamina both.
+        self.step_limp(time.tick);
       }
     }
 

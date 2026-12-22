@@ -99,9 +99,12 @@ impl ViewportPage {
     }
   }
 
-  /// Lets a later failure be told again, once the renderer draws again.
+  /// Tells it the renderer can draw again, where it was told it cannot; a later failure is told anew.
   pub(crate) fn recover(&mut self) {
-    self.is_failed = false;
+    if self.is_failed {
+      self.is_failed = false;
+      self.send(RenderViewportEvent::Recovery);
+    }
   }
 
   fn send(&mut self, event: RenderViewportEvent) {

@@ -83,7 +83,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Digest at the end of the flight below. A change to digested data or to how a step moves the state moves it, and
 /// recordings made before part from this build at their first digest.
-const PINNED: &str = "5580a9b8bdf2b3f7";
+const PINNED: &str = "1988d090eab34d54";
 
 /// Each field's value at the end of the flight, which tells a moved [`PINNED`] where it moved.
 const PINNED_FIELDS: &str = "
@@ -113,7 +113,7 @@ const PINNED_FIELDS: &str = "
   world.stores.intents 443f7003
   world.stores.requests e754364a
   world.stores.movers b91b8970
-  world.stores.stamina e1d394f9
+  world.stores.stamina d643d764
   world.stores.inventory d22eedd7
   world.stores.weapons 40ee8da5
   world.stores.bullets e754364a

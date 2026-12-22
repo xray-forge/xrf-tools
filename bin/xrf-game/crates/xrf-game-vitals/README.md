@@ -6,13 +6,14 @@ no state; it steps the game's `Stamina` and `CreatureAttributes` rows using `Sta
 
 ## Stamina
 
-A `Stamina` row holds power from 0 to 1 and three latches. Each latch turns on below one threshold and off only above a
+A `Stamina` row holds power from 0 to 1 and two latches. Each latch turns on below one threshold and off only above a
 higher one:
 
 - **cannot sprint**, which also blocks jumping;
-- **cannot walk**;
-- **limping**, which blocks running; health has a limp of its own
-  ([xrf-game-health](../xrf-game-health/README.md#limping)).
+- **cannot walk**.
+
+Limping, which blocks running, comes from stamina and health together, so health keeps its latch
+([xrf-game-health](../xrf-game-health/README.md#limping)); `StaminaConfig` holds the stamina's thresholds.
 
 `StaminaConfig` is read from the section that `[actor] condition_sect` names.
 
@@ -20,7 +21,7 @@ Movement never reads a stamina row. The game builds each mover's `MovementCapabi
 ([xrf-game-contract](../xrf-game-contract/README.md)) from the row:
 
 - move, unless exhausted or overloaded;
-- run, unless limping from stamina or low health;
+- run, unless limping;
 - sprint and jump, unless winded.
 
 A mover with no row may do all four.

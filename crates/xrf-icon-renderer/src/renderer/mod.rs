@@ -1,7 +1,7 @@
 //! Icons drawn one after another, through a renderer their host runs or one of their own.
 
 mod icon_renderer;
-mod icon_renderer_sink;
+pub(crate) mod icon_renderer_sink;
 mod offscreen_renderer;
 
 pub use icon_renderer::IconRenderer;

@@ -54,8 +54,7 @@ impl<'a> Health<'a> {
   /// each online creature bleeds, its radiation harms, and it regains over the tick's game time, applies the sums in
   /// id order to the living alone, closes wounds by that time and changes radiation by it and the hits, then tells
   /// what each hit took and opened and the health its creature stands at, and each creature set to no health since the
-  /// last step, then each the step took from alive to dead. Spans that ended are forgotten, and each creature limps by
-  /// the health it is left with.
+  /// last step, then each the step took from alive to dead. Spans that ended are forgotten.
   pub fn step(time: &LoopTime, context: HealthContext<'_>) {
     let HealthContext {
       configs,
@@ -175,7 +174,6 @@ impl<'a> Health<'a> {
       }
     }));
     Self::forget_ended(&mut stores.spared, time.tick);
-    Self::limp(configs, &mut stores.limping, objects, time.tick);
   }
 
   pub(crate) fn get_configs(&self) -> &'a HealthConfigs {
@@ -285,22 +283,32 @@ impl<'a> Health<'a> {
     }
   }
 
-  /// Starts in `limping` each online creature whose health stands below where its section starts its limp, and ends
-  /// each above where it ends it (`CActorCondition::IsLimping`); between the two each keeps as it was.
-  fn limp(configs: &HealthConfigs, limping: &mut Store<(), Online>, objects: &ObjectRegistry, tick: u64) {
-    for (id, _) in objects.get_online().iter() {
-      let Some(creature) = objects.get_creatures().get(id) else {
-        continue;
-      };
-      let Some(CreatureLimp { begin, end }) =
-        Self::find_condition(configs, id, objects).and_then(|condition| condition.limp)
-      else {
-        continue;
-      };
+  /// Starts the limp of each online creature whose health, or whose stamina as `find_stamina` tells it with its own
+  /// thresholds, stands below where a limp begins, and ends it once both stand above where it ends
+  /// (`CActorCondition::IsLimping`); between the two each keeps as it was. Runs once the tick changed both.
+  pub fn limp(
+    configs: &HealthConfigs,
+    stores: &mut HealthStores,
+    objects: &ObjectRegistry,
+    find_stamina: impl Fn(ObjectId) -> Option<(f32, CreatureLimp)>,
+    tick: u64,
+  ) {
+    let limping: &mut Store<(), Online> = &mut stores.limping;
 
-      if creature.health < begin && !limping.contains(id) {
-        limping.insert(id, (), tick);
-      } else if creature.health > end {
+    for (id, _) in objects.get_online().iter() {
+      let health: Option<(f32, CreatureLimp)> = objects
+        .get_creatures()
+        .get(id)
+        .zip(Self::find_condition(configs, id, objects).and_then(|condition| condition.limp))
+        .map(|(creature, limp)| (creature.health, limp));
+      let conditions: [Option<(f32, CreatureLimp)>; 2] = [health, find_stamina(id)];
+      let mut conditions = conditions.iter().flatten();
+
+      if conditions.clone().any(|(value, limp)| *value < limp.begin) {
+        if !limping.contains(id) {
+          limping.insert(id, (), tick);
+        }
+      } else if conditions.all(|(value, limp)| *value > limp.end) {
         limping.remove(id);
       }
     }

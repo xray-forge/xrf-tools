@@ -101,7 +101,7 @@ impl IconRenderer {
       events,
     });
 
-    let icon: XrfResult<RgbaImage> = IconPicture::receive(&heard, Self::STALL, || self.sink.take_failure());
+    let icon: XrfResult<RgbaImage> = IconPicture::receive(&heard, Self::STALL, || self.sink.get_failure());
 
     self.lock_world().show_level(self.viewport, None);
 

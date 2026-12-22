@@ -198,9 +198,36 @@ fn limps_below_one_health_until_above_another() {
   for (health, is_limping) in [(0.15, false), (0.09, true), (0.15, true), (0.21, false), (0.15, false)] {
     scene.set_health(actor, health);
     scene.set_health(stalker, health);
-    scene.step(&[]);
+    scene.limp(1.0);
 
     assert_eq!(scene.stores.limping.contains(actor), is_limping, "at {health}");
     assert!(!scene.stores.limping.contains(stalker), "at {health}");
+  }
+}
+
+/// Health limps from below 0.1 until above 0.2, stamina from below 0.18 until above 0.29.
+#[test]
+fn limps_from_either_condition_until_both_recover() {
+  let mut scene: Scene = Scene::new();
+  let actor: ObjectId = scene.add("actor", ClsId::SActor);
+
+  for (health, stamina, is_limping) in [
+    (0.15, 1.0, false),
+    (0.15, 0.1, true),
+    (0.15, 1.0, true),
+    (0.25, 0.2, true),
+    (0.25, 0.3, false),
+    (0.05, 1.0, true),
+    (1.0, 0.2, true),
+    (1.0, 1.0, false),
+  ] {
+    scene.set_health(actor, health);
+    scene.limp(stamina);
+
+    assert_eq!(
+      scene.stores.limping.contains(actor),
+      is_limping,
+      "at health {health} and stamina {stamina}"
+    );
   }
 }

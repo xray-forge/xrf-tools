@@ -13,6 +13,7 @@ use xrf_game_objects::{
 use xrf_game_world::{Online, RandomStreams, Store};
 use xrf_spawn::ClsId;
 
+use crate::config::creature_limp::CreatureLimp;
 use crate::config::creature_visual_configs::CreatureVisualConfigs;
 use crate::config::health_configs::HealthConfigs;
 use crate::hit::creature_damage::CreatureDamage;
@@ -272,6 +273,20 @@ impl Scene {
     self.time.tick += 1;
 
     damages
+  }
+
+  /// Has every creature limp by its health and a stamina of `stamina`, which has it limp from below 0.18 until above
+  /// 0.29.
+  pub(crate) fn limp(&mut self, stamina: f32) {
+    let limp: CreatureLimp = CreatureLimp { begin: 0.18, end: 0.29 };
+
+    Health::limp(
+      &self.configs,
+      &mut self.stores,
+      &self.objects,
+      |_| Some((stamina, limp)),
+      self.time.tick,
+    );
   }
 
   /// Steps `count` ticks taking no hits.

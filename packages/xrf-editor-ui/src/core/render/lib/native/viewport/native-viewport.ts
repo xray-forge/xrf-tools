@@ -52,6 +52,8 @@ export interface INativeViewportListener {
   onWeather(report: Nullable<WorldWeatherReport>): void;
   /** Why it cannot be drawn. */
   onFailed(message: string): void;
+  /** It can be drawn again after a failure. */
+  onRecovered(): void;
   /** A command it was sent failed: said once per command, so one sent every frame says so once. */
   onCommandFailed(command: string, error: unknown): void;
 }
@@ -101,6 +103,9 @@ export class NativeViewport {
 
         case ERenderViewportEvent.FAILURE:
           return listener.onFailed(event.message);
+
+        case ERenderViewportEvent.RECOVERY:
+          return listener.onRecovered();
 
         // The editor covers no cut, so how far its view caught up with one tells it nothing.
         case ERenderViewportEvent.SETTLE:

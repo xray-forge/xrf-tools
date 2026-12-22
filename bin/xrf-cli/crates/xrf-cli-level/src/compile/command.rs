@@ -85,7 +85,7 @@ impl GenericCommand for CompileCommand {
           .help(
             "What traces the rays of the light, details and ai steps: auto uses the GPU where it supports ray \
              tracing, else the CPU; gpu uses the GPU only, on Metal on macOS, elsewhere on D3D12 where \
-             dxc/dxcompiler.dll is beside the CLI, else on Vulkan; cpu uses the CPU, the reference result",
+             bin/dxcompiler.dll is beside the CLI, else on Vulkan; cpu uses the CPU, the reference result",
           )
           .long("backend")
           .default_value(RayBackend::default().get_name())

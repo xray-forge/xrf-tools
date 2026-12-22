@@ -17,6 +17,7 @@ function mockListener(): jest.Mocked<INativeViewportListener> {
     onFlySpeed: jest.fn(),
     onFrame: jest.fn(),
     onLoad: jest.fn(),
+    onRecovered: jest.fn(),
     onWeather: jest.fn(),
   };
 }

@@ -18,6 +18,8 @@ pub enum RenderViewportEvent {
   Load { report: RenderLoadReport },
   /// How far its view has caught up with its camera's cuts, sent as it changes.
   Settle { report: RenderSettleReport },
-  /// The renderer cannot draw this viewport, and why.
+  /// The renderer cannot draw this viewport, and why, sent once until it recovers.
   Failure { message: String },
+  /// The renderer can draw this viewport again after a failure.
+  Recovery,
 }

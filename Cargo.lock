@@ -8266,6 +8266,7 @@ dependencies = [
  "walkdir",
  "xrf-build-info",
  "xrf-collections",
+ "xrf-directories",
  "xrf-dltx",
  "xrf-engine-target",
  "xrf-env-flags",

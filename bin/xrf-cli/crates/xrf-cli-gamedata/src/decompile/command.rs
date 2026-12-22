@@ -56,7 +56,8 @@ impl GenericCommand for DecompileCommand {
         command,
         "What to leave out of the rawdata; what the last decompile into it left out where not given",
       ),
-      "What to hold as it is rather than as its sources; what the last decompile into it held so where not given",
+      "What to hold as it is rather than as its sources, a level whole where its scene would give a file named; what \
+       the last decompile into it held so where not given",
     ))
   }
 

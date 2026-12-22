@@ -21,7 +21,8 @@ use crate::rule::{AssetRefusal, AssetRule, AssetUnit};
 use crate::tree::AssetListing;
 
 /// Unpacks a level's directory into the scene it is built from, and proves on the spot that the scene builds: one that
-/// would not is kept as the files it is. A file the scene does not give stays a file beside it.
+/// would not is kept as the files it is, and so is one with a file to be held as it is that its scene would give too,
+/// as rawdata holds a level one way. A file the scene does not give stays a file beside it.
 pub(crate) struct LevelUnpacker<'a> {
   pub(crate) gamedata: &'a XraySearch,
   pub(crate) listing: &'a AssetListing,
@@ -86,6 +87,11 @@ impl LevelUnpacker<'_> {
         continue;
       }
 
+      if self.plan.keeps(path) {
+        units.push(DecompiledUnit::keep(path, bytes, None));
+        continue;
+      }
+
       match DecompiledUnit::of(AssetUnit::new(path, AssetRule::of_asset(path)), bytes) {
         Ok(unit) => units.push(unit),
         Err(refusal) => refused.push(refusal),
@@ -133,8 +139,17 @@ impl LevelUnpacker<'_> {
       let path: &XrayLogicalPath = file.get_logical_path();
       let name: String = LevelPaths::get_name(asset, path)?;
       let is_built: bool = built.contains(name.as_str());
+      let is_part: bool = LevelBreakableConversion::is_part_path(&name);
+      let is_given: bool =
+        !LevelPacker::is_intermediate(&name) && (is_built || LevelCompiler::is_output(&name, &steps, &implicit));
 
-      if LevelBreakableConversion::is_part_path(&name) && !is_built {
+      if self.plan.keeps(path) && (is_given || is_part) {
+        return Err(XrfError::unsupported(format!(
+          "its file {name} is to be held as it is, which its scene would give too"
+        )));
+      }
+
+      if is_part && !is_built {
         // A part no breakable places is held as the object its glass came back as, and built only once placed.
         if objects.contains(name.as_str()) {
           continue;
@@ -145,9 +160,6 @@ impl LevelUnpacker<'_> {
           "its scene would not give its breakable part {name} back"
         )));
       }
-
-      let is_given: bool =
-        !LevelPacker::is_intermediate(&name) && (is_built || LevelCompiler::is_output(&name, &steps, &implicit));
 
       if !is_given {
         units.push(DecompiledUnit::keep(

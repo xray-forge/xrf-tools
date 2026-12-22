@@ -139,6 +139,11 @@ export class NativeViewportService implements IRenderSurfaceHost, INativeViewpor
           this.frame = report;
         });
       },
+      onRecovered: (): void => {
+        runInAction(() => {
+          this.drawFailure = null;
+        });
+      },
       onLoad: (report: RenderLoadReport): void => {
         runInAction(() => {
           this.load = report;

@@ -76,12 +76,10 @@ Going offline forgets all wounds.
 
 ## Limping
 
-An online creature whose health falls below `limping_health_begin` gets a row in `HealthStores::limping`. The row
-stays until health rises above `limping_health_end`. While it exists, the game lets the creature walk but not run.
-
-X-Ray keeps one limp latch for stamina and health and clears it once both are above their end thresholds. Here health
-and stamina keep separate latches. The result differs in one case: an actor that started limping from one of them runs
-again once that one recovers, even if the other is between its thresholds. In X-Ray that actor still limps.
+`Health::limp` runs once a tick has changed both health and stamina, whose value and thresholds the game passes it. An
+online creature whose health falls below `limping_health_begin`, or its stamina below `limping_power_begin`, gets a row
+in `HealthStores::limping`. The row stays until both are above their end thresholds (`limping_health_end`,
+`limping_power_end`), as X-Ray's one latch does. While it exists, the game lets the creature walk but not run.
 
 ## Applying health
 

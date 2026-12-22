@@ -1,5 +1,5 @@
 //! Walks the player until its stamina stops it: vitals' latches reach movement through the capabilities the act phase
-//! hands it, with health's limp beside them, and what movement says the body did is spent by vitals.
+//! hands it, with the limp beside them, and what movement says the body did is spent by vitals.
 
 use xrf_game_contract::MovementAction;
 use xrf_game_loop::{LoopState, LoopStepper};
@@ -111,18 +111,39 @@ fn stamina_stops_a_sprint_a_run_a_jump_and_every_move_and_sprinting_spends_it() 
   );
 }
 
-/// Limping on low health at full stamina walks, in the game that saved it and in one its save opened.
+/// A limp begun walks on while the stamina stands between its thresholds, in the game that saved it and in one its save
+/// opened, where a game not limping at that stamina runs.
 #[test]
-fn a_limp_on_low_health_stops_a_run_at_full_stamina_and_a_save_keeps_it() {
-  let mut wounded: GameState = walking_state();
+fn a_limp_begun_stops_a_run_between_the_thresholds_and_a_save_keeps_it() {
+  let config: StaminaConfig = StaminaConfig {
+    stand_power: 0.0,
+    satiety_restore: 0.0,
+    walk_power: 0.0,
+    ..StaminaConfig::default()
+  };
+  let tired = || -> GameState {
+    let mut game: GameState = walking_state();
+
+    static_data_mut(&mut game).stamina = config;
+    game
+      .world
+      .stores
+      .stamina
+      .get_mut(player_id(), 0)
+      .expect("the player's stamina")
+      .set_value(0.25, &config);
+
+    game
+  };
+  let mut wounded: GameState = tired();
 
   wounded.world.stores.health.limping.insert(player_id(), (), 0);
 
-  let mut loaded: GameState = walking_state();
+  let mut loaded: GameState = tired();
 
   loaded.load_saved(wounded.take_saved()).expect("loaded");
 
-  for (game, is_limping) in [(walking_state(), false), (wounded, true), (loaded, true)] {
+  for (game, is_limping) in [(tired(), false), (wounded, true), (loaded, true)] {
     let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
 
     stepper.step([press(MovementAction::Forward, true)]).expect("a step");

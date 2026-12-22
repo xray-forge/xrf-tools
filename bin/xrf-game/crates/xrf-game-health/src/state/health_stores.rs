@@ -6,13 +6,13 @@ use crate::wound::creature_wounds::CreatureWounds;
 
 /// Creatures' condition beyond the registry's health in the game world: the last tick each spared creature takes no
 /// harm until, past which harm reaches it again, each wounded online creature's open wounds, each online creature
-/// limping on low health, and the tick each creature was set to no health outside a hit, whose death the next step
-/// tells as the engine's update kills a creature no longer alive (`CEntityAlive::shedule_Update`).
+/// limping on low health or stamina, and the tick each creature was set to no health outside a hit, whose death the
+/// next step tells as the engine's update kills a creature no longer alive (`CEntityAlive::shedule_Update`).
 #[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct HealthStores {
   pub spared: Store<u64, Persistent>,
   pub wounds: Store<CreatureWounds, Online>,
-  /// Unable to run (`m_bLimping`, its health half), a row for each creature that limps.
+  /// Unable to run (`m_bLimping`), a row for each creature that limps of low health or stamina.
   pub limping: Store<(), Online>,
   pub killed: Store<u64, Persistent>,
 }

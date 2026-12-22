@@ -107,7 +107,11 @@ fn list_sources() -> Vec<PathBuf> {
 
   sources.push(PathBuf::from("../../pnpm-lock.yaml"));
 
-  for package in list_directory("../../packages") {
+  // A file beside the packages, such as one a file manager leaves, is none of them.
+  for package in list_directory("../../packages")
+    .into_iter()
+    .filter(|path| path.is_dir())
+  {
     sources.extend(
       list_directory(package)
         .into_iter()
