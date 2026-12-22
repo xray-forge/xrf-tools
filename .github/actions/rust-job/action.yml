@@ -1,8 +1,8 @@
 name: Rust job
 description: >
-  Prepare a job that builds Rust, in the one order the caches need: the pinned toolchain, the native SDKs, the Rust
-  cache, then sccache, which must start after the Rust cache restores so that cache's key stays put, then the cargo
-  tools. Caches are written from main only; every other ref restores main's entries.
+  Prepare a job that builds Rust, in the one order the caches need: the LFS files, the pinned toolchain, the
+  native SDKs, the Rust cache, then sccache, which must start after the Rust cache restores so that cache's key stays
+  put, then the cargo tools. Caches are written from main only; every other ref restores main's entries.
 
 inputs:
   native-sdks:
@@ -34,6 +34,9 @@ runs:
       run: |
         echo "::error::Unknown cache '${{ inputs.cache }}': use 'rust' or 'none'"
         exit 1
+
+    # Every build here may compile the renderer, which embeds these files and refuses a pointer in their place.
+    - uses: ./.github/actions/lfs-assets
 
     - uses: ./.github/actions/pinned-toolchain
 

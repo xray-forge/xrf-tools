@@ -34,8 +34,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: ./.github/actions/lfs-assets
-
       # Also caches the workspace crates, which content fingerprints keep fresh. A lockfile or manifest change makes a
       # new key, which restores the newest older entry and saves from `main`.
       - uses: ./.github/actions/rust-job
@@ -168,8 +166,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: ./.github/actions/lfs-assets
-
       - uses: pnpm/action-setup@v6
         with:
           package_json_file: package.json
@@ -228,8 +224,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: ./.github/actions/lfs-assets
-
       - uses: ./.github/actions/node
 
       # Restores the release dependencies `build-editor-windows` saves; the game's own compile through sccache.
@@ -266,8 +260,6 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
-
-      - uses: ./.github/actions/lfs-assets
 
       - uses: ./.github/actions/rust-job
 
