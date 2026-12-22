@@ -1,7 +1,6 @@
-use xrf_math::glam::Vec3;
-
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::cascade_stray::CascadeStray;
+use crate::feature::lighting::shadows::cascades::received_views::ReceivedViews;
 use crate::feature::lighting::shadows::cascades::shadow_prefetch::ShadowPrefetch;
 use crate::feature::lighting::shadows::level_shadows::{BANDS, RENEW_AHEAD, SWEEP_SLICES};
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
@@ -37,9 +36,9 @@ pub(crate) struct ShadowCascadeView {
   /// The scene's movable changes and the kinds of opaque dynamic casters its map last drew over its static or kept
   /// layer, none where it drew none: drawn again over its kept layer only once either changed.
   pub drawn_dynamic: Option<(usize, Vec<DrawableKind>)>,
-  /// The eye and look its trees were last drawn for, where they were drawn only about the camera's view: a swaying
-  /// cascade, or one whose trees went into its kept layer.
-  pub received_at: Option<(Vec3, Vec3)>,
+  /// The views its trees were last drawn for, where they were drawn only about the camera's: a swaying cascade, or
+  /// one whose trees went into its kept layer.
+  pub received: Option<ReceivedViews>,
   /// The level's clock a sweep of its trees' sway started at and the slice it draws next, while one runs.
   pub sway_sweep: Option<(LevelTime, u32)>,
   /// The layer of the static layers its next draw takes, and the contents it was drawn at, none before it was or since
@@ -68,7 +67,7 @@ impl ShadowCascadeView {
       has_drawn_moving: false,
       is_kept: false,
       drawn_dynamic: None,
-      received_at: None,
+      received: None,
       sway_sweep: None,
       static_layer: index as u32,
       drawn_static: None,
@@ -165,7 +164,7 @@ impl ShadowCascadeView {
     self.shown_static = None;
     self.is_kept = false;
     self.drawn_dynamic = None;
-    self.received_at = None;
+    self.received = None;
     self.sway_sweep = None;
   }
 
@@ -184,7 +183,7 @@ impl ShadowCascadeView {
     self.prefetch = None;
     self.is_kept = false;
     self.drawn_dynamic = None;
-    self.received_at = None;
+    self.received = None;
     self.sway_sweep = None;
   }
 }

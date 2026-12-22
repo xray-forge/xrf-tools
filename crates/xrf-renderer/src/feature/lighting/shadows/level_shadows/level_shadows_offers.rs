@@ -7,9 +7,9 @@ use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCasc
 use crate::feature::lighting::shadows::cascades::shadow_prefetch::ShadowPrefetch;
 use crate::feature::lighting::shadows::level_shadows::{
   BAND_PASSES, BAND_WAIT_MOST, BANDED_FROM, BANDS, CascadeOffer, CascadeRequest, CascadeSplit, KEPT_PASSES, KEPT_SEED,
-  LandedCasters, LevelShadows, NEAR_BLEND, NEAR_BLENDED, PREFETCH_HOLD, RECEIVED_MOVE_MOST, RECEIVED_TURN_MOST,
-  SEEN_GRID, SEEN_SHARES, STATIC_PASSES, SUN_SHADOW_EDGE, SWAY_PASSES, SWAY_SEEDS, SWEEP_MOST, SWEEP_SLICES,
-  SWEEP_TURNS, SeenPoint, WHOLE_PASSES, WHOLE_SEEDS,
+  LandedCasters, LevelShadows, NEAR_BLEND, NEAR_BLENDED, PREFETCH_HOLD, SEEN_GRID, SEEN_SHARES, STATIC_PASSES,
+  SUN_SHADOW_EDGE, SWAY_PASSES, SWAY_SEEDS, SWEEP_MOST, SWEEP_SLICES, SWEEP_TURNS, SeenPoint, WHOLE_PASSES,
+  WHOLE_SEEDS,
 };
 use crate::feature::lighting::shadows::shadow_frame::ShadowFrame;
 use crate::feature::scene::drawable::casters::shadow_caster_culling::ShadowCasterCulling;
@@ -246,10 +246,9 @@ impl LevelShadows {
 
   /// Offers the draw a cascade keeping a static layer wants this frame, while the trees sway or anything moves, as
   /// [`CascadeSplitState::choose`] chooses it: over its static layer, at the fit that layer was drawn at, while the
-  /// cascade's fit holds by it and nothing changed under it (the nearest cascade's only at the same snapped place, the
-  /// sun alone turned); else a new static layer at the cascade's fit. One opaque dynamic casters land in (`has_moving`)
-  /// draws them at once every frame they changed. Where its own draw waits, its kept layer's copy with them over it is
-  /// offered too, drawn in its place.
+  /// cascade's fit holds by it and nothing changed under it; else a new static layer at the cascade's fit. One opaque
+  /// dynamic casters land in (`has_moving`) draws them at once every frame they changed. Where its own draw waits, its
+  /// kept layer's copy with them over it is offered too, drawn in its place.
   fn offer_split(
     index: usize,
     cascade: &mut ShadowCascadeView,
@@ -268,20 +267,18 @@ impl LevelShadows {
 
       scene.is_changed_since(contents, |sphere| frustum.reaches(sphere))
     });
+    // The nearest is drawn at once whenever it asks, so asking ahead would only draw it more often.
+    let is_ahead: bool = index > 0;
     // A map about to stop holding is drawn anew while its draw may still wait.
-    let held_for: Option<u32> = cascade.follow_stray();
-    let is_held: bool = cascade.drawn_static.is_some()
-      && !is_changed
-      && if index == 0 {
-        current.is_held_in_place_by(&static_fit)
-      } else {
-        current.is_held_by(&static_fit) && held_for.is_none()
-      };
-    // Trees kept only where the camera saw their shadows are drawn again once it turned or moved far from where it was.
-    let is_left: bool = cascade.received_at.is_some_and(|(eye, look)| {
-      eye.distance(frame.camera.position) > RECEIVED_MOVE_MOST
-        || look.dot(frame.camera.get_look()) < RECEIVED_TURN_MOST.to_radians().cos()
-    });
+    let held_for: Option<u32> = cascade.follow_stray().filter(|_| is_ahead);
+    let is_held: bool =
+      cascade.drawn_static.is_some() && !is_changed && held_for.is_none() && current.is_held_by(&static_fit);
+    // Trees kept only where the camera saw their shadows are drawn again before it turns or moves past those kept.
+    let received_for: Option<u32> = cascade
+      .received
+      .as_mut()
+      .and_then(|received| received.follow(frame.camera))
+      .filter(|frames| is_ahead || *frames == 0);
     let interval: f32 = frame.settings.get_sway_interval(index);
     // The sweep under way, or one starting now, draws the slices its interval reached since it started, on its turns.
     let (started, first): (LevelTime, u32) = cascade
@@ -300,7 +297,7 @@ impl LevelShadows {
       is_dynamic_current,
       is_held,
       is_changed,
-      is_stale: cascade.drawn.is_none() || !is_held || cascade.is_swapped() || is_left,
+      is_stale: cascade.drawn.is_none() || !is_held || cascade.is_swapped() || received_for.is_some(),
       is_swayed: frame.settings.is_swaying(index)
         && frame
           .sway
@@ -327,8 +324,8 @@ impl LevelShadows {
       CascadeRequest {
         draw,
         fit: draw.get_fit(current, static_fit, cascade.drawn_fit),
-        is_urgent,
-        held_for,
+        is_urgent: is_urgent || received_for == Some(0),
+        held_for: held_for.into_iter().chain(received_for).min(),
         is_cached_while_waiting: state.is_cached_while_waiting(),
       },
     ))

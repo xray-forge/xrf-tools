@@ -2,6 +2,7 @@ use xrf_math::glam::{UVec4, Vec3, Vec4};
 use xrf_renderer_contract::{CameraView, RENDER_MAX_SHADOW_CASCADES, RenderRect};
 
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
+use crate::feature::lighting::shadows::cascades::received_views::ReceivedViews;
 use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCascadeView;
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
 use crate::feature::lighting::shadows::level_shadows::{
@@ -270,15 +271,22 @@ impl LevelShadows {
       .then(|| (frame.scene.get_movable_contents(), landed));
 
     // Swaying or kept trees are drawn only where their shadows can fall in view, so they follow the camera.
-    if matches!(draw, CascadeDraw::Static | CascadeDraw::Swaying) {
-      cascade.received_at = (cascade.is_kept || frame.settings.is_swaying(offer.index))
-        .then(|| (frame.camera.position, frame.camera.get_look()));
-    } else if draw == CascadeDraw::Full {
-      cascade.received_at = None;
+    match draw {
+      CascadeDraw::Static | CascadeDraw::Swaying => {
+        cascade.received =
+          (cascade.is_kept || frame.settings.is_swaying(offer.index)).then(|| ReceivedViews::new(frame.camera));
+      }
+      CascadeDraw::Banded(first, last) => {
+        if let Some(received) = &mut cascade.received {
+          received.note_swept(frame.camera, (first, last));
+        }
+      }
+      CascadeDraw::Full => cascade.received = None,
+      CascadeDraw::Cached => {}
     }
 
     if let Some(slot) = slot {
-      culls.set_received(slot, cascade.received_at.is_some());
+      culls.set_received(slot, cascade.received.is_some());
     }
 
     self.values.matrices[offer.index] = fit.view.get_view_projection();

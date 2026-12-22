@@ -80,10 +80,6 @@ const WHOLE_SEEDS: [f32; RENDER_MAX_SHADOW_CASCADES] = [0.35, 0.45, 0.7, 1.0];
 const SWAY_SEEDS: [f32; RENDER_MAX_SHADOW_CASCADES] = [0.12, 0.15, 0.25, 0.35];
 /// Milliseconds a kept layer's copy costs before the timer measured one.
 const KEPT_SEED: f32 = 0.12;
-/// Metres the camera moves and degrees it turns at most before trees kept only where it saw their shadows are drawn
-/// again, within the widening of the frustum they were kept for.
-const RECEIVED_MOVE_MOST: f32 = 4.0;
-const RECEIVED_TURN_MOST: f32 = 10.0;
 
 /// The share of a map's edge the sun's pass keeps a point off (`EDGE` in `common/sun_shadow.wgsl`).
 const SUN_SHADOW_EDGE: f32 = 0.02;
@@ -119,7 +115,7 @@ pub(crate) const SWEEP_TURNS: [(u64, u64); RENDER_MAX_SHADOW_CASCADES] = [(1, 0)
 /// The share of what a static layer may hold past which its next is drawn ahead.
 const PREFETCH_HOLD: f32 = 0.5;
 /// Frames before its map stops holding a cascade's static layer is asked for anew: with the frame it stops on, one for
-/// each cascade but the nearest, which draws every frame it moves.
+/// each cascade but the nearest, which is drawn at once whenever it asks.
 pub(crate) const RENEW_AHEAD: u32 = RENDER_MAX_SHADOW_CASCADES as u32 - 2;
 /// Static layers kept: one a cascade, and a second for each drawn ahead.
 const STATIC_LAYERS: u32 = (2 * RENDER_MAX_SHADOW_CASCADES - BANDED_FROM) as u32;

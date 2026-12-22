@@ -266,9 +266,9 @@ fn sun_cascade_is_held_by_its_map_through_a_clocks_turn_but_not_a_seek() {
   assert!(!fit_over(&camera, turned(0.01), 160.0, &LEVEL).is_held_by(&drawn));
 }
 
-// The nearest map holds through the clock's turn where its texels stay put, and not once the camera walks it a texel.
+// The nearest map, twenty metres across, holds through the clock's turn and a step's walk, and not a walk of a few.
 #[test]
-fn sun_cascade_is_held_in_place_by_its_map_through_a_clocks_turn_but_not_a_walk() {
+fn the_nearest_sun_cascade_is_held_through_a_clocks_turn_and_a_step() {
   let position: Vec3 = Vec3::new(0.0, 1.7, 0.0);
   let camera: CameraView = create_forward_camera(position);
   let light: Vec3 = Vec3::new(0.3, -1.0, 0.2).normalize();
@@ -276,16 +276,11 @@ fn sun_cascade_is_held_in_place_by_its_map_through_a_clocks_turn_but_not_a_walk(
   let nearest: f32 = get_depth_range(&LEVEL, light).nearest;
   let limit: f32 = 0.5 * 20.0 / 2048.0 / (-nearest + 20.0 / 16.0);
   let turned: Vec3 = glam::Quat::from_rotation_z(limit * 0.5) * light;
-  let walked: SunCascade = fit_over(
-    &create_forward_camera(position + Vec3::new(0.1, 0.0, 0.3)),
-    light,
-    20.0,
-    &LEVEL,
-  );
+  let walk = |metres: Vec3| fit_over(&create_forward_camera(position + metres), light, 20.0, &LEVEL);
 
-  assert!(fit_over(&camera, turned, 20.0, &LEVEL).is_held_in_place_by(&drawn));
-  assert!(walked.is_held_by(&drawn));
-  assert!(!walked.is_held_in_place_by(&drawn));
+  assert!(fit_over(&camera, turned, 20.0, &LEVEL).is_held_by(&drawn));
+  assert!(walk(Vec3::new(0.1, 0.0, 0.3)).is_held_by(&drawn));
+  assert!(!walk(Vec3::new(0.0, 0.0, 2.0)).is_held_by(&drawn));
 }
 
 // A two-metre caster whose sunward side stands `past` metres beyond the level's nearest along `light`.

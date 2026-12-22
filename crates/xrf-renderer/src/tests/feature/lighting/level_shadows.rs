@@ -5,6 +5,7 @@ use xrf_renderer_contract::{CameraFrustum, CameraView, RENDER_MAX_SHADOW_CASCADE
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::cascade_split_state::CascadeSplitState;
 use crate::feature::lighting::shadows::cascades::cascade_stray::CascadeStray;
+use crate::feature::lighting::shadows::cascades::received_views::ReceivedViews;
 use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCascadeView;
 use crate::feature::lighting::shadows::cascades::shadow_prefetch::ShadowPrefetch;
 use crate::feature::lighting::shadows::cascades::sun_shadow_maps::SunShadowMaps;
@@ -17,6 +18,7 @@ use crate::feature::scene::drawable::casters::shadow_caster_culling::ShadowCaste
 use crate::feature::scene::drawable::casters::shadow_caster_opacity::ShadowCasterOpacity;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
+use crate::feature::scene::statics::statics_feature::StaticsFeature;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
@@ -1009,13 +1011,32 @@ fn draws_translucent_casters_beside_the_maps_they_shadow() {
   }
 }
 
+// Flying 0.35 m a frame, the nearest cascade strays past the 1.25 m its map holds on every fourth, and asks for none
+// before: it never waits its turn, so asking ahead would only draw it more often.
+#[test]
+fn the_nearest_cascade_is_drawn_again_only_once_its_map_holds_no_more() {
+  let flown: Vec<Flown> = fly(&[]);
+  let moved: usize = flown
+    .windows(2)
+    .filter(|frames| frames[0].matrices[0] != frames[1].matrices[0])
+    .count();
+
+  assert!(
+    moved <= flown.len() / 3,
+    "drawn at a new fit on {moved} of {} frames",
+    flown.len()
+  );
+  assert!(flown.is_empty() || moved > 0);
+}
+
 /// What the sun samples the cascades by after a frame of a flight.
 struct Flown {
   matrices: [Mat4; RENDER_MAX_SHADOW_CASCADES],
   translucent_layers: [u32; RENDER_MAX_SHADOW_CASCADES],
 }
 
-/// Flies the camera over the swaying trees, `casters` standing about it, under a scheduler with no budget.
+/// Flies the camera over the swaying trees, `casters` standing about it, under a scheduler whose budget holds
+/// whatever is offered, so no draw waits on what else its frame draws.
 fn fly(casters: &[DynamicCasters]) -> Vec<Flown> {
   let mut flown: Vec<Flown> = Vec::new();
 
@@ -1052,7 +1073,7 @@ fn fly(casters: &[DynamicCasters]) -> Vec<Flown> {
     let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
     let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
 
-    scheduler.begin(0.0, &[], &[]);
+    scheduler.begin(1000.0, &[], &[]);
     shadows.prepare_cascades(device, &layout, &shadow, &mut scheduler);
     scheduler.grant();
     culls.begin(statics.cull.get_list_bytes());
@@ -1260,6 +1281,91 @@ fn a_stray_tells_how_soon_its_map_stops_holding() {
   let mut slow: CascadeStray = CascadeStray::default();
 
   assert_eq!(slow.follow(1e-12), Some(u32::MAX), "too slow to count the frames of");
+}
+
+// Trees kept only about the camera's view are asked for anew while the view turning to still lies within those kept,
+// however narrow its lens, and only once it used up most of what they were kept wider by.
+#[test]
+fn a_turning_view_stays_within_the_trees_kept_for_it_until_they_are_drawn_anew() {
+  const STEP: f32 = 0.2;
+
+  for lens in [10.0, 40.0, 67.5, 90.0] {
+    for (across, down) in [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.7, 0.7)] {
+      let kept: CameraView = camera(Vec3::ZERO, (30.0, 0.0), lens);
+      let planes: [Vec4; 6] = StaticsFeature::get_receivers(&kept);
+      let mut received: ReceivedViews = ReceivedViews::new(&kept);
+      let mut asked: Option<f32> = None;
+
+      for step in 1.. {
+        let turned: f32 = step as f32 * STEP;
+        let view: CameraView = camera(Vec3::ZERO, (30.0 + turned * across, turned * down), lens);
+        let held_for: Option<u32> = received.follow(&view);
+
+        if held_for == Some(0) {
+          let asked: f32 = asked.expect("asked for ahead");
+
+          assert!(turned - asked >= STEP, "lens {lens}: {asked} of {turned}");
+          assert!(
+            turned > lens * 0.1,
+            "lens {lens}: {turned} degrees is no use of its widening"
+          );
+
+          break;
+        }
+
+        asked = asked.or(held_for.map(|_| turned));
+
+        let inverse: Mat4 = view.get_view_projection().inverse();
+
+        for corner in [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] {
+          let seen: Vec3 = inverse.project_point3(Vec3::new(corner.0, corner.1, 0.01));
+
+          assert!(
+            planes.iter().all(|plane| plane.dot(seen.extend(1.0)) >= -1e-2),
+            "lens {lens}, turned {turned} by ({across}, {down}): corner {corner:?} left the trees kept"
+          );
+        }
+      }
+    }
+  }
+}
+
+#[test]
+fn a_view_that_moved_or_opened_its_lens_leaves_the_trees_kept_for_it() {
+  let kept: CameraView = camera(Vec3::ZERO, (0.0, 0.0), 20.0);
+  let follow = |view: CameraView| ReceivedViews::new(&kept).follow(&view);
+
+  assert_eq!(follow(kept), None);
+  assert_eq!(follow(camera(Vec3::X * 0.5, (0.0, 0.0), 20.0)), None);
+  assert_eq!(follow(camera(Vec3::X * 5.0, (0.0, 0.0), 20.0)), Some(0));
+  assert_eq!(follow(camera(Vec3::ZERO, (0.0, 0.0), 10.0)), None, "a narrower lens");
+  assert_eq!(
+    follow(camera(Vec3::ZERO, (0.0, 0.0), 67.5)),
+    Some(0),
+    "back from a scope"
+  );
+}
+
+// A sweep draws the trees anew for the camera it then has: a camera turning on needs no other draw of them, and one
+// turning back leaves the rows it drew though it is nowhere far from the view the map was first drawn for.
+#[test]
+fn a_sweep_keeps_the_trees_of_its_rows_for_the_view_it_drew_them_at() {
+  let look = |heading: f32| camera(Vec3::ZERO, (heading, 0.0), 67.5);
+  let is_left = |received: &ReceivedViews, heading: f32| received.clone().follow(&look(heading)) == Some(0);
+  let mut received: ReceivedViews = ReceivedViews::new(&look(0.0));
+
+  received.note_swept(&look(9.0), (0, SWEEP_SLICES / 2));
+  assert!(is_left(&received, 18.0), "the rows not swept yet");
+
+  received.note_swept(&look(9.0), (SWEEP_SLICES / 2, SWEEP_SLICES));
+  assert!(!is_left(&received, 18.0), "every row swept");
+  assert!(is_left(&received, -9.0), "back past the first view");
+
+  received.note_swept(&look(-9.0), (0, 1));
+  assert!(is_left(&received, -9.0), "one slice of the next sweep");
+
+  received.note_swept(&look(-9.0), (1, SWEEP_SLICES));
+  assert!(!is_left(&received, -9.0), "every slice of it");
 }
 
 // A map drawn anew before it stops holding is not where its next static layer, drawn ahead, is there in time.

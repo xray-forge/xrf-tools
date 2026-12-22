@@ -28,7 +28,7 @@ use crate::scene::static_scene::static_scene::StaticScene;
 
 /// What the camera's lens is scaled by for the frustum a sun cascade's trees are kept for: a third or so wider each way
 /// at the usual lenses, so a camera turning between the trees' redraws still finds their shadows drawn.
-const RECEIVER_WIDEN: f32 = 0.6;
+pub(crate) const RECEIVER_WIDEN: f32 = 0.6;
 
 /// The static scene as the view culls and draws it, with the depth pyramid the next frame's occlusion is tested
 /// against.
@@ -143,7 +143,7 @@ impl StaticsFeature {
 
   /// The planes a sun cascade's trees are kept within (`StaticCullUniform::receivers`): the camera's frustum through a
   /// lens `RECEIVER_WIDEN` wider, its sides and the plane through the eye, the last none.
-  fn get_receivers(view: &CameraView) -> [Vec4; 6] {
+  pub(crate) fn get_receivers(view: &CameraView) -> [Vec4; 6] {
     let mut projection: Mat4 = view.projection;
 
     projection.x_axis.x *= RECEIVER_WIDEN;
