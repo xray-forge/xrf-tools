@@ -42,18 +42,23 @@ impl TextureResolver {
     &self.shared_key
   }
 
-  /// Returns the key a texture reference resolves within: the shared tree's where it was found there or nowhere, so the
-  /// levels over these roots load it once, and else, found beside the level or not looked for yet, this source's own.
-  pub fn get_texture_scope(&self, reference: &str) -> &str {
+  /// Returns the key a texture reference resolves within, finding it through `host` where it is not yet: the shared
+  /// tree's where it lies there or nowhere, so the levels over these roots load it once, and this source's own beside
+  /// the level.
+  pub fn get_texture_scope(&self, host: &XrayVfsHost, reference: &str) -> &str {
     let Some(level) = self.scope.get_level() else {
       return &self.scope_key;
     };
+    let is_own = |logical_path: Option<&str>| logical_path.is_some_and(|path| Self::is_beside(path, level));
+    let known: Option<bool> = self.read_located().get(reference).map(is_own);
+    // Roots that cannot be mounted hold it nowhere.
+    let is_own: bool = known.unwrap_or_else(|| {
+      self
+        .locate(host, reference)
+        .is_ok_and(|logical_path| is_own(logical_path.as_deref()))
+    });
 
-    match self.read_located().get(reference) {
-      Some(Some(logical_path)) if !Self::is_beside(logical_path, level) => &self.shared_key,
-      Some(None) => &self.shared_key,
-      _ => &self.scope_key,
-    }
+    if is_own { &self.scope_key } else { &self.shared_key }
   }
 
   /// Adds references resolved elsewhere, such as a level's lights, details, particles and spawned models.
@@ -66,10 +71,10 @@ impl TextureResolver {
     self.write_located().forget(names);
   }
 
-  /// Returns a stamp of the loose file a texture was read from, from its size and modification time; `None` when
-  /// unread, archived or gone.
+  /// Returns a stamp of the loose file a texture is read from, from its size and modification time; `None` when archived
+  /// or nowhere.
   pub fn get_stamp(&self, host: &XrayVfsHost, reference: &str) -> Option<u64> {
-    let logical_path: String = self.read_located().get(reference)??.to_owned();
+    let logical_path: String = self.locate(host, reference).ok()??;
     let stamp: Option<XrayFileStamp> = match host
       .search(&self.roots)
       .ok()?
@@ -93,33 +98,8 @@ impl TextureResolver {
   ///
   /// Returns an error when the roots cannot be mounted or the file cannot be read.
   pub fn read(&self, host: &XrayVfsHost, reference: &str) -> XrfResult<Option<Vec<u8>>> {
-    let (known, epoch): (Option<Option<String>>, u64) = {
-      let located: RwLockReadGuard<'_, LocatedTextures> = self.read_located();
-
-      (
-        located.get(reference).map(|path| path.map(str::to_owned)),
-        located.get_epoch(),
-      )
-    };
-
-    if known == Some(None) {
-      return Ok(None);
-    }
-
-    let search: XraySearch = self.search(host)?;
-    let logical_path: Option<String> = match known {
-      Some(located) => located,
-      None => {
-        let located: Option<String> = self.scope.locate_texture(&search, reference);
-
-        self.write_located().keep(reference, located.clone(), epoch);
-
-        located
-      }
-    };
-
-    match logical_path {
-      Some(logical_path) => search.read(&logical_path).map(Some),
+    match self.locate(host, reference)? {
+      Some(logical_path) => self.search(host)?.read(&logical_path).map(Some),
       None => Ok(None),
     }
   }
@@ -142,6 +122,25 @@ impl TextureResolver {
       });
 
     logical_path.map(|path| search.read(&path)).transpose()
+  }
+
+  /// Returns the logical path a reference resolves to, `None` for nowhere: as found before, else looked for as the engine
+  /// loader does and kept, unless it was forgotten meanwhile.
+  fn locate(&self, host: &XrayVfsHost, reference: &str) -> XrfResult<Option<String>> {
+    let epoch: u64 = {
+      let located: RwLockReadGuard<'_, LocatedTextures> = self.read_located();
+
+      if let Some(known) = located.get(reference) {
+        return Ok(known.map(str::to_owned));
+      }
+
+      located.get_epoch()
+    };
+    let found: Option<String> = self.scope.locate_texture(&self.search(host)?, reference);
+
+    self.write_located().keep(reference, found.clone(), epoch);
+
+    Ok(found)
   }
 
   /// Returns a search over the roots, with failures as asset errors.

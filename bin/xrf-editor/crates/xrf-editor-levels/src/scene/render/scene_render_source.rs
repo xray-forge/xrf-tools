@@ -153,7 +153,7 @@ impl ShownSource for SceneRenderSource {
 
 impl RenderAssetSource for SceneRenderSource {
   fn get_texture_scope(&self, reference: &str) -> &str {
-    self.textures.get_texture_scope(reference)
+    self.textures.get_texture_scope(self.assets.get_host(), reference)
   }
 
   /// An occluder's fill made here, any other texture read from the scene's game data.

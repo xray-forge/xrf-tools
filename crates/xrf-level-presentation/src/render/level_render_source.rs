@@ -265,7 +265,7 @@ impl LevelRenderSource {
 
 impl RenderAssetSource for LevelRenderSource {
   fn get_texture_scope(&self, reference: &str) -> &str {
-    self.textures.get_texture_scope(reference)
+    self.textures.get_texture_scope(&self.host, reference)
   }
 
   fn read_texture(&self, reference: &str) -> XrfResult<Option<Vec<u8>>> {

@@ -4,7 +4,8 @@ use xrf_error::XrfResult;
 pub trait RenderAssetSource: Send + Sync + 'static {
   /// What a texture reference resolves within: two sources stating the same scope for a reference read the same file
   /// for it, so the renderer loads it once for both, and two stating different ones are never given each other's. A
-  /// level's texture found in the shared tree states the shared tree's scope, so the levels over one tree share it.
+  /// level's texture found in the shared tree states the shared tree's scope, so the levels over one tree share it. It
+  /// changes only where the file moved (`forget_textures`), so a texture is never loaded under two.
   fn get_texture_scope(&self, reference: &str) -> &str;
 
   /// How coarsely its textures load whatever the renderer is set to, nought to four as `RenderSettings::texture_lod`;
