@@ -8,8 +8,8 @@ use crate::change::XrayDiskJournal;
 use crate::source::directory::WalkedEntry;
 
 /// What one directory of a loose tree holds, read without entering the directories below it, every path relative to the
-/// tree's root. Directory links and hidden staging siblings (`.<name>.xrf-…`) are left out, so a directory a writer
-/// stages a whole tree in is never entered.
+/// tree's root. Directory links, a repository's `.git` and hidden staging siblings (`.<name>.xrf-…`) are left out, so
+/// neither what git stores nor a directory a writer stages a whole tree in is ever entered.
 #[derive(Debug, Default)]
 pub(crate) struct WalkedDirectory {
   /// Its files and directories, in name order.
@@ -19,6 +19,10 @@ pub(crate) struct WalkedDirectory {
 }
 
 impl WalkedDirectory {
+  /// What git keeps a repository in: a directory, or a file naming one in a worktree. The engine registers neither, as
+  /// it skips what is hidden and git hides this on Windows, while `glob` passes a dot name over elsewhere.
+  pub(crate) const GIT_NAME: &'static str = ".git";
+
   /// Reads the directory at `relative` below `root`; what cannot be read is warned about and skipped.
   pub(crate) fn read(root: &Path, relative: &Path) -> Self {
     let mut walked: Self = Self::default();
@@ -67,8 +71,13 @@ impl WalkedDirectory {
   /// Takes one entry, unless it is left out: a file or directory into `named`, by its name and whether it is a
   /// directory, a journal into its own list.
   fn take(&mut self, relative: &Path, entry: &DirEntry, named: &mut Vec<(OsString, bool)>) -> io::Result<()> {
-    let kind: FileType = entry.file_type()?;
     let name: OsString = entry.file_name();
+
+    if name == Self::GIT_NAME {
+      return Ok(());
+    }
+
+    let kind: FileType = entry.file_type()?;
 
     if !StagedFile::is_sibling(&name) {
       if kind.is_dir() || kind.is_file() {

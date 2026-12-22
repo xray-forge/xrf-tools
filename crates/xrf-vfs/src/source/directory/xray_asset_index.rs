@@ -10,7 +10,7 @@ use crate::path::{
   XrayCollisionSite, XrayLogicalPath, XrayPathCollision, is_component_prefix, normalize, normalize_host_relative,
   resolve_host_relative,
 };
-use crate::source::directory::{DirectoryAssetIndex, IndexedAsset};
+use crate::source::directory::{DirectoryAssetIndex, IndexedAsset, WalkedDirectory};
 
 /// Maps X-Ray logical paths onto the files of one physical directory.
 #[derive(Clone, Debug)]
@@ -86,16 +86,18 @@ impl XrayAssetIndex {
   }
 
   /// Whether the engine registers a normalized path as a loose file, as `CLocatorAPI::ProcessOne` decides it: not
-  /// under or at a name `ignore_name` drops, and not a volume, which is opened as an archive. It looks for the
-  /// extension after the path's last dot, as `strext` does, wherever that dot stands.
+  /// under or at `.git` ([`WalkedDirectory::GIT_NAME`]) or a name `ignore_name` drops, and not a volume, which is
+  /// opened as an archive. It looks for the extension after the path's last dot, as `strext` does, wherever that dot
+  /// stands.
   ///
   /// `ignore_name` also lists `Thumbs.db` and `.VC.db`, but compares them with the lowercased path, so they never
   /// match; both are volumes by extension anyway.
   fn is_registered_loose(logical_path: &str) -> bool {
     let is_ignored: bool = logical_path.split('\\').any(|part| {
-      Self::ENGINE_IGNORED_SUFFIXES
-        .iter()
-        .any(|suffix| part.ends_with(suffix))
+      part == WalkedDirectory::GIT_NAME
+        || Self::ENGINE_IGNORED_SUFFIXES
+          .iter()
+          .any(|suffix| part.ends_with(suffix))
     });
     let is_volume: bool = logical_path
       .rsplit_once('.')
@@ -264,6 +266,8 @@ mod tests {
           "bin/xrgame.iobj",
           "engine.sln",
           "tools.pdb/readme.txt",
+          ".git/config",
+          ".gitattributes",
         ],
       ),
       &[],
@@ -271,6 +275,10 @@ mod tests {
     .expect("the paths index");
 
     assert!(index.find("configs\\system.ltx").expect("valid path").is_some());
+    assert!(
+      index.find(".gitattributes").expect("valid path").is_some(),
+      "only what git keeps in its own directory is left out"
+    );
 
     for path in [
       "patch.db0",
@@ -281,15 +289,17 @@ mod tests {
       "bin\\xrgame.iobj",
       "engine.sln",
       "tools.pdb\\readme.txt",
+      ".git\\config",
     ] {
       assert!(index.find(path).expect("valid path").is_none(), "'{path}'");
     }
 
     let changed: XrayAssetIndex = index
-      .with_changes(&["textures\\new.db2", "configs\\new.ltx"], &[])
+      .with_changes(&["textures\\new.db2", ".git\\index", "configs\\new.ltx"], &[])
       .expect("the index takes the changes");
 
     assert!(changed.find("textures\\new.db2").expect("valid path").is_none());
+    assert!(changed.find(".git\\index").expect("valid path").is_none());
     assert!(changed.find("configs\\new.ltx").expect("valid path").is_some());
   }
 

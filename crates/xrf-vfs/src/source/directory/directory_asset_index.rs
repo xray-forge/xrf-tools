@@ -15,8 +15,8 @@ pub(crate) struct DirectoryAssetIndex {
 
 impl DirectoryAssetIndex {
   /// Indexes files below `root` recursively in relative-path order, after cleaning up interrupted commits, one
-  /// directory at a time on this thread. Directory links and hidden staging siblings (`.<name>.xrf-…`) are skipped;
-  /// unreadable entries are warned about and skipped.
+  /// directory at a time on this thread. Directory links, `.git` and hidden staging siblings (`.<name>.xrf-…`) are
+  /// skipped; unreadable entries are warned about and skipped.
   ///
   /// A journal found may be settled only where no commit of this process can be under way, as under a host's mount
   /// lock.
@@ -115,7 +115,8 @@ mod tests {
 
   use crate::source::directory::DirectoryAssetIndex;
 
-  // Names around a separator's order, files beside directories and a deep branch: both walks answer one sorted list.
+  // Names around a separator's order, files beside directories and a deep branch: both walks answer one sorted list,
+  // with nothing a repository keeps for itself.
   #[test]
   fn both_reads_answer_the_same_files_in_path_order() {
     let root: PathBuf = GeneratedTree::fill_with(
@@ -128,6 +129,8 @@ mod tests {
         "textures/b.dds",
         "textures/a/a.dds",
         "a.txt",
+        ".git/config",
+        "textures/.git/lfs/objects/00/a.dds",
       ],
       "payload",
     )
