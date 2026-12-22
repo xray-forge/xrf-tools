@@ -15,6 +15,7 @@ tier = "system"
 
 [dependencies]
 libm = { workspace = true }
+log = { workspace = true }
 serde = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }

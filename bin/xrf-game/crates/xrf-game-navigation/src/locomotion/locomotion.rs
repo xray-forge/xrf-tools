@@ -1,24 +1,27 @@
 use std::f32::consts::TAU;
 
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::{ObjectPlace, ObjectRecord};
+use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRecord};
 use xrf_math::glam::Vec3;
 
 use crate::locomotion::locomotion_context::LocomotionContext;
 use crate::locomotion::locomotion_settings::LocomotionSettings;
 use crate::locomotion::move_target::MoveTarget;
-use crate::navigation::navigation_grid::NavigationGrid;
+use crate::navigation::move_status::MoveStatus;
+use crate::navigation::navigation_raycast::NavigationRaycast;
 
 /// Locomotion, a game loop system: moves each online object with a move target toward it at the target's speed in
-/// the level's plane, stands it on the navigation grid's ground (its height following in step off the grid), and turns
-/// it toward where it travels at its section's rotation rate. Places are written as moves, and only when they change.
-/// It keeps no state: navigation sets the targets in the world's navigation stores, which a step reads.
+/// the level's plane, over the navigation grid's links and on its ground, and turns it toward where it travels at its
+/// section's rotation rate. Where no link leads on it stands, its move failed. On a level without a grid heights follow
+/// the targets'. Places are written as moves, and only when they change. It keeps no state: navigation sets the targets
+/// in the world's navigation stores, which a step reads.
 #[derive(Clone, Copy, Debug)]
 pub struct Locomotion;
 
 impl Locomotion {
-  /// Advances every object with a target in id order, standing it on the navigation grid's ground where the grid covers
-  /// it. One whose section has no settings stands, as the patrol command refuses it.
+  /// Advances every object with a target in id order, as far as the navigation grid's links lead. One they stop, or
+  /// that stands off the grid, has its move failed unless its request is reached where it stands. One whose section has
+  /// no settings stands, as the patrol command refuses it.
   pub fn step(time: &LoopTime, context: LocomotionContext<'_>) {
     let LocomotionContext {
       config,
@@ -27,6 +30,7 @@ impl Locomotion {
       navigation_grid,
     } = context;
     let step: f32 = time.step.as_secs_f32();
+    let mut failed: Vec<ObjectId> = Vec::new();
 
     for (id, target) in stores.targets.iter() {
       let Some(place) = objects.get_place(id) else {
@@ -39,15 +43,44 @@ impl Locomotion {
       else {
         continue;
       };
-      let advanced: ObjectPlace = Self::advance(place, target, settings, step);
-      let moved: ObjectPlace = match navigation_grid {
-        Some(grid) => Self::ground(advanced, &place, grid),
-        None => advanced,
-      };
+      let mut moved: ObjectPlace = Self::advance(place, target, settings, step);
+
+      if let Some(grid) = navigation_grid {
+        let walk: Option<NavigationRaycast> = grid.raycast(place.position, place.level_vertex, moved.position);
+
+        match walk {
+          Some(walk) => {
+            moved.position = walk.location.position;
+            moved.level_vertex = Some(walk.location.level_vertex);
+          }
+          None => moved = place,
+        }
+
+        let is_stopped: bool = walk.is_none_or(|walk| walk.is_blocked);
+        let is_reached: bool = stores
+          .requests
+          .get(id)
+          .is_some_and(|request| request.is_reached_at(moved.position));
+
+        if is_stopped && !is_reached {
+          if walk.is_none() {
+            log::debug!(
+              "Object {id} stands off the level's AI map at {}, so its move fails",
+              place.position
+            );
+          }
+
+          failed.push(id);
+        }
+      }
 
       if moved != place {
         objects.move_to(id, moved);
       }
+    }
+
+    for id in failed {
+      stores.statuses.insert(id, MoveStatus::Failed, time.tick);
     }
   }
 
@@ -83,22 +116,6 @@ impl Locomotion {
       direction: Vec3::new(place.direction.x, yaw, place.direction.z),
       level_vertex: Some(target.level_vertex),
       ..place
-    }
-  }
-
-  /// Returns `moved` stood on the ground of `grid`: its height on the plane of the node under it and its level vertex
-  /// that node's, found from the vertex `from` stood on and its height. Off the grid or over a cell with no node,
-  /// `moved` is kept as [`Self::advance`] gave it.
-  pub fn ground(moved: ObjectPlace, from: &ObjectPlace, grid: &NavigationGrid) -> ObjectPlace {
-    let probe: Vec3 = Vec3::new(moved.position.x, from.position.y, moved.position.z);
-
-    match grid.project_point(probe, from.level_vertex) {
-      Some(location) => ObjectPlace {
-        position: location.position,
-        level_vertex: Some(location.level_vertex),
-        ..moved
-      },
-      None => moved,
     }
   }
 

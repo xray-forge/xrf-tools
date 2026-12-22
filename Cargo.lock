@@ -9785,6 +9785,7 @@ name = "xrf-game-navigation"
 version = "0.1.0"
 dependencies = [
  "libm",
+ "log",
  "serde",
  "uuid",
  "xrf-collections",

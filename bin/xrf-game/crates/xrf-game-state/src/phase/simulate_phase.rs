@@ -81,7 +81,7 @@ impl GameState {
           time,
           LocomotionContext {
             config: &self.static_data.navigation,
-            stores: &stores.navigation,
+            stores: &mut stores.navigation,
             objects,
             navigation_grid: self.level.navigation_grid.as_ref(),
           },

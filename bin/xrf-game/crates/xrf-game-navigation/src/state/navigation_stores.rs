@@ -9,8 +9,8 @@ use crate::navigation::move_status::MoveStatus;
 use crate::patrol::patrol_route::PatrolRoute;
 
 /// Creatures' movement goals and progress in the game world: each patrol follower's route, each formation follower's
-/// slot, each object's move request and how it stood at navigation's last step, and the move target locomotion moves
-/// it toward. Goal sources write the requests, navigation the statuses and targets.
+/// slot, each object's move request and how it stood at the last step, and the move target locomotion moves it toward.
+/// Goal sources write the requests, navigation the statuses and targets, and locomotion fails a move it cannot walk.
 #[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct NavigationStores {
   /// Each patrol follower's place on its patrol. xray16: `CPatrolPathManager`.
@@ -19,7 +19,7 @@ pub struct NavigationStores {
   pub slots: Store<FormationSlot, Online>,
   /// Move requests by object, written by goal sources.
   pub requests: Store<MoveRequest, Online>,
-  /// Status of each request at navigation's last step; none for a request made since.
+  /// Status of each request at the last step; none for a request made since.
   pub statuses: Store<MoveStatus, Online>,
   /// Move targets by object, set by navigation.
   pub targets: Store<MoveTarget, Online>,

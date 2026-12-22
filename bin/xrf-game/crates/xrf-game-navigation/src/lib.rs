@@ -27,6 +27,7 @@ pub use crate::navigation::navigation::Navigation;
 pub use crate::navigation::navigation_context::NavigationContext;
 pub use crate::navigation::navigation_grid::NavigationGrid;
 pub use crate::navigation::navigation_location::NavigationLocation;
+pub use crate::navigation::navigation_raycast::NavigationRaycast;
 pub use crate::patrol::patrol_command::PatrolCommand;
 pub use crate::patrol::patrol_command_context::PatrolCommandContext;
 pub use crate::patrol::patrol_context::PatrolContext;

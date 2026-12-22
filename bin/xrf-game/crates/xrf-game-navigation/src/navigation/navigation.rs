@@ -1,9 +1,7 @@
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::{ObjectId, ObjectPlace};
-use xrf_math::glam::Vec3;
+use xrf_game_objects::ObjectId;
 
 use crate::locomotion::move_target::MoveTarget;
-use crate::navigation::move_request::MoveRequest;
 use crate::navigation::move_status::MoveStatus;
 use crate::navigation::navigation_context::NavigationContext;
 use crate::state::navigation_stores::NavigationStores;
@@ -17,8 +15,9 @@ pub struct Navigation;
 
 impl Navigation {
   /// Writes each request's target and status in id order, and drops the targets and statuses of objects with no
-  /// request. A request of an object with no place, or of a dead creature, which stays where it fell, fails. A status
-  /// or target equal to the one held is left unwritten, so its row keeps the tick it last changed on.
+  /// request. A request of an object with no place, or of a dead creature, which stays where it fell, fails, and a
+  /// failed one stays failed until a new request takes its place. A status or target equal to the one held is left
+  /// unwritten, so its row keeps the tick it last changed on.
   pub fn step(time: &LoopTime, NavigationContext { stores, objects }: NavigationContext<'_>) {
     let tick: u64 = time.tick;
     let NavigationStores {
@@ -44,8 +43,9 @@ impl Navigation {
         .get_creatures()
         .get(id)
         .is_some_and(|creature| !creature.is_alive());
-      let Some(place) = objects.get_place(id).filter(|_| !is_dead) else {
-        if statuses.get(id) != Some(&MoveStatus::Failed) {
+      let has_failed: bool = statuses.get(id) == Some(&MoveStatus::Failed);
+      let Some(place) = objects.get_place(id).filter(|_| !is_dead && !has_failed) else {
+        if !has_failed {
           statuses.insert(id, MoveStatus::Failed, tick);
         }
 
@@ -53,7 +53,11 @@ impl Navigation {
 
         continue;
       };
-      let status: MoveStatus = Self::judge(&place, request);
+      let status: MoveStatus = if request.is_reached_at(place.position) {
+        MoveStatus::Reached
+      } else {
+        MoveStatus::Moving
+      };
       let target: MoveTarget = MoveTarget {
         position: request.goal,
         speed: request.speed,
@@ -67,18 +71,6 @@ impl Navigation {
       if targets.get(id) != Some(&target) {
         targets.insert(id, target, tick);
       }
-    }
-  }
-
-  /// Returns whether an object standing at `place` has reached `request`'s goal, measured in the level's plane: the
-  /// object stands on the ground, which a goal placed above or below it need not touch.
-  fn judge(place: &ObjectPlace, request: &MoveRequest) -> MoveStatus {
-    let offset: Vec3 = place.position - request.goal;
-
-    if offset.x * offset.x + offset.z * offset.z <= request.acceptance_radius * request.acceptance_radius {
-      MoveStatus::Reached
-    } else {
-      MoveStatus::Moving
     }
   }
 }

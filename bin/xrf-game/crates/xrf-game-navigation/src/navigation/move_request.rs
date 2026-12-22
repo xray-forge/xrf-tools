@@ -18,4 +18,12 @@ pub struct MoveRequest {
 impl MoveRequest {
   /// Distance within which a patrol point is reached (`CPatrolPathManager`).
   pub const ACCEPTANCE_RADIUS: f32 = 0.1;
+
+  /// Whether an object standing at `position` has reached the goal, measured in the level's plane: the object stands on
+  /// the ground, which a goal placed above or below it need not touch.
+  pub fn is_reached_at(&self, position: Vec3) -> bool {
+    let offset: Vec3 = position - self.goal;
+
+    offset.x * offset.x + offset.z * offset.z <= self.acceptance_radius * self.acceptance_radius
+  }
 }

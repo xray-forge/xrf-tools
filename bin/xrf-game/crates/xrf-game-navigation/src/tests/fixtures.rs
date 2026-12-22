@@ -193,13 +193,8 @@ const NO_LINK: u32 = (1 << 23) - 1;
 pub(crate) fn navigation_grid() -> NavigationGrid {
   let flat: u16 = Vector3d::new(0.0, 1.0, 0.0).to_compressed_normal();
   let node = |column: u32, row: u32, height: u16, plane: u16, links: [u32; 4]| LevelAiNode {
-    links,
-    high_cover: [0; 4],
-    low_cover: [0; 4],
     plane,
-    packed_xz: column * 2 + row,
-    packed_y: height,
-    light: 0,
+    ..grid_node(column * 2 + row, height, links)
   };
   let nodes: [LevelAiNode; 5] = [
     node(0, 0, 0, flat, [NO_LINK, 1, 3, NO_LINK]),
@@ -214,6 +209,45 @@ pub(crate) fn navigation_grid() -> NavigationGrid {
     ),
     node(2, 0, 1_000, flat, [3, NO_LINK, NO_LINK, NO_LINK]),
   ];
+
+  create_grid(&nodes, 4, 2)
+}
+
+/// Creates a grid of one-metre cells from the origin, three along x by three along z, each flat at its height by
+/// column then row, in thousandths of a metre, and linked across its four sides. Node `column * 3 + row` is its cell's.
+pub(crate) fn square_grid(heights: [[u16; 3]; 3]) -> NavigationGrid {
+  let nodes: Vec<LevelAiNode> = (0..9)
+    .map(|index: u32| {
+      let (column, row): (u32, u32) = (index / 3, index % 3);
+      let links: [u32; 4] = [
+        if column > 0 { index - 3 } else { NO_LINK },
+        if row < 2 { index + 1 } else { NO_LINK },
+        if column < 2 { index + 3 } else { NO_LINK },
+        if row > 0 { index - 1 } else { NO_LINK },
+      ];
+
+      grid_node(index, heights[column as usize][row as usize], links)
+    })
+    .collect();
+
+  create_grid(&nodes, 3, 3)
+}
+
+/// Creates a flat node at `height` in packed cell `cell`.
+fn grid_node(cell: u32, height: u16, links: [u32; 4]) -> LevelAiNode {
+  LevelAiNode {
+    links,
+    high_cover: [0; 4],
+    low_cover: [0; 4],
+    plane: Vector3d::new(0.0, 1.0, 0.0).to_compressed_normal(),
+    packed_xz: cell,
+    packed_y: height,
+    light: 0,
+  }
+}
+
+/// Creates the grid of `nodes` over `columns` by `rows` one-metre cells, heights to 65.535 m.
+fn create_grid(nodes: &[LevelAiNode], columns: u8, rows: u8) -> NavigationGrid {
   let header: LevelAiHeader = LevelAiHeader {
     version: LevelAiVersion::CsCop as u32,
     count: nodes.len() as u32,
@@ -221,11 +255,11 @@ pub(crate) fn navigation_grid() -> NavigationGrid {
     size_y: 65.535,
     bounds: Aabb {
       min: Vector3d::new(0.0, 0.0, 0.0),
-      max: Vector3d::new(3.0, 65.535, 1.0),
+      max: Vector3d::new(f32::from(columns - 1), 65.535, f32::from(rows - 1)),
     },
     guid: Uuid::nil(),
   };
-  let packed: LevelAiNodes = LevelAiNodes::from_nodes(LevelAiVersion::CsCop, &nodes).expect("the test nodes pack");
+  let packed: LevelAiNodes = LevelAiNodes::from_nodes(LevelAiVersion::CsCop, nodes).expect("the test nodes pack");
 
   NavigationGrid::new(header, packed).expect("the test grid reads")
 }
@@ -386,7 +420,7 @@ impl World {
       &self.time,
       LocomotionContext {
         config: &self.config,
-        stores: &self.stores,
+        stores: &mut self.stores,
         objects: &mut self.objects,
         navigation_grid: None,
       },

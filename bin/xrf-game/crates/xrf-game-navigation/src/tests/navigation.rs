@@ -6,13 +6,17 @@ use xrf_game_world::{Online, Store};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
+use crate::config::navigation_config::NavigationConfig;
+use crate::locomotion::locomotion::Locomotion;
+use crate::locomotion::locomotion_context::LocomotionContext;
 use crate::locomotion::move_target::MoveTarget;
 use crate::navigation::move_request::MoveRequest;
 use crate::navigation::move_status::MoveStatus;
 use crate::navigation::navigation::Navigation;
 use crate::navigation::navigation_context::NavigationContext;
+use crate::navigation::navigation_grid::NavigationGrid;
 use crate::state::navigation_stores::NavigationStores;
-use crate::tests::fixtures::{LEVEL, create};
+use crate::tests::fixtures::{LEVEL, config, create, navigation_grid};
 
 const GOAL: Vec3 = Vec3::new(5.0, 1.0, 0.0);
 
@@ -137,6 +141,71 @@ fn fails_the_walk_of_a_creature_that_dies_and_leaves_it_where_it_fell() {
 
   assert_eq!(stores.statuses.get(dog).copied(), Some(MoveStatus::Failed));
   assert_eq!(stores.targets.get(dog), None);
+}
+
+#[test]
+fn keeps_a_failed_move_failed_until_a_new_request_takes_its_place() {
+  let mut objects: ObjectRegistry = ObjectRegistry::default();
+  let dog: ObjectId = create(&mut objects, "dog", ClsId::SmDogS, Vec3::ZERO, LEVEL);
+  let mut stores: NavigationStores = NavigationStores::default();
+
+  stores.request_move(dog, request(), 0);
+  step(&mut stores, &objects);
+  stores.statuses.insert(dog, MoveStatus::Failed, 0);
+  step(&mut stores, &objects);
+
+  assert_eq!(stores.statuses.get(dog).copied(), Some(MoveStatus::Failed));
+  assert_eq!(stores.targets.get(dog), None, "walked no further");
+
+  stores.request_move(dog, request(), 0);
+  step(&mut stores, &objects);
+
+  assert_eq!(stores.statuses.get(dog).copied(), Some(MoveStatus::Moving));
+}
+
+/// Asks a dog at `start` to `goal` over the test navigation grid and returns how its move stands two seconds on.
+fn walk_over_grid(start: Vec3, goal: Vec3) -> Option<MoveStatus> {
+  let grid: NavigationGrid = navigation_grid();
+  let config: NavigationConfig = config();
+  let mut objects: ObjectRegistry = ObjectRegistry::default();
+  let dog: ObjectId = create(&mut objects, "dog", ClsId::SmDogS, start, LEVEL);
+  let mut stores: NavigationStores = NavigationStores::default();
+
+  stores.request_move(dog, MoveRequest { goal, ..request() }, 0);
+
+  for _ in 0..200 {
+    step(&mut stores, &objects);
+    Locomotion::step(
+      &LoopTime::new(Duration::from_millis(10)),
+      LocomotionContext {
+        config: &config,
+        stores: &mut stores,
+        objects: &mut objects,
+        navigation_grid: Some(&grid),
+      },
+    );
+  }
+
+  stores.statuses.get(dog).copied()
+}
+
+#[test]
+fn reaches_a_goal_just_past_the_grids_edge_and_fails_one_beyond_its_radius() {
+  let start: Vec3 = Vec3::new(2.0, 1.0, 0.0);
+
+  // The cell ends at x 2.5; the radius is a tenth of a metre.
+  assert_eq!(
+    walk_over_grid(start, Vec3::new(2.55, 1.0, 0.0)),
+    Some(MoveStatus::Reached)
+  );
+  assert_eq!(
+    walk_over_grid(start, Vec3::new(2.65, 1.0, 0.0)),
+    Some(MoveStatus::Failed)
+  );
+  // Off the grid, but already there.
+  let off: Vec3 = Vec3::new(3.0, 1.0, 0.0);
+
+  assert_eq!(walk_over_grid(off, off), Some(MoveStatus::Reached));
 }
 
 #[test]

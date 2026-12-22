@@ -11,6 +11,7 @@ use crate::locomotion::locomotion::Locomotion;
 use crate::locomotion::locomotion_context::LocomotionContext;
 use crate::locomotion::locomotion_settings::LocomotionSettings;
 use crate::locomotion::move_target::MoveTarget;
+use crate::navigation::move_status::MoveStatus;
 use crate::navigation::navigation_grid::NavigationGrid;
 use crate::state::navigation_stores::NavigationStores;
 use crate::tests::fixtures::{LEVEL, config, create, navigation_grid};
@@ -116,7 +117,7 @@ fn moves_an_object_by_a_hand_written_target_writing_its_place_as_a_move() {
       &time,
       LocomotionContext {
         config: &config,
-        stores: &stores,
+        stores: &mut stores,
         objects: &mut objects,
         navigation_grid: None,
       },
@@ -132,9 +133,17 @@ fn moves_an_object_by_a_hand_written_target_writing_its_place_as_a_move() {
   assert_eq!(objects.get_teleports(dog).count, 0, "moved, never teleported");
 }
 
-/// Walks a dog from `start` toward `goal` at a metre a second over the test navigation grid, returning its place after
-/// each of `ticks` ticks of ten milliseconds.
-fn walk_on_grid(start: Vec3, goal: Vec3, ticks: usize) -> Vec<ObjectPlace> {
+/// A dog's walk over the test navigation grid.
+struct GridWalk {
+  /// Its place after each tick.
+  places: Vec<ObjectPlace>,
+  /// How its move stood at the end; `None` while locomotion failed nothing.
+  status: Option<MoveStatus>,
+}
+
+/// Walks a dog from `start` toward `goal` at a metre a second over the test navigation grid for `ticks` ticks of ten
+/// milliseconds.
+fn walk_on_grid(start: Vec3, goal: Vec3, ticks: usize) -> GridWalk {
   let grid: NavigationGrid = navigation_grid();
   let mut objects: ObjectRegistry = ObjectRegistry::default();
   let dog: ObjectId = create(&mut objects, "dog", ClsId::SmDogS, start, LEVEL);
@@ -144,26 +153,32 @@ fn walk_on_grid(start: Vec3, goal: Vec3, ticks: usize) -> Vec<ObjectPlace> {
 
   stores.targets.insert(dog, target(goal, 1.0), 0);
 
-  (0..ticks)
+  let places: Vec<ObjectPlace> = (0..ticks)
     .map(|_| {
       Locomotion::step(
         &time,
         LocomotionContext {
           config: &config,
-          stores: &stores,
+          stores: &mut stores,
           objects: &mut objects,
           navigation_grid: Some(&grid),
         },
       );
       objects.get_place(dog).expect("a place")
     })
-    .collect()
+    .collect();
+
+  GridWalk {
+    places,
+    status: stores.statuses.get(dog).copied(),
+  }
 }
 
 #[test]
 fn follows_the_plane_of_a_slope_writing_the_node_it_stands_on() {
   // The target floats 3 m up, so a height following it would climb a metre and a half by the slope's centre.
-  let walked: Vec<ObjectPlace> = walk_on_grid(Vec3::ZERO, Vec3::new(2.0, 3.0, 0.0), 250);
+  let walk: GridWalk = walk_on_grid(Vec3::ZERO, Vec3::new(2.0, 3.0, 0.0), 250);
+  let walked: &[ObjectPlace] = &walk.places;
   // By the cell a point rounds into, as the grid finds it.
   let ground = |x: f32| match (x + 0.5).floor() as i32 {
     0 => 0.0,
@@ -171,7 +186,7 @@ fn follows_the_plane_of_a_slope_writing_the_node_it_stands_on() {
     _ => 1.0,
   };
 
-  for place in &walked {
+  for place in walked {
     assert!(
       (place.position.y - ground(place.position.x)).abs() < 1e-4,
       "{} off the ground",
@@ -183,28 +198,35 @@ fn follows_the_plane_of_a_slope_writing_the_node_it_stands_on() {
   assert_eq!(walked[99].level_vertex, Some(3), "the slope's node, not the target's");
   assert_eq!(walked[249].position.xz(), Vec3::new(2.0, 3.0, 0.0).xz());
   assert_eq!(walked[249].level_vertex, Some(4));
+  assert_eq!(walk.status, None, "nothing failed");
 }
 
 #[test]
-fn falls_back_to_the_targets_height_off_the_grid() {
-  // From the flat node at 1 m into the empty cell from x 2.5 on, toward a target 3 m up at its centre.
-  let goal: Vec3 = Vec3::new(3.0, 3.0, 0.0);
-  let walked: Vec<ObjectPlace> = walk_on_grid(Vec3::new(2.0, 1.0, 0.0), goal, 120);
+fn stands_at_the_grids_last_linked_cell_and_fails_the_move() {
+  // From the flat node at 1 m toward a target 3 m up over the empty cell from x 2.5 on.
+  let walked: GridWalk = walk_on_grid(Vec3::new(2.0, 1.0, 0.0), Vec3::new(3.0, 3.0, 0.0), 120);
+  let stood: ObjectPlace = walked.places[119];
 
-  assert!((walked[39].position.y - 1.0).abs() < 1e-4, "{}", walked[39].position);
-  assert_eq!(walked[39].level_vertex, Some(4));
+  assert_near(stood.position, Vec3::new(2.49, 1.0, 0.0));
+  assert_eq!(stood.level_vertex, Some(4), "the node it stands on, not the target's");
+  assert_eq!(walked.places[60].position, stood.position, "still since it got there");
+  assert_eq!(walked.status, Some(MoveStatus::Failed));
+}
 
-  let off: ObjectPlace = walked[69];
+#[test]
+fn leaves_a_creature_off_the_grid_where_it_stands_and_fails_the_move() {
+  let start: Vec3 = Vec3::new(3.0, 1.0, 0.0);
+  let walked: GridWalk = walk_on_grid(start, Vec3::ZERO, 10);
 
-  assert!(off.position.y > 1.0 && off.position.y < 3.0, "{}", off.position);
-  assert_eq!(off.level_vertex, Some(9), "the target's vertex off the grid");
-  assert_eq!(walked[119].position, goal);
+  assert_eq!(walked.places[9].position, start);
+  assert_eq!(walked.status, Some(MoveStatus::Failed));
 }
 
 #[test]
 fn walks_the_same_bits_twice() {
   let bits = || -> Vec<[u32; 4]> {
     walk_on_grid(Vec3::new(0.0, 0.0, 0.3), Vec3::new(3.0, 3.0, -0.2), 400)
+      .places
       .iter()
       .map(|place| {
         [
@@ -242,7 +264,7 @@ fn leaves_an_object_at_its_target_and_one_of_a_section_with_no_settings_where_th
     &LoopTime::new(Duration::from_millis(10)),
     LocomotionContext {
       config: &config,
-      stores: &stores,
+      stores: &mut stores,
       objects: &mut objects,
       navigation_grid: None,
     },

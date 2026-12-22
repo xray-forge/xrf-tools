@@ -7,7 +7,7 @@ Moves creatures across a level. Four systems run in order, between player moveme
 | `PatrolRoutes`   | Goal: walks a creature along a patrol and requests its moves.                                 |
 | `FormationSlots` | Goal: keeps squad followers in their slots behind the commander and requests their moves.     |
 | `Navigation`     | Turns move requests into targets and reports each request as `Moving`, `Reached` or `Failed`. |
-| `Locomotion`     | Moves each object toward its target and writes its place to the registry.                     |
+| `Locomotion`     | Moves each object toward its target over the AI map, or fails a move no link leads on for.    |
 
 The systems keep no state. Per-object rows live in `NavigationStores`, owned by the game world. What no step writes
 lives in the game's static data: creature speeds in `NavigationConfig`, and the spawn's patrols and game graph, which
@@ -55,15 +55,19 @@ past the last slot stand still.
 - **Moving:** each step moves an object toward its target at most at the target's speed, in the level's plane, never
   overshooting, and turns it toward its travel direction. All maths is done in software or with basic float operations,
   so recordings replay the same on every platform.
-- **Height:** where the level's AI map (`NavigationGrid`, from `level.ai`) has a node under the new position, the object
-  stands on that node and takes its id as its level vertex. Off the map, its height follows the target's in proportion
-  to the distance covered, and it takes the target's level vertex.
+- **Over the AI map:** each step is a `NavigationGrid::raycast` over the level's `level.ai`, from cell to linked cell,
+  so a creature never leaves the map or passes a wall it marks. It stands on the node it ends on and takes its id as
+  its level vertex. A link is crossed whatever its height; a corner only where the links lead both ways round it. On a
+  level without an AI map, its height follows the target's in proportion to the distance covered, and it takes the
+  target's level vertex.
 - **Node lookup:** `NavigationGrid::find_node` tries the last node first, then its four neighbours, then a binary search
   over the sorted cells. With stacked floors in one cell, it takes the highest at or below the point, else the lowest
   above it, as X-Ray does.
 - **Arrival** is judged in the level's plane, since the ground a walker stands on need not touch its goal.
-- **Failure:** a request for an object with no place, or a dead creature, fails, so a corpse stays where it fell and its
-  patrol ends.
+- **Failure:** a request fails for an object with no place, a dead creature, one standing off the AI map (logged), and
+  one whose straight way no link leads on along, which stands at the last cell's edge; either is still reached within
+  the acceptance radius. A failed request stays failed until a new one takes its place: a patrol ends, and a follower
+  asks again within a second.
 
 The stores are saved; the configs are read once at game start and shared. The crate depends on the loop, the object
 registry, the world's stores, the game graph, configs and `xrf-level`'s AI map, never on another system.
