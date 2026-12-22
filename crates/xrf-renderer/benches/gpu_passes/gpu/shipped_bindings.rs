@@ -1,5 +1,6 @@
 use wgpu::util::{BufferInitDescriptor, DeviceExt};
 use xrf_collections::BTreeMap;
+use xrf_renderer_core::BufferInit;
 
 use crate::gpu::gpu_pass_timer::GpuPassTimer;
 use crate::gpu::shipped_binding::ShippedBinding;
@@ -117,11 +118,14 @@ impl ShippedBindings {
 
   /// A buffer a shader binds either way, holding `contents`.
   pub(crate) fn create_buffer(timer: &GpuPassTimer, label: &str, contents: &[u8]) -> wgpu::Buffer {
-    timer.device.create_buffer_init(&BufferInitDescriptor {
-      label: Some(label),
-      contents,
-      usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_SRC,
-    })
+    BufferInit::create(
+      &timer.device,
+      &BufferInitDescriptor {
+        label: Some(label),
+        contents,
+        usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_SRC,
+      },
+    )
   }
 
   /// A picture `width` texels across and `height` down of one grey channel and an alpha, `shade` answering a texel's

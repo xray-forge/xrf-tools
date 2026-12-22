@@ -1,5 +1,7 @@
+mod fixtures;
 mod frame_task;
 mod late_pipelines;
+mod lost_gpu;
 mod render_queue;
 mod retry_backoff;
 mod skeleton_feedback;

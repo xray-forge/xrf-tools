@@ -37,6 +37,12 @@ impl RenderThread {
       RenderCommand::Handled { reply } => {
         let _ = reply.send(());
       }
+      #[cfg(test)]
+      RenderCommand::LoseGpu => {
+        if let Some(context) = self.get_context() {
+          context.device.destroy();
+        }
+      }
       RenderCommand::Stop { reply } => {
         self.viewports.clear();
         self.retains.clear();

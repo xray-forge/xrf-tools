@@ -1,6 +1,6 @@
-use wgpu::util::DeviceExt;
 use xrf_math::glam::{UVec4, Vec4};
 use xrf_renderer_contract::RenderLevelAiMap;
+use xrf_renderer_core::BufferInit;
 
 use crate::feature::scene::ai_map::ai_map_field::AiMapField;
 use crate::feature::scene::ai_map::ai_map_uniform::AiMapUniform;
@@ -62,11 +62,14 @@ impl AiMapLevel {
     }
 
     let create = |label: &str, words: &[u32]| {
-      device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-        label: Some(label),
-        contents: bytemuck::cast_slice(if words.is_empty() { &[0u32] } else { words }),
-        usage: wgpu::BufferUsages::STORAGE,
-      })
+      BufferInit::create(
+        device,
+        &wgpu::util::BufferInitDescriptor {
+          label: Some(label),
+          contents: bytemuck::cast_slice(if words.is_empty() { &[0u32] } else { words }),
+          usage: wgpu::BufferUsages::STORAGE,
+        },
+      )
     };
 
     Some(Self {

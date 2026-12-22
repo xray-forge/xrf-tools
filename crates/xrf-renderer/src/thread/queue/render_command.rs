@@ -186,6 +186,9 @@ pub enum RenderCommand {
   Handled {
     reply: Sender<()>,
   },
+  /// Loses the GPU, as a driver's reset does.
+  #[cfg(test)]
+  LoseGpu,
   /// Detaches every viewport and stops the thread at once, answering once the GPU is let go; an attach sent after it
   /// keeps the thread running and lets the answer go unsent.
   Stop {

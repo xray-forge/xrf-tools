@@ -5,7 +5,8 @@ What any wgpu renderer needs, and nothing about what it draws. It knows no scene
 It holds:
 
 - the **frame graph**, which orders, culls, pools and times a frame's passes;
-- **allocators and stores** that keep GPU data;
+- **allocators and stores** that keep GPU data, and `BufferInit` and `GpuErrorScopes`, by which a GPU lost or out of
+  memory is an error rather than a panic;
 - **shader structs, bind groups and permutations** declared once in Rust, with the derives of
   [xrf-renderer-derive](../xrf-renderer-derive/README.md), re-exported here;
 - the **pipeline cache**.

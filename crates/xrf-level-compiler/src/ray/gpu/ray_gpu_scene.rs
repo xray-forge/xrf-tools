@@ -3,8 +3,7 @@ use std::sync::mpsc;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_geometry::{BvhTracer, Tracer};
-use xrf_renderer_core::wgpu::util::DeviceExt;
-use xrf_renderer_core::{RayQueryDevice, wgpu};
+use xrf_renderer_core::{BufferInit, GpuErrorScopes, RayQueryDevice, wgpu};
 
 use crate::ray::gpu::ray_gpu_alpha_face::RayGpuAlphaFace;
 use crate::ray::gpu::ray_gpu_alpha_texture::RayGpuAlphaTexture;
@@ -53,20 +52,20 @@ impl RayGpuScene {
   ///
   /// # Errors
   ///
-  /// Returns an error when wgpu refuses a buffer or the structure.
+  /// Returns an error when the GPU refuses a buffer or the structure, is out of memory or is lost.
   pub(crate) fn new(device: &RayQueryDevice, tracer: &BvhTracer, shadows: &ShadowMaterials) -> XrfResult<Self> {
     let RayQueryDevice {
       device: gpu,
       queue,
       name,
     } = device.clone();
-    let scope: wgpu::ErrorScopeGuard = gpu.push_error_scope(wgpu::ErrorFilter::Validation);
+    let scopes: GpuErrorScopes = GpuErrorScopes::push(&gpu);
     let RaySplitFaces {
       opaque,
       alpha: alpha_corners,
       skips,
     } = Self::split_faces(tracer, shadows)?;
-    let storage = |label: &str, bytes: &[u8], usage: wgpu::BufferUsages| -> wgpu::Buffer {
+    let storage = |label: &str, bytes: &[u8], usage: wgpu::BufferUsages| -> XrfResult<wgpu::Buffer> {
       // A binding cannot be empty: an empty array is bound as one element of the widest record.
       let padded: Vec<u8> = if bytes.is_empty() {
         vec![0; size_of::<RayGpuAlphaFace>()]
@@ -74,27 +73,38 @@ impl RayGpuScene {
         bytes.to_vec()
       };
 
-      gpu.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-        label: Some(label),
-        contents: &padded,
-        usage: wgpu::BufferUsages::STORAGE | usage,
-      })
+      BufferInit::try_create(
+        &gpu,
+        &wgpu::util::BufferInitDescriptor {
+          label: Some(label),
+          contents: &padded,
+          usage: wgpu::BufferUsages::STORAGE | usage,
+        },
+      )
+    };
+    let model = |corners: &[[f32; 3]]| -> XrfResult<wgpu::Buffer> {
+      storage(
+        "ray model",
+        bytemuck::cast_slice(corners),
+        wgpu::BufferUsages::BLAS_INPUT,
+      )
     };
     let geometries: [(wgpu::Buffer, wgpu::BlasTriangleGeometrySizeDescriptor); 2] = [
-      (&opaque, wgpu::AccelerationStructureGeometryFlags::OPAQUE),
+      (
+        model(&opaque)?,
+        &opaque,
+        wgpu::AccelerationStructureGeometryFlags::OPAQUE,
+      ),
       // Each alpha face asked about once a ray, as the product needs.
       (
+        model(&alpha_corners)?,
         &alpha_corners,
         wgpu::AccelerationStructureGeometryFlags::NO_DUPLICATE_ANY_HIT_INVOCATION,
       ),
     ]
-    .map(|(corners, flags)| {
+    .map(|(buffer, corners, flags)| {
       (
-        storage(
-          "ray model",
-          bytemuck::cast_slice(corners),
-          wgpu::BufferUsages::BLAS_INPUT,
-        ),
+        buffer,
         wgpu::BlasTriangleGeometrySizeDescriptor {
           vertex_format: wgpu::VertexFormat::Float32x3,
           vertex_count: corners.len() as u32,
@@ -168,13 +178,13 @@ impl RayGpuScene {
         "ray alpha faces",
         bytemuck::cast_slice(&alpha_faces),
         wgpu::BufferUsages::empty(),
-      ),
+      )?,
       storage(
         "ray alpha textures",
         bytemuck::cast_slice(&alpha_textures),
         wgpu::BufferUsages::empty(),
-      ),
-      storage("ray alpha", &alpha, wgpu::BufferUsages::empty()),
+      )?,
+      storage("ray alpha", &alpha, wgpu::BufferUsages::empty())?,
     ];
     let mut layout: Vec<wgpu::BindGroupLayoutEntry> = vec![wgpu::BindGroupLayoutEntry {
       binding: 0,
@@ -213,7 +223,7 @@ impl RayGpuScene {
       entries: &entries,
     });
 
-    if let Some(error) = pollster::block_on(scope.pop()) {
+    if let Some(error) = scopes.pop() {
       return Err(XrfError::invalid(format!(
         "The GPU '{name}' refused the ray model: {error}"
       )));
@@ -288,7 +298,7 @@ impl RayGpuScene {
     entries: [&str; COUNT],
     constants: &[(&str, f64)],
   ) -> XrfResult<[wgpu::ComputePipeline; COUNT]> {
-    let scope: wgpu::ErrorScopeGuard = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
+    let scopes: GpuErrorScopes = GpuErrorScopes::push(&self.device);
     let module: wgpu::ShaderModule = self.device.create_shader_module(wgpu::ShaderModuleDescriptor {
       label: Some(label),
       source: wgpu::ShaderSource::Wgsl(format!("{}\n{source}", include_str!("ray_scene.wgsl")).into()),
@@ -312,7 +322,7 @@ impl RayGpuScene {
       })
     });
 
-    if let Some(error) = pollster::block_on(scope.pop()) {
+    if let Some(error) = scopes.pop() {
       let messages: Vec<String> = pollster::block_on(module.get_compilation_info())
         .messages
         .iter()
@@ -345,7 +355,7 @@ impl RayGpuScene {
     record: impl FnOnce(&mut wgpu::ComputePass<'_>),
     read: impl FnOnce(&[u8]) -> T,
   ) -> XrfResult<T> {
-    let scope: wgpu::ErrorScopeGuard = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
+    let scopes: GpuErrorScopes = GpuErrorScopes::push(&self.device);
     let mut encoder: wgpu::CommandEncoder = self
       .device
       .create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some(label) });
@@ -386,7 +396,7 @@ impl RayGpuScene {
         .map_err(|error| unfinished(&error))?;
     }
 
-    if let Some(error) = pollster::block_on(scope.pop()) {
+    if let Some(error) = scopes.pop() {
       return Err(XrfError::invalid(format!(
         "The GPU '{}' refused the {label}: {error}",
         self.name

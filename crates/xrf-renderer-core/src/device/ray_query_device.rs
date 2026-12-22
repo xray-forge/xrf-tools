@@ -4,6 +4,7 @@
 )]
 
 use std::path::Path;
+use std::sync::Arc;
 
 use xrf_error::{XrfError, XrfResult};
 
@@ -116,6 +117,11 @@ impl RayQueryDevice {
       ..Default::default()
     }))
     .map_err(|error| XrfError::internal(format!("The GPU '{name}' did not start: {error}")))?;
+
+    // Without a handler wgpu ends the process on an error no scope catches, running out of memory among them.
+    device.on_uncaptured_error(Arc::new(|error: wgpu::Error| {
+      log::error!("GPU error: {error}");
+    }));
 
     Ok(Self { device, queue, name })
   }

@@ -2,6 +2,7 @@ use std::time::{Duration, Instant};
 
 use xrf_collections::VecDeque;
 
+use crate::device::GpuErrorScopes;
 use crate::graph::compile::{CompiledPass, EncodeGroup};
 use crate::graph::execute::compute_context::ComputeContext;
 use crate::graph::execute::encoder_context::EncoderContext;
@@ -38,8 +39,7 @@ impl GroupRecorder<'_> {
     xrf_profiler::scope!("encode group", group.name);
 
     let recording: Instant = Instant::now();
-    let out_of_memory: wgpu::ErrorScopeGuard = self.device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
-    let validation: wgpu::ErrorScopeGuard = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
+    let scopes: GpuErrorScopes = GpuErrorScopes::push(self.device);
     let begin = || {
       self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
         label: Some(group.name),
@@ -136,7 +136,7 @@ impl GroupRecorder<'_> {
         record,
         finish: finished,
       },
-      error: pollster::block_on(validation.pop()).or(pollster::block_on(out_of_memory.pop())),
+      error: scopes.pop(),
     }
   }
 

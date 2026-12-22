@@ -1,3 +1,5 @@
+use xrf_error::XrfResult;
+
 use crate::scene::texture::sequence::decoded_sequence::DecodedSequence;
 use crate::scene::texture::sequence::texture_sequence_timing::TextureSequenceTiming;
 use crate::scene::texture::staged_texture::StagedTexture;
@@ -17,25 +19,30 @@ pub(crate) struct PlayedSequence {
 impl PlayedSequence {
   /// Stages a sequence's frames and its first shown (`DecodedTexture::stage_layers`), answering it with the view its
   /// slot binds and the copies a frame records before it plays.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the device refuses either texture, is out of memory or is lost.
   pub(crate) fn stage(
     device: &wgpu::Device,
     sequence: &DecodedSequence,
-  ) -> (Self, wgpu::TextureView, [StagedTexture; 2]) {
+  ) -> XrfResult<(Self, wgpu::TextureView, [StagedTexture; 2])> {
     let frames: StagedTexture = sequence.frames.stage_layers(
       device,
       "texture sequence frames",
       sequence.get_count(),
       wgpu::TextureUsages::COPY_SRC,
-    );
-    let shown: StagedTexture = sequence
-      .frames
-      .stage_layers(device, "level texture", 1, wgpu::TextureUsages::empty());
+    )?;
+    let shown: StagedTexture =
+      sequence
+        .frames
+        .stage_layers(device, "level texture", 1, wgpu::TextureUsages::empty())?;
     let view: wgpu::TextureView = shown.get_texture().create_view(&wgpu::TextureViewDescriptor {
       dimension: Some(wgpu::TextureViewDimension::D2),
       ..Default::default()
     });
 
-    (
+    Ok((
       Self {
         frames: frames.get_texture().clone(),
         shown: shown.get_texture().clone(),
@@ -45,7 +52,7 @@ impl PlayedSequence {
       },
       view,
       [frames, shown],
-    )
+    ))
   }
 
   /// Copies the frame due `elapsed_ms` into the clock into the shown texture, every level of it, where another shows.

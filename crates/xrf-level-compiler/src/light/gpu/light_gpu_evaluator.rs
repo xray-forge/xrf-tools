@@ -2,8 +2,7 @@ use std::sync::{Mutex, MutexGuard};
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::parallel::prelude::*;
-use xrf_renderer_core::wgpu;
-use xrf_renderer_core::wgpu::util::DeviceExt;
+use xrf_renderer_core::{BufferInit, wgpu};
 
 use crate::light::gpu::light_gpu_batch::LightGpuBatch;
 use crate::light::gpu::light_gpu_cluster::LightGpuCluster;
@@ -45,7 +44,7 @@ impl LightGpuEvaluator {
   ///
   /// # Errors
   ///
-  /// Returns an error when the GPU refuses the shader or the pipeline.
+  /// Returns an error when the GPU refuses the shader or the pipeline, cannot make the lights' buffer or is lost.
   pub(crate) fn new(scene: RayGpuScene, lights: &LightSources) -> XrfResult<Self> {
     let read: wgpu::BufferBindingType = wgpu::BufferBindingType::Storage { read_only: true };
     let layout: wgpu::BindGroupLayout = scene.create_layout(
@@ -81,11 +80,14 @@ impl LightGpuEvaluator {
       sources.push(bytemuck::Zeroable::zeroed());
     }
 
-    let lights: wgpu::Buffer = scene.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-      label: Some("lights"),
-      contents: bytemuck::cast_slice(&sources),
-      usage: wgpu::BufferUsages::STORAGE,
-    });
+    let lights: wgpu::Buffer = BufferInit::try_create(
+      &scene.device,
+      &wgpu::util::BufferInitDescriptor {
+        label: Some("lights"),
+        contents: bytemuck::cast_slice(&sources),
+        usage: wgpu::BufferUsages::STORAGE,
+      },
+    )?;
 
     Ok(Self {
       scene,

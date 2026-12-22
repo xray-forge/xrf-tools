@@ -1,4 +1,4 @@
-use wgpu::util::DeviceExt;
+use xrf_renderer_core::BufferInit;
 
 /// The rays a water draw leaves the scene pass while every pixel traces ("Trace all water"), in place of a frame-sized
 /// request list.
@@ -55,10 +55,13 @@ impl WaterRays {
 
     words[Self::CALIBRATION_RATIO] = 1.0_f32.to_bits();
 
-    device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-      label: Some(&format!("{label} calibration")),
-      contents: bytemuck::cast_slice(&words),
-      usage: wgpu::BufferUsages::STORAGE,
-    })
+    BufferInit::create(
+      device,
+      &wgpu::util::BufferInitDescriptor {
+        label: Some(&format!("{label} calibration")),
+        contents: bytemuck::cast_slice(&words),
+        usage: wgpu::BufferUsages::STORAGE,
+      },
+    )
   }
 }

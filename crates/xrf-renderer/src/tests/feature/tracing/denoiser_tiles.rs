@@ -1,5 +1,6 @@
 use xrf_collections::BTreeSet;
 use xrf_math::glam::Vec4;
+use xrf_renderer_core::BufferInit;
 
 use crate::feature::tracing::reflections::draw::denoiser_tile_mask::DenoiserTileMask;
 use crate::feature::tracing::reflections::draw::reflection_pass::ReflectionPass;
@@ -133,7 +134,7 @@ fn fs_test_shade() -> @location(0) vec4<f32> {{
     },
   );
   let buffer = |contents: &[u32], usage: wgpu::BufferUsages| -> wgpu::Buffer {
-    wgpu::util::DeviceExt::create_buffer_init(
+    BufferInit::create(
       device,
       &wgpu::util::BufferInitDescriptor {
         label: None,

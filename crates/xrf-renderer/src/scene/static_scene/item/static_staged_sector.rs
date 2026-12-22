@@ -1,6 +1,7 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_material::XraySurfaceDescriptor;
 use xrf_renderer_contract::{StaticGeometryWords, StaticLayout, StaticSector, StaticVertexWords};
+use xrf_renderer_core::BufferInit;
 use xrf_visual::{SectorInstanceGroup, SectorPackage, SectorProgressive, SectorSurface, VisualDrawRange};
 
 use crate::scene::static_scene::draw::static_class::StaticClass;
@@ -36,7 +37,8 @@ impl StaticStagedSector {
   ///
   /// # Errors
   ///
-  /// Returns an error when the sector's geometry is past the largest buffer the device makes.
+  /// Returns an error when the sector's geometry is past the largest buffer the device makes, or the device is
+  /// out of memory or lost.
   pub(crate) fn stage(
     device: &wgpu::Device,
     sector: StaticSector,
@@ -72,37 +74,22 @@ impl StaticStagedSector {
       )));
     }
 
-    let staging: Option<wgpu::Buffer> = (bytes > 0).then(|| {
-      let staging: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some("sector staging"),
-        size: bytes,
-        usage: wgpu::BufferUsages::MAP_WRITE | wgpu::BufferUsages::COPY_SRC,
-        mapped_at_creation: true,
-      });
+    let write = |mapped: &mut wgpu::BufferViewMut| {
+      for (geometry, range) in geometries.iter().zip(&ranges) {
+        let words: &[u8] = bytemuck::cast_slice(&geometry.words);
+        let indices: &[u8] = bytemuck::cast_slice(&geometry.indices);
 
-      {
-        let mut mapped: wgpu::BufferViewMut = staging
-          .slice(..)
-          .get_mapped_range_mut()
-          .expect("a buffer mapped at its creation");
-
-        for (geometry, range) in geometries.iter().zip(&ranges) {
-          let words: &[u8] = bytemuck::cast_slice(&geometry.words);
-          let indices: &[u8] = bytemuck::cast_slice(&geometry.indices);
-
-          mapped
-            .slice(range.vertex_offset as usize..range.index_offset as usize)
-            .copy_from_slice(words);
-          mapped
-            .slice(range.index_offset as usize..range.index_offset as usize + indices.len())
-            .copy_from_slice(indices);
-        }
+        mapped
+          .slice(range.vertex_offset as usize..range.index_offset as usize)
+          .copy_from_slice(words);
+        mapped
+          .slice(range.index_offset as usize..range.index_offset as usize + indices.len())
+          .copy_from_slice(indices);
       }
-
-      staging.unmap();
-
-      staging
-    });
+    };
+    let staging: Option<wgpu::Buffer> = (bytes > 0)
+      .then(|| BufferInit::stage(device, "sector staging", bytes, write))
+      .transpose()?;
     let is_cut_out = |surface: &SectorSurface| -> bool {
       StaticSurfaceBuilder::plan(surface, descriptors.get(surface.shader_id as usize))
         .is_some_and(|plan| plan.class == StaticClass::CutOut)

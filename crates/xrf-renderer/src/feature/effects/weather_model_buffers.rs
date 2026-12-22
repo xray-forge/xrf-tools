@@ -1,5 +1,5 @@
-use wgpu::util::DeviceExt;
 use xrf_renderer_contract::RenderWeatherModel;
+use xrf_renderer_core::BufferInit;
 
 /// A model the weather draws, on the GPU: rain's splash, which every landing drop draws a copy of, or a thunderbolt.
 /// Its vertices in renderer space, a position then a coordinate each, and its indices.
@@ -37,11 +37,14 @@ impl WeatherModelBuffers {
     });
     let index_count: u32 = (indices.len() / 3 * 3) as u32;
     let buffer = |label: &str, contents: &[u8]| {
-      device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-        label: Some(label),
-        contents: if contents.is_empty() { &[0; 16] } else { contents },
-        usage: wgpu::BufferUsages::STORAGE,
-      })
+      BufferInit::create(
+        device,
+        &wgpu::util::BufferInitDescriptor {
+          label: Some(label),
+          contents: if contents.is_empty() { &[0; 16] } else { contents },
+          usage: wgpu::BufferUsages::STORAGE,
+        },
+      )
     };
 
     Self {

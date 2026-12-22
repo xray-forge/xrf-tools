@@ -1,8 +1,7 @@
-use wgpu::util::DeviceExt;
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::RenderHelperOptions;
 use xrf_renderer_core::{
-  FrameGraph, GraphBuffer, GraphBufferAccess, GraphColorAttachment, GraphDepthAttachment, GraphTexture,
+  BufferInit, FrameGraph, GraphBuffer, GraphBufferAccess, GraphColorAttachment, GraphDepthAttachment, GraphTexture,
   GraphTextureDescriptor,
 };
 
@@ -439,11 +438,14 @@ struct HelperMarks {
 impl HelperMarks {
   /// `marks` uploaded and bound by `layout`.
   fn new(device: &wgpu::Device, marks: &[[u32; 2]], layout: &wgpu::BindGroupLayout) -> Self {
-    let buffer: wgpu::Buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-      label: Some("helper marks"),
-      contents: bytemuck::cast_slice(marks),
-      usage: wgpu::BufferUsages::STORAGE,
-    });
+    let buffer: wgpu::Buffer = BufferInit::create(
+      device,
+      &wgpu::util::BufferInitDescriptor {
+        label: Some("helper marks"),
+        contents: bytemuck::cast_slice(marks),
+        usage: wgpu::BufferUsages::STORAGE,
+      },
+    );
     let group: wgpu::BindGroup = device.create_bind_group(&wgpu::BindGroupDescriptor {
       label: Some("helper marks"),
       layout,

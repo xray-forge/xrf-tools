@@ -1,6 +1,6 @@
-use wgpu::util::DeviceExt;
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::RenderOverlay;
+use xrf_renderer_core::BufferInit;
 
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::scene::level::page::skeleton_style::SkeletonStyle;
@@ -88,11 +88,14 @@ impl LevelOverlays {
       lines: Self::create_vertices(device, "overlay lines", &lines),
       points: Self::create_vertices(device, "overlay points", &points),
       sun: sun.map(|sun| {
-        device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-          label: Some("overlay sun"),
-          contents: bytemuck::cast_slice(&sun),
-          usage: wgpu::BufferUsages::VERTEX,
-        })
+        BufferInit::create(
+          device,
+          &wgpu::util::BufferInitDescriptor {
+            label: Some("overlay sun"),
+            contents: bytemuck::cast_slice(&sun),
+            usage: wgpu::BufferUsages::VERTEX,
+          },
+        )
       }),
       skeleton,
       skeleton_lines: None,
@@ -163,11 +166,14 @@ impl LevelOverlays {
   ) -> Option<(wgpu::Buffer, u32)> {
     (!vertices.is_empty()).then(|| {
       (
-        device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-          label: Some(label),
-          contents: bytemuck::cast_slice(vertices),
-          usage: wgpu::BufferUsages::VERTEX,
-        }),
+        BufferInit::create(
+          device,
+          &wgpu::util::BufferInitDescriptor {
+            label: Some(label),
+            contents: bytemuck::cast_slice(vertices),
+            usage: wgpu::BufferUsages::VERTEX,
+          },
+        ),
         vertices.len() as u32,
       )
     })

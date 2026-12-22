@@ -1,31 +1,22 @@
+use xrf_error::{XrfError, XrfResult};
+use xrf_renderer_core::GpuErrorScopes;
+
 use crate::scene::texture::decoded_texture::DecodedTexture;
 
 impl DecodedTexture {
   /// Makes a texture of it on the GPU, every level of every layer written, and answers its view: a cube's, a volume's
   /// slices as an array, or a two dimensional one.
-  pub(crate) fn upload(&self, device: &wgpu::Device, queue: &wgpu::Queue, label: &str) -> wgpu::TextureView {
-    self
-      .upload_layers(device, queue, label, self.layers, wgpu::TextureUsages::empty())
-      .create_view(&wgpu::TextureViewDescriptor {
-        dimension: Some(self.get_view_dimension()),
-        ..Default::default()
-      })
-  }
-
-  /// A texture of its first `layers`, each level's read from the start of its bytes, sampled and written to and used
-  /// for `usage` besides.
-  pub(crate) fn upload_layers(
-    &self,
-    device: &wgpu::Device,
-    queue: &wgpu::Queue,
-    label: &str,
-    layers: u32,
-    usage: wgpu::TextureUsages,
-  ) -> wgpu::Texture {
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the device refuses the texture or is out of memory: bound, its view would have the GPU refuse
+  /// every draw beside it.
+  pub(crate) fn upload(&self, device: &wgpu::Device, queue: &wgpu::Queue, label: &str) -> XrfResult<wgpu::TextureView> {
+    let scopes: GpuErrorScopes = GpuErrorScopes::push(device);
     let size: wgpu::Extent3d = wgpu::Extent3d {
       width: self.width,
       height: self.height,
-      depth_or_array_layers: layers,
+      depth_or_array_layers: self.layers,
     };
     let gpu: wgpu::Texture = device.create_texture(&wgpu::TextureDescriptor {
       label: Some(label),
@@ -34,7 +25,7 @@ impl DecodedTexture {
       sample_count: 1,
       dimension: wgpu::TextureDimension::D2,
       format: self.format,
-      usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST | usage,
+      usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
       view_formats: &[],
       texture_binding_view_dimension: None,
     });
@@ -60,12 +51,20 @@ impl DecodedTexture {
           rows_per_image: Some(physical.height / block_height),
         },
         wgpu::Extent3d {
-          depth_or_array_layers: layers,
+          depth_or_array_layers: self.layers,
           ..physical
         },
       );
     }
 
-    gpu
+    let view: wgpu::TextureView = gpu.create_view(&wgpu::TextureViewDescriptor {
+      dimension: Some(self.get_view_dimension()),
+      ..Default::default()
+    });
+
+    match scopes.pop() {
+      None => Ok(view),
+      Some(error) => Err(XrfError::internal(format!("The GPU refused it: {error}"))),
+    }
   }
 }

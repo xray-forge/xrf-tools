@@ -1,3 +1,6 @@
+use xrf_error::{XrfError, XrfResult};
+use xrf_renderer_core::{BufferInit, GpuErrorScopes};
+
 use crate::scene::texture::decoded_texture::DecodedTexture;
 use crate::scene::texture::staged_level::StagedLevel;
 use crate::scene::texture::staged_texture::StagedTexture;
@@ -6,13 +9,18 @@ impl DecodedTexture {
   /// Makes a texture of its first `layers` on the GPU, sampled and copied to and used for `usage` besides, and writes
   /// every level of them into a staging buffer, each row padded to the copy alignment, for the copies a frame records.
   /// Safe on any thread: it holds no lock of the queue while it copies.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the device refuses the texture, is out of memory or is lost.
   pub(crate) fn stage_layers(
     &self,
     device: &wgpu::Device,
     label: &str,
     layers: u32,
     usage: wgpu::TextureUsages,
-  ) -> StagedTexture {
+  ) -> XrfResult<StagedTexture> {
+    let scopes: GpuErrorScopes = GpuErrorScopes::push(device);
     let size: wgpu::Extent3d = wgpu::Extent3d {
       width: self.width,
       height: self.height,
@@ -55,19 +63,7 @@ impl DecodedTexture {
       offset += u64::from(bytes_per_row) * u64::from(rows_per_image) * u64::from(layers);
     }
 
-    let staging: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
-      label: Some(label),
-      size: offset,
-      usage: wgpu::BufferUsages::MAP_WRITE | wgpu::BufferUsages::COPY_SRC,
-      mapped_at_creation: true,
-    });
-
-    {
-      let mut mapped: wgpu::BufferViewMut = staging
-        .slice(..)
-        .get_mapped_range_mut()
-        .expect("a buffer mapped at its creation");
-
+    let staging: XrfResult<wgpu::Buffer> = BufferInit::stage(device, label, offset, |mapped| {
       for (staged, bytes) in levels.iter().zip(&self.levels) {
         let tight: usize = (staged.extent.width / block_width * block_bytes) as usize;
         let rows: usize = (staged.rows_per_image * layers) as usize;
@@ -79,10 +75,13 @@ impl DecodedTexture {
           mapped.slice(start..start + tight).copy_from_slice(source);
         }
       }
+    });
+
+    // Told first: it names why, where a buffer that could not be written does not.
+    if let Some(error) = scopes.pop() {
+      return Err(XrfError::internal(format!("The GPU refused it: {error}")));
     }
 
-    staging.unmap();
-
-    StagedTexture::new(texture, staging, levels)
+    Ok(StagedTexture::new(texture, staging?, levels))
   }
 }

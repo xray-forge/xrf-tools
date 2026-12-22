@@ -1,5 +1,7 @@
-//! The renderer's GPU allocators: span buffers for what persists and changes, an upload ring for what one frame needs.
+//! The renderer's GPU allocators: span buffers for what persists and changes, buffers written
+//! as they are made, an upload ring for what one frame needs.
 
+mod buffer_init;
 mod span;
 mod span_allocator;
 mod span_buffer;
@@ -13,6 +15,7 @@ mod upload_slice;
 #[cfg(test)]
 mod tests;
 
+pub use buffer_init::BufferInit;
 pub use span::Span;
 pub use span_allocator::SpanAllocator;
 pub use span_buffer::SpanBuffer;

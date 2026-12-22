@@ -1,7 +1,7 @@
 use xrf_error::XrfResult;
 use xrf_renderer_core::{
-  FrameGraph, GraphBufferAccess, GraphBufferDescriptor, GraphColorAttachment, GraphTexture, GraphTextureDescriptor,
-  PassParameters, PipelineSet,
+  BufferInit, FrameGraph, GraphBufferAccess, GraphBufferDescriptor, GraphColorAttachment, GraphTexture,
+  GraphTextureDescriptor, PassParameters, PipelineSet,
 };
 
 use crate::feature::weather::water::indirect::water_indirect_args::WaterIndirectArgs;
@@ -37,7 +37,7 @@ impl WaterIndirectPass {
     Ok(Self {
       copy_pipeline: PipelineSet::new(source.cache, Self::create_copy_pipeline(source, &layout)?),
       layout,
-      reset: wgpu::util::DeviceExt::create_buffer_init(
+      reset: BufferInit::create(
         device,
         &wgpu::util::BufferInitDescriptor {
           label: Some("water indirect reset"),

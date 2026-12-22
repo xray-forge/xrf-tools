@@ -288,16 +288,19 @@ impl WeatherTextureCache {
         Ok(Some(texture)) if !texture.is_within(&device.limits()) => {
           log::warn!("Weather texture '{reference}' is larger than the device holds");
         }
-        Ok(Some(texture)) if Self::is_kind(&texture, entry.kind) => {
-          self.uploads += 1;
-          entry.view = Some((
-            texture.upload(device, queue, &reference),
-            WeatherTextureUpload {
-              size: (texture.width, texture.height),
-              number: self.uploads,
-            },
-          ));
-        }
+        Ok(Some(texture)) if Self::is_kind(&texture, entry.kind) => match texture.upload(device, queue, &reference) {
+          Ok(view) => {
+            self.uploads += 1;
+            entry.view = Some((
+              view,
+              WeatherTextureUpload {
+                size: (texture.width, texture.height),
+                number: self.uploads,
+              },
+            ));
+          }
+          Err(error) => log::warn!("Weather texture '{reference}' cannot be drawn: {error}"),
+        },
         Ok(Some(_)) => log::warn!("Weather texture '{reference}' is not the kind it is drawn as"),
         _ => {}
       }

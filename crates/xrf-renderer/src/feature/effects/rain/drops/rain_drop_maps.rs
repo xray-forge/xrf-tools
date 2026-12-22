@@ -1,3 +1,5 @@
+use xrf_error::XrfError;
+
 use crate::asset::render_assets::RenderAssets;
 use crate::scene::texture::decoded_texture::DecodedTexture;
 
@@ -12,20 +14,24 @@ impl RainDropMaps {
   const DROP: &str = "rain/drop.dds";
   const SPLASH: &str = "rain/splash.dds";
 
-  /// Reads both maps; one that does not decode is `nothing`, which covers nothing, so no drop or splash shows.
+  /// Reads both maps; one that does not decode, or the GPU cannot make, is `nothing`, which covers nothing, so no drop
+  /// or splash shows.
   pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue, nothing: &wgpu::TextureView) -> Self {
     let load = |path: &str| -> wgpu::TextureView {
       RenderAssets::read(path)
         .and_then(DecodedTexture::from_dds)
-        .inspect_err(|error| log::error!("The refractive drops read no map '{path}': {error}"))
-        .ok()
-        .filter(|texture| {
-          texture.is_flat() || {
-            log::error!("The refractive drops read no map '{path}': it is not one flat image");
-            false
+        .and_then(|texture| {
+          if texture.is_flat() {
+            texture.upload(device, queue, "rain map")
+          } else {
+            Err(XrfError::invalid("it is not one flat image"))
           }
         })
-        .map_or_else(|| nothing.clone(), |texture| texture.upload(device, queue, "rain map"))
+        .unwrap_or_else(|error| {
+          log::error!("The refractive drops read no map '{path}': {error}");
+
+          nothing.clone()
+        })
     };
 
     Self {

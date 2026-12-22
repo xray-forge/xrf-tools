@@ -1,6 +1,12 @@
 allow-unwrap-in-tests = true
 avoid-breaking-exported-api = false
 
+# A lost GPU, or one out of memory, is an error to recover from, and a panic ends a release build.
+disallowed-methods = [
+  { path = "wgpu::util::DeviceExt::create_buffer_init", reason = "it panics on a lost GPU: use `xrf_renderer_core::BufferInit`" },
+  { path = "wgpu::util::StagingBelt::write_buffer", reason = "it panics on a lost GPU: allocate a slice and map it" },
+]
+
 # The workspace's hash map and set are `xrf_collections::{HashMap, HashSet}`, built with its hasher.
 disallowed-types = [
   { path = "std::collections::HashMap", reason = "use `xrf_collections::HashMap`, built with the workspace's hasher" },

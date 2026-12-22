@@ -72,7 +72,9 @@ fn stages_every_level_and_layer_of_a_texture_whose_rows_are_shorter_than_the_ali
     layout: String::from("test"),
     is_expanded: false,
   };
-  let staged: StagedTexture = texture.stage_layers(&context.device, "staged", 2, wgpu::TextureUsages::COPY_SRC);
+  let staged: StagedTexture = texture
+    .stage_layers(&context.device, "staged", 2, wgpu::TextureUsages::COPY_SRC)
+    .expect("the texture stages");
   let gpu: wgpu::Texture = staged.get_texture().clone();
   let mut encoder: wgpu::CommandEncoder = context.device.create_command_encoder(&Default::default());
 
@@ -86,4 +88,37 @@ fn stages_every_level_and_layer_of_a_texture_whose_rows_are_shorter_than_the_ali
       "level {level}"
     );
   }
+}
+
+/// A texture the GPU cannot make is refused, never bound invalid beside every other a scene samples: one it refuses
+/// outright, standing in for one it has no memory for, and any on a lost GPU.
+#[test]
+fn refuses_a_texture_the_gpu_cannot_make() {
+  let Some(context) = create_test_context("to lose") else {
+    return;
+  };
+  let create = |width: u32| DecodedTexture {
+    format: wgpu::TextureFormat::Bc1RgbaUnorm,
+    width,
+    height: 4,
+    layers: 1,
+    is_volume: false,
+    levels: vec![vec![0; 8]],
+    layout: String::from("test"),
+    is_expanded: false,
+  };
+  let is_staged = |width: u32| -> bool {
+    create(width)
+      .stage_layers(&context.device, "staged", 1, wgpu::TextureUsages::empty())
+      .is_ok()
+  };
+
+  assert!(is_staged(4));
+  assert!(!is_staged(3), "a block cut short");
+  assert!(create(4).upload(&context.device, &context.queue, "uploaded").is_ok());
+  assert!(create(3).upload(&context.device, &context.queue, "uploaded").is_err());
+
+  context.device.destroy();
+
+  assert!(!is_staged(4));
 }

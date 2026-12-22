@@ -37,3 +37,15 @@ fn measures_the_density_words_of_cut_out_sections_alone_as_it_stages() {
   assert_eq!(staged.get_section_densities(1).len(), 1);
   assert!(opaque.get_section_densities(0).is_empty() && opaque.get_section_densities(1).is_empty());
 }
+
+/// A sector staged on a lost GPU says so rather than ending the process on its loader thread.
+#[test]
+fn refuses_to_stage_a_sector_on_a_lost_gpu() {
+  let Some(context) = create_test_context("to lose") else {
+    return;
+  };
+
+  context.device.destroy();
+
+  assert!(StaticStagedSector::stage(&context.device, StaticSector::from(create_sector(0)), &[]).is_err());
+}

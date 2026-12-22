@@ -2,7 +2,7 @@ use crate::alloc::{Span, SpanBuffer, SpanLane, UploadRing, UploadSlice};
 use crate::tests::test_device::create_device;
 
 /// Copies `buffer` into a mappable one and reads it back.
-fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, buffer: &wgpu::Buffer) -> Vec<u8> {
+pub(super) fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, buffer: &wgpu::Buffer) -> Vec<u8> {
   let readback: wgpu::Buffer = device.create_buffer(&wgpu::BufferDescriptor {
     label: Some("readback"),
     size: buffer.size(),

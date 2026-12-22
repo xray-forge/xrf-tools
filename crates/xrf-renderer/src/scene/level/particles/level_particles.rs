@@ -1,7 +1,6 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use wgpu::util::DeviceExt;
 use xrf_collections::{BTreeSet, HashMap};
 use xrf_job::parallel::ThreadPool;
 use xrf_job::parallel::prelude::*;
@@ -15,7 +14,7 @@ use xrf_renderer_contract::{
   CameraFrustum, CameraView, EngineSpace, PlacedEffect, RenderAssetSource, RenderEmitter, RenderParticleDefinitions,
   RenderParticlesReport, RenderViewOptions,
 };
-use xrf_renderer_core::{ProxyHandle, ProxyStore};
+use xrf_renderer_core::{BufferInit, ProxyHandle, ProxyStore};
 
 use crate::feature::effects::particles::particles_view::ParticlesView;
 use crate::pass::view::first_person_lens::FirstPersonLens;
@@ -167,11 +166,14 @@ impl LevelParticles {
       records.push(ParticleSurfaceRecord::default());
     }
 
-    self.surface_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-      label: Some("particle surfaces"),
-      contents: bytemuck::cast_slice(&records),
-      usage: wgpu::BufferUsages::STORAGE,
-    });
+    self.surface_buffer = BufferInit::create(
+      device,
+      &wgpu::util::BufferInitDescriptor {
+        label: Some("particle surfaces"),
+        contents: bytemuck::cast_slice(&records),
+        usage: wgpu::BufferUsages::STORAGE,
+      },
+    );
     self.systems = Some(LevelSystems {
       library: read.library,
       profile: read.profile,

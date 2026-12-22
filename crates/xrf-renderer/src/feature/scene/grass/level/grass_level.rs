@@ -1,10 +1,10 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use wgpu::util::DeviceExt;
 use xrf_collections::BTreeSet;
 use xrf_material::XraySurfaceDraw;
 use xrf_renderer_contract::{RenderAssetSource, RenderLevelDetails, read_pods};
+use xrf_renderer_core::BufferInit;
 use xrf_visual::{DetailsDescription, VisualSection};
 
 use crate::feature::scene::grass::grass_pass::GrassPass;
@@ -58,11 +58,14 @@ impl GrassLevel {
       // A binding cannot be empty: an empty array is bound as one element.
       let padded: Vec<u8> = if bytes.is_empty() { vec![0; 4] } else { bytes.to_vec() };
 
-      device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-        label: Some(label),
-        contents: &padded,
-        usage,
-      })
+      BufferInit::create(
+        device,
+        &wgpu::util::BufferInitDescriptor {
+          label: Some(label),
+          contents: &padded,
+          usage,
+        },
+      )
     };
     let read = wgpu::BufferUsages::STORAGE;
     let section = |section: &VisualSection| -> &[u8] {

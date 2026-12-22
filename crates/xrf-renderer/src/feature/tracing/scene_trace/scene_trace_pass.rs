@@ -1,7 +1,7 @@
-use wgpu::util::DeviceExt;
 use xrf_error::XrfResult;
 use xrf_renderer_core::{
-  ComputeContext, ComputePipelineDescription, FrameGraph, GraphBindings, GraphBufferAccess, PassParameters, PipelineSet,
+  BufferInit, ComputeContext, ComputePipelineDescription, FrameGraph, GraphBindings, GraphBufferAccess, PassParameters,
+  PipelineSet,
 };
 
 use crate::context::gpu_requirements::can_trace;
@@ -81,11 +81,14 @@ impl SceneTracePass {
       view_layout: view_layout.clone(),
       sky_layout: sky_layout.clone(),
       layouts,
-      head_reset: device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-        label: Some("scene trace request head reset"),
-        contents: bytemuck::cast_slice(&TraceRequest::HEAD),
-        usage: wgpu::BufferUsages::COPY_SRC,
-      }),
+      head_reset: BufferInit::create(
+        device,
+        &wgpu::util::BufferInitDescriptor {
+          label: Some("scene trace request head reset"),
+          contents: bytemuck::cast_slice(&TraceRequest::HEAD),
+          usage: wgpu::BufferUsages::COPY_SRC,
+        },
+      ),
       no_ends: device
         .create_texture(&wgpu::TextureDescriptor {
           label: Some("scene trace no ends"),

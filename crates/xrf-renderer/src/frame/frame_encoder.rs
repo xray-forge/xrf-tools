@@ -16,6 +16,9 @@ impl FrameEncoder {
   /// own.
   pub(crate) const CHUNK: u64 = 1 << 20;
 
+  /// What a write's place in its chunk is a multiple of, as its copy asks.
+  const ALIGNMENT: wgpu::BufferSize = wgpu::BufferSize::new(wgpu::COPY_BUFFER_ALIGNMENT).unwrap();
+
   pub(crate) fn new(device: &wgpu::Device, belt: StagingBelt) -> Self {
     Self {
       encoder: device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("frame") }),
@@ -28,13 +31,20 @@ impl FrameEncoder {
     StagingBelt::new(device.clone(), Self::CHUNK)
   }
 
-  /// Writes `bytes` into `target` at `offset`, both multiples of four bytes; nothing for none.
+  /// Writes `bytes` into `target` at `offset`, both multiples of four bytes; nothing for none. On a GPU lost or out of
+  /// memory the write is dropped, where the belt's own `write_buffer` panics.
   pub(crate) fn write_buffer(&mut self, target: &wgpu::Buffer, offset: u64, bytes: &[u8]) {
-    if let Some(size) = wgpu::BufferSize::new(bytes.len() as u64) {
+    let Some(size) = wgpu::BufferSize::new(bytes.len() as u64) else {
+      return;
+    };
+    let chunk: wgpu::BufferSlice<'_> = self.belt.allocate(size, Self::ALIGNMENT);
+
+    // No copy of a chunk the GPU could not make: it would refuse the frame's every command with it.
+    if let Ok(mut mapped) = chunk.get_mapped_range_mut() {
+      mapped.copy_from_slice(bytes);
       self
-        .belt
-        .write_buffer(&mut self.encoder, target, offset, size)
-        .copy_from_slice(bytes);
+        .encoder
+        .copy_buffer_to_buffer(chunk.buffer(), chunk.offset(), target, offset, size.get());
     }
   }
 

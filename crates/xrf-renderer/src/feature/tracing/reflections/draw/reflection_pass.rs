@@ -1,7 +1,7 @@
-use wgpu::util::DeviceExt;
 use xrf_error::XrfResult;
 use xrf_renderer_core::{
-  ComputeContext, ComputePipelineDescription, PassParameters, PipelineSet, RasterContext, RenderPipelineDescription,
+  BufferInit, ComputeContext, ComputePipelineDescription, PassParameters, PipelineSet, RasterContext,
+  RenderPipelineDescription,
 };
 
 use crate::feature::tracing::reflections::draw::denoiser_tile_mask::DenoiserTileMask;
@@ -126,11 +126,14 @@ impl ReflectionPass {
         min_filter: wgpu::FilterMode::Linear,
         ..Default::default()
       }),
-      tile_reset: device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-        label: Some("reflection denoiser tile reset"),
-        contents: bytemuck::cast_slice(&DenoiserTileList::RESET),
-        usage: wgpu::BufferUsages::COPY_SRC,
-      }),
+      tile_reset: BufferInit::create(
+        device,
+        &wgpu::util::BufferInitDescriptor {
+          label: Some("reflection denoiser tile reset"),
+          contents: bytemuck::cast_slice(&DenoiserTileList::RESET),
+          usage: wgpu::BufferUsages::COPY_SRC,
+        },
+      ),
     })
   }
 

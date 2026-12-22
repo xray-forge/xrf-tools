@@ -11,6 +11,7 @@ use xrf_collections::{HashMap, HashSet};
 use xrf_error::{XrfError, XrfResult};
 use xrf_hash::Crc32;
 
+use crate::device::GpuErrorScopes;
 use crate::pipeline::compute_pipeline_description::ComputePipelineDescription;
 use crate::pipeline::render_pipeline_description::RenderPipelineDescription;
 use crate::pipeline::shader_lines::ShaderLines;
@@ -514,12 +515,12 @@ impl PipelineCache {
     })
   }
 
-  /// Runs a creation under a validation scope, so what wgpu refuses is an error rather than a later failure.
+  /// Runs a creation under error scopes, so what the GPU refuses is an error rather than a later failure.
   fn create_checked<T>(device: &wgpu::Device, label: &str, create: impl FnOnce() -> T) -> XrfResult<T> {
-    let scope: wgpu::ErrorScopeGuard = device.push_error_scope(wgpu::ErrorFilter::Validation);
+    let scopes: GpuErrorScopes = GpuErrorScopes::push(device);
     let created: T = create();
 
-    match pollster::block_on(scope.pop()) {
+    match scopes.pop() {
       None => Ok(created),
       Some(error) => Err(XrfError::invalid(format!("'{label}': {error}"))),
     }

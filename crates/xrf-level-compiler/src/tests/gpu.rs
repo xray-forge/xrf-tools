@@ -333,3 +333,29 @@ fn covers_the_ai_map_as_the_cpu_does() -> XrfResult {
 
   Ok(())
 }
+
+/// A GPU lost during a compile is an error to whatever traces on it, and to a scene started on it after, so a compile
+/// free to choose goes on tracing on the CPU.
+#[test]
+fn a_lost_gpu_fails_a_trace_and_starts_no_scene() -> XrfResult {
+  let Some(device) = device(None) else {
+    return Ok(());
+  };
+  let tracer: BvhTracer = tracer();
+  let ray: Ray = Ray::new(Vec3::new(0.5, 2.0, 1.0), Vec3::NEG_Y, 10.0);
+  let gpu: RayGpuTracer = RayGpuTracer::new(RayGpuScene::new(&device, &tracer, &ShadowMaterials::new_opaque(4))?)?;
+  let batch: RayGpuBatch = RayGpuBatch {
+    singles: vec![RayGpuSingle::new(&ray, 0, RayGpuScene::NO_SKIP)],
+    ray_count: 1,
+    ..RayGpuBatch::default()
+  };
+
+  assert_eq!(gpu.trace(&batch, RayRules::LEVEL)?, [0.0]);
+
+  device.device.destroy();
+
+  assert!(gpu.trace(&batch, RayRules::LEVEL).is_err());
+  assert!(RayGpuScene::new(&device, &tracer, &ShadowMaterials::new_opaque(4)).is_err());
+
+  Ok(())
+}

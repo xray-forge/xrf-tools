@@ -27,8 +27,8 @@ pub(super) struct ReadyTexture {
 
 impl ReadyTexture {
   /// Makes and stages a loaded texture of a `role`, its staging buffers' bytes reserved from `budget`, or says why it
-  /// cannot be: past what the device holds, or a cube or volume, since the bindless array holds two dimensional textures
-  /// alone and a sequence stacks flat frames.
+  /// cannot be: past what the device holds or has memory for, or a cube or volume, since the
+  /// bindless array holds two dimensional textures alone and a sequence stacks flat frames.
   pub(super) fn stage(
     device: &wgpu::Device,
     budget: &StagingBudget,
@@ -65,7 +65,9 @@ impl ReadyTexture {
     let is_blue_free: bool = role == TextureRole::Distortion && !texture.has_blue();
     let (view, staged, sequence): (wgpu::TextureView, Vec<StagedTexture>, Option<PlayedSequence>) = match &loaded {
       LoadedTexture::Still(texture) => {
-        let staged: StagedTexture = texture.stage_layers(device, "level texture", 1, wgpu::TextureUsages::empty());
+        let staged: StagedTexture = texture
+          .stage_layers(device, "level texture", 1, wgpu::TextureUsages::empty())
+          .map_err(|error| error.to_string())?;
         let view: wgpu::TextureView = staged
           .get_texture()
           .create_view(&wgpu::TextureViewDescriptor::default());
@@ -73,7 +75,7 @@ impl ReadyTexture {
         (view, vec![staged], None)
       }
       LoadedTexture::Sequence(sequence) => {
-        let (played, view, staged) = PlayedSequence::stage(device, sequence);
+        let (played, view, staged) = PlayedSequence::stage(device, sequence).map_err(|error| error.to_string())?;
 
         (view, Vec::from(staged), Some(played))
       }

@@ -1,7 +1,6 @@
-use wgpu::util::DeviceExt;
 use xrf_collections::{HashMap, VecDeque};
 use xrf_renderer_contract::RenderModel;
-use xrf_renderer_core::{AccelerationStructureBinding, ProxyHandle};
+use xrf_renderer_core::{AccelerationStructureBinding, BufferInit, ProxyHandle};
 
 use crate::feature::scene::drawable::drawable_trace_instance::DrawableTraceInstance;
 use crate::frame::frame_upload::FrameUpload;
@@ -102,11 +101,14 @@ impl StaticTrace {
         descriptors: vec![size.clone()],
       },
     );
-    let corners: wgpu::Buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-      label: Some("static trace placeholder"),
-      contents: bytemuck::cast_slice(&[[0.0_f32, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]]),
-      usage: wgpu::BufferUsages::BLAS_INPUT,
-    });
+    let corners: wgpu::Buffer = BufferInit::create(
+      device,
+      &wgpu::util::BufferInitDescriptor {
+        label: Some("static trace placeholder"),
+        contents: bytemuck::cast_slice(&[[0.0_f32, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]]),
+        usage: wgpu::BufferUsages::BLAS_INPUT,
+      },
+    );
     let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
       label: Some("static trace"),
     });

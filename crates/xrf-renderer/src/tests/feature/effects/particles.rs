@@ -1,10 +1,9 @@
-use wgpu::util::DeviceExt;
 use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
 use xrf_renderer_contract::{
   CameraView, RenderColorSpace, RenderLightLevel, RenderLighting, RenderRect, RenderViewOptions,
 };
 use xrf_renderer_core::{
-  FrameGraph, GraphBindings, GraphColorAttachment, GraphCompileOptions, GraphDepthAttachment, GraphRuntime,
+  BufferInit, FrameGraph, GraphBindings, GraphColorAttachment, GraphCompileOptions, GraphDepthAttachment, GraphRuntime,
   StorageArray, StorageValue,
 };
 
@@ -220,11 +219,14 @@ fn draw_sprite(gpu: &GpuState, shaders: &ShaderLibrary, case: SpriteCase<'_>) ->
       },
     });
   let create_storage = |contents: &[u8]| -> wgpu::Buffer {
-    device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-      label: Some("particles test storage"),
-      contents,
-      usage: wgpu::BufferUsages::STORAGE,
-    })
+    BufferInit::create(
+      device,
+      &wgpu::util::BufferInitDescriptor {
+        label: Some("particles test storage"),
+        contents,
+        usage: wgpu::BufferUsages::STORAGE,
+      },
+    )
   };
   let vertices: wgpu::Buffer = create_storage(bytemuck::cast_slice(&corners));
   // The slot of no texture, a mid grey.

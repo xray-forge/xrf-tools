@@ -637,3 +637,36 @@ fn a_replaced_grass_is_planted_again_and_drawn_without_a_validation_error() {
 
   assert!(pollster::block_on(scope.pop()).is_none());
 }
+
+/// A level's grass is taken in, planted and drawn on a GPU lost before and between its frames without ending the
+/// process: what is made then draws nothing, until the renderer starts the GPU again.
+#[test]
+fn draws_nothing_of_the_grass_on_a_lost_gpu() {
+  let Some(context) = create_test_context("to lose") else {
+    return;
+  };
+  let mut frames: GrassFrames = GrassFrames::new(&context);
+  let mut grass: GrassView = GrassView::new(&context.device);
+  let take_in = |frames: &mut GrassFrames| {
+    GrassLevel::new(
+      &context.device,
+      &create_details(1),
+      &mut frames.textures,
+      &frames.assets,
+    )
+  };
+  let level: GrassLevel = take_in(&mut frames);
+
+  frames.draw(&context, &mut grass, &level, 0, false);
+  context.device.destroy();
+  frames.draw(&context, &mut grass, &level, 1, false);
+
+  let level: GrassLevel = take_in(&mut frames);
+
+  frames.draw(&context, &mut grass, &level, 2, false);
+
+  // The loss is told once the work submitted before it is done.
+  let _ = context.device.poll(wgpu::PollType::wait_indefinitely());
+
+  assert!(context.is_lost());
+}
