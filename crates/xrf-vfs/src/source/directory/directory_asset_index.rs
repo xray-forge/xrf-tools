@@ -1,10 +1,9 @@
 use std::path::{Path, PathBuf};
 
 use xrf_fs::format_path;
-use xrf_job::parallel::prelude::*;
 
 use crate::change::XrayDiskJournal;
-use crate::source::directory::WalkedDirectory;
+use crate::source::directory::WalkedTree;
 
 /// The files below one physical root, each by its root-relative path.
 #[derive(Clone, Debug)]
@@ -15,20 +14,15 @@ pub(crate) struct DirectoryAssetIndex {
 }
 
 impl DirectoryAssetIndex {
-  /// Indexes files below `root` recursively in relative-path order, after cleaning up interrupted commits, one directory
-  /// at a time on this thread. Directory links and hidden staging siblings (`.<name>.xrf-…`) are skipped; unreadable
-  /// entries are warned about and skipped.
+  /// Indexes files below `root` recursively in relative-path order, after cleaning up interrupted commits, one
+  /// directory at a time on this thread. Directory links and hidden staging siblings (`.<name>.xrf-…`) are skipped;
+  /// unreadable entries are warned about and skipped.
   ///
-  /// A journal found may be settled only where no commit of this process can be under way, as under a host's mount lock.
+  /// A journal found may be settled only where no commit of this process can be under way, as under a host's mount
+  /// lock.
   pub(crate) fn read(root: impl AsRef<Path>) -> Self {
     let root: &Path = root.as_ref();
-    let read = |level: Vec<PathBuf>| -> Vec<WalkedDirectory> {
-      level
-        .iter()
-        .map(|directory| WalkedDirectory::read(root, directory))
-        .collect()
-    };
-    let (index, journals): (Self, Vec<PathBuf>) = Self::walk(root, read);
+    let (index, journals): (Self, Vec<PathBuf>) = Self::walk(root, WalkedTree::read);
 
     if journals.is_empty() {
       return index;
@@ -39,22 +33,17 @@ impl DirectoryAssetIndex {
     }
 
     // Once more, since settling a commit moves files back or removes them.
-    Self::walk(root, read).0
+    Self::walk(root, WalkedTree::read).0
   }
 
-  /// Indexes files below `root` as [`Self::read`] does, its directories read in parallel on the caller's pool and nothing
-  /// on disk touched; `None` where a commit's journal stands below it, since a commit under way cannot be told from one
-  /// cut short.
+  /// Indexes files below `root` as [`Self::read`] does, its directories read in parallel on the caller's pool and
+  /// nothing on disk touched; `None` where a commit's journal stands below it, since a commit under way cannot be told
+  /// from one cut short.
   ///
   /// The caller holds no lock: its thread may take any other job of the pool meanwhile.
   pub(crate) fn read_unsettled(root: impl AsRef<Path>) -> Option<Self> {
     let root: &Path = root.as_ref();
-    let (index, journals): (Self, Vec<PathBuf>) = Self::walk(root, |level| {
-      level
-        .par_iter()
-        .map(|directory| WalkedDirectory::read(root, directory))
-        .collect()
-    });
+    let (index, journals): (Self, Vec<PathBuf>) = Self::walk(root, WalkedTree::read_parallel);
 
     journals.is_empty().then_some(index)
   }
@@ -69,36 +58,19 @@ impl DirectoryAssetIndex {
     }
   }
 
-  /// Indexes the files below `root`, answering the commit journals found beside them too: the tree is taken a level at a
-  /// time, `read` reading the directories of one.
-  fn walk(root: &Path, read: impl Fn(Vec<PathBuf>) -> Vec<WalkedDirectory>) -> (Self, Vec<PathBuf>) {
+  /// Indexes the files `read` finds from `root` down, answering the commit journals found beside them too.
+  fn walk(root: &Path, read: fn(&Path, &Path) -> WalkedTree) -> (Self, Vec<PathBuf>) {
     xrf_profiler::scope!("vfs walk loose tree");
     log::debug!("reading directory assets from {}", format_path(root));
 
-    let mut assets: Vec<PathBuf> = Vec::new();
-    let mut journals: Vec<PathBuf> = Vec::new();
-    let mut level: Vec<PathBuf> = vec![PathBuf::new()];
+    let WalkedTree { files, journals } = read(root, Path::new(""));
 
-    while !level.is_empty() {
-      let mut below: Vec<PathBuf> = Vec::new();
-
-      for walked in read(level) {
-        assets.extend(walked.files);
-        journals.extend(walked.journals);
-        below.extend(walked.directories);
-      }
-
-      level = below;
-    }
-
-    assets.sort();
-
-    log::debug!("read {} directory assets from {}", assets.len(), format_path(root));
+    log::debug!("read {} directory assets from {}", files.len(), format_path(root));
 
     (
       Self {
         root: root.to_path_buf(),
-        assets,
+        assets: files,
       },
       journals,
     )

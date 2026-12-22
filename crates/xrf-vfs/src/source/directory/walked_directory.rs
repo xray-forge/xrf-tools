@@ -1,17 +1,19 @@
+use std::ffi::OsString;
 use std::io;
 use std::path::{Path, PathBuf};
 
 use xrf_fs::{DirEntry, FileType, StagedFile, format_path};
 
 use crate::change::XrayDiskJournal;
+use crate::source::directory::WalkedEntry;
 
 /// What one directory of a loose tree holds, read without entering the directories below it, every path relative to the
 /// tree's root. Directory links and hidden staging siblings (`.<name>.xrf-…`) are left out, so a directory a writer
 /// stages a whole tree in is never entered.
 #[derive(Debug, Default)]
 pub(crate) struct WalkedDirectory {
-  pub(crate) files: Vec<PathBuf>,
-  pub(crate) directories: Vec<PathBuf>,
+  /// Its files and directories, in name order.
+  pub(crate) entries: Vec<WalkedEntry>,
   /// The journals of commits under way or cut short.
   pub(crate) journals: Vec<PathBuf>,
 }
@@ -20,11 +22,12 @@ impl WalkedDirectory {
   /// Reads the directory at `relative` below `root`; what cannot be read is warned about and skipped.
   pub(crate) fn read(root: &Path, relative: &Path) -> Self {
     let mut walked: Self = Self::default();
+    let mut named: Vec<(OsString, bool)> = Vec::new();
 
     match xrf_fs::read_dir(root.join(relative)) {
       Ok(entries) => {
         for entry in entries {
-          if let Err(error) = entry.and_then(|entry| walked.take(relative, &entry)) {
+          if let Err(error) = entry.and_then(|entry| walked.take(relative, &entry, &mut named)) {
             Self::warn_unreadable(root, relative, &error);
           }
         }
@@ -32,19 +35,47 @@ impl WalkedDirectory {
       Err(error) => Self::warn_unreadable(root, relative, &error),
     }
 
+    named.sort_unstable();
+    walked.entries = named
+      .into_iter()
+      .map(|(name, is_directory)| {
+        let path: PathBuf = relative.join(name);
+
+        if is_directory {
+          WalkedEntry::Directory(path)
+        } else {
+          WalkedEntry::File(path)
+        }
+      })
+      .collect();
+
     walked
   }
 
-  fn take(&mut self, relative: &Path, entry: &DirEntry) -> io::Result<()> {
-    let kind: FileType = entry.file_type()?;
-    let name = entry.file_name();
-    let path: PathBuf = relative.join(&name);
+  /// The paths of its directories, in name order.
+  pub(crate) fn list_directories(&self) -> Vec<&Path> {
+    self
+      .entries
+      .iter()
+      .filter_map(|entry| match entry {
+        WalkedEntry::Directory(path) => Some(path.as_path()),
+        WalkedEntry::File(_) => None,
+      })
+      .collect()
+  }
 
-    match (kind.is_dir(), kind.is_file(), StagedFile::is_sibling(&name)) {
-      (true, _, false) => self.directories.push(path),
-      (_, true, false) => self.files.push(path),
-      (_, true, true) if name.to_str().is_some_and(XrayDiskJournal::is_journal) => self.journals.push(path),
-      _ => {}
+  /// Takes one entry, unless it is left out: a file or directory into `named`, by its name and whether it is a
+  /// directory, a journal into its own list.
+  fn take(&mut self, relative: &Path, entry: &DirEntry, named: &mut Vec<(OsString, bool)>) -> io::Result<()> {
+    let kind: FileType = entry.file_type()?;
+    let name: OsString = entry.file_name();
+
+    if !StagedFile::is_sibling(&name) {
+      if kind.is_dir() || kind.is_file() {
+        named.push((name, kind.is_dir()));
+      }
+    } else if kind.is_file() && name.to_str().is_some_and(XrayDiskJournal::is_journal) {
+      self.journals.push(relative.join(name));
     }
 
     Ok(())

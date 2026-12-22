@@ -37,8 +37,7 @@ impl XrayAssetIndex {
       .map(|path| normalize(path).map(Cow::into_owned))
       .collect::<XrfResult<_>>()?;
 
-    let mut assets: BTreeMap<String, usize> = BTreeMap::new();
-    let mut collisions: Vec<XrayPathCollision> = Vec::new();
+    let mut found: Vec<(String, usize)> = Vec::new();
 
     for (index, relative_path) in directory.assets().enumerate() {
       let logical_path = normalize_host_relative(relative_path)?;
@@ -49,23 +48,38 @@ impl XrayAssetIndex {
         continue;
       }
 
-      // Keeping the first indexed makes the winner deterministic; replacing would make it depend on traversal order.
-      if let Some(previous) = assets.get(&logical_path) {
-        collisions.push(XrayPathCollision {
-          kept: XrayCollisionSite::Loose(directory.root().join(directory.asset(*previous))),
-          logical_path: XrayLogicalPath::from_normalized(logical_path),
-          unreachable: XrayCollisionSite::Loose(directory.root().join(relative_path)),
-        });
+      found.push((logical_path, index));
+    }
 
-        continue;
+    // Files of one identity stand together in index order, and the first keeps it.
+    found.sort();
+
+    let mut unreachable: Vec<(usize, usize, String)> = Vec::new();
+
+    found.dedup_by(|(path, index), (kept_path, kept)| {
+      let is_collision: bool = path == kept_path;
+
+      if is_collision {
+        unreachable.push((*index, *kept, std::mem::take(path)));
       }
 
-      assets.insert(logical_path, index);
-    }
+      is_collision
+    });
+    // Reported in walk order.
+    unreachable.sort_unstable();
+
+    let collisions: Vec<XrayPathCollision> = unreachable
+      .into_iter()
+      .map(|(index, kept, logical_path)| XrayPathCollision {
+        kept: XrayCollisionSite::Loose(directory.root().join(directory.asset(kept))),
+        logical_path: XrayLogicalPath::from_normalized(logical_path),
+        unreachable: XrayCollisionSite::Loose(directory.root().join(directory.asset(index))),
+      })
+      .collect();
 
     Ok(Self {
       directory,
-      assets,
+      assets: BTreeMap::from_iter(found),
       collisions,
       ignored,
     })
@@ -75,8 +89,8 @@ impl XrayAssetIndex {
   /// under or at a name `ignore_name` drops, and not a volume, which is opened as an archive. It looks for the
   /// extension after the path's last dot, as `strext` does, wherever that dot stands.
   ///
-  /// `ignore_name` also lists `Thumbs.db` and `.VC.db`, but compares them with the lowercased path, so they never match;
-  /// both are volumes by extension anyway.
+  /// `ignore_name` also lists `Thumbs.db` and `.VC.db`, but compares them with the lowercased path, so they never
+  /// match; both are volumes by extension anyway.
   fn is_registered_loose(logical_path: &str) -> bool {
     let is_ignored: bool = logical_path.split('\\').any(|part| {
       Self::ENGINE_IGNORED_SUFFIXES
@@ -291,6 +305,33 @@ mod tests {
       Some(PathBuf::from("CONFIGS/SYSTEM.LTX"))
     );
     assert_eq!(index.collisions().len(), 2);
+  }
+
+  #[test]
+  fn reports_the_files_it_cannot_reach_in_walk_order() {
+    let index: XrayAssetIndex = XrayAssetIndex::new(
+      DirectoryAssetIndex::of("gamedata", &["A/a.ltx", "A/b.ltx", "a/B.ltx", "a/a.ltx"]),
+      &[],
+    )
+    .expect("the paths index");
+
+    assert_eq!(
+      index
+        .collisions()
+        .iter()
+        .map(|collision| (collision.logical_path.as_str(), &collision.unreachable))
+        .collect::<Vec<_>>(),
+      [
+        (
+          "a\\b.ltx",
+          &XrayCollisionSite::Loose(Path::new("gamedata").join("a/B.ltx"))
+        ),
+        (
+          "a\\a.ltx",
+          &XrayCollisionSite::Loose(Path::new("gamedata").join("a/a.ltx"))
+        ),
+      ]
+    );
   }
 
   #[test]

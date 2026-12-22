@@ -157,12 +157,12 @@ pub(crate) fn normalize(path: &str) -> XrfResult<Cow<'_, str>> {
   }
 
   // ASCII only, as the engine's `xr_fs_strlwr` folds in the "C" locale.
-  let rewritten: String = path.replace('/', "\\").to_ascii_lowercase();
-  let trimmed: &str = rewritten.trim_matches('\\');
+  let mut rewritten: String = path.trim_matches(['/', '\\']).replace('/', "\\");
 
-  validate_components(trimmed, path)?;
+  rewritten.make_ascii_lowercase();
+  validate_components(&rewritten, path)?;
 
-  Ok(Cow::Owned(trimmed.to_string()))
+  Ok(Cow::Owned(rewritten))
 }
 
 /// Whether a path is already in the form [`normalize`] would produce.
