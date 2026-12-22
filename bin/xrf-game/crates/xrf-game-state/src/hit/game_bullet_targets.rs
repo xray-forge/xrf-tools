@@ -1,21 +1,23 @@
-use xrf_game_animation::CreatureMotion;
+use std::sync::Arc;
+
 use xrf_game_ballistics::{BodyRayHit, BulletTarget, BulletTargets};
-use xrf_game_body::{BodyRay, CreatureBodies, CreatureBody, HitBoxCache, PoseClip, PoseSampler};
-use xrf_game_loop::LoopTime;
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
-use xrf_game_world::{Online, Store};
+use xrf_game_body::{BodyModelCache, BodyRay, CreatureBody};
+use xrf_game_movement::Knockdown;
+use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_world::{Persistent, Store};
 use xrf_math::glam::{Mat4, Vec3};
 
-/// The bodies bullets meet at a tick: every online creature with a body, stood at its record's place and posed at the
-/// motion the loop recorded, or at its binds without one. A creature is posed only once a line passes within its bind
-/// pose's reach.
+use crate::body::creature_poser::CreaturePoser;
+use crate::body::fallen_poses::FallenPoses;
+
+/// The bodies bullets meet at a tick: every online creature with a body, posed as [`CreaturePoser`] tells, only once a
+/// line passes within its bind pose's reach.
 pub(crate) struct GameBulletTargets<'a> {
-  pub(crate) bodies: &'a CreatureBodies,
-  pub(crate) hit_boxes: &'a HitBoxCache,
-  pub(crate) motions: &'a Store<CreatureMotion, Online>,
+  pub(crate) poser: CreaturePoser<'a>,
+  pub(crate) body_models: &'a BodyModelCache,
+  pub(crate) knockdowns: &'a Store<Knockdown, Persistent>,
+  pub(crate) fallen_poses: &'a FallenPoses,
   pub(crate) objects: &'a ObjectRegistry,
-  /// The tick the skeletons pose at.
-  pub(crate) time: LoopTime,
 }
 
 impl BulletTargets for GameBulletTargets<'_> {
@@ -33,7 +35,7 @@ impl BulletTargets for GameBulletTargets<'_> {
     };
     let mut hits: Vec<BodyRayHit> = Vec::new();
 
-    for (id, body) in self.bodies.get_bodies().iter() {
+    for (id, body) in self.poser.bodies.get_bodies().iter() {
       if Some(id) == skipped {
         continue;
       }
@@ -42,11 +44,11 @@ impl BulletTargets for GameBulletTargets<'_> {
         continue;
       };
 
-      if !Self::is_within(ray, record.position, body.hit_boxes.get_reach()) {
+      if !Self::is_within(ray, record.position, body.model.get_reach()) {
         continue;
       }
 
-      hits.extend(self.cast_creature(id, body, record, ray));
+      hits.extend(self.cast_creature(id, body, ray));
     }
 
     hits
@@ -66,34 +68,24 @@ impl GameBulletTargets<'_> {
     (start + direction * along).distance_squared(center) <= reach * reach
   }
 
-  /// How creature `id` is posed at this tick: its recorded motion's clips and how far it played, its binds without one.
-  fn get_sampler(&self, id: ObjectId) -> PoseSampler<'_> {
-    let Some(motion): Option<&CreatureMotion> = self.motions.get(id) else {
-      return PoseSampler::default();
+  /// The bone shapes of creature `id` the ray meets.
+  fn cast_creature(&self, id: ObjectId, body: &CreatureBody, ray: BodyRay) -> Vec<BodyRayHit> {
+    let down: Option<&Knockdown> = self.knockdowns.get(id);
+    let lying: Option<&Arc<[Mat4]>> = down
+      .filter(|down| !down.is_rising())
+      .and_then(|_| self.fallen_poses.find(id, self.knockdowns.get_changed_tick(id)));
+    let posed: Vec<Mat4> = match lying {
+      Some(_) => Vec::new(),
+      None => self.poser.find_bones(self.objects, id, down).unwrap_or_default(),
     };
-
-    PoseSampler {
-      clips: motion
-        .get_motions()
-        .into_iter()
-        .map(|(name, fallback)| PoseClip { name, fallback })
-        .collect(),
-      played: motion.get_played(self.time.tick, self.time.step),
-    }
-  }
-
-  /// The bone shapes of creature `id` standing as `record` places it the ray meets.
-  fn cast_creature(&self, id: ObjectId, body: &CreatureBody, record: &ObjectRecord, ray: BodyRay) -> Vec<BodyRayHit> {
-    let bones: Vec<Mat4> = body
-      .hit_boxes
-      .pose(&self.get_sampler(id), record.position, record.direction);
+    let bones: &[Mat4] = lying.map_or(&posed, |bones| &**bones);
 
     body
-      .hit_boxes
-      .cast_ray(&bones, ray)
+      .model
+      .cast_ray(bones, ray)
       .into_iter()
       .map(|(index, distance)| {
-        let hit_box = &body.hit_boxes.get_boxes()[index];
+        let hit_box = &body.model.get_boxes()[index];
 
         BodyRayHit {
           target: BulletTarget {
@@ -101,8 +93,8 @@ impl GameBulletTargets<'_> {
             bone: u16::try_from(hit_box.bone).unwrap_or(u16::MAX),
           },
           distance,
-          material: self.hit_boxes.find_material(&hit_box.material),
-          center: hit_box.get_center(&bones[index]),
+          material: self.body_models.find_material(&hit_box.material),
+          center: hit_box.get_center(&bones[hit_box.bone]),
         }
       })
       .collect()

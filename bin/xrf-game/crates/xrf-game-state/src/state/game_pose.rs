@@ -4,7 +4,7 @@ use std::sync::Arc;
 use xrf_game_animation::CreatureMotion;
 use xrf_game_loop::LoopBlend;
 use xrf_game_objects::{ObjectId, ObjectTeleports, TeleportKind};
-use xrf_math::glam::Vec3;
+use xrf_math::glam::{Mat4, Vec3};
 use xrf_spawn::ClsId;
 
 /// Online object pose after a tick, which presentation draws blended between two ticks.
@@ -22,6 +22,9 @@ pub struct GamePose {
   pub teleports: ObjectTeleports,
   /// The cycle a walking creature plays; `None` for anything else.
   pub motion: Option<CreatureMotion>,
+  /// The bones of a creature off its feet or getting up, by bone index in engine-space world terms, drawn in place of
+  /// its motion; `None` for one its motion poses.
+  pub bones: Option<Arc<[Mat4]>>,
   /// The model the object stands in (`ObjectRegistry::get_visuals`), the one presentation draws, a creature's the one
   /// its body is hit in, so it is drawn as it is hit; `None` for one wearing none.
   pub visual: Option<Arc<str>>,

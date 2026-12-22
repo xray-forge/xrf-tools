@@ -18,6 +18,7 @@ use xrf_game_world::{GameWorld, Online, RowMut, Store};
 use xrf_math::glam::Vec3;
 use xrf_physics::CharacterControllerSettings;
 
+use crate::body::game_knockdowns::GameKnockdowns;
 use crate::phase::act_system::ActSystem;
 use crate::state::game_holder_inventory::GameHolderInventory;
 use crate::state::game_state::GameState;
@@ -32,10 +33,10 @@ pub(crate) struct ActPhase {
 
 impl GameState {
   /// Steps act `system`: each creature's use key acts on what it looks at; online props and creatures stand as
-  /// obstacles where the registry puts them; each mover moves as its intent asks, facing its heading turned by its
-  /// view, telling its steps and what it exerted, and the actor's jumps and landings go to their listeners; or
-  /// every holder's firearm takes the aim its intent gives and the commands its requests give and fires, its events,
-  /// shots and sounds handed on and its holder's fired and jammed callbacks fired.
+  /// obstacles where the registry puts them; those off their feet fall, lie and get up; each mover moves as its intent
+  /// asks, facing its heading turned by its view, telling its steps and what it exerted, and the actor's jumps and
+  /// landings go to their listeners; or every holder's firearm takes the aim its intent gives and the commands its
+  /// requests give and fires, its events, shots and sounds handed on and its holder's fired and jammed callbacks fired.
   pub(crate) fn step_act(&mut self, system: ActSystem, time: &LoopTime) -> XrfResult<()> {
     let phase: ActPhase = ActPhase { _private: () };
 
@@ -44,19 +45,39 @@ impl GameState {
       ActSystem::Obstacles => self.level.obstacles.sync(ObstaclesContext {
         objects: &self.world.objects,
         player: self.world.player,
+        is_fallen: &|id| self.world.stores.is_fallen(id),
         shells: self.caches.shells_mut(),
         creatures: &self.static_data.creature_shapes,
         physics: &mut self.level.physics,
       }),
+      ActSystem::Knockdowns => {
+        let knockdowns: GameKnockdowns<'_> = GameKnockdowns {
+          world: &mut self.world,
+          level: &mut self.level,
+          static_data: &self.static_data,
+          time: *time,
+        };
+
+        knockdowns.step(self.pool.as_deref(), self.channels.movement_events.write(&phase))?;
+      }
       ActSystem::Movement => {
         self.step_movers(time, &phase)?;
         self.tell_movement(time.tick);
       }
       ActSystem::Weapons => {
         // Taken from every creature asked, a holder or not, so none waits for hands its creature lacks.
-        let commands: OrderedMap<ObjectId, Vec<WeaponCommand>> = self.world.stores.take_requests(time.tick, |row| {
-          (!row.weapon.is_empty()).then(|| std::mem::take(&mut row.weapon))
-        });
+        let mut commands: OrderedMap<ObjectId, Vec<WeaponCommand>> =
+          self.world.stores.take_requests(time.tick, |row| {
+            (!row.weapon.is_empty()).then(|| std::mem::take(&mut row.weapon))
+          });
+
+        // One off its feet lets its trigger go and does nothing else with its hands.
+        for (id, _) in self.world.stores.knockdowns.iter() {
+          if self.world.stores.weapons.holders.contains(id) {
+            commands.insert(id, vec![WeaponCommand::Fire { is_down: false }]);
+          }
+        }
+
         let GameWorld {
           objects,
           player,

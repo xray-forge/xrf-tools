@@ -11,6 +11,7 @@ use xrf_renderer_core::{ProxyAllocator, ProxyHandle};
 use xrf_streaming::{LoadPriority, LoadWorkers, LoaderReceiver};
 use xrf_visual::AnimationMixer;
 
+use crate::host::object::world_host_pose::WorldHostPose;
 use crate::host::object::world_host_transform::WorldHostTransform;
 use crate::host::object::world_object_key::WorldObjectKey;
 use crate::host::object::world_object_model::WorldObjectModel;
@@ -280,6 +281,7 @@ impl LevelObjects {
 
         self.apply_transforms(&mut updated);
         self.cue_cycles(animation);
+        self.stand_poses(animation);
       }
     }
 
@@ -303,6 +305,21 @@ impl LevelObjects {
     for cycle in frame.cycles.drain(..) {
       if let Some(handle) = wanted.find_standing(cycle.key) {
         animation.cue(handle, cycle);
+      }
+    }
+  }
+
+  /// Stands the bones this frame's provider gives on the animated objects standing; unknown keys and objects not
+  /// standing are ignored.
+  fn stand_poses(&mut self, animation: &mut LevelAnimation) {
+    let Self { origin, wanted, .. } = self;
+    let ObjectOrigin::Host { frame, .. } = origin else {
+      return;
+    };
+
+    for WorldHostPose { key, bones } in frame.poses.drain(..) {
+      if let Some(handle) = wanted.find_standing(key) {
+        animation.stand(handle, bones);
       }
     }
   }

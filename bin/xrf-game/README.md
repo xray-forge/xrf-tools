@@ -202,6 +202,8 @@ Commands worth knowing:
 | `camera goto <id>`                           | Fly the free camera to an object.                                         |
 | `patrol walk <id> [patrol] [continue\|stop]` | Walk a creature or squad along a spawn patrol; without a patrol, stop it. |
 | `launch <id> <up> [forward]`                 | Throw an online creature off its feet, in m/s up and the way it faces.    |
+| `knockdown <id> [forward] [up]`              | Knock a creature or the player down, in m/s; it gets up again.            |
+| `stagger <id>`                               | Have a creature stagger as if hits wore it down.                          |
 | `blast <section> <x> <y> <z>`                | Set off a section's blast at a place; it hurts and throws who it reaches. |
 | `patrol list [count]`                        | List the level's patrols, nearest first.                                  |
 | `alife events [count]`                       | Show recent A-Life switches.                                              |
@@ -233,6 +235,7 @@ The menu bar runs console lines:
 | `inspector` | One object as the registry holds it; for a creature, also what weighs its hits and what it remembers.                    |
 | `audio`     | Audio settings (volumes, background share), listener, voices, music track choice, ambient channels, mixer and acoustics. |
 | `paths`     | How creatures sent somewhere get on, who sends each, and who is in its way. Click a row to inspect it.                   |
+| `falls`     | Creatures knocked down, dead or worn by hits: what each does and waits for, and how near it is to staggering.            |
 
 In tools mode, a left click on the view selects the object under the cursor in the inspector.
 
@@ -351,6 +354,7 @@ readout shows `Tick 4210 · paused` or `Tick 4203 · stepping to 4210`.
 | `volumes` | Smart terrain, restrictor, anomaly and level changer volumes.                      |
 | `ladders` | Ladder boxes in yellow, with their climbing side and points in white.              |
 | `paths`   | Ways of creatures sent somewhere: teal, orange making way, red blocked or failed.  |
+| `falls`   | Joints of bodies off their feet: red falling, orange lying, white rising, grey dead. Violet marks a stagger. |
 
 The renderer draws no world text, so these have no labels. The status read lists the drawn kinds as `drawn`.
 
@@ -580,12 +584,13 @@ The game's crates live in `crates/`. Each declares its tier as `tier` under `[pa
 
 - [xrf-game-alife](crates/xrf-game-alife/README.md): online and offline switching, the offline schedule.
 - [xrf-game-simulation](crates/xrf-game-simulation/README.md): start squads, smart terrains, character picks.
-- [xrf-game-movement](crates/xrf-game-movement/README.md): walking, flying, jumping, leaning, ladders.
+- [xrf-game-movement](crates/xrf-game-movement/README.md): walking, flying, jumping, leaning, ladders, knockback and
+  knockdown.
 - [xrf-game-navigation](crates/xrf-game-navigation/README.md): creatures following patrols and squads in formation,
   their paths, and how they pass each other.
 - [xrf-game-collision](crates/xrf-game-collision/README.md): props and creatures as physics obstacles.
 - [xrf-game-animation](crates/xrf-game-animation/README.md): which motion each creature plays.
-- [xrf-game-body](crates/xrf-game-body/README.md): creature hit boxes posed for hit tests.
+- [xrf-game-body](crates/xrf-game-body/README.md): creature hit boxes posed for hit tests, and ragdolls.
 - [xrf-game-weapons](crates/xrf-game-weapons/README.md): the player's firearms.
 - [xrf-game-ballistics](crates/xrf-game-ballistics/README.md): bullets in flight, and blasts.
 - [xrf-game-health](crates/xrf-game-health/README.md): damage, armour, wounds and death.
@@ -599,8 +604,8 @@ The game's crates live in `crates/`. Each declares its tier as `tier` under `[pa
 **Behaviour**, naming foundation, vocabulary and system crates, never another behaviour crate or the state:
 
 - [xrf-game-behaviour](crates/xrf-game-behaviour/README.md): what creatures remember of who struck them and whom they
-  heard, and what they decide to do: the fixed attack controller, and how
-  monsters strike and leap.
+  heard, and what they decide to do: the fixed attack controller, how monsters
+  strike and leap, and how hits stagger them.
 
 **Composition**, naming the four tiers above:
 
@@ -650,7 +655,7 @@ With `--mcp` or `--listen`, the game takes requests from the [xrf-game-mcp](../x
 | `wait`     | Waits for a tick, game time, a log line or a flow stage (`menu`, `loading`, `playing`).                            |
 | `capture`  | Takes a screenshot and answers its path, size and metadata.                                                        |
 | `console`  | Runs a console line.                                                                                               |
-| `read`     | Answers a developer panel's reading as JSON: status, A-Life, events, find, object, paths, frame, weather or sound. |
+| `read`     | Answers a developer panel's reading as JSON: status, A-Life, events, find, object, paths, falls, frame, weather or sound. |
 | `quit`     | Quits.                                                                                                             |
 
 - `command` validates the call like the console does: a name the description offers no tool for, or values the

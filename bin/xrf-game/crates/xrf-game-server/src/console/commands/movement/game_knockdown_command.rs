@@ -1,0 +1,49 @@
+use serde::{Deserialize, Serialize};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
+use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
+use xrf_game_state::{GameCommand, GameWorldCommand};
+
+use crate::console::game_server_family::GameServerFamily;
+use crate::console::game_server_line::GameServerLine;
+
+/// What `knockdown` takes: the creature knocked down and how fast its body is thrown.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub(crate) struct GameKnockdownArguments {
+  /// The online creature's id, as find shows it
+  pub(crate) creature: u64,
+  /// Metres a second the way it faces, back below 0; it drops where it stands unless given
+  #[argument(min = -20.0, max = 20.0)]
+  pub(crate) forward: Option<f32>,
+  /// Metres a second upwards, down below 0; level unless given
+  #[argument(min = -20.0, max = 20.0)]
+  pub(crate) up: Option<f32>,
+}
+
+/// `knockdown <creature> [forward] [up]`: knocks a creature, the player included, down as a blast does, through the
+/// loop, recorded and refused during replays.
+pub(crate) struct GameKnockdownCommand;
+
+impl CommandDeclaration for GameKnockdownCommand {
+  const NAME: &'static str = "knockdown";
+  const ABOUT: &'static str = "knocks an online creature down: its body falls limp, thrown at a speed the way it faces \
+    and up, and the living get up again";
+
+  type Availability = Development;
+  type Arguments = GameKnockdownArguments;
+}
+
+impl ConsoleDeclaration<GameServerFamily> for GameKnockdownCommand {
+  fn run(line: &mut GameServerLine<'_>, arguments: GameKnockdownArguments) -> ConsoleReply {
+    let GameKnockdownArguments { creature, forward, up } = arguments;
+    let (forward, up): (f32, f32) = (forward.unwrap_or(0.0), up.unwrap_or(0.0));
+
+    line.send(
+      GameCommand::World(GameWorldCommand::Knockdown(xrf_game_state::GameKnockdownCommand {
+        creature,
+        forward,
+        up,
+      })),
+      &format!("Object {creature} is knocked down at {forward} m/s ahead and {up} m/s up"),
+    )
+  }
+}

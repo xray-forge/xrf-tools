@@ -43,4 +43,22 @@ impl GameDrawColors {
 
   /// Way of a creature blocked or with no way: light red `#ff5252`.
   pub(crate) const PATH_BLOCKED: [f32; 3] = [1.0, 0.322, 0.322];
+
+  /// Body falling: red `#ff3d00`.
+  pub(crate) const FALL: [f32; 3] = [1.0, 0.239, 0.0];
+
+  /// Living body lying: orange `#ffab40`.
+  pub(crate) const FALL_LYING: [f32; 3] = [1.0, 0.671, 0.251];
+
+  /// Body getting up: near white `#f5f5f5`.
+  pub(crate) const FALL_RISING: [f32; 3] = [0.961, 0.961, 0.961];
+
+  /// Dead body lying: dark grey `#757575`.
+  pub(crate) const FALL_DEAD: [f32; 3] = [0.459, 0.459, 0.459];
+
+  /// Creature staggering: violet `#7c4dff`.
+  pub(crate) const STAGGER: [f32; 3] = [0.486, 0.302, 1.0];
+
+  /// Creature worn down by hits: dim violet `#4a3a78`.
+  pub(crate) const STAGGER_WORN: [f32; 3] = [0.290, 0.227, 0.471];
 }

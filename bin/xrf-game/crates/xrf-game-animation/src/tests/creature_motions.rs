@@ -18,6 +18,7 @@ use crate::motion::creature_death_motions::CreatureDeathMotions;
 use crate::motion::creature_motion::CreatureMotion;
 use crate::motion::creature_motions::CreatureMotions;
 use crate::motion::creature_motions_context::CreatureMotionsContext;
+use crate::motion::motion_lead::MotionLead;
 use crate::state::animation_stores::AnimationStores;
 use crate::tests::fixture_motions::FixtureMotions;
 
@@ -88,6 +89,11 @@ fn create(objects: &mut ObjectRegistry, section: &str, class: ClsId) -> ObjectId
 
 /// Steps `motions` over `objects` on `tick`, handing it what the registry did first.
 fn step(motions: &mut FixtureMotions, objects: &mut ObjectRegistry, tick: u64) {
+  step_led(motions, objects, tick, None);
+}
+
+/// As [`step`], every creature playing what `lead` asks.
+fn step_led(motions: &mut FixtureMotions, objects: &mut ObjectRegistry, tick: u64, lead: Option<&MotionLead>) {
   motions.stores.forget(&objects.take_lifecycle(), tick);
   CreatureMotions::step(
     &LoopTime {
@@ -98,6 +104,7 @@ fn step(motions: &mut FixtureMotions, objects: &mut ObjectRegistry, tick: u64) {
       config: &motions.config,
       stores: &mut motions.stores,
       objects,
+      find_lead: &|_| lead.cloned(),
       seed: SEED,
     },
   );
@@ -337,4 +344,39 @@ fn leaves_out_what_does_not_walk_and_forgets_what_goes_offline() {
   step(&mut motions, &mut objects, 1);
 
   assert!(motions.stores.motions.is_empty());
+}
+
+#[test]
+fn one_led_holds_its_pose_staggers_from_the_start_and_goes_by_its_speed_again() {
+  let mut objects: ObjectRegistry = ObjectRegistry::default();
+  let mut motions: FixtureMotions = motions();
+  let id: ObjectId = create(&mut objects, "stalker", ClsId::AiStlS);
+  let walked: CreatureMotion = walk(&mut motions, &mut objects, id, 1.1, 0, 10);
+
+  step_led(&mut motions, &mut objects, 10, Some(&MotionLead::Hold));
+
+  let held: CreatureMotion = motions.get_motion(id).expect("a motion").clone();
+
+  assert_eq!((&held.cycle, held.is_held()), (&walked.cycle, true));
+  assert_eq!(
+    held.get_played(500, STEP),
+    walked.get_played(10, STEP),
+    "it plays no further"
+  );
+
+  let stagger: MotionLead = MotionLead::Stagger(Arc::from("critical_hit_torso_0"));
+
+  step_led(&mut motions, &mut objects, 11, Some(&stagger));
+  step_led(&mut motions, &mut objects, 12, Some(&stagger));
+
+  let staggered: CreatureMotion = motions.get_motion(id).expect("a motion").clone();
+
+  assert_eq!(staggered.get_motions(), [("critical_hit_torso_0", None)]);
+  assert_eq!((staggered.started, staggered.rate), (11, 1.0));
+
+  step(&mut motions, &mut objects, 13);
+  assert_eq!(
+    motions.get_motion(id).map(|motion| &motion.cycle),
+    Some(&CreatureCycle::Idle)
+  );
 }

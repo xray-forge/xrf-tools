@@ -13,7 +13,7 @@ use crate::save::file::game_save_load::GameSaveLoad;
 use crate::save::file::game_save_proof::GameSaveProof;
 use crate::save::file::game_save_snapshot::GameSaveSnapshot;
 
-/// A save's body loads through the proof a load runs: read with the game's key tables and hitbox sets, compared with
+/// A save's body loads through the proof a load runs: read with the game's key tables and body models, compared with
 /// the game's origin and digested, then put in place. The digest reads back as recorded, proven or, from a build with
 /// uncommitted changes, kept; a body the header does not digest to parts.
 #[test]

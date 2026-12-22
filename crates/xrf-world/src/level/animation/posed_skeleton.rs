@@ -49,6 +49,20 @@ impl PosedSkeleton {
       *model = Self::read_matrix(floats);
     }
 
+    self.skin(hidden)
+  }
+
+  /// As [`Self::pose`], its bones where `bones` stand them in model space; those they do not cover stay.
+  pub(crate) fn stand(&mut self, bones: &[Mat4], hidden: &[u32]) -> SkinRows {
+    for (model, bone) in self.models.iter_mut().zip(bones) {
+      *model = *bone;
+    }
+
+    self.skin(hidden)
+  }
+
+  /// This frame's rows of the bones where they stand now, beside the last frame's.
+  fn skin(&mut self, hidden: &[u32]) -> SkinRows {
     let current: Vec<[Vec4; 3]> = self
       .models
       .iter()

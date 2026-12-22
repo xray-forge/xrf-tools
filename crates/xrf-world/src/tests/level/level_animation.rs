@@ -124,6 +124,38 @@ fn stands_an_animated_object_without_a_skeleton_in_its_bind_pose_once() {
   assert_eq!(count_posed(&mut animation, &source), 0, "nothing plays on it");
 }
 
+// Bones a host stands move the object where they are, cost nothing while the host gives the same, and give way to its
+// cycles once it gives none.
+#[test]
+fn stands_an_animated_object_by_the_bones_its_host_gives_until_it_gives_none() {
+  let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource::default());
+  let mut animation: LevelAnimation = LevelAnimation::new(&create_workers());
+  let mut handles: ProxyAllocator<RenderObject> = ProxyAllocator::new();
+  let object: ProxyHandle<RenderObject> = handles.allocate();
+  let stand = |x: f32| -> Arc<[Mat4]> { Arc::from([Mat4::from_translation(Vec3::X * x)]) };
+  let give = |bones: Option<&Arc<[Mat4]>>, animation: &mut LevelAnimation| {
+    if let Some(bones) = bones {
+      animation.stand(object, Arc::clone(bones));
+    }
+
+    count_posed(animation, &source)
+  };
+  let (lying, moved): (Arc<[Mat4]>, Arc<[Mat4]>) = (stand(1.0), stand(2.0));
+
+  animation.add(object, skinned(Some(AnimationMixer::default())));
+  give(None, &mut animation);
+
+  assert_eq!(give(Some(&lying), &mut animation), 1, "it moves");
+  assert_eq!(
+    give(Some(&lying), &mut animation),
+    1,
+    "and once more, as the last frame's"
+  );
+  assert_eq!(give(Some(&lying), &mut animation), 0, "then it lies");
+  assert_eq!(give(Some(&moved), &mut animation), 1, "other bones move it again");
+  assert_eq!(give(None, &mut animation), 1, "none leave it to its cycles");
+}
+
 // A skeleton read ahead of any object counts as read once its read answers, though nothing poses on it.
 #[test]
 fn takes_in_a_skeleton_read_ahead_though_nothing_poses_on_it() {

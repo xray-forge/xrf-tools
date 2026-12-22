@@ -44,8 +44,10 @@ use crate::console::commands::inventory::game_inventory_wield_command::{
 use crate::console::commands::log::game_log_level::GameLogLevel;
 use crate::console::commands::log::game_log_level_command::{GameLogLevelArguments, GameLogLevelCommand};
 use crate::console::commands::movement::game_blast_command::{GameBlastArguments, GameBlastCommand};
+use crate::console::commands::movement::game_knockdown_command::{GameKnockdownArguments, GameKnockdownCommand};
 use crate::console::commands::movement::game_launch_command::{GameLaunchArguments, GameLaunchCommand};
 use crate::console::commands::movement::game_noclip_command::GameNoclipCommand;
+use crate::console::commands::movement::game_stagger_command::{GameStaggerArguments, GameStaggerCommand};
 use crate::console::commands::pace::game_pause_command::{GamePauseArguments, GamePauseCommand};
 use crate::console::commands::pace::game_step_command::{GameStepArguments, GameStepCommand};
 use crate::console::commands::patrol::game_patrol_list_command::{GamePatrolListArguments, GamePatrolListCommand};
@@ -274,6 +276,15 @@ fn reads_every_server_commands_built_line_back_to_its_arguments() {
     });
   }
 
+  for (forward, up) in [(Some(-3.5), Some(1.0)), (Some(2.0), None), (None, None)] {
+    read_back::<GameKnockdownCommand>(&GameKnockdownArguments {
+      creature: 12,
+      forward,
+      up,
+    });
+  }
+
+  read_back::<GameStaggerCommand>(&GameStaggerArguments { creature: 12 });
   read_back::<GameBlastCommand>(&GameBlastArguments {
     section: String::from("grenade_f1"),
     x: -3.5,

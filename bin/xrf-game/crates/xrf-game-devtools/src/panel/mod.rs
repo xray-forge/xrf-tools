@@ -1,5 +1,6 @@
 pub(crate) mod alife;
 pub(crate) mod audio;
+pub(crate) mod creatures;
 pub(crate) mod devtools_answer_age;
 pub(crate) mod devtools_combo;
 pub(crate) mod devtools_combo_empty;
@@ -22,7 +23,6 @@ pub(crate) mod devtools_slider_change;
 pub(crate) mod graphics;
 pub(crate) mod inspector;
 pub(crate) mod items;
-pub(crate) mod paths;
 pub(crate) mod settings;
 pub(crate) mod table;
 pub(crate) mod weather;

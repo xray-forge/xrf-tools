@@ -22,3 +22,7 @@ pub use crate::perception::perception_context::PerceptionContext;
 pub use crate::perception::sense::Sense;
 pub use crate::perception::stimulus::Stimulus;
 pub use crate::reaction::hit_reaction::HitReaction;
+pub use crate::reaction::stagger::Stagger;
+pub use crate::reaction::stagger_configs::StaggerConfigs;
+pub use crate::reaction::stagger_context::StaggerContext;
+pub use crate::reaction::staggers::Staggers;

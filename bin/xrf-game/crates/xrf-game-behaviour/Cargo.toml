@@ -26,6 +26,7 @@ xrf-game-objects = { workspace = true }
 xrf-game-sound = { workspace = true }
 xrf-game-world = { workspace = true }
 xrf-math = { workspace = true }
+xrf-random = { workspace = true }
 
 [dev-dependencies]
 xrf-game-sound = { workspace = true, features = ["fixtures"] }

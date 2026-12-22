@@ -2,7 +2,8 @@ use std::sync::Arc;
 
 use xrf_collections::BTreeMap;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
-use xrf_physics::{CharacterControllerSettings, ObstacleId, ObstacleShape, PhysicsWorld};
+use xrf_math::glam::Vec3;
+use xrf_physics::{CharacterControllerSettings, ObstacleId, ObstacleShape, PhysicsWorld, StillBody};
 use xrf_spawn::ClsId;
 
 use crate::creature::creature_shape::CreatureShape;
@@ -15,9 +16,9 @@ use crate::shell::shell_cache::ShellCache;
 /// What the player collides with besides the level: an obstacle for every online object that holds a body in X-Ray,
 /// followed from the registry each step before anything moves. A living creature stands in its section's character
 /// form where it stands, moved as it moves; an item or a prop of a shell-holding class, held by none, stands still in
-/// its visual's shell where its record puts it. The player, the dead, held items and objects of no such class stand
-/// as nothing. The bodies live in the level's physics, which no save or digest holds, so they are what the registry
-/// makes them on every step of every run, a loaded one included.
+/// its visual's shell where its record puts it. The player, the dead, those knocked down, held items and objects of no
+/// such class stand as nothing. The bodies live in the level's physics, which no save or digest holds, so they are what
+/// the registry makes them on every step of every run, a loaded one included.
 #[derive(Debug, Default)]
 pub struct Obstacles {
   /// Every object standing as an obstacle, in id order, so bodies are made and removed in an order no step's history
@@ -65,6 +66,7 @@ impl Obstacles {
     let ObstaclesContext {
       objects,
       player,
+      is_fallen,
       shells,
       creatures,
       physics,
@@ -79,7 +81,7 @@ impl Obstacles {
         continue;
       };
 
-      if id == player {
+      if id == player || is_fallen(id) {
         continue;
       }
 
@@ -102,9 +104,10 @@ impl Obstacles {
             Self::remove(physics, id, entry.obstacle.take());
           }
 
-          let obstacle: Option<ObstacleId> = stand
-            .find_shape(shells, creatures)
-            .and_then(|shape| Self::create(physics, id, &stand, &shape));
+          let shape: Option<ObstacleShape> = stand.find_shape(shells, creatures);
+          let obstacle: Option<ObstacleId> = shape
+            .as_ref()
+            .and_then(|shape| Self::create(physics, id, &stand, shape));
 
           self.entries.insert(
             id,
@@ -112,6 +115,7 @@ impl Obstacles {
               form: stand.to_form(),
               position: stand.get_position(),
               direction: stand.get_direction(),
+              shape: obstacle.and(shape),
               obstacle,
               swept: sweep,
             },
@@ -154,6 +158,22 @@ impl Obstacles {
   /// Returns what object `id` stands as; `None` for one standing as nothing.
   pub fn find(&self, id: ObjectId) -> Option<&ObstacleEntry> {
     self.entries.get(&id)
+  }
+
+  /// Returns the bodies standing within `reach` metres of any of `centers`, in id order.
+  pub fn list_near(&self, centers: &[Vec3], reach: f32) -> Vec<StillBody<'_>> {
+    self
+      .entries
+      .values()
+      .filter_map(ObstacleEntry::find_body)
+      .filter(|body| {
+        let near: f32 = reach + body.shape.get_reach();
+
+        centers
+          .iter()
+          .any(|center| center.distance_squared(body.place.position) <= near * near)
+      })
+      .collect()
   }
 
   /// Returns how many objects stand as a body in the world.

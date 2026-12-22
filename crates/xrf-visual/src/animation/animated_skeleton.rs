@@ -244,6 +244,11 @@ impl AnimatedSkeleton {
     self.compose(&locals)
   }
 
+  /// The bone `bone` hangs from; `None` for a root or past its bones.
+  pub fn get_parent(&self, bone: usize) -> Option<usize> {
+    self.parents.get(bone).copied().flatten()
+  }
+
   /// Whether `bone` hangs from no other.
   pub(crate) fn is_root(&self, bone: usize) -> bool {
     self.parents[bone].is_none()

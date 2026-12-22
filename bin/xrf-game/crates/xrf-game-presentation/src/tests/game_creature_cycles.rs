@@ -57,6 +57,7 @@ fn frame(tick: u64, motion: Option<CreatureMotion>, visual: Option<&str>) -> Loo
         holder: None,
         teleports: ObjectTeleports::default(),
         motion,
+        bones: None,
         visual: visual.map(Arc::from),
         class: ClsId::SmDogS,
       }],

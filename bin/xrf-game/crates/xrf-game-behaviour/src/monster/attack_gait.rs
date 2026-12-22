@@ -7,4 +7,6 @@ pub enum AttackGait {
   Running,
   /// Off its feet, in a leap or thrown.
   InAir,
+  /// Knocked down or staggering: it neither strikes nor fires.
+  Helpless,
 }

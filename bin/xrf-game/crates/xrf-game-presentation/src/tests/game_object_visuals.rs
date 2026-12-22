@@ -51,6 +51,7 @@ fn pose(id: ObjectId, visual: Option<&str>, class: ClsId) -> GamePose {
     holder: None,
     teleports: ObjectTeleports::default(),
     motion: None,
+    bones: None,
     visual: visual.map(Arc::from),
     class,
   }

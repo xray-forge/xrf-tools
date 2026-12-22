@@ -14,6 +14,7 @@ use xrf_game_simulation::RingFormation;
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
+use crate::body::creature_poser::CreaturePoser;
 use crate::fixtures::fixture_states::{LEVEL, record, squad_id, squad_members, squad_state, state};
 use crate::hit::game_bullet_targets::GameBulletTargets;
 use crate::phase::simulate_system::SimulateSystem;
@@ -66,14 +67,18 @@ fn step_bodies(state: &mut GameState, tick: u64) {
 /// The creatures a ray from `start` along `+z` meets in `state` at tick `tick`.
 fn cast(state: &GameState, start: Vec3, tick: u64) -> Vec<ObjectId> {
   let hits: Vec<BodyRayHit> = GameBulletTargets {
-    bodies: &state.world.stores.bodies,
-    hit_boxes: state.caches.get_hit_boxes(),
-    motions: &state.world.stores.animation.motions,
-    objects: &state.world.objects,
-    time: LoopTime {
-      tick,
-      step: Duration::from_millis(10),
+    poser: CreaturePoser {
+      bodies: &state.world.stores.bodies,
+      motions: &state.world.stores.animation.motions,
+      time: LoopTime {
+        tick,
+        step: Duration::from_millis(10),
+      },
     },
+    body_models: state.caches.get_body_models(),
+    knockdowns: &state.world.stores.knockdowns,
+    fallen_poses: state.caches.get_fallen_poses(),
+    objects: &state.world.objects,
   }
   .cast_ray(start, Vec3::new(0.0, 0.0, 20.0), None);
 

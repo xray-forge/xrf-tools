@@ -9,10 +9,10 @@ use xrf_game_world::{Online, Store};
 
 use crate::body::creature_bodies_context::CreatureBodiesContext;
 use crate::body::creature_body::CreatureBody;
-use crate::hit_box::hit_box_cache::HitBoxCache;
-use crate::hit_box::hit_box_set::HitBoxSet;
+use crate::model::body_model::BodyModel;
+use crate::model::body_model_cache::BodyModelCache;
 
-/// Creature bodies, a game loop system: gives every online creature the hitbox set of the visual its record names,
+/// Creature bodies, a game loop system: gives every online creature the body model of the visual its record names,
 /// read through the cache the first time a visual is worn, so one spawned in play is hit as one placed at the start.
 /// A creature that names no visual, or whose visual's skeleton does not read, has its reason kept and said at warning
 /// level instead, never left silently unhittable; it is tried again once it comes back online. A creature with a body
@@ -41,12 +41,12 @@ impl CreatureBodies {
 
   /// Creature `id`'s body from the visual its record names; why it has none when it names none or the visual's
   /// skeleton does not read.
-  fn attach(id: ObjectId, objects: &ObjectRegistry, hit_boxes: &mut HitBoxCache) -> Result<CreatureBody, String> {
+  fn attach(id: ObjectId, objects: &ObjectRegistry, models: &mut BodyModelCache) -> Result<CreatureBody, String> {
     let visual: &ObjectVisual = objects
       .get_visuals()
       .get(id)
       .ok_or_else(|| format!("Creature {id} names no visual, so it has no body"))?;
-    let set: Arc<HitBoxSet> = hit_boxes.find_or_read(&visual.name).map_err(|error| {
+    let model: Arc<BodyModel> = models.find_or_read(&visual.name).map_err(|error| {
       format!(
         "Creature {id} wears '{}', whose skeleton does not read, so it has no body: {error}",
         visual.name
@@ -55,7 +55,7 @@ impl CreatureBodies {
 
     Ok(CreatureBody {
       visual: Arc::clone(&visual.name),
-      hit_boxes: set,
+      model,
     })
   }
 
@@ -87,14 +87,14 @@ impl LoopSystem for CreatureBodies {
   fn step(
     &mut self,
     time: &LoopTime,
-    CreatureBodiesContext { objects, hit_boxes }: CreatureBodiesContext<'_>,
+    CreatureBodiesContext { objects, models }: CreatureBodiesContext<'_>,
   ) -> XrfResult<()> {
     for (id, _) in objects.get_online().iter() {
       if objects.get_creatures().get(id).is_none() || !self.needs_body(id, objects) {
         continue;
       }
 
-      match Self::attach(id, objects, hit_boxes) {
+      match Self::attach(id, objects, models) {
         Ok(body) => {
           self.bodies.insert(id, body, time.tick);
         }

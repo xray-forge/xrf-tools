@@ -2,11 +2,14 @@
 
 use xrf_game_ballistics::BlastConfigs;
 use xrf_game_behaviour::{AttackJump, AttackOrder, MonsterAttackConfigs};
+use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_collision::CreatureShapes;
 use xrf_game_config::ConfigFile;
 use xrf_game_loop::LoopStepper;
-use xrf_game_movement::{MovementCamera, MovementEvent, MovementMode, Mover, MoverEvent, WalkMode, WalkStance};
-use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRecord};
+use xrf_game_movement::{
+  Knockdown, MovementCamera, MovementEvent, MovementMode, Mover, MoverEvent, WalkMode, WalkStance,
+};
+use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectVisual};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
@@ -140,6 +143,93 @@ fn a_boar_shoves_the_player_off_its_feet_and_away() {
     !stepper.get_state().world.stores.weapons.holders.contains(boar),
     "a monster draws no firearm"
   );
+}
+
+/// Creates the state of [`monster_state`] whose player wears a body that falls.
+fn embodied_state(section: &str, distance: f32) -> (GameState, ObjectId) {
+  let (mut state, monster) = monster_state(section, distance);
+
+  state.world.objects.set_visual(
+    player_id(),
+    ObjectVisual::of_name(FixtureSkeletons::VISUAL).expect("a visual"),
+  );
+  state.world.objects.bring_online(player_id(), 0);
+
+  (state, monster)
+}
+
+#[test]
+fn a_boar_knocks_down_a_player_whose_body_falls_who_gets_up_away_from_it() {
+  let (state, boar) = embodied_state("boar", 1.5);
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, state);
+  let mut modes: Vec<Option<MovementMode>> = Vec::new();
+
+  stepper.step([]).expect("a step");
+  modes.push(mode(&stepper, player_id()));
+  stepper.step([attack(boar)]).expect("a step");
+
+  for _ in 0..1000 {
+    let latest: Option<MovementMode> = mode(&stepper, player_id());
+
+    if modes.last() != Some(&latest) {
+      modes.push(latest);
+    }
+
+    if modes.len() == 3 {
+      break;
+    }
+
+    stepper.step([]).expect("a step");
+  }
+
+  assert_eq!(
+    modes,
+    [MovementMode::Walk, MovementMode::Down, MovementMode::Walk].map(Some)
+  );
+  assert!(feet(&stepper, player_id()).z < PLAYER.z - 0.5);
+}
+
+#[test]
+fn a_blast_throws_a_body_that_lies_dead_again() {
+  let (mut state, _) = embodied_state("boar", 20.0);
+
+  state
+    .world
+    .objects
+    .set_creature(player_id(), ObjectCreature { health: 0.0 });
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, state);
+  let is_falling = |stepper: &LoopStepper<GameState>| {
+    stepper
+      .get_state()
+      .world
+      .stores
+      .knockdowns
+      .get(player_id())
+      .map(Knockdown::is_falling)
+  };
+
+  for _ in 0..1000 {
+    stepper.step([]).expect("a step");
+
+    if is_falling(&stepper) == Some(false) {
+      break;
+    }
+  }
+
+  let lay: Vec3 = feet(&stepper, player_id());
+
+  stepper
+    .step([GameCommand::World(GameWorldCommand::Blast(blast(lay + Vec3::Z * 1.5)))])
+    .expect("a step");
+  stepper.step([]).expect("a step");
+  assert_eq!(is_falling(&stepper), Some(true));
+
+  for _ in 0..200 {
+    stepper.step([]).expect("a step");
+  }
+
+  assert!(feet(&stepper, player_id()).z < lay.z - 0.5);
 }
 
 #[test]

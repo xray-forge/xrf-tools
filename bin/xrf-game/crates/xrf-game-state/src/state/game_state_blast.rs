@@ -33,8 +33,8 @@ impl GameState {
     Ok(())
   }
 
-  /// Returns the living bodies a blast may reach, in id order: every online creature's, as its section's form stands;
-  /// none while no blast waits.
+  /// Returns the bodies a blast may reach, in id order: every living online creature's as its section's form stands,
+  /// and everyone's that lies, the dead among them, no higher than it is wide; none while no blast waits.
   pub(crate) fn find_blast_targets(&self) -> Vec<BlastTarget> {
     let objects: &ObjectRegistry = &self.world.objects;
 
@@ -47,8 +47,9 @@ impl GameState {
       .stores
       .movers
       .iter()
-      .filter(|(id, _)| objects.is_alive(*id))
-      .filter_map(|(id, _)| {
+      .map(|(id, _)| (id, self.is_fallen(id)))
+      .filter(|(id, is_fallen)| *is_fallen || objects.is_alive(*id))
+      .filter_map(|(id, is_fallen)| {
         let shape: &CreatureShape = self
           .static_data
           .creature_shapes
@@ -57,7 +58,7 @@ impl GameState {
         Some(BlastTarget {
           object: id,
           feet: objects.get_place(id)?.position,
-          height: shape.height,
+          height: if is_fallen { 2.0 * shape.radius } else { shape.height },
           radius: shape.radius,
         })
       })

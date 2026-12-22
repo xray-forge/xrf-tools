@@ -50,6 +50,8 @@ impl GameState {
       // Callback functions scripts set on objects, which a load clears: the world's script stores save only the kinds
       // set.
       script_callbacks: _,
+      // The run's threads, which change no result.
+      pool: _,
     } = self;
 
     writer.begin_struct();
@@ -83,9 +85,9 @@ impl GameState {
   }
 
   /// Reads a save's body ([`GameSaved::encode`]) tolerantly, its game data found again by this game's key tables and
-  /// its creatures' hitbox sets through the caches, with what the reading passed over: fields added or removed since,
+  /// its creatures' body models through the caches, with what the reading passed over: fields added or removed since,
   /// and entries naming data gone. Only [`Self::load_saved`] puts what was read in place: here, read or refused, the
-  /// body changes nothing but the caches, which keep a hitbox set read for it as they keep one read for a step.
+  /// body changes nothing but the caches, which keep a body model read for it as they keep one read for a step.
   ///
   /// # Errors
   ///
@@ -93,7 +95,7 @@ impl GameState {
   pub fn read_saved(&mut self, body: &[u8]) -> XrfResult<(GameSaved, Vec<StateReadNote>)> {
     let keys: StateKeys<'_> = self.static_data.get_state_keys();
 
-    GameSaved::decode(body, &keys, self.caches.hit_boxes_mut())
+    GameSaved::decode(body, &keys, self.caches.body_models_mut())
   }
 
   /// Puts `saved` in place of the parts a save keeps, between ticks, on the level the game plays: the saved walkers
@@ -143,6 +145,7 @@ impl GameState {
     self.rules = rules;
     self.level.entered = entered;
     self.channels = GameChannels::default();
+    self.caches.fallen_poses_mut().clear();
     self.script_callbacks = ScriptCallbacks::default();
     self.warn_unknown_binders();
 

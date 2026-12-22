@@ -3,6 +3,7 @@ use xrf_game_command::CommandSignature;
 
 use crate::control::read::declared::game_control_alife_read::GameControlAlifeRead;
 use crate::control::read::declared::game_control_events_read::GameControlEventsRead;
+use crate::control::read::declared::game_control_falls_read::GameControlFallsRead;
 use crate::control::read::declared::game_control_find_read::GameControlFindRead;
 use crate::control::read::declared::game_control_frame_read::GameControlFrameRead;
 use crate::control::read::declared::game_control_object_read::GameControlObjectRead;
@@ -31,6 +32,7 @@ impl Default for GameReads {
         GameReadEntry::of::<GameControlFindRead>(),
         GameReadEntry::of::<GameControlObjectRead>(),
         GameReadEntry::of::<GameControlPathsRead>(),
+        GameReadEntry::of::<GameControlFallsRead>(),
         GameReadEntry::of::<GameControlFrameRead>(),
         GameReadEntry::of::<GameControlWeatherRead>(),
         GameReadEntry::of::<GameControlSoundRead>(),

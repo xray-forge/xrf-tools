@@ -63,6 +63,10 @@ pub use crate::read::events::game_alife_event_kind_reading::GameAlifeEventKindRe
 pub use crate::read::events::game_alife_event_reading::GameAlifeEventReading;
 pub use crate::read::events::game_alife_events_reading::GameAlifeEventsReading;
 pub use crate::read::events::game_alife_history::GameAlifeHistory;
+pub use crate::read::falls::game_creature_fall::GameCreatureFall;
+pub use crate::read::falls::game_creature_fall_state::GameCreatureFallState;
+pub use crate::read::falls::game_creature_falls_read::GameCreatureFallsRead;
+pub use crate::read::falls::game_creature_falls_report::GameCreatureFallsReport;
 pub use crate::read::find::game_find_read::GameFindRead;
 pub use crate::read::find::game_goto_object::GameGotoObject;
 pub use crate::read::find::game_goto_read::GameGotoRead;

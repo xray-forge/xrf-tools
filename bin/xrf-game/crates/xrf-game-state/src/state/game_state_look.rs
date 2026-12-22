@@ -4,6 +4,7 @@ use xrf_game_movement::MovementCamera;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_math::glam::Vec3;
 
+use crate::body::creature_poser::CreaturePoser;
 use crate::hit::game_bullet_targets::GameBulletTargets;
 use crate::state::game_look_candidate::GameLookCandidate;
 use crate::state::game_look_target::GameLookTarget;
@@ -41,6 +42,21 @@ impl GameState {
     self.find_item_looked_at(eye, forward).map(GameLookTarget::Item)
   }
 
+  /// Lends the bodies of the creatures as they stand and lie now to a ray.
+  pub(crate) fn lend_bodies(&self) -> GameBulletTargets<'_> {
+    GameBulletTargets {
+      poser: CreaturePoser {
+        bodies: &self.world.stores.bodies,
+        motions: &self.world.stores.animation.motions,
+        time: self.progress.time.get_loop_time(),
+      },
+      body_models: self.caches.get_body_models(),
+      knockdowns: &self.world.stores.knockdowns,
+      fallen_poses: self.caches.get_fallen_poses(),
+      objects: &self.world.objects,
+    }
+  }
+
   /// Returns whether `record` is of an item section that may be taken.
   fn is_takeable(&self, record: &ObjectRecord) -> bool {
     self
@@ -62,14 +78,8 @@ impl GameState {
     let wall: f32 = self
       .cast_sight(eye, forward * Self::USE_REACH)
       .unwrap_or(Self::USE_REACH);
-    let targets: GameBulletTargets<'_> = GameBulletTargets {
-      bodies: &self.world.stores.bodies,
-      hit_boxes: self.caches.get_hit_boxes(),
-      motions: &self.world.stores.animation.motions,
-      objects: &self.world.objects,
-      time: self.progress.time.get_loop_time(),
-    };
-    let bodies = targets
+    let bodies = self
+      .lend_bodies()
       .cast_ray(eye, forward * wall, Some(creature))
       .into_iter()
       .map(|hit| GameLookCandidate {

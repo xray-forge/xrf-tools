@@ -4,12 +4,12 @@ use std::sync::Arc;
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_archive::StateResources;
-use xrf_game_body::{CreatureBodies, HitBoxSet};
+use xrf_game_body::{BodyModel, CreatureBodies};
 
-/// The hitbox sets a running game's bodies already wear, by visual: what a check reading a save back on the loop thread
+/// The body models a running game's bodies already wear, by visual: what a check reading a save back on the loop thread
 /// finds them by, as a load reads them through the game's cache.
 pub(crate) struct GameBodyResources {
-  sets: HashMap<Arc<str>, Arc<HitBoxSet>>,
+  sets: HashMap<Arc<str>, Arc<BodyModel>>,
 }
 
 impl GameBodyResources {
@@ -19,7 +19,7 @@ impl GameBodyResources {
       sets: bodies
         .get_bodies()
         .iter()
-        .map(|(_, body)| (Arc::clone(&body.visual), Arc::clone(&body.hit_boxes)))
+        .map(|(_, body)| (Arc::clone(&body.visual), Arc::clone(&body.model)))
         .collect(),
     }
   }
@@ -27,7 +27,7 @@ impl GameBodyResources {
 
 impl StateResources for GameBodyResources {
   fn find(&mut self, kind: &'static str, key: &str) -> XrfResult<Arc<dyn Any + Send + Sync>> {
-    if kind != HitBoxSet::KIND {
+    if kind != BodyModel::KIND {
       return Err(XrfError::unsupported(format!("Bodies give no {kind}")));
     }
 

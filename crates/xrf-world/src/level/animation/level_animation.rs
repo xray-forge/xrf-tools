@@ -140,11 +140,19 @@ impl LevelAnimation {
     }
   }
 
+  /// Stands an animated object by `bones` this frame, in its own space, whatever it plays; ignored for one its host
+  /// does not animate.
+  pub(crate) fn stand(&mut self, object: ProxyHandle<RenderObject>, bones: Arc<[Mat4]>) {
+    if let Some(skinned) = self.objects.get_mut(&object).filter(|skinned| skinned.mixer.is_some()) {
+      skinned.given = Some(bones);
+    }
+  }
+
   /// Posts the bone matrices of each skinned object whose pose changes this frame, `step` after the last, and the last
-  /// frame's beside them: an animated one's cycles played on and mixed, else one where the scene's pose or its motion's
-  /// arrival changed, or one new or still settling, until it stands as asked. A skeleton or motion still on its way
-  /// poses the bind pose meanwhile. The bones its host hides collapse from the frame its skeleton is read, an object
-  /// the scene poses hiding the scene's as well.
+  /// frame's beside them: an animated one's cycles played on and mixed, or the bones its host stands, else one where
+  /// the scene's pose or its motion's arrival changed, or one new or still settling, until it stands as asked. A
+  /// skeleton or motion still on its way poses the bind pose meanwhile. The bones its host hides collapse from the
+  /// frame its skeleton is read, an object the scene poses hiding the scene's as well.
   pub(crate) fn pose(
     &mut self,
     updates: &mut Vec<RenderSceneUpdate>,

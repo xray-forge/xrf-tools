@@ -226,6 +226,7 @@ fn tells_every_variant_of_a_mode_pace_and_stance_apart() {
     MovementMode::Walk,
     MovementMode::NavWalk,
     MovementMode::Falling,
+    MovementMode::Down,
   ]
   .iter()
   .map(StateHasher::hash_of)
@@ -239,7 +240,7 @@ fn tells_every_variant_of_a_mode_pace_and_stance_apart() {
     .map(StateHasher::hash_of)
     .collect();
 
-  assert_eq!((modes.len(), paces.len(), stances.len()), (4, 4, 3));
+  assert_eq!((modes.len(), paces.len(), stances.len()), (5, 4, 3));
 }
 
 /// Mover and body fields are the crate's, so each reaches the digest through a command or step; the controller's input
@@ -255,6 +256,7 @@ fn moves_with_each_field_of_the_mover_and_its_controller() {
       perch: _,
       hops: _,
     },
+    steady_until: _,
   } = Mover::default();
   let CharacterBody {
     camera: _,
@@ -272,6 +274,7 @@ fn moves_with_each_field_of_the_mover_and_its_controller() {
         movement.apply(TestCommand::Pose(MovementCamera::looking_at(Vec3::X, Vec3::ZERO)));
       }),
       DigestChange::new("launch", |movement| movement.mover.launch(Vec3::Y)),
+      DigestChange::new("tick it is steady until", |movement| movement.mover.steady_until = 7),
       DigestChange::new("fall, where it began", |movement| movement.mover.fall.left = Vec3::X),
       DigestChange::new("fall, its wait", |movement| movement.mover.fall.perch = 0.1),
       DigestChange::new("fall, its hops", |movement| movement.mover.fall.hops = 1),

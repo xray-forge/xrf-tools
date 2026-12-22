@@ -8,17 +8,16 @@ use xrf_game_animation::AnimationConfig;
 use xrf_game_archive::StateKeys;
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BlastConfigs, BulletMaterials};
-use xrf_game_behaviour::{MonsterAttackConfigs, PerceptionConfigs};
-use xrf_game_collision::CreatureShapes;
+use xrf_game_behaviour::{MonsterAttackConfigs, PerceptionConfigs, StaggerConfigs};
+use xrf_game_collision::{CreatureShape, CreatureShapes};
 use xrf_game_config::ConfigSource;
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, ItemConfigs};
-use xrf_game_movement::MovementConfig;
+use xrf_game_movement::{BodyBuild, MovementConfig};
 use xrf_game_navigation::NavigationConfig;
-use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_sound::{MaterialSoundTable, MaterialSoundsConfig};
 use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
 use xrf_game_weapons::WeaponConfigs;
@@ -40,7 +39,7 @@ pub struct GameStaticData {
   /// Every item section as the inventory reads it, shared with scripts' objects.
   pub items: Arc<ItemConfigs>,
   /// The form each creature section stands in for the player to collide with.
-  pub(crate) creature_shapes: CreatureShapes,
+  pub creature_shapes: CreatureShapes,
   /// The run's configs, which a visual's user data resolves against and a spawn reads its section from; `None` for a
   /// game opened over none, whose visuals then change no hit and which spawns nothing.
   pub(crate) configs: Option<Arc<dyn ConfigSource>>,
@@ -54,6 +53,8 @@ pub struct GameStaticData {
   pub(crate) blasts: BlastConfigs,
   /// How each monster section strikes and leaps.
   pub(crate) monster_attacks: MonsterAttackConfigs,
+  /// How hits wear each creature section down until it staggers.
+  pub staggers: StaggerConfigs,
   /// What each creature section gives its hits and condition.
   pub health: HealthConfigs,
   /// What each creature section remembers and hears.
@@ -93,13 +94,20 @@ impl GameStaticData {
     StateKeys::default().with(&self.effects).with(&self.attributes)
   }
 
-  /// Returns the mass in kilograms of creature `id` of `objects`, a man's for one whose section gives none.
-  pub(crate) fn get_mass(&self, objects: &ObjectRegistry, id: ObjectId) -> f32 {
-    objects
-      .get_records()
-      .get(id)
-      .and_then(|record| self.creature_shapes.find(&record.section))
-      .map_or_else(|| CharacterControllerSettings::default().mass, |shape| shape.mass)
+  /// Returns how blows move the bodies of creatures of `section`, a man's for one of no form.
+  pub(crate) fn get_build(&self, section: &str) -> BodyBuild {
+    self.creature_shapes.find(section).map_or_else(
+      || BodyBuild {
+        mass: CharacterControllerSettings::default().mass,
+        knockdown_speed: CreatureShape::KNOCKDOWN_SPEED,
+        fatal_factor: CreatureShape::FATAL_FACTOR,
+      },
+      |shape| BodyBuild {
+        mass: shape.mass,
+        knockdown_speed: shape.knockdown_speed,
+        fatal_factor: shape.fatal_factor,
+      },
+    )
   }
 }
 

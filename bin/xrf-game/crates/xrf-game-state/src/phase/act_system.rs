@@ -5,6 +5,8 @@ pub enum ActSystem {
   Interact,
   /// Online props and creatures as obstacles in the level physics, before anything moves among them.
   Obstacles,
+  /// Bodies knocked down or dead fall, lie and get up, among the obstacles.
+  Knockdowns,
   /// Movers in the level physics.
   Movement,
   /// Every holder's firearm in hand.

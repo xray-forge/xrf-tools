@@ -1239,7 +1239,8 @@
                 "graph",
                 "volumes",
                 "ladders",
-                "paths"
+                "paths",
+                "falls"
               ],
               "type": "string"
             },
@@ -1716,6 +1717,41 @@
         "answer": null
       },
       {
+        "name": "knockdown",
+        "about": "knocks an online creature down: its body falls limp, thrown at a speed the way it faces and up, and the living get up again",
+        "availability": "development",
+        "usage": "<creature> [forward] [up]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "creature": {
+              "description": "The online creature's id, as find shows it",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "forward": {
+              "description": "Metres a second the way it faces, back below 0; it drops where it stands unless given",
+              "maximum": 20.0,
+              "minimum": -20.0,
+              "type": "number"
+            },
+            "up": {
+              "description": "Metres a second upwards, down below 0; level unless given",
+              "maximum": 20.0,
+              "minimum": -20.0,
+              "type": "number"
+            }
+          },
+          "required": [
+            "creature"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "launch",
         "about": "throws an online creature off its feet at a speed up and the way it faces; it falls by the level's collision and walks on from where it lands",
         "availability": "development",
@@ -1900,7 +1936,8 @@
                 "inspector",
                 "audio",
                 "items",
-                "paths"
+                "paths",
+                "falls"
               ],
               "type": "string"
             },
@@ -2188,6 +2225,29 @@
           },
           "required": [
             "section"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "stagger",
+        "about": "has an online creature stagger as from hits that wore it down, where its section names how; the player never staggers",
+        "availability": "development",
+        "usage": "<creature>",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "creature": {
+              "description": "The online creature's id, as find shows it",
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "creature"
           ],
           "type": "object"
         },
@@ -2784,6 +2844,22 @@
         "properties": {
           "rows": {
             "description": "Rows of creatures sent somewhere, 50 unless given",
+            "maximum": 200,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "falls",
+      "about": "the creatures knocked down, dead or worn down by hits, and those nearest the player: what each does, how fast it goes, by which motion it gets up and how near it is to staggering",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "rows": {
+            "description": "Rows of creatures down or worn, 50 unless given",
             "maximum": 200,
             "minimum": 0,
             "type": "integer"

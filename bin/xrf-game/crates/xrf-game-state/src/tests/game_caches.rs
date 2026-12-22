@@ -175,7 +175,7 @@ fn a_game_moving_to_another_level_reads_the_visuals_only_that_level_holds() {
   assert!(
     game
       .caches
-      .hit_boxes_mut()
+      .body_models_mut()
       .find_or_read(FixtureSkeletons::VISUAL)
       .is_err(),
     "the first level holds no stalker"
@@ -194,10 +194,10 @@ fn a_game_moving_to_another_level_reads_the_visuals_only_that_level_holds() {
   assert!(
     game
       .caches
-      .hit_boxes_mut()
+      .body_models_mut()
       .find_or_read(FixtureSkeletons::VISUAL)
       .is_ok(),
-    "the stalker's hitbox set is read again through the level entered"
+    "the stalker's body model is read again through the level entered"
   );
   assert_eq!(game.caches.sound_ranges_mut().find_or_read(SHOT), Ok(60.0));
   assert_eq!(sounds.count_reads(), 1, "a sound reads alike on every level");

@@ -12,6 +12,7 @@ use crate::motion::creature_cycle::CreatureCycle;
 use crate::motion::creature_motion::CreatureMotion;
 use crate::motion::creature_motions_context::CreatureMotionsContext;
 use crate::motion::creature_stride::CreatureStride;
+use crate::motion::motion_lead::MotionLead;
 use crate::state::animation_stores::AnimationStores;
 
 /// Creature motions, a game loop system over the world's `AnimationStores`: chooses the cycle each online stalker and
@@ -34,13 +35,15 @@ impl CreatureMotions {
 
   /// Measures each walking creature's speed in the level's plane since the last step, zero for one new or placed, and
   /// begins its cycle again where it changes or keeps it at the new rate. A dead creature begins a death motion at rate
-  /// 1 on the tick it is first seen dead and keeps it, the motion holding its last frame, offline too.
+  /// 1 on the tick it is first seen dead and keeps it, the motion holding its last frame, offline too. One another
+  /// system leads plays what that asks instead, dead or not.
   pub fn step(
     time: &LoopTime,
     CreatureMotionsContext {
       config,
       stores,
       objects,
+      find_lead,
       seed,
     }: CreatureMotionsContext<'_>,
   ) {
@@ -64,6 +67,26 @@ impl CreatureMotions {
       };
       let last: Option<CreatureStride> = strides.insert(id, stride, time.tick);
       let current: Option<&CreatureMotion> = motions.get(id).filter(|motion| motion.kind == kind);
+      let lead: Option<MotionLead> = find_lead(id);
+
+      if lead == Some(MotionLead::Hold) {
+        if current.is_none() {
+          let motion: CreatureMotion = corpses
+            .remove(id)
+            .filter(|motion| motion.kind == kind)
+            .unwrap_or_else(|| CreatureMotion::begin(kind, CreatureCycle::Idle, time.tick, 0.0));
+
+          motions.insert(id, motion, time.tick);
+        }
+
+        if motions.get(id).is_some_and(|motion| !motion.is_held())
+          && let Some(mut motion) = motions.get_mut(id, time.tick)
+        {
+          motion.set_rate(0.0, time.tick, time.step);
+        }
+
+        continue;
+      }
 
       if objects
         .get_creatures()
@@ -95,7 +118,11 @@ impl CreatureMotions {
         }
         _ => 0.0,
       };
-      let (cycle, rate): (CreatureCycle, f32) = Self::choose_cycle(kind, gait, speed);
+      let (cycle, rate): (CreatureCycle, f32) = match lead {
+        Some(MotionLead::Stagger(motion)) => (CreatureCycle::Stagger(motion), 1.0),
+        Some(MotionLead::Stand | MotionLead::Hold) => (CreatureCycle::Idle, 1.0),
+        None => Self::choose_cycle(kind, gait, speed),
+      };
 
       match current {
         Some(motion) if motion.cycle == cycle => {

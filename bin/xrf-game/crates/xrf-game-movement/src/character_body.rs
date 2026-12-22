@@ -1,3 +1,4 @@
+use xrf_error::XrfResult;
 use xrf_game_archive::Archived;
 use xrf_game_contract::MovementHeading;
 use xrf_game_objects::TeleportCause;
@@ -97,6 +98,40 @@ impl CharacterBody {
     self.teleport = Some(cause);
   }
 
+  /// Stands the body at `feet` looking where it does, its eye at `config`'s standing height and its walk begun anew by
+  /// its next step, which makes its actor there.
+  pub(crate) fn stand_at(&mut self, config: &MovementConfig, feet: Vec3) {
+    self.camera.position = feet + Vec3::Y * config.modes.walk.get_eye_height(WalkStance::Standing);
+    self.walk = WalkState::default();
+    self.strides = WalkStrides::default();
+  }
+
+  /// Stands the body up at `feet` in `stance`, as its knockdown ends: its walk begins anew there, its actor made in
+  /// `physics` at once.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the physics world refuses the actor or its shape.
+  pub(crate) fn rise(
+    &mut self,
+    config: &MovementConfig,
+    physics: &mut PhysicsWorld,
+    feet: Vec3,
+    stance: WalkStance,
+  ) -> XrfResult {
+    let eye: f32 = config.modes.walk.get_eye_height(stance);
+
+    self.camera.position = feet + Vec3::Y * eye;
+    self.strides = WalkStrides::default();
+    self.walk = WalkState {
+      stance,
+      eye,
+      ..WalkState::default()
+    };
+
+    config.modes.walk.rebind(&mut self.walk, physics, feet)
+  }
+
   /// Refuses a camera under which a walker, as `config` stands one, would have its feet outside the physics world's
   /// frame, where the walking step could not make it: the one rule a pose and a walk toggled on both keep.
   pub(crate) fn check_standing(camera: &MovementCamera, config: &MovementConfig) -> Result<(), MovementError> {
@@ -113,10 +148,7 @@ impl CharacterBody {
   /// next walking step creates the actor in the new world. The game teleports the creature's record to the entered
   /// level, so the next step moves it on instead of counting another teleport.
   pub fn enter_level(&mut self, config: &MovementConfig, feet: Vec3, heading: MovementHeading) {
-    let eye: f32 = config.modes.walk.get_eye_height(WalkStance::Standing);
-
-    self.camera = MovementCamera::facing(feet + Vec3::Y * eye, heading);
-    self.walk = WalkState::default();
-    self.strides = WalkStrides::default();
+    self.stand_at(config, feet);
+    self.camera = MovementCamera::facing(self.camera.position, heading);
   }
 }

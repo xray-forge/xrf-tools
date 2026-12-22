@@ -330,7 +330,12 @@ impl WalkMode {
       let slide: f32 = ground_velocity.length();
 
       events.push(MovementEvent::Landing(MovementLanding {
-        crash: self.get_crash(impact, slide, &after, materials),
+        crash: self.get_crash(
+          impact,
+          slide,
+          [after.ground_material, after.passable_material].into_iter().flatten(),
+          materials,
+        ),
         ..landing
       }));
     }
@@ -362,18 +367,17 @@ impl WalkMode {
   }
 
   /// `UpdateStaticDamage` and `UpdateCollisionDamage` for a landing at `fall` m/s down and `slide` along the ground on
-  /// what `after` stands on and in: the fastest any material counts its contact at, past the least crash speed, as a
-  /// share of the way to the most. The engine counts every contact a step; only a landing nears the least speed.
-  fn get_crash(
+  /// and in `met`: the fastest any material counts its contact at, past the least crash speed, as a share of the way to
+  /// the most. The engine counts every contact a step; only a landing nears the least speed.
+  pub(crate) fn get_crash(
     &self,
     fall: f32,
     slide: f32,
-    after: &CharacterControllerState,
+    met: impl IntoIterator<Item = u16>,
     materials: &CollisionMaterials,
   ) -> Option<MovementCrash> {
-    let (speed, material): (f32, CollisionMaterial) = [after.ground_material, after.passable_material]
+    let (speed, material): (f32, CollisionMaterial) = met
       .into_iter()
-      .flatten()
       .map(|id| materials.get(id))
       .map(|material| (material.get_contact_speed(fall, slide), material))
       .max_by(|a, b| a.0.total_cmp(&b.0))?;

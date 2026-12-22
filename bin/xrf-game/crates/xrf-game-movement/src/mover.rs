@@ -20,6 +20,8 @@ pub struct Mover {
   pub(crate) launch: Option<Vec3>,
   /// Its fall while it is falling, and nothing otherwise.
   pub(crate) fall: FallState,
+  /// Tick until which nothing knocks it down, as it got up lately.
+  pub(crate) steady_until: u64,
 }
 
 impl Mover {
@@ -30,6 +32,7 @@ impl Mover {
       velocity: Vec3::ZERO,
       launch: None,
       fall: FallState::default(),
+      steady_until: 0,
     }
   }
 
@@ -43,7 +46,7 @@ impl Mover {
 
   /// Launches the mover, changing its velocity by `change` metres a second at its next step, on top of any launch it
   /// has yet to take (Unreal `LaunchCharacter`): a walker of the AI map leaves it and falls by the physics world until
-  /// it lands, one moved by keys is thrown off its feet as its own jump would, and a flyer stays as it is.
+  /// it lands, one moved by keys is thrown as its own jump would, and a flyer or one that is down stays as it is.
   pub fn launch(&mut self, change: Vec3) {
     self.launch = Some(self.launch.unwrap_or(Vec3::ZERO) + change);
   }
@@ -53,7 +56,7 @@ impl Mover {
     match self.mode {
       MovementMode::Falling => true,
       MovementMode::NavWalk => self.launch.is_some(),
-      MovementMode::Fly | MovementMode::Walk => false,
+      MovementMode::Fly | MovementMode::Walk | MovementMode::Down => false,
     }
   }
 

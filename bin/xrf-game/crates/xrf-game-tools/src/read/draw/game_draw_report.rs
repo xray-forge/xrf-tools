@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xrf_game_graph::GameGraph;
 use xrf_game_movement::MovementLadder;
-use xrf_game_server::GameCreaturePath;
+use xrf_game_server::{GameCreatureFall, GameCreaturePath};
 use xrf_math::glam::Vec3;
 
 use crate::read::draw::game_draw_squad::GameDrawSquad;
@@ -24,4 +24,6 @@ pub(crate) struct GameDrawReport {
   pub(crate) ladders: Vec<MovementLadder>,
   /// Ways of the creatures sent somewhere, the nearest to the player first.
   pub(crate) paths: Vec<GameCreaturePath>,
+  /// Creatures off their feet or worn down by hits, the nearest to the player first.
+  pub(crate) falls: Vec<GameCreatureFall>,
 }

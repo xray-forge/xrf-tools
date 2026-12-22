@@ -66,7 +66,7 @@ impl<'a> StateReader<'a> {
     })
   }
 
-  /// Gives the resources a load finds again by key, as hitbox sets by visual.
+  /// Gives the resources a load finds again by key, as body models by visual.
   pub fn with_resources(mut self, resources: &'a mut dyn StateResources) -> Self {
     self.resources = Some(resources);
     self
@@ -225,7 +225,7 @@ impl<'a> StateReader<'a> {
     Ok(None)
   }
 
-  /// Returns the resource of `kind` named `key`, as a hitbox set by its visual.
+  /// Returns the resource of `kind` named `key`, as a body model by its visual.
   ///
   /// # Errors
   ///

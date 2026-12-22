@@ -66,8 +66,13 @@ update, perceive, publish. Systems pass results to each other only through the t
   A creature gets its mover as it comes online and loses it offline.
 - **Memories** (`GameStores::memories`) belong to the same crate. Perceive passes it the tick's hits, sounds and deaths,
   after the script update and before publish clears the channels.
-- **Knockback** runs after health in resolve and launches those the tick's hits left alive. A blast waits in the
-  state's stores until the next resolve sets it off.
+- **Knockback** runs after health in resolve. It launches those the tick's hits left alive or knocks them down, and has
+  the dead fall. A blast waits in the state's stores until the next resolve sets it off.
+- **Falls** step last in act, across the state's pool. `body/` stands between movement, which knows parts, and bodies,
+  which know bones: `GameKnockdownBodies` answers movement's questions, `CreaturePoser` poses a creature by its motion,
+  and `FallenPoses` keeps the bones of those off their feet, the same allocation for as long as one lies. Bullets,
+  blasts and the frame all read these bones.
+- **Staggers** step after knockback. One off its feet or staggering is asked for no move, no shot and no use.
 - **Hits** (`hit/`) adapt the creature crates to bullet targets and health visuals.
 - **Scripts** (`script/`) hold the resolved hooks, callbacks and the object API scripts see.
 - **Time** (`time/`) is the game clock, advanced by ticks and set by `GameTimeCommand`.
@@ -100,7 +105,7 @@ value change, so keys move only on real changes.
 
 - `GameState::take_saved` copies it between ticks.
 - `GameSaved::encode` writes it as a save body.
-- `GameState::read_saved` reads a body using the game's key tables and hitbox sets.
+- `GameState::read_saved` reads a body using the game's key tables and body models.
 - `GameState::load_saved` installs what was read.
 
 The server owns the save file around the body, its origin and the digest proof.

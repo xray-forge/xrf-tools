@@ -15,6 +15,8 @@ use crate::obstacle::obstacle_part::ObstaclePart;
 pub struct ObstacleShape {
   shape: Arc<Shape>,
   parts: usize,
+  /// How far from its own space's origin it reaches, in metres.
+  reach: f32,
 }
 
 impl ObstacleShape {
@@ -45,7 +47,15 @@ impl ObstacleShape {
       .collect();
     let shape: Shape = Shape::new_compound(&children).map_err(Self::create_error)?;
 
+    let (min, max) = shape.local_bounds();
+    let corner: Vec3 = JoltVectors::read_vector(min)
+      .abs()
+      .max(JoltVectors::read_vector(max).abs());
+    // The engine tells a compound's bounds about its centre of mass.
+    let reach: f32 = JoltVectors::read_vector(shape.center_of_mass()).length() + corner.length();
+
     Ok(Self {
+      reach,
       shape: Arc::new(shape),
       parts: parts.len(),
     })
@@ -54,6 +64,11 @@ impl ObstacleShape {
   /// How many parts the form joins.
   pub fn get_parts(&self) -> usize {
     self.parts
+  }
+
+  /// How far from its own space's origin it reaches at most, in metres.
+  pub fn get_reach(&self) -> f32 {
+    self.reach
   }
 
   pub(crate) fn get_shape(&self) -> &Shape {

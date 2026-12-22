@@ -35,6 +35,11 @@ other crate depends on the engine.
   character made again on another's feet moves on bit for bit as it did: a load needs no Jolt state. `is_in_frame` says
   whether a point lies within the engine's `MAX_POSITION`, outside which no character can be made.
   `reshape_character` changes its height for crouching and standing up, and refuses where the new capsule does not fit.
+- A `RagdollShape` is a body that falls limp: `RagdollPart`s, each hanging from one before it by a `JointRange`, built
+  once and shared by every body of the form. The world keeps no ragdoll: `step_ragdolls` takes bodies as
+  `RigidBodyState`s, drops those near enough to touch in a world of their own beside the level and the `StillBody`s
+  near them, and writes their parts back. These worlds step side by side on the caller's pool. As the states are the
+  whole of a fall, it goes on from a copy of them bit for bit, on any number of threads.
 
 ## Native library
 

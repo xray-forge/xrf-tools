@@ -10,7 +10,7 @@ the saved one did, even though saves hold no physics bodies.
 | ------------------------------------------------------------------ | ---------------------------------------------------------- |
 | Living creature                                                    | A kinematic capsule where its record stands.               |
 | Item, inventory box, or physics-shell object that nothing holds    | A static body in its visual's shell, turned by its angles. |
-| The player, the dead, held items, zones, restrictors               | Nothing.                                                   |
+| The player, the dead, those off their feet, held items, zones, restrictors               | Nothing.                                                   |
 | An object whose visual gives no shell, or an item made during play | Nothing.                                                   |
 
 Physics-shell objects are the classes that hold one in X-Ray: physics, breakable and skeleton objects, lamps, cars,
@@ -28,8 +28,8 @@ helicopters, mounted guns and search lights. Inventory boxes also stand as obsta
   (skipping bones without a shape or marked `sfNoPhysics`), else the box its header declares, never thinner than 1 cm.
 - **`CreatureShapes`** reads each section's first box (`ph_box0_center`, `ph_box0_size`) and turns it into a capsule:
   the radius is half the narrower width, the height is the box's. It reads the mass (`ph_mass`) too. A stalker is 0.7 m
-  across and 1.8 m tall. A launched creature falls as a character of the same `CreatureShape`, which passes through its
-  own obstacle.
+  across and 1.8 m tall. It also reads what a blast must do to knock the creature down. A launched creature falls as a
+  character of the same `CreatureShape`, which passes through its own obstacle.
 
 ## Limits
 

@@ -9520,6 +9520,7 @@ dependencies = [
  "xrf-game-sound",
  "xrf-game-world",
  "xrf-math",
+ "xrf-random",
  "xrf-spawn",
 ]
 
@@ -9537,6 +9538,7 @@ dependencies = [
  "xrf-job",
  "xrf-math",
  "xrf-ogf",
+ "xrf-physics",
  "xrf-skeleton",
  "xrf-spawn",
  "xrf-visual",
@@ -10878,6 +10880,7 @@ dependencies = [
  "xrf-job",
  "xrf-level",
  "xrf-math",
+ "xrf-skeleton",
 ]
 
 [[package]]

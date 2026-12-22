@@ -62,7 +62,7 @@ create the object again.
   checks every length against the bytes left and refuses a damaged save.
 - References into game data tables are saved by key through a `StateKeySpace`, collected in `StateKeys`, never by
   index. The digest takes the index.
-- Shared resources loaded from files, such as a body's hitbox set, are never saved. A load finds them again by key
+- Shared resources loaded from files, such as a body's body model, are never saved. A load finds them again by key
   through `StateResources`.
 
 ## Checks

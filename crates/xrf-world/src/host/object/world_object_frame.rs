@@ -4,6 +4,7 @@ use crate::host::object::world_host_grass_bender::WorldHostGrassBender;
 use crate::host::object::world_host_grass_shot::WorldHostGrassShot;
 use crate::host::object::world_host_light::WorldHostLight;
 use crate::host::object::world_host_object::WorldHostObject;
+use crate::host::object::world_host_pose::WorldHostPose;
 use crate::host::object::world_host_transform::WorldHostTransform;
 
 /// What a host's objects are at one scene frame, filled in one read ([`crate::WorldObjectProvider::read`]) so all of
@@ -20,6 +21,9 @@ pub struct WorldObjectFrame {
   /// plays, every frame. A cycle named again while it plays only changes its rate; a new one blends in over the one
   /// playing on its partitions.
   pub cycles: Vec<WorldHostCycle>,
+  /// The animated objects whose bones their host stands itself, each one every frame it does; the cycles it plays go on
+  /// unseen, and are drawn again from the first frame it is not named.
+  pub poses: Vec<WorldHostPose>,
   /// The effects started since the last read, each played once.
   pub effects: Vec<WorldHostEffect>,
   /// The lights standing, each one every frame it stands, gone the first frame it is not named.
@@ -38,6 +42,7 @@ impl WorldObjectFrame {
       objects,
       transforms,
       cycles,
+      poses,
       effects,
       lights,
       grass_benders,
@@ -47,6 +52,7 @@ impl WorldObjectFrame {
     objects.clear();
     transforms.clear();
     cycles.clear();
+    poses.clear();
     effects.clear();
     lights.clear();
     grass_benders.clear();

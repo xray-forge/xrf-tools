@@ -24,6 +24,7 @@ xrf-game-world = { workspace = true }
 xrf-job = { workspace = true }
 xrf-math = { workspace = true }
 xrf-ogf = { workspace = true, optional = true }
+xrf-physics = { workspace = true }
 xrf-skeleton = { workspace = true }
 xrf-visual = { workspace = true }
 

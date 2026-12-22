@@ -15,8 +15,8 @@ use xrf_game_animation::{AnimationConfig, CreatureGait, CreatureGaits};
 use xrf_game_archive::StateReadNote;
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BlastConfigs, BulletMaterials};
-use xrf_game_behaviour::{MonsterAttackConfigs, PerceptionConfigs};
-use xrf_game_body::HitBoxCache;
+use xrf_game_behaviour::{MonsterAttackConfigs, PerceptionConfigs, StaggerConfigs};
+use xrf_game_body::BodyModelCache;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
 use xrf_game_collision::{CreatureShapes, Obstacles, ShellCache};
@@ -293,6 +293,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       health: HealthConfigs::default(),
       blasts: BlastConfigs::default(),
       monster_attacks: MonsterAttackConfigs::default(),
+      staggers: StaggerConfigs::default(),
       perception: PerceptionConfigs::default(),
       attributes: AttributeRegistry::default(),
       effects: EffectDefinitions::default(),
@@ -309,7 +310,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       engine: XrayEngine::default(),
     }),
     caches: GameCaches::new(
-      HitBoxCache::new(Arc::new(FixtureSkeletons::of_fixture()), BTreeMap::new()),
+      BodyModelCache::new(Arc::new(FixtureSkeletons::of_fixture()), BTreeMap::new()),
       ShellCache::new(Arc::new(FixtureShells::of_fixture())),
       SoundRangeCache::new(Arc::new(FixtureSoundRanges::default())),
       GameCustomData::default(),
@@ -328,6 +329,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
     channels: GameChannels::default(),
     hooks: ResolvedHooks::default(),
     script_callbacks: ScriptCallbacks::default(),
+    pool: None,
   };
 
   assert!(state.teleport_player(), "the player's record");
@@ -352,7 +354,7 @@ pub fn hooked_state() -> GameState {
 pub(crate) const PATROL: &str = "walk";
 
 /// Stalker the patrol state walks, 20 m along the field.
-pub(crate) fn walker_id() -> ObjectId {
+pub fn walker_id() -> ObjectId {
   ObjectId::of_index(1)
 }
 

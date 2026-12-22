@@ -11,7 +11,7 @@ use xrf_spawn::ClsId;
 use crate::body::creature_bodies::CreatureBodies;
 use crate::body::creature_bodies_context::CreatureBodiesContext;
 use crate::fixtures::fixture_skeletons::FixtureSkeletons;
-use crate::hit_box::hit_box_cache::HitBoxCache;
+use crate::model::body_model_cache::BodyModelCache;
 
 const VISUAL: &str = FixtureSkeletons::VISUAL;
 
@@ -19,7 +19,7 @@ const VISUAL: &str = FixtureSkeletons::VISUAL;
 struct Scene {
   objects: ObjectRegistry,
   bodies: CreatureBodies,
-  hit_boxes: HitBoxCache,
+  models: BodyModelCache,
   skeletons: Arc<FixtureSkeletons>,
   time: LoopTime,
 }
@@ -31,7 +31,7 @@ impl Scene {
     Self {
       objects: ObjectRegistry::default(),
       bodies: CreatureBodies::default(),
-      hit_boxes: HitBoxCache::new(Arc::clone(&skeletons) as _, BTreeMap::new()),
+      models: BodyModelCache::new(Arc::clone(&skeletons) as _, BTreeMap::new()),
       skeletons,
       time: LoopTime::new(Duration::from_millis(10)),
     }
@@ -78,7 +78,7 @@ impl Scene {
         &self.time,
         CreatureBodiesContext {
           objects: &self.objects,
-          hit_boxes: &mut self.hit_boxes,
+          models: &mut self.models,
         },
       )
       .expect("expect the step to run");
@@ -105,7 +105,7 @@ fn gives_a_creature_coming_online_in_play_its_visuals_body_read_once() {
     .expect("expect the spawned creature to have a body");
 
   assert_eq!(&*body.visual, VISUAL);
-  assert_eq!(body.hit_boxes.get_boxes().len(), 1);
+  assert_eq!(body.model.get_boxes().len(), 1);
   assert_eq!(scene.bodies.get(second), Some(body));
   assert_eq!(scene.skeletons.count_reads(), 1);
   assert_eq!(scene.bodies.get_bodies().get_changed_tick(first), Some(1));
@@ -139,7 +139,7 @@ fn reports_a_creature_whose_skeleton_does_not_read() {
       .is_some_and(|reason| reason.contains("names no visual"))
   );
   assert_eq!(scene.skeletons.count_reads(), 1);
-  assert_eq!(scene.hit_boxes.count(), (1, 1));
+  assert_eq!(scene.models.count(), (1, 1));
 }
 
 // Taken offline, a creature's body goes; changing its visual online gives it the new one's.
@@ -170,10 +170,10 @@ fn drops_bodies_offline_and_follows_a_changed_visual() {
 fn prefetches_each_visual_once() {
   let mut scene: Scene = Scene::new();
 
-  scene.hit_boxes.prefetch([VISUAL, VISUAL, "monsters\\missing\\missing"]);
+  scene.models.prefetch([VISUAL, VISUAL, "monsters\\missing\\missing"]);
 
   assert_eq!(scene.skeletons.count_reads(), 2);
-  assert!(scene.hit_boxes.find_or_read(VISUAL).is_ok());
+  assert!(scene.models.find_or_read(VISUAL).is_ok());
   assert_eq!(scene.skeletons.count_reads(), 2);
-  assert_eq!(scene.hit_boxes.find_material("flesh"), HitBoxCache::NO_MATERIAL);
+  assert_eq!(scene.models.find_material("flesh"), BodyModelCache::NO_MATERIAL);
 }

@@ -45,6 +45,18 @@ how a body goes and whether it can leap. The controller does not chase: a monste
 stood, and then goes on as before. Each hit begins the half second anew, so steady fire holds it in place. It keeps no
 row, so a save in the middle of one goes on with it.
 
+## Stagger
+
+`Staggers::step` wears creatures down by the hits they take and has them stagger, as X-Ray's
+`CCustomMonster::update_critical_wounded` does. Each hit adds its power to the creature's `Stagger` row, and
+`critical_wound_decrease_quant` takes some off a second. At `critical_wound_threshold` the creature stops for a motion
+chosen by the bone struck, one of those its visual has. A hit on no bone, as a blast's or a bite's, counts as one on
+the torso, where X-Ray counts its power but never has it stagger. Meanwhile the creature neither walks, strikes nor
+fires, and is worn no further. `StaggerConfigs` reads a stalker's motions by its `body_parts_section_id` and a monster's by its
+`critical_wound_*` keys; a section with a threshold below zero never staggers.
+
+A creature off its feet or staggering is `AttackGait::Helpless` to the attack controller.
+
 ## Perception
 
 `CreatureMemory` holds what a creature remembers as `Stimulus` facts: the subject, the `Sense`, the tick, the subject's

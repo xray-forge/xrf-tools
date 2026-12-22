@@ -1,18 +1,25 @@
+use xrf_collections::OrderedMap;
 use xrf_error::XrfResult;
 use xrf_game_ballistics::{Ballistics, BallisticsContext, BlastContext, Blasts};
+use xrf_game_behaviour::{StaggerContext, Staggers};
 use xrf_game_body::CreatureBodies;
 use xrf_game_contract::Hit;
 use xrf_game_effects::{Effects, EffectsContext};
 use xrf_game_health::{CreatureVisualConfigs, Health, HealthContext};
 use xrf_game_loop::LoopTime;
-use xrf_game_movement::{Knockback, KnockbackContext, MovementEvent};
+use xrf_game_movement::{MovementEvent, MovementMode};
 use xrf_game_objects::ObjectId;
 use xrf_game_vitals::{StaminaLoss, Vitals, VitalsContext};
+use xrf_game_world::GameWorld;
+use xrf_math::glam::Vec3;
 
+use crate::body::creature_poser::CreaturePoser;
+use crate::body::game_knockdowns::GameKnockdowns;
 use crate::hit::game_bullet_targets::GameBulletTargets;
 use crate::hit::game_creature_equipment::GameCreatureEquipment;
 use crate::phase::resolve_system::ResolveSystem;
 use crate::state::game_state::GameState;
+use crate::state::game_stores::GameStores;
 
 /// The resolve phase as the writer of its channels: only its step holds one, so no other phase writes them.
 #[derive(Debug)]
@@ -26,8 +33,9 @@ impl GameState {
   /// the condition updates; or the items creatures use take a use and put their effects on; or the tick's hits, movers'
   /// crashes, creatures' strikes, bullets on bodies and blasts, pass their targets' before-hit guards and take health,
   /// the uses' instant changes give it, telling what each took and each death, and firing the hit and death callbacks;
-  /// or those hits throw who lives; or the actor hungers and sobers and stamina spends what movers exerted and what
-  /// hits cost and gains what items gave, as `CActorCondition` updates its power after the hits of its frame.
+  /// or those hits shove and knock down who lives and drop the dead; or they stagger those still standing; or the actor
+  /// hungers and sobers and stamina spends what movers exerted and what hits cost and gains what items gave, as
+  /// `CActorCondition` updates its power after the hits of its frame.
   pub(crate) fn step_resolve(&mut self, system: ResolveSystem, time: &LoopTime) -> XrfResult<()> {
     let phase: ResolvePhase = ResolvePhase { _private: () };
 
@@ -43,11 +51,15 @@ impl GameState {
             shots: self.channels.shots.get(),
             physics: &self.level.physics,
             targets: &GameBulletTargets {
-              bodies: &self.world.stores.bodies,
-              hit_boxes: self.caches.get_hit_boxes(),
-              motions: &self.world.stores.animation.motions,
+              poser: CreaturePoser {
+                bodies: &self.world.stores.bodies,
+                motions: &self.world.stores.animation.motions,
+                time: *time,
+              },
+              body_models: self.caches.get_body_models(),
+              knockdowns: &self.world.stores.knockdowns,
+              fallen_poses: self.caches.get_fallen_poses(),
               objects: &self.world.objects,
-              time: *time,
             },
             player: Some(self.world.player).filter(|player| self.world.objects.is_alive(*player)),
             hits: self.channels.bullet_hits.write(&phase),
@@ -131,16 +143,21 @@ impl GameState {
         );
         self.fire_health_callbacks(time.tick);
       }
-      ResolveSystem::Knockback => Knockback::step(
-        time,
-        KnockbackContext {
-          hits: self.channels.hits.get(),
-          movers: &mut self.world.stores.movers,
-          bodies: &self.world.stores.character_bodies,
-          objects: &self.world.objects,
-          mass: &|id: ObjectId| self.static_data.get_mass(&self.world.objects, id),
-        },
-      ),
+      ResolveSystem::Knockback => {
+        let asked: OrderedMap<ObjectId, Vec3> = self.world.stores.take_requests(time.tick, |row| {
+          row.knockdown?;
+          row.knockdown.take()
+        });
+        let knockdowns: GameKnockdowns<'_> = GameKnockdowns {
+          world: &mut self.world,
+          level: &mut self.level,
+          static_data: &self.static_data,
+          time: *time,
+        };
+
+        knockdowns.knock_back(self.channels.hits.get(), &asked)?;
+      }
+      ResolveSystem::Stagger => self.step_staggers(time),
       ResolveSystem::Death => self.step_deaths(time),
       ResolveSystem::Vitals => {
         let losses: Vec<StaminaLoss> = self
@@ -173,5 +190,48 @@ impl GameState {
     }
 
     Ok(())
+  }
+
+  /// Wears down those the tick's hits left standing, and has those worn enough or asked to stagger do so.
+  fn step_staggers(&mut self, time: &LoopTime) {
+    let asked: Vec<ObjectId> = self
+      .world
+      .stores
+      .take_requests(time.tick, |row| {
+        row.stagger.then(|| {
+          row.stagger = false;
+        })
+      })
+      .into_keys()
+      .collect();
+    let GameWorld {
+      objects,
+      random,
+      stores: GameStores {
+        staggers,
+        movers,
+        bodies,
+        ..
+      },
+      ..
+    } = &mut self.world;
+
+    Staggers::step(
+      time,
+      StaggerContext {
+        configs: &self.static_data.staggers,
+        hits: self.channels.hits.get(),
+        asked: &asked,
+        staggers,
+        objects,
+        random,
+        is_standing: &|id| {
+          movers
+            .get(id)
+            .is_some_and(|mover| mover.get_mode() == MovementMode::NavWalk)
+        },
+        find_length: &|id, motion| bodies.get(id)?.model.find_motion_length(motion),
+      },
+    );
   }
 }

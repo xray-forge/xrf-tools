@@ -50,7 +50,7 @@ pub(crate) fn create_strip() -> LevelCformGeometry {
 /// The bytes Jolt saves of each of `level`'s shapes, `None` for one the level has not.
 pub(crate) fn save_shapes(level: &PhysicsLevel) -> [Option<Vec<u8>>; 3] {
   [
-    Some(&level.shape),
+    Some(&*level.shape),
     level.passable_shape.as_ref(),
     level.injurious_shape.as_ref(),
   ]

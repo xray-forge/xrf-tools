@@ -17,6 +17,10 @@ pub struct CreatureRequests {
   pub items: Vec<ObjectId>,
   /// Change of velocity in metres a second to leave the ground by, as a jump.
   pub launch: Option<Vec3>,
+  /// Change of velocity in metres a second to fall limp by, as a blow that knocks it down.
+  pub knockdown: Option<Vec3>,
+  /// Whether to stagger, as from hits that wore it down.
+  pub stagger: bool,
 }
 
 impl CreatureRequests {
@@ -32,8 +36,10 @@ impl CreatureRequests {
       weapon,
       items,
       launch,
+      knockdown,
+      stagger,
     } = self;
 
-    *use_presses == 0 && weapon.is_empty() && items.is_empty() && launch.is_none()
+    *use_presses == 0 && weapon.is_empty() && items.is_empty() && launch.is_none() && knockdown.is_none() && !stagger
   }
 }

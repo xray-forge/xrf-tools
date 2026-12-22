@@ -4,6 +4,7 @@ mod game_alife_read;
 mod game_alife_reading;
 mod game_carry_limit;
 mod game_configs;
+mod game_creature_falls_read;
 mod game_creature_paths_read;
 mod game_file_system;
 mod game_host_sounds;

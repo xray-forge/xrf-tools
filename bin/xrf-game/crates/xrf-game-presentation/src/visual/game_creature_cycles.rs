@@ -33,7 +33,8 @@ impl GameCreatureCycles {
 
   /// Appends the motions `key` plays for the loop's `motion`, from the tick it began on and at its rate, held still
   /// while `is_paused`. A stalker's head, the last motion of a cycle by speed, plays on through every such cycle; a
-  /// death motion plays alone, its fallback in place where the visual lacks it, and holds its last frame.
+  /// death motion plays alone, its fallback in place where the visual lacks it, and holds its last frame; a stagger
+  /// plays alone too, chosen by what the visual has.
   pub(crate) fn append(
     &self,
     key: WorldObjectKey,
@@ -56,6 +57,17 @@ impl GameCreatureCycles {
           key,
           motion: Arc::clone(name),
           fallback: Some(Arc::clone(fallback)),
+          rate,
+          play: motion.started,
+        });
+
+        return;
+      }
+      CreatureCycle::Stagger(name) => {
+        cycles.push(WorldHostCycle {
+          key,
+          motion: Arc::clone(name),
+          fallback: None,
           rate,
           play: motion.started,
         });

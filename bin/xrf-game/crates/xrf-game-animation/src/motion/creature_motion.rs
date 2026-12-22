@@ -37,10 +37,11 @@ impl CreatureMotion {
   }
 
   /// Returns the motions it plays, each on its own partition, beside the motion played in place of one the visual
-  /// lacks: a cycle by speed has none, a death motion its kind's fallback.
+  /// lacks: a cycle by speed has none, a death motion its kind's fallback. A stagger moves the whole body alone.
   pub fn get_motions(&self) -> Vec<(&str, Option<&'static str>)> {
     match &self.cycle {
       CreatureCycle::Death(motion) => vec![(motion, Some(self.kind.get_death_fallback()))],
+      CreatureCycle::Stagger(motion) => vec![(motion, None)],
       cycle => self.kind.get_motions(cycle).iter().map(|name| (*name, None)).collect(),
     }
   }
@@ -51,6 +52,11 @@ impl CreatureMotion {
     let ticks: f64 = tick.saturating_sub(self.rated) as f64;
 
     (f64::from(self.phase) + ticks * step.as_secs_f64() * f64::from(self.rate)) as f32
+  }
+
+  /// Whether it holds the pose it is in.
+  pub fn is_held(&self) -> bool {
+    self.rate == 0.0
   }
 
   /// Sets the rate from `tick` on, keeping how far the cycle has played.

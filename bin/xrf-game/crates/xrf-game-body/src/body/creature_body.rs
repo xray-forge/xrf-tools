@@ -3,27 +3,27 @@ use std::sync::Arc;
 use xrf_error::XrfResult;
 use xrf_game_archive::{Archived, StateReader, StateWriter};
 
-use crate::hit_box::hit_box_set::HitBoxSet;
+use crate::model::body_model::BodyModel;
 
-/// An online creature's body: the visual it wears and that visual's hitbox set, shared with every creature wearing it.
+/// An online creature's body: the visual it wears and that visual's body model, shared with every creature wearing it.
 /// Two bodies are the same when they wear the same visual's set; only the visual's name is digested, the set following
 /// from the game's files.
 #[derive(Clone, Debug)]
 pub struct CreatureBody {
   pub visual: Arc<str>,
-  pub hit_boxes: Arc<HitBoxSet>,
+  pub model: Arc<BodyModel>,
 }
 
 impl PartialEq for CreatureBody {
   fn eq(&self, other: &Self) -> bool {
-    self.visual == other.visual && Arc::ptr_eq(&self.hit_boxes, &other.hit_boxes)
+    self.visual == other.visual && Arc::ptr_eq(&self.model, &other.model)
   }
 }
 
 impl Archived for CreatureBody {
-  /// Writes the visual alone; a load finds its hitbox set again through the resources by the visual's name.
+  /// Writes the visual alone; a load finds its body model again through the resources by the visual's name.
   fn write<W: StateWriter>(&self, writer: &mut W) {
-    let Self { visual, hit_boxes: _ } = self;
+    let Self { visual, model: _ } = self;
 
     writer.begin_struct();
     writer.write_field("visual");
@@ -49,8 +49,8 @@ impl Archived for CreatureBody {
     let Some(visual) = read_visual else {
       return Err(reader.refuse_missing("CreatureBody", "visual"));
     };
-    let hit_boxes: Arc<HitBoxSet> = reader.find_resource(HitBoxSet::KIND, &visual)?;
+    let model: Arc<BodyModel> = reader.find_resource(BodyModel::KIND, &visual)?;
 
-    Ok(Self { visual, hit_boxes })
+    Ok(Self { visual, model })
   }
 }

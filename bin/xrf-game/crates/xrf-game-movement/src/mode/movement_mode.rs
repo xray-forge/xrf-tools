@@ -21,6 +21,11 @@ pub enum MovementMode {
   #[archived(tag = 3)]
   #[serde(skip)]
   Falling,
+  /// Knocked down or dead: its body falls, lies or gets up as its `Knockdown` row has it, whatever its controller asks.
+  /// No game starts its player so.
+  #[archived(tag = 4)]
+  #[serde(skip)]
+  Down,
 }
 
 impl MovementMode {
@@ -28,7 +33,7 @@ impl MovementMode {
   pub fn toggled(self) -> Self {
     match self {
       Self::Fly => Self::Walk,
-      Self::Walk | Self::NavWalk | Self::Falling => Self::Fly,
+      Self::Walk | Self::NavWalk | Self::Falling | Self::Down => Self::Fly,
     }
   }
 }

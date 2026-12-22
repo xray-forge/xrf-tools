@@ -8,6 +8,7 @@ mod game_control_pose;
 mod game_cover;
 mod game_creature_cycles;
 mod game_declared_commands;
+mod game_fallen_poses;
 mod game_flow;
 mod game_frame_report;
 mod game_frame_times;

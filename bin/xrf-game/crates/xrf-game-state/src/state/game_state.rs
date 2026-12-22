@@ -7,13 +7,15 @@ use xrf_game_graph::{GameGraph, GameVertex, GameVertexId};
 use xrf_game_inventory::InventoryMut;
 use xrf_game_loop::{LoopOutcome, LoopSpan, LoopState, LoopSystem, LoopTime};
 use xrf_game_movement::{
-  CharacterBody, Movement, MovementCamera, MovementCrash, MovementError, MovementEvent, MovementMode, Mover, WalkState,
+  CharacterBody, Knockdowns, Movement, MovementCamera, MovementCrash, MovementError, MovementEvent, MovementMode,
+  Mover, WalkState,
 };
 use xrf_game_navigation::{PatrolCommandContext, PatrolRoutes};
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, TeleportCause};
 use xrf_game_sound::{MaterialContact, MaterialContactKind};
 use xrf_game_weapons::WeaponHolder;
 use xrf_game_world::GameWorld;
+use xrf_job::parallel::ThreadPool;
 use xrf_math::glam::Vec3;
 
 use crate::phase::act_system::ActSystem;
@@ -65,6 +67,8 @@ pub struct GameState {
   pub hooks: ResolvedHooks,
   /// The functions scripts set on objects, beside what the world's script stores save of them.
   pub(crate) script_callbacks: ScriptCallbacks,
+  /// The threads falls step side by side on; `None` to step them on the loop's own, to the same end.
+  pub(crate) pool: Option<Arc<ThreadPool>>,
 }
 
 impl GameState {
@@ -176,7 +180,18 @@ impl GameState {
     let tick: u64 = self.progress.time.get_tick();
     let player: ObjectId = self.world.player;
 
-    if let Some(mut body) = self.world.stores.character_bodies.get_mut(player, tick) {
+    let GameStores {
+      movers,
+      character_bodies,
+      knockdowns,
+      ..
+    } = &mut self.world.stores;
+
+    if let Some(mut mover) = movers.get_mut(player, tick) {
+      Knockdowns::end(knockdowns, &mut mover, player);
+    }
+
+    if let Some(mut body) = character_bodies.get_mut(player, tick) {
       body.enter_level(&self.static_data.movement, place.position, Self::ARRIVAL_HEADING);
     }
 
@@ -206,11 +221,18 @@ impl GameState {
     let GameStores {
       movers,
       character_bodies,
+      knockdowns,
       ..
     } = &mut self.world.stores;
 
-    if let (Some(mover), Some(mut body)) = (movers.get(player), character_bodies.get_mut(player, tick)) {
-      body.stand(camera, mover.get_mode(), &self.static_data.movement)?;
+    if let (Some(mut mover), Some(mut body)) = (movers.get_mut(player, tick), character_bodies.get_mut(player, tick)) {
+      let mode: MovementMode = match mover.get_mode() {
+        MovementMode::Down => MovementMode::Walk,
+        mode => mode,
+      };
+
+      body.stand(camera, mode, &self.static_data.movement)?;
+      Knockdowns::end(knockdowns, &mut mover, player);
     }
 
     self.reset_view();
@@ -234,10 +256,12 @@ impl GameState {
     let GameStores {
       movers,
       character_bodies,
+      knockdowns,
       ..
     } = &mut self.world.stores;
 
     if let (Some(mut mover), Some(body)) = (movers.get_mut(player, tick), character_bodies.get(player)) {
+      Knockdowns::end(knockdowns, &mut mover, player);
       mover.toggle_mode(body, &self.static_data.movement)?;
     }
 
@@ -289,6 +313,14 @@ impl GameState {
         Err(error) => LoopOutcome::Refused(GameError::Blast(error)),
       },
       GameWorldCommand::Launch(command) => match self.launch(command) {
+        Ok(()) => LoopOutcome::Taken,
+        Err(error) => LoopOutcome::Refused(GameError::Launch(error)),
+      },
+      GameWorldCommand::Knockdown(command) => match self.knock_down(command) {
+        Ok(()) => LoopOutcome::Taken,
+        Err(error) => LoopOutcome::Refused(GameError::Launch(error)),
+      },
+      GameWorldCommand::Stagger(creature) => match self.stagger(creature) {
         Ok(()) => LoopOutcome::Taken,
         Err(error) => LoopOutcome::Refused(GameError::Launch(error)),
       },
@@ -355,7 +387,7 @@ impl GameState {
         .stores
         .bodies
         .get(target.object)
-        .and_then(|body| body.hit_boxes.get_bone_name(usize::from(target.bone)))
+        .and_then(|body| body.model.get_bone_name(usize::from(target.bone)))
         .map(String::from),
       kind: HitKind::FireWound,
       power: hit.power,
@@ -427,6 +459,7 @@ impl LoopState for GameState {
     GameSystem::Think(ThinkSystem::Intent),
     GameSystem::Act(ActSystem::Interact),
     GameSystem::Act(ActSystem::Obstacles),
+    GameSystem::Act(ActSystem::Knockdowns),
     GameSystem::Act(ActSystem::Movement),
     GameSystem::Act(ActSystem::Weapons),
     GameSystem::Resolve(ResolveSystem::Ballistics),
@@ -434,6 +467,7 @@ impl LoopState for GameState {
     GameSystem::Resolve(ResolveSystem::Uses),
     GameSystem::Resolve(ResolveSystem::Health),
     GameSystem::Resolve(ResolveSystem::Knockback),
+    GameSystem::Resolve(ResolveSystem::Stagger),
     GameSystem::Resolve(ResolveSystem::Death),
     GameSystem::Resolve(ResolveSystem::Vitals),
     GameSystem::Simulate(SimulateSystem::Sound),
@@ -526,6 +560,8 @@ impl LoopState for GameState {
       // Functions resolved at the start, keyed by no object.
       hooks: _,
       script_callbacks,
+      // The run's threads.
+      pool: _,
     } = self;
 
     if let Err(error) = Movement::forget(
@@ -533,6 +569,7 @@ impl LoopState for GameState {
       objects,
       &mut stores.movers,
       &mut stores.character_bodies,
+      &mut stores.knockdowns,
       &lifecycle,
     ) {
       log::error!("Bodies gone left their actors in the physics world: {error}");
@@ -591,7 +628,7 @@ impl LoopState for GameState {
       lean: walk.lean_roll,
       control: match mode {
         MovementMode::Walk => walk.control,
-        MovementMode::Fly | MovementMode::NavWalk | MovementMode::Falling => 0.0,
+        MovementMode::Fly | MovementMode::NavWalk | MovementMode::Falling | MovementMode::Down => 0.0,
       },
       gait: walk.footing.map(|footing| footing.pace),
       is_limping: self.world.stores.health.limping.contains(self.world.player),
@@ -618,6 +655,7 @@ impl LoopState for GameState {
             holder: objects.get_parent(id),
             teleports: objects.get_teleports(id),
             motion: self.world.stores.animation.motions.get(id).cloned(),
+            bones: self.find_fallen_bones(id),
             visual: objects.get_visuals().get(id).map(|visual| Arc::clone(&visual.name)),
             class: record.class.clone(),
           })

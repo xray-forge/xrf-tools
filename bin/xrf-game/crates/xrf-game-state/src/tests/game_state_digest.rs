@@ -7,7 +7,7 @@ use xrf_game_alife::{Alife, AlifeContext, AlifeEvent, AlifeHooks};
 use xrf_game_animation::{CreatureMotions, CreatureMotionsContext};
 use xrf_game_attributes::{AttributeId, CreatureAttributes};
 use xrf_game_ballistics::{Ballistics, BallisticsContext, Blast};
-use xrf_game_behaviour::{AttackOrder, CreatureMemory, Sense, Stimulus};
+use xrf_game_behaviour::{AttackOrder, CreatureMemory, Sense, Stagger, Stimulus};
 use xrf_game_body::CreatureBodiesContext;
 use xrf_game_contract::{Difficulty, MovementAction, MovementHeading, Shot, ShotAim, WeaponCommand};
 use xrf_game_effects::{
@@ -33,6 +33,7 @@ use xrf_physics::CharacterControllerSettings;
 use xrf_spawn::ClsId;
 
 use crate::fixtures::fixture_digests::assert_pinned;
+use crate::fixtures::fixture_falls::fallen_stepper;
 use crate::fixtures::fixture_states::{
   LEVEL, PATROL, edit_inventory, follow_patrol, patrol_state, player_control, player_id, press, squad_id, squad_state,
   state, static_data_mut, walker_id,
@@ -82,7 +83,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Digest at the end of the flight below. A change to digested data or to how a step moves the state moves it, and
 /// recordings made before part from this build at their first digest.
-const PINNED: &str = "d89e125121b6df14";
+const PINNED: &str = "38c196bd1e572165";
 
 /// Each field's value at the end of the flight, which tells a moved [`PINNED`] where it moved.
 const PINNED_FIELDS: &str = "
@@ -111,8 +112,9 @@ const PINNED_FIELDS: &str = "
   world.random.seed 9c1d4b81
   world.stores.intents a69798cf
   world.stores.requests e754364a
-  world.stores.movers 5f656afe
+  world.stores.movers 720f3d4b
   world.stores.character_bodies abd6196a
+  world.stores.knockdowns e754364a
   world.stores.stamina d643d764
   world.stores.inventory d22eedd7
   world.stores.weapons 40ee8da5
@@ -123,6 +125,7 @@ const PINNED_FIELDS: &str = "
   world.stores.effects e754364a
   world.stores.views bfac2603
   world.stores.attacks e754364a
+  world.stores.staggers e754364a
   world.stores.memories e754364a
   world.stores.scripts 479166a0
   world.stores.last_steps e754364a
@@ -284,6 +287,7 @@ fn moves_with_each_part_of_the_state() {
             requests: _,
             movers: _,
             character_bodies: _,
+            knockdowns: _,
             stamina: _,
             inventory: _,
             weapons: _,
@@ -294,6 +298,7 @@ fn moves_with_each_part_of_the_state() {
             effects: _,
             views: _,
             attacks: _,
+            staggers: _,
             memories: _,
             scripts: _,
             last_steps: _,
@@ -323,6 +328,7 @@ fn moves_with_each_part_of_the_state() {
     channels: _,
     hooks: _,
     script_callbacks: _,
+    pool: _,
   } = state();
   let GameClock {
     start_time: _,
@@ -406,6 +412,12 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
       .stores
       .character_bodies
       .insert(game.world.player, CharacterBody::new(camera), 0);
+  });
+  moves(&["world.stores.knockdowns"], |game| {
+    game.world.stores.knockdowns = fallen_stepper().get_state().world.stores.knockdowns.clone();
+  });
+  moves(&["world.stores.staggers"], |game| {
+    game.world.stores.staggers.insert(walker_id(), Stagger::default(), 0);
   });
   moves(&["world.stores.stamina"], |game| {
     let (tick, config): (u64, StaminaConfig) = (game.progress.time.get_tick(), game.static_data.stamina);
@@ -694,6 +706,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
         config: &walked.static_data.animation,
         stores: &mut walked.world.stores.animation,
         objects: &walked.world.objects,
+        find_lead: &|_| None,
         seed: walked.world.random.get_seed(),
       },
     );
@@ -714,7 +727,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
           &LoopTime::new(Duration::from_millis(10)),
           CreatureBodiesContext {
             objects,
-            hit_boxes: caches.hit_boxes_mut(),
+            models: caches.body_models_mut(),
           },
         )
         .expect("bodies step");

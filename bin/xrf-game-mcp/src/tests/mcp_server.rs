@@ -419,7 +419,8 @@ fn says_why_a_game_that_cannot_describe_itself_leaves_the_bridges_own_tools_alon
 #[test]
 fn refuses_an_argument_the_read_named_does_not_take_and_no_read_at_all_before_a_game_is_asked() {
   let mut server: McpServer = server();
-  let unnamed: &str = "'what' names the read, one of status, alife, events, find, object, paths, frame, weather, sound";
+  let unnamed: &str =
+    "'what' names the read, one of status, alife, events, find, object, paths, falls, frame, weather, sound";
 
   for (arguments, refusal) in [
     (
@@ -525,7 +526,7 @@ fn offers_a_read_only_the_game_knows_of_and_asks_for_it_by_its_name() {
   let listed: Value = tool.create_tool();
   let properties: &Value = &listed["inputSchema"]["properties"];
 
-  assert_eq!(properties["what"]["enum"][9], json!("quests"));
+  assert_eq!(properties["what"]["enum"][10], json!("quests"));
   assert!(
     listed["description"]
       .as_str()

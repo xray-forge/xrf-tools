@@ -100,9 +100,10 @@ creature on the AI map leaves it:
   bit, so a save, a level change or going offline has nothing of a fall to carry over.
 - Where ground holds it within 0.3 m of the map's floor (`NavFloor::find_landing`), it walks on at the speed it landed
   with.
-- On anything else, such as a crate, a railing or another creature, it stands for 0.3 s and then hops (`Hop`) to the
-  nearest floor within 2.5 m that its body gets to freely. A hop that fails goes for the next floor. After three, or
-  with nowhere to hop, it is put on the floor nearest it. Off the map it stands where it landed, and its path fails.
+- On anything else, such as a crate, a railing, another creature or a body lying there, it stands for 0.3 s and then
+  hops (`Hop`) to the nearest floor within 2.5 m that its body gets to freely. A hop that fails goes for the next floor.
+  After three, or with nowhere to hop, it is put on the floor nearest it. Off the map it stands where it landed, and its
+  path fails.
 - `FallState` keeps where it left the map. One that falls out of the level or goes offline in the air is stood back
   there. Creatures take no fall damage yet.
 - In the air and before a hop its mind goes on: it turns and aims, keeps its path, and asks for no move.
@@ -119,9 +120,8 @@ ground (`WalkState::ground_feet`), or where it entered the physics world. X-Ray 
 
 ## Knockback
 
-`Knockback::step` turns the tick's hits into launches, after health took them: the dead are never thrown. A hit adds its
-impulse over the body's mass, at most 10 m/s (`MOST_SPEED`), to how the body goes. Of several hits in one tick only the
-hardest throws.
+`Knockback::step` turns the tick's hits into launches and falls, after health took them. A hit adds its impulse over the
+body's mass, at most 10 m/s (`MOST_SPEED`), to how the body goes. Of several hits in one tick only the hardest throws.
 
 - **The player** follows X-Ray's `CPHMovementControl::ApplyHit`. On the ground a burn, shock, strike or wound stops it.
   A wound or explosion throws it, from 0.5 m/s. X-Ray pushes for 0.3 s and then stops the actor. Here one on the ground
@@ -129,6 +129,37 @@ hardest throws.
   held to the most speed and throws 5 m instead of 6 m.
 - **Other creatures**, which X-Ray never throws, are thrown by an explosion from 0.5 m/s and by any other hit from
   3 m/s, always at least a little up. A rifle's bullet gives a man about 2 m/s and throws no one.
+- **Knocked down** is anyone a blast gives the speed its section's `BodyBuild` names, or any other hit 3 m/s; the player
+  only by a wound, a boar's charge among them. One that got up lately is steady and only shoved: for 3 s the player,
+  1 s the rest.
+- **The dead** fall as what killed them struck, times their section's `ph_skel_fatal_impulse_factor`.
+
+## Knockdown
+
+`Knockdowns` has bodies fall limp as ragdolls ([xrf-physics](../../../../crates/xrf-physics/README.md)) and the living
+get up again. A `Knockdown` row holds where each part of the body is, how it moves and the stage it is in. It is all
+there is of a fall: the ragdoll itself is made anew each tick, so a fall goes on from a save bit for bit. The mover is
+in `MovementMode::Down` meanwhile.
+
+- **Falling.** Bodies near one another fall together, and groups apart fall side by side on the caller's pool with the
+  same result on any number of threads. A body lies once its parts hardly move for 0.3 s, or after 5 s on the ground
+  (2.5 s for the player). Bodies meet the level, props, whoever stands and whoever lies.
+- **Lying.** One that lies costs nothing, dead or alive, and stands in nobody's way. The dead lie for good, offline too.
+- **Rising.** The living get up after 0.5 s, by the motion nearest to how they lie, where there is room to stand
+  (`StandSearch`): where they lie, else up to a metre aside, as from a wall leaned on. The player also gets up crouched
+  under a low ceiling. After 2 s without room a creature gets up on the nearest floor with some, and the player where it
+  was knocked down. What lies on one getting up falls again.
+- **Thrown again.** A blast throws the living that are down once more, and the dead each time. Other hits only push a
+  body that still falls.
+- **Budget.** At most `PART_BUDGET` parts fall at once, about 23 people. No fall is ever cut short for another. Past the
+  budget the living are thrown on their feet instead, and the dead play their death motion and fall once there is room.
+- **The player's eye** follows its head as it falls and eases back over its feet as it gets up.
+
+A row saved with the parts of another ragdoll than the creature has now, as after its visual changed, is let go: the
+living stand where they lay and the dead fall anew.
+
+`Knockdowns::end` stands a creature at once, for a pose, flight or another level. What a ragdoll is made of and how a
+creature gets up are the caller's, asked through the `KnockdownBodies` trait, so this crate never names a skeleton.
 
 ## Leaning
 

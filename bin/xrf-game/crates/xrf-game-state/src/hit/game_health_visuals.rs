@@ -14,7 +14,7 @@ impl GameHealthVisuals<'_> {
   /// What `body`'s visual gives its creatures' hits; nothing for a visual carrying no user data or user data that does
   /// not read. Missing keys and unreadable user data are listed at debug level.
   pub(crate) fn read(&self, body: &CreatureBody) -> Arc<CreatureVisualConfig> {
-    let Some(text) = body.hit_boxes.get_user_data() else {
+    let Some(text) = body.model.get_user_data() else {
       return Arc::default();
     };
     let mut issues: ConfigIssues = ConfigIssues::default();

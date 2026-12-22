@@ -154,6 +154,7 @@ impl GameDrawing {
         GameDrawKind::Volumes => {}
         GameDrawKind::Ladders => overlays.extend(GameDrawOverlays::draw_ladders(&report.ladders)),
         GameDrawKind::Paths => overlays.extend(GameDrawOverlays::draw_paths(&report.paths)),
+        GameDrawKind::Falls => overlays.extend(GameDrawOverlays::draw_falls(&report.falls)),
       }
     }
 

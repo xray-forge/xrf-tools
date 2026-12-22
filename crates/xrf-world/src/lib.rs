@@ -55,6 +55,7 @@ pub use crate::host::object::world_host_grass_bender::WorldHostGrassBender;
 pub use crate::host::object::world_host_grass_shot::WorldHostGrassShot;
 pub use crate::host::object::world_host_light::WorldHostLight;
 pub use crate::host::object::world_host_object::WorldHostObject;
+pub use crate::host::object::world_host_pose::WorldHostPose;
 pub use crate::host::object::world_host_socket::WorldHostSocket;
 pub use crate::host::object::world_host_transform::WorldHostTransform;
 pub use crate::host::object::world_object_frame::WorldObjectFrame;

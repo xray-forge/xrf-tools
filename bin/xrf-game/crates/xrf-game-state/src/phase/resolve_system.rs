@@ -9,8 +9,10 @@ pub enum ResolveSystem {
   Uses,
   /// Creatures' health, taken by the hits of the tick and changed by its instant changes.
   Health,
-  /// How the hits of the tick stop, shove and throw those they left alive.
+  /// How the hits of the tick stop, shove and knock down those they left alive, and drop those they killed.
   Knockback,
+  /// Which of those still on their feet the hits wore down stagger.
+  Stagger,
   /// What the tick's dead stalkers leave: the loot in their bodies, and their corpses kept under a cap.
   Death,
   /// Creatures' stamina, spent by their moves and the hits of the tick.

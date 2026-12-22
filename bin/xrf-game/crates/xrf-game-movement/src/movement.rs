@@ -2,7 +2,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_contract::MovementInputState;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectRegistry, TeleportCause};
-use xrf_game_world::{Online, Store};
+use xrf_game_world::{Online, Persistent, Store};
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 
@@ -11,6 +11,8 @@ use crate::character_body::CharacterBody;
 use crate::event::movement_event::MovementEvent;
 use crate::event::movement_step::MovementStep;
 use crate::event::mover_event::MoverEvent;
+use crate::knockdown::knockdowns::Knockdowns;
+use crate::knockdown::state::knockdown::Knockdown;
 use crate::mode::movement_mode::MovementMode;
 use crate::mode::nav_walk_mode::NavWalkMode;
 use crate::mode::walk_context::WalkContext;
@@ -44,6 +46,20 @@ impl Movement {
       MovementMode::Fly | MovementMode::Walk => Self::step_character(time, context),
       MovementMode::NavWalk if context.mover.launch.is_none() => Self::step_nav_walk(time, context),
       MovementMode::NavWalk | MovementMode::Falling => Self::step_fall(time, context),
+      MovementMode::Down => {
+        Self::face_fallen(context);
+
+        Ok(())
+      }
+    }
+  }
+
+  /// Turns the eye of the context's creature, which is down, as its controller turns it: all it does until it gets up.
+  fn face_fallen(context: MovementContext<'_>) {
+    context.mover.launch = None;
+
+    if let Some(body) = context.body {
+      body.camera = MovementCamera::facing(body.camera.position, context.heading);
     }
   }
 
@@ -218,8 +234,8 @@ impl Movement {
   }
 
   /// Forgets the movers and bodies of creatures `lifecycle` released or took offline, their walking actors leaving the
-  /// physics world, as X-Ray destroys a character's physics shell as it goes offline, and those in the air standing
-  /// where they left the ground.
+  /// physics world, as X-Ray destroys a character's physics shell as it goes offline, those living in the air or
+  /// knocked down standing where they left the ground, and the dead lying as they are.
   ///
   /// # Errors
   ///
@@ -229,10 +245,16 @@ impl Movement {
     objects: &mut ObjectRegistry,
     movers: &mut Store<Mover, Online>,
     bodies: &mut Store<CharacterBody, Online>,
+    knockdowns: &mut Store<Knockdown, Persistent>,
     lifecycle: &ObjectLifecycle,
   ) -> XrfResult<()> {
+    knockdowns.forget(lifecycle);
+
     for (id, mover) in movers.extract_forgotten(lifecycle) {
-      Self::end_fall(id, &mover, objects);
+      if !Knockdowns::is_dead(objects, id) {
+        knockdowns.remove(id);
+        Self::end_fall(id, &mover, objects);
+      }
     }
 
     for (_, body) in bodies.extract_forgotten(lifecycle) {

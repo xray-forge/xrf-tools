@@ -8,7 +8,7 @@ use xrf_game_alife::AlifeSettings;
 use xrf_game_animation::{CreatureDeathMotions, CreatureGait, CreatureGaits};
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BlastConfigs};
-use xrf_game_behaviour::{MonsterAttackConfigs, PerceptionConfigs};
+use xrf_game_behaviour::{MonsterAttackConfigs, PerceptionConfigs, StaggerConfigs};
 use xrf_game_collision::CreatureShapes;
 use xrf_game_config::{ConfigFile, ConfigIssueLog, ConfigIssues, ConfigSource};
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
@@ -64,6 +64,7 @@ pub struct GameStart {
   pub(crate) blasts: BlastConfigs,
   /// How each monster section strikes and leaps.
   pub(crate) monster_attacks: MonsterAttackConfigs,
+  pub(crate) staggers: StaggerConfigs,
   /// What every creature section gives its hits.
   pub(crate) health: HealthConfigs,
   /// What each creature section remembers and hears.
@@ -135,6 +136,7 @@ impl GameStart {
     let ballistics: BallisticsConfig = GameStartConfigs::read_ballistics(configs, &mut issues);
     let blasts: BlastConfigs = BlastConfigs::read(configs.get_system());
     let monster_attacks: MonsterAttackConfigs = MonsterAttackConfigs::read(configs.get_system());
+    let staggers: StaggerConfigs = StaggerConfigs::read(configs.get_system());
     let health: HealthConfigs = HealthConfigs::read(configs.get_system());
     let perception: PerceptionConfigs = PerceptionConfigs::read(configs.get_system());
     let creature_shapes: CreatureShapes = CreatureShapes::read(configs.get_system());
@@ -309,6 +311,7 @@ impl GameStart {
       ballistics,
       blasts,
       monster_attacks,
+      staggers,
       health,
       perception,
       creature_shapes,

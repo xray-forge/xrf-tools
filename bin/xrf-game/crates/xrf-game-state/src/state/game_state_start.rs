@@ -4,7 +4,7 @@ use std::time::Instant;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_animation::AnimationConfig;
 use xrf_game_ballistics::BulletMaterials;
-use xrf_game_body::{HitBoxCache, SkeletonSource};
+use xrf_game_body::{BodyModelCache, SkeletonSource};
 use xrf_game_collision::{Obstacles, ShellCache, ShellSource};
 use xrf_game_movement::{CollisionMaterials, FlyMode, MovementConfig, MovementLadder, MovementModes};
 use xrf_game_navigation::{Crowd, NavigationConfig};
@@ -68,7 +68,7 @@ impl GameState {
       pool,
     );
     let GameLevelVisuals { skeletons, shells } = visuals;
-    let hit_boxes: HitBoxCache = Self::read_hit_boxes(&start.objects, skeletons, materials, pool);
+    let body_models: BodyModelCache = Self::read_body_models(&start.objects, skeletons, materials, pool);
     let shells: ShellCache = Self::read_shells(&start.objects, shells, pool);
     let mut state: Self = Self {
       world: GameWorld {
@@ -103,6 +103,7 @@ impl GameState {
         bullet_materials: BulletMaterials::of_materials(materials),
         blasts: start.blasts,
         monster_attacks: start.monster_attacks,
+        staggers: start.staggers,
         health: start.health,
         perception: start.perception,
         attributes: start.attributes,
@@ -122,7 +123,7 @@ impl GameState {
         characters: start.characters,
         engine: start.engine,
       }),
-      caches: GameCaches::new(hit_boxes, shells, sound_ranges, start.custom_data),
+      caches: GameCaches::new(body_models, shells, sound_ranges, start.custom_data),
       level: GameLevelState {
         name: start.level,
         physics,
@@ -137,6 +138,7 @@ impl GameState {
       hooks: start.hooks,
       script_callbacks: ScriptCallbacks::default(),
       channels: GameChannels::default(),
+      pool: Some(Arc::clone(pool)),
     };
 
     // Movement starts at the level's camera; the actor is stood where the spawn placed it before the loop publishes its
@@ -151,17 +153,17 @@ impl GameState {
     Ok(state)
   }
 
-  /// The hitbox cache over the skeletons `skeletons` reads, its bone materials named by `materials`' ids, with the
+  /// The body model cache over the skeletons `skeletons` reads, its bone materials named by `materials`' ids, with the
   /// visual of every creature `objects` holds online read at once on `pool`, so the first steps read none, and later
   /// ones read ahead there.
-  fn read_hit_boxes(
+  fn read_body_models(
     objects: &ObjectRegistry,
     skeletons: Arc<dyn SkeletonSource>,
     materials: &GameMtlFile,
     pool: &Arc<ThreadPool>,
-  ) -> HitBoxCache {
+  ) -> BodyModelCache {
     let started: Instant = Instant::now();
-    let mut hit_boxes: HitBoxCache = HitBoxCache::new(
+    let mut body_models: BodyModelCache = BodyModelCache::new(
       skeletons,
       materials
         .materials
@@ -178,18 +180,18 @@ impl GameState {
       .collect();
 
     pool.install(|| {
-      xrf_profiler::scope!("load hit boxes");
-      hit_boxes.prefetch(visuals);
+      xrf_profiler::scope!("load body models");
+      body_models.prefetch(visuals);
     });
 
-    let (read, unread): (usize, usize) = hit_boxes.count();
+    let (read, unread): (usize, usize) = body_models.count();
 
     log::info!(
       "{read} visuals of online creatures read for their bodies, {unread} unread, in {:.1?}",
       started.elapsed()
     );
 
-    hit_boxes
+    body_models
   }
 
   /// The shell cache over the visuals `visuals` reads, with the visual of every prop `objects` holds online read at

@@ -11,7 +11,7 @@ use xrf_skeleton::{
 };
 use xrf_visual::{AnimatedSkeleton, AnimationLibrary};
 
-use crate::hit_box::skeleton_source::SkeletonSource;
+use crate::model::skeleton_source::SkeletonSource;
 
 /// Skeletons by visual for a dependent crate's tests, counting every read; a visual it lacks does not read.
 #[derive(Default)]

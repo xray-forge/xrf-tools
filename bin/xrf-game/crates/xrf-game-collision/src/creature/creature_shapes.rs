@@ -23,6 +23,12 @@ impl CreatureShapes {
   /// The key naming the body's mass.
   const MASS_KEY: &'static str = "ph_mass";
 
+  /// The key naming the least speed a blast knocks the body down at, which no shipped section holds.
+  const KNOCKDOWN_KEY: &'static str = "knockdown_speed";
+
+  /// The key naming how much harder a killing hit moves the body.
+  const FATAL_KEY: &'static str = "ph_skel_fatal_impulse_factor";
+
   /// Least cylinder between the capsule's caps, as `CPHSimpleCharacter::Create` keeps 0.01 m of one.
   const LEAST_CYLINDER: f32 = 0.01;
 
@@ -95,6 +101,8 @@ impl CreatureShapes {
         height: (2.0 * size.y).max(2.0 * radius + Self::LEAST_CYLINDER),
         radius,
         mass,
+        knockdown_speed: section.read_or(Self::KNOCKDOWN_KEY, CreatureShape::KNOCKDOWN_SPEED),
+        fatal_factor: section.read_or(Self::FATAL_KEY, CreatureShape::FATAL_FACTOR),
       }),
       Err(error) => {
         section.push_issue(format!("its box stands as no form: {error}"));

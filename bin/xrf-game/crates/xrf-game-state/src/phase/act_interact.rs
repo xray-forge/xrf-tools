@@ -12,7 +12,7 @@ impl GameState {
   /// use key does (`CActor::ActorUse`), from its own body's eye and the holders it may search: an item it takes as the
   /// inventory's `Take` does, a refusal logged; a holder told searched; nothing looked at, nothing. The presses are
   /// taken, so none waits past the step; a creature without a body looks at nothing. Only a creature that asked is
-  /// looked for, so a tick casts no ray for nobody.
+  /// looked for, so a tick casts no ray for nobody, and one off its feet reaches for nothing.
   pub(crate) fn step_interact(&mut self, phase: &ActPhase, tick: u64) {
     let presses: OrderedMap<ObjectId, u8> = self.world.stores.take_requests(tick, |row| {
       (row.use_presses > 0).then(|| std::mem::take(&mut row.use_presses))
@@ -22,6 +22,10 @@ impl GameState {
       .into_iter()
       .flat_map(|(user, count)| (0..count).map(move |_| user))
     {
+      if self.world.stores.knockdowns.contains(user) {
+        continue;
+      }
+
       let holders: Vec<GameSearchableHolder> = self.find_searchable_holders(user);
 
       match self.find_looked_at(user, &holders) {

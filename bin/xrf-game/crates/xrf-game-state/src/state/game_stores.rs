@@ -4,7 +4,7 @@ use xrf_game_animation::AnimationStores;
 use xrf_game_archive::Archived;
 use xrf_game_attributes::CreatureAttributes;
 use xrf_game_ballistics::{Blast, Bullet};
-use xrf_game_behaviour::{AttackOrder, CreatureMemory};
+use xrf_game_behaviour::{AttackOrder, CreatureMemory, Stagger};
 use xrf_game_body::CreatureBodies;
 use xrf_game_contract::{CreatureIntent, CreatureRequests, ViewState};
 use xrf_game_death::Corpses;
@@ -12,7 +12,7 @@ use xrf_game_effects::ActiveEffects;
 use xrf_game_health::HealthStores;
 use xrf_game_inventory::InventoryStores;
 use xrf_game_loop::LoopSystem;
-use xrf_game_movement::{CharacterBody, MovementCamera, MovementMode, Mover};
+use xrf_game_movement::{CharacterBody, Knockdown, MovementCamera, MovementMode, Mover};
 use xrf_game_navigation::NavigationStores;
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectRegistry};
 use xrf_game_script::ScriptStores;
@@ -22,9 +22,10 @@ use xrf_game_weapons::{WeaponHolder, WeaponStores};
 use xrf_game_world::{Online, Persistent, RowMut, Store};
 
 /// The game's per-object stores beside the registry, grouped by domain: what creatures' controllers hold and ask, their
-/// moving bodies and stamina, the firearms and their holders, the bullets in flight and blasts to go off, creatures'
-/// condition, their attribute values and the effects on them, the views recoil turned, the attack orders creatures'
-/// controllers follow, what creatures remember, what scripts keep per object, and the corpses waiting to be released.
+/// moving and fallen bodies and stamina, the firearms and their holders, the bullets in flight and blasts to go off,
+/// creatures' condition, their attribute values and the effects on them, the views recoil turned, the attack orders
+/// creatures' controllers follow, what creatures remember, what scripts keep per object, and the corpses waiting to be
+/// released.
 #[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct GameStores {
   pub intents: Store<CreatureIntent, Online>,
@@ -36,6 +37,8 @@ pub struct GameStores {
   /// The bodies of creatures moved by keys, in the physics world on foot: the player's alone, as others walk on the
   /// AI map.
   pub character_bodies: Store<CharacterBody, Online>,
+  /// The bodies off their feet: of the living until they get up or go offline, and of the dead while they lie.
+  pub knockdowns: Store<Knockdown, Persistent>,
   pub stamina: Store<Stamina, Online>,
   /// Where every owner's held items stand and what each holds in hand.
   pub inventory: InventoryStores,
@@ -53,6 +56,8 @@ pub struct GameStores {
   /// only the actor's camera takes `CWeaponShotEffector`.
   pub views: Store<ViewState, Online>,
   pub attacks: Store<AttackOrder, Online>,
+  /// How far hits wore down each creature they can stagger, and what it staggers by.
+  pub staggers: Store<Stagger, Online>,
   /// Who each creature met and where; only a living one that met someone has a row, and the player never.
   pub memories: Store<CreatureMemory, Online>,
   /// Read as they stand: a binder's `save` runs only at a real save, never for a digest.
@@ -118,11 +123,17 @@ impl GameStores {
   }
 
   /// Gives each creature `lifecycle` brought online at `tick` that has no mover one that walks on the AI map: every one
-  /// but the player, whose game began with its own.
+  /// but the player, whose game began with its own, and the dead, who lie as they did.
   pub(crate) fn place_movers(&mut self, objects: &ObjectRegistry, lifecycle: &ObjectLifecycle, tick: u64) {
     for id in lifecycle.get_online() {
       if objects.get_creatures().contains(*id) && !self.movers.contains(*id) {
-        self.movers.insert(*id, Mover::new(MovementMode::NavWalk), tick);
+        let mode: MovementMode = if self.knockdowns.contains(*id) {
+          MovementMode::Down
+        } else {
+          MovementMode::NavWalk
+        };
+
+        self.movers.insert(*id, Mover::new(mode), tick);
       }
     }
   }
@@ -154,6 +165,7 @@ impl GameStores {
       effects: _,
       views: _,
       attacks: _,
+      staggers: _,
       memories: _,
       navigation: _,
       bodies: _,
@@ -162,6 +174,7 @@ impl GameStores {
       weapons: _,
       // Beside such rows, what an object keeps offline, on whatever level it stands.
       health: _,
+      knockdowns: _,
       animation: _,
       scripts: _,
       last_steps: _,
@@ -174,7 +187,7 @@ impl GameStores {
     alife.enter_level();
   }
 
-  /// Forgets the rows of objects released or gone offline at `tick` in every store but four, each by its policy. Every
+  /// Forgets the rows of objects released or gone offline at `tick` in every store but five, each by its policy. Every
   /// field is named, so a new one does not build until it is forgotten here or skipped with a reason.
   pub(crate) fn forget(&mut self, lifecycle: &ObjectLifecycle, tick: u64) {
     let Self {
@@ -183,6 +196,7 @@ impl GameStores {
       // Movement forgets them, with the physics world that holds the bodies' actors, in `GameState::apply_deferred`.
       movers: _,
       character_bodies: _,
+      knockdowns: _,
       stamina,
       inventory,
       weapons,
@@ -194,6 +208,7 @@ impl GameStores {
       effects,
       views,
       attacks,
+      staggers,
       memories,
       scripts,
       last_steps,
@@ -214,6 +229,7 @@ impl GameStores {
     effects.forget(lifecycle);
     views.forget(lifecycle);
     attacks.forget(lifecycle);
+    staggers.forget(lifecycle);
     memories.forget(lifecycle);
     scripts.forget(lifecycle);
     last_steps.forget(lifecycle);

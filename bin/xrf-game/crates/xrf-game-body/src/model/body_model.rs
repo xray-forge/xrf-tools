@@ -9,22 +9,25 @@ use xrf_visual::{AnimatedSkeleton, VisualTransform};
 use crate::hit_box::body_ray::BodyRay;
 use crate::hit_box::hit_box::HitBox;
 use crate::pose::pose_sampler::PoseSampler;
+use crate::ragdoll::body_ragdoll::BodyRagdoll;
 
-/// The shapes of one visual's skeleton a shot can strike and the skeleton that poses them, a hitbox set: `CCF_Skeleton`
-/// built from the visual's bone records, shared by every creature wearing it.
-pub struct HitBoxSet {
+/// One visual's body, shared by every creature wearing it: the skeleton that poses it, the shapes on it a shot can
+/// strike (`CCF_Skeleton`) and the ragdoll it falls as (`CPhysicsShell`), all built from the visual's bone records.
+pub struct BodyModel {
   skeleton: Arc<AnimatedSkeleton>,
   boxes: Vec<HitBox>,
+  /// The body it falls as, or why its bones make none.
+  ragdoll: Result<BodyRagdoll, String>,
   /// How far from the creature's place its shapes reach in the bind pose, in metres.
   reach: f32,
 }
 
-impl HitBoxSet {
-  /// The resource kind a saved body finds its set again by, keyed by the visual.
-  pub const KIND: &'static str = "hit_boxes";
+impl BodyModel {
+  /// The resource kind a saved body finds its model again by, keyed by the visual.
+  pub const KIND: &'static str = "body_model";
 
-  /// The shapes of `skeleton` its bone records give, by bone; a bone without a shape or marked not pickable carries
-  /// none, as `CCF_Skeleton::BuildState` leaves it out.
+  /// The body of `skeleton`: the shapes its bone records give, by bone, one without a shape or marked not pickable
+  /// carrying none, as `CCF_Skeleton::BuildState` leaves it out, and its ragdoll.
   pub fn new(skeleton: Arc<AnimatedSkeleton>) -> Self {
     let boxes: Vec<HitBox> = skeleton
       .get_records()
@@ -48,11 +51,38 @@ impl HitBoxSet {
       })
       .fold(0.0, f32::max);
 
-    Self { skeleton, boxes, reach }
+    Self {
+      ragdoll: BodyRagdoll::new(&skeleton).map_err(|error| error.to_string()),
+      skeleton,
+      boxes,
+      reach,
+    }
   }
 
   pub fn get_boxes(&self) -> &[HitBox] {
     &self.boxes
+  }
+
+  /// The body it falls as.
+  ///
+  /// # Errors
+  ///
+  /// Returns why its bones make none.
+  pub fn get_ragdoll(&self) -> Result<&BodyRagdoll, &str> {
+    self.ragdoll.as_ref().map_err(String::as_str)
+  }
+
+  /// The part of the ragdoll the bone of `name` is of; `None` for a bone it lacks or a skeleton making no ragdoll.
+  pub fn find_part(&self, name: &str) -> Option<usize> {
+    Some(self.ragdoll.as_ref().ok()?.get_part(self.skeleton.find_bone(name)?))
+  }
+
+  /// Seconds the motion of `name` plays for at rate 1; `None` for one it lacks.
+  pub fn find_motion_length(&self, name: &str) -> Option<f32> {
+    self
+      .skeleton
+      .find_clip_info(name)
+      .map(|clip| clip.length / clip.speed.max(f32::EPSILON))
   }
 
   /// The ini text the skeleton's visual carries (`LL_UserData`), which names a creature's immunities and bone
@@ -72,19 +102,18 @@ impl HitBoxSet {
     self.reach
   }
 
-  /// Each box's bone in engine-space world terms, in the order of [`Self::get_boxes`]: the skeleton posed by `sampler`
-  /// and stood where the creature's `place` (engine-space position and spawn angles) puts it.
+  /// Every bone in engine-space world terms, by bone index: the skeleton posed by `sampler` and stood where the
+  /// creature's place (engine-space `position` and spawn angles `direction`) puts it.
   pub fn pose(&self, sampler: &PoseSampler<'_>, position: Vec3, direction: Vec3) -> Vec<Mat4> {
     let place: Mat4 = PoseSampler::convert_to_engine(&VisualTransform::of_spawn(
       &Vector3d::from(position),
       &Vector3d::from(direction),
     ));
-    let bones: Vec<Mat4> = sampler.sample(&self.skeleton);
 
-    self
-      .boxes
-      .iter()
-      .map(|hit_box| bones.get(hit_box.bone).map_or(place, |bone| place * *bone))
+    sampler
+      .sample(&self.skeleton)
+      .into_iter()
+      .map(|bone| place * bone)
       .collect()
   }
 
@@ -94,9 +123,8 @@ impl HitBoxSet {
     self
       .boxes
       .iter()
-      .zip(bones)
       .enumerate()
-      .filter_map(|(index, (hit_box, bone))| Some((index, hit_box.cast_ray(bone, ray)?)))
+      .filter_map(|(index, hit_box)| Some((index, hit_box.cast_ray(bones.get(hit_box.bone)?, ray)?)))
       .collect()
   }
 
@@ -106,11 +134,12 @@ impl HitBoxSet {
   }
 }
 
-impl Debug for HitBoxSet {
+impl Debug for BodyModel {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
     formatter
-      .debug_struct("HitBoxSet")
+      .debug_struct("BodyModel")
       .field("boxes", &self.boxes.len())
+      .field("ragdoll", &self.ragdoll)
       .field("reach", &self.reach)
       .finish()
   }

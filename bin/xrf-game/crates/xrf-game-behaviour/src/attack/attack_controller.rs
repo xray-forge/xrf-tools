@@ -55,18 +55,30 @@ impl AttackController {
         continue;
       }
 
+      let gait: AttackGait = bodies.get_gait(attacker);
+
       let Some(attack) = Self::find_monster_attack(monsters, objects, attacker, &order) else {
-        if let Some(command) = Self::find_weapon_command(time, &order, objects, inventory, attacker) {
+        // Its hands let go as it falls, whatever it was at.
+        let command: Option<WeaponCommand> = if gait == AttackGait::Helpless {
+          Some(WeaponCommand::Fire { is_down: false })
+        } else {
+          Self::find_weapon_command(time, &order, objects, inventory, attacker)
+        };
+
+        if let Some(command) = command {
           requests.get_mut_or_default(attacker, tick).weapon.push(command);
         }
 
         continue;
       };
-      let gait: AttackGait = bodies.get_gait(attacker);
 
       // Down again, so a throw it takes later is no leap it could strike in.
       if gait != AttackGait::InAir {
         Self::end_jump(&mut order);
+      }
+
+      if gait == AttackGait::Helpless {
+        continue;
       }
 
       if let Some(hit) = attack.find_hit(time, &order, gait) {

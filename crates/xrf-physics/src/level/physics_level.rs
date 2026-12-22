@@ -1,5 +1,6 @@
 use std::cmp::Reverse;
 use std::fmt;
+use std::sync::Arc;
 
 use oxijolt::{CompoundChild, DroppedTriangles, MeshSettings, Quat, Shape, Vec3};
 use xrf_collections::BTreeMap;
@@ -17,7 +18,8 @@ use crate::level::face_kind::FaceKind;
 /// for rays alone. Its meshes build across the caller's pool, a large level in under half a second on 12 cores, so it
 /// runs off the game loop.
 pub struct PhysicsLevel {
-  pub(crate) shape: Shape,
+  /// Shared with the worlds its solid faces stand in.
+  pub(crate) shape: Arc<Shape>,
   /// Passable faces of non-injurious materials, which the character passes through; `None` when the level has none.
   pub(crate) passable_shape: Option<Shape>,
   /// Passable faces of injurious materials, which only rays see; `None` when the level has none.
@@ -64,7 +66,7 @@ impl PhysicsLevel {
       .transpose()?;
 
     Ok(Self {
-      shape,
+      shape: Arc::new(shape),
       passable_shape,
       injurious_shape,
       passable: geometry.get_faces().len() - kept,

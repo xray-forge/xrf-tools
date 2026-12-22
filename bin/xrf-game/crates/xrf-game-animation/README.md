@@ -34,7 +34,13 @@ lives again.
 - Death motions stop at their last frame, which becomes the corpse's pose for drawing and for hits alike.
 - A creature that comes online already dead plays its fall once.
 
-Not modelled: hit-specific death motions (`kill_burst`, `kill_headshot`, ...) and ragdolls.
+Not modelled: hit-specific death motions (`kill_burst`, `kill_headshot`, ...).
+
+## Leads
+
+Another system may lead a creature's motion by a `MotionLead`: hold its pose while its body falls limp, stand, or
+stagger by a named motion from its start. A lead comes before both the cycle by speed and death: a creature whose body
+falls holds its last pose, and only one with no body to fall plays its death motion.
 
 ## Lifecycle
 

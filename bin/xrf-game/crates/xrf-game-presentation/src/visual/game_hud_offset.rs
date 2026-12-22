@@ -1,8 +1,8 @@
 use xrf_math::glam::Vec3;
 
-/// How far aiming has moved the first-person hands, eased toward where the weapon's hud section stands them as
-/// `CWeapon::UpdateHudAdditional` eases its `m_hud_offset`: a position in metres, and turns about `x`, `y` and `z` in
-/// radians.
+/// How far aiming or a fall has moved the first-person hands, eased toward where the weapon's hud section stands them
+/// as `CWeapon::UpdateHudAdditional` eases its `m_hud_offset`: a position in metres, and turns about `x`, `y` and `z`
+/// in radians.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct GameHudOffset {
   pub(crate) position: Vec3,
@@ -12,6 +12,12 @@ pub(crate) struct GameHudOffset {
 impl GameHudOffset {
   /// The share of the way left a second of `zoom_rotate_time` takes, `InterpolateOffset`'s `factor * 2.5`.
   const RATE: f32 = 2.5;
+
+  /// Where the hands of a player off their feet are: dropped below the view.
+  pub(crate) const LOWERED: Self = Self {
+    position: Vec3::new(0.0, -0.4, 0.0),
+    rotation: Vec3::ZERO,
+  };
 
   /// Within this of its target, an offset lands on it (`EPS`).
   const EPSILON: f32 = 1e-7;

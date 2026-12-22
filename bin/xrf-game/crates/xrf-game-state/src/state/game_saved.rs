@@ -41,7 +41,7 @@ impl GameSaved {
     encoder.finish()
   }
 
-  /// Reads a save's body tolerantly, its game data found again by `keys` and its creatures' hitbox sets through
+  /// Reads a save's body tolerantly, its game data found again by `keys` and its creatures' body models through
   /// `resources`, with what the reading passed over: fields added or removed since, and entries naming data gone.
   ///
   /// # Errors

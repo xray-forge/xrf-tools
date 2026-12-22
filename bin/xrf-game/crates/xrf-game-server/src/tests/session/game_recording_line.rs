@@ -10,8 +10,8 @@ use xrf_game_inventory::{InventoryCommand, ItemPlace};
 use xrf_game_movement::{MovementCamera, MovementInput};
 use xrf_game_navigation::{PatrolCommand, PatrolRouteType};
 use xrf_game_state::{
-  GameAttackCommand, GameBlastCommand, GameCommand, GameControl, GameControlCommand, GameLaunchCommand,
-  GameSpawnCommand, GameTimeCommand, GameWorldCommand,
+  GameAttackCommand, GameBlastCommand, GameCommand, GameControl, GameControlCommand, GameKnockdownCommand,
+  GameLaunchCommand, GameSpawnCommand, GameTimeCommand, GameWorldCommand,
 };
 use xrf_math::glam::Vec3;
 use xrf_testing::GeneratedResources;
@@ -116,6 +116,12 @@ fn forms() -> Vec<GameRecordedCommand> {
       forward: 3.5,
       up: -1.25,
     }),
+    GameWorldCommand::Knockdown(GameKnockdownCommand {
+      creature: 7311,
+      forward: 3.5,
+      up: 1.0,
+    }),
+    GameWorldCommand::Stagger(7311),
     GameWorldCommand::Blast(GameBlastCommand {
       section: String::from("grenade_f1"),
       position: Vec3::new(1.0, 2.0, 3.0),

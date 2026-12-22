@@ -19,6 +19,7 @@ use xrf_world::{
 };
 
 use crate::visual::game_creature_cycles::GameCreatureCycles;
+use crate::visual::game_fallen_poses::GameFallenPoses;
 use crate::visual::game_object_visual::GameObjectVisual;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 use crate::visual::game_player_hud::GamePlayerHud;
@@ -28,12 +29,12 @@ use crate::visual::game_player_hud::GamePlayerHud;
 /// first person, is not. Its revision hashes what stands and how, and where static objects stand, once per tick, so the
 /// world merges only when objects switch, are created, change dress, a static one moves, or one is picked up or
 /// dropped. Movable objects are drawn between the two latest ticks, as the actor view is, and a creature that walks
-/// plays the cycle the loop chose for it, held still while the game is paused. Given a player hud, the hands and the
-/// firearm drawn stand in first person over them, the weapon section counted in the revision, with what its shots leave
-/// at the muzzle. Living creatures that walk and the player's shots bend the grass. None of it reaches game state. One
-/// is made for each level shown, and declares each object's teleport since the frame it drew before. It answers only
-/// frames of its own level, so a scene let go keeps the objects it stood with, and the level left draws none of the
-/// next while the view swaps them.
+/// plays the cycle the loop chose for it, held still while the game is paused, or lies by the bones its fall left.
+/// Given a player hud, the hands and the firearm drawn stand in first person over them, the weapon section counted in
+/// the revision, with what its shots leave at the muzzle. Living creatures that walk and the player's shots bend the
+/// grass. None of it reaches game state. One is made for each level shown, and declares each object's teleport since
+/// the frame it drew before. It answers only frames of its own level, so a scene let go keeps the objects it stood
+/// with, and the level left draws none of the next while the view swaps them.
 pub(crate) struct GameObjectProvider {
   snapshots: Arc<LoopSnapshots<GameFrame>>,
   object_visuals: Arc<GameObjectVisuals>,
@@ -46,11 +47,14 @@ pub(crate) struct GameObjectProvider {
   seen_revision: AtomicU64,
   /// The latest frame of the last read drawn, which a teleport is told since; `None` before the first.
   drawn: Mutex<Option<Arc<LoopFrame<GameFrame>>>>,
+  /// The bones of those off their feet as last drawn; only the render thread reads and writes them.
+  fallen: Mutex<GameFallenPoses>,
   /// Levels entered (`GameFrame::level_entered`) when the level it shows was, as its first simulated frame said or the
   /// provider of the level shown before plus one.
   level: AtomicU64,
-  /// Saves put in place (`LoopFrame::restores`) as of the frame `level` was read by; `u64::MAX` before any. A save goes
-  /// in place on the level shown, counting the levels it entered as its game did, so a new count binds the level anew.
+  /// Saves put in place (`LoopFrame::restores`) as of the frame `level` was read by; `u64::MAX` before any. A save
+  /// goes in place on the level shown, counting the levels it entered as its game did, so a new count binds the level
+  /// anew.
   restores: AtomicU64,
 }
 
@@ -66,6 +70,7 @@ impl GameObjectProvider {
       seen_tick: AtomicU64::new(u64::MAX),
       seen_revision: AtomicU64::new(0),
       drawn: Mutex::new(None),
+      fallen: Mutex::default(),
       level: AtomicU64::new(0),
       restores: AtomicU64::new(u64::MAX),
     }
@@ -186,11 +191,13 @@ impl GameObjectProvider {
   /// Appends each drawn movable object's transform as `read` draws it at `now`, in one walk over the frames' poses:
   /// blended a tick behind by the frames' factor, or the latest pose while the loop stands still. One teleported since
   /// the frame drawn before, on a tick no frame drew included, or only in the latest, snaps there as a teleport, as
-  /// every object does across a load.
-  fn append_transforms(&self, read: &LoopRead<GameFrame>, now: Instant, transforms: &mut Vec<WorldHostTransform>) {
+  /// every object does across a load. One off its feet goes with the bones it lies by.
+  fn append_transforms(&self, read: &LoopRead<GameFrame>, now: Instant, frame: &mut WorldObjectFrame) {
+    let WorldObjectFrame { transforms, poses, .. } = frame;
     let is_paused: bool = read.is_paused;
     let mut drawn: MutexGuard<'_, Option<Arc<LoopFrame<GameFrame>>>> =
       self.drawn.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut fallen: MutexGuard<'_, GameFallenPoses> = self.fallen.lock().unwrap_or_else(PoisonError::into_inner);
     let is_restored: bool =
       read.is_restored() || drawn.as_ref().is_some_and(|drawn| read.latest.is_restored_since(drawn));
     // Teleports are told since the older of the frame drawn before and the previous one: the first where ticks went by
@@ -211,17 +218,31 @@ impl GameObjectProvider {
       let is_teleport: bool = is_restored
         || before.is_none()
         || Self::find_pose(&mut earlier, pose).is_none_or(|earlier| pose.find_teleport_since(earlier).is_some());
-      let drawn: GamePose = match before {
-        Some(before) if !is_teleport && !is_paused => before.blend(pose, read.alpha),
-        _ => pose.clone(),
+      let before: Option<&GamePose> = before.filter(|_| !is_teleport && !is_paused);
+      let key: WorldObjectKey = WorldObjectKey::new(pose.id.get_raw());
+      let transform: Mat4 = match before {
+        Some(before) => Self::get_transform(&before.blend(pose, read.alpha)),
+        None => Self::get_transform(pose),
       };
 
       transforms.push(WorldHostTransform {
-        key: WorldObjectKey::new(pose.id.get_raw()),
-        transform: Self::get_transform(&drawn),
+        key,
+        transform,
         is_teleport,
       });
+
+      if let Some(bones) = &pose.bones {
+        poses.push(fallen.draw(
+          key,
+          transform,
+          before.and_then(|before| before.bones.as_ref()),
+          bones,
+          read.alpha,
+        ));
+      }
     }
+
+    fallen.finish();
 
     *drawn = Some(Arc::clone(&read.latest));
 
@@ -266,14 +287,14 @@ impl GameObjectProvider {
     }
   }
 
-  /// Appends each drawn creature that walks and has not died where `latest` stands it, as each one moving keeps a grass
+  /// Appends each drawn creature that walks, on its feet, where `latest` stands it, as each one moving keeps a grass
   /// bender; the player bends the grass as the camera.
   fn append_grass_benders(&self, latest: &GameFrame, benders: &mut Vec<WorldHostGrassBender>) {
     benders.extend(
       latest
         .poses
         .iter()
-        .filter(|pose| pose.motion.as_ref().is_some_and(|motion| !motion.cycle.is_death()))
+        .filter(|pose| pose.bones.is_none() && pose.motion.as_ref().is_some_and(|motion| !motion.cycle.is_death()))
         .filter(|pose| self.object_visuals.get_mobility(pose, latest.player).is_some())
         .map(|pose| WorldHostGrassBender {
           key: pose.id.get_raw(),
@@ -311,7 +332,7 @@ impl WorldObjectProvider for GameObjectProvider {
       WorldObjectRead::Changed { revision }
     };
 
-    self.append_transforms(&read, now, &mut frame.transforms);
+    self.append_transforms(&read, now, frame);
     self.append_cycles(&read, &mut frame.cycles);
     self.append_grass_benders(&read.latest.state, &mut frame.grass_benders);
 

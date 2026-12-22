@@ -23,6 +23,10 @@ pub(crate) struct SkinnedObject {
   pub(crate) mixer: Option<AnimationMixer>,
   /// Cycles its host named this frame, played once its visual's skeleton is read.
   pub(crate) cycles: Vec<WorldHostCycle>,
+  /// The bones its host stands this frame in place of its cycles, taken as it is posed.
+  pub(crate) given: Option<Arc<[Mat4]>>,
+  /// The bones it was last posed by when its host stood them.
+  stood_by: Option<Arc<[Mat4]>>,
   /// The start each motion last played under, which a cycle naming another restarts.
   plays: HashMap<Arc<str>, u64>,
   /// The scene's pose it last stood in; none before the first.
@@ -42,6 +46,8 @@ impl SkinnedObject {
       visual: Arc::clone(visual),
       mixer: None,
       cycles: Vec::new(),
+      given: None,
+      stood_by: None,
       plays: HashMap::new(),
       stood: None,
       bone_visibility: Vec::new(),
@@ -69,7 +75,7 @@ impl SkinnedObject {
   }
 
   /// Poses it `step` after the last frame by its visual's `skeleton`, none while it is read: its host's cycles played
-  /// on and mixed, else as `scene` asks. None where it already stands so.
+  /// on and mixed, or the bones it gave, else as `scene` asks. None where it already stands so.
   pub(crate) fn pose(
     &mut self,
     skeleton: Option<&Arc<AnimatedSkeleton>>,
@@ -80,7 +86,26 @@ impl SkinnedObject {
 
     self.play_cycles(skeleton);
 
-    let is_settled: bool = self.skeleton.is_settled() && !is_newly_hidden;
+    let given: Option<Arc<[Mat4]>> = self.given.take();
+    let is_same_source: bool = match (&given, &self.stood_by) {
+      (Some(given), Some(stood_by)) => Arc::ptr_eq(given, stood_by),
+      (None, None) => true,
+      _ => false,
+    };
+    let is_settled: bool = self.skeleton.is_settled() && !is_newly_hidden && is_same_source;
+
+    self.stood_by.clone_from(&given);
+
+    if let Some(bones) = given {
+      if let Some(mixer) = &mut self.mixer {
+        mixer.advance(step.as_secs_f32());
+      }
+
+      let hidden: &[u32] = self.hidden_bones.as_deref().unwrap_or_default();
+
+      return (!is_settled).then(|| self.skeleton.stand(&bones, hidden));
+    }
+
     let transforms: Option<Vec<f32>> = match &mut self.mixer {
       Some(mixer) => {
         if mixer.is_empty() && is_settled {

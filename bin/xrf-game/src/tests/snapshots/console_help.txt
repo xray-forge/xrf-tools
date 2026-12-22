@@ -27,6 +27,7 @@ inventory [owner] - lists what an owner holds, the player unless an id is given:
   inventory take_all <holder> [owner] - has a living owner take every item out of an open inventory box or a dead stalker's body it searches, the player within 3 m, each placed as a take places it; one it may not take stays, refused where all of them do
   inventory use <item> [owner] - has a living owner eat, drink or apply a held item at the next tick: one of its uses taken, its effects put on, an item spent released where its section says so
   inventory wield <slot> [owner] - takes a slot in hand, or puts it away when in hand already; slot 0 puts everything away
+knockdown <creature> [forward] [up] - knocks an online creature down: its body falls limp, thrown at a speed the way it faces and up, and the living get up again
 launch <creature> <up> [forward] - throws an online creature off its feet at a speed up and the way it faces; it falls by the level's collision and walks on from where it lands
 load [name] - loads save name, or the last save written, as X-Ray's load_last_save: in place of the running game on its level, else from its spawn
 log - lists its commands: level
@@ -53,6 +54,7 @@ settings - lists its commands: list, save
   settings list [part] - the variables, those whose name holds part
   settings save - saves the settings changed here to the settings file
 spawn <section> - creates a monster or stalker of the section online 4 m ahead of the player, at full health, a stalker with a specific character and its supplies; recorded and replayed, so refused during a replay
+stagger <creature> - has an online creature stagger as from hits that wore it down, where its section names how; the player never staggers
 start <spawn> [seed] [difficulty] - starts a new game from a spawn of the tree's spawns directory, as all, on its actor's level, stopping any game before; the seed keys every random draw, from the clock unless given, and the game plays at the difficulty given, stalker unless given
 state_check - copies the world as a save's snapshot would and writes each archived part as a save, reading it back strictly: the copy's cost, each part's bytes and costs, and whether it came back the same
 status - where the game stands: its tick and day, the camera, the objects
@@ -126,7 +128,7 @@ camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade] - stands the actor at x y
 
 > help draw
 draw [kind] [on|off] - lists what the view can draw of A-Life and the level, with its colours; with a kind draws it or stops, on or off as given
-kind: squads, smarts, switch, graph, volumes, ladders, paths
+kind: squads, smarts, switch, graph, volumes, ladders, paths, falls
 switch: on, off
 
 > help find
@@ -190,6 +192,9 @@ inventory use <item> [owner] - has a living owner eat, drink or apply a held ite
 > help inventory wield
 inventory wield <slot> [owner] - takes a slot in hand, or puts it away when in hand already; slot 0 puts everything away
 
+> help knockdown
+knockdown <creature> [forward] [up] - knocks an online creature down: its body falls limp, thrown at a speed the way it faces and up, and the living get up again
+
 > help launch
 launch <creature> <up> [forward] - throws an online creature off its feet at a speed up and the way it faces; it falls by the level's collision and walks on from where it lands
 
@@ -224,7 +229,7 @@ noclip - switches between walking and flying through everything
 
 > help panel
 panel [name] [on|off] - lists the developer panels; with a name opens or shuts it, on or off as given
-name: graphics, alife, weather, inspector, audio, items, paths
+name: graphics, alife, weather, inspector, audio, items, paths, falls
 switch: on, off
 
 > help patrol
@@ -285,6 +290,9 @@ settings save - saves the settings changed here to the settings file
 
 > help spawn
 spawn <section> - creates a monster or stalker of the section online 4 m ahead of the player, at full health, a stalker with a specific character and its supplies; recorded and replayed, so refused during a replay
+
+> help stagger
+stagger <creature> - has an online creature stagger as from hits that wore it down, where its section names how; the player never staggers
 
 > help start
 start <spawn> [seed] [difficulty] - starts a new game from a spawn of the tree's spawns directory, as all, on its actor's level, stopping any game before; the seed keys every random draw, from the clock unless given, and the game plays at the difficulty given, stalker unless given

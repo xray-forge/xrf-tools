@@ -21,10 +21,10 @@ use crate::mover::Mover;
 impl Movement {
   /// Metres over or under the AI map's floor at which one that landed steps onto it, as the map and the level's faces
   /// differ by centimetres and a crate's edge by more.
-  const LANDING_STEP: f32 = 0.3;
+  pub(crate) const LANDING_STEP: f32 = 0.3;
 
   /// Seconds one that landed on what the map does not cover stands there before it hops down.
-  const PERCH_TIME: f32 = 0.3;
+  pub(crate) const PERCH_TIME: f32 = 0.3;
 
   /// Falls the context's creature through the physics world, off the AI map from the step that takes its launch until
   /// ground holds it. It then walks on from the map's floor there, or stands a moment on what it landed on and hops
@@ -172,7 +172,7 @@ impl Movement {
   }
 
   /// Returns where one landed at `feet` stands on `floor`.
-  fn find_landing(floor: Option<&dyn NavFloor>, feet: Vec3) -> Option<NavFloorLocation> {
+  pub(crate) fn find_landing(floor: Option<&dyn NavFloor>, feet: Vec3) -> Option<NavFloorLocation> {
     floor.and_then(|floor| floor.find_landing(feet))
   }
 
@@ -186,7 +186,7 @@ impl Movement {
   /// Stands creature `id`, gone while `mover` fell, back where it left the map: nothing falls offline, and online again
   /// it walks.
   pub(crate) fn end_fall(id: ObjectId, mover: &Mover, objects: &mut ObjectRegistry) {
-    if mover.mode == MovementMode::Falling
+    if matches!(mover.mode, MovementMode::Falling | MovementMode::Down)
       && let Some(place) = objects.get_place(id)
     {
       objects.move_to(

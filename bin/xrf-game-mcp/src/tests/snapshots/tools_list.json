@@ -476,7 +476,7 @@
       "name": "game_quit"
     },
     {
-      "description": "Read the running game as JSON, changing nothing, paused or not: the read `what` names, its arguments beside it. Unless the read says otherwise, positions are in engine space, a number's name carries its unit unless it is a count, an id or a ratio, and no field is left out: a value not known is `null`, an `...Absent` field saying why where there is a reason. An argument of another read, or a value past its bound, is refused. The reads:\n- `status`: where the game stands: its flow (`menu`, `loading` or `playing`), tick, time, cameras, pace, movement, what is drawn, tools, recording, memory and what its loop and main thread cost; with no game loop, only its flow, menu, window and run fields. `simState.kind` is `running`, `paused` or `stepping`; `view` `actor` or `free`; `stance` `standing`, `crouching` or `crouchingLow`; `gait` `walk`, `run`, `sprint` or `crouch`. `camera` is the actor's even while a free camera flies, whose own is `freeCamera`. `meanUs` and `worstUs` cover the last whole second timed; `tick` leaves out its sleep, `iteration` its wait for events.\n- `alife`: A-Life's state and the online objects and squads nearest the player.\n- `events`: A-Life's events, newest first, from the last 5000 kept: to poll, pass the last `newestTick` as `after_tick`.\n- `find`: objects by text or id on any level, those on the actor's level first, by distance.\n- `object`: one object's record, by the id `find` and `alife` give.\n- `paths`: how the creatures sent somewhere get on, and those nearest the player: who moves each, where to, and who is in its way.\n- `frame`: frame times and the frame report's `sections`, the fields of a section not asked for `null`.\n- `weather`: the cycle, effect and current mix, which keeps keyframe names with no unit (`fog_distance`, `wind_speed`).\n- `sound`: the listener, voices, music, mixer and acoustics, read at most four times a second (`ageMs`).",
+      "description": "Read the running game as JSON, changing nothing, paused or not: the read `what` names, its arguments beside it. Unless the read says otherwise, positions are in engine space, a number's name carries its unit unless it is a count, an id or a ratio, and no field is left out: a value not known is `null`, an `...Absent` field saying why where there is a reason. An argument of another read, or a value past its bound, is refused. The reads:\n- `status`: where the game stands: its flow (`menu`, `loading` or `playing`), tick, time, cameras, pace, movement, what is drawn, tools, recording, memory and what its loop and main thread cost; with no game loop, only its flow, menu, window and run fields. `simState.kind` is `running`, `paused` or `stepping`; `view` `actor` or `free`; `stance` `standing`, `crouching` or `crouchingLow`; `gait` `walk`, `run`, `sprint` or `crouch`. `camera` is the actor's even while a free camera flies, whose own is `freeCamera`. `meanUs` and `worstUs` cover the last whole second timed; `tick` leaves out its sleep, `iteration` its wait for events.\n- `alife`: A-Life's state and the online objects and squads nearest the player.\n- `events`: A-Life's events, newest first, from the last 5000 kept: to poll, pass the last `newestTick` as `after_tick`.\n- `find`: objects by text or id on any level, those on the actor's level first, by distance.\n- `object`: one object's record, by the id `find` and `alife` give.\n- `paths`: how the creatures sent somewhere get on, and those nearest the player: who moves each, where to, and who is in its way.\n- `falls`: the creatures knocked down, dead or worn down by hits, and those nearest the player: what each does, how fast it goes, by which motion it gets up and how near it is to staggering.\n- `frame`: frame times and the frame report's `sections`, the fields of a section not asked for `null`.\n- `weather`: the cycle, effect and current mix, which keeps keyframe names with no unit (`fog_distance`, `wind_speed`).\n- `sound`: the listener, voices, music, mixer and acoustics, read at most four times a second (`ageMs`).",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -493,7 +493,7 @@
             "type": "integer"
           },
           "rows": {
-            "description": "alife: Rows of online objects and of squads, 50 unless given; events: Events listed, the newest first, 50 unless given; find: Objects listed, 50 unless given; paths: Rows of creatures sent somewhere, 50 unless given",
+            "description": "alife: Rows of online objects and of squads, 50 unless given; events: Events listed, the newest first, 50 unless given; find: Objects listed, 50 unless given; paths: Rows of creatures sent somewhere, 50 unless given; falls: Rows of creatures down or worn, 50 unless given",
             "maximum": 200,
             "minimum": 0,
             "type": "integer"
@@ -541,6 +541,7 @@
               "find",
               "object",
               "paths",
+              "falls",
               "frame",
               "weather",
               "sound"

@@ -1,10 +1,10 @@
 use xrf_game_objects::ObjectRegistry;
 
-use crate::hit_box::hit_box_cache::HitBoxCache;
+use crate::model::body_model_cache::BodyModelCache;
 
 /// Per-step creature bodies context: the object registry, whose online creatures and their visuals it reads, and the
-/// cache their hitbox sets are read into.
+/// cache their body models are read into.
 pub struct CreatureBodiesContext<'a> {
   pub objects: &'a ObjectRegistry,
-  pub hit_boxes: &'a mut HitBoxCache,
+  pub models: &'a mut BodyModelCache,
 }

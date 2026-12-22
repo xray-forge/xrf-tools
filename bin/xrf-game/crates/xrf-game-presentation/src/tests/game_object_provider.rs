@@ -49,6 +49,7 @@ fn pose(index: u32, x: f32, holder: Option<u32>) -> GamePose {
     holder: holder.map(ObjectId::of_index),
     teleports: ObjectTeleports::default(),
     motion: None,
+    bones: None,
     visual: (index != 2).then(|| Arc::from("crate")),
     class: ClsId::OPhysS,
   }

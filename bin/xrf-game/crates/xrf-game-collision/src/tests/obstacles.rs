@@ -96,7 +96,13 @@ impl Scene {
   }
 
   fn sync(&mut self) {
+    self.sync_fallen(None);
+  }
+
+  /// As [`Self::sync`], with creature `fallen` off its feet.
+  fn sync_fallen(&mut self, fallen: Option<ObjectId>) {
     self.obstacles.sync(ObstaclesContext {
+      is_fallen: &|id| fallen == Some(id),
       objects: &self.objects,
       player: self.player,
       shells: &mut self.shells,
@@ -210,6 +216,43 @@ fn moves_a_living_creatures_form_with_it_and_drops_it_once_it_dies_or_goes_offli
 }
 
 #[test]
+fn a_creature_off_its_feet_is_no_obstacle_until_it_stands_again() {
+  let mut scene: Scene = Scene::new();
+  let stalker: ObjectId = scene.add_stalker(Vec3::ZERO);
+
+  scene.sync();
+  assert_eq!(scene.obstacles.count(), 1);
+  scene.sync_fallen(Some(stalker));
+  assert_eq!(scene.obstacles.count(), 0);
+  assert_eq!(scene.find_top(0.0, 0.0), None);
+  scene.sync();
+  assert_eq!(scene.obstacles.count(), 1);
+}
+
+#[test]
+fn lists_the_bodies_within_reach_of_any_point_by_how_far_each_reaches() {
+  let mut scene: Scene = Scene::new();
+  let first: ObjectId = scene.add_stalker(Vec3::ZERO);
+  let second: ObjectId = scene.add_stalker(Vec3::X * 10.0);
+
+  scene.sync();
+
+  let find = |id: ObjectId| scene.obstacles.find(id).expect("an entry").position;
+  let list = |centers: &[Vec3], reach: f32| -> Vec<Vec3> {
+    scene
+      .obstacles
+      .list_near(centers, reach)
+      .iter()
+      .map(|body| body.place.position)
+      .collect()
+  };
+
+  assert_eq!(list(&[Vec3::ZERO], 1.0), [find(first)]);
+  assert_eq!(list(&[Vec3::ZERO, Vec3::X * 9.0], 1.0), [find(first), find(second)]);
+  assert!(list(&[Vec3::X * 5.0], 1.0).is_empty());
+}
+
+#[test]
 fn stands_neither_the_player_nor_an_object_of_a_class_without_a_shell_nor_a_visual_that_gives_none() {
   let mut scene: Scene = Scene::new();
   let zone: ObjectId = scene.add(ClsId::ZRadio, FixtureShells::CRATE, Vec3::ZERO);
@@ -217,8 +260,8 @@ fn stands_neither_the_player_nor_an_object_of_a_class_without_a_shell_nor_a_visu
 
   scene.sync();
 
-  assert_eq!(scene.obstacles.find(scene.player), None);
-  assert_eq!(scene.obstacles.find(zone), None);
+  assert!(scene.obstacles.find(scene.player).is_none());
+  assert!(scene.obstacles.find(zone).is_none());
   assert_eq!(
     scene.obstacles.find(missing).map(|entry| entry.obstacle),
     Some(None),

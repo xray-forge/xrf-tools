@@ -35,14 +35,33 @@ impl CreatureKind {
   /// The pose a monster lacking `stand_die_0` falls to: `death_init`, which the engine plays for one spawned dead.
   const MONSTER_DEATH_FALLBACK: &'static str = "death_init";
 
+  /// The motions a stalker gets up by from its face, its side and its back.
+  const STALKER_GET_UPS: [&'static str; 3] = ["wounded_3_out", "wounded_2_out", "waunded_1_out"];
+
+  /// The motions monsters get up by, each kind's visual holding the one of its own: from lying, sleep and sitting.
+  const MONSTER_GET_UPS: [&'static str; 4] = [
+    "lie_stand_up_0",
+    "sleep_to_stand_0",
+    "sit_stand_up_0",
+    "sleep_stand_up_0",
+  ];
+
+  /// Returns the motions a creature of this kind gets up by, of which a visual holds some or none.
+  pub const fn get_get_ups(self) -> &'static [&'static str] {
+    match self {
+      Self::Stalker => &Self::STALKER_GET_UPS,
+      Self::Monster => &Self::MONSTER_GET_UPS,
+    }
+  }
+
   /// Returns the motions a creature of this kind plays for a cycle by speed, each on its own partition: a stalker's
-  /// legs, torso and head, a monster's whole body. None for a death motion, which [`CreatureCycle::Death`] names.
+  /// legs, torso and head, a monster's whole body. None for a cycle that names its own motion.
   pub const fn get_motions(self, cycle: &CreatureCycle) -> &'static [&'static str] {
     let index: usize = match cycle {
       CreatureCycle::Idle => 0,
       CreatureCycle::Walk => 1,
       CreatureCycle::Run => 2,
-      CreatureCycle::Death(_) => return &[],
+      CreatureCycle::Death(_) | CreatureCycle::Stagger(_) => return &[],
     };
 
     match self {

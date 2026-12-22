@@ -5,7 +5,7 @@ use xrf_game_alife::AlifeStatus;
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{IdMap, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
-use xrf_game_server::{GameCreaturePathsRead, GameRead};
+use xrf_game_server::{GameCreatureFallsRead, GameCreaturePathsRead, GameRead};
 use xrf_game_state::GameState;
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
@@ -133,20 +133,26 @@ impl GameRead for GameDrawRead {
       } else {
         Vec::new()
       },
+      falls: if is_drawn(GameDrawKind::Falls) {
+        GameCreatureFallsRead::DRAWN.read(stepper).nearest
+      } else {
+        Vec::new()
+      },
     }
   }
 
   /// Describes how much was read per kind.
   fn describe(report: GameDrawReport) -> ConsoleAnswer {
     ConsoleAnswer::succeed(vec![format!(
-      "{} squads, {} smart terrains, {} objects switching by distance, {} ladders, {} paths",
+      "{} squads, {} smart terrains, {} objects switching by distance, {} ladders, {} paths, {} falls",
       report.squads.len(),
       report.smarts.len(),
       report
         .switch
         .map_or(0, |switch| switch.online.len() + switch.offline.len()),
       report.ladders.len(),
-      report.paths.len()
+      report.paths.len(),
+      report.falls.len()
     )])
   }
 }

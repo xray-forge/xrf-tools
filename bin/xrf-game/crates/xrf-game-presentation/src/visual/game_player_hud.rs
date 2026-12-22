@@ -1,6 +1,7 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use xrf_game_movement::MovementMode;
 use xrf_game_state::GameFrame;
 use xrf_game_weapons::{
   HudMotion, WeaponBoneVisibility, WeaponConfig, WeaponConfigs, WeaponFirePoint, WeaponHand, WeaponHudConfig,
@@ -29,7 +30,7 @@ use crate::visual::game_shot_light::GameShotLight;
 pub(crate) struct GamePlayerHud {
   weapons: Arc<WeaponConfigs>,
   hands: GameHands,
-  /// Where aiming has moved the hands, and when it was last eased; `None` before the first.
+  /// Where aiming or a fall has moved the hands, and when it was last eased; `None` before the first.
   offset: Mutex<(GameHudOffset, Option<Instant>)>,
   /// What the shots leave at the muzzle.
   muzzle: Mutex<GameMuzzle>,
@@ -259,8 +260,8 @@ impl GamePlayerHud {
     });
   }
 
-  /// Appends where the hands stand at `now`, aiming's offset eased on toward the weapon's rest or sights; held still
-  /// while `is_paused`.
+  /// Appends where the hands stand at `now`, their offset eased on toward the weapon's rest or sights, or out of view
+  /// while the player is off their feet; held still while `is_paused`.
   pub(crate) fn append_transforms(
     &self,
     frame: &GameFrame,
@@ -271,10 +272,16 @@ impl GamePlayerHud {
     let Some((hand, config, hud)) = self.find_drawn(frame) else {
       return;
     };
-    let (position, rotation): (Vec3, Vec3) = if hand.is_zoomed {
-      hud.placement.aim_offset
+    let target: GameHudOffset = if frame.mode == MovementMode::Down {
+      GameHudOffset::LOWERED
     } else {
-      hud.placement.rest_offset
+      let (position, rotation): (Vec3, Vec3) = if hand.is_zoomed {
+        hud.placement.aim_offset
+      } else {
+        hud.placement.rest_offset
+      };
+
+      GameHudOffset { position, rotation }
     };
     let mut offset: MutexGuard<'_, (GameHudOffset, Option<Instant>)> =
       self.offset.lock().unwrap_or_else(PoisonError::into_inner);
@@ -283,9 +290,7 @@ impl GamePlayerHud {
       _ => 0.0,
     };
 
-    offset.0 = offset
-      .0
-      .eased(GameHudOffset { position, rotation }, step, config.zoom_rotate_time);
+    offset.0 = offset.0.eased(target, step, config.zoom_rotate_time);
     offset.1 = Some(now);
     transforms.push(WorldHostTransform {
       key: WorldObjectKey::new(Self::HANDS_KEY),

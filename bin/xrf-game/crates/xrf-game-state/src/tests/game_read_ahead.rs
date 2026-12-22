@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use xrf_collections::BTreeMap;
-use xrf_game_body::HitBoxCache;
+use xrf_game_body::BodyModelCache;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_collision::ShellCache;
 use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
@@ -33,7 +33,7 @@ impl Scene {
     let mut game: GameState = walking_state();
 
     game.caches.set_visual_caches(
-      HitBoxCache::new(Arc::clone(&skeletons) as _, BTreeMap::new()).with_pool(Arc::clone(&pool)),
+      BodyModelCache::new(Arc::clone(&skeletons) as _, BTreeMap::new()).with_pool(Arc::clone(&pool)),
       ShellCache::new(Arc::clone(&shells) as _).with_pool(Arc::clone(&pool)),
     );
 
@@ -105,11 +105,11 @@ fn reads_ahead_the_visuals_offline_objects_near_the_player_will_need_and_none_fa
     "read once each, the rigid crate's skeleton then its bounds, and nothing for the stalker far off"
   );
   assert_eq!(
-    (caches.get_hit_boxes().count().0, caches.shells_mut().count_read()),
+    (caches.get_body_models().count().0, caches.shells_mut().count_read()),
     (0, 0),
     "nothing needed yet"
   );
-  assert!(caches.hit_boxes_mut().find_or_read(FixtureSkeletons::VISUAL).is_ok());
+  assert!(caches.body_models_mut().find_or_read(FixtureSkeletons::VISUAL).is_ok());
   assert!(caches.shells_mut().find_or_read(FixtureShells::CRATE).is_ok());
   assert_eq!(
     (scene.skeletons.count_reads(), scene.shells.count_reads()),

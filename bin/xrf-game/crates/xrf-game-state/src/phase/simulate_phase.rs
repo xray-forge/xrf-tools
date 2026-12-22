@@ -1,12 +1,13 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::{Alife, AlifeContext};
-use xrf_game_animation::{CreatureMotions, CreatureMotionsContext};
+use xrf_game_animation::{AnimationStores, CreatureMotions, CreatureMotionsContext};
 use xrf_game_body::CreatureBodiesContext;
 use xrf_game_loop::{LoopSystem, LoopTime};
 use xrf_game_sound::{MaterialContact, MaterialSounds, MaterialSoundsContext};
 use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
 
+use crate::body::creature_poser::CreaturePoser;
 use crate::phase::simulate_system::SimulateSystem;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
@@ -75,15 +76,22 @@ impl GameState {
           },
         )?;
       }
-      SimulateSystem::Animation => CreatureMotions::step(
-        time,
-        CreatureMotionsContext {
-          config: &self.static_data.animation,
-          stores: &mut self.world.stores.animation,
-          objects: &self.world.objects,
-          seed: self.world.random.get_seed(),
-        },
-      ),
+      SimulateSystem::Animation => {
+        // Lent out of the stores, whose falls and staggers lead the motions.
+        let mut animation: AnimationStores = std::mem::take(&mut self.world.stores.animation);
+
+        CreatureMotions::step(
+          time,
+          CreatureMotionsContext {
+            config: &self.static_data.animation,
+            stores: &mut animation,
+            objects: &self.world.objects,
+            find_lead: &|id| self.world.stores.find_motion_lead(id, time),
+            seed: self.world.random.get_seed(),
+          },
+        );
+        self.world.stores.animation = animation;
+      }
       SimulateSystem::ReadAhead => self.read_ahead(time.tick),
       SimulateSystem::Body => {
         let GameWorld { objects, stores, .. } = &mut self.world;
@@ -93,7 +101,7 @@ impl GameState {
           time,
           CreatureBodiesContext {
             objects,
-            hit_boxes: self.caches.hit_boxes_mut(),
+            models: self.caches.body_models_mut(),
           },
         )?;
 
@@ -103,6 +111,24 @@ impl GameState {
         self
           .caches
           .get_health_visuals(self.static_data.configs.as_deref(), given);
+
+        // Last, as those off their feet lie by their falls and the motions held.
+        let GameStores {
+          bodies,
+          animation,
+          knockdowns,
+          ..
+        } = &self.world.stores;
+
+        self.caches.fallen_poses_mut().refresh(
+          CreaturePoser {
+            bodies,
+            motions: &animation.motions,
+            time: *time,
+          },
+          &self.world.objects,
+          knockdowns,
+        );
       }
     }
 

@@ -61,7 +61,7 @@ impl GameState {
           stores
             .movers
             .iter()
-            .filter(|(id, _)| objects.is_alive(*id))
+            .filter(|(id, _)| objects.is_alive(*id) && !stores.is_fallen(*id))
             .map(|(id, mover)| CrowdMember {
               id,
               velocity: mover.get_velocity(),
@@ -91,6 +91,7 @@ impl GameState {
           requests,
           inventory,
           movers,
+          staggers,
           ..
         } = &mut self.world.stores;
 
@@ -107,6 +108,8 @@ impl GameState {
             },
             bodies: &GameAttackBodies {
               movers,
+              staggers,
+              tick: time.tick,
               objects: &self.world.objects,
               creatures: &self.static_data.creature_shapes,
               locomotion: &self.static_data.navigation.locomotion,
@@ -150,17 +153,18 @@ impl GameState {
     Ok(())
   }
 
-  /// Returns what moves `creature` at the tick of `time`: a fall or the hit it reacts to, which hold it, else its
-  /// strongest goal source; `None` for one nothing moves.
+  /// Returns what moves `creature` at the tick of `time`: a fall, a stagger or the hit it reacts to, which hold it,
+  /// else its strongest goal source; `None` for one nothing moves.
   pub fn find_move(&self, creature: ObjectId, time: &LoopTime) -> Option<MoveRequest> {
-    let is_falling: bool = self
-      .world
-      .stores
-      .movers
+    let GameStores { movers, staggers, .. } = &self.world.stores;
+    let is_off_feet: bool = movers
       .get(creature)
-      .is_some_and(|mover| mover.get_mode() == MovementMode::Falling);
+      .is_some_and(|mover| matches!(mover.get_mode(), MovementMode::Falling | MovementMode::Down));
+    let is_staggering: bool = staggers
+      .get(creature)
+      .is_some_and(|stagger| stagger.find_motion(time.tick).is_some());
 
-    if is_falling || self.find_reaction(creature, time).is_some() {
+    if is_off_feet || is_staggering || self.find_reaction(creature, time).is_some() {
       return Some(MoveRequest::Hold);
     }
 
@@ -172,14 +176,21 @@ impl GameState {
       .map(|PathRequest { source, goal, .. }| MoveRequest::Go { source, goal })
   }
 
-  /// Returns every creature that moves by its own mind, on the AI map or fallen off it, in id order.
+  /// Returns every creature that moves by its own mind, on the AI map or off its feet, in id order.
   fn find_thinkers(&self) -> Vec<ObjectId> {
-    self
-      .world
-      .stores
-      .movers
+    let GameStores {
+      movers,
+      character_bodies,
+      ..
+    } = &self.world.stores;
+
+    movers
       .iter()
-      .filter(|(_, mover)| matches!(mover.get_mode(), MovementMode::NavWalk | MovementMode::Falling))
+      .filter(|(id, mover)| match mover.get_mode() {
+        MovementMode::NavWalk | MovementMode::Falling => true,
+        MovementMode::Down => !character_bodies.contains(*id),
+        MovementMode::Fly | MovementMode::Walk => false,
+      })
       .map(|(id, _)| id)
       .collect()
   }

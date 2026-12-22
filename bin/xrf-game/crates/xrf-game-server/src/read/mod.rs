@@ -1,6 +1,7 @@
 pub(crate) mod alife;
 pub(crate) mod archive;
 pub(crate) mod events;
+pub(crate) mod falls;
 pub(crate) mod find;
 pub(crate) mod game_id_number;
 pub(crate) mod game_panel_read;

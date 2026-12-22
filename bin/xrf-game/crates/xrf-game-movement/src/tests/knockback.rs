@@ -1,19 +1,19 @@
 //! Throws bodies by the hits they take: the actor by X-Ray's rules, other creatures by how hard they are struck.
 
-use std::time::Duration;
-
+use xrf_collections::OrderedMap;
 use xrf_game_contract::{Hit, HitKind};
-use xrf_game_loop::LoopTime;
-use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRegistry};
-use xrf_game_world::{Online, Store};
+use xrf_game_objects::{ObjectCreature, ObjectId};
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 
-use crate::character_body::CharacterBody;
+use crate::knockback::body_build::BodyBuild;
 use crate::knockback::knockback::Knockback;
 use crate::knockback::knockback_context::KnockbackContext;
+use crate::knockdown::state::knockdown::Knockdown;
 use crate::mode::movement_mode::MovementMode;
 use crate::mover::Mover;
+use crate::tests::fixture_bodies::FallScene;
+use crate::tests::fixture_levels::floor;
 use crate::tests::fixtures::{objects, player_id};
 
 /// Kilograms of every body here.
@@ -42,16 +42,15 @@ fn thrown(speed: f32) -> Vec3 {
   Vec3::new(speed, -PhysicsWorld::GRAVITY.y * 0.15, 0.0)
 }
 
-/// Returns the mover of a creature of `health`, moved in `mode`, after `hits`; one walking by keys has a body, off the
-/// ground for `air_time`.
-fn strike(mode: MovementMode, health: f32, air_time: f32, hits: &[Hit]) -> Mover {
+/// A scene of the player with `health`, moved in `mode`; walking by keys it has a body, off the ground for `air_time`.
+/// It wears a ragdoll only when `is_falling`, so it falls where the rules knock it down.
+fn scene(mode: MovementMode, health: f32, air_time: f32, is_falling: bool) -> FallScene {
   let id: ObjectId = player_id();
-  let mut objects: ObjectRegistry = objects();
-  let mut movers: Store<Mover, Online> = Store::default();
-  let mut bodies: Store<CharacterBody, Online> = Store::default();
+  let mut scene: FallScene = FallScene::new(floor(), objects());
 
-  objects.set_creature(id, ObjectCreature { health });
-  movers.insert(
+  scene.walk_player();
+  scene.objects.set_creature(id, ObjectCreature { health });
+  scene.movers.insert(
     id,
     Mover {
       velocity: GOING,
@@ -60,28 +59,56 @@ fn strike(mode: MovementMode, health: f32, air_time: f32, hits: &[Hit]) -> Mover
     0,
   );
 
-  if mode != MovementMode::NavWalk {
-    let mut body: CharacterBody = CharacterBody::default();
-
-    body.walk.air_time = air_time;
-    bodies.insert(id, body, 0);
+  if mode == MovementMode::NavWalk {
+    scene.bodies.remove(id);
+  } else {
+    scene.bodies.get_mut(id, 0).expect("a body").walk.air_time = air_time;
   }
 
-  Knockback::step(
-    &LoopTime {
-      tick: 1,
-      step: Duration::from_millis(10),
-    },
-    KnockbackContext {
-      hits,
-      movers: &mut movers,
-      bodies: &bodies,
-      objects: &objects,
-      mass: &|_| MASS,
-    },
-  );
+  if !is_falling {
+    scene.ragdolls.ragdoll = None;
+  }
 
-  movers.get(id).expect("the mover").clone()
+  scene
+}
+
+/// Knocks `scene` back by `hits`.
+fn knock_back(scene: &mut FallScene, hits: &[Hit]) {
+  Knockback::step(KnockbackContext {
+    hits,
+    asked: &OrderedMap::default(),
+    knockdown: scene.lend(),
+    get_build: &|_| BodyBuild {
+      mass: MASS,
+      knockdown_speed: 1.0,
+      fatal_factor: 6.0,
+    },
+    find_part: &|_, _| Some(0),
+  })
+  .expect("knocked back");
+}
+
+/// Returns the mover of a [`scene`] whose creature never falls, after `hits`.
+fn strike(mode: MovementMode, health: f32, air_time: f32, hits: &[Hit]) -> Mover {
+  let mut scene: FallScene = scene(mode, health, air_time, false);
+
+  knock_back(&mut scene, hits);
+
+  scene.movers.get(player_id()).expect("the mover").clone()
+}
+
+/// How fast the whole of the player's body goes; `None` for one on its feet.
+fn find_fall(scene: &FallScene) -> Option<Vec3> {
+  let down: &Knockdown = scene.knockdowns.get(player_id())?;
+
+  Some(
+    scene
+      .ragdolls
+      .ragdoll
+      .as_ref()
+      .expect("a ragdoll")
+      .find_velocity(&down.list_parts()),
+  )
 }
 
 #[test]
@@ -165,4 +192,81 @@ fn leaves_the_dead_and_the_flying_as_they_go() {
 
     assert_eq!((mover.velocity, mover.launch), (GOING, None), "{mode:?}");
   }
+}
+
+#[test]
+fn knocks_down_by_a_blast_past_the_bodys_threshold_and_any_other_hit_past_one_for_all() {
+  for (mode, kind, speed, is_down) in [
+    (MovementMode::NavWalk, HitKind::Explosion, 1.1, true),
+    (MovementMode::NavWalk, HitKind::Explosion, 0.9, false),
+    (MovementMode::NavWalk, HitKind::FireWound, 3.1, true),
+    (MovementMode::NavWalk, HitKind::Wound, 2.9, false),
+    (MovementMode::Walk, HitKind::Wound, 3.1, true),
+    (MovementMode::Walk, HitKind::FireWound, 9.0, false),
+    (MovementMode::Walk, HitKind::Explosion, 1.1, true),
+    (MovementMode::Fly, HitKind::Explosion, 9.0, false),
+  ] {
+    let mut scene: FallScene = scene(mode, 1.0, 0.0, true);
+
+    knock_back(&mut scene, &[hit(kind, speed * MASS)]);
+    assert_eq!(
+      find_fall(&scene).is_some(),
+      is_down,
+      "{mode:?} by {kind:?} at {speed} m/s"
+    );
+  }
+}
+
+#[test]
+fn only_shoves_one_that_got_up_lately() {
+  let mut scene: FallScene = scene(MovementMode::Walk, 1.0, 0.0, true);
+
+  scene.movers.get_mut(player_id(), 0).expect("a mover").steady_until = 100;
+  knock_back(&mut scene, &[hit(HitKind::Wound, 8.0 * MASS)]);
+
+  assert_eq!(find_fall(&scene), None);
+
+  let launch: Vec3 = scene.movers.get(player_id()).expect("a mover").launch.expect("a shove");
+
+  assert!(launch.length() <= Knockback::LEAST_STRIKE_SPEED + 1e-4, "{launch}");
+}
+
+#[test]
+fn throws_one_that_is_down_again_once() {
+  let mut scene: FallScene = scene(MovementMode::NavWalk, 1.0, 0.0, true);
+  let blast: Hit = hit(HitKind::Explosion, 2.0 * MASS);
+
+  knock_back(&mut scene, std::slice::from_ref(&blast));
+
+  let once: f32 = find_fall(&scene).expect("it falls").x;
+
+  knock_back(&mut scene, std::slice::from_ref(&blast));
+
+  let twice: f32 = find_fall(&scene).expect("it falls").x;
+
+  assert!(twice > once + 1.5, "{once} then {twice} m/s");
+  knock_back(&mut scene, std::slice::from_ref(&blast));
+
+  let thrice: f32 = find_fall(&scene).expect("it falls").x;
+
+  assert!(
+    thrice - twice <= 1.0 + 1e-3,
+    "{twice} then {thrice} m/s, as any other hit pushes it"
+  );
+}
+
+#[test]
+fn drops_the_dead_as_what_killed_them_struck_and_those_nothing_struck_where_they_stand() {
+  let mut struck: FallScene = scene(MovementMode::NavWalk, 0.0, 0.0, true);
+
+  knock_back(&mut struck, &[hit(HitKind::FireWound, 0.5 * MASS)]);
+
+  let thrown: Vec3 = find_fall(&struck).expect("it falls") - GOING;
+
+  assert!((thrown - Vec3::X * 3.0).length() < 1e-3, "six times as hard: {thrown}");
+
+  let mut starved: FallScene = scene(MovementMode::NavWalk, 0.0, 0.0, true);
+
+  knock_back(&mut starved, &[]);
+  assert_eq!(find_fall(&starved), Some(GOING));
 }

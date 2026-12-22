@@ -1,4 +1,5 @@
 use std::fmt;
+use std::sync::Arc;
 
 use oxijolt::{
   Activation, BodyId, BodySettings, CharacterId, CharacterSettings, CollideShape, CollideShapeHit,
@@ -27,6 +28,8 @@ pub struct PhysicsWorld {
   world: oxijolt::PhysicsWorld,
   /// The level's solid faces.
   solid: Option<BodyId>,
+  /// Their form, which falling bodies meet in a world of their own.
+  pub(crate) solid_shape: Option<Arc<Shape>>,
   /// The level's passable faces, which characters pass through and only the passable query and rays see.
   passable: Option<BodyId>,
   /// The level's injurious passable faces, which only rays see.
@@ -61,6 +64,7 @@ impl PhysicsWorld {
     Ok(Self {
       world: oxijolt::PhysicsWorld::new(settings).map_err(Self::create_error)?,
       solid: None,
+      solid_shape: None,
       passable: None,
       injurious: None,
       characters: BTreeMap::new(),
@@ -98,6 +102,7 @@ impl PhysicsWorld {
     let injurious: Option<BodyId> = create(level.injurious_shape.as_ref())?;
 
     world.solid = solid;
+    world.solid_shape = Some(Arc::clone(&level.shape));
     world.passable = passable;
     world.injurious = injurious;
     world.level_bounds = Some(level.bounds);
@@ -534,7 +539,7 @@ impl PhysicsWorld {
       .ok_or_else(|| XrfError::not_found("the world holds no such character"))
   }
 
-  fn create_error(error: impl fmt::Display) -> XrfError {
+  pub(crate) fn create_error(error: impl fmt::Display) -> XrfError {
     XrfError::internal(format!("physics: {error}"))
   }
 }

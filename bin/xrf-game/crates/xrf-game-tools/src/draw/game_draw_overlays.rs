@@ -3,7 +3,7 @@ use std::f32::consts::TAU;
 use xrf_collections::BTreeMap;
 use xrf_game_graph::{GameGraph, GameVertexId};
 use xrf_game_movement::MovementLadder;
-use xrf_game_server::{GameCreaturePath, GameCreaturePathState};
+use xrf_game_server::{GameCreatureFall, GameCreatureFallState, GameCreaturePath, GameCreaturePathState};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{EngineSpace, RenderOverlay, RenderOverlaySegment};
 
@@ -337,6 +337,54 @@ impl GameDrawOverlays {
           .into_iter()
           .filter_map(|(of, places)| Self::create_points(places, of.get_color(), Self::PATH_GOAL_SIZE)),
       )
+      .collect()
+  }
+
+  /// Draws creatures off their feet through occluders: a line for each joint of a body, and a disc at the feet of one
+  /// that staggers or is worn down by hits.
+  pub(crate) fn draw_falls(falls: &[GameCreatureFall]) -> Vec<RenderOverlay> {
+    let mut segments: Vec<RenderOverlaySegment> = Vec::new();
+    let mut staggering: Vec<Vec3> = Vec::new();
+    let mut worn: Vec<Vec3> = Vec::new();
+
+    for fall in falls {
+      let color: [f32; 3] = match fall.state {
+        GameCreatureFallState::Falling => GameDrawColors::FALL,
+        GameCreatureFallState::Lying | GameCreatureFallState::Pinned => GameDrawColors::FALL_LYING,
+        GameCreatureFallState::Rising => GameDrawColors::FALL_RISING,
+        GameCreatureFallState::Dead => GameDrawColors::FALL_DEAD,
+        GameCreatureFallState::Staggering => {
+          staggering.push(Vec3::from_array(fall.position_m) + Vec3::Y * Self::PATH_LIFT);
+
+          continue;
+        }
+        GameCreatureFallState::Worn => {
+          worn.push(Vec3::from_array(fall.position_m) + Vec3::Y * Self::PATH_LIFT);
+
+          continue;
+        }
+      };
+
+      segments.extend(
+        fall
+          .joints
+          .iter()
+          .map(|[from, to]| Self::create_segment(*from, *to, color, color)),
+      );
+    }
+
+    Self::create_lines(segments, Self::LINE_WIDTH, false)
+      .into_iter()
+      .chain(Self::create_points(
+        staggering,
+        GameDrawColors::STAGGER,
+        Self::PATH_GOAL_SIZE,
+      ))
+      .chain(Self::create_points(
+        worn,
+        GameDrawColors::STAGGER_WORN,
+        Self::PATH_GOAL_SIZE,
+      ))
       .collect()
   }
 

@@ -5,6 +5,7 @@ use xrf_game_navigation::PatrolCommand;
 
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_blast_command::GameBlastCommand;
+use crate::state::game_knockdown_command::GameKnockdownCommand;
 use crate::state::game_launch_command::GameLaunchCommand;
 use crate::state::game_spawn_command::GameSpawnCommand;
 use crate::state::level::game_level_entry::GameLevelEntry;
@@ -32,6 +33,10 @@ pub enum GameWorldCommand<L = Box<GameLevelEntry>> {
   Attack(GameAttackCommand),
   /// Throws a creature off its feet at a velocity.
   Launch(GameLaunchCommand),
+  /// Knocks a creature down, its body thrown limp at a velocity.
+  Knockdown(GameKnockdownCommand),
+  /// Has a creature, by raw id, stagger as from hits that wore it down.
+  Stagger(u64),
   /// Sets off a blast at a place.
   Blast(GameBlastCommand),
   /// A new item of `section` is made in `owner`'s hands, as a script's `alife():create` with a parent.
@@ -53,6 +58,8 @@ impl<L> GameWorldCommand<L> {
       Self::Spawn(command) => GameWorldCommand::Spawn(command.clone()),
       Self::Attack(command) => GameWorldCommand::Attack(*command),
       Self::Launch(command) => GameWorldCommand::Launch(*command),
+      Self::Knockdown(command) => GameWorldCommand::Knockdown(*command),
+      Self::Stagger(creature) => GameWorldCommand::Stagger(*creature),
       Self::Blast(command) => GameWorldCommand::Blast(command.clone()),
       Self::Give { owner, section } => GameWorldCommand::Give {
         owner: *owner,
@@ -77,6 +84,8 @@ impl<L> GameWorldCommand<L> {
       Self::Spawn(command) => GameWorldCommand::Spawn(command),
       Self::Attack(command) => GameWorldCommand::Attack(command),
       Self::Launch(command) => GameWorldCommand::Launch(command),
+      Self::Knockdown(command) => GameWorldCommand::Knockdown(command),
+      Self::Stagger(creature) => GameWorldCommand::Stagger(creature),
       Self::Blast(command) => GameWorldCommand::Blast(command),
       Self::Give { owner, section } => GameWorldCommand::Give { owner, section },
       Self::SetDifficulty(difficulty) => GameWorldCommand::SetDifficulty(difficulty),

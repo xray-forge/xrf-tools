@@ -82,6 +82,7 @@ fn frame() -> LoopFrame<GameFrame> {
     holder: holder.map(ObjectId::of_index),
     teleports: ObjectTeleports::default(),
     motion: None,
+    bones: None,
     visual: Some(Arc::from("crate")),
     class: ClsId::OPhysS,
   };

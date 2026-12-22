@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use oxijolt::Shape;
 use xrf_error::{XrfError, XrfResult};
 use xrf_gamemtl::GameMtlFile;
@@ -47,7 +49,7 @@ impl PhysicsLevel {
   /// Returns an error when the engine cannot save a shape.
   pub fn save_state(&self, fingerprint: &[u8; 16]) -> XrfResult<Vec<u8>> {
     let shapes: Vec<Vec<u8>> = [
-      Some(&self.shape),
+      Some(&*self.shape),
       self.passable_shape.as_ref(),
       self.injurious_shape.as_ref(),
     ]
@@ -147,7 +149,7 @@ impl PhysicsLevel {
     let [shape, passable_shape, injurious_shape] = shapes;
 
     Ok(Self {
-      shape: shape.ok_or_else(|| StateReader::invalid("has no solid collision"))?,
+      shape: Arc::new(shape.ok_or_else(|| StateReader::invalid("has no solid collision"))?),
       passable_shape,
       injurious_shape,
       passable,
