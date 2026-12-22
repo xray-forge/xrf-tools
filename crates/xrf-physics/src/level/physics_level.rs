@@ -173,13 +173,14 @@ impl PhysicsLevel {
 
       remap[index]
     };
-    // X-Ray winds its faces clockwise seen from the front; Jolt's front faces run counter-clockwise.
+    // X-Ray winds a face clockwise seen from its front in left-handed space, and Jolt counter-clockwise in
+    // right-handed: the same order, whose edges' cross product points out of the front.
     let triangles: Vec<[u32; 3]> = faces
       .iter()
       .map(|face| {
         let [a, b, c] = face.vertices;
 
-        [take(a), take(c), take(b)]
+        [take(a), take(b), take(c)]
       })
       .collect();
     let built = Shape::new_mesh_with_settings(&used, &triangles, &MeshSettings::default());

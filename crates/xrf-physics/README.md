@@ -4,7 +4,7 @@ Game physics on [Jolt](https://github.com/jrouwe/JoltPhysics) through `oxijolt`,
 other crate depends on the engine.
 
 - `PhysicsLevel::of_cform(geometry, materials)` builds a level's collision from its `level.cform` and `gamemtl.xr`.
-  - It makes one mesh per game material, tagged with the material id, and flips faces from X-Ray's clockwise winding.
+  - It makes one mesh per game material, tagged with the material id, its faces solid from the front as X-Ray winds them.
   - Characters do not collide with passable materials such as bushes (`flPassable` without `flActorObstacle`). Harmless
     ones go into a passable body; `flInjurious` ones go into a body only rays see.
   - The meshes build across the caller's pool. A large level takes under half a second on 12 cores, so build it off

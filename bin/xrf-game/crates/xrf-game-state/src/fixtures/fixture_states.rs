@@ -652,8 +652,8 @@ fn floor() -> PhysicsWorld {
   PhysicsWorld::with_level(&PhysicsLevel::of_cform(&floor_geometry(), &materials).expect("the floor")).expect("a world")
 }
 
-/// Creates the collision form of a 400 m floor at `y = 0` centred on the origin, its two faces wound clockwise from
-/// above as X-Ray winds them, both of material 0.
+/// Creates the collision form of a 400 m floor at `y = 0` centred on the origin, its two faces facing up, both of
+/// material 0.
 pub fn floor_geometry() -> LevelCformGeometry {
   let corner = |x: f32, z: f32| Vector3d { x, y: 0.0, z };
   let face = |vertices: [u32; 3]| LevelCformFace {
@@ -670,7 +670,7 @@ pub fn floor_geometry() -> LevelCformGeometry {
       corner(200.0, 200.0),
       corner(200.0, -200.0),
     ],
-    vec![face([0, 2, 1]), face([0, 3, 2])],
+    vec![face([0, 1, 2]), face([0, 2, 3])],
   )
   .expect("a floor")
 }

@@ -6,7 +6,8 @@ use xrf_math::glam::Vec3;
 use crate::level::physics_level::PhysicsLevel;
 use crate::world::physics_world::PhysicsWorld;
 
-/// Collision form built quad by quad, with faces wound clockwise from the front as in X-Ray.
+/// Collision form built quad by quad, with each face's edges in the order whose cross product points out of its
+/// front, as in X-Ray.
 #[derive(Default)]
 pub(crate) struct Form {
   vertices: Vec<Vector3d<f32>>,
@@ -52,7 +53,7 @@ impl Form {
   /// Adds the quad of `corners`, in order around it, facing `normal`.
   pub(crate) fn add_quad(&mut self, corners: [Vec3; 4], normal: Vec3) -> &mut Self {
     let base: u32 = u32::try_from(self.vertices.len()).expect("a small form");
-    let is_counter_clockwise: bool = (corners[1] - corners[0]).cross(corners[2] - corners[0]).dot(normal) > 0.0;
+    let is_facing: bool = (corners[1] - corners[0]).cross(corners[2] - corners[0]).dot(normal) > 0.0;
 
     self.vertices.extend(corners.map(|corner| Vector3d {
       x: corner.x,
@@ -61,11 +62,10 @@ impl Form {
     }));
 
     for [a, b, c] in [[0, 1, 2], [0, 2, 3]] {
-      // Clockwise seen from the front.
-      let vertices: [u32; 3] = if is_counter_clockwise {
-        [base + a, base + c, base + b]
-      } else {
+      let vertices: [u32; 3] = if is_facing {
         [base + a, base + b, base + c]
+      } else {
+        [base + a, base + c, base + b]
       };
 
       self.faces.push(LevelCformFace {

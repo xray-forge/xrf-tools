@@ -50,10 +50,10 @@ fn terrain() -> LevelCformGeometry {
       let corner: u32 = cell / SIDE * side + cell % SIDE;
       let material: u16 = (cell % u32::from(MATERIALS)) as u16;
 
-      // Clockwise seen from above, as X-Ray winds a floor.
+      // Facing up.
       [
-        [corner, corner + side, corner + 1],
-        [corner + 1, corner + side, corner + side + 1],
+        [corner, corner + 1, corner + side],
+        [corner + 1, corner + side + 1, corner + side],
       ]
       .map(|vertices| LevelCformFace {
         vertices,

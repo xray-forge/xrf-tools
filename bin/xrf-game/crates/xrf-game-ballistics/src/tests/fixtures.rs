@@ -34,7 +34,7 @@ pub(crate) const PLANK: u16 = 3;
 /// Ground no round pierces, which rounds may ricochet off.
 pub(crate) const GROUND: u16 = 4;
 
-/// A level of quads, each wound clockwise from its front as X-Ray winds faces.
+/// A level of quads, each wound to face its front as X-Ray winds faces.
 #[derive(Default)]
 pub(crate) struct Level {
   vertices: Vec<Vector3d<f32>>,
@@ -88,7 +88,7 @@ impl Level {
   /// Adds the quad of `corners`, in order around it, facing `normal`, of `material`.
   fn add_quad(&mut self, corners: [Vec3; 4], normal: Vec3, material: u16) {
     let base: u32 = u32::try_from(self.vertices.len()).expect("a small level");
-    let is_counter_clockwise: bool = (corners[1] - corners[0]).cross(corners[2] - corners[0]).dot(normal) > 0.0;
+    let is_facing: bool = (corners[1] - corners[0]).cross(corners[2] - corners[0]).dot(normal) > 0.0;
 
     self.vertices.extend(corners.map(|corner| Vector3d {
       x: corner.x,
@@ -98,10 +98,10 @@ impl Level {
 
     for [a, b, c] in [[0, 1, 2], [0, 2, 3]] {
       self.faces.push(LevelCformFace {
-        vertices: if is_counter_clockwise {
-          [base + a, base + c, base + b]
-        } else {
+        vertices: if is_facing {
           [base + a, base + b, base + c]
+        } else {
+          [base + a, base + c, base + b]
         },
         material,
         is_shadow_suppressed: false,

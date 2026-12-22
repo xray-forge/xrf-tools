@@ -4,7 +4,7 @@ use xrf_math::Vector3d;
 use xrf_math::glam::Vec3;
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
 
-/// Creates a world with a 40 m floor at `y = 0`, faces wound clockwise from above as in X-Ray.
+/// Creates a world with a 40 m floor at `y = 0`, its faces facing up.
 pub(crate) fn floor() -> PhysicsWorld {
   let corner = |x: f32, z: f32| Vector3d { x, y: 0.0, z };
   let face = |vertices: [u32; 3]| LevelCformFace {
@@ -21,7 +21,7 @@ pub(crate) fn floor() -> PhysicsWorld {
       corner(20.0, 20.0),
       corner(20.0, -20.0),
     ],
-    vec![face([0, 2, 1]), face([0, 3, 2])],
+    vec![face([0, 1, 2]), face([0, 2, 3])],
   )
   .expect("a floor");
 
@@ -58,14 +58,14 @@ pub(crate) fn steep_rough_ground(origin: Vec3) -> PhysicsWorld {
     is_wallmark_suppressed: false,
     sector: 0,
   };
-  // Two faces a cell, wound clockwise from above.
+  // Two faces a cell, facing up.
   let faces: Vec<LevelCformFace> = (0..(SIDE - 1) * (SIDE - 1))
     .flat_map(|cell: usize| {
       let corner: usize = cell / (SIDE - 1) * SIDE + cell % (SIDE - 1);
 
       [
-        face([corner, corner + SIDE + 1, corner + SIDE]),
-        face([corner, corner + 1, corner + SIDE + 1]),
+        face([corner, corner + SIDE, corner + SIDE + 1]),
+        face([corner, corner + SIDE + 1, corner + 1]),
       ]
     })
     .collect();
@@ -92,7 +92,7 @@ pub(crate) fn steep_wall() -> PhysicsWorld {
       corner(1.0, 2.0, 20.0),
       corner(1.0, 2.0, -20.0),
     ],
-    vec![face([0, 2, 1]), face([0, 3, 2])],
+    vec![face([0, 1, 2]), face([0, 2, 3])],
   )
   .expect("a wall");
   let materials: GameMtlFile = GameMtlFile::new(Vec::new(), Vec::new());

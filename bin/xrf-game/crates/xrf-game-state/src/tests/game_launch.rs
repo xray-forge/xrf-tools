@@ -51,8 +51,8 @@ fn ledge(has_floor: bool) -> PhysicsWorld {
     vertices.extend(
       [(-20.0, from), (-20.0, to), (20.0, to), (20.0, from)].map(|(x, z): (f32, f32)| Vector3d { x, y: height, z }),
     );
-    // Wound clockwise from above.
-    faces.extend([[0, 2, 1], [0, 3, 2]].map(|corners: [u32; 3]| LevelCformFace {
+    // Facing up.
+    faces.extend([[0, 1, 2], [0, 2, 3]].map(|corners: [u32; 3]| LevelCformFace {
       vertices: corners.map(|corner| base + corner),
       material: 0,
       is_shadow_suppressed: false,

@@ -12,7 +12,7 @@ impl PhysicsLevel {
   const STATE_MAGIC: [u8; 8] = *b"XRFPHYS\0";
   /// How this crate builds a level from its form and materials. Raise it with a change to what a level holds once
   /// built, such as the winding, the face kinds or the mesh settings, or states saved before go on being restored.
-  const STATE_REVISION: u32 = 2;
+  const STATE_REVISION: u32 = 3;
 
   /// What names the level built from the collision form keyed `form` (the `ContentKey` of the form as read,
   /// `LevelCformGeometry::hash_content`) with `materials`: the build's revision, the kind each material makes of its
