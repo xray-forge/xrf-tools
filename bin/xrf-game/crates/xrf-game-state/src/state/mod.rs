@@ -1,6 +1,9 @@
 pub(crate) mod digest;
+pub(crate) mod game_attack_bodies;
 pub(crate) mod game_attack_command;
 pub(crate) mod game_attack_error;
+pub(crate) mod game_blast_command;
+pub(crate) mod game_blast_error;
 pub(crate) mod game_caches;
 pub(crate) mod game_command;
 pub(crate) mod game_control;
@@ -27,6 +30,7 @@ pub(crate) mod game_spawn_error;
 pub(crate) mod game_state;
 pub(crate) mod game_state_archive;
 pub(crate) mod game_state_attack;
+pub(crate) mod game_state_blast;
 pub(crate) mod game_state_control;
 pub(crate) mod game_state_corpses;
 pub(crate) mod game_state_creatures;

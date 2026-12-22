@@ -131,6 +131,8 @@ impl Scene {
         kind: HitKind::Strike,
         power: *power,
         armor_piercing: 0.0,
+        direction: Vec3::ZERO,
+        impulse: 0.0,
       })
       .collect();
     let dead: Vec<ObjectId> = dead.iter().copied().map(ObjectId::of_index).collect();

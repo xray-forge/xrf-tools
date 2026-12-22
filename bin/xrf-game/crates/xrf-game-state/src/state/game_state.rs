@@ -284,6 +284,10 @@ impl GameState {
         Ok(()) => LoopOutcome::Taken,
         Err(error) => LoopOutcome::Refused(GameError::Attack(error)),
       },
+      GameWorldCommand::Blast(command) => match self.blast(command) {
+        Ok(()) => LoopOutcome::Taken,
+        Err(error) => LoopOutcome::Refused(GameError::Blast(error)),
+      },
       GameWorldCommand::Launch(command) => match self.launch(command) {
         Ok(()) => LoopOutcome::Taken,
         Err(error) => LoopOutcome::Refused(GameError::Launch(error)),
@@ -356,6 +360,8 @@ impl GameState {
       kind: HitKind::FireWound,
       power: hit.power,
       armor_piercing: hit.armor_piercing,
+      direction: hit.direction,
+      impulse: hit.impulse,
     })
   }
 
@@ -374,6 +380,8 @@ impl GameState {
       },
       power: crash.power,
       armor_piercing: 0.0,
+      direction: Vec3::ZERO,
+      impulse: 0.0,
     }
   }
 
@@ -401,13 +409,13 @@ impl LoopState for GameState {
   /// The channels emptied, then creatures' controllers decide, patrols and formations first, then the ways they go by,
   /// one intent a creature last; creatures' use keys act on what they look at, online props and creatures stand as
   /// obstacles where the registry puts them, everyone moves, the player in the level physics and the rest on its AI
-  /// map, and every holder's firearm acts; the bullets fired and those before fly, the health their hits took is
-  /// resolved, the dead stalkers leave their loot, and stamina pays for the moves and hits; then the sounds of
-  /// movement, physics bodies, game time and A-Life, which sees the player and creatures after this tick's moves, the
-  /// visuals of objects near the player read ahead, the creatures' motions, by every move of the tick and with those
-  /// A-Life brought online, and the bodies of creatures come online; then scripts' binders update, the last that may
-  /// kill a creature, and those living remember who struck them and whom they heard; last the channels handed out as
-  /// events. Their names are [`GameSystem::get_span`]'s.
+  /// map, and every holder's firearm acts; the bullets fired and those before fly and blasts go off, the health their
+  /// hits took is resolved and the living thrown by them, the dead stalkers leave their loot, and stamina pays for the
+  /// moves and hits; then the sounds of movement, physics bodies, game time and A-Life, which sees the player and
+  /// creatures after this tick's moves, the visuals of objects near the player read ahead, the creatures' motions, by
+  /// every move of the tick and with those A-Life brought online, and the bodies of creatures come online; then
+  /// scripts' binders update, the last that may kill a creature, and those living remember who struck them and whom
+  /// they heard; last the channels handed out as events. Their names are [`GameSystem::get_span`]'s.
   const SYSTEMS: &'static [GameSystem] = &[
     GameSystem::Intake,
     GameSystem::Think(ThinkSystem::Patrol),
@@ -425,6 +433,7 @@ impl LoopState for GameState {
     GameSystem::Resolve(ResolveSystem::Effects),
     GameSystem::Resolve(ResolveSystem::Uses),
     GameSystem::Resolve(ResolveSystem::Health),
+    GameSystem::Resolve(ResolveSystem::Knockback),
     GameSystem::Resolve(ResolveSystem::Death),
     GameSystem::Resolve(ResolveSystem::Vitals),
     GameSystem::Simulate(SimulateSystem::Sound),
@@ -458,7 +467,7 @@ impl LoopState for GameState {
   fn step_system(&mut self, system: GameSystem, time: &LoopTime, events: &mut Vec<GameEvent>) -> XrfResult<()> {
     match system {
       GameSystem::Intake => self.step_intake(),
-      GameSystem::Think(system) => self.step_think(system, time),
+      GameSystem::Think(system) => self.step_think(system, time)?,
       GameSystem::Act(system) => self.step_act(system, time)?,
       GameSystem::Resolve(system) => self.step_resolve(system, time)?,
       GameSystem::Simulate(system) => self.step_simulate(system, time)?,

@@ -66,6 +66,8 @@ update, perceive, publish. Systems pass results to each other only through the t
   A creature gets its mover as it comes online and loses it offline.
 - **Memories** (`GameStores::memories`) belong to the same crate. Perceive passes it the tick's hits, sounds and deaths,
   after the script update and before publish clears the channels.
+- **Knockback** runs after health in resolve and launches those the tick's hits left alive. A blast waits in the
+  state's stores until the next resolve sets it off.
 - **Hits** (`hit/`) adapt the creature crates to bullet targets and health visuals.
 - **Scripts** (`script/`) hold the resolved hooks, callbacks and the object API scripts see.
 - **Time** (`time/`) is the game clock, advanced by ticks and set by `GameTimeCommand`.

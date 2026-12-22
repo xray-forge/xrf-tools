@@ -1,11 +1,12 @@
 use xrf_error::XrfResult;
-use xrf_game_ballistics::{Ballistics, BallisticsContext};
+use xrf_game_ballistics::{Ballistics, BallisticsContext, BlastContext, Blasts};
 use xrf_game_body::CreatureBodies;
 use xrf_game_contract::Hit;
 use xrf_game_effects::{Effects, EffectsContext};
 use xrf_game_health::{CreatureVisualConfigs, Health, HealthContext};
 use xrf_game_loop::LoopTime;
-use xrf_game_movement::MovementEvent;
+use xrf_game_movement::{Knockback, KnockbackContext, MovementEvent};
+use xrf_game_objects::ObjectId;
 use xrf_game_vitals::{StaminaLoss, Vitals, VitalsContext};
 
 use crate::hit::game_bullet_targets::GameBulletTargets;
@@ -20,37 +21,48 @@ pub(crate) struct ResolvePhase {
 }
 
 impl GameState {
-  /// Steps resolve `system`: bullets fly, the tick's shots included, and meet faces and bodies; or effects count down
-  /// and come off, before anything reads the modifiers they put on, as `UpdateBoosters` runs before the condition
-  /// updates; or the items creatures use take a use and put their effects on; or the tick's hits, bullets on bodies and
-  /// movers' crashes, pass their targets' before-hit guards and take health, the uses' instant changes give it, telling
-  /// what each took and each death, and firing the hit and death callbacks; or the actor hungers and sobers and stamina
-  /// spends what movers exerted and what hits cost and gains what items gave, as `CActorCondition` updates its power
-  /// after the hits of its frame.
+  /// Steps resolve `system`: bullets fly, the tick's shots included, and meet faces and bodies, and blasts go off; or
+  /// effects count down and come off, before anything reads the modifiers they put on, as `UpdateBoosters` runs before
+  /// the condition updates; or the items creatures use take a use and put their effects on; or the tick's hits, movers'
+  /// crashes, creatures' strikes, bullets on bodies and blasts, pass their targets' before-hit guards and take health,
+  /// the uses' instant changes give it, telling what each took and each death, and firing the hit and death callbacks;
+  /// or those hits throw who lives; or the actor hungers and sobers and stamina spends what movers exerted and what
+  /// hits cost and gains what items gave, as `CActorCondition` updates its power after the hits of its frame.
   pub(crate) fn step_resolve(&mut self, system: ResolveSystem, time: &LoopTime) -> XrfResult<()> {
     let phase: ResolvePhase = ResolvePhase { _private: () };
 
     match system {
-      ResolveSystem::Ballistics => Ballistics::step(
-        time,
-        BallisticsContext {
-          config: &self.static_data.ballistics,
-          materials: &self.static_data.bullet_materials,
-          bullets: &mut self.world.stores.bullets,
-          random: &mut self.world.random,
-          shots: self.channels.shots.get(),
-          physics: &self.level.physics,
-          targets: &GameBulletTargets {
-            bodies: &self.world.stores.bodies,
-            hit_boxes: self.caches.get_hit_boxes(),
-            motions: &self.world.stores.animation.motions,
-            objects: &self.world.objects,
-            time: *time,
+      ResolveSystem::Ballistics => {
+        Ballistics::step(
+          time,
+          BallisticsContext {
+            config: &self.static_data.ballistics,
+            materials: &self.static_data.bullet_materials,
+            bullets: &mut self.world.stores.bullets,
+            random: &mut self.world.random,
+            shots: self.channels.shots.get(),
+            physics: &self.level.physics,
+            targets: &GameBulletTargets {
+              bodies: &self.world.stores.bodies,
+              hit_boxes: self.caches.get_hit_boxes(),
+              motions: &self.world.stores.animation.motions,
+              objects: &self.world.objects,
+              time: *time,
+            },
+            player: Some(self.world.player).filter(|player| self.world.objects.is_alive(*player)),
+            hits: self.channels.bullet_hits.write(&phase),
           },
-          player: Some(self.world.player).filter(|player| self.world.objects.is_alive(*player)),
-          hits: self.channels.bullet_hits.write(&phase),
-        },
-      )?,
+        )?;
+
+        Blasts::step(BlastContext {
+          configs: &self.static_data.blasts,
+          materials: &self.static_data.bullet_materials,
+          physics: &self.level.physics,
+          targets: &self.find_blast_targets(),
+          blasts: &mut self.world.stores.blasts,
+          hits: self.channels.blast_hits.write(&phase),
+        })?;
+      }
       ResolveSystem::Effects => Effects::step(
         time,
         EffectsContext {
@@ -65,7 +77,7 @@ impl GameState {
       ),
       ResolveSystem::Uses => self.step_uses(&phase, time.tick),
       ResolveSystem::Health => {
-        // Crashes first, as movers moved before anything fired.
+        // Crashes first, then what creatures struck, as movers moved and struck before anything fired.
         let crashes = self
           .channels
           .movement_events
@@ -81,7 +93,11 @@ impl GameState {
           .get()
           .iter()
           .filter_map(|hit| self.get_creature_hit(hit));
-        let hits: Vec<Hit> = crashes.chain(bullets).collect();
+        let hits: Vec<Hit> = crashes
+          .chain(self.channels.strikes.get().iter().cloned())
+          .chain(bullets)
+          .chain(self.channels.blast_hits.get().iter().cloned())
+          .collect();
         let hits: Vec<Hit> = self.guard_hits(hits, time.tick);
 
         self.channels.hits.write(&phase).extend(hits);
@@ -115,6 +131,16 @@ impl GameState {
         );
         self.fire_health_callbacks(time.tick);
       }
+      ResolveSystem::Knockback => Knockback::step(
+        time,
+        KnockbackContext {
+          hits: self.channels.hits.get(),
+          movers: &mut self.world.stores.movers,
+          bodies: &self.world.stores.character_bodies,
+          objects: &self.world.objects,
+          mass: &|id: ObjectId| self.static_data.get_mass(&self.world.objects, id),
+        },
+      ),
       ResolveSystem::Death => self.step_deaths(time),
       ResolveSystem::Vitals => {
         let losses: Vec<StaminaLoss> = self

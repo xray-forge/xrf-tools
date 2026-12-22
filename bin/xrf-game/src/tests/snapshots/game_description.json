@@ -1048,6 +1048,44 @@
         "answer": null
       },
       {
+        "name": "blast",
+        "about": "sets off the blast wave an exploding section makes at a place, as the player's own: it hurts and throws every creature it reaches",
+        "availability": "development",
+        "usage": "<section> <x> <y> <z>",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "section": {
+              "description": "The exploding section, as grenade_f1",
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "x": {
+              "description": "Metres in engine space",
+              "type": "number"
+            },
+            "y": {
+              "description": "Metres in engine space, up",
+              "type": "number"
+            },
+            "z": {
+              "description": "Metres in engine space",
+              "type": "number"
+            }
+          },
+          "required": [
+            "section",
+            "x",
+            "y",
+            "z"
+          ],
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "camera free",
         "about": "flies a camera of its own from the view, the actor standing, or follows the actor again; switches with none",
         "availability": "development",

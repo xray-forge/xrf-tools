@@ -101,6 +101,8 @@ impl GameState {
         weapons,
         ballistics: start.ballistics,
         bullet_materials: BulletMaterials::of_materials(materials),
+        blasts: start.blasts,
+        monster_attacks: start.monster_attacks,
         health: start.health,
         perception: start.perception,
         attributes: start.attributes,

@@ -34,6 +34,24 @@ impl HitKind {
     Self::LightBurn,
   ];
 
+  /// Returns the kind configs name `name` (`g_tfString2HitType`); `None` for a name of none.
+  pub fn find(name: &str) -> Option<Self> {
+    Some(match name {
+      "burn" => Self::Burn,
+      "shock" => Self::Shock,
+      "chemical_burn" => Self::ChemicalBurn,
+      "radiation" => Self::Radiation,
+      "telepatic" => Self::Telepatic,
+      "wound" => Self::Wound,
+      "fire_wound" => Self::FireWound,
+      "strike" => Self::Strike,
+      "explosion" => Self::Explosion,
+      "wound_2" => Self::Wound2,
+      "light_burn" => Self::LightBurn,
+      _ => return None,
+    })
+  }
+
   /// Returns its index in `EHitType`'s order.
   pub fn get_index(self) -> usize {
     self as usize

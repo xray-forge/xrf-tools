@@ -3,7 +3,7 @@ use xrf_game_alife::AlifeState;
 use xrf_game_animation::AnimationStores;
 use xrf_game_archive::Archived;
 use xrf_game_attributes::CreatureAttributes;
-use xrf_game_ballistics::Bullet;
+use xrf_game_ballistics::{Blast, Bullet};
 use xrf_game_behaviour::{AttackOrder, CreatureMemory};
 use xrf_game_body::CreatureBodies;
 use xrf_game_contract::{CreatureIntent, CreatureRequests, ViewState};
@@ -22,9 +22,9 @@ use xrf_game_weapons::{WeaponHolder, WeaponStores};
 use xrf_game_world::{Online, Persistent, RowMut, Store};
 
 /// The game's per-object stores beside the registry, grouped by domain: what creatures' controllers hold and ask, their
-/// moving bodies and stamina, the firearms and their holders, the bullets in flight, creatures' condition, their
-/// attribute values and the effects on them, the views recoil turned, the attack orders creatures' controllers follow,
-/// what creatures remember, what scripts keep per object, and the corpses waiting to be released.
+/// moving bodies and stamina, the firearms and their holders, the bullets in flight and blasts to go off, creatures'
+/// condition, their attribute values and the effects on them, the views recoil turned, the attack orders creatures'
+/// controllers follow, what creatures remember, what scripts keep per object, and the corpses waiting to be released.
 #[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct GameStores {
   pub intents: Store<CreatureIntent, Online>,
@@ -42,6 +42,8 @@ pub struct GameStores {
   pub weapons: WeaponStores,
   /// Bullets in flight through the played level, in the order they were fired.
   pub bullets: Vec<Bullet>,
+  /// Blasts to go off, in the order they were set off: each at the next step of ballistics.
+  pub blasts: Vec<Blast>,
   pub health: HealthStores,
   /// Each creature's stored attribute values and the modifiers its effects put on them.
   pub attributes: Store<CreatureAttributes, Online>,
@@ -138,6 +140,7 @@ impl GameStores {
   pub(crate) fn enter_level(&mut self) {
     let Self {
       bullets,
+      blasts,
       corpses,
       alife,
       // Online objects' alone, so the player's are left, which it takes along; its body and the view are stood anew by
@@ -166,11 +169,12 @@ impl GameStores {
 
     // They fly and lie on the level left, as xrf-engine forgets its corpses on loading another.
     bullets.clear();
+    blasts.clear();
     corpses.clear();
     alife.enter_level();
   }
 
-  /// Forgets the rows of objects released or gone offline at `tick` in every store but three, each by its policy. Every
+  /// Forgets the rows of objects released or gone offline at `tick` in every store but four, each by its policy. Every
   /// field is named, so a new one does not build until it is forgotten here or skipped with a reason.
   pub(crate) fn forget(&mut self, lifecycle: &ObjectLifecycle, tick: u64) {
     let Self {
@@ -184,6 +188,7 @@ impl GameStores {
       weapons,
       // They land after their shooter goes, as `CBulletManager` keeps them.
       bullets: _,
+      blasts: _,
       health,
       attributes,
       effects,

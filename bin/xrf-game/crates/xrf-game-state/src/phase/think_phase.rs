@@ -1,3 +1,4 @@
+use xrf_error::XrfResult;
 use xrf_game_behaviour::{AttackContext, AttackController, HitReaction};
 use xrf_game_contract::{CreatureIntent, MoveInput, ShotAim};
 use xrf_game_inventory::Inventory;
@@ -12,15 +13,24 @@ use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
 
 use crate::phase::think_system::ThinkSystem;
+use crate::state::game_attack_bodies::GameAttackBodies;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 
+/// The think phase as the writer of its channels: only its step holds one, so no other phase writes them.
+#[derive(Debug)]
+pub(crate) struct ThinkPhase {
+  _private: (),
+}
+
 impl GameState {
   /// Steps think `system`: patrols and formations decide where they send their followers, everyone is gathered where
-  /// they stand, those blocked ask others aside, creatures told to attack pull their triggers through their requests,
-  /// the ways of those sent somewhere are kept and searched, or every creature that walks by its own mind has its
-  /// intent written.
-  pub(crate) fn step_think(&mut self, system: ThinkSystem, time: &LoopTime) {
+  /// they stand, those blocked ask others aside, creatures told to attack pull their triggers and leap through their
+  /// requests, or strike with their bodies, the ways of those sent somewhere are kept and searched, or every creature
+  /// that walks by its own mind has its intent written.
+  pub(crate) fn step_think(&mut self, system: ThinkSystem, time: &LoopTime) -> XrfResult<()> {
+    let phase: ThinkPhase = ThinkPhase { _private: () };
+
     match system {
       ThinkSystem::Patrol => PatrolRoutes::step(
         time,
@@ -80,12 +90,14 @@ impl GameState {
           attacks,
           requests,
           inventory,
+          movers,
           ..
         } = &mut self.world.stores;
 
         AttackController::think(
           time,
           AttackContext {
+            monsters: &self.static_data.monster_attacks,
             orders: attacks,
             objects: &self.world.objects,
             inventory: Inventory {
@@ -93,9 +105,18 @@ impl GameState {
               items: &self.static_data.items,
               stores: inventory,
             },
+            bodies: &GameAttackBodies {
+              movers,
+              objects: &self.world.objects,
+              creatures: &self.static_data.creature_shapes,
+              locomotion: &self.static_data.navigation.locomotion,
+              obstacles: &self.level.obstacles,
+              physics: &self.level.physics,
+            },
             requests,
+            strikes: self.channels.strikes.write(&phase),
           },
-        );
+        )?;
       }
       ThinkSystem::Path => {
         let requests: Vec<PathRequest> = self
@@ -125,6 +146,8 @@ impl GameState {
         }
       }
     }
+
+    Ok(())
   }
 
   /// Returns what moves `creature` at the tick of `time`: a fall or the hit it reacts to, which hold it, else its

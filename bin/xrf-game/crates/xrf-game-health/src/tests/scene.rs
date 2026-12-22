@@ -11,6 +11,7 @@ use xrf_game_objects::{
   ObjectCreature, ObjectId, ObjectItem, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTrader, ObjectVisual,
 };
 use xrf_game_world::{Online, RandomStreams, Store};
+use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
 use crate::config::creature_limp::CreatureLimp;
@@ -307,5 +308,7 @@ pub(crate) fn bullet(target: ObjectId, bone: Option<&str>, power: f32, armor_pie
     kind: HitKind::FireWound,
     power,
     armor_piercing,
+    direction: Vec3::ZERO,
+    impulse: 0.0,
   }
 }

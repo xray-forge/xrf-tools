@@ -12,11 +12,14 @@ use xrf_game_world::TickChannel;
 use crate::phase::act_phase::ActPhase;
 use crate::phase::resolve_phase::ResolvePhase;
 use crate::phase::simulate_phase::SimulatePhase;
+use crate::phase::think_phase::ThinkPhase;
 
 /// What a tick's phases hand later phases, each channel naming the one phase that writes it: handed out as events and
 /// emptied as the tick ends, so empty between ticks. A faulted tick leaves them filled, and a fault stops the loop.
 #[derive(Debug, Default)]
 pub(crate) struct GameChannels {
+  /// The hits creatures land with their bodies.
+  pub(crate) strikes: TickChannel<Hit, ThinkPhase>,
   /// The holders creatures' use keys met, each to search.
   pub(crate) searches: TickChannel<HolderSearch, ActPhase>,
   /// Movers' steps, jumps and landings.
@@ -31,7 +34,9 @@ pub(crate) struct GameChannels {
   pub(crate) cues: TickChannel<SoundCue, ActPhase>,
   /// Bullets meeting a level face or a body's bone.
   pub(crate) bullet_hits: TickChannel<BulletHit, ResolvePhase>,
-  /// What strikes creatures this tick: bullets on bodies and movers' crashes.
+  /// The hits blasts land on the bodies they reach.
+  pub(crate) blast_hits: TickChannel<Hit, ResolvePhase>,
+  /// What strikes creatures this tick: movers' crashes, other creatures, bullets on bodies and blasts.
   pub(crate) hits: TickChannel<Hit, ResolvePhase>,
   /// The items creatures used.
   pub(crate) item_uses: TickChannel<ItemUse, ResolvePhase>,
@@ -55,6 +60,7 @@ impl GameChannels {
   /// Returns whether every channel is empty.
   pub(crate) fn is_empty(&self) -> bool {
     let Self {
+      strikes,
       searches,
       movement_events,
       exertions,
@@ -62,6 +68,7 @@ impl GameChannels {
       shots,
       cues,
       bullet_hits,
+      blast_hits,
       item_uses,
       use_cues,
       attribute_changes,
@@ -73,13 +80,15 @@ impl GameChannels {
       alife_events,
     } = self;
 
-    searches.is_empty()
+    strikes.is_empty()
+      && searches.is_empty()
       && movement_events.is_empty()
       && exertions.is_empty()
       && weapon_events.is_empty()
       && shots.is_empty()
       && cues.is_empty()
       && bullet_hits.is_empty()
+      && blast_hits.is_empty()
       && item_uses.is_empty()
       && use_cues.is_empty()
       && attribute_changes.is_empty()

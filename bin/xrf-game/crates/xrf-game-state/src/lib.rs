@@ -37,6 +37,7 @@ pub use crate::spawn::spawn_id_index::SpawnIdIndex;
 pub use crate::state::digest::game_state_digest::GameStateDigest;
 pub use crate::state::digest::game_state_digests::GameStateDigests;
 pub use crate::state::game_attack_command::GameAttackCommand;
+pub use crate::state::game_blast_command::GameBlastCommand;
 pub use crate::state::game_command::GameCommand;
 pub use crate::state::game_control::GameControl;
 pub use crate::state::game_control_command::GameControlCommand;

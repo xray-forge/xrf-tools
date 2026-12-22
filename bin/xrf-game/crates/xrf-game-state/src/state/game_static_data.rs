@@ -7,8 +7,8 @@ use xrf_game_alife::AlifeSettings;
 use xrf_game_animation::AnimationConfig;
 use xrf_game_archive::StateKeys;
 use xrf_game_attributes::AttributeRegistry;
-use xrf_game_ballistics::{BallisticsConfig, BulletMaterials};
-use xrf_game_behaviour::PerceptionConfigs;
+use xrf_game_ballistics::{BallisticsConfig, BlastConfigs, BulletMaterials};
+use xrf_game_behaviour::{MonsterAttackConfigs, PerceptionConfigs};
 use xrf_game_collision::CreatureShapes;
 use xrf_game_config::ConfigSource;
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
@@ -18,9 +18,11 @@ use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, ItemConfigs};
 use xrf_game_movement::MovementConfig;
 use xrf_game_navigation::NavigationConfig;
+use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_sound::{MaterialSoundTable, MaterialSoundsConfig};
 use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
 use xrf_game_weapons::WeaponConfigs;
+use xrf_physics::CharacterControllerSettings;
 
 /// The configs the game reads from the tree at its start, left out of saves and digests: a load reads them again, and
 /// any run reads the same. The state holds them behind an `Arc`, shared with its save context, so no step writes them;
@@ -48,6 +50,10 @@ pub struct GameStaticData {
   pub(crate) ballistics: BallisticsConfig,
   /// The level's materials as bullets meet them.
   pub(crate) bullet_materials: BulletMaterials,
+  /// How each exploding section blasts.
+  pub(crate) blasts: BlastConfigs,
+  /// How each monster section strikes and leaps.
+  pub(crate) monster_attacks: MonsterAttackConfigs,
   /// What each creature section gives its hits and condition.
   pub health: HealthConfigs,
   /// What each creature section remembers and hears.
@@ -85,6 +91,15 @@ impl GameStaticData {
   /// The key spaces a save names game data by: the effects and the attributes, whose indexes hold only within one game.
   pub fn get_state_keys(&self) -> StateKeys<'_> {
     StateKeys::default().with(&self.effects).with(&self.attributes)
+  }
+
+  /// Returns the mass in kilograms of creature `id` of `objects`, a man's for one whose section gives none.
+  pub(crate) fn get_mass(&self, objects: &ObjectRegistry, id: ObjectId) -> f32 {
+    objects
+      .get_records()
+      .get(id)
+      .and_then(|record| self.creature_shapes.find(&record.section))
+      .map_or_else(|| CharacterControllerSettings::default().mass, |shape| shape.mass)
   }
 }
 

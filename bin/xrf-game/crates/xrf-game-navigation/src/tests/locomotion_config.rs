@@ -37,6 +37,15 @@ fn reads_a_stalkers_speeds_through_its_movement_speeds_section_and_a_monsters_fr
 }
 
 #[test]
+fn runs_at_a_speed_nearer_its_run_than_its_walk() {
+  let (config, _): (LocomotionConfig, ConfigIssues) = read_config();
+  let dog: &LocomotionSettings = config.get("dog").expect("the dog");
+
+  assert!(!dog.is_running(1.5) && !dog.is_running(3.9));
+  assert!(dog.is_running(4.1) && dog.is_running(6.5));
+}
+
+#[test]
 fn gives_no_settings_to_a_section_whose_walking_speed_does_not_read_saying_why() {
   let (config, issues): (LocomotionConfig, ConfigIssues) = read_config();
   let lines: Vec<String> = issues.iter().map(ConfigIssue::to_string).collect();

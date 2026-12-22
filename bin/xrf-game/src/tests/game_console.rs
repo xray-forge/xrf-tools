@@ -39,6 +39,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "alife status",
       "attack",
       "bind",
+      "blast",
       "camera",
       "camera free",
       "camera goto",

@@ -2,7 +2,7 @@
 name = "xrf-game-ballistics"
 version = "0.1.0"
 publish = false
-description = "XRF game: bullets flown in the loop along X-Ray's trajectory through the level's materials"
+description = "XRF game: bullets flown in the loop along X-Ray's trajectory through the level's materials, and blasts"
 authors = ["Neloreck"]
 edition.workspace = true
 rust-version.workspace = true
@@ -14,6 +14,7 @@ path = "src/lib.rs"
 tier = "system"
 
 [dependencies]
+log = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-game-archive = { workspace = true }

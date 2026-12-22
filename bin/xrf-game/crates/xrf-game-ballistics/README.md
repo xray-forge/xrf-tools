@@ -1,6 +1,7 @@
 # xrf-game-ballistics
 
-Flies bullets in the game loop the way X-Ray's single-player bullet manager does, so a replay flies them the same.
+Flies bullets in the game loop the way X-Ray's single-player bullet manager does, and sets off blasts as its explosives
+do, so a replay plays both the same.
 
 ## Shots
 
@@ -46,6 +47,21 @@ hit falls linearly from 1 at the muzzle to the weapon's `hit_probability_gd_novi
 player's shapes. A bullet that misses flies on as if the player were not there.
 
 Random draws come from one stream per tick, keyed by the game seed.
+
+## Blasts
+
+`Blasts::step` sets off every `Blast` waiting in the game's state, each the wave of an exploding section at a place
+(`CExplosive`). `BlastConfigs` reads every section with a `blast_r` above 0: grenades, rockets, barrels, gas tanks.
+
+- A blast reaches every `BlastTarget` within its radius at once. Its power and impulse are three times weaker at the
+  radius than at the centre.
+- It is traced to five fixed points on a body. X-Ray draws them at random; fixed ones need no random stream and give a
+  body half behind a wall half the blast.
+- Each level face between takes the share its material's shoot factor names, as it does of a bullet, so a bush shelters
+  no one and stone does. Bodies and obstacles shelter nothing.
+- A body is thrown away from the blast and up by `up_throw_factor`.
+
+A blast is the wave alone: fragments, light, particles and sound are not built.
 
 ## Checks
 

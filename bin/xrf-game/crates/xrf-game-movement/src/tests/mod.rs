@@ -4,6 +4,8 @@ mod fixture_levels;
 mod fixtures;
 mod fly_mode;
 mod jump_arc;
+mod knockback;
+mod leap;
 mod movement;
 mod movement_digest;
 mod nav_walk_mode;

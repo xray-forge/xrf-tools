@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use xrf_collections::BTreeMap;
 use xrf_game_ballistics::{Bullet, BulletHit};
-use xrf_game_behaviour::AttackController;
+use xrf_game_behaviour::AttackOrder;
 use xrf_game_contract::{Hit, MovementAction, Shot, ShotAim, SoundKind, ViewState, WeaponCommand};
 use xrf_game_health::CreatureDeath;
 use xrf_game_loop::{LoopModelRead, LoopStepper};
@@ -234,7 +234,7 @@ fn fire_together(attackers: &[usize]) -> [FirstPull; 2] {
       }))
     })
     .collect();
-  let events: Vec<GameEvent> = run(&mut stepper, commands, 60 + 2 * AttackController::PERIOD);
+  let events: Vec<GameEvent> = run(&mut stepper, commands, 60 + 2 * AttackOrder::PERIOD);
 
   stalkers.map(|stalker| {
     (
@@ -380,7 +380,7 @@ fn takes_stamina_from_the_player_in_the_tick_a_hit_lands() {
     })
   };
 
-  for _ in 1..AttackController::PERIOD * 4 {
+  for _ in 1..AttackOrder::PERIOD * 4 {
     if lost(&events).is_some() {
       break;
     }

@@ -1,6 +1,7 @@
 #![doc = include_str!("../README.md")]
 
 pub(crate) mod attack;
+pub(crate) mod monster;
 pub(crate) mod perception;
 pub(crate) mod reaction;
 
@@ -10,6 +11,10 @@ mod tests;
 pub use crate::attack::attack_context::AttackContext;
 pub use crate::attack::attack_controller::AttackController;
 pub use crate::attack::attack_order::AttackOrder;
+pub use crate::monster::attack_bodies::AttackBodies;
+pub use crate::monster::attack_gait::AttackGait;
+pub use crate::monster::attack_jump::AttackJump;
+pub use crate::monster::monster_attack_configs::MonsterAttackConfigs;
 pub use crate::perception::creature_memory::CreatureMemory;
 pub use crate::perception::perception::Perception;
 pub use crate::perception::perception_configs::PerceptionConfigs;

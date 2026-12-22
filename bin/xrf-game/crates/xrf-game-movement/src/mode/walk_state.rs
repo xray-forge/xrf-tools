@@ -73,6 +73,11 @@ impl WalkState {
     self.ladder.is_some_and(|ladder| ladder.climb.is_climbing())
   }
 
+  /// Returns whether ground holds the actor.
+  pub(crate) fn is_on_ground(&self) -> bool {
+    self.air_time == 0.0 && self.fall <= 0.0
+  }
+
   /// Returns whether the actor jumps, falls or lands (`mcJump`, `mcFall`, `mcLanding`), when X-Ray refuses a lean.
   pub fn is_airborne_or_landing(&self) -> bool {
     self.fall > 0.0 || self.is_falling || self.landing > 0.0

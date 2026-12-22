@@ -14,15 +14,30 @@ and perceive phases pass to it. It may read other systems' rows, such as an `Inv
 
 ## Attack
 
-- `AttackOrder` tells a creature to attack: its target and the tick the order was given. The game state stores and
-  saves the orders. Its attack command adds or removes an order and gives the attacker firearms.
+- `AttackOrder` tells a creature to attack: its target, the tick the order was given and the last leap made under it.
+  The game state stores and saves the orders. Its attack command adds or removes an order, and gives an attacker that is
+  no monster firearms.
 - `AttackController` is a fixed controller in place of a decision layer and keeps no state. Each tick, for every order
-  whose attacker and target are alive, it pulls the trigger every `PERIOD` (50) ticks from the order's tick and
-  releases it the next tick. When the magazine in hand is empty, it reloads instead. It ends the order once either is
-  dead or gone. However an order ends, `AttackController::release_trigger` lets the trigger go, so an automatic weapon
-  never fires on.
+  whose attacker and target are alive, a monster attacks as below. Any other pulls the trigger every `PERIOD` (50) ticks
+  from the order's tick and releases it the next tick. When the magazine in hand is empty, it reloads instead. It ends
+  the order once either is dead or gone. However an order ends, `AttackController::release_trigger` lets the trigger go,
+  so an automatic weapon never fires on.
 - `AttackController::find_aim` answers where an attacker aims now: from its eye (1.6 m) at the target's chest (1.3 m).
   It also turns to that point, whatever way it walks. An order taken back takes the aim with it.
+
+### Monsters
+
+`MonsterAttackConfigs` reads every section that names `attack_params`, the section listing its strikes: power, impulse
+and its direction, the angles and the distance each reaches.
+
+- **Strikes.** Once a `PERIOD` a monster lands the first of its strikes that reaches its target, each having its turn. A
+  strike whose motion names a run, such as a boar's charge, lands only from a monster on the run (`AttackGait`).
+- **Leaps.** A section with a `jump_delay` leaps (`CControlJump`) when no strike reaches: at a target within its
+  distances, height and angle, with a free way there, once the delay has passed. In the air it strikes once, as it
+  passes its target.
+
+The hits go to the state's hit channel and a leap to `CreatureRequests`. `AttackBodies`, which the state answers, says
+how a body goes and whether it can leap. The controller does not chase: a monster out of reach stands and turns.
 
 ## Hit reaction
 
@@ -77,6 +92,6 @@ At a cap, the oldest stimulus counted toward it is dropped.
 
 ## Checks
 
-Run `cargo test --locked -p xrf-game-behaviour` from the repository root for the memory and config tests. The attack
-controller and a creature remembering the player's shot are tested through the full state step with real weapons and
-bullets. Run `cargo test --locked -p xrf-game-state` for those.
+Run `cargo test --locked -p xrf-game-behaviour` from the repository root for the memory, strike and config tests. The
+attack controller and a creature remembering the player's shot are tested through the full state step with real weapons
+and bullets. Run `cargo test --locked -p xrf-game-state` for those.

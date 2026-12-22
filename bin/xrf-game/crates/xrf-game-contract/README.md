@@ -30,9 +30,9 @@ depends on another.
   systems read it and never write it.
 - `MoveInput` is how to move: `Keys`, a `MovementInputState` the body's own rules turn into motion, or `Velocity`,
   worked out by an AI already.
-- `CreatureRequests` holds one-shot requests: use-key presses, firearm commands and items to use, each list in the
-  order given. The system that acts on a part consumes all of it at its next step. A creature with no requests has no
-  row.
+- `CreatureRequests` holds one-shot requests: use-key presses, firearm commands, items to use and a launch off the
+  ground, each list in the order given. The system that acts on a part consumes all of it at its next step. A creature
+  with no requests has no row.
 - `MovementInputState` holds the `MovementAction`s held, the count of sprint toggle presses and the toggled lean.
   Whether sprinting is on belongs to the body, as with vanilla `g_sprint_toggle on`. The lean works like
   `g_lookout_toggle`: a press leans that way or stands up, and releasing every key keeps it.
@@ -70,7 +70,8 @@ depends on another.
   - each pellet's speed, power, impulse, range and piercing, with the round's factors applied;
   - the weapon's chance to hit the player from far away.
 - `Hit` is damage a creature takes, as the X-Ray `SHit`. It names the target, the object that caused it, the weapon if
-  any, the bone hit (none when no bone), the hit kind, the power and the armour piercing.
+  any, the bone hit (none when no bone), the hit kind, the power, the armour piercing, and the direction and impulse
+  it pushes with.
 - `ViewState` is the extra turn that recoil gives a creature's view beyond its controller's heading. It is game state,
   so a kick changes aim without presentation. Presentation only interpolates it between ticks.
 - `HitKind` lists the X-Ray hit types in engine order. Each kind names the immunity that weakens it and the outfit

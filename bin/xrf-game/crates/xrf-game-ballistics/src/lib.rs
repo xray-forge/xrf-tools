@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 
+pub(crate) mod blast;
 pub(crate) mod config;
 pub(crate) mod flight;
 pub(crate) mod hit;
@@ -9,6 +10,12 @@ pub(crate) mod target;
 #[cfg(test)]
 mod tests;
 
+pub use crate::blast::blast::Blast;
+pub use crate::blast::blast_config::BlastConfig;
+pub use crate::blast::blast_configs::BlastConfigs;
+pub use crate::blast::blast_context::BlastContext;
+pub use crate::blast::blast_target::BlastTarget;
+pub use crate::blast::blasts::Blasts;
 pub use crate::config::ballistics_config::BallisticsConfig;
 pub use crate::config::bullet_material::BulletMaterial;
 pub use crate::config::bullet_materials::BulletMaterials;

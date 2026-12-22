@@ -1,5 +1,6 @@
 use xrf_game_console::{ConsoleCommand, ConsoleRegistry};
 
+use crate::console::commands::movement::game_blast_command::GameBlastCommand;
 use crate::console::commands::movement::game_launch_command::GameLaunchCommand;
 use crate::console::commands::movement::game_noclip_command::GameNoclipCommand;
 use crate::console::game_server_family::GameServerFamily;
@@ -12,5 +13,6 @@ impl GameMovementCommands {
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameServerFamily>) {
     registry.register(ConsoleCommand::of::<GameNoclipCommand>());
     registry.register(ConsoleCommand::of::<GameLaunchCommand>());
+    registry.register(ConsoleCommand::of::<GameBlastCommand>());
   }
 }

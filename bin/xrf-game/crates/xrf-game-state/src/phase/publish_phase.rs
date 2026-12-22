@@ -10,6 +10,7 @@ impl GameState {
   /// what they caused.
   pub(crate) fn step_publish(&mut self, events: &mut Vec<GameEvent>) {
     let GameChannels {
+      strikes,
       searches,
       movement_events,
       exertions,
@@ -17,6 +18,7 @@ impl GameState {
       shots,
       cues,
       bullet_hits,
+      blast_hits,
       item_uses,
       use_cues,
       attribute_changes,
@@ -41,6 +43,8 @@ impl GameState {
     events.extend(deaths.take().into_iter().map(GameEvent::Death));
     events.extend(contact_cues.take().into_iter().map(GameEvent::Sound));
     events.extend(alife_events.take().into_iter().map(GameEvent::Alife));
+    strikes.clear();
+    blast_hits.clear();
     exertions.clear();
     hits.clear();
     attribute_changes.clear();

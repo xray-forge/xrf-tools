@@ -1,9 +1,10 @@
 use xrf_game_objects::ObjectId;
+use xrf_math::glam::Vec3;
 
 use crate::combat::hit_kind::HitKind;
 
 /// A hit a creature takes, `SHit` as `CEntityAlive::Hit` receives it: who struck, with which weapon, on which bone, of
-/// what kind, and its power and armour piercing.
+/// what kind, its power and armour piercing, and how hard and which way it pushes.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Hit {
   pub target: ObjectId,
@@ -16,4 +17,8 @@ pub struct Hit {
   pub kind: HitKind,
   pub power: f32,
   pub armor_piercing: f32,
+  /// Which way it pushes in engine space, unit length (`SHit::dir`); zero for one that pushes nowhere.
+  pub direction: Vec3,
+  /// Impulse in N·s it pushes with (`SHit::impulse`).
+  pub impulse: f32,
 }

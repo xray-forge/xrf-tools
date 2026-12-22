@@ -7,8 +7,8 @@ use xrf_error::XrfResult;
 use xrf_game_alife::AlifeSettings;
 use xrf_game_animation::{CreatureDeathMotions, CreatureGait, CreatureGaits};
 use xrf_game_attributes::AttributeRegistry;
-use xrf_game_ballistics::BallisticsConfig;
-use xrf_game_behaviour::PerceptionConfigs;
+use xrf_game_ballistics::{BallisticsConfig, BlastConfigs};
+use xrf_game_behaviour::{MonsterAttackConfigs, PerceptionConfigs};
 use xrf_game_collision::CreatureShapes;
 use xrf_game_config::{ConfigFile, ConfigIssueLog, ConfigIssues, ConfigSource};
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
@@ -60,6 +60,10 @@ pub struct GameStart {
   pub(crate) material_sounds: MaterialSoundsConfig,
   /// What bullets fly by, from `[bullet_manager]`.
   pub(crate) ballistics: BallisticsConfig,
+  /// How each exploding section blasts.
+  pub(crate) blasts: BlastConfigs,
+  /// How each monster section strikes and leaps.
+  pub(crate) monster_attacks: MonsterAttackConfigs,
   /// What every creature section gives its hits.
   pub(crate) health: HealthConfigs,
   /// What each creature section remembers and hears.
@@ -129,6 +133,8 @@ impl GameStart {
     let player_config: GamePlayerConfig = GamePlayerConfig::read(configs, &mut issues);
     let material_sounds: MaterialSoundsConfig = GameStartConfigs::read_material_sounds(configs, &mut issues);
     let ballistics: BallisticsConfig = GameStartConfigs::read_ballistics(configs, &mut issues);
+    let blasts: BlastConfigs = BlastConfigs::read(configs.get_system());
+    let monster_attacks: MonsterAttackConfigs = MonsterAttackConfigs::read(configs.get_system());
     let health: HealthConfigs = HealthConfigs::read(configs.get_system());
     let perception: PerceptionConfigs = PerceptionConfigs::read(configs.get_system());
     let creature_shapes: CreatureShapes = CreatureShapes::read(configs.get_system());
@@ -301,6 +307,8 @@ impl GameStart {
       player_config,
       material_sounds,
       ballistics,
+      blasts,
+      monster_attacks,
       health,
       perception,
       creature_shapes,

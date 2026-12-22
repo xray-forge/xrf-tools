@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use xrf_game_behaviour::AttackController;
+use xrf_game_behaviour::AttackOrder;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_config::ConfigFile;
 use xrf_game_health::HealthConfigs;
@@ -82,7 +82,7 @@ condition_sect = stalker_condition
 pub(crate) const SHOT: &str = "weapons\\ak74_shot";
 
 /// Ticks to run an attack: a draw, then six pulls.
-pub(crate) const ATTACK_TICKS: u64 = 60 + 6 * AttackController::PERIOD;
+pub(crate) const ATTACK_TICKS: u64 = 60 + 6 * AttackOrder::PERIOD;
 
 /// The fixture's game armed: the rifle's configs and items, the fixture's skeletons, the stalker section's health, and
 /// the player a creature at full health wearing the fixture's visual, standing unturned at the origin.

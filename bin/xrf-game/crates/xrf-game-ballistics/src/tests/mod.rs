@@ -1,3 +1,4 @@
+mod blast;
 mod bodies;
 mod fixtures;
 mod flight;

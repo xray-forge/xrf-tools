@@ -5,6 +5,7 @@ alife - where A-Life stands: its objects online and in squads, its distances, it
   alife status - where A-Life stands: its objects online and in squads, its distances, its last update
 attack <creature> [target|off] - has a creature aim from its eye at a target's chest, the player unless an id is given, and pull its trigger every half second with the firearm in its hands; off stops it
 bind <action> [key|none] [second] - binds an action to a key in place of the tree's, a key by SDL's name or X-Ray's, none to restore the tree's, its second key with second; with no key shows both of the action's
+blast <section> <x> <y> <z> - sets off the blast wave an exploding section makes at a place, as the player's own: it hurts and throws every creature it reaches
 camera - lists its commands: free, goto, pose
   camera free [on|off] - flies a camera of its own from the view, the actor standing, or follows the actor again; switches with none
   camera goto <id> - stands the free camera a few metres off an object of the actor's level, looking at it, at its holder's place where another holds it; the actor stands where it was
@@ -103,6 +104,9 @@ attack <creature> [target|off] - has a creature aim from its eye at a target's c
 > help bind
 bind <action> [key|none] [second] - binds an action to a key in place of the tree's, a key by SDL's name or X-Ray's, none to restore the tree's, its second key with second; with no key shows both of the action's
 action: forward, back, lstrafe, rstrafe, jump, crouch, accel, sprint_toggle, llookout, rlookout, use, drop, noclip, screenshot, quick_save, quick_load, pause, wpn_fire, wpn_zoom, wpn_reload, wpn_next, wpn_firemode_next, wpn_firemode_prev, wpn_1, wpn_2, wpn_3, wpn_4, wpn_5, wpn_6, inventory, quick_use_1, quick_use_2, quick_use_3, quick_use_4
+
+> help blast
+blast <section> <x> <y> <z> - sets off the blast wave an exploding section makes at a place, as the player's own: it hurts and throws every creature it reaches
 
 > help camera
 camera - lists its commands: free, goto, pose

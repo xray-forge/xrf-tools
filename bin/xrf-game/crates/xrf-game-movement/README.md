@@ -110,9 +110,25 @@ creature on the AI map leaves it:
 
 In the air a player holding no key keeps its speed, as in X-Ray; the keys steer it by `air_control_param`.
 
+`Leap` is the jump a monster attacks by (`CControlJump`): flat and fast at its goal, found only where the body gets
+there freely. It shares its arc, `JumpArc`, with the hop.
+
 **Falling out of the level:** a fall accelerates up to 150 m/s, X-Ray's character speed limit. Once the feet are 10 m
 below the level's lowest face, a warning names the spot and the actor is placed back where it last stood on solid
 ground (`WalkState::ground_feet`), or where it entered the physics world. X-Ray leaves such an actor falling forever.
+
+## Knockback
+
+`Knockback::step` turns the tick's hits into launches, after health took them: the dead are never thrown. A hit adds its
+impulse over the body's mass, at most 10 m/s (`MOST_SPEED`), to how the body goes. Of several hits in one tick only the
+hardest throws.
+
+- **The player** follows X-Ray's `CPHMovementControl::ApplyHit`. On the ground a burn, shock, strike or wound stops it.
+  A wound or explosion throws it, from 0.5 m/s. X-Ray pushes for 0.3 s and then stops the actor. Here one on the ground
+  is thrown up enough to be in the air that long, so a bite moves it as far. A boar's charge, 22 m/s by its config, is
+  held to the most speed and throws 5 m instead of 6 m.
+- **Other creatures**, which X-Ray never throws, are thrown by an explosion from 0.5 m/s and by any other hit from
+  3 m/s, always at least a little up. A rifle's bullet gives a man about 2 m/s and throws no one.
 
 ## Leaning
 

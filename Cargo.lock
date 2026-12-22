@@ -9488,6 +9488,7 @@ dependencies = [
 name = "xrf-game-ballistics"
 version = "0.1.0"
 dependencies = [
+ "log",
  "xrf-collections",
  "xrf-error",
  "xrf-game-archive",
@@ -9509,6 +9510,7 @@ version = "0.1.0"
 dependencies = [
  "log",
  "xrf-collections",
+ "xrf-error",
  "xrf-game-archive",
  "xrf-game-config",
  "xrf-game-contract",
@@ -9697,6 +9699,7 @@ dependencies = [
  "xrf-game-loop",
  "xrf-game-objects",
  "xrf-game-world",
+ "xrf-math",
  "xrf-random",
  "xrf-spawn",
 ]

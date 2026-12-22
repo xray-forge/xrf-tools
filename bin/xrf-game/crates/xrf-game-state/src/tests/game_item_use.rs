@@ -243,6 +243,7 @@ fn requests_a_script_makes_after_their_systems_stepped_are_made_next_tick_throug
     use_presses: 1,
     weapon: vec![WeaponCommand::Reload],
     items: vec![medkit],
+    launch: None,
   };
   let asking: CreatureRequests = asked.clone();
   let mut module: ScriptModule = ScriptModule::default();

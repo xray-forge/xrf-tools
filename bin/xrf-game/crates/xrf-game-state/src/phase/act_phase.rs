@@ -123,10 +123,15 @@ impl GameState {
     Ok(())
   }
 
-  /// Moves every mover as its intent asks, which it reads and never writes, in id order, the player's as a creature's.
-  /// One with stamina is weighed first by what its owner carries and wears and does what its stamina lets it, and what
-  /// it exerted is told; one without is never tired. One without an intent asks no move and faces where it does.
+  /// Moves every mover as its intent asks, which it reads and never writes, in id order, the player's as a creature's;
+  /// one whose requests ask a launch leaves the ground by it. One with stamina is weighed first by what its owner
+  /// carries and wears and does what its stamina lets it, and what it exerted is told; one without is never tired. One
+  /// without an intent asks no move and faces where it does.
   fn step_movers(&mut self, time: &LoopTime, phase: &ActPhase) -> XrfResult<()> {
+    let launches: OrderedMap<ObjectId, Vec3> = self.world.stores.take_requests(time.tick, |row| {
+      row.launch?;
+      row.launch.take()
+    });
     let GameWorld {
       objects,
       stores:
@@ -152,6 +157,10 @@ impl GameState {
     let floor: Option<GameNavFloor<'_>> = self.level.navigation_grid.as_ref().map(|grid| GameNavFloor { grid });
 
     for (id, mut mover) in movers.iter_mut(time.tick) {
+      if let Some(launch) = launches.get(&id) {
+        mover.launch(*launch);
+      }
+
       if let Some(mut row) = stamina.get_mut(id, time.tick) {
         let values: AttributeValues<'_> = AttributeValues::new(&self.static_data.attributes, attributes.get(id));
         let load: StaminaLoad = Self::find_load(inventory, &*objects, id, values);

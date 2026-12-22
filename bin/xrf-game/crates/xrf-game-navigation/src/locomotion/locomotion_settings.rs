@@ -20,6 +20,11 @@ impl LocomotionSettings {
   /// Cosine of the bend a creature only walks through, 67.5 degrees. xray16: `BAD_PATH_ANGLE`.
   const SHARP_BEND_COS: f32 = 0.382_683_43;
 
+  /// Whether one going at `speed` metres a second runs: nearer its run than its walk.
+  pub fn is_running(&self, speed: f32) -> bool {
+    speed > f32::midpoint(self.max_walk_speed, self.max_run_speed)
+  }
+
   /// Returns the speed after `seconds` of a creature moving at `velocity` that turns to go along `way` at `speed`: it
   /// speeds up and slows down at its acceleration, and takes a sharp bend at a walk.
   pub(crate) fn accelerate(&self, velocity: Vec3, way: Vec3, speed: f32, seconds: f32) -> f32 {

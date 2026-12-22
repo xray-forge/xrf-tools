@@ -202,6 +202,7 @@ Commands worth knowing:
 | `camera goto <id>`                           | Fly the free camera to an object.                                         |
 | `patrol walk <id> [patrol] [continue\|stop]` | Walk a creature or squad along a spawn patrol; without a patrol, stop it. |
 | `launch <id> <up> [forward]`                 | Throw an online creature off its feet, in m/s up and the way it faces.    |
+| `blast <section> <x> <y> <z>`                | Set off a section's blast at a place; it hurts and throws who it reaches. |
 | `patrol list [count]`                        | List the level's patrols, nearest first.                                  |
 | `alife events [count]`                       | Show recent A-Life switches.                                              |
 | `log level [target] [level\|default]`        | Show or set the log level for all targets or a prefix.                    |
@@ -586,7 +587,7 @@ The game's crates live in `crates/`. Each declares its tier as `tier` under `[pa
 - [xrf-game-animation](crates/xrf-game-animation/README.md): which motion each creature plays.
 - [xrf-game-body](crates/xrf-game-body/README.md): creature hit boxes posed for hit tests.
 - [xrf-game-weapons](crates/xrf-game-weapons/README.md): the player's firearms.
-- [xrf-game-ballistics](crates/xrf-game-ballistics/README.md): bullets in flight.
+- [xrf-game-ballistics](crates/xrf-game-ballistics/README.md): bullets in flight, and blasts.
 - [xrf-game-health](crates/xrf-game-health/README.md): damage, armour, wounds and death.
 - [xrf-game-effects](crates/xrf-game-effects/README.md): timed effects from items such as food and medkits.
 - [xrf-game-vitals](crates/xrf-game-vitals/README.md): stamina, hunger and alcohol.
@@ -598,7 +599,8 @@ The game's crates live in `crates/`. Each declares its tier as `tier` under `[pa
 **Behaviour**, naming foundation, vocabulary and system crates, never another behaviour crate or the state:
 
 - [xrf-game-behaviour](crates/xrf-game-behaviour/README.md): what creatures remember of who struck them and whom they
-  heard, and what they decide to do: the fixed attack controller.
+  heard, and what they decide to do: the fixed attack controller, and how
+  monsters strike and leap.
 
 **Composition**, naming the four tiers above:
 

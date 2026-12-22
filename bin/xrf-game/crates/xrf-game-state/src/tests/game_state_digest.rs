@@ -6,7 +6,7 @@ use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_alife::{Alife, AlifeContext, AlifeEvent, AlifeHooks};
 use xrf_game_animation::{CreatureMotions, CreatureMotionsContext};
 use xrf_game_attributes::{AttributeId, CreatureAttributes};
-use xrf_game_ballistics::{Ballistics, BallisticsContext};
+use xrf_game_ballistics::{Ballistics, BallisticsContext, Blast};
 use xrf_game_behaviour::{AttackOrder, CreatureMemory, Sense, Stimulus};
 use xrf_game_body::CreatureBodiesContext;
 use xrf_game_contract::{Difficulty, MovementAction, MovementHeading, Shot, ShotAim, WeaponCommand};
@@ -82,7 +82,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Digest at the end of the flight below. A change to digested data or to how a step moves the state moves it, and
 /// recordings made before part from this build at their first digest.
-const PINNED: &str = "1350b983dfca68a3";
+const PINNED: &str = "d89e125121b6df14";
 
 /// Each field's value at the end of the flight, which tells a moved [`PINNED`] where it moved.
 const PINNED_FIELDS: &str = "
@@ -117,6 +117,7 @@ const PINNED_FIELDS: &str = "
   world.stores.inventory d22eedd7
   world.stores.weapons 40ee8da5
   world.stores.bullets e754364a
+  world.stores.blasts e754364a
   world.stores.health d22eedd7
   world.stores.attributes 87ec3517
   world.stores.effects e754364a
@@ -287,6 +288,7 @@ fn moves_with_each_part_of_the_state() {
             inventory: _,
             weapons: _,
             bullets: _,
+            blasts: _,
             health: _,
             attributes: _,
             effects: _,
@@ -506,17 +508,19 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
       .expect("the player's view")
       .kick(0.1, 0.0);
   });
+  moves(&["world.stores.blasts"], |game| {
+    let owner: ObjectId = game.world.player;
+
+    game.world.stores.blasts.push(Blast {
+      section: String::from("grenade_f1"),
+      position: Vec3::X,
+      owner,
+    });
+  });
   moves(&["world.stores.attacks"], |game| {
     let player: ObjectId = game.world.player;
 
-    game.world.stores.attacks.insert(
-      player,
-      AttackOrder {
-        target: player,
-        since: 0,
-      },
-      0,
-    );
+    game.world.stores.attacks.insert(player, AttackOrder::new(player, 0), 0);
   });
   moves(&["world.stores.memories"], |game| {
     let player: ObjectId = game.world.player;

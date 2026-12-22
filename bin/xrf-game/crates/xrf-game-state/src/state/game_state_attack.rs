@@ -9,8 +9,8 @@ use crate::state::game_stores::GameStores;
 
 impl GameState {
   /// Gives creature `command.attacker` the order to attack its target from this tick, making it a holder of firearms
-  /// if it was none, whose shots carry the master's power as every holder's but the player's do; or takes its order
-  /// back when the command names no target, its trigger let go and its hands left as they are.
+  /// if it was none and is no monster, whose shots carry the master's power as every holder's but the player's do; or
+  /// takes its order back when the command names no target, its trigger let go and its hands left as they are.
   ///
   /// # Errors
   ///
@@ -35,15 +35,17 @@ impl GameState {
     let target: ObjectId = ObjectId::of_raw(raw)
       .filter(|id| objects.get_creatures().contains(*id))
       .ok_or(GameAttackError::NoTarget { target: raw })?;
+    let is_monster: bool = objects
+      .get_records()
+      .get(attacker)
+      .is_some_and(|record| self.static_data.monster_attacks.contains(&record.section));
     let stores: &mut GameStores = &mut self.world.stores;
 
-    if !stores.weapons.holders.contains(attacker) {
+    if !is_monster && !stores.weapons.holders.contains(attacker) {
       stores.weapons.holders.insert(attacker, WeaponHolder::default(), tick);
     }
 
-    stores
-      .attacks
-      .insert(attacker, AttackOrder { target, since: tick }, tick);
+    stores.attacks.insert(attacker, AttackOrder::new(target, tick), tick);
 
     Ok(())
   }

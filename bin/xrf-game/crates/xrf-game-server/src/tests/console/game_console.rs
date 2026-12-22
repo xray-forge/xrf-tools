@@ -406,7 +406,7 @@ fn writes_each_archived_part_of_a_played_world_as_a_save_and_reads_it_back_the_s
 
   assert!(!answer.is_failed, "{answer:?}");
   assert!(answer.lines[0].contains("a save's snapshot copies in"), "{answer:?}");
-  assert_eq!(answer.lines.len(), 28, "{answer:?}");
+  assert_eq!(answer.lines.len(), 29, "{answer:?}");
   assert!(
     answer.lines[1..]
       .iter()

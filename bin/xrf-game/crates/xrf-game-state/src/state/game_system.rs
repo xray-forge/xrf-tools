@@ -48,6 +48,7 @@ impl GameSystem {
       Self::Resolve(ResolveSystem::Effects) => "effects",
       Self::Resolve(ResolveSystem::Uses) => "uses",
       Self::Resolve(ResolveSystem::Health) => "health",
+      Self::Resolve(ResolveSystem::Knockback) => "knockback",
       Self::Resolve(ResolveSystem::Death) => "death",
       Self::Resolve(ResolveSystem::Vitals) => "vitals",
       Self::Simulate(SimulateSystem::Sound) => "sound",

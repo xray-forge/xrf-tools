@@ -28,5 +28,8 @@ xrf-game-world = { workspace = true }
 xrf-random = { workspace = true }
 xrf-spawn = { workspace = true }
 
+[dev-dependencies]
+xrf-math = { workspace = true }
+
 [lints]
 workspace = true

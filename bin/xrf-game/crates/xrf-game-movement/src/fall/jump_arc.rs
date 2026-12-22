@@ -31,6 +31,20 @@ impl JumpArc {
     }
   }
 
+  /// Creates the arc from `from` that comes to `to` in `seconds`.
+  pub(crate) fn within(from: Vec3, to: Vec3, seconds: f32) -> Self {
+    Self {
+      from,
+      velocity: (to - from) / seconds - PhysicsWorld::GRAVITY * (seconds / 2.0),
+      seconds,
+    }
+  }
+
+  /// Returns the seconds the slowest jump that covers `way` takes (`CPHMovementControl::JumpMinVelTime`).
+  pub(crate) fn find_slowest_seconds(way: Vec3) -> f32 {
+    (2.0 * way.length() / -PhysicsWorld::GRAVITY.y).sqrt()
+  }
+
   /// Whether `character` meets nothing along the arc until its feet are where `is_arrived` holds, tried at places less
   /// than its width apart.
   ///
