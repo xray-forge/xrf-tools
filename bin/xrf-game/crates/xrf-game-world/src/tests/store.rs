@@ -44,6 +44,34 @@ fn walks_its_rows_in_id_order_whatever_order_they_were_put_in() {
 }
 
 #[test]
+fn walks_rows_far_apart_and_none_once_they_are_gone() {
+  let mut store: Store<u32, Persistent> = Store::default();
+  let list = |store: &Store<u32, Persistent>| store.iter().map(|(_, value)| *value).collect::<Vec<u32>>();
+
+  for index in [9_000, 63, 64, 700] {
+    store.insert(id(index), index, 1);
+  }
+
+  assert_eq!(list(&store), [63, 64, 700, 9_000]);
+
+  store.remove(id(64));
+
+  for (_, mut value) in store.iter_mut(2) {
+    *value += 1;
+  }
+
+  assert_eq!(list(&store), [64, 701, 9_001]);
+
+  for index in [63, 700, 9_000] {
+    store.remove(id(index));
+  }
+
+  assert!(store.is_empty() && list(&store).is_empty());
+  store.insert(id(64), 5, 3);
+  assert_eq!(list(&store), [5]);
+}
+
+#[test]
 fn lends_a_default_row_where_there_is_none_and_the_row_there_otherwise() {
   let mut store: Store<u32, Persistent> = Store::default();
 

@@ -1,3 +1,4 @@
+use std::iter;
 use std::marker::PhantomData;
 
 use xrf_error::{XrfError, XrfResult};
@@ -8,16 +9,19 @@ use crate::stores::offline_policy::OfflinePolicy;
 use crate::stores::row_mut::RowMut;
 use crate::stores::store_row::StoreRow;
 
-/// One kind of per-object data in the game world, a component store as EnTT and Bevy keep one: rows dense by object
-/// slot, so lookups index directly and walks run in id order, the same every run. Each row keeps its object's full id,
-/// so a stale id finds nothing, and the tick it last changed on: inserting stamps it, and so does a mutable borrow of a
-/// lent row (`RowMut`), or `update_if_changed` once the value it leaves differs. `L` is its [`OfflinePolicy`], `Online`
-/// or `Persistent`: `forget` ends released objects' rows, and offline ones' too in a store of `Online` objects, and
+/// One kind of per-object data in the game world, a component store as EnTT and Bevy keep one: rows by object slot, so
+/// lookups index directly and walks run in id order, the same every run, passing over blocks of slots without a row, so
+/// a few rows among a large map's objects cost a walk little. Each row keeps its object's full id, so a stale id finds
+/// nothing, and the tick it last changed on: inserting stamps it, and so does a mutable borrow of a lent row
+/// (`RowMut`), or `update_if_changed` once the value it leaves differs. `L` is its [`OfflinePolicy`], `Online` or
+/// `Persistent`: `forget` ends released objects' rows, and offline ones' too in a store of `Online` objects, and
 /// `extract_forgotten` hands the ended rows back to an owner that must undo what they hold elsewhere. The policy is the
 /// store's, not the row type's, so one row type serves stores of either.
 #[derive(Clone, Debug)]
 pub struct Store<T, L> {
   slots: Vec<Option<StoreRow<T>>>,
+  /// How many rows each block of [`Self::BLOCK`] slots holds.
+  blocks: Vec<usize>,
   count: usize,
   /// The store's offline policy, which holds no value and is never saved.
   policy: PhantomData<L>,
@@ -27,6 +31,7 @@ impl<T, L> Default for Store<T, L> {
   fn default() -> Self {
     Self {
       slots: Vec::new(),
+      blocks: Vec::new(),
       count: 0,
       policy: PhantomData,
     }
@@ -36,7 +41,7 @@ impl<T, L> Default for Store<T, L> {
 impl<T: PartialEq, L> PartialEq for Store<T, L> {
   /// Compares rows with their ids and change ticks, as the digest does: empty slots are room, not content.
   fn eq(&self, other: &Self) -> bool {
-    self.count == other.count && self.slots.iter().flatten().eq(other.slots.iter().flatten())
+    self.count == other.count && self.iter_rows().eq(other.iter_rows())
   }
 }
 
@@ -45,15 +50,17 @@ impl<T: Eq, L> Eq for Store<T, L> {}
 impl<T: Archived, L> Archived for Store<T, L> {
   /// Writes the row count, then each row in id order with its change tick, as its digest does.
   fn write<W: StateWriter>(&self, writer: &mut W) {
+    // Slots and blocks are room, not content.
     let Self {
-      slots,
+      slots: _,
+      blocks: _,
       count,
       policy: _,
     } = self;
 
     writer.begin_sequence(*count);
 
-    for row in slots.iter().flatten() {
+    for row in self.iter_rows() {
       row.write(writer);
     }
 
@@ -93,6 +100,9 @@ impl<T: Archived, L> Archived for Store<T, L> {
 }
 
 impl<T, L> Store<T, L> {
+  /// Slots a walk passes over at once where none holds a row.
+  const BLOCK: usize = 64;
+
   /// Inserts `value` at `id`, changed at `tick`, returning the previous value for the same id. A row of an earlier
   /// object in the slot is replaced, not returned.
   pub fn insert(&mut self, id: ObjectId, value: T, tick: u64) -> Option<T> {
@@ -100,6 +110,7 @@ impl<T, L> Store<T, L> {
 
     if self.slots.len() <= index {
       self.slots.resize_with(index + 1, || None);
+      self.blocks.resize(self.slots.len().div_ceil(Self::BLOCK), 0);
     }
 
     let row: StoreRow<T> = StoreRow {
@@ -112,6 +123,7 @@ impl<T, L> Store<T, L> {
       Some(previous) if previous.id == id => Some(previous.value),
       Some(_) => None,
       None => {
+        self.blocks[index / Self::BLOCK] += 1;
         self.count += 1;
 
         None
@@ -121,12 +133,14 @@ impl<T, L> Store<T, L> {
 
   /// Removes and returns the value at `id`.
   pub fn remove(&mut self, id: ObjectId) -> Option<T> {
-    let slot: &mut Option<StoreRow<T>> = self.slots.get_mut(Self::get_slot(id))?;
+    let index: usize = Self::get_slot(id);
+    let slot: &mut Option<StoreRow<T>> = self.slots.get_mut(index)?;
 
     if slot.as_ref().is_none_or(|row| row.id != id) {
       return None;
     }
 
+    self.blocks[index / Self::BLOCK] -= 1;
     self.count -= 1;
 
     slot.take().map(|row| row.value)
@@ -179,15 +193,13 @@ impl<T, L> Store<T, L> {
 
   /// Iterates values with ids in id order.
   pub fn iter(&self) -> impl Iterator<Item = (ObjectId, &T)> {
-    self.slots.iter().flatten().map(|row| (row.id, &row.value))
+    self.iter_rows().map(|row| (row.id, &row.value))
   }
 
   /// Iterates the values changed on `tick` or later with ids in id order.
   pub fn iter_changed_since(&self, tick: u64) -> impl Iterator<Item = (ObjectId, &T)> {
     self
-      .slots
-      .iter()
-      .flatten()
+      .iter_rows()
       .filter(move |row| row.changed_tick >= tick)
       .map(|row| (row.id, &row.value))
   }
@@ -195,9 +207,7 @@ impl<T, L> Store<T, L> {
   /// Lends every row for writing at `tick` in id order; only those whose values are borrowed mutably change.
   pub fn iter_mut(&mut self, tick: u64) -> impl Iterator<Item = (ObjectId, RowMut<'_, T>)> {
     self
-      .slots
-      .iter_mut()
-      .flatten()
+      .iter_rows_mut()
       .map(move |row| (row.id, RowMut::new(&mut row.value, &mut row.changed_tick, tick)))
   }
 
@@ -205,7 +215,21 @@ impl<T, L> Store<T, L> {
   /// rows hold by handle: that changes nothing a save or the digest holds, so the change ticks stay as saved. Any other
   /// write goes through [`Self::get_mut`] or [`Self::iter_mut`].
   pub fn iter_mut_unstamped(&mut self) -> impl Iterator<Item = (ObjectId, &mut T)> {
-    self.slots.iter_mut().flatten().map(|row| (row.id, &mut row.value))
+    self.iter_rows_mut().map(|row| (row.id, &mut row.value))
+  }
+
+  /// Every row in id order.
+  fn iter_rows(&self) -> impl Iterator<Item = &StoreRow<T>> {
+    iter::zip(&self.blocks, self.slots.chunks(Self::BLOCK))
+      .filter(|(rows, _)| **rows > 0)
+      .flat_map(|(_, slots)| slots.iter().flatten())
+  }
+
+  /// As [`Self::iter_rows`], for writing.
+  fn iter_rows_mut(&mut self) -> impl Iterator<Item = &mut StoreRow<T>> {
+    iter::zip(&self.blocks, self.slots.chunks_mut(Self::BLOCK))
+      .filter(|(rows, _)| **rows > 0)
+      .flat_map(|(_, slots)| slots.iter_mut().flatten())
   }
 
   fn find(&self, id: ObjectId) -> Option<&StoreRow<T>> {

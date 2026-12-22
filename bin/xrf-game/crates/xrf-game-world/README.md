@@ -13,8 +13,9 @@ context names; nothing is looked up by type.
 
 ## Stores
 
-`Store<T, L>` holds one kind of per-object data. Rows are dense by object slot, so a lookup indexes directly and a walk
-runs in id order, the same every run. Each row keeps its object's full id, so a stale id finds nothing, and the tick it
+`Store<T, L>` holds one kind of per-object data. Rows stand by object slot, so a lookup indexes directly and a walk
+runs in id order, the same every run. A walk passes over blocks of 64 slots without a row, so a store of few rows stays
+cheap on a map of many objects. Each row keeps its object's full id, so a stale id finds nothing, and the tick it
 last changed on.
 
 `L` is the store's `OfflinePolicy`, named in every declaration: `Online` for state only an online object has, and
