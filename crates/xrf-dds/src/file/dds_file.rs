@@ -450,7 +450,9 @@ mod tests {
   fn list_refusals(mut bytes: Vec<u8>, offset: usize, value: u32) -> Vec<String> {
     bytes[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
 
-    let path = GeneratedResources::write("xrf-dds/refused-header.dds", &bytes).expect("expect scratch DDS");
+    // Tests run side by side, so each header has a file of its own.
+    let path = GeneratedResources::write(&format!("xrf-dds/refused-header-{offset}-{value}.dds"), &bytes)
+      .expect("expect scratch DDS");
 
     [
       DdsFile::read_from_bytes(&bytes).err(),
