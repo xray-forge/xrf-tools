@@ -8,7 +8,7 @@ use xrf_error::XrfError;
 use xrf_testing::{GeneratedResources, HostFilesystem};
 
 use crate::host_path::{HostDestination, HostFileIdentity, HostLinkPolicy, HostRelativePath, resolve_file_link};
-use crate::staging::StagedBatch;
+use crate::staging::StagedTree;
 
 fn create_directory(name: &str) -> PathBuf {
   GeneratedResources::create_dir(&format!("host-path/{name}")).expect("temporary directory")
@@ -31,11 +31,11 @@ fn relative(name: &str) -> HostRelativePath {
 fn write(destination: &HostDestination, name: &str, contents: &[u8]) -> Result<(), XrfError> {
   use std::io::Write;
 
-  let batch: StagedBatch = StagedBatch::default();
+  let tree: StagedTree = StagedTree::open(destination)?;
 
-  destination.stage_file(&batch, &relative(name), |file| Ok(file.write_all(contents)?))?;
+  tree.write_file(&relative(name), |file| Ok(file.write_all(contents)?))?;
 
-  Ok(batch.publish()?)
+  tree.publish()
 }
 
 #[test]
@@ -228,10 +228,10 @@ fn refuses_a_path_that_names_no_file() {
   assert!(destination.prepare_file(&HostRelativePath::default()).is_err());
 }
 
-/// `stage_file_in` skips the walk down because its caller already verified the parent, so it must not accept any
+/// `resolve_file_in` skips the walk down because its caller already verified the parent, so it must not accept any
 /// parent or name a caller offers.
 #[test]
-fn stage_file_in_refuses_a_parent_outside_the_root_or_a_path_for_a_name() {
+fn resolve_file_in_refuses_a_parent_outside_the_root_or_a_path_for_a_name() {
   let directory: PathBuf = create_directory("parent-outside");
   let root: PathBuf = directory.join("out");
   let outside: PathBuf = directory.join("elsewhere");
@@ -242,42 +242,32 @@ fn stage_file_in_refuses_a_parent_outside_the_root_or_a_path_for_a_name() {
 
   destination.create_root().expect("the root is created once");
 
-  let batch: StagedBatch = StagedBatch::default();
-  let stage = |parent: &Path, name: &OsStr| destination.stage_file_in(&batch, parent, name, |_| Ok(()));
+  let resolve = |parent: &Path, name: &OsStr| destination.resolve_file_in(parent, name);
 
   assert!(matches!(
-    stage(&outside, OsStr::new("system.ltx")),
+    resolve(&outside, OsStr::new("system.ltx")),
     Err(XrfError::Invalid { .. })
   ));
-  assert!(
-    !outside.join("system.ltx").exists(),
-    "a refused parent was written into"
-  );
   assert!(matches!(
-    stage(&root.join("..").join("elsewhere"), OsStr::new("system.ltx")),
+    resolve(&root.join("..").join("elsewhere"), OsStr::new("system.ltx")),
     Err(XrfError::Invalid { .. })
   ));
-  assert!(
-    !outside.join("system.ltx").exists(),
-    "a parent climbing out of the root was written into"
-  );
   assert!(matches!(
-    stage(&root, OsStr::new("system:stream")),
+    resolve(&root, OsStr::new("system:stream")),
     Err(XrfError::Invalid { .. })
   ));
 
   let escape: PathBuf = Path::new("..").join("elsewhere").join("system.ltx");
 
   assert!(matches!(
-    stage(&root, escape.as_os_str()),
+    resolve(&root, escape.as_os_str()),
     Err(XrfError::Invalid { .. })
   ));
-  assert!(!outside.join("system.ltx").exists(), "a refused name was written");
 
-  stage(&root, OsStr::new("system.ltx")).expect("a parent below the root is accepted");
-  batch.publish().expect("published");
-
-  assert!(root.join("system.ltx").is_file());
+  assert_eq!(
+    resolve(&root, OsStr::new("system.ltx")).expect("a parent below the root is accepted"),
+    root.join("system.ltx")
+  );
 }
 
 /// Resolving is for reading a target or a dry run, so it must leave the destination exactly as it found it.

@@ -4,7 +4,7 @@ use image::RgbaImage;
 use xrf_dds::DdsFile;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
-use xrf_fs::{HostDestination, HostRelativePath, StagedBatch, WrittenFiles, format_path};
+use xrf_fs::{HostRelativePath, StagedTree, WrittenFiles, format_path};
 use xrf_math::Rect;
 
 use crate::description::{
@@ -49,7 +49,7 @@ impl DescriptionSpriteUnpacker {
   fn unpack_xml_description(
     options: &DescriptionSpriteOptions,
     file: &TextureFileDescriptor,
-    outputs: &StagedBatch,
+    outputs: &StagedTree,
     notices: &mut Vec<SpriteNotice>,
   ) -> XrfResult<DescriptionSpriteResult> {
     let relative_path: HostRelativePath = file.to_host_relative_path()?;
@@ -57,7 +57,6 @@ impl DescriptionSpriteUnpacker {
     let full_name: PathBuf = options
       .base
       .join(relative_path.with_extension(XrayExtension::Dds.as_str()));
-    let destination: HostDestination = HostDestination::new(&options.output_path, options.link_policy);
 
     let dds: RgbaImage = match DdsFile::read_from_path(&full_name).and_then(|dds| dds.decode_rgba(0)) {
       Ok(dds) => dds,
@@ -77,12 +76,10 @@ impl DescriptionSpriteUnpacker {
       }
     };
 
-    destination.create_root()?;
-    destination.create_directory(&relative_path)?;
+    outputs.create_directory(&relative_path)?;
 
     let cutter: SpriteCutter<'_> = SpriteCutter {
       sheet: &dds,
-      destination: &destination,
       outputs,
       format: options.dds_compression_format,
     };
@@ -134,8 +131,8 @@ mod tests {
   use image::RgbaImage;
   use xrf_dds::{DdsMipmaps, ImageFormat};
   use xrf_error::XrfError;
-  use xrf_fs::StagedBatch;
-  use xrf_testing::{GeneratedResources, RefusedPublication};
+  use xrf_fs::{HostDestination, StagedTree};
+  use xrf_testing::{GeneratedResources, HostFilesystem, RefusedPublication};
   use xrf_texture::ImageFileWriter;
 
   use super::DescriptionSpriteUnpacker;
@@ -165,13 +162,17 @@ mod tests {
     }
   }
 
+  fn open_outputs(options: &DescriptionSpriteOptions) -> StagedTree {
+    StagedTree::open(&HostDestination::new(&options.output_path, options.link_policy)).expect("the output directory")
+  }
+
   #[test]
   fn skips_an_unreadable_sheet_in_non_strict_mode() {
     let options: DescriptionSpriteOptions = options_for_missing_source(false);
     let file: TextureFileDescriptor = TextureFileDescriptor::new(r"ui\missing");
 
     assert_eq!(
-      DescriptionSpriteUnpacker::unpack_xml_description(&options, &file, &StagedBatch::default(), &mut Vec::new())
+      DescriptionSpriteUnpacker::unpack_xml_description(&options, &file, &open_outputs(&options), &mut Vec::new())
         .expect("non-strict unpacking to skip an unreadable sheet"),
       DescriptionSpriteResult::skipped(0)
     );
@@ -189,7 +190,7 @@ mod tests {
     let file: TextureFileDescriptor = TextureFileDescriptor::new(r"ui\missing");
 
     assert!(
-      DescriptionSpriteUnpacker::unpack_xml_description(&options, &file, &StagedBatch::default(), &mut Vec::new())
+      DescriptionSpriteUnpacker::unpack_xml_description(&options, &file, &open_outputs(&options), &mut Vec::new())
         .is_err()
     );
     assert!(
@@ -388,6 +389,27 @@ mod tests {
         .sprites,
       2
     );
+  }
+
+  #[test]
+  fn writes_through_a_link_in_a_sprites_place() {
+    let options: DescriptionSpriteOptions = DescriptionSpriteOptions {
+      is_forced: true,
+      ..options_for_sheet("linked", &["ui_icon"], true)
+    };
+    let linked: PathBuf = root_of(&options).join("victim.dds");
+    let sprite: PathBuf = options.output_path.join("sheet").join("ui_icon.dds");
+
+    xrf_fs::create_dir_all(options.output_path.join("sheet")).expect("sheet directory");
+
+    if !HostFilesystem::link_file(&linked, &sprite) {
+      return;
+    }
+
+    DescriptionSpriteUnpacker::unpack_xml_descriptions(&options).expect("unpack");
+
+    assert!(sprite.is_symlink(), "the link itself stays");
+    assert_ne!(xrf_fs::read(&linked).expect("the linked file"), SENTINEL);
   }
 
   #[test]

@@ -1,6 +1,6 @@
 use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
-use xrf_fs::{HostDestination, StagedBatch};
+use xrf_fs::{HostDestination, StagedTree};
 use xrf_item::ItemIconSheet;
 use xrf_job::JobScope;
 use xrf_math::Rect;
@@ -30,16 +30,12 @@ impl EquipmentSpriteUnpacker {
       sprite.to_host_file_name(XrayExtension::Dds)?;
     }
 
-    let destination: HostDestination = HostDestination::new(&options.output_path, options.link_policy);
-    let outputs: StagedBatch = StagedBatch::default();
+    let outputs: StagedTree = StagedTree::open(&HostDestination::new(&options.output_path, options.link_policy))?;
     let cutter: SpriteCutter<'_> = SpriteCutter {
       sheet: &options.source,
-      destination: &destination,
       outputs: &outputs,
       format: options.dds_compression_format,
     };
-
-    destination.create_root()?;
 
     let unpacking: JobScope = options
       .job

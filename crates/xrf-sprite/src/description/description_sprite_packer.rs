@@ -1,10 +1,11 @@
+use std::io::Write;
 use std::path::PathBuf;
 
 use image::{GenericImage, RgbaImage};
 use xrf_dds::DdsFile;
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
 use xrf_extension::XrayExtension;
-use xrf_fs::{HostDestination, HostRelativePath, StagedBatch, format_path};
+use xrf_fs::{HostDestination, HostRelativePath, StagedTree, format_path};
 use xrf_texture::ImageFileWriter;
 
 use crate::description::{
@@ -45,7 +46,7 @@ impl DescriptionSpritePacker {
   fn pack_xml_description(
     options: &DescriptionSpriteOptions,
     file: &TextureFileDescriptor,
-    outputs: &StagedBatch,
+    outputs: &StagedTree,
     notices: &mut Vec<SpriteNotice>,
   ) -> XrfResult<DescriptionSpriteResult> {
     let relative_path: HostRelativePath = file.to_host_relative_path()?;
@@ -101,11 +102,9 @@ impl DescriptionSpritePacker {
     }
 
     let (width, height): (u32, u32) = result.dimensions();
-    let sheets: HostDestination = HostDestination::new(&options.output_path, options.link_policy);
-
-    sheets.create_root()?;
-
-    let destination: PathBuf = sheets.prepare_file(&relative_path.with_extension(XrayExtension::Dds.as_str()))?;
+    let sheet_path: HostRelativePath = relative_path.with_extension(XrayExtension::Dds.as_str());
+    let destination: PathBuf =
+      HostDestination::new(&options.output_path, options.link_policy).resolve_file(&sheet_path)?;
 
     if let Some(replaced) =
       ImageFileWriter::compare_replaced_dds(&destination, width, height, ImageFileWriter::UI_MIPMAP_LEVELS)
@@ -122,7 +121,9 @@ impl DescriptionSpritePacker {
     let sheet: DdsFile =
       ImageFileWriter::encode_dds(&result, options.dds_compression_format, ImageFileWriter::UI_MIPMAPS)?;
 
-    outputs.stage(&destination, &sheet.write_to_bytes()?)?;
+    let bytes: Vec<u8> = sheet.write_to_bytes()?;
+
+    outputs.write_file(&sheet_path, |file| Ok(file.write_all(&bytes)?))?;
 
     Ok(DescriptionSpriteResult::written(placed, skipped))
   }

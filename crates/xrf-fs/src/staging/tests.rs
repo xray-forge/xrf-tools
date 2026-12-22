@@ -1,3 +1,4 @@
+use std::ffi::OsStr;
 use std::fs::{self, File};
 use std::io::{Error as IoError, ErrorKind, Result as IoResult, Write};
 use std::path::{Path, PathBuf};
@@ -5,7 +6,8 @@ use std::path::{Path, PathBuf};
 use xrf_error::{XrfError, XrfResult};
 use xrf_testing::GeneratedResources;
 
-use crate::staging::{StagedBatch, StagedFile};
+use crate::host_path::{HostDestination, HostLinkPolicy, HostRelativePath};
+use crate::staging::{StagedBatch, StagedFile, StagedTree};
 
 /// An empty directory of this case's own, since every assertion here is about what a destination holds.
 fn get_test_directory(name: &str) -> IoResult<PathBuf> {
@@ -14,12 +16,14 @@ fn get_test_directory(name: &str) -> IoResult<PathBuf> {
 
 /// The names a directory holds, for asserting nothing staged was left beside a target.
 fn list_names(directory: &Path) -> IoResult<Vec<String>> {
-  Ok(
-    fs::read_dir(directory)?
-      .filter_map(Result::ok)
-      .map(|entry| entry.file_name().to_string_lossy().to_string())
-      .collect(),
-  )
+  let mut names: Vec<String> = fs::read_dir(directory)?
+    .filter_map(Result::ok)
+    .map(|entry| entry.file_name().to_string_lossy().to_string())
+    .collect();
+
+  names.sort();
+
+  Ok(names)
 }
 
 #[test]
@@ -301,6 +305,137 @@ fn names_the_file_a_batch_could_not_replace_and_keeps_the_rest() -> IoResult<()>
   assert_eq!(fs::read(&paths[1])?, b"previous");
   assert_eq!(fs::read(&paths[2])?, b"previous");
   assert_eq!(list_names(&directory)?.len(), 3);
+
+  Ok(())
+}
+
+fn open_tree(root: &Path) -> StagedTree {
+  StagedTree::open(&HostDestination::new(root, HostLinkPolicy::Follow)).expect("a tree")
+}
+
+fn write_in(tree: &StagedTree, name: &str, contents: &[u8]) -> XrfResult {
+  tree.write_file(&HostRelativePath::new(name, "Entry")?, |file| {
+    Ok(file.write_all(contents)?)
+  })
+}
+
+/// One hidden directory holds it all, whatever a killed run left, so publishing costs a rename a top-level entry.
+#[test]
+fn a_tree_staged_for_an_empty_directory_appears_whole() -> XrfResult {
+  let root: PathBuf = get_test_directory("tree-empty")?;
+  let leftover: &str = ".tree.xrf-tmp-1-0";
+
+  fs::create_dir(root.join(leftover))?;
+
+  let tree: StagedTree = open_tree(&root);
+
+  write_in(&tree, "configs\\system.ltx", b"[section]")?;
+  write_in(&tree, "configs\\ui\\ui.xml", b"<ui/>")?;
+  write_in(&tree, "readme.txt", b"notes")?;
+
+  assert_eq!(list_names(&root)?.len(), 2, "one staged directory beside the leftover");
+  assert!(
+    list_names(&root)?
+      .iter()
+      .all(|name| StagedFile::is_sibling(OsStr::new(name)))
+  );
+
+  tree.publish()?;
+
+  assert_eq!(list_names(&root)?, [leftover, "configs", "readme.txt"]);
+  assert_eq!(fs::read(root.join("configs").join("ui").join("ui.xml"))?, b"<ui/>");
+
+  Ok(())
+}
+
+#[test]
+fn a_tree_dropped_unpublished_leaves_nothing() -> XrfResult {
+  let root: PathBuf = get_test_directory("tree-dropped")?;
+
+  for is_empty in [true, false] {
+    if !is_empty {
+      fs::write(root.join("kept.txt"), b"earlier")?;
+    }
+
+    let tree: StagedTree = open_tree(&root);
+
+    write_in(&tree, "kept.txt", b"next")?;
+    drop(tree);
+    assert_eq!(list_names(&root)?.len(), usize::from(!is_empty));
+  }
+
+  assert_eq!(fs::read(root.join("kept.txt"))?, b"earlier");
+
+  Ok(())
+}
+
+/// What the root held when the run began is replaced by a forced run; what appeared since is nobody's to replace.
+#[test]
+fn a_tree_does_not_replace_what_appeared_while_it_was_written() -> XrfResult {
+  let root: PathBuf = get_test_directory("tree-appeared")?;
+  let tree: StagedTree = open_tree(&root);
+
+  write_in(&tree, "system.ltx", b"[section]")?;
+  fs::write(root.join("system.ltx"), b"theirs")?;
+
+  let error: XrfError = tree.publish().expect_err("the place is taken");
+
+  assert!(error.to_string().contains("system.ltx"), "{error}");
+  assert_eq!(fs::read(root.join("system.ltx"))?, b"theirs");
+  assert_eq!(list_names(&root)?, ["system.ltx"]);
+
+  Ok(())
+}
+
+/// The staged place is gone by the time anyone reads the error, so it names the one the file was meant for.
+#[test]
+fn a_file_a_tree_cannot_write_is_named_by_its_own_place() -> XrfResult {
+  let root: PathBuf = get_test_directory("tree-named")?;
+  let error: XrfError = open_tree(&root)
+    .write_file(&HostRelativePath::new("configs\\system.ltx", "Entry")?, |_| {
+      Err(XrfError::io("disk full", ErrorKind::StorageFull))
+    })
+    .expect_err("the write fails");
+
+  assert!(error.to_string().contains("disk full"), "{error}");
+  assert!(error.to_string().contains("system.ltx"), "{error}");
+  assert!(!error.to_string().contains(".xrf-"), "{error}");
+
+  Ok(())
+}
+
+#[test]
+fn of_two_files_a_tree_writes_to_one_place_the_later_stands() -> XrfResult {
+  let root: PathBuf = get_test_directory("tree-same-place")?;
+  let tree: StagedTree = open_tree(&root);
+
+  write_in(&tree, "configs\\system.ltx", b"first and longer")?;
+  write_in(&tree, "configs\\system.ltx", b"second")?;
+  tree.publish()?;
+
+  assert_eq!(fs::read(root.join("configs").join("system.ltx"))?, b"second");
+  assert_eq!(list_names(&root.join("configs"))?, ["system.ltx"]);
+
+  Ok(())
+}
+
+/// Process ids come round again, in a container every time, so what a killed run left can hold the next name.
+#[test]
+fn a_sibling_is_not_given_a_name_already_taken() -> IoResult<()> {
+  let directory: PathBuf = get_test_directory("sibling-taken")?;
+  let target: PathBuf = directory.join("config.json");
+  let name: String = StagedFile::name_sibling(&target, "tmp")?.to_string_lossy().into_owned();
+  let (stem, sequence): (&str, &str) = name.rsplit_once('-').expect("a numbered name");
+  let sequence: u64 = sequence.parse().expect("a number");
+
+  // Other tests draw from the same numbers, so more are taken than they could use up meanwhile.
+  for taken in sequence..sequence + 500 {
+    fs::write(format!("{stem}-{taken}"), b"left")?;
+  }
+
+  let next: PathBuf = StagedFile::name_sibling(&target, "tmp")?;
+
+  assert!(!next.exists(), "{}", next.display());
 
   Ok(())
 }

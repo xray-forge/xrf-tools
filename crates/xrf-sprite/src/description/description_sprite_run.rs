@@ -1,7 +1,7 @@
 use std::time::Instant;
 
 use xrf_error::XrfResult;
-use xrf_fs::StagedBatch;
+use xrf_fs::{HostDestination, StagedTree};
 use xrf_job::JobScope;
 use xrf_job::parallel::prelude::*;
 
@@ -36,7 +36,7 @@ impl DescriptionSpriteRun {
     options: &DescriptionSpriteOptions,
     phase: &str,
     check: impl FnOnce(&[&TextureFileDescriptor]) -> XrfResult,
-    process: impl Fn(&TextureFileDescriptor, &StagedBatch, &mut Vec<SpriteNotice>) -> XrfResult<DescriptionSpriteResult>
+    process: impl Fn(&TextureFileDescriptor, &StagedTree, &mut Vec<SpriteNotice>) -> XrfResult<DescriptionSpriteResult>
     + Sync,
   ) -> XrfResult<DescriptionSpriteResult> {
     let started_at: Instant = Instant::now();
@@ -46,7 +46,7 @@ impl DescriptionSpriteRun {
     check(&selected)?;
 
     let working: JobScope = options.job.enter(phase, Some(selected.len() as u64));
-    let outputs: StagedBatch = StagedBatch::default();
+    let outputs: StagedTree = StagedTree::open(&HostDestination::new(&options.output_path, options.link_policy))?;
     let outcomes: Vec<SheetOutcome> = selected
       .par_iter()
       .map(|file| {

@@ -66,7 +66,7 @@ println!("packed {} files; unpacked {} volumes", packed.files_total, unpacked.ar
 - The include, exclude and skip rules decide what is packed; `files_skipped` counts what they left out.
 - `is_with_skip_list` (on by default) applies xrCompress's built-in skip list, widened from `.db` to every
   extension of a volume (`.db*`, `.xdb*` and `.xrfdb*`, as `ArchiveDescriptor::is_volume_path` tests).
-- A file an unfinished staged write left (`.<name>.xrf-…`) is always skipped.
+- What an unfinished staged write left, a file or a directory (`.<name>.xrf-…`), is always skipped.
 - A run that selects no files is refused.
 
 **Destination.**
@@ -116,12 +116,12 @@ println!("packed {} files; unpacked {} volumes", packed.files_total, unpacked.ar
   untrusted destination, `ArchiveExtractOptions::with_link_policy(HostLinkPolicy::Refuse)` refuses them
   (`xrf_fs::HostLinkPolicy`).
 - Every file written from an archive is checked against the CRC32 its volume recorded, in every coding.
-- Files are staged beside their places and put there together once every one is whole and passed its checksum, so a run
-  that fails changes no file, forced or not. The directories it made stay. Only a rename refused part way leaves some
-  files replaced and the rest as they were.
-- A forced run therefore needs room for the new files beside those it replaces.
+- Files are put in place together once every one is whole and passed its checksum, so a run that fails changes no file,
+  forced or not. Only a rename refused part way leaves some in place and the rest as they were.
+- `xrf_fs::StagedTree` stages a new or empty destination as one hidden directory, and any other file by file. A forced
+  run therefore takes longer, and needs room for the new files beside those it replaces.
 - A cancelled run puts in place the files it had finished, each of them whole.
-- A run killed before the end changes no file and leaves hidden `.<name>.xrf-tmp-…` files, which can be deleted.
+- A run killed before the end changes no file and leaves hidden `.<name>.xrf-tmp-…` entries, which can be deleted.
 
 ## Build a patch
 

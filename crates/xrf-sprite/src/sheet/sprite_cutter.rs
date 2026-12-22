@@ -1,16 +1,17 @@
+use std::io::Write;
+
 use image::{GenericImageView, RgbaImage};
 use xrf_dds::{DdsFile, DdsMipmaps, ImageFormat};
 use xrf_error::XrfResult;
-use xrf_fs::{HostDestination, HostRelativePath, StagedBatch};
+use xrf_fs::{HostRelativePath, StagedTree};
 use xrf_math::Rect;
 use xrf_texture::ImageFileWriter;
 
 /// Cuts sprites out of a sheet into files of their own.
 pub(crate) struct SpriteCutter<'a> {
   pub(crate) sheet: &'a RgbaImage,
-  pub(crate) destination: &'a HostDestination,
   /// Where each sprite waits until the run puts them all in place.
-  pub(crate) outputs: &'a StagedBatch,
+  pub(crate) outputs: &'a StagedTree,
   pub(crate) format: ImageFormat,
 }
 
@@ -33,10 +34,8 @@ impl SpriteCutter<'_> {
       DdsMipmaps::Disabled,
     )?;
 
-    self
-      .outputs
-      .stage(&self.destination.prepare_file(relative)?, &sprite.write_to_bytes()?)?;
+    let bytes: Vec<u8> = sprite.write_to_bytes()?;
 
-    Ok(())
+    self.outputs.write_file(relative, |file| Ok(file.write_all(&bytes)?))
   }
 }

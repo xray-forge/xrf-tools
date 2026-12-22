@@ -30,7 +30,7 @@ fn leaves_out_what_the_engine_rebuilds() {
   assert!(project.find_file("readme.txt").is_none());
 }
 
-/// A killed unpack leaves what it had staged beside the files it was to replace.
+/// A killed unpack leaves what it had staged: files beside those they were to replace, or one directory of them.
 #[test]
 fn leaves_out_what_an_unfinished_write_left() {
   let (result, destination) = pack(
@@ -38,6 +38,7 @@ fn leaves_out_what_an_unfinished_write_left() {
     &[
       ("configs\\system.ltx", CONFIG),
       ("configs\\.system.ltx.xrf-tmp-4242-7", CONFIG),
+      (".tree.xrf-tmp-4242-0\\configs\\system.ltx", CONFIG),
     ],
     |config| config.is_with_skip_list = false,
   );

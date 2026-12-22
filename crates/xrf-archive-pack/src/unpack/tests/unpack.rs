@@ -161,8 +161,11 @@ fn a_file_failing_its_checksum_is_not_left_behind() {
     .to_string();
 
   assert!(error.contains("CRC"), "{error}");
-  assert!(out.join("configs").is_dir(), "its directory is still prepared");
-  assert_eq!(list_files(&out), [] as [&str; 0], "{error}");
+  assert_eq!(
+    xrf_fs::read_dir(&out).expect("the destination").count(),
+    0,
+    "nothing it had prepared is left either"
+  );
 }
 
 /// A forced unpack that fails leaves the earlier tree as it was: the file whose entry is damaged, and every other,

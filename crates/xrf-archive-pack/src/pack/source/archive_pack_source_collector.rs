@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use walkdir::{DirEntry, Error as WalkError, WalkDir};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
+use xrf_fs::{StagedFile, format_path};
 use xrf_job::JobScope;
 
 use crate::pack::config::{ArchivePackConfig, ArchivePackDirectory};
@@ -235,14 +235,15 @@ impl ArchivePackSourceCollector {
   /// A recursive exclusion covers everything below the directory it names, so nothing inside can be selected and
   /// reading it would only turn an intentionally excluded corner of the tree into a packing failure. A shallow
   /// exclusion drops the directory alone while its contents still pack, so it must not prune. A directory whose name
-  /// cannot be expressed is kept, so the walk reports it instead of losing it here.
+  /// cannot be expressed is kept, so the walk reports it instead of losing it here. What a killed run staged is dropped
+  /// whatever the rules say.
   fn pruned_directory_name(config: &ArchivePackConfig, entry: &DirEntry) -> Option<String> {
     if !entry.file_type().is_dir() {
       return None;
     }
 
-    resolve_archive_name(&config.source, entry.path())
-      .ok()
-      .filter(|name| !name.is_empty() && config.is_recursively_excluded_directory(name))
+    resolve_archive_name(&config.source, entry.path()).ok().filter(|name| {
+      !name.is_empty() && (config.is_recursively_excluded_directory(name) || StagedFile::is_sibling(entry.file_name()))
+    })
   }
 }

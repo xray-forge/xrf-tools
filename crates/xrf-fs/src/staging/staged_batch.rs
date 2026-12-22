@@ -42,10 +42,7 @@ impl StagedBatch {
   ///
   /// Returns what `write` answers with, an IO error naming `target`, with nothing left beside it.
   pub fn stage_with(&self, target: &Path, write: impl FnOnce(&mut File) -> XrfResult) -> XrfResult {
-    self.hold(StagedFile::stage_for_batch(target, write).map_err(|error| match error {
-      XrfError::Io { message, kind } => XrfError::io(Self::describe_error(target, &message), kind),
-      error => error,
-    })?);
+    self.hold(StagedFile::stage_for_batch(target, write).map_err(|error| Self::name_failure(target, error))?);
 
     Ok(())
   }
@@ -116,6 +113,14 @@ impl StagedBatch {
 
   fn hold(&self, file: StagedFile) {
     self.files.lock().unwrap_or_else(PoisonError::into_inner).push(file);
+  }
+
+  /// An IO failure with the file it is about; any other says for itself what is wrong.
+  pub(crate) fn name_failure(target: &Path, error: XrfError) -> XrfError {
+    match error {
+      XrfError::Io { message, kind } => XrfError::io(Self::describe_error(target, &message), kind),
+      error => error,
+    }
   }
 
   /// `error` with the file it is about, which a caller holding many could not tell.

@@ -177,7 +177,7 @@ impl StagedFile {
     Ok(staged_file)
   }
 
-  /// A unique hidden sibling of `path` for `purpose` (`tmp`, `staged`, `replaced`), named `.<name>.xrf-<purpose>-…` so a
+  /// A hidden sibling of `path`, no entry having that name yet, for `purpose` (`tmp`, `staged`, `replaced`), named `.<name>.xrf-<purpose>-…` so a
   /// leftover says which file it belonged to and [`Self::is_sibling`] knows it.
   ///
   /// # Errors
@@ -196,13 +196,21 @@ impl StagedFile {
         format!("File has no name: {}", format_path(path)),
       )
     })?;
-    let sequence: u64 = SIBLING_SEQUENCE.fetch_add(1, Ordering::Relaxed);
-    let mut sibling_name: OsString = OsString::from(".");
 
-    sibling_name.push(file_name);
-    sibling_name.push(format!(".xrf-{purpose}-{}-{sequence}", process::id()));
+    loop {
+      let sequence: u64 = SIBLING_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+      let mut sibling_name: OsString = OsString::from(".");
 
-    Ok(parent.join(sibling_name))
+      sibling_name.push(file_name);
+      sibling_name.push(format!(".xrf-{purpose}-{}-{sequence}", process::id()));
+
+      let sibling: PathBuf = parent.join(sibling_name);
+
+      // A killed run leaves its siblings, and a later process can be given the same id.
+      if fs::symlink_metadata(&sibling).is_err() {
+        return Ok(sibling);
+      }
+    }
   }
 
   /// Whether a file name is one a staged write stages or sets aside beside a target: hidden, carrying `.xrf-`.

@@ -4,7 +4,7 @@ use std::path::Path;
 use std::time::Instant;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{HostDestination, HostRelativePath, StagedBatch, format_path};
+use xrf_fs::{HostDestination, HostRelativePath, StagedTree, format_path};
 use xrf_vfs::{XrayAsset, XrayRoots, XraySearch};
 
 use crate::json::translation_json_reader::TranslationJsonReader;
@@ -69,8 +69,7 @@ impl TranslationBuilder {
 
     TranslationBuildTargets::validate(&names, options)?;
 
-    let destination: HostDestination = HostDestination::new(&options.output_directory, options.link_policy);
-    let outputs: StagedBatch = StagedBatch::default();
+    let tables: StagedTree = StagedTree::open(&HostDestination::new(&options.output_directory, options.link_policy))?;
 
     TranslationEmitter::of(options.listener.as_ref()).emit(TranslationEvent::BuildStarted { sources: assets.len() });
 
@@ -98,8 +97,7 @@ impl TranslationBuilder {
         &format_path(Path::new(logical_path)).to_string(),
         logical_path,
         &parsed,
-        &destination,
-        &outputs,
+        &tables,
         options,
         &mut result,
       )?;
@@ -108,7 +106,7 @@ impl TranslationBuilder {
     }
 
     options.job.set_detail(None);
-    outputs.publish()?;
+    tables.publish()?;
 
     result.duration = started_at.elapsed();
 
@@ -145,8 +143,7 @@ impl TranslationBuilder {
       TranslationBuildTargets::validate(&[name.to_owned()], options)?;
 
       let parsed: TranslationJson = TranslationJsonReader::read(path.as_ref())?;
-      let destination: HostDestination = HostDestination::new(&options.output_directory, options.link_policy);
-      let outputs: StagedBatch = StagedBatch::default();
+      let tables: StagedTree = StagedTree::open(&HostDestination::new(&options.output_directory, options.link_policy))?;
 
       result.sources += 1;
 
@@ -154,12 +151,11 @@ impl TranslationBuilder {
         &format_path(path.as_ref()).to_string(),
         name,
         &parsed,
-        &destination,
-        &outputs,
+        &tables,
         options,
         &mut result,
       )?;
-      outputs.publish()?;
+      tables.publish()?;
     } else {
       TranslationEmitter::of(options.listener.as_ref()).emit(TranslationEvent::FileSkipped { path: path.as_ref() });
     }
@@ -169,15 +165,14 @@ impl TranslationBuilder {
     Ok(result)
   }
 
-  /// Compile one parsed source into one string table per language the run asked for, staged in `outputs`.
+  /// Compile one parsed source into one string table per language the run asked for, staged in `tables`.
   ///
   /// `subject` names the source in messages; `target_name` is the name its string tables are written under.
   fn build_parsed(
     subject: &str,
     target_name: &str,
     parsed: &TranslationJson,
-    destination: &HostDestination,
-    outputs: &StagedBatch,
+    tables: &StagedTree,
     options: &TranslationBuildOptions,
     result: &mut TranslationBuildResult,
   ) -> XrfResult {
@@ -185,19 +180,17 @@ impl TranslationBuilder {
 
     emitter.emit(TranslationEvent::SourceBuilding { subject });
 
-    destination.create_root()?;
-
     for language in TranslationBuildTargets::languages_for(target_name, options.language) {
       let data: Vec<u8> = TranslationTableCompiler::compile(subject, parsed, language, options.is_sorted)?;
       let target: HostRelativePath = TranslationBuildTargets::target_path(target_name, language)?;
 
       if emitter.is_listening() {
         emitter.emit(TranslationEvent::TableWriting {
-          path: &destination.get_root().join(&target),
+          path: &options.output_directory.join(&target),
         });
       }
 
-      destination.stage_file(outputs, &target, |file| Ok(file.write_all(&data)?))?;
+      tables.write_file(&target, |file| Ok(file.write_all(&data)?))?;
 
       result.record_built_file(&language.to_string(), parsed.len() as u32);
     }

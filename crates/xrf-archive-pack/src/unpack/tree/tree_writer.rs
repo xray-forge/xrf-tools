@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use xrf_collections::{HashMap, HashSet};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{File, HostDestination, HostRelativePath, StagedBatch, WrittenFiles};
+use xrf_fs::{File, HostDestination, HostRelativePath, StagedTree, WrittenFiles};
 use xrf_job::parallel::prelude::*;
 use xrf_job::{JobHandle, JobOutcome, JobScope};
 
@@ -16,8 +16,8 @@ pub(crate) struct TreeWriter;
 
 impl TreeWriter {
   /// Refuses, unless `options` force it, a destination already holding a file an entry writes; then creates every
-  /// directory the entries need, stages each file's payload through `write`, and puts all of them in place together.
-  /// A cancelled run puts in place those it had staged, each of them whole.
+  /// directory the entries need, writes each file's payload through `write` into a [`StagedTree`], and puts all of them
+  /// in place together. A cancelled run puts in place those it had written, each of them whole.
   ///
   /// # Errors
   ///
@@ -44,17 +44,17 @@ impl TreeWriter {
       .with_files(files.iter().map(String::as_str))
       .ensure_free(options.is_forced)?;
 
+    let tree: StagedTree = StagedTree::open(destination)?;
     let prepared: HashMap<PathBuf, PathBuf> = {
       let preparing: JobScope = job.enter(ArchiveExtractOptions::PHASE_PREPARE, None);
 
-      Self::create_directories(destination, entries, &preparing)?
+      Self::create_directories(&tree, entries, &preparing)?
     };
 
     let prepared_at: Duration = job.elapsed();
     let written_by: HashMap<String, usize> = Self::find_writers(entries);
     let files: AtomicUsize = AtomicUsize::new(0);
     let bytes: AtomicU64 = AtomicU64::new(0);
-    let outputs: StagedBatch = StagedBatch::default();
 
     let is_cancelled: bool = {
       let writing: JobScope = job.enter(ArchiveExtractOptions::PHASE_WRITE, Some(entries.len() as u64));
@@ -63,7 +63,7 @@ impl TreeWriter {
         .par_iter()
         .enumerate()
         .try_for_each(|(index, entry)| -> XrfResult {
-          // Between entries alone: what a cancelled run staged is put in place, so each file of it has to be whole.
+          // Between entries alone: what a cancelled run wrote is put in place, so each file of it has to be whole.
           job.check_cancelled()?;
 
           // A directory record carries no payload, and the tree it names was created during preparation; an entry the
@@ -72,7 +72,7 @@ impl TreeWriter {
           if !entry.is_directory && written_by.get(&Self::format_host_key(&entry.relative)) == Some(&index) {
             let mut written: u64 = 0;
 
-            Self::stage_file(destination, &prepared, &outputs, &entry.relative, |target| {
+            Self::write_file(&tree, &prepared, &entry.relative, |target| {
               written = write(&entry.source, target)?;
 
               Ok(())
@@ -99,7 +99,7 @@ impl TreeWriter {
     {
       let _publishing: JobScope = job.enter(ArchiveExtractOptions::PHASE_PUBLISH, None);
 
-      outputs.publish()?;
+      tree.publish()?;
     }
 
     Ok(TreeWriteSummary {
@@ -125,18 +125,21 @@ impl TreeWriter {
       .collect()
   }
 
-  /// The file `relative` lands in as the host tells files apart: Windows names a file regardless of case.
+  /// The file `relative` lands in as the host tells files apart: Windows and macOS name a file regardless of case.
   fn format_host_key(relative: &HostRelativePath) -> String {
     let path: String = relative.as_path().to_string_lossy().into_owned();
 
-    if cfg!(windows) { path.to_lowercase() } else { path }
+    if cfg!(any(windows, target_os = "macos")) {
+      path.to_lowercase()
+    } else {
+      path
+    }
   }
 
-  /// Stages one entry's file, reusing the parent directory the preparation phase already verified.
-  fn stage_file(
-    destination: &HostDestination,
+  /// Writes one entry's file, reusing the parent directory the preparation phase already verified.
+  fn write_file(
+    tree: &StagedTree,
     prepared: &HashMap<PathBuf, PathBuf>,
-    outputs: &StagedBatch,
     relative: &HostRelativePath,
     write: impl FnOnce(&mut File) -> XrfResult,
   ) -> XrfResult {
@@ -147,14 +150,14 @@ impl TreeWriter {
       .zip(relative.file_name());
 
     match verified {
-      Some((parent, name)) => destination.stage_file_in(outputs, parent, name, write),
-      None => destination.stage_file(outputs, relative, write),
+      Some((parent, name)) => tree.write_file_in(parent, name, write),
+      None => tree.write_file(relative, write),
     }
   }
 
   /// Creates every directory the entries need, and returns where each one landed.
   fn create_directories<T>(
-    destination: &HostDestination,
+    tree: &StagedTree,
     entries: &[TreeEntry<T>],
     preparing: &JobScope,
   ) -> XrfResult<HashMap<PathBuf, PathBuf>> {
@@ -175,7 +178,7 @@ impl TreeWriter {
     let mut created: HashMap<PathBuf, PathBuf> = HashMap::with_capacity(set.len());
 
     for path in set {
-      let host: PathBuf = destination.create_directory(&path)?;
+      let host: PathBuf = tree.create_directory(&path)?;
 
       created.insert(path.as_path().to_path_buf(), host);
       preparing.advance();

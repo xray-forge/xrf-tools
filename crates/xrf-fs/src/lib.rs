@@ -23,6 +23,6 @@ pub use crate::host_path::{
 pub use crate::source::{DirectorySource, FileSource};
 #[cfg(feature = "staging-faults")]
 pub use crate::staging::StagingFaults;
-pub use crate::staging::{StagedBatch, StagedFile};
+pub use crate::staging::{StagedBatch, StagedFile, StagedTree};
 pub use crate::unpacked::UnpackedDirectory;
 pub use crate::written::WrittenFiles;

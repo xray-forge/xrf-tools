@@ -57,10 +57,10 @@ through these types:
   - a name ending in a dot or a space: Windows drops it, so the file takes another name.
 - `HostDestination::new(root, policy)` writes below a root, one component at a time:
   - `create_directory`;
-  - `stage_file`, which creates the parents and streams the file into a `StagedBatch`;
   - `prepare_file`, which creates the parents and returns the path;
   - `resolve_file`, which checks what exists and creates nothing, for a writer that reads its target first or has a dry
-    run.
+    run;
+  - `StagedTree::open(&destination)`, for a run that writes many files below it.
 - `HostLinkPolicy::Follow` (the default) writes through links, junctions and mod-manager overlays. `Refuse` refuses any
   link below the root, and on Windows any reparse point, for an untrusted destination. The root itself is never
   inspected.
@@ -159,13 +159,27 @@ fn main() -> std::io::Result<()> {
 - Errors name the file. A refused rename leaves those before it replaced and the rest as they were; to put all back,
   commit through [xrf-vfs](../xrf-vfs/README.md).
 
+### A tree of files below one destination
+
+A command that fills a directory (an unpack, a build) opens a `StagedTree` on its `HostDestination`, writes each file
+with `write_file`, and publishes once. The tree chooses how to stage, so the command does not:
+
+- **The destination is new or empty.** There is nothing to protect, so files are written once, under their own names, in
+  one hidden directory inside the destination. Publishing renames its top-level entries out.
+- **The destination holds anything.** Every file goes through a `StagedBatch`, a rename each, which takes about 3 times
+  as long over many small files.
+
+Nothing shows before `publish` either way, and a tree dropped before it leaves nothing. A destination holding only what
+killed runs left counts as empty. Publishing into an empty destination refuses to replace a file that appeared there
+since.
+
 ### Several files, each published by the caller
 
 - Stage each with `StagedFile::stage(target, sibling, contents)`, naming the sibling with
   `StagedFile::name_sibling(target, purpose)`.
 - Once all are staged, call `publish` on each.
 - A `StagedFile` dropped unpublished removes its sibling.
-- `StagedFile::is_sibling` recognizes any `.<name>.xrf-…` name, so a directory walk can skip leftovers.
+- `StagedFile::is_sibling` recognizes any `.<name>.xrf-…` name, a staged directory's included, so a directory walk can skip leftovers.
 
 ### Testing failures
 
