@@ -11,6 +11,7 @@ use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 
 use crate::camera::movement_camera::MovementCamera;
+use crate::character_body::CharacterBody;
 use crate::event::movement_event::MovementEvent;
 use crate::input::movement_input::MovementInput;
 use crate::mode::movement_mode::MovementMode;
@@ -303,24 +304,24 @@ fn tells_stamina_what_the_body_did_instead_of_spending_it() {
 }
 
 #[test]
-fn forgets_a_released_movers_actor_in_the_physics_world() {
+fn forgets_a_released_bodys_actor_in_the_physics_world() {
   let mut physics: PhysicsWorld = PhysicsWorld::new().expect("a world");
   let mut objects: ObjectRegistry = objects();
   let mut movement: TestMover = walking();
 
   step_once(&mut movement, &mut physics, &mut objects);
 
-  let mut movers: Store<Mover, Online> = Store::default();
+  let mut bodies: Store<CharacterBody, Online> = Store::default();
   let player: ObjectId = player_id();
 
-  movers.insert(player, movement.mover.clone(), 0);
+  bodies.insert(player, movement.body.clone(), 0);
   objects.release(player);
 
   let lifecycle: ObjectLifecycle = objects.take_lifecycle();
 
-  Movement::forget(&mut physics, &mut movers, &lifecycle).expect("the actor removed");
+  Movement::forget(&mut physics, &mut bodies, &lifecycle).expect("the actor removed");
 
-  assert!(movers.is_empty());
+  assert!(bodies.is_empty());
   assert!(
     movement
       .get_walk()
@@ -337,20 +338,24 @@ fn forgets_a_released_movers_actor_in_the_physics_world() {
 fn refuses_to_stand_or_walk_a_walker_outside_the_physics_world() {
   let config: MovementConfig = MovementConfig::default();
   let far: MovementCamera = MovementCamera::facing(Vec3::new(0.0, 2.0, -6000.0), MovementHeading::default());
-  let mut flying: Mover = Mover::new(MovementCamera::default(), MovementMode::Fly);
-  let mut walking: Mover = Mover::new(MovementCamera::default(), MovementMode::Walk);
+  let mut mover: Mover = Mover::new(MovementMode::Fly);
+  let mut flying: CharacterBody = CharacterBody::new(MovementCamera::default());
+  let mut walking: CharacterBody = CharacterBody::new(MovementCamera::default());
 
-  assert_eq!(flying.stand(far, &config), Ok(()));
+  assert_eq!(flying.stand(far, MovementMode::Fly, &config), Ok(()));
   assert_eq!(flying.get_camera(), &far);
   assert!(matches!(
-    flying.toggle_mode(&config),
+    mover.toggle_mode(&flying, &config),
     Err(MovementError::OutsidePhysics { feet }) if feet.z == -6000.0
   ));
-  assert_eq!(flying.get_mode(), MovementMode::Fly);
+  assert_eq!(mover.get_mode(), MovementMode::Fly);
   assert!(matches!(
-    walking.stand(far, &config),
+    walking.stand(far, MovementMode::Walk, &config),
     Err(MovementError::OutsidePhysics { .. })
   ));
   assert_eq!(walking.get_camera(), &MovementCamera::default());
-  assert_eq!(walking.stand(MovementCamera::default(), &config), Ok(()));
+  assert_eq!(
+    walking.stand(MovementCamera::default(), MovementMode::Walk, &config),
+    Ok(())
+  );
 }

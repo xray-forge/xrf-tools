@@ -9792,6 +9792,7 @@ dependencies = [
  "xrf-error",
  "xrf-game-archive",
  "xrf-game-config",
+ "xrf-game-contract",
  "xrf-game-graph",
  "xrf-game-loop",
  "xrf-game-objects",

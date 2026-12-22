@@ -5,7 +5,9 @@ use uuid::Uuid;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::{ObjectCreature, ObjectId, ObjectLifecycle, ObjectRecord, ObjectRegistry, ObjectSwitching};
+use xrf_game_objects::{
+  ObjectCreature, ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching,
+};
 use xrf_level::{LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion};
 use xrf_math::glam::Vec3;
 use xrf_math::{Aabb, Vector3d};
@@ -17,12 +19,12 @@ use xrf_spawn::{
 use crate::config::navigation_config::NavigationConfig;
 use crate::formation::formation_context::FormationContext;
 use crate::formation::formation_slots::FormationSlots;
-use crate::locomotion::locomotion::Locomotion;
 use crate::locomotion::locomotion_config::LocomotionConfig;
-use crate::locomotion::locomotion_context::LocomotionContext;
-use crate::navigation::navigation::Navigation;
-use crate::navigation::navigation_context::NavigationContext;
+use crate::navigation::move_goal::MoveGoal;
+use crate::navigation::move_request::MoveRequest;
 use crate::navigation::navigation_grid::NavigationGrid;
+use crate::navigation::navigation_location::NavigationLocation;
+use crate::navigation::navigation_raycast::NavigationRaycast;
 use crate::patrol::patrol_command::PatrolCommand;
 use crate::patrol::patrol_command_context::PatrolCommandContext;
 use crate::patrol::patrol_context::PatrolContext;
@@ -30,6 +32,9 @@ use crate::patrol::patrol_error::PatrolError;
 use crate::patrol::patrol_route_type::PatrolRouteType;
 use crate::patrol::patrol_routes::PatrolRoutes;
 use crate::state::navigation_stores::NavigationStores;
+use crate::steering::steering::Steering;
+use crate::steering::steering_context::SteeringContext;
+use crate::steering::steering_output::SteeringOutput;
 
 /// Level the test creatures and patrols stand on.
 pub(crate) const LEVEL: u8 = 108;
@@ -210,27 +215,40 @@ pub(crate) fn navigation_grid() -> NavigationGrid {
     node(2, 0, 1_000, flat, [3, NO_LINK, NO_LINK, NO_LINK]),
   ];
 
-  create_grid(&nodes, 4, 2)
+  create_grid(&nodes, Vec3::ZERO, 4, 2)
 }
 
 /// Creates a grid of one-metre cells from the origin, three along x by three along z, each flat at its height by
 /// column then row, in thousandths of a metre, and linked across its four sides. Node `column * 3 + row` is its cell's.
 pub(crate) fn square_grid(heights: [[u16; 3]; 3]) -> NavigationGrid {
-  let nodes: Vec<LevelAiNode> = (0..9)
+  create_field(Vec3::ZERO, 3, 3, |column, row| heights[column as usize][row as usize])
+}
+
+/// Creates a flat grid at the ground of every test patrol and squad: from 5 m before the origin to 35 m past it along x
+/// and 15 m along z.
+pub(crate) fn ground_grid() -> NavigationGrid {
+  create_field(Vec3::new(-5.0, 0.0, -5.0), 41, 21, |_, _| 0)
+}
+
+/// Creates a grid of one-metre cells from `origin`, `columns` along x by `rows` along z, each flat at its `height` by
+/// column and row, in thousandths of a metre, and linked across its four sides.
+fn create_field(origin: Vec3, columns: u8, rows: u8, height: impl Fn(u32, u32) -> u16) -> NavigationGrid {
+  let (width, depth): (u32, u32) = (u32::from(columns), u32::from(rows));
+  let nodes: Vec<LevelAiNode> = (0..width * depth)
     .map(|index: u32| {
-      let (column, row): (u32, u32) = (index / 3, index % 3);
+      let (column, row): (u32, u32) = (index / depth, index % depth);
       let links: [u32; 4] = [
-        if column > 0 { index - 3 } else { NO_LINK },
-        if row < 2 { index + 1 } else { NO_LINK },
-        if column < 2 { index + 3 } else { NO_LINK },
+        if column > 0 { index - depth } else { NO_LINK },
+        if row + 1 < depth { index + 1 } else { NO_LINK },
+        if column + 1 < width { index + depth } else { NO_LINK },
         if row > 0 { index - 1 } else { NO_LINK },
       ];
 
-      grid_node(index, heights[column as usize][row as usize], links)
+      grid_node(index, height(column, row), links)
     })
     .collect();
 
-  create_grid(&nodes, 3, 3)
+  create_grid(&nodes, origin, columns, rows)
 }
 
 /// Creates a flat node at `height` in packed cell `cell`.
@@ -246,16 +264,20 @@ fn grid_node(cell: u32, height: u16, links: [u32; 4]) -> LevelAiNode {
   }
 }
 
-/// Creates the grid of `nodes` over `columns` by `rows` one-metre cells, heights to 65.535 m.
-fn create_grid(nodes: &[LevelAiNode], columns: u8, rows: u8) -> NavigationGrid {
+/// Creates the grid of `nodes` over `columns` by `rows` one-metre cells from `origin`, heights to 65.535 m over it.
+fn create_grid(nodes: &[LevelAiNode], origin: Vec3, columns: u8, rows: u8) -> NavigationGrid {
   let header: LevelAiHeader = LevelAiHeader {
     version: LevelAiVersion::CsCop as u32,
     count: nodes.len() as u32,
     size: 1.0,
     size_y: 65.535,
     bounds: Aabb {
-      min: Vector3d::new(0.0, 0.0, 0.0),
-      max: Vector3d::new(f32::from(columns - 1), 65.535, f32::from(rows - 1)),
+      min: Vector3d::new(origin.x, origin.y, origin.z),
+      max: Vector3d::new(
+        origin.x + f32::from(columns - 1),
+        origin.y + 65.535,
+        origin.z + f32::from(rows - 1),
+      ),
     },
     guid: Uuid::nil(),
   };
@@ -330,8 +352,8 @@ pub(crate) fn create_squad(objects: &mut ObjectRegistry, members: &[ObjectId]) -
   squad
 }
 
-/// The goal, navigation and locomotion layers over a registry, stepped as the game state steps them: patrol,
-/// formation, navigation, then locomotion, each followed by the hand-off of what the registry did.
+/// The goal sources and steering over a registry, stepped as the game state steps them: patrol, formation, then every
+/// creature's steering before any moves, and at last a body that does exactly what steering asked.
 pub(crate) struct World {
   pub(crate) objects: ObjectRegistry,
   pub(crate) player: ObjectId,
@@ -339,6 +361,7 @@ pub(crate) struct World {
   pub(crate) config: NavigationConfig,
   pub(crate) patrols: GamePatrols,
   pub(crate) graph: GameGraph,
+  pub(crate) grid: NavigationGrid,
   pub(crate) stores: NavigationStores,
 }
 
@@ -346,7 +369,8 @@ impl World {
   /// Seed of the test game.
   pub(crate) const SEED: u64 = 7;
 
-  /// Creates the layers over the test data with a player at the origin of [`LEVEL`], ten milliseconds a tick.
+  /// Creates the world over the test data and its flat ground with a player at the origin of [`LEVEL`], ten
+  /// milliseconds a tick.
   pub(crate) fn new() -> Self {
     let mut objects: ObjectRegistry = ObjectRegistry::default();
     let player: ObjectId = create(&mut objects, "actor", ClsId::SActor, Vec3::ZERO, LEVEL);
@@ -358,6 +382,7 @@ impl World {
       config: config(),
       patrols: patrols(),
       graph: graph(),
+      grid: ground_grid(),
       stores: NavigationStores::default(),
     }
   }
@@ -396,8 +421,37 @@ impl World {
     })
   }
 
-  /// Steps the layers one tick.
+  /// Steps the sources, steering and bodies one tick.
   pub(crate) fn step(&mut self) {
+    self.step_patrols();
+    self.step_formation();
+
+    let creatures: Vec<ObjectId> = self
+      .objects
+      .get_creatures()
+      .iter()
+      .map(|(id, _)| id)
+      .filter(|id| *id != self.player)
+      .collect();
+    let steered: Vec<(ObjectId, SteeringOutput)> = creatures
+      .into_iter()
+      .filter_map(|id| {
+        let request: Option<MoveRequest> = self.find_goal(id).map(MoveRequest::Go);
+
+        Some((id, self.steer(id, request, None)?))
+      })
+      .collect();
+
+    for (id, output) in steered {
+      self.walk(id, output);
+    }
+
+    self.apply_deferred();
+    self.time.tick += 1;
+  }
+
+  /// Steps the patrol routes alone.
+  pub(crate) fn step_patrols(&mut self) {
     PatrolRoutes::step(
       &self.time,
       PatrolContext {
@@ -406,27 +460,54 @@ impl World {
         seed: Self::SEED,
       },
     );
-    self.apply_deferred();
-    self.step_formation();
-    Navigation::step(
+  }
+
+  /// Steers `id` alone as `request` and `focus` ask, moving nothing.
+  pub(crate) fn steer(
+    &mut self,
+    id: ObjectId,
+    request: Option<MoveRequest>,
+    focus: Option<Vec3>,
+  ) -> Option<SteeringOutput> {
+    Steering::steer(
       &self.time,
-      NavigationContext {
-        stores: &mut self.stores,
-        objects: &self.objects,
-      },
-    );
-    self.apply_deferred();
-    Locomotion::step(
-      &self.time,
-      LocomotionContext {
+      SteeringContext {
+        id,
+        request,
+        focus,
         config: &self.config,
-        stores: &mut self.stores,
-        objects: &mut self.objects,
-        navigation_grid: None,
+        paths: &mut self.stores.paths,
+        objects: &self.objects,
+        navigation_grid: Some(&self.grid),
+      },
+    )
+  }
+
+  /// Moves `id` for a tick as `output` asks, as a body walking on the AI map does.
+  pub(crate) fn walk(&mut self, id: ObjectId, SteeringOutput { velocity, heading }: SteeringOutput) {
+    let place: ObjectPlace = self.objects.get_place(id).expect("a place");
+    let to: Vec3 = place.position + velocity * self.time.step.as_secs_f32();
+    let location: Option<NavigationLocation> = self
+      .grid
+      .raycast(place.position, place.level_vertex, to)
+      .map(|walk: NavigationRaycast| walk.location);
+
+    self.objects.move_to(
+      id,
+      ObjectPlace {
+        position: location.map_or(place.position, |location| location.position),
+        level_vertex: location.map_or(place.level_vertex, |location| Some(location.level_vertex)),
+        direction: heading.turn_angles(place.direction),
+        ..place
       },
     );
-    self.apply_deferred();
-    self.time.tick += 1;
+  }
+
+  /// Returns where `id`'s sources send it, its formation slot before its patrol; `None` without either.
+  pub(crate) fn find_goal(&self, id: ObjectId) -> Option<MoveGoal> {
+    let slot: Option<MoveGoal> = self.stores.slots.get(id).and_then(|slot| slot.goal);
+
+    slot.or_else(|| self.stores.routes.get(id).map(|route| route.goal))
   }
 
   /// Steps the formation slots alone, then hands on what the registry did.

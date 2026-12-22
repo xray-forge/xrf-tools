@@ -27,7 +27,7 @@ use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, InventoryMut};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopObserver, LoopSession, LoopStepper};
-use xrf_game_movement::{MovementCamera, MovementConfig, MovementInput, MovementMode, Mover, WalkMode, WalkStance};
+use xrf_game_movement::{MovementCamera, MovementConfig, MovementInput, MovementMode, WalkMode, WalkStance};
 use xrf_game_navigation::{LocomotionConfig, NavigationConfig, NavigationGrid, PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports};
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
@@ -224,7 +224,7 @@ pub fn state() -> GameState {
 
 /// Creates the same new game flying at the origin over `physics`'s level.
 pub(crate) fn state_in(physics: PhysicsWorld) -> GameState {
-  state_on(physics, Mover::new(MovementCamera::default(), MovementMode::Fly))
+  state_on(physics, MovementCamera::default(), MovementMode::Fly)
 }
 
 /// Creates the same new game on foot: the player standing at the origin of a 400 m floor at `y = 0`, looking along the
@@ -234,14 +234,12 @@ pub fn walking_state() -> GameState {
 
   state_on(
     floor(),
-    Mover::new(
-      MovementCamera::looking_at(Vec3::new(0.0, eye, 0.0), Vec3::new(0.0, eye, 1.0)),
-      MovementMode::Walk,
-    ),
+    MovementCamera::looking_at(Vec3::new(0.0, eye, 0.0), Vec3::new(0.0, eye, 1.0)),
+    MovementMode::Walk,
   )
 }
 
-fn state_on(physics: PhysicsWorld, mover: Mover) -> GameState {
+fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -> GameState {
   let mut objects: ObjectRegistry = ObjectRegistry::default();
 
   for index in 0..STALKERS {
@@ -273,7 +271,7 @@ fn state_on(physics: PhysicsWorld, mover: Mover) -> GameState {
       objects,
       player: player_id(),
       random: RandomStreams::new(7),
-      stores: GameStores::of_player(player_id(), mover),
+      stores: GameStores::of_player(player_id(), camera, mode),
     },
     progress: GameProgress {
       time: GameTime::new(GameClock::default()),
@@ -363,7 +361,7 @@ pub fn follow_patrol() -> PatrolCommand {
 }
 
 /// Creates the test game with patrol `walk` on its level by stalker 1, every stalker a living creature walking at 1.1
-/// m/s, and stalker 1 online.
+/// m/s, and stalker 1 online, on the ground of [`navigation_grid`].
 pub fn patrol_state() -> GameState {
   let mut state: GameState = state();
   let point = |name: &str, x: f32, z: f32| PatrolPoint {
@@ -413,6 +411,8 @@ pub fn patrol_state() -> GameState {
   }
 
   objects.bring_online(walker_id(), 0);
+  state.level.navigation_grid = Some(navigation_grid(0));
+
   let configs: &mut GameStaticData = static_data_mut(&mut state);
 
   configs.graph = Arc::new(graph());
@@ -432,11 +432,14 @@ pub fn patrol_state() -> GameState {
   state
 }
 
-/// Creates a navigation grid of one-metre cells under the patrol state's patrol, x from -5 to 5 and z from 15 to 30,
-/// flat at `height` in thousandths of a metre, each node linked across its four sides.
+/// Rows of [`navigation_grid`] along z, which its nodes count first: a column's nodes follow each other.
+pub(crate) const GRID_ROWS: u32 = 51;
+
+/// Creates a navigation grid of one-metre cells under the patrol state's patrol and squad, x from -5 to 5 and z from 15
+/// to 65, flat at `height` in thousandths of a metre, each node linked across its four sides.
 pub fn navigation_grid(height: u16) -> NavigationGrid {
   const NO_LINK: u32 = (1 << 23) - 1;
-  let (columns, rows): (u32, u32) = (11, 16);
+  let (columns, rows): (u32, u32) = (11, GRID_ROWS);
   let index = |column: u32, row: u32| {
     if column < columns && row < rows {
       column * rows + row
@@ -468,7 +471,7 @@ pub fn navigation_grid(height: u16) -> NavigationGrid {
     size_y: 65.535,
     bounds: Aabb {
       min: Vector3d::new(-5.0, 0.0, 15.0),
-      max: Vector3d::new(5.0, 65.535, 30.0),
+      max: Vector3d::new(5.0, 65.535, 65.0),
     },
     guid: Uuid::nil(),
   };

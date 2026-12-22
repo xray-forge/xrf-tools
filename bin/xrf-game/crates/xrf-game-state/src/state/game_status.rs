@@ -28,8 +28,8 @@ impl GameStatus {
       time_of_day: state.progress.time.get_time_of_day(),
       time_factor: state.progress.time.get_clock().factor,
       camera: state
-        .get_player_mover()
-        .map(|mover| *mover.get_camera())
+        .get_player_body()
+        .map(|body| *body.get_camera())
         .unwrap_or_default(),
       alife: state
         .world

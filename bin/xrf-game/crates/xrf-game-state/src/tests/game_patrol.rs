@@ -2,11 +2,12 @@ use xrf_game_animation::{CreatureCycle, CreatureMotion};
 use xrf_game_loop::{LoopState, LoopStepper};
 use xrf_game_navigation::{NavigationGrid, PatrolCommand, PatrolRouteType};
 use xrf_game_objects::ObjectPlace;
-use xrf_math::glam::{Vec3, Vec3Swizzles};
+use xrf_math::glam::Vec3;
 
 use crate::fixtures::fixture_digests::{assert_same_digests, take_digests};
 use crate::fixtures::fixture_states::{
-  PATROL, STEP, follow_patrol, navigation_grid, patrol_state, squad_id, squad_members, squad_state, walker_id,
+  GRID_ROWS, PATROL, STEP, follow_patrol, navigation_grid, patrol_state, squad_id, squad_members, squad_state,
+  walker_id,
 };
 use crate::state::digest::game_state_digests::GameStateDigests;
 use crate::state::game_command::GameCommand;
@@ -131,7 +132,7 @@ fn walks_a_squads_follow_and_stop_to_the_same_digests_every_time() {
   assert!(followers_walked, "the followers came up behind their commander");
   assert!(walker_at(&walked.stepper).distance(start) > 3.0);
   assert!(walked.stepper.get_state().world.stores.navigation.slots.is_empty());
-  assert!(walked.stepper.get_state().world.stores.navigation.requests.is_empty());
+  assert!(walked.stepper.get_state().world.stores.navigation.paths.is_empty());
 
   let again: Session = step_session(squad_state(), squad_commands_at, |_, _| {});
 
@@ -199,47 +200,49 @@ fn a_following_creature_plays_its_walk_from_the_tick_it_set_off() {
   assert_eq!(motion_at(&stepper).started, walking.started, "the walk plays on");
 }
 
-#[test]
-fn walks_a_creature_on_the_levels_ai_map_and_toward_its_points_on_a_level_without_one() {
-  let walked = |navigation_grid: Option<NavigationGrid>| -> ObjectPlace {
-    let mut state: GameState = patrol_state();
+/// Follows the patrol for three seconds on a level of `navigation_grid`, answering where the walker then stands.
+fn follow_on(navigation_grid: Option<NavigationGrid>) -> ObjectPlace {
+  let mut state: GameState = patrol_state();
 
-    state.level.navigation_grid = navigation_grid;
+  state.level.navigation_grid = navigation_grid;
 
-    let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, state);
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, state);
 
-    stepper
-      .step([GameCommand::World(GameWorldCommand::Patrol(follow_patrol()))])
-      .expect("a step");
+  stepper
+    .step([GameCommand::World(GameWorldCommand::Patrol(follow_patrol()))])
+    .expect("a step");
 
-    for _ in 0..300 {
-      stepper.step([]).expect("a step");
-    }
+  for _ in 0..300 {
+    stepper.step([]).expect("a step");
+  }
 
-    stepper
-      .get_state()
-      .world
-      .objects
-      .get_place(walker_id())
-      .expect("the walker's place")
-  };
-  let on_map: ObjectPlace = walked(Some(navigation_grid(250)));
-  let off_map: ObjectPlace = walked(None);
-
-  // The same way across the ground, the map standing the walker on its plane and naming the node under it; without
-  // one, at the patrol points' height on the points' own vertex.
-  assert_eq!(on_map.position.xz(), off_map.position.xz());
-  assert!(
-    off_map.position.distance(Vec3::new(0.0, 0.0, 20.0)) > 1.0,
-    "{}",
-    off_map.position
+  assert_eq!(
+    stepper.get_state().world.stores.navigation.routes.contains(walker_id()),
+    stepper.get_state().level.navigation_grid.is_some(),
+    "a walk that cannot be made ends"
   );
-  assert!((on_map.position.y - 0.25).abs() < 1e-4, "{}", on_map.position);
-  assert_eq!(off_map.position.y, 0.0);
 
-  let column: u32 = (on_map.position.x + 5.0 + 0.5).floor() as u32;
-  let row: u32 = (on_map.position.z - 15.0 + 0.5).floor() as u32;
+  stepper
+    .get_state()
+    .world
+    .objects
+    .get_place(walker_id())
+    .expect("the walker's place")
+}
 
-  assert_eq!(on_map.level_vertex, Some(column * 16 + row));
-  assert_eq!(off_map.level_vertex, Some(40));
+/// The level's AI map is the ground creatures walk on: it stands them on its plane and names the node under them, and
+/// on a level without one they stand.
+#[test]
+fn walks_a_creature_on_the_levels_ai_map_and_stands_it_without_one() {
+  let walked: ObjectPlace = follow_on(Some(navigation_grid(250)));
+  let start: Vec3 = Vec3::new(0.0, 0.0, 20.0);
+
+  assert!(walked.position.distance(start) > 1.0, "{}", walked.position);
+  assert!((walked.position.y - 0.25).abs() < 1e-4, "{}", walked.position);
+
+  let column: u32 = (walked.position.x + 5.0 + 0.5).floor() as u32;
+  let row: u32 = (walked.position.z - 15.0 + 0.5).floor() as u32;
+
+  assert_eq!(walked.level_vertex, Some(column * GRID_ROWS + row));
+  assert_eq!(follow_on(None).position, start);
 }

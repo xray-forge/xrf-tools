@@ -9,7 +9,7 @@ use xrf_random::{RandomAddress, RandomStream};
 use crate::formation::formation_context::FormationContext;
 use crate::formation::formation_slots::FormationSlots;
 use crate::locomotion::locomotion_settings::LocomotionSettings;
-use crate::navigation::move_request::MoveRequest;
+use crate::navigation::move_goal::MoveGoal;
 use crate::navigation::move_status::MoveStatus;
 use crate::patrol::patrol_command::PatrolCommand;
 use crate::patrol::patrol_command_context::PatrolCommandContext;
@@ -19,10 +19,10 @@ use crate::patrol::patrol_route::PatrolRoute;
 use crate::patrol::patrol_route_type::PatrolRouteType;
 
 /// Patrol route followers, a game loop system and a goal source: each following creature walks a spawn patrol from
-/// its nearest point, asking navigation to move it to one point at a time at its walking speed. Once a point is
-/// reached it walks on by a link drawn by weight, never straight back while another leads on; at a dead end its route
-/// type says whether it turns back or stops. A squad's first member walks the route, its other members following in
-/// formation slots. It keeps no state: the routes live in the world's navigation stores, the patrols in the game's
+/// its nearest point, one point at a time at its walking speed, its route holding that point as its goal. Once a point
+/// is reached it walks on by a link drawn by weight, never straight back while another leads on; at a dead end its
+/// route type says whether it turns back or stops. A squad's first member walks the route, its other members following
+/// in formation slots. It keeps no state: the routes live in the world's navigation stores, the patrols in the game's
 /// static data, lent by its contexts. xray16: `CPatrolPathManager`.
 #[derive(Clone, Copy, Debug)]
 pub struct PatrolRoutes;
@@ -43,15 +43,20 @@ impl PatrolRoutes {
     }
   }
 
-  /// Walks on every follower whose point navigation reached, in id order, each fork drawn from the game's seed, the
-  /// follower and the tick; ends the follow of one whose walk ended or failed.
+  /// Walks on every follower that reached its point, in id order, each fork drawn from the game's seed, the follower
+  /// and the tick; ends the follow of one whose walk ended or failed. One a stronger source moves waits where its route
+  /// stands.
   pub fn step(time: &LoopTime, PatrolContext { patrols, stores, seed }: PatrolContext<'_>) {
     let tick: u64 = time.tick;
     let followers: Vec<ObjectId> = stores.routes.iter().map(|(id, _)| id).collect();
     let mut ended: Vec<ObjectId> = Vec::new();
 
     for id in followers {
-      match stores.statuses.get(id).copied() {
+      let Some(route) = stores.routes.get(id) else {
+        continue;
+      };
+
+      match stores.get_status(id, &route.goal) {
         Some(MoveStatus::Reached) => {}
         Some(MoveStatus::Failed) => {
           ended.push(id);
@@ -61,9 +66,6 @@ impl PatrolRoutes {
         Some(MoveStatus::Moving) | None => continue,
       }
 
-      let Some(route) = stores.routes.get(id) else {
-        continue;
-      };
       let mut random: RandomStream = RandomStream::new(
         seed,
         RandomAddress {
@@ -74,34 +76,28 @@ impl PatrolRoutes {
         },
       );
       // The walk goes on at the speed it started at.
-      let next: Option<(u32, &GamePatrolPoint, f32)> = patrols.get(&route.patrol).and_then(|patrol| {
+      let next: Option<PatrolRoute> = patrols.get(&route.patrol).and_then(|patrol| {
         let next: u32 = Self::pick_next(patrol, route, &mut random)?;
+        let point: &GamePatrolPoint = patrol.points.get(usize::try_from(next).ok()?)?;
 
-        Some((
-          next,
-          patrol.points.get(usize::try_from(next).ok()?)?,
-          stores.requests.get(id)?.speed,
-        ))
+        Some(PatrolRoute {
+          point: next,
+          previous: Some(route.point),
+          goal: Self::create_goal(point, route.goal.speed),
+          ..route.clone()
+        })
       });
-      let Some((next, point, speed)) = next else {
-        ended.push(id);
 
-        continue;
-      };
-
-      if let Some(mut route) = stores.routes.get_mut(id, tick) {
-        let previous: u32 = route.point;
-
-        route.previous = Some(previous);
-        route.point = next;
+      match next {
+        Some(next) => {
+          stores.routes.insert(id, next, tick);
+        }
+        None => ended.push(id),
       }
-
-      stores.request_move(id, Self::create_request(point, speed), tick);
     }
 
     for id in ended {
       stores.routes.remove(id);
-      stores.abort_move(id);
     }
   }
 
@@ -203,9 +199,7 @@ impl PatrolRoutes {
 
     if let Some((_, followers)) = members.split_first() {
       for follower in followers.iter().copied() {
-        if stores.routes.remove(follower).is_some() {
-          stores.abort_move(follower);
-        }
+        stores.routes.remove(follower);
       }
 
       FormationSlots::assign(
@@ -224,7 +218,7 @@ impl PatrolRoutes {
   }
 
   /// Starts creature `id` following `patrol` under `route_type` once every check passes, writing nothing otherwise; a
-  /// formation slot it held is released.
+  /// formation slot it held is released and its path ended, whose result may be of the very point it starts at.
   fn start(
     id: ObjectId,
     patrol: &str,
@@ -278,10 +272,11 @@ impl PatrolRoutes {
         point: start,
         previous: None,
         route_type,
+        goal: Self::create_goal(point, settings.max_walk_speed),
       },
       tick,
     );
-    stores.request_move(id, Self::create_request(point, settings.max_walk_speed), tick);
+    stores.paths.remove(id);
 
     Ok(())
   }
@@ -323,8 +318,7 @@ impl PatrolRoutes {
     Ok((game_patrol, record))
   }
 
-  /// Ends object `object`'s follow or formation slot and its move request; for a squad, its commander's follow and
-  /// every slot behind it.
+  /// Ends object `object`'s follow or formation slot; for a squad, its commander's follow and every slot behind it.
   fn stop(object: u64, context: PatrolCommandContext<'_>) -> Result<(), PatrolError> {
     let PatrolCommandContext { stores, objects, .. } = context;
     let id: ObjectId = ObjectId::of_raw(object).ok_or(PatrolError::NotFollowing { object })?;
@@ -340,8 +334,6 @@ impl PatrolRoutes {
         return Err(PatrolError::NotFollowing { object });
       }
 
-      stores.abort_move(commander);
-
       return Ok(());
     }
 
@@ -351,18 +343,15 @@ impl PatrolRoutes {
       return Err(PatrolError::NotFollowing { object });
     }
 
-    stores.abort_move(id);
-
     Ok(())
   }
 
-  /// Creates the request to walk to `point` at `speed`, reached within X-Ray's distance.
-  fn create_request(point: &GamePatrolPoint, speed: f32) -> MoveRequest {
-    MoveRequest {
-      goal: point.position,
-      level_vertex: point.level_vertex,
+  /// Creates the goal of walking to `point` at `speed`, reached within X-Ray's distance.
+  fn create_goal(point: &GamePatrolPoint, speed: f32) -> MoveGoal {
+    MoveGoal {
+      position: point.position,
       speed,
-      acceptance_radius: MoveRequest::ACCEPTANCE_RADIUS,
+      acceptance_radius: MoveGoal::ACCEPTANCE_RADIUS,
     }
   }
 }

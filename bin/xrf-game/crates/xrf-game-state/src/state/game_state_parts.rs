@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_game_config::ConfigSource;
-use xrf_game_movement::Mover;
+use xrf_game_movement::{MovementCamera, MovementMode};
 use xrf_game_sound::SoundRangeSource;
 use xrf_gamemtl::GameMtlFile;
 use xrf_job::parallel::ThreadPool;
@@ -12,13 +12,15 @@ use crate::state::level::game_level_map::GameLevelMap;
 use crate::state::level::game_level_visuals::GameLevelVisuals;
 
 /// What a new game's state is built from beside its start: the seed its draws are keyed by, the rules it is played by,
-/// the player's mover, the run's configs and materials, its sounds, the level's visuals, physics and map, and the pool
-/// bodies, shells and sounds are read on.
+/// where the player stands and how it moves, the run's configs and materials, its sounds, the level's visuals, physics
+/// and map, and the pool bodies, shells and sounds are read on.
 pub struct GameStateParts<'a> {
   pub seed: u64,
   pub rules: GameRules,
-  /// The player's movement, standing at the level's start camera in the request's mode.
-  pub mover: Mover,
+  /// The player's eye, at the level's start camera.
+  pub camera: MovementCamera,
+  /// How the player moves, as the request asks.
+  pub mode: MovementMode,
   /// The run's configs, which the state keeps for what play reads of them.
   pub configs: Arc<dyn ConfigSource>,
   /// The run's game materials.

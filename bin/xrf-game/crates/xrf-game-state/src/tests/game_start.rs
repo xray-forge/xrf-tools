@@ -7,7 +7,7 @@ use std::time::Duration;
 use xrf_character::Characters;
 use xrf_engine_target::XrayEngine;
 use xrf_game_config::ConfigIssues;
-use xrf_game_movement::{MovementCamera, MovementMode, Mover};
+use xrf_game_movement::{MovementCamera, MovementMode};
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_gamemtl::GameMtlFile;
 use xrf_job::testing::create_test_pool;
@@ -48,7 +48,8 @@ fn start(system: &str, sounds: Arc<FixtureSoundRanges>) -> GameState {
     GameStateParts {
       seed: SEED,
       rules: GameRules::default(),
-      mover: Mover::new(MovementCamera::looking_at(START, START + Vec3::Z), MovementMode::Walk),
+      camera: MovementCamera::looking_at(START, START + Vec3::Z),
+      mode: MovementMode::Walk,
       configs,
       materials: &GameMtlFile::new(Vec::new(), Vec::new()),
       sounds,

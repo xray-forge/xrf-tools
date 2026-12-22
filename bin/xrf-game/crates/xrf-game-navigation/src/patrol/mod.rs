@@ -1,4 +1,4 @@
-//! Goal layer: patrol route followers writing move requests.
+//! Goal layer: patrol routes, each holding the point its follower walks to.
 
 pub(crate) mod patrol_command;
 pub(crate) mod patrol_command_context;

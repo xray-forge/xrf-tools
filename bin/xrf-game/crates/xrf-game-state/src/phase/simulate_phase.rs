@@ -3,10 +3,6 @@ use xrf_game_alife::{Alife, AlifeContext};
 use xrf_game_animation::{CreatureMotions, CreatureMotionsContext};
 use xrf_game_body::CreatureBodiesContext;
 use xrf_game_loop::{LoopSystem, LoopTime};
-use xrf_game_navigation::{
-  FormationContext, FormationSlots, Locomotion, LocomotionContext, Navigation, NavigationContext, PatrolContext,
-  PatrolRoutes,
-};
 use xrf_game_sound::{MaterialContact, MaterialSounds, MaterialSoundsContext};
 use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
@@ -48,42 +44,6 @@ impl GameState {
             contacts: &contacts,
             hooks: &self.hooks.sound,
             cues: self.channels.contact_cues.write(&phase),
-          },
-        );
-      }
-      SimulateSystem::Patrol => PatrolRoutes::step(
-        time,
-        PatrolContext {
-          patrols: &self.static_data.patrols,
-          stores: &mut self.world.stores.navigation,
-          seed: self.world.random.get_seed(),
-        },
-      ),
-      SimulateSystem::Formation => FormationSlots::step(
-        time,
-        FormationContext {
-          config: &self.static_data.navigation,
-          stores: &mut self.world.stores.navigation,
-          objects: &self.world.objects,
-        },
-      ),
-      SimulateSystem::Navigation => Navigation::step(
-        time,
-        NavigationContext {
-          stores: &mut self.world.stores.navigation,
-          objects: &self.world.objects,
-        },
-      ),
-      SimulateSystem::Locomotion => {
-        let GameWorld { objects, stores, .. } = &mut self.world;
-
-        Locomotion::step(
-          time,
-          LocomotionContext {
-            config: &self.static_data.navigation,
-            stores: &mut stores.navigation,
-            objects,
-            navigation_grid: self.level.navigation_grid.as_ref(),
           },
         );
       }

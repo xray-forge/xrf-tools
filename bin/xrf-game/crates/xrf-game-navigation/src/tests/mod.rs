@@ -1,9 +1,9 @@
 mod fixtures;
 mod formation_slots;
-mod locomotion;
 mod locomotion_config;
-mod navigation;
 mod navigation_grid;
 mod navigation_raycast;
+mod path_follower;
 mod patrol_error;
 mod patrol_routes;
+mod steering;

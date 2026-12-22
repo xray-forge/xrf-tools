@@ -25,9 +25,11 @@ depends on another.
 
 ## Intent
 
-- `CreatureIntent` holds what a creature's controller asks of its body each tick: the movement keys held, the
-  heading to face and where to aim the firearm. Player input and AI controllers write it the same way. The body's
+- `CreatureIntent` holds what a creature's controller asks of its body each tick: a `MoveInput`, the heading to face
+  and where to aim the firearm. Player input and AI controllers write it the same way. The body's
   systems read it and never write it.
+- `MoveInput` is how to move: `Keys`, a `MovementInputState` the body's own rules turn into motion, or `Velocity`,
+  worked out by an AI already.
 - `CreatureRequests` holds one-shot requests: use-key presses, firearm commands and items to use, each list in the
   order given. The system that acts on a part consumes all of it at its next step. A creature with no requests has no
   row.
@@ -37,7 +39,8 @@ depends on another.
   - `apply` takes a `MovementInputKind`: a press or release, a lean toggle, or every key released.
   - `get_lean` returns the requested `MovementLean`, or none when both sides are requested at once.
 - `MovementHeading` is a yaw and pitch in engine space, in radians, with no roll. `of` returns a direction's heading,
-  `turned` turns it with pitch clamped short of vertical, and `get_rotation` returns its rotation.
+  `of_angles` and `turn_angles` read and turn an object record's angles, whose yaw has the opposite sign, `turned` turns
+  it with pitch clamped short of vertical, and `get_rotation` returns its rotation.
 - `WeaponCommand` is a request to the firearm in hand: press or release the trigger or sights, reload, switch to the
   next ammo type, or switch to the next or previous fire mode.
 

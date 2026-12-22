@@ -127,10 +127,10 @@ impl GameState {
     // The saved walkers stand first, so a refused one leaves the replaced state whole.
     if let Err(error) = Movement::rebind(
       &mut self.level.physics,
-      &mut world.stores.movers,
+      &mut world.stores.character_bodies,
       &self.static_data.movement,
     ) {
-      Movement::release(&mut self.level.physics, &mut world.stores.movers)?;
+      Movement::release(&mut self.level.physics, &mut world.stores.character_bodies)?;
 
       return Err(error);
     }
@@ -147,7 +147,7 @@ impl GameState {
 
     // The state is the save's from here: a walker of the replaced one the physics world no longer holds is a fault,
     // logged, that refuses nothing.
-    if let Err(error) = Movement::release(&mut self.level.physics, &mut replaced.stores.movers) {
+    if let Err(error) = Movement::release(&mut self.level.physics, &mut replaced.stores.character_bodies) {
       log::error!("A walking actor of the state a load replaced did not leave the physics world: {error}");
     }
 

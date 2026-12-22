@@ -152,6 +152,7 @@ impl WalkMode {
     input: &MovementInputState,
     state: &mut WalkState,
     WalkContext {
+      velocity: ground_velocity,
       sprint,
       physics,
       ladders,
@@ -176,6 +177,7 @@ impl WalkMode {
           eye,
           ..WalkState::default()
         };
+        *ground_velocity = Vec3::ZERO;
 
         character
       }
@@ -235,11 +237,11 @@ impl WalkMode {
       GroundState::OnGround => 1.0,
       GroundState::OnSteepGround | GroundState::InAir => self.air_control,
     };
-    let change: Vec3 = wanted - state.ground_velocity;
+    let change: Vec3 = wanted - *ground_velocity;
     // Stopping slows at least as hard as a run speeds up.
     let most: f32 = acceleration.max(self.walk_accel * self.run) * grip * seconds;
 
-    state.ground_velocity += change.clamp_length_max(most);
+    *ground_velocity += change.clamp_length_max(most);
 
     // Climbing goes as fast as the keys push, along the ladder: no gravity, no inertia (`clbClimbingUp`).
     // todo: hold the view's yaw within reach of the ladder's front while climbing, as `cam_SetLadder` clamps it.
@@ -248,7 +250,7 @@ impl WalkMode {
       .then(|| climbing.unwrap_or(Vec3::ZERO) * climber.control.length() * Self::SPEED_PER_ACCELERATION);
 
     if let Some(climb) = climb {
-      state.ground_velocity = Vec3::new(climb.x, 0.0, climb.z);
+      *ground_velocity = Vec3::new(climb.x, 0.0, climb.z);
     }
 
     let is_jump_held: bool = input.is_held(MovementAction::Up);
@@ -286,14 +288,14 @@ impl WalkMode {
     // The speed it meets the ground at, before the ground stops it.
     let impact: f32 = (-state.fall).max(0.0);
     // A long fall stops gaining speed at the cap, and the fall then keeps the speed the feet went down at.
-    let pushed: Vec3 = (state.ground_velocity + Vec3::Y * state.fall).clamp_length_max(Self::SPEED_LIMIT);
+    let pushed: Vec3 = (*ground_velocity + Vec3::Y * state.fall).clamp_length_max(Self::SPEED_LIMIT);
     // The held ladder stands in the way as its shell does, which the level's collision lacks.
     let velocity: Vec3 = match state.ladder.and_then(|held| ladders.get(held.index)) {
       Some(ladder) => ladder.block(&climber, pushed, seconds),
       None => pushed,
     };
 
-    state.ground_velocity = Vec3::new(velocity.x, 0.0, velocity.z);
+    *ground_velocity = Vec3::new(velocity.x, 0.0, velocity.z);
 
     let after: CharacterControllerState = physics.move_character(character, velocity, seconds)?;
     // Falling is never faster than the feet went down: ground that holds the actor, however steep it reads, keeps
@@ -318,7 +320,7 @@ impl WalkMode {
       state.air_time = 0.0;
       state.is_falling = false;
     } else if let Some(landing) = state.track_air(&after, impact, seconds) {
-      let slide: f32 = state.ground_velocity.length();
+      let slide: f32 = ground_velocity.length();
 
       events.push(MovementEvent::Landing(MovementLanding {
         crash: self.get_crash(impact, slide, &after, materials),
@@ -328,7 +330,7 @@ impl WalkMode {
 
     let eye: f32 = self.get_eye_height(state.stance);
     let pace: WalkPace = Self::get_pace(input, state, *sprint, capabilities);
-    let speed: f32 = climb.map_or(state.ground_velocity.length(), Vec3::length);
+    let speed: f32 = climb.map_or(ground_velocity.length(), Vec3::length);
 
     exertion.activity = Self::get_activity(pace, direction, speed);
     exertion.game_seconds = seconds * time_factor;

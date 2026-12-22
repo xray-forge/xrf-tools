@@ -12,6 +12,7 @@ use xrf_math::glam::{Quat, Vec3};
 use xrf_physics::{CharacterControllerId, CharacterControllerSettings, PhysicsWorld};
 
 use crate::camera::movement_camera::MovementCamera;
+use crate::character_body::CharacterBody;
 use crate::input::movement_input::MovementInput;
 use crate::ladder::ladder_climb::LadderClimb;
 use crate::ladder::walk_ladder::WalkLadder;
@@ -104,7 +105,6 @@ fn moves_with_each_field_of_what_walking_keeps() {
   let WalkState {
     character: _,
     stance: _,
-    ground_velocity: _,
     fall: _,
     air_time: _,
     is_falling: _,
@@ -140,7 +140,6 @@ fn moves_with_each_field_of_what_walking_keeps() {
         );
       }),
       DigestChange::new("stance", |walk| walk.stance = WalkStance::Crouching),
-      DigestChange::new("ground velocity", |walk| walk.ground_velocity = Vec3::X),
       DigestChange::new("fall", |walk| walk.fall = -1.0),
       DigestChange::new("air time", |walk| walk.air_time = 0.1),
       DigestChange::new("falling", |walk| walk.is_falling = true),
@@ -221,7 +220,7 @@ fn moves_with_each_field_of_the_strides_and_the_input() {
 
 #[test]
 fn tells_every_variant_of_a_mode_pace_and_stance_apart() {
-  let modes: BTreeSet<u64> = [MovementMode::Fly, MovementMode::Walk]
+  let modes: BTreeSet<u64> = [MovementMode::Fly, MovementMode::Walk, MovementMode::NavWalk]
     .iter()
     .map(StateHasher::hash_of)
     .collect();
@@ -234,21 +233,21 @@ fn tells_every_variant_of_a_mode_pace_and_stance_apart() {
     .map(StateHasher::hash_of)
     .collect();
 
-  assert_eq!((modes.len(), paces.len(), stances.len()), (2, 4, 3));
+  assert_eq!((modes.len(), paces.len(), stances.len()), (3, 4, 3));
 }
 
-/// Mover fields are the crate's, so each reaches the digest through a command or step; the controller's input and
-/// heading join it as the game digests them.
+/// Mover and body fields are the crate's, so each reaches the digest through a command or step; the controller's input
+/// and heading join it as the game digests them.
 #[test]
 fn moves_with_each_field_of_the_mover_and_its_controller() {
-  let Mover {
+  let Mover { mode: _, velocity: _ } = Mover::default();
+  let CharacterBody {
     camera: _,
-    mode: _,
     walk: _,
     strides: _,
     sprint: _,
     teleport: _,
-  } = Mover::default();
+  } = CharacterBody::default();
   let base: TestMover = TestMover::new(start(), MovementMode::Fly, MovementModes::default());
 
   assert_each_change_digests_apart(
@@ -266,6 +265,7 @@ fn moves_with_each_field_of_the_mover_and_its_controller() {
       DigestChange::new("mode", |movement| {
         movement.apply(TestCommand::Noclip);
       }),
+      DigestChange::new("velocity", |movement| movement.mover.velocity = Vec3::X),
       DigestChange::new("walk and strides, with the camera", |movement| {
         movement.apply(TestCommand::Noclip);
         walk(movement, &mut PhysicsWorld::new().expect("a world"), 1);
@@ -369,7 +369,6 @@ fn reads_a_walk_back_whole_holding_its_controller_unbound() {
   let walk: WalkState = WalkState {
     character: StateHandle::Bound(character),
     stance: WalkStance::CrouchingLow,
-    ground_velocity: Vec3::new(1.0, 0.0, -2.0),
     lean: Some(MovementLean::Right),
     ladder: Some(WalkLadder {
       index: 3,
@@ -399,19 +398,19 @@ fn reads_a_walk_back_whole_holding_its_controller_unbound() {
   assert_eq!(StateHasher::hash_of(&read), StateHasher::hash_of(&walk));
 }
 
-/// A load makes again, in its own world, the controller of every mover read back holding one, in its saved stance's
-/// shape, stamping no row changed; a mover holding none stays without.
+/// A load makes again, in its own world, the controller of every body read back holding one, in its saved stance's
+/// shape, stamping no row changed; a body holding none stays without.
 #[test]
 fn makes_again_the_controller_a_load_read_back_unbound() {
   let config: MovementConfig = MovementConfig::default();
   let mut physics: PhysicsWorld = PhysicsWorld::new().expect("a world");
-  let mut movers: Store<Mover, Online> = Store::default();
+  let mut bodies: Store<CharacterBody, Online> = Store::default();
   let crouched: ObjectId = ObjectId::new(1, 1).expect("an id");
   let flying: ObjectId = ObjectId::new(2, 1).expect("an id");
-  let mut walker: Mover = Mover::new(
-    MovementCamera::facing(Vec3::new(0.0, 2.0, 0.0), MovementHeading::default()),
-    MovementMode::Walk,
-  );
+  let mut walker: CharacterBody = CharacterBody::new(MovementCamera::facing(
+    Vec3::new(0.0, 2.0, 0.0),
+    MovementHeading::default(),
+  ));
 
   walker.walk = WalkState {
     character: StateHandle::Unbound,
@@ -419,21 +418,21 @@ fn makes_again_the_controller_a_load_read_back_unbound() {
     eye: 1.0,
     ..WalkState::default()
   };
-  movers.insert(crouched, walker, 5);
-  movers.insert(flying, Mover::new(MovementCamera::default(), MovementMode::Fly), 6);
+  bodies.insert(crouched, walker, 5);
+  bodies.insert(flying, CharacterBody::new(MovementCamera::default()), 6);
 
-  Movement::rebind(&mut physics, &mut movers, &config).expect("rebound");
+  Movement::rebind(&mut physics, &mut bodies, &config).expect("rebound");
 
-  let walk: &WalkState = movers.get(crouched).expect("a walker").get_walk();
+  let walk: &WalkState = bodies.get(crouched).expect("a walker").get_walk();
   let character: CharacterControllerId = walk.character.get().expect("a controller");
 
   assert_eq!(walk.stance, WalkStance::Crouching);
   assert!(physics.get_character(character).is_ok());
-  assert_eq!(movers.get_changed_tick(crouched), Some(5));
-  assert!(!movers.get(flying).expect("a flyer").get_walk().character.is_held());
+  assert_eq!(bodies.get_changed_tick(crouched), Some(5));
+  assert!(!bodies.get(flying).expect("a flyer").get_walk().character.is_held());
 
-  Movement::release(&mut physics, &mut movers).expect("released");
+  Movement::release(&mut physics, &mut bodies).expect("released");
 
   assert!(physics.get_character(character).is_err());
-  assert!(!movers.get(crouched).expect("a walker").get_walk().character.is_held());
+  assert!(!bodies.get(crouched).expect("a walker").get_walk().character.is_held());
 }

@@ -17,8 +17,6 @@ pub struct WalkState {
   /// again in a world rebuilt at a load holds another one though the walk is the same.
   pub character: StateHandle<CharacterControllerId>,
   pub stance: WalkStance,
-  /// Ground velocity in m/s, changing at the actor's acceleration.
-  pub ground_velocity: Vec3,
   /// Vertical speed in m/s along `+y`: up after a jump, down while falling, zero standing.
   pub fall: f32,
   /// Seconds off the ground since it last stood; zero standing.

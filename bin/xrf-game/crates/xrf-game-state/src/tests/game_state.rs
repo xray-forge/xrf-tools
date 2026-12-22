@@ -231,7 +231,11 @@ fn routes_a_command_to_its_system_and_publishes_the_camera() {
 
   assert_eq!(stepper.get_frame().state.camera, camera);
   assert_eq!(
-    *stepper.get_state().get_player_mover().expect("a mover").get_camera(),
+    *stepper
+      .get_state()
+      .get_player_body()
+      .expect("the player's body")
+      .get_camera(),
     camera
   );
 }
@@ -410,7 +414,7 @@ fn read(game_loop: &GameLoop<GameState>) -> Seen {
       Seen {
         tick: stepper.get_time().tick,
         graph_level: state.level.graph_level,
-        camera: *state.get_player_mover().expect("a mover").get_camera(),
+        camera: *state.get_player_body().expect("the player's body").get_camera(),
         objects: state.world.objects.get_records().len(),
         elapsed: state.progress.time.get_elapsed(),
       }
@@ -689,8 +693,8 @@ fn refuses_a_pose_outside_the_physics_world_and_steps_on() {
   assert!(
     stepper
       .get_state()
-      .get_player_mover()
-      .is_some_and(|mover| mover.get_feet().x.abs() < 1.0 && mover.get_walk().character.is_held()),
+      .get_player_body()
+      .is_some_and(|body| body.get_feet().x.abs() < 1.0 && body.get_walk().character.is_held()),
     "still walking at the origin"
   );
 }

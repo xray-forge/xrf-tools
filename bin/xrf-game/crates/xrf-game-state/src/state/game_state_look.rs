@@ -23,14 +23,14 @@ impl GameState {
   /// under it.
   const SIGHT_MARGIN: f32 = 0.1;
 
-  /// What `creature` looks at now from its mover's eye, given the holders it may search (`holders`), as X-Ray's actor
+  /// What `creature` looks at now from its body's eye, given the holders it may search (`holders`), as X-Ray's actor
   /// finds what its use key acts on. First what the crosshair's ray meets within `USE_REACH`, short of the first solid
   /// face: a holder offered is searched, a body by its posed bone shapes and one without them by a `RAY_RADIUS` ball
   /// round its place, while a creature not offered hides what stands behind it. Else the free-standing takeable item
   /// nearest the ray within pickup reach and `RAY_RADIUS` off it, unless a solid face stands between the eye and it
-  /// (`PickupModeUpdate_COD`, `CanPickItem`). Passable faces are seen through. `None` without a mover.
+  /// (`PickupModeUpdate_COD`, `CanPickItem`). Passable faces are seen through. `None` without a body.
   pub(crate) fn find_looked_at(&self, creature: ObjectId, holders: &[GameSearchableHolder]) -> Option<GameLookTarget> {
-    let camera: &MovementCamera = self.world.stores.movers.get(creature)?.get_camera();
+    let camera: &MovementCamera = self.world.stores.character_bodies.get(creature)?.get_camera();
     let eye: Vec3 = camera.position;
     let forward: Vec3 = camera.get_forward().try_normalize()?;
 

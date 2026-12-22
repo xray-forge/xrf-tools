@@ -3,14 +3,6 @@
 pub enum SimulateSystem {
   /// The sounds of the materials player movement met.
   Sound,
-  /// Patrol route followers writing move requests.
-  Patrol,
-  /// Formation slots, a squad's followers writing move requests.
-  Formation,
-  /// Navigation turning move requests into move targets.
-  Navigation,
-  /// Locomotion moving creatures toward their move targets.
-  Locomotion,
   /// The level's physics bodies.
   Physics,
   /// Game time.

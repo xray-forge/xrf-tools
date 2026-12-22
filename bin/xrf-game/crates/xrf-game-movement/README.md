@@ -1,47 +1,55 @@
 # xrf-game-movement
 
-Creatures' moving bodies. `Movement` keeps no state: it steps one `Mover` row at a time (the eye, the `MovementMode`, and the walking state with its physics character and strides) using the game's
-`MovementConfig`. The player is one mover among others.
+Creatures' moving bodies. `Movement` keeps no state: it steps one creature at a time over two rows of the world, using
+the game's `MovementConfig`. The player is one mover among others.
+
+- `Mover`, which every online creature has: its `MovementMode` and its velocity.
+- `CharacterBody`, only for a creature moved by keys, today the player: the eye, the walking state with its physics
+  character, the strides, the sprint toggle and a pending teleport.
 
 Each step's `MovementContext` lends:
 
-- the mover, and what its controller asks: the held `MovementInputState` and the `MovementHeading`, already turned by
-  any recoil, both from [xrf-game-contract](../xrf-game-contract/README.md);
+- the mover with its body, and what its controller asks: a `MoveInput` (keys held, or a velocity) and the
+  `MovementHeading`, already turned by any recoil, both from [xrf-game-contract](../xrf-game-contract/README.md);
 - its `MovementCapabilities`, which say what the body may do. Movement obeys them without asking why. The game builds
   them from the creature's stamina ([xrf-game-vitals](../xrf-game-vitals/README.md));
-- the physics world, the level's ladders, the object registry and the game's time factor;
+- the physics world, the level's ladders, its AI map as a `NavFloor`, the object registry and the game's time factor;
 - where to send `MoverEvent`s, and the `StaminaExertion` ([xrf-game-contract](../xrf-game-contract/README.md)) it
   writes for vitals to spend.
 
-Each step writes the creature's feet position to the registry: as a move, or as a teleport for its cause when the mover
+Each step writes the creature's feet position to the registry: as a move, or as a teleport for its cause when the body
 was posed or recovered from a fall out of the level since the last step. Movement knows nothing about graph levels. On a
-new game or level entry, the game teleports the record and `Mover::enter_level` stands the camera at eye height over the
-arrival point. `Movement::forget` removes released or offline movers from the physics world.
+new game or level entry, the game teleports the record and `CharacterBody::enter_level` stands the camera at eye height
+over the arrival point. `Movement::forget` removes released or offline bodies from the physics world.
 
 ## Commands and input
 
 - **`MovementCamera`** is in engine space and looks along `+z` when unrotated, as in X-Ray. Its heading has yaw (from
   `+z` towards `+x`) and pitch (down, clamped short of vertical), and no roll. It interpolates between ticks for
   presentation.
-- **Game commands** reach a mover through the game state, not through a type of this crate:
+- **Game commands** reach a body through the game state, not through a type of this crate:
   - `MovementInput` carries the contract's `MovementInputKind` with its time and the absolute view heading, both for the
     creature's controller. The kind is an action pressed or released, a lean toggled, or all actions released, already
     mapped through bindings. Movement never integrates the mouse itself.
-  - A pose goes through `Mover::stand`. A walking actor is removed and recreated under the camera, with no stride
-    counted for the jump. A flyer can be posed anywhere. A walker's pose fails with a `MovementError` and changes
+  - A pose goes through `CharacterBody::stand`. A walking actor is removed and recreated under the camera, with no
+    stride counted for the jump. A flyer can be posed anywhere. A walker's pose fails with a `MovementError` and changes
     nothing when its feet would lie outside the physics world's frame, which the walking step cannot reach.
   - Noclip goes through `Mover::toggle_mode`, which switches between flying and walking. It refuses to walk outside the
     frame in the same way.
 - The game applies each input to the creature's `MovementInputState`: the held actions, the count of sprint toggle
   presses and the toggled lean. `MovementContext` lends it shared, so a step reads it and never writes it.
-- **`MovementSprint`** belongs to the mover and says whether sprinting is toggled on. Each step flips it once for each
+- **`MovementSprint`** belongs to the body and says whether sprinting is toggled on. Each step flips it once for each
   press counted since the last step, in either mode. While walking, it turns off unless the mover is running forward,
   standing and off a ladder. Stopping also turns it off. A pose, flying and entering a level keep it.
 
 ## Modes
 
-Each step applies the heading first, then moves.
+Flying and walking apply the heading first, then move.
 
+- **`NavWalkMode`** walks every creature but the player on the level's AI map, never in the physics world. It follows
+  the velocity asked as far as the `NavFloor` leads, stands the creature on the floor there with the node under it, and
+  turns its record to the heading. It decides nothing: speed, turning rate and arrival are the controller's. Off the
+  map, on a level without one, or asked nothing, the creature stands. `Mover::get_velocity` is what it really moved at.
 - **`FlyMode`** is a spectator camera that passes through everything: forward and back along the view, sideways, and
   straight up and down, at `speed` m/s times `boost` with the accelerate key held. Diagonals are not faster. Its `step`
   is public, so the game's free camera flies by the same rule.
@@ -114,8 +122,8 @@ The level collision has no ladder shape, so the ladder being climbed blocks push
 
 ## Footsteps
 
-- `Mover::get_footing` reports the walking actor's feet, ground material, the passable material it stands in (water,
-  bushes), its pace and its speed after each step.
+- `CharacterBody::get_footing` reports the walking actor's feet, ground material, the passable material it stands in
+  (water, bushes), its pace and its speed after each step.
 - `WalkStrides` measures ground distance each tick and emits a step event per stride, standing in for X-Ray's leg
   animation. Steps, jumps and landings name the material they sound on (a passable one before the ground), and
   [xrf-game-sound](../xrf-game-sound/README.md) chooses their sounds.

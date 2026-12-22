@@ -12,9 +12,9 @@ use xrf_game_effects::ActiveEffects;
 use xrf_game_health::HealthStores;
 use xrf_game_inventory::InventoryStores;
 use xrf_game_loop::LoopSystem;
-use xrf_game_movement::Mover;
+use xrf_game_movement::{CharacterBody, MovementCamera, MovementMode, Mover};
 use xrf_game_navigation::NavigationStores;
-use xrf_game_objects::{ObjectId, ObjectLifecycle};
+use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectRegistry};
 use xrf_game_script::ScriptStores;
 use xrf_game_sound::LastStepSound;
 use xrf_game_vitals::Stamina;
@@ -31,8 +31,11 @@ pub struct GameStores {
   /// What each creature is asked to do once, by its controller or a script; only a creature asked something has a row.
   /// Each part waits for the next step of the system taking it, through a save too when asked after that step ran.
   pub requests: Store<CreatureRequests, Online>,
-  /// The bodies movement moves in the physics world: the player's alone, as creatures walk by locomotion.
+  /// How each online creature moves, the player among them.
   pub movers: Store<Mover, Online>,
+  /// The bodies of creatures moved by keys, in the physics world on foot: the player's alone, as others walk on the
+  /// AI map.
+  pub character_bodies: Store<CharacterBody, Online>,
   pub stamina: Store<Stamina, Online>,
   /// Where every owner's held items stand and what each holds in hand.
   pub inventory: InventoryStores,
@@ -54,7 +57,7 @@ pub struct GameStores {
   pub scripts: ScriptStores,
   /// The step sound each object played last, which its next step on the same material never repeats.
   pub last_steps: Store<LastStepSound, Persistent>,
-  /// Creatures' patrol routes, formation slots, move requests and their statuses, and move targets.
+  /// Creatures' patrol routes, formation slots and paths.
   pub navigation: NavigationStores,
   /// A-Life's countdown to its next update, its schedule and its last reports.
   pub alife: AlifeState,
@@ -67,17 +70,18 @@ pub struct GameStores {
 }
 
 impl GameStores {
-  /// The stores of a game starting with `player` moving as `mover`, facing where its eye does, full of stamina, a
-  /// holder of firearms with a view of its own, and nothing else.
-  pub(crate) fn of_player(player: ObjectId, mover: Mover) -> Self {
+  /// The stores of a game starting with `player` moving in `mode`, its eye at `camera` and facing where that does, full
+  /// of stamina, a holder of firearms with a view of its own, and nothing else.
+  pub(crate) fn of_player(player: ObjectId, camera: MovementCamera, mode: MovementMode) -> Self {
     let mut stores: Self = Self::default();
     let intent: CreatureIntent = CreatureIntent {
-      heading: mover.get_camera().get_heading(),
+      heading: camera.get_heading(),
       ..CreatureIntent::default()
     };
 
     stores.intents.insert(player, intent, 0);
-    stores.movers.insert(player, mover, 0);
+    stores.movers.insert(player, Mover::new(mode), 0);
+    stores.character_bodies.insert(player, CharacterBody::new(camera), 0);
     stores.stamina.insert(player, Stamina::default(), 0);
     stores.weapons.holders.insert(player, WeaponHolder::default(), 0);
     stores.views.insert(player, ViewState::default(), 0);
@@ -111,6 +115,24 @@ impl GameStores {
     taken
   }
 
+  /// Gives each creature `lifecycle` brought online at `tick` that has no mover one that walks on the AI map: every one
+  /// but the player, whose game began with its own.
+  pub(crate) fn place_movers(&mut self, objects: &ObjectRegistry, lifecycle: &ObjectLifecycle, tick: u64) {
+    for id in lifecycle.get_online() {
+      if objects.get_creatures().contains(*id) && !self.movers.contains(*id) {
+        self.movers.insert(*id, Mover::new(MovementMode::NavWalk), tick);
+      }
+    }
+  }
+
+  /// Ends what drives creature `id`, as its death does: its goal sources and path, the order it attacks by, and its
+  /// intent, so its body asks for nothing more.
+  pub(crate) fn end_creature(&mut self, id: ObjectId) {
+    self.navigation.end(id);
+    self.attacks.remove(id);
+    self.intents.remove(id);
+  }
+
   /// Drops what belongs to the level left as another is entered. Rows of the objects left go as those go offline
   /// (`Self::forget`), so only what outlives its object's online time, or is keyed by no object, is decided here. Every
   /// field is named, so a new one does not build until it is dropped here or skipped with a reason.
@@ -119,11 +141,12 @@ impl GameStores {
       bullets,
       corpses,
       alife,
-      // Online objects' alone, so the player's are left, which it takes along; the mover and the view are stood anew by
+      // Online objects' alone, so the player's are left, which it takes along; its body and the view are stood anew by
       // `GameState::enter_level`.
       intents: _,
       requests: _,
       movers: _,
+      character_bodies: _,
       stamina: _,
       attributes: _,
       effects: _,
@@ -154,8 +177,9 @@ impl GameStores {
     let Self {
       intents,
       requests,
+      movers,
       // Movement forgets them with the physics world that holds their actors, in `GameState::apply_deferred`.
-      movers: _,
+      character_bodies: _,
       stamina,
       inventory,
       weapons,
@@ -179,6 +203,7 @@ impl GameStores {
     inventory.forget(lifecycle);
     intents.forget(lifecycle);
     requests.forget(lifecycle);
+    movers.forget(lifecycle);
     stamina.forget(lifecycle);
     weapons.forget(lifecycle, tick);
     health.forget(lifecycle);

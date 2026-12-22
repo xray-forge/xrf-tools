@@ -79,7 +79,7 @@ fn read_answer(answer: &ConsoleAnswer) -> GameCameraPoseAnswer {
 /// Reads the actor camera from the loop state between two ticks.
 fn read_actor(game: &GameLoop<GameState>) -> MovementCamera {
   game
-    .snapshot(|stepper| *stepper.get_state().get_player_mover().expect("a mover").get_camera())
+    .snapshot(|stepper| *stepper.get_state().get_player_body().expect("a body").get_camera())
     .recv_timeout(WAIT)
     .expect("the loop answers")
 }

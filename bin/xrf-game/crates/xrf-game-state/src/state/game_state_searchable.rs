@@ -12,7 +12,7 @@ impl GameState {
   pub(crate) fn find_searchable_holders(&self, searcher: ObjectId) -> Vec<GameSearchableHolder> {
     let objects: &ObjectRegistry = &self.world.objects;
     let world: GameInventoryWorld<'_> = GameInventoryWorld {
-      movers: &self.world.stores.movers,
+      bodies: &self.world.stores.character_bodies,
       grid: self.level.navigation_grid.as_ref(),
     };
 

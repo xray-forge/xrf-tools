@@ -1,20 +1,20 @@
 use xrf_game_inventory::InventoryWorld;
-use xrf_game_movement::{MovementCamera, Mover};
+use xrf_game_movement::{CharacterBody, MovementCamera};
 use xrf_game_navigation::{NavigationGrid, NavigationLocation};
 use xrf_game_objects::ObjectId;
 use xrf_game_world::{Online, Store};
 use xrf_math::glam::Vec3;
 
-/// The world as the inventory reads it: movers' cameras as owners' eyes and the level's AI map as the ground.
+/// The world as the inventory reads it: bodies' cameras as owners' eyes and the level's AI map as the ground.
 pub(crate) struct GameInventoryWorld<'a> {
-  pub(crate) movers: &'a Store<Mover, Online>,
+  pub(crate) bodies: &'a Store<CharacterBody, Online>,
   /// The played level's AI map; `None` for a level without one, whose drops keep the point ahead.
   pub(crate) grid: Option<&'a NavigationGrid>,
 }
 
 impl InventoryWorld for GameInventoryWorld<'_> {
   fn get_eye(&self, owner: ObjectId) -> Option<(Vec3, Vec3)> {
-    let camera: &MovementCamera = self.movers.get(owner)?.get_camera();
+    let camera: &MovementCamera = self.bodies.get(owner)?.get_camera();
 
     Some((camera.position, camera.get_forward()))
   }

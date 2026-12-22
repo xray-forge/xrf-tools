@@ -3,6 +3,7 @@ use xrf_game_loop::LoopSpan;
 use crate::phase::act_system::ActSystem;
 use crate::phase::resolve_system::ResolveSystem;
 use crate::phase::simulate_system::SimulateSystem;
+use crate::phase::think_system::ThinkSystem;
 
 /// Part of a tick the game state steps, in the loop's step order: fixed phases, each a few systems, every phase handing
 /// later ones what it decided through the tick's channels.
@@ -11,12 +12,12 @@ pub enum GameSystem {
   /// Opens the tick on the empty channels the last tick's Publish left, so a tick reads only what its own phases wrote.
   Intake,
   /// Creatures' controllers decide what they ask of their bodies and weapons this tick.
-  Think,
-  /// Bodies and hands do what was asked: creatures use what they look at, the player moves, holders fire.
+  Think(ThinkSystem),
+  /// Bodies and hands do what was asked: creatures use what they look at, everyone moves, holders fire.
   Act(ActSystem),
   /// What the acts did lands: bullets fly and meet bodies, hits take health.
   Resolve(ResolveSystem),
-  /// The rest of the world runs on: sounds, creatures' movement layers, physics, time, A-Life, motions and bodies.
+  /// The rest of the world runs on: sounds, physics, time, A-Life, motions and bodies.
   Simulate(SimulateSystem),
   /// Bound objects' binders update, on the loop thread in id order.
   ScriptUpdate,
@@ -32,7 +33,10 @@ impl GameSystem {
   pub(crate) const fn get_span(self) -> LoopSpan {
     LoopSpan::new(match self {
       Self::Intake => "intake",
-      Self::Think => "think",
+      Self::Think(ThinkSystem::Patrol) => "patrol",
+      Self::Think(ThinkSystem::Formation) => "formation",
+      Self::Think(ThinkSystem::Attack) => "attack",
+      Self::Think(ThinkSystem::Intent) => "intent",
       Self::Act(ActSystem::Interact) => "interact",
       Self::Act(ActSystem::Obstacles) => "obstacles",
       Self::Act(ActSystem::Movement) => "movement",
@@ -44,10 +48,6 @@ impl GameSystem {
       Self::Resolve(ResolveSystem::Death) => "death",
       Self::Resolve(ResolveSystem::Vitals) => "vitals",
       Self::Simulate(SimulateSystem::Sound) => "sound",
-      Self::Simulate(SimulateSystem::Patrol) => "patrol",
-      Self::Simulate(SimulateSystem::Formation) => "formation",
-      Self::Simulate(SimulateSystem::Navigation) => "navigation",
-      Self::Simulate(SimulateSystem::Locomotion) => "locomotion",
       Self::Simulate(SimulateSystem::Physics) => "physics step",
       Self::Simulate(SimulateSystem::Time) => "game time",
       Self::Simulate(SimulateSystem::Alife) => "alife",

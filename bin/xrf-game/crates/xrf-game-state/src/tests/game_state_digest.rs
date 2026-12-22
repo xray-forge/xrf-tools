@@ -15,9 +15,8 @@ use xrf_game_effects::{
 };
 use xrf_game_inventory::{ItemConfig, ItemConfigs};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper, LoopSystem, LoopTime};
-use xrf_game_navigation::{
-  MoveRequest, MoveStatus, MoveTarget, Navigation, NavigationContext, PatrolCommand, PatrolRouteType,
-};
+use xrf_game_movement::{CharacterBody, MovementCamera};
+use xrf_game_navigation::{MoveGoal, PathFollower, PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{
   ObjectAmmo, ObjectBox, ObjectCharacter, ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry, ObjectSchedule,
   ObjectScheduleKind, ObjectTrader, ObjectVisual, TeleportCause,
@@ -83,7 +82,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Digest at the end of the flight below. A change to digested data or to how a step moves the state moves it, and
 /// recordings made before part from this build at their first digest.
-const PINNED: &str = "1988d090eab34d54";
+const PINNED: &str = "84b2ca39fbf63f80";
 
 /// Each field's value at the end of the flight, which tells a moved [`PINNED`] where it moved.
 const PINNED_FIELDS: &str = "
@@ -110,9 +109,10 @@ const PINNED_FIELDS: &str = "
   world.objects.ids 9f7d8a25
   world.player 1a7b58af
   world.random.seed 9c1d4b81
-  world.stores.intents 443f7003
+  world.stores.intents a69798cf
   world.stores.requests e754364a
-  world.stores.movers b91b8970
+  world.stores.movers 3927a98c
+  world.stores.character_bodies abd6196a
   world.stores.stamina d643d764
   world.stores.inventory d22eedd7
   world.stores.weapons 40ee8da5
@@ -125,7 +125,7 @@ const PINNED_FIELDS: &str = "
   world.stores.memories e754364a
   world.stores.scripts 479166a0
   world.stores.last_steps e754364a
-  world.stores.navigation 01c0ed0b
+  world.stores.navigation 479166a0
   world.stores.alife 788143a5
   world.stores.animation 479166a0
   world.stores.bodies dbfa2a37
@@ -282,6 +282,7 @@ fn moves_with_each_part_of_the_state() {
             intents: _,
             requests: _,
             movers: _,
+            character_bodies: _,
             stamina: _,
             inventory: _,
             weapons: _,
@@ -333,30 +334,6 @@ fn moves_with_each_part_of_the_state() {
   };
 
   change_each_part(&moves);
-
-  // A status, judged by a navigation step whose target is then cleared, moves the digest past its request alone.
-  let judged: GameStateDigest = changed(|game| {
-    game.world.stores.navigation.request_move(walker_id(), request(), 0);
-    Navigation::step(
-      &LoopTime::new(Duration::from_millis(10)),
-      NavigationContext {
-        stores: &mut game.world.stores.navigation,
-        objects: &game.world.objects,
-      },
-    );
-    game.world.stores.navigation.targets.remove(walker_id());
-
-    assert_eq!(
-      game.world.stores.navigation.statuses.get(walker_id()).copied(),
-      Some(MoveStatus::Moving)
-    );
-  });
-
-  assert_ne!(
-    judged,
-    changed(|game| game.world.stores.navigation.request_move(walker_id(), request(), 0)),
-    "a change of move statuses moves no digest"
-  );
 }
 
 /// A change of the test game in place.
@@ -417,6 +394,15 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
   });
   moves(&["world.stores.movers"], |game| {
     game.apply(GameCommand::World(GameWorldCommand::Noclip));
+  });
+  moves(&["world.stores.character_bodies"], |game| {
+    let camera: MovementCamera = MovementCamera::looking_at(Vec3::Y, Vec3::ZERO);
+
+    game
+      .world
+      .stores
+      .character_bodies
+      .insert(game.world.player, CharacterBody::new(camera), 0);
   });
   moves(&["world.stores.stamina"], |game| {
     let (tick, config): (u64, StaminaConfig) = (game.progress.time.get_tick(), game.static_data.stamina);
@@ -659,18 +645,13 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
     game.world.stores.navigation.slots = followed.world.stores.navigation.slots;
   });
   moves(&["world.stores.navigation"], |game| {
-    game.world.stores.navigation.request_move(walker_id(), request(), 0);
-  });
-  moves(&["world.stores.navigation"], |game| {
-    game.world.stores.navigation.targets.insert(
-      walker_id(),
-      MoveTarget {
-        position: Vec3::X,
-        speed: 1.0,
-        level_vertex: 0,
-      },
-      0,
-    );
+    let path: PathFollower = PathFollower::new(MoveGoal {
+      position: Vec3::X,
+      speed: 1.0,
+      acceptance_radius: MoveGoal::ACCEPTANCE_RADIUS,
+    });
+
+    game.world.stores.navigation.paths.insert(walker_id(), path, 0);
   });
 
   moves(&["world.stores.animation"], |game| {
@@ -856,16 +837,6 @@ fn trader() -> ObjectTrader {
     rank: None,
     reputation: None,
     is_infinite_ammo: true,
-  }
-}
-
-/// Creates a request to walk to `+x`.
-fn request() -> MoveRequest {
-  MoveRequest {
-    goal: Vec3::X,
-    level_vertex: 0,
-    speed: 1.0,
-    acceptance_radius: MoveRequest::ACCEPTANCE_RADIUS,
   }
 }
 

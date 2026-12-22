@@ -2,11 +2,12 @@
 
 Records what creatures perceive and decides what they do.
 
-A controller reads the world through the stores it receives and writes two rows from
-[xrf-game-contract](../xrf-game-contract/README.md) for each creature body:
+A controller reads the world through the stores it receives and answers two kinds of ask, both rows from
+[xrf-game-contract](../xrf-game-contract/README.md):
 
-- `CreatureIntent` holds continuous input: movement keys, heading and aim.
-- `CreatureRequests` holds one-shot commands, each consumed once.
+- `CreatureIntent` holds what goes on: how to move, the heading and the aim. The game state writes it whole each tick,
+  asking each controller for its part, so nothing asked before lingers in it.
+- `CreatureRequests` holds one-shot commands, each consumed once, which a controller writes itself.
 
 The crate sits below the game state and cannot reach `GameState`. A step reads and changes only what the state's think
 and perceive phases pass to it. It may read other systems' rows, such as an `Inventory`, but no system depends on it.
@@ -16,9 +17,16 @@ and perceive phases pass to it. It may read other systems' rows, such as an `Inv
 - `AttackOrder` tells a creature to attack: its target and the tick the order was given. The game state stores and
   saves the orders. Its attack command adds or removes an order and gives the attacker firearms.
 - `AttackController` is a fixed controller in place of a decision layer and keeps no state. Each tick, for every order
-  whose attacker and target are alive, it aims from the attacker's eye (1.6 m) at the target's chest (1.3 m). Every
-  `PERIOD` (50) ticks from the order's tick it pulls the trigger and releases it the next tick. When the magazine in
-  hand is empty, it reloads instead.
+  whose attacker and target are alive, it pulls the trigger every `PERIOD` (50) ticks from the order's tick and
+  releases it the next tick. When the magazine in hand is empty, it reloads instead.
+- `AttackController::find_aim` answers where an attacker aims now: from its eye (1.6 m) at the target's chest (1.3 m).
+  It also turns to that point, whatever way it walks. An order taken back takes the aim with it.
+
+## Hit reaction
+
+`HitReaction::find` reads the last hit a creature remembers: for half a second it stands, turned to where its striker
+stood, and then goes on as before. Each hit begins the half second anew, so steady fire holds it in place. It keeps no
+row, so a save in the middle of one goes on with it.
 
 ## Perception
 

@@ -23,7 +23,7 @@ fn stands_the_players_record_on_the_level_played_from_the_start_not_on_the_spawn
 
   // Where movement stands its feet, on the level played, teleported with no way between; on no vertex of a graph that
   // holds none, nor a node of a level without an AI map.
-  assert_near(place.position, started.get_player_mover().expect("a mover").get_feet());
+  assert_near(place.position, started.get_player_body().expect("a body").get_feet());
   assert_eq!(place.level, Some(LEVEL));
   assert_eq!((place.game_vertex, place.level_vertex), (None, None));
   assert_eq!(

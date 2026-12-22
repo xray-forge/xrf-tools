@@ -3,7 +3,6 @@ use std::sync::Arc;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_loop::{LoopRoundTrip, LoopSession};
-use xrf_game_movement::Mover;
 use xrf_game_save::{SaveFile, SaveHeader};
 use xrf_game_state::{GamePauseReason, GameState, GameStateParts};
 use xrf_job::parallel::ThreadPool;
@@ -80,7 +79,8 @@ impl GameSession {
       GameStateParts {
         seed: request.game.get_seed(),
         rules: request.game.get_start_rules(),
-        mover: Mover::new(camera, request.mode),
+        camera,
+        mode: request.mode,
         configs: Arc::<GameConfigs>::clone(host.get_configs()),
         materials: host.get_materials(),
         sounds: Arc::<GameHost>::clone(&host),

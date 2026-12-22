@@ -93,7 +93,7 @@ fn loads_a_save_in_place_back_to_the_digest_it_was_saved_at() {
     .expect("loaded");
 
   let state: &GameState = stepper.get_state();
-  let walk = state.get_player_mover().expect("the player's mover").get_walk();
+  let walk = state.get_player_body().expect("the player's body").get_walk();
   let character = walk.character.get().expect("a controller made again");
 
   assert_eq!(stepper.get_time().tick, tick);

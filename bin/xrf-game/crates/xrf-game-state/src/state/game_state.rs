@@ -7,7 +7,7 @@ use xrf_game_graph::{GameGraph, GameVertex, GameVertexId};
 use xrf_game_inventory::InventoryMut;
 use xrf_game_loop::{LoopOutcome, LoopSpan, LoopState, LoopSystem, LoopTime};
 use xrf_game_movement::{
-  Movement, MovementCamera, MovementCrash, MovementError, MovementEvent, MovementMode, Mover, WalkState,
+  CharacterBody, Movement, MovementCamera, MovementCrash, MovementError, MovementEvent, MovementMode, Mover, WalkState,
 };
 use xrf_game_navigation::{PatrolCommandContext, PatrolRoutes};
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, TeleportCause};
@@ -20,6 +20,7 @@ use crate::phase::act_system::ActSystem;
 use crate::phase::game_channels::GameChannels;
 use crate::phase::resolve_system::ResolveSystem;
 use crate::phase::simulate_system::SimulateSystem;
+use crate::phase::think_system::ThinkSystem;
 use crate::script::resolved_hooks::ResolvedHooks;
 use crate::script::script_callbacks::ScriptCallbacks;
 use crate::state::game_caches::GameCaches;
@@ -71,9 +72,14 @@ impl GameState {
   /// game turns its control rotation here as it shows the level, since no mouse turn tells it.
   pub const ARRIVAL_HEADING: MovementHeading = MovementHeading { yaw: 0.0, pitch: 0.0 };
 
-  /// The player's moving body; `None` for a game whose player has none.
+  /// How the player moves; `None` for a game whose player has no mover.
   pub fn get_player_mover(&self) -> Option<&Mover> {
     self.world.stores.movers.get(self.world.player)
+  }
+
+  /// The player's body and its eye; `None` for a game whose player has none.
+  pub fn get_player_body(&self) -> Option<&CharacterBody> {
+    self.world.stores.character_bodies.get(self.world.player)
   }
 
   /// Where the player's controller faces it; ahead for a player without an intent.
@@ -86,16 +92,15 @@ impl GameState {
       .map_or_else(MovementHeading::default, |intent| intent.heading)
   }
 
-  /// Teleports the player record to its mover's feet on the played graph level (`None` when the graph lacks it), so
+  /// Teleports the player record to its body's feet on the played graph level (`None` when the graph lacks it), so
   /// the registry level index and every actor position reader agree with the played level: on the level's game vertex
   /// nearest the feet and the AI map node under them, each `None` where the level has none. Returns `false`,
-  /// teleporting nothing, when the game has no player record or mover.
+  /// teleporting nothing, when the game has no player record or body.
   pub(crate) fn teleport_player(&mut self) -> bool {
-    let (Some(standing), Some(mover)) = (self.world.objects.get_place(self.world.player), self.get_player_mover())
-    else {
+    let (Some(standing), Some(body)) = (self.world.objects.get_place(self.world.player), self.get_player_body()) else {
       return false;
     };
-    let feet: Vec3 = mover.get_feet();
+    let feet: Vec3 = body.get_feet();
     let level: Option<u8> = self.level.graph_level;
 
     self.world.objects.teleport_to(
@@ -171,8 +176,8 @@ impl GameState {
     let tick: u64 = self.progress.time.get_tick();
     let player: ObjectId = self.world.player;
 
-    if let Some(mut mover) = self.world.stores.movers.get_mut(player, tick) {
-      mover.enter_level(&self.static_data.movement, place.position, Self::ARRIVAL_HEADING);
+    if let Some(mut body) = self.world.stores.character_bodies.get_mut(player, tick) {
+      body.enter_level(&self.static_data.movement, place.position, Self::ARRIVAL_HEADING);
     }
 
     if let Some(mut intent) = self.world.stores.intents.get_mut(player, tick) {
@@ -188,18 +193,24 @@ impl GameState {
     Ok(())
   }
 
-  /// Poses the player at `camera`: its mover stands there, the view turns back to the presented heading and its intent
+  /// Poses the player at `camera`: its body stands there, the view turns back to the presented heading and its intent
   /// faces where the camera faces.
   ///
   /// # Errors
   ///
-  /// Refuses, changing nothing, a pose the mover refuses: one standing a walker outside the physics world.
+  /// Refuses, changing nothing, a pose the body refuses: one standing a walker outside the physics world.
   fn apply_pose(&mut self, camera: MovementCamera) -> Result<(), MovementError> {
     let tick: u64 = self.progress.time.get_tick();
     let player: ObjectId = self.world.player;
 
-    if let Some(mut mover) = self.world.stores.movers.get_mut(player, tick) {
-      mover.stand(camera, &self.static_data.movement)?;
+    let GameStores {
+      movers,
+      character_bodies,
+      ..
+    } = &mut self.world.stores;
+
+    if let (Some(mover), Some(mut body)) = (movers.get(player), character_bodies.get_mut(player, tick)) {
+      body.stand(camera, mover.get_mode(), &self.static_data.movement)?;
     }
 
     self.reset_view();
@@ -219,8 +230,15 @@ impl GameState {
   fn apply_noclip(&mut self) -> Result<(), MovementError> {
     let tick: u64 = self.progress.time.get_tick();
 
-    if let Some(mut mover) = self.world.stores.movers.get_mut(self.world.player, tick) {
-      mover.toggle_mode(&self.static_data.movement)?;
+    let player: ObjectId = self.world.player;
+    let GameStores {
+      movers,
+      character_bodies,
+      ..
+    } = &mut self.world.stores;
+
+    if let (Some(mut mover), Some(body)) = (movers.get_mut(player, tick), character_bodies.get(player)) {
+      mover.toggle_mode(body, &self.static_data.movement)?;
     }
 
     Ok(())
@@ -376,18 +394,22 @@ impl LoopState for GameState {
 
   type System = GameSystem;
 
-  /// The channels emptied, then creatures' controllers decide; creatures' use keys act on what they look at, online
-  /// props and creatures stand as obstacles where the registry puts them, movers move in the level physics and every
-  /// holder's firearm acts; the bullets fired and those before fly, the health their hits took is resolved, the dead
-  /// stalkers leave their loot, and stamina pays for the moves and hits; then the sounds of movement, the creatures'
-  /// layers from goal to place, physics bodies, game time and A-Life, which sees the player and creatures after this
+  /// The channels emptied, then creatures' controllers decide, patrols and formations first, one intent a creature
+  /// last; creatures' use keys act on what they look at, online props and creatures stand as obstacles where the
+  /// registry puts them, everyone moves, the player in the level physics and the rest on its AI map, and every holder's
+  /// firearm acts; the bullets fired and those before fly, the health their hits took is resolved, the dead stalkers
+  /// leave their loot, and stamina pays for the moves and hits; then the sounds of movement, physics bodies, game time
+  /// and A-Life, which sees the player and creatures after this
   /// tick's moves, the visuals of objects near the player read ahead, the creatures' motions,
   /// by every move of the tick and with those A-Life brought online, and the bodies of creatures come online; then
   /// scripts' binders update, the last that may kill a creature, and those living remember who struck them and
   /// whom they heard; last the channels handed out as events. Their names are [`GameSystem::get_span`]'s.
   const SYSTEMS: &'static [GameSystem] = &[
     GameSystem::Intake,
-    GameSystem::Think,
+    GameSystem::Think(ThinkSystem::Patrol),
+    GameSystem::Think(ThinkSystem::Formation),
+    GameSystem::Think(ThinkSystem::Attack),
+    GameSystem::Think(ThinkSystem::Intent),
     GameSystem::Act(ActSystem::Interact),
     GameSystem::Act(ActSystem::Obstacles),
     GameSystem::Act(ActSystem::Movement),
@@ -399,10 +421,6 @@ impl LoopState for GameState {
     GameSystem::Resolve(ResolveSystem::Death),
     GameSystem::Resolve(ResolveSystem::Vitals),
     GameSystem::Simulate(SimulateSystem::Sound),
-    GameSystem::Simulate(SimulateSystem::Patrol),
-    GameSystem::Simulate(SimulateSystem::Formation),
-    GameSystem::Simulate(SimulateSystem::Navigation),
-    GameSystem::Simulate(SimulateSystem::Locomotion),
     GameSystem::Simulate(SimulateSystem::Physics),
     GameSystem::Simulate(SimulateSystem::Time),
     GameSystem::Simulate(SimulateSystem::Alife),
@@ -433,7 +451,7 @@ impl LoopState for GameState {
   fn step_system(&mut self, system: GameSystem, time: &LoopTime, events: &mut Vec<GameEvent>) -> XrfResult<()> {
     match system {
       GameSystem::Intake => self.step_intake(),
-      GameSystem::Think => self.step_think(time),
+      GameSystem::Think(system) => self.step_think(system, time),
       GameSystem::Act(system) => self.step_act(system, time)?,
       GameSystem::Resolve(system) => self.step_resolve(system, time)?,
       GameSystem::Simulate(system) => self.step_simulate(system, time)?,
@@ -472,7 +490,7 @@ impl LoopState for GameState {
       static_data,
       // Read from the tree by visual, section or spawn id, keyed by no object.
       caches: _,
-      // The physics world holds movers' actors, which movement takes out below; obstacles follow the registry at the
+      // The physics world holds bodies' actors, which movement takes out below; obstacles follow the registry at the
       // next step; the graph level is a number and the navigation grid is the level's ground, keyed by no object.
       level:
         GameLevelState {
@@ -493,13 +511,14 @@ impl LoopState for GameState {
       script_callbacks,
     } = self;
 
-    if let Err(error) = Movement::forget(physics, &mut stores.movers, &lifecycle) {
-      log::error!("Movers gone left their actors in the physics world: {error}");
+    if let Err(error) = Movement::forget(physics, &mut stores.character_bodies, &lifecycle) {
+      log::error!("Bodies gone left their actors in the physics world: {error}");
     }
 
     // Places of items gone or offline go with the stores' rows first, then owners brought online place what they hold,
     // as they take their children on spawning.
     stores.forget(&lifecycle, time.get_tick());
+    stores.place_movers(objects, &lifecycle, time.get_tick());
     InventoryMut {
       config: &static_data.inventory,
       items: &static_data.items,
@@ -521,12 +540,13 @@ impl LoopState for GameState {
     xrf_profiler::scope!("game frame");
 
     let objects: &ObjectRegistry = &self.world.objects;
-    let still: Mover = Mover::default();
-    let mover: &Mover = self.get_player_mover().unwrap_or(&still);
-    let walk: &WalkState = mover.get_walk();
+    let still: CharacterBody = CharacterBody::default();
+    let body: &CharacterBody = self.get_player_body().unwrap_or(&still);
+    let mode: MovementMode = self.get_player_mover().map(Mover::get_mode).unwrap_or_default();
+    let walk: &WalkState = body.get_walk();
 
     GameFrame {
-      camera: *mover.get_camera(),
+      camera: *body.get_camera(),
       view: self
         .world
         .stores
@@ -540,15 +560,15 @@ impl LoopState for GameState {
         .stores
         .intents
         .get(self.world.player)
-        .map(|intent| intent.input)
+        .map(|intent| intent.input.get_keys())
         .unwrap_or_default(),
-      feet: mover.get_feet(),
-      mode: mover.get_mode(),
+      feet: body.get_feet(),
+      mode,
       stance: walk.stance,
       lean: walk.lean_roll,
-      control: match mover.get_mode() {
+      control: match mode {
         MovementMode::Walk => walk.control,
-        MovementMode::Fly => 0.0,
+        MovementMode::Fly | MovementMode::NavWalk => 0.0,
       },
       gait: walk.footing.map(|footing| footing.pace),
       is_limping: self.world.stores.health.limping.contains(self.world.player),

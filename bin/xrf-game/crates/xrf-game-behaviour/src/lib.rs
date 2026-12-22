@@ -2,6 +2,7 @@
 
 pub(crate) mod attack;
 pub(crate) mod perception;
+pub(crate) mod reaction;
 
 #[cfg(test)]
 mod tests;
@@ -15,3 +16,4 @@ pub use crate::perception::perception_configs::PerceptionConfigs;
 pub use crate::perception::perception_context::PerceptionContext;
 pub use crate::perception::sense::Sense;
 pub use crate::perception::stimulus::Stimulus;
+pub use crate::reaction::hit_reaction::HitReaction;

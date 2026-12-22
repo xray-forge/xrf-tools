@@ -146,7 +146,7 @@ fn refuses_each_follow_or_stop_it_cannot_take_in_one_line_changing_nothing() {
 
   assert!(world.stores.routes.is_empty());
   assert!(world.stores.slots.is_empty());
-  assert!(world.stores.requests.is_empty() && world.stores.statuses.is_empty());
+  assert!(world.stores.paths.is_empty());
 }
 
 #[test]

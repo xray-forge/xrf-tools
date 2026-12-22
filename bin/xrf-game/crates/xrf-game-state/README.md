@@ -47,15 +47,22 @@ update, perceive, publish. Systems pass results to each other only through the t
 
 - **Use key.** The state resolves it, never presentation. `GameControl::Use` adds to the creature's requests and is
   refused for a creature without an intent. Interact, the first act system, takes the presses in id order and finds
-  what each creature looks at from its mover's eye, among holders it may search. An item is taken as
+  what each creature looks at from its body's eye, among holders it may search. An item is taken as
   `InventoryCommand::Take` would take it. A holder raises `GameEvent::Search`, which opens the player's search window.
   Looking at nothing changes nothing. A recording keeps the press, not its target.
 - **Requests** (`GameStores::requests`) are one-shot asks of a creature. Interact, weapons and uses each take their own
   part, and empty rows are removed, so a tick that consumed every request leaves no trace in the digest. A request made
   after its system ran, for example by a script callback, waits for the next tick, across a save as well.
-- **Decisions** belong to [xrf-game-behaviour](../xrf-game-behaviour/README.md), which cannot reach `GameState`. Think
-  passes its attack controller the stores it reads and the `CreatureIntent` and `CreatureRequests` rows
-  ([xrf-game-contract](../xrf-game-contract/README.md)) it writes. The attack command issues the orders it follows.
+- **Decisions** belong to [xrf-game-behaviour](../xrf-game-behaviour/README.md) and
+  [xrf-game-navigation](../xrf-game-navigation/README.md), which cannot reach `GameState`. Think steps patrols,
+  formations and attacks, each on its own rows, then writes each creature's `CreatureIntent`
+  ([xrf-game-contract](../xrf-game-contract/README.md)) whole while nobody moves. The attack command issues the orders
+  attacks follow.
+- **One move a creature.** `think_phase.rs` picks what moves it, a hit it reacts to before its formation slot before its
+  patrol, and apart from that what it turns to, its aim before its striker before its way. A death ends its sources, its
+  path, its attack order and its intent.
+- **One movement pass.** Act moves every mover in id order, the player in the physics world and the rest on the AI map.
+  A creature gets its mover as it comes online and loses it offline.
 - **Memories** (`GameStores::memories`) belong to the same crate. Perceive passes it the tick's hits, sounds and deaths,
   after the script update and before publish clears the channels.
 - **Hits** (`hit/`) adapt the creature crates to bullet targets and health visuals.
@@ -100,8 +107,8 @@ The server owns the save file around the body, its origin and the digest proof.
 - `GameSpawnStart` (`spawn/`) is a read spawn as a new game places it.
 - `GameStart::read` builds the start from it, a `ConfigSource`, pre-read characters (`GameStartCharacters`), the engine
   and the seed (`GameStartParts`).
-- `GameState::of_start` builds the state from the start plus `GameStateParts`: the player's mover, the level's physics,
-  AI map (`GameLevelMap`) and visuals, sound ranges (`SoundRangeSource`), and the thread pool.
+- `GameState::of_start` builds the state from the start plus `GameStateParts`: the player's camera and mode, the level's
+  physics, AI map (`GameLevelMap`) and visuals, sound ranges (`SoundRangeSource`), and the thread pool.
 
 Neither reads a tree: the server passes in what it read, and tests pass text configs and an in-memory spawn. The crate
 reads no build identity and uses only the thread pool it is given.

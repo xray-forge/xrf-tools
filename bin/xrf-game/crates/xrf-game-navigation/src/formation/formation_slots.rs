@@ -9,23 +9,24 @@ use crate::formation::formation_slot::FormationSlot;
 use crate::formation::formation_type::FormationType;
 use crate::locomotion::locomotion_config::LocomotionConfig;
 use crate::locomotion::locomotion_settings::LocomotionSettings;
-use crate::navigation::move_request::MoveRequest;
+use crate::navigation::move_goal::MoveGoal;
+use crate::patrol::patrol_route::PatrolRoute;
 use crate::state::navigation_stores::NavigationStores;
 
-/// Formation slots, a game loop system and a goal source: each follower of a walking commander asks navigation, once a
-/// second or at once without a request, to move it to its slot around where the commander stands, at the commander's
-/// speed, or running while far behind. A follower whose commander no longer moves loses its slot and its request. It
+/// Formation slots, a game loop system and a goal source: each follower of a commander on a route is sent, at once and
+/// then once a second, to its slot around where the commander stands, at the commander's speed, or running while far
+/// behind. A follower whose commander's route ended loses its slot; one whose commander only halts on it keeps it. It
 /// keeps no state: the slots live in the world's navigation stores. xray16: `xr_patrol` `PatrolManager`.
 #[derive(Clone, Copy, Debug)]
 pub struct FormationSlots;
 
 impl FormationSlots {
-  /// Time between two moves a follower requests to its slot (`xr_patrol`).
+  /// Time between two sends of a follower to its slot (`xr_patrol`).
   pub const AIM_INTERVAL: Duration = Duration::from_secs(1);
 
   /// Sends each follower due, in id order, to its slot around where its commander stands, at the commander's speed,
   /// or at its own running speed while farther from the commander than the slot plus its catch-up distance; drops the
-  /// slot and request of one whose commander has no move request, as stopped, done walking, offline or released.
+  /// slot of one whose commander has no route, as stopped, done walking, dead, offline or released.
   pub fn step(time: &LoopTime, context: FormationContext<'_>) {
     let FormationContext {
       config,
@@ -40,7 +41,10 @@ impl FormationSlots {
       let Some(mut slot) = stores.slots.get(id).copied() else {
         continue;
       };
-      let lead: Option<MoveRequest> = stores.requests.get(slot.commander).copied();
+      let lead: Option<f32> = stores
+        .routes
+        .get(slot.commander)
+        .map(|route: &PatrolRoute| route.goal.speed);
       let (Some(lead), Some(commander), Some(follower), Some(offset)) = (
         lead,
         objects.get_place(slot.commander),
@@ -54,7 +58,7 @@ impl FormationSlots {
 
       slot.time_to_aim = slot.time_to_aim.saturating_sub(time.step);
 
-      if stores.requests.contains(id) && !slot.time_to_aim.is_zero() {
+      if slot.goal.is_some() && !slot.time_to_aim.is_zero() {
         Self::write_slot(&mut stores.slots, id, slot, tick);
 
         continue;
@@ -64,29 +68,23 @@ impl FormationSlots {
       let run: Option<f32> =
         Self::find_settings(&config.locomotion, objects, id).map(|settings| settings.max_run_speed);
 
-      stores.request_move(
-        id,
-        MoveRequest {
-          goal: offset.get_position(&commander),
-          level_vertex: commander.level_vertex.unwrap_or(lead.level_vertex),
-          speed: run.filter(|_| is_far_behind).unwrap_or(lead.speed),
-          acceptance_radius: MoveRequest::ACCEPTANCE_RADIUS,
-        },
-        tick,
-      );
+      slot.goal = Some(MoveGoal {
+        position: offset.get_position(&commander),
+        speed: run.filter(|_| is_far_behind).unwrap_or(lead),
+        acceptance_radius: MoveGoal::ACCEPTANCE_RADIUS,
+      });
       slot.time_to_aim = Self::AIM_INTERVAL;
       Self::write_slot(&mut stores.slots, id, slot, tick);
     }
 
     for id in ended {
       stores.slots.remove(id);
-      stores.abort_move(id);
     }
   }
 
   /// Gives `commander`'s followers new slots of the default formation at `tick`: each of `followers` that is a living,
   /// online, unheld creature whose section has settings, in order, until the slots run out. The others stand. Followers
-  /// it had before are released first, and each new one's move is aborted, so it is sent to its slot at the next step.
+  /// it had before are released first, and each new one is sent to its slot at the next step.
   pub fn assign(commander: ObjectId, followers: &[ObjectId], context: FormationContext<'_>, tick: u64) {
     let FormationContext {
       config,
@@ -107,13 +105,13 @@ impl FormationSlots {
         break;
       }
 
-      stores.abort_move(follower);
       stores.slots.insert(
         follower,
         FormationSlot {
           commander,
           index,
           formation_type,
+          goal: None,
           time_to_aim: Duration::ZERO,
         },
         tick,
@@ -122,19 +120,12 @@ impl FormationSlots {
     }
   }
 
-  /// Takes `follower`'s slot in `stores` and aborts its move; `false`, changing nothing, when it has none.
+  /// Takes `follower`'s slot in `stores`; `false`, changing nothing, when it has none.
   pub fn release(stores: &mut NavigationStores, follower: ObjectId) -> bool {
-    if stores.slots.remove(follower).is_none() {
-      return false;
-    }
-
-    stores.abort_move(follower);
-
-    true
+    stores.slots.remove(follower).is_some()
   }
 
-  /// Takes the slots in `stores` of every follower of `commander`, in id order, and aborts their moves, returning how
-  /// many there were.
+  /// Takes the slots in `stores` of every follower of `commander`, in id order, returning how many there were.
   pub fn release_followers(stores: &mut NavigationStores, commander: ObjectId) -> usize {
     let followers: Vec<ObjectId> = stores
       .slots
@@ -145,7 +136,6 @@ impl FormationSlots {
 
     for follower in followers.iter().copied() {
       stores.slots.remove(follower);
-      stores.abort_move(follower);
     }
 
     followers.len()

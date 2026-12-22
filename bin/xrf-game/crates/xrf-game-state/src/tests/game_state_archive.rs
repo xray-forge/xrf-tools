@@ -52,6 +52,7 @@ fn names_every_part_of_the_state_a_save_keeps() {
       "world.stores.intents",
       "world.stores.requests",
       "world.stores.movers",
+      "world.stores.character_bodies",
       "world.stores.stamina",
       "world.stores.inventory",
       "world.stores.weapons",

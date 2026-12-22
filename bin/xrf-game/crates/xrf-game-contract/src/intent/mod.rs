@@ -1,5 +1,6 @@
 pub(crate) mod creature_intent;
 pub(crate) mod creature_requests;
+pub(crate) mod move_input;
 pub(crate) mod movement_action;
 pub(crate) mod movement_heading;
 pub(crate) mod movement_input_kind;

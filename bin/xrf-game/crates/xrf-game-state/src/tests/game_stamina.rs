@@ -50,8 +50,8 @@ fn walk(config: StaminaConfig, stamina: f32, actions: &[MovementAction], ticks: 
 
   Walked {
     speed: game
-      .get_player_mover()
-      .and_then(|mover| mover.get_footing())
+      .get_player_body()
+      .and_then(|body| body.get_footing())
       .map_or(0.0, |footing| footing.speed),
     events,
     stamina: game
@@ -154,8 +154,8 @@ fn a_limp_begun_stops_a_run_between_the_thresholds_and_a_save_keeps_it() {
 
     let game: &GameState = stepper.get_state();
     let pace: Option<WalkPace> = game
-      .get_player_mover()
-      .and_then(|mover| mover.get_footing())
+      .get_player_body()
+      .and_then(|body| body.get_footing())
       .map(|footing| footing.pace);
     let expected: WalkPace = if is_limping { WalkPace::Walk } else { WalkPace::Run };
 

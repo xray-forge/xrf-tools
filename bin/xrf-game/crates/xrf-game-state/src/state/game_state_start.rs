@@ -42,7 +42,8 @@ impl GameState {
     let GameStateParts {
       seed,
       rules,
-      mover,
+      camera,
+      mode,
       configs,
       materials,
       sounds,
@@ -76,7 +77,7 @@ impl GameState {
         random: RandomStreams::new(seed),
         stores: GameStores {
           inventory: start.inventory_stores,
-          ..GameStores::of_player(start.player, mover)
+          ..GameStores::of_player(start.player, camera, mode)
         },
       },
       progress: GameProgress {

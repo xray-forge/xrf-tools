@@ -20,15 +20,19 @@ impl GameState {
     }
   }
 
-  /// Applies `owner`'s inventory `command` at the current tick, owners' eyes their movers' cameras, the ground the
+  /// Applies `owner`'s inventory `command` at the current tick, owners' eyes their bodies' cameras, the ground the
   /// level's AI map and the guards the game's inventory hooks. A use the inventory finds usable now, a quick slot's
   /// resolved to its item, so a refusal is told at once, joins its owner's requests for the next tick to check again
   /// and make, whether or not a controller drives the owner.
   pub(crate) fn apply_inventory(&mut self, owner: ObjectId, command: InventoryCommand) -> Result<(), InventoryRefusal> {
     let GameWorld { objects, stores, .. } = &mut self.world;
-    let GameStores { movers, inventory, .. } = stores;
+    let GameStores {
+      character_bodies,
+      inventory,
+      ..
+    } = stores;
     let world: GameInventoryWorld<'_> = GameInventoryWorld {
-      movers,
+      bodies: character_bodies,
       grid: self.level.navigation_grid.as_ref(),
     };
     let asked: Option<ItemUseAsk> = InventoryMut {

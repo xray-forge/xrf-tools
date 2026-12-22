@@ -5,6 +5,7 @@ mod game_collision;
 mod game_combat;
 mod game_command;
 mod game_condition;
+mod game_creature_movement;
 mod game_creatures;
 mod game_custom_data;
 mod game_damage_model;

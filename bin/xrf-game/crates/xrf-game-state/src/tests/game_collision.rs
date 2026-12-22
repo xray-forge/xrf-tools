@@ -62,8 +62,8 @@ fn walk(game: GameState) -> Vec3 {
 
   stepper
     .get_state()
-    .get_player_mover()
-    .expect("the player's mover")
+    .get_player_body()
+    .expect("the player's body")
     .get_feet()
 }
 

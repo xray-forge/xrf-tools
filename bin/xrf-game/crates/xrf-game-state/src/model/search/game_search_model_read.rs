@@ -24,7 +24,7 @@ impl GameSearchModelRead {
   /// Returns whether `owner` may search `holder` in `state` now: an online holder the inventory's search rule admits.
   fn is_admitted(&self, state: &GameState) -> bool {
     let world: GameInventoryWorld<'_> = GameInventoryWorld {
-      movers: &state.world.stores.movers,
+      bodies: &state.world.stores.character_bodies,
       grid: state.level.navigation_grid.as_ref(),
     };
 

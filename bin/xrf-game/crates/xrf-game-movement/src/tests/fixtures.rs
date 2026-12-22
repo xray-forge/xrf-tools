@@ -1,6 +1,6 @@
 use xrf_error::XrfResult;
 use xrf_game_archive::{Archived, StateHasher};
-use xrf_game_contract::{MovementCapabilities, MovementHeading, MovementInputState, StaminaExertion};
+use xrf_game_contract::{MoveInput, MovementCapabilities, MovementHeading, MovementInputState, StaminaExertion};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_math::glam::Vec3;
@@ -8,6 +8,7 @@ use xrf_physics::PhysicsWorld;
 use xrf_spawn::ClsId;
 
 use crate::camera::movement_camera::MovementCamera;
+use crate::character_body::CharacterBody;
 use crate::collision::collision_materials::CollisionMaterials;
 use crate::event::movement_event::MovementEvent;
 use crate::event::mover_event::MoverEvent;
@@ -35,14 +36,15 @@ pub(crate) enum TestCommand {
   Noclip,
 }
 
-/// The player's mover with what its controller asks and the settings it moves by, as the game keeps them in rows and
-/// static data: commands go where the game routes them, input and heading to the controller, poses and the noclip
-/// toggle to the mover.
+/// The player's mover and body with what its controller asks and the settings it moves by, as the game keeps them in
+/// rows and static data: commands go where the game routes them, input and heading to the controller, poses and the
+/// noclip toggle to the mover.
 #[derive(Clone, Debug, PartialEq, Archived)]
 pub(crate) struct TestMover {
   #[archived(transient = "the movement config, static data the game never saves or digests")]
   pub config: MovementConfig,
   pub mover: Mover,
+  pub body: CharacterBody,
   pub input: MovementInputState,
   pub heading: MovementHeading,
 }
@@ -67,7 +69,8 @@ impl TestMover {
         modes,
         materials: CollisionMaterials::default(),
       },
-      mover: Mover::new(camera, mode),
+      mover: Mover::new(mode),
+      body: CharacterBody::new(camera),
       input: MovementInputState::default(),
       heading: camera.get_heading(),
     }
@@ -92,13 +95,13 @@ impl TestMover {
       TestCommand::Pose(camera) => {
         self.heading = camera.get_heading();
         self
-          .mover
-          .stand(camera, &self.config)
+          .body
+          .stand(camera, self.mover.get_mode(), &self.config)
           .expect("a pose inside the physics world");
       }
       TestCommand::Noclip => self
         .mover
-        .toggle_mode(&self.config)
+        .toggle_mode(&self.body, &self.config)
         .expect("a walk inside the physics world"),
     }
   }
@@ -123,11 +126,13 @@ impl TestMover {
         config: &self.config,
         id: player_id(),
         mover: &mut self.mover,
-        input: &self.input,
+        body: Some(&mut self.body),
+        input: &MoveInput::Keys(self.input),
         heading: self.heading.turned(look.yaw, look.pitch),
         capabilities,
         physics,
         ladders,
+        floor: None,
         objects,
         time_factor,
         events: &mut told,
@@ -142,11 +147,11 @@ impl TestMover {
   /// Moves into another level standing at `feet`, facing `heading`.
   pub(crate) fn enter_level(&mut self, feet: Vec3, heading: MovementHeading) {
     self.heading = heading;
-    self.mover.enter_level(&self.config, feet, heading);
+    self.body.enter_level(&self.config, feet, heading);
   }
 
   pub(crate) fn get_camera(&self) -> &MovementCamera {
-    self.mover.get_camera()
+    self.body.get_camera()
   }
 
   pub(crate) fn get_heading(&self) -> MovementHeading {
@@ -158,7 +163,7 @@ impl TestMover {
   }
 
   pub(crate) fn get_sprint(&self) -> MovementSprint {
-    self.mover.get_sprint()
+    self.body.get_sprint()
   }
 
   pub(crate) fn get_mode(&self) -> MovementMode {
@@ -166,15 +171,15 @@ impl TestMover {
   }
 
   pub(crate) fn get_walk(&self) -> &WalkState {
-    self.mover.get_walk()
+    self.body.get_walk()
   }
 
   pub(crate) fn get_footing(&self) -> Option<MovementFooting> {
-    self.mover.get_footing()
+    self.body.get_footing()
   }
 
   pub(crate) fn get_feet(&self) -> Vec3 {
-    self.mover.get_feet()
+    self.body.get_feet()
   }
 }
 

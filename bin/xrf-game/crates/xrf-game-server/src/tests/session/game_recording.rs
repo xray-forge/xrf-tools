@@ -663,19 +663,21 @@ fn says_where_a_replay_parted_from_its_recording() {
   let verdict: GameReplayVerdict = check.share_verdict().get().expect("a verdict").clone();
 
   // The walk faced on at tick 350, so by the digest the turn shows not in the intent but where it took the player: its
-  // record's place, its mover and the firearm holder following its look.
+  // record's place, its mover, its body and the firearm holder following its look.
   assert_eq!(
     verdict.parted_fields,
     Some(vec![
       String::from("world.objects.records"),
       String::from("world.stores.movers"),
+      String::from("world.stores.character_bodies"),
       String::from("world.stores.weapons"),
     ])
   );
   assert!(
-    verdict
-      .to_string()
-      .ends_with("the state parting in fields world.objects.records, world.stores.movers, world.stores.weapons"),
+    verdict.to_string().ends_with(
+      "the state parting in fields world.objects.records, world.stores.movers, world.stores.character_bodies, \
+         world.stores.weapons"
+    ),
     "{verdict}"
   );
   assert_eq!(verdict.get_outcome(), GameReplayOutcome::Parted);

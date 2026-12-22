@@ -28,6 +28,21 @@ impl MovementHeading {
     }
   }
 
+  /// Returns the level heading an object's record faces at `angles`, whose heading in `y` turns the other way about the
+  /// axis (`ObjectPlace::direction`).
+  pub fn of_angles(angles: Vec3) -> Self {
+    Self {
+      yaw: -angles.y,
+      pitch: 0.0,
+    }
+  }
+
+  /// Returns record `angles` turned to face this heading's yaw, their pitch and roll kept: [`Self::of_angles`] the
+  /// other way, to the bit.
+  pub fn turn_angles(self, angles: Vec3) -> Vec3 {
+    Vec3::new(angles.x, -self.yaw, angles.z)
+  }
+
   /// Returns the heading turned by `yaw` and `pitch`, with pitch clamped short of vertical.
   pub fn turned(self, yaw: f32, pitch: f32) -> Self {
     Self {

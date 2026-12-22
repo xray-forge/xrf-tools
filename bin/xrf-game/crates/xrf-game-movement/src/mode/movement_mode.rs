@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_archive::Archived;
 
-/// Player movement mode; [`crate::MovementModes`] holds how each moves.
+/// How a creature moves; [`crate::MovementModes`] holds the settings of those moved by keys.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, Archived)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum MovementMode {
@@ -12,14 +12,18 @@ pub enum MovementMode {
   #[archived(tag = 1)]
   #[default]
   Walk,
+  /// On foot, on the level's AI map, never in the physics world. No game starts its player so.
+  #[archived(tag = 2)]
+  #[serde(skip)]
+  NavWalk,
 }
 
 impl MovementMode {
-  /// Returns the other mode, as the noclip toggle does.
+  /// Returns the mode the noclip toggle leads to: flight from either walk, and back from it on foot.
   pub fn toggled(self) -> Self {
     match self {
       Self::Fly => Self::Walk,
-      Self::Walk => Self::Fly,
+      Self::Walk | Self::NavWalk => Self::Fly,
     }
   }
 }

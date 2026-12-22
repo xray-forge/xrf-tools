@@ -9,9 +9,9 @@ use crate::state::game_state::GameState;
 
 impl GameState {
   /// Acts on what each creature whose use key was pressed looks at, in id order and once a press, as X-Ray's actor's
-  /// use key does (`CActor::ActorUse`), from its own mover's eye and the holders it may search: an item it takes as the
+  /// use key does (`CActor::ActorUse`), from its own body's eye and the holders it may search: an item it takes as the
   /// inventory's `Take` does, a refusal logged; a holder told searched; nothing looked at, nothing. The presses are
-  /// taken, so none waits past the step; a creature without a mover looks at nothing. Only a creature that asked is
+  /// taken, so none waits past the step; a creature without a body looks at nothing. Only a creature that asked is
   /// looked for, so a tick casts no ray for nobody.
   pub(crate) fn step_interact(&mut self, phase: &ActPhase, tick: u64) {
     let presses: OrderedMap<ObjectId, u8> = self.world.stores.take_requests(tick, |row| {
