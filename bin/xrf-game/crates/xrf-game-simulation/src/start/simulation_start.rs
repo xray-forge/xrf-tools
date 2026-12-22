@@ -223,7 +223,7 @@ impl SimulationStart<'_> {
 
     Some(SimulationPlace {
       position: record.position,
-      level_vertex: record.level_vertex.unwrap_or(u32::MAX),
+      level_vertex: record.level_vertex,
       game_vertex: GameVertexId(record.game_vertex?),
     })
   }
@@ -251,7 +251,7 @@ impl SimulationStart<'_> {
       direction,
       level: self.find_level(place),
       game_vertex: Some(place.game_vertex.0),
-      level_vertex: Some(place.level_vertex),
+      level_vertex: place.level_vertex,
     }
   }
 

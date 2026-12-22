@@ -39,9 +39,23 @@ fn keeps_each_patrols_points_in_order_by_name() {
   assert_eq!(patrol.points.len(), 2);
   assert_eq!(patrol.points[0].name, "wp00");
   assert_eq!(patrol.points[0].position, Vec3::new(1.0, 2.0, 3.0));
-  assert_eq!(patrol.points[0].level_vertex, 40);
+  assert_eq!(patrol.points[0].level_vertex, Some(40));
   assert_eq!(patrol.points[0].game_vertex, GameVertexId(7));
   assert!(patrol.get_links(0).is_empty() && patrol.get_links(1).is_empty());
+}
+
+#[test]
+fn names_no_node_for_a_point_off_the_ai_map() {
+  let patrol: GamePatrol = GamePatrol::of_spawn(&Patrol {
+    name: String::from("off"),
+    points: vec![PatrolPoint {
+      level_vertex_id: u32::MAX,
+      ..point("wp00", 1.0)
+    }],
+    links: Vec::new(),
+  });
+
+  assert_eq!(patrol.points[0].level_vertex, None);
 }
 
 #[test]
