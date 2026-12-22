@@ -323,9 +323,7 @@ impl SpawnAiMap {
 
   /// A node's cell along x and z, `unpack_xz` into whole cells.
   pub fn get_node_cell(&self, node: u32) -> (i64, i64) {
-    let packed: i64 = i64::from(self.nodes[node as usize].packed_xz);
-
-    (packed / self.get_row_length(), packed % self.get_row_length())
+    self.grid.unpack_cell(self.nodes[node as usize].packed_xz)
   }
 
   /// A node's position, `vertex_position`: its cell centre at its packed height, unpacked as the shipped game does

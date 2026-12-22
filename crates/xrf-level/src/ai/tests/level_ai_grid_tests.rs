@@ -35,6 +35,22 @@ fn unpacks_a_compressed_cell_to_its_corner() -> XrfResult {
 }
 
 #[test]
+fn packs_each_cell_of_the_grid_and_none_off_it() -> XrfResult {
+  let grid: LevelAiGrid = grid()?;
+
+  assert_eq!(grid.pack_cell(9, 4), Some(9 * 5 + 4));
+  assert_eq!(grid.unpack_cell(9 * 5 + 4), (9, 4));
+  // A row past the last would pack as the next column's first.
+  assert_eq!(grid.pack_cell(0, 5), None);
+
+  for (column, row) in [(-1, 0), (0, -1), (10, 0), (i64::MAX, 0), (0, i64::MIN)] {
+    assert_eq!(grid.pack_cell(column, row), None, "{column}, {row}");
+  }
+
+  Ok(())
+}
+
+#[test]
 fn places_a_point_by_the_compilers_rule_or_the_games() -> XrfResult {
   let grid: LevelAiGrid = grid()?;
 

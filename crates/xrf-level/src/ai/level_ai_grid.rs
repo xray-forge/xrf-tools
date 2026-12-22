@@ -78,14 +78,27 @@ impl LevelAiGrid {
     let reciprocal: f32 = 1.0 / self.cell_size;
     let axis = |value: f32, minimum: f32| ((value - minimum) * reciprocal + EPS_L + 0.5).floor() as i64;
     let (column, row) = (axis(x, self.min_x), axis(z, self.min_z));
-    let outside = || XrfError::invalid(format!("AI map point at x {x}, z {z} falls outside the map's cells"));
 
+    self
+      .pack_cell(column, row)
+      .ok_or_else(|| XrfError::invalid(format!("AI map point at x {x}, z {z} falls outside the map's cells")))
+  }
+
+  /// The packed cell at `column` along x and `row` along z; `None` off the grid or past a 32-bit cell number.
+  pub fn pack_cell(&self, column: i64, row: i64) -> Option<u32> {
     if !(0..i64::from(self.column_length)).contains(&column) || !(0..i64::from(self.row_length)).contains(&row) {
-      return Err(outside());
+      return None;
     }
 
     // Column and row are below 2^32, both bounds checked above, so the cell number fits `u64` before it is narrowed.
-    u32::try_from(column.unsigned_abs() * u64::from(self.row_length) + row.unsigned_abs()).map_err(|_| outside())
+    u32::try_from(column.unsigned_abs() * u64::from(self.row_length) + row.unsigned_abs()).ok()
+  }
+
+  /// A packed cell's column along x and row along z (`unpack_xz`). With no row, every cell unpacks into the first row.
+  pub fn unpack_cell(&self, packed: u32) -> (i64, i64) {
+    let row_length: u32 = self.row_length.max(1);
+
+    (i64::from(packed / row_length), i64::from(packed % row_length))
   }
 
   /// The cell the game looks a point up in (`CLevelGraph::vertex_id`), along x and z: each axis
@@ -97,11 +110,11 @@ impl LevelAiGrid {
     )
   }
 
-  /// A packed cell's corner, along x and z (`vertex_position`). With no row, every cell unpacks into the first row.
+  /// A packed cell's corner, along x and z (`vertex_position`), its cell by [`Self::unpack_cell`].
   pub fn unpack(&self, packed: u32) -> (f32, f32) {
-    let row_length: u32 = self.row_length.max(1);
+    let (column, row): (i64, i64) = self.unpack_cell(packed);
 
-    self.get_cell_position(i64::from(packed / row_length), i64::from(packed % row_length))
+    self.get_cell_position(column, row)
   }
 
   /// The corner [`Self::unpack`] gives the cell at `column` along x and `row` along z, for a cell off the grid too: a
