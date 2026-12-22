@@ -6,6 +6,7 @@ use crate::control::read::declared::game_control_events_read::GameControlEventsR
 use crate::control::read::declared::game_control_find_read::GameControlFindRead;
 use crate::control::read::declared::game_control_frame_read::GameControlFrameRead;
 use crate::control::read::declared::game_control_object_read::GameControlObjectRead;
+use crate::control::read::declared::game_control_paths_read::GameControlPathsRead;
 use crate::control::read::declared::game_control_sound_read::GameControlSoundRead;
 use crate::control::read::declared::game_control_status_read::GameControlStatusRead;
 use crate::control::read::declared::game_control_weather_read::GameControlWeatherRead;
@@ -29,6 +30,7 @@ impl Default for GameReads {
         GameReadEntry::of::<GameControlEventsRead>(),
         GameReadEntry::of::<GameControlFindRead>(),
         GameReadEntry::of::<GameControlObjectRead>(),
+        GameReadEntry::of::<GameControlPathsRead>(),
         GameReadEntry::of::<GameControlFrameRead>(),
         GameReadEntry::of::<GameControlWeatherRead>(),
         GameReadEntry::of::<GameControlSoundRead>(),

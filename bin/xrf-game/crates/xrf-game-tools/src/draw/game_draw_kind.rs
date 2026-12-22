@@ -17,17 +17,20 @@ pub(crate) enum GameDrawKind {
   Volumes,
   /// Ladders of the shown level: their boxes and the side each is climbed from.
   Ladders,
+  /// Ways of the creatures sent somewhere, coloured by how they get on.
+  Paths,
 }
 
 impl GameDrawKind {
   /// Every kind in console and View menu order; adding one here lists it everywhere.
-  pub(crate) const ALL: [Self; 6] = [
+  pub(crate) const ALL: [Self; 7] = [
     Self::Squads,
     Self::Smarts,
     Self::Switch,
     Self::Graph,
     Self::Volumes,
     Self::Ladders,
+    Self::Paths,
   ];
 
   /// Returns the name `draw` takes and the status read writes.
@@ -39,6 +42,7 @@ impl GameDrawKind {
       Self::Graph => "graph",
       Self::Volumes => "volumes",
       Self::Ladders => "ladders",
+      Self::Paths => "paths",
     }
   }
 
@@ -51,6 +55,7 @@ impl GameDrawKind {
       Self::Graph => "Game graph",
       Self::Volumes => "Volumes",
       Self::Ladders => "Ladders",
+      Self::Paths => "Creature paths",
     }
   }
 
@@ -73,6 +78,11 @@ impl GameDrawKind {
       Self::Ladders => {
         "each ladder's box in yellow, through walls, with a white line out of the side it is climbed from and white \
          points at its lower and upper climbing points"
+      }
+      Self::Paths => {
+        "the way of each creature sent somewhere, turn by turn to a point at its goal, with a ring as wide as its body: \
+         teal walking, orange making way for another with a line to that one, red blocked or with no way; its ring \
+         alone where it arrived"
       }
     }
   }

@@ -54,13 +54,14 @@ update, perceive, publish. Systems pass results to each other only through the t
   part, and empty rows are removed, so a tick that consumed every request leaves no trace in the digest. A request made
   after its system ran, for example by a script callback, waits for the next tick, across a save as well.
 - **Decisions** belong to [xrf-game-behaviour](../xrf-game-behaviour/README.md) and
-  [xrf-game-navigation](../xrf-game-navigation/README.md), which cannot reach `GameState`. Think steps patrols,
-  formations and attacks, each on its own rows, then writes each creature's `CreatureIntent`
+  [xrf-game-navigation](../xrf-game-navigation/README.md), which cannot reach `GameState`. Think steps patrols and
+  formations, gathers where everyone stands, steps those making way and attacks, each on its own rows, then writes each
+  creature's `CreatureIntent`
   ([xrf-game-contract](../xrf-game-contract/README.md)) whole while nobody moves. The attack command issues the orders
   attacks follow.
-- **One move a creature.** `think_phase.rs` picks what moves it, a hit it reacts to before its formation slot before its
-  patrol, and apart from that what it turns to, its aim before its striker before its way. A death ends its sources, its
-  path, its attack order and its intent.
+- **One move a creature.** `think_phase.rs` picks what moves it, a hit it reacts to before one it makes way for, its
+  formation slot and its patrol, and apart from that what it turns to, its aim before its striker before its way. A
+  death ends its sources, its path, its attack order and its intent.
 - **One movement pass.** Act moves every mover in id order, the player in the physics world and the rest on the AI map.
   A creature gets its mover as it comes online and loses it offline.
 - **Memories** (`GameStores::memories`) belong to the same crate. Perceive passes it the tick's hits, sounds and deaths,

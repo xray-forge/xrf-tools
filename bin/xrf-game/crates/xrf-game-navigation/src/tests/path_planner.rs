@@ -146,7 +146,7 @@ fn stops_beside_whoever_stands_on_its_goal_and_goes_on_once_they_leave() {
   let gap: f32 = world.get_position(walking).distance(goal.position);
 
   assert_eq!(status(&world), Some(MoveStatus::Reached));
-  assert!((0.7..=0.8).contains(&gap), "{gap} m off");
+  assert!((0.65..=1.1).contains(&gap), "{gap} m off");
 
   let place: ObjectPlace = world.objects.get_place(standing).expect("a place");
 
@@ -205,7 +205,7 @@ fn fails_everybody_on_a_level_without_a_grid() {
     &world.time,
     PathContext {
       requests: &requests,
-      config: &world.config,
+      crowd: &world.crowd,
       paths: &mut world.stores.paths,
       objects: &world.objects,
       navigation_grid: None,

@@ -18,8 +18,13 @@ use xrf_spawn::{
 };
 
 use crate::config::navigation_config::NavigationConfig;
+use crate::crowd::crowd::Crowd;
+use crate::crowd::crowd_context::CrowdContext;
+use crate::crowd::crowd_member::CrowdMember;
 use crate::formation::formation_context::FormationContext;
 use crate::formation::formation_slots::FormationSlots;
+use crate::give_way::give_way_context::GiveWayContext;
+use crate::give_way::give_way_planner::GiveWayPlanner;
 use crate::goal::move_goal::MoveGoal;
 use crate::goal::move_request::MoveRequest;
 use crate::goal::move_source::MoveSource;
@@ -50,8 +55,8 @@ pub(crate) const OTHER_LEVEL: u8 = 118;
 /// Level graph node of every test game vertex.
 pub(crate) const POINT_VERTEX: u32 = 40;
 
-/// Test `system.ltx`: a stalker walking by its speeds section, a dog by its velocities, a stalker naming a speeds
-/// section that does not exist and a monster whose velocity is no list of numbers.
+/// Test `system.ltx`: a stalker walking by its speeds section, a dog and the wider giant by their velocities, a
+/// stalker naming a speeds section that does not exist and a monster whose velocity is no list of numbers.
 pub(crate) const SYSTEM_LTX: &str = "\
 [stalker]
 movement_speeds = stalker_speeds
@@ -65,6 +70,11 @@ ph_box0_size = 0.45, 0.4, 0.3
 Accel_Calm = 2.5
 Velocity_WalkFwdNormal = 1.45, 2.5, 2.5, 0.5, 1.0
 Velocity_RunFwdNormal = 6.5, 4.0, 4.0, 0.5, 1.0
+
+[giant]
+ph_box0_size = 0.6, 0.9, 0.6
+Velocity_WalkFwdNormal = 1.3, 2.5, 2.5, 0.5, 1.0
+Velocity_RunFwdNormal = 4.0, 2.5, 2.5, 0.5, 1.0
 
 [ghost]
 movement_speeds = missing_speeds
@@ -433,6 +443,7 @@ pub(crate) struct World {
   pub(crate) stores: NavigationStores,
   /// How each creature moved at its last step.
   pub(crate) velocities: HashMap<ObjectId, Vec3>,
+  pub(crate) crowd: Crowd,
 }
 
 impl World {
@@ -455,6 +466,7 @@ impl World {
       grid: ground_grid(),
       stores: NavigationStores::default(),
       velocities: HashMap::default(),
+      crowd: Crowd::default(),
     }
   }
 
@@ -501,24 +513,49 @@ impl World {
   pub(crate) fn step(&mut self) {
     self.step_patrols();
     self.step_formation();
+    self.step_give_way();
+    self.move_all(|world, id| world.stores.find_request(id));
+    self.apply_deferred();
+    self.time.tick += 1;
+  }
 
-    let creatures: Vec<ObjectId> = self
+  /// Steps with each of `walkers` sent to its goal but for those making way, which go where they were asked first.
+  pub(crate) fn step_sent(&mut self, walkers: &[(ObjectId, MoveGoal)]) {
+    self.step_give_way();
+    self.move_all(|world, id| {
+      world.stores.find_request(id).or_else(|| {
+        walkers
+          .iter()
+          .find(|(walker, _)| *walker == id)
+          .map(|(_, goal)| PathRequest {
+            id,
+            source: MoveSource::Patrol,
+            goal: *goal,
+          })
+      })
+    });
+    self.time.tick += 1;
+  }
+
+  /// Plans, steers and moves every creature but the player as `find` asks of it, those asked nothing too.
+  fn move_all(&mut self, find: impl Fn(&Self, ObjectId) -> Option<PathRequest>) {
+    let asked: Vec<(ObjectId, Option<PathRequest>)> = self
       .objects
       .get_creatures()
       .iter()
       .map(|(id, _)| id)
       .filter(|id| *id != self.player)
+      .map(|id| (id, find(self, id)))
       .collect();
-    let requests: Vec<PathRequest> = creatures.iter().filter_map(|id| self.find_request(*id)).collect();
+    let requests: Vec<PathRequest> = asked.iter().filter_map(|(_, request)| *request).collect();
 
     self.plan(&requests);
 
-    let steered: Vec<(ObjectId, SteeringOutput)> = creatures
+    let steered: Vec<(ObjectId, SteeringOutput)> = asked
       .into_iter()
-      .filter_map(|id| {
-        let request: Option<MoveRequest> = self
-          .find_request(id)
-          .map(|PathRequest { source, goal, .. }| MoveRequest::Go { source, goal });
+      .filter_map(|(id, request)| {
+        let request: Option<MoveRequest> =
+          request.map(|PathRequest { source, goal, .. }| MoveRequest::Go { source, goal });
 
         Some((id, self.steer(id, request, None)?))
       })
@@ -527,9 +564,20 @@ impl World {
     for (id, output) in steered {
       self.walk(id, output);
     }
+  }
 
-    self.apply_deferred();
-    self.time.tick += 1;
+  /// Puts the player at `position`.
+  pub(crate) fn move_player(&mut self, position: Vec3) {
+    let place: ObjectPlace = self.objects.get_place(self.player).expect("a place");
+
+    self.objects.move_to(
+      self.player,
+      ObjectPlace {
+        position,
+        level_vertex: self.grid.find_node(position, None),
+        ..place
+      },
+    );
   }
 
   /// Steps the patrol routes alone.
@@ -544,15 +592,62 @@ impl World {
     );
   }
 
+  /// Gathers every living creature where it stands.
+  pub(crate) fn gather(&mut self) {
+    let Self {
+      objects,
+      player,
+      velocities,
+      crowd,
+      ..
+    } = self;
+
+    crowd.gather(
+      objects
+        .get_creatures()
+        .iter()
+        .filter(|(id, _)| objects.is_online(*id) && objects.is_alive(*id))
+        .map(|(id, _)| CrowdMember {
+          id,
+          velocity: velocities.get(&id).copied().unwrap_or(Vec3::ZERO),
+          is_player: id == *player,
+        }),
+      CrowdContext {
+        objects,
+        config: &self.config,
+        stores: &self.stores,
+        navigation_grid: Some(&self.grid),
+      },
+    );
+  }
+
+  /// Lets the blocked ask others aside.
+  pub(crate) fn step_give_way(&mut self) {
+    self.gather();
+
+    GiveWayPlanner::step(
+      &self.time,
+      GiveWayContext {
+        objects: &self.objects,
+        config: &self.config,
+        stores: &mut self.stores,
+        crowd: &self.crowd,
+        navigation_grid: Some(&self.grid),
+      },
+    );
+  }
+
   /// Keeps and searches the paths of `requests`, in id order.
   pub(crate) fn plan(&mut self, requests: &[PathRequest]) {
+    self.gather();
+
     PathPlanner::step(
       &self.time,
       PathContext {
         requests,
-        config: &self.config,
         paths: &mut self.stores.paths,
         objects: &self.objects,
+        crowd: &self.crowd,
         navigation_grid: Some(&self.grid),
       },
     );
@@ -591,6 +686,7 @@ impl World {
         config: &self.config,
         paths: &mut self.stores.paths,
         objects: &self.objects,
+        crowd: &self.crowd,
         navigation_grid: Some(&self.grid),
       },
     )
@@ -621,22 +717,9 @@ impl World {
     );
   }
 
-  /// Returns where `id`'s sources send it, its formation slot before its patrol; `None` without either.
+  /// Returns where `id`'s sources send it, the strongest first; `None` with none.
   pub(crate) fn find_goal(&self, id: ObjectId) -> Option<MoveGoal> {
-    self.find_request(id).map(|request| request.goal)
-  }
-
-  /// Returns what `id`'s strongest source asks of it.
-  fn find_request(&self, id: ObjectId) -> Option<PathRequest> {
-    let slot: Option<MoveGoal> = self.stores.slots.get(id).and_then(|slot| slot.goal);
-    let route: Option<MoveGoal> = self.stores.routes.get(id).map(|route| route.goal);
-    let source: MoveSource = if slot.is_some() {
-      MoveSource::Formation
-    } else {
-      MoveSource::Patrol
-    };
-
-    slot.or(route).map(|goal| PathRequest { id, source, goal })
+    self.stores.find_request(id).map(|request| request.goal)
   }
 
   /// Steps the formation slots alone, then hands on what the registry did.

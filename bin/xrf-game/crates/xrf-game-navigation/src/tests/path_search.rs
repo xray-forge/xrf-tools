@@ -1,3 +1,4 @@
+use xrf_collections::HashSet;
 use xrf_math::glam::Vec3;
 
 use crate::navigation::navigation_filter::NavigationFilter;
@@ -37,6 +38,11 @@ fn assert_walked(grid: &NavigationGrid, from: NavigationLocation, leg: &PathLeg,
   }
 }
 
+/// What the map costs a body of `radius` with somebody standing on each of `occupied`.
+fn filter_of<'a>(grid: &'a NavigationGrid, radius: f32, occupied: &'a HashSet<u32>) -> NavigationFilter<'a> {
+  NavigationFilter { grid, occupied, radius }
+}
+
 #[test]
 fn turns_only_where_a_wall_makes_it() {
   let grid: NavigationGrid = drawn_grid(&[
@@ -45,7 +51,9 @@ fn turns_only_where_a_wall_makes_it() {
   ]);
   let (from, goal): (NavigationLocation, NavigationLocation) = (at(&grid, 0.0, 0.0), at(&grid, 6.0, 0.0));
   let mut search: PathSearch<'_> = PathSearch::new(&grid);
-  let leg: PathLeg = search.find_leg(from, goal, NavigationFilter).expect("a way");
+  let leg: PathLeg = search
+    .find_leg(from, goal, filter_of(&grid, 0.35, &HashSet::default()))
+    .expect("a way");
 
   assert!(leg.is_last);
   assert!((1..=2).contains(&leg.turns.len()), "{:?}", list_turns(&grid, &leg));
@@ -54,7 +62,7 @@ fn turns_only_where_a_wall_makes_it() {
 
   // In sight, it does not turn at all.
   let open: PathLeg = search
-    .find_leg(from, at(&grid, 2.0, 3.0), NavigationFilter)
+    .find_leg(from, at(&grid, 2.0, 3.0), filter_of(&grid, 0.35, &HashSet::default()))
     .expect("a way");
 
   assert_eq!((open.turns.len(), open.is_last), (0, true));
@@ -66,7 +74,11 @@ fn finds_no_way_past_a_wall_without_a_gap_and_searches_nothing_for_it() {
   let mut search: PathSearch<'_> = PathSearch::new(&grid);
 
   assert_eq!(
-    search.find_leg(at(&grid, 0.0, 0.0), at(&grid, 4.0, 0.0), NavigationFilter),
+    search.find_leg(
+      at(&grid, 0.0, 0.0),
+      at(&grid, 4.0, 0.0),
+      filter_of(&grid, 0.35, &HashSet::default())
+    ),
     None
   );
   assert_eq!(search.get_expanded(), 0);
@@ -82,7 +94,9 @@ fn leads_a_long_way_a_leg_at_a_time() {
   let mut legs: usize = 0;
 
   loop {
-    let leg: PathLeg = search.find_leg(from, goal, NavigationFilter).expect("a way");
+    let leg: PathLeg = search
+      .find_leg(from, goal, filter_of(&grid, 0.35, &HashSet::default()))
+      .expect("a way");
 
     assert_walked(&grid, from, &leg, goal);
     legs += 1;
@@ -104,4 +118,78 @@ fn leads_a_long_way_a_leg_at_a_time() {
   }
 
   assert_eq!(legs, 3);
+}
+
+#[test]
+fn keeps_a_large_body_off_walls_where_there_is_room_and_lets_it_through_where_there_is_none() {
+  let grid: NavigationGrid = drawn_grid(&[
+    ".........",
+    ".........",
+    ".........",
+    "....#....",
+    "....#....",
+    "....#....",
+    "....#....",
+  ]);
+  let (from, goal): (NavigationLocation, NavigationLocation) = (at(&grid, 2.0, 5.0), at(&grid, 6.0, 5.0));
+  let occupied: HashSet<u32> = HashSet::default();
+  let mut search: PathSearch<'_> = PathSearch::new(&grid);
+  let mut count_beside_walls = |radius: f32| -> usize {
+    let leg: PathLeg = search
+      .find_leg(from, goal, filter_of(&grid, radius, &occupied))
+      .expect("a way");
+    let points: Vec<NavigationLocation> = leg
+      .turns
+      .iter()
+      .filter_map(|turn| grid.get_node_location(turn.level_vertex))
+      .chain([goal])
+      .collect();
+    let mut count: usize = 0;
+    let mut stood: NavigationLocation = from;
+
+    for next in points {
+      grid.walk(stood.position, Some(stood.level_vertex), next.position, |node| {
+        count += usize::from(grid.get_links(node).contains(&None));
+      });
+      stood = next;
+    }
+
+    count
+  };
+
+  assert!(count_beside_walls(0.35) > 0, "a small body cuts the corner");
+  assert_eq!(count_beside_walls(0.6), 0);
+
+  let passage: NavigationGrid = drawn_grid(&["...###...", ".........", "...###..."]);
+
+  assert!(
+    PathSearch::new(&passage)
+      .find_leg(
+        at(&passage, 1.0, 1.0),
+        at(&passage, 7.0, 1.0),
+        filter_of(&passage, 0.6, &occupied)
+      )
+      .is_some()
+  );
+}
+
+#[test]
+fn leads_round_somebody_standing_in_the_open() {
+  let grid: NavigationGrid = drawn_grid(&[".........", ".........", ".........", ".........", "........."]);
+  let occupied: HashSet<u32> = [at(&grid, 4.0, 2.0).level_vertex].into_iter().collect();
+  let filter: NavigationFilter<'_> = filter_of(&grid, 0.35, &occupied);
+  let (from, goal): (NavigationLocation, NavigationLocation) = (at(&grid, 0.0, 2.0), at(&grid, 8.0, 2.0));
+  let leg: PathLeg = PathSearch::new(&grid).find_leg(from, goal, filter).expect("a way");
+  let mut stood: NavigationLocation = from;
+
+  assert!(!leg.turns.is_empty());
+
+  for turn in &leg.turns {
+    let next: NavigationLocation = grid.get_node_location(turn.level_vertex).expect("a node");
+
+    assert_eq!(filter.measure_walk(stood, next), Some(0));
+    stood = next;
+  }
+
+  assert_eq!(filter.measure_walk(stood, goal), Some(0));
 }

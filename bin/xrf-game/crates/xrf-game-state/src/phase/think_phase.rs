@@ -4,10 +4,11 @@ use xrf_game_inventory::Inventory;
 use xrf_game_loop::LoopTime;
 use xrf_game_movement::{MovementMode, Mover};
 use xrf_game_navigation::{
-  FormationContext, FormationSlots, MoveRequest, MoveSource, NavigationStores, PathContext, PathPlanner, PathRequest,
-  PatrolContext, PatrolRoutes, Steering, SteeringContext, SteeringOutput,
+  CrowdContext, CrowdMember, FormationContext, FormationSlots, GiveWayContext, GiveWayPlanner, MoveRequest,
+  PathContext, PathPlanner, PathRequest, PatrolContext, PatrolRoutes, Steering, SteeringContext, SteeringOutput,
 };
 use xrf_game_objects::ObjectId;
+use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
 
 use crate::phase::think_system::ThinkSystem;
@@ -15,9 +16,10 @@ use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 
 impl GameState {
-  /// Steps think `system`: patrols and formations decide where they send their followers, creatures told to attack pull
-  /// their triggers through their requests, the ways of those sent somewhere are kept and searched, or every creature
-  /// that walks by its own mind has its intent written.
+  /// Steps think `system`: patrols and formations decide where they send their followers, everyone is gathered where
+  /// they stand, those blocked ask others aside, creatures told to attack pull their triggers through their requests,
+  /// the ways of those sent somewhere are kept and searched, or every creature that walks by its own mind has its
+  /// intent written.
   pub(crate) fn step_think(&mut self, system: ThinkSystem, time: &LoopTime) {
     match system {
       ThinkSystem::Patrol => PatrolRoutes::step(
@@ -36,6 +38,42 @@ impl GameState {
           objects: &self.world.objects,
         },
         self.level.navigation_grid.as_ref(),
+      ),
+      ThinkSystem::Crowd => {
+        let GameWorld {
+          objects,
+          stores,
+          player,
+          ..
+        } = &self.world;
+
+        self.level.crowd.gather(
+          stores
+            .movers
+            .iter()
+            .filter(|(id, _)| objects.is_alive(*id))
+            .map(|(id, mover)| CrowdMember {
+              id,
+              velocity: mover.get_velocity(),
+              is_player: id == *player,
+            }),
+          CrowdContext {
+            objects,
+            config: &self.static_data.navigation,
+            stores: &stores.navigation,
+            navigation_grid: self.level.navigation_grid.as_ref(),
+          },
+        );
+      }
+      ThinkSystem::GiveWay => GiveWayPlanner::step(
+        time,
+        GiveWayContext {
+          objects: &self.world.objects,
+          config: &self.static_data.navigation,
+          stores: &mut self.world.stores.navigation,
+          crowd: &self.level.crowd,
+          navigation_grid: self.level.navigation_grid.as_ref(),
+        },
       ),
       ThinkSystem::Attack => {
         let GameStores {
@@ -64,7 +102,7 @@ impl GameState {
           .find_nav_walkers()
           .into_iter()
           .filter(|creature| self.world.objects.is_alive(*creature))
-          .filter_map(|id| match self.pick_move(id, self.find_reaction(id, time))? {
+          .filter_map(|id| match self.find_move(id, time)? {
             MoveRequest::Go { source, goal } => Some(PathRequest { id, source, goal }),
             MoveRequest::Hold => None,
           })
@@ -74,9 +112,9 @@ impl GameState {
           time,
           PathContext {
             requests: &requests,
-            config: &self.static_data.navigation,
             paths: &mut self.world.stores.navigation.paths,
             objects: &self.world.objects,
+            crowd: &self.level.crowd,
             navigation_grid: self.level.navigation_grid.as_ref(),
           },
         );
@@ -87,6 +125,21 @@ impl GameState {
         }
       }
     }
+  }
+
+  /// Returns what moves `creature` at the tick of `time`: the hit it reacts to, which holds it, else its strongest goal
+  /// source; `None` for one nothing moves.
+  pub fn find_move(&self, creature: ObjectId, time: &LoopTime) -> Option<MoveRequest> {
+    if self.find_reaction(creature, time).is_some() {
+      return Some(MoveRequest::Hold);
+    }
+
+    self
+      .world
+      .stores
+      .navigation
+      .find_request(creature)
+      .map(|PathRequest { source, goal, .. }| MoveRequest::Go { source, goal })
   }
 
   /// Returns every creature that walks the AI map by its own mind, in id order.
@@ -128,7 +181,7 @@ impl GameState {
       .get(creature)
       .and_then(|order| AttackController::find_aim(&self.world.objects, creature, order));
     let reaction: Option<HitReaction> = self.find_reaction(creature, time);
-    let request: Option<MoveRequest> = self.pick_move(creature, reaction);
+    let request: Option<MoveRequest> = self.find_move(creature, time);
     let focus: Option<Vec3> = Self::pick_focus(aim, reaction);
     let GameStores {
       intents,
@@ -146,6 +199,7 @@ impl GameState {
         config: &self.static_data.navigation,
         paths: &mut navigation.paths,
         objects: &self.world.objects,
+        crowd: &self.level.crowd,
         navigation_grid: self.level.navigation_grid.as_ref(),
       },
     );
@@ -163,35 +217,6 @@ impl GameState {
     if intents.get(creature) != Some(&intent) {
       intents.insert(creature, intent, time.tick);
     }
-  }
-
-  /// Picks what moves `creature`, the strongest first: the hit it reacts to, which holds it, its formation slot, then
-  /// its patrol; `None` for one nothing moves.
-  fn pick_move(&self, creature: ObjectId, reaction: Option<HitReaction>) -> Option<MoveRequest> {
-    let NavigationStores {
-      routes,
-      slots,
-      paths: _,
-    } = &self.world.stores.navigation;
-
-    if reaction.is_some() {
-      return Some(MoveRequest::Hold);
-    }
-
-    let slot: Option<MoveRequest> = slots
-      .get(creature)
-      .and_then(|slot| slot.goal)
-      .map(|goal| MoveRequest::Go {
-        source: MoveSource::Formation,
-        goal,
-      });
-
-    slot.or_else(|| {
-      routes.get(creature).map(|route| MoveRequest::Go {
-        source: MoveSource::Patrol,
-        goal: route.goal,
-      })
-    })
   }
 
   /// Picks the point a creature turns to whatever moves it, the strongest first: where it aims, then who struck it;

@@ -32,6 +32,11 @@ impl NavigationGrid {
   /// Cells round a point off the grid within which the nearest node is looked for, 11 m on a shipped map.
   const NEAREST_CELLS: i64 = 16;
 
+  /// Most metres the links of shipped maps climb and drop: a creature further under or over the ground than one step of
+  /// a walk takes it is off the map.
+  const MOST_CLIMB: f32 = 1.5;
+  const MOST_DROP: f32 = 4.0;
+
   /// Creates the grid of a map's header and nodes, and groups the nodes into regions.
   ///
   /// # Errors
@@ -99,6 +104,19 @@ impl NavigationGrid {
     let node: LevelAiNode = self.nodes.get_node(index as usize)?;
 
     Some(self.stand_on(index, &node, position))
+  }
+
+  /// The ground a creature with its feet at `position` stands on, as [`Self::project_point`] finds it; `None` where it
+  /// is further over or under the feet than links lead, as on a roof the map does not cover.
+  pub fn find_standing(&self, position: Vec3, hint: Option<u32>) -> Option<NavigationLocation> {
+    self
+      .project_point(position, hint)
+      .filter(|ground| Self::is_within_step(position, ground.position))
+  }
+
+  /// Whether links lead from feet at `position` to `ground` by their height.
+  fn is_within_step(position: Vec3, ground: Vec3) -> bool {
+    (-Self::MOST_DROP..=Self::MOST_CLIMB).contains(&(ground.y - position.y))
   }
 
   /// The node covering `position`'s cell; `None` off the grid or for an empty cell. xray16: `CLevelGraph::vertex`.
@@ -177,6 +195,17 @@ impl NavigationGrid {
   /// links lead both ways round it to one node, so no walk cuts past a missing cell. The cells crossed are counted in
   /// whole numbers and the edges measured from `from`, so the walk ends in the very cell `to` is looked up in.
   pub fn raycast(&self, from: Vec3, hint: Option<u32>, to: Vec3) -> Option<NavigationRaycast> {
+    self.walk(from, hint, to, |_| {})
+  }
+
+  /// Walks as [`Self::raycast`], handing each node it enters to `enter`.
+  pub(crate) fn walk(
+    &self,
+    from: Vec3,
+    hint: Option<u32>,
+    to: Vec3,
+    mut enter: impl FnMut(u32),
+  ) -> Option<NavigationRaycast> {
     let mut index: u32 = self.find_node(from, hint)?;
     let (mut column, mut row): (i64, i64) = self.grid.unpack_cell(self.get_packed_cell(index)?);
     let travel: Vec3 = to - from;
@@ -209,6 +238,7 @@ impl NavigationGrid {
       };
 
       if let Some(next) = next {
+        enter(next);
         index = next;
         column += step.0;
         row += step.1;
@@ -229,6 +259,11 @@ impl NavigationGrid {
     self
       .raycast(from.position, Some(from.level_vertex), to.position)
       .is_some_and(|walk| !walk.is_blocked && walk.location.level_vertex == to.level_vertex)
+  }
+
+  /// Size in metres of a cell along each axis.
+  pub(crate) fn get_cell_size(&self) -> f32 {
+    self.grid.get_cell_size()
   }
 
   /// Whether any walk leads from node `from` to node `to`, searching none.

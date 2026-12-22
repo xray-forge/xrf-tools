@@ -121,7 +121,7 @@ camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade] - stands the actor at x y
 
 > help draw
 draw [kind] [on|off] - lists what the view can draw of A-Life and the level, with its colours; with a kind draws it or stops, on or off as given
-kind: squads, smarts, switch, graph, volumes, ladders
+kind: squads, smarts, switch, graph, volumes, ladders, paths
 switch: on, off
 
 > help find
@@ -216,7 +216,7 @@ noclip - switches between walking and flying through everything
 
 > help panel
 panel [name] [on|off] - lists the developer panels; with a name opens or shuts it, on or off as given
-name: graphics, alife, weather, inspector, audio, items
+name: graphics, alife, weather, inspector, audio, items, paths
 switch: on, off
 
 > help patrol

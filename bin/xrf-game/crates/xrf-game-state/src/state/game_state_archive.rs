@@ -37,6 +37,7 @@ impl GameState {
           graph_level,
           // Read from the level's files at its open and never written: compared through the creatures it stands.
           navigation_grid: _,
+          crowd: _,
           identity: _,
           // The spawn's, fixed for the level: compared through the player climbing them.
           ladders: _,

@@ -1,9 +1,11 @@
+use xrf_collections::HashSet;
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRecord};
+use xrf_game_objects::ObjectId;
+use xrf_math::glam::Vec3;
 
+use crate::crowd::crowd::Crowd;
+use crate::crowd::crowd_stance::CrowdStance;
 use crate::goal::move_source::MoveSource;
-use crate::goal::move_status::MoveStatus;
-use crate::locomotion::locomotion_settings::LocomotionSettings;
 use crate::navigation::navigation_filter::NavigationFilter;
 use crate::navigation::navigation_grid::NavigationGrid;
 use crate::navigation::navigation_location::NavigationLocation;
@@ -28,11 +30,8 @@ impl PathPlanner {
   /// Ticks between two checks of a path against the ground, a tenth of the creatures checked each tick.
   const CHECK_INTERVAL: u64 = 10;
 
-  /// Distance in metres from its goal within which a creature looks who stands on it.
-  const OCCUPIED_DISTANCE: f32 = 5.0;
-
   /// Gap in metres left to whoever stands on the goal.
-  const ARRIVAL_GAP: f32 = 0.2;
+  const ARRIVAL_GAP: f32 = 0.4;
 
   /// Keeps the path of each creature asked at the tick of `time`, then searches the legs asked for: a stronger source's
   /// first, then the longest waiting, then the lowest id. On a level without a grid every path fails.
@@ -50,101 +49,105 @@ impl PathPlanner {
       return;
     };
 
-    for request in requests {
-      if let Some(place) = context.objects.get_place(request.id) {
-        Self::keep(
-          &mut context,
-          request,
-          PathView {
-            grid,
-            place: &place,
-            tick,
-          },
-        );
-      }
+    if requests.is_empty() {
+      return;
     }
 
-    Self::search(&mut context, grid, tick);
+    let occupied: HashSet<u32> = context.crowd.find_occupied_nodes();
+    let planned: PlannedTick<'_> = PlannedTick {
+      tick,
+      grid,
+      occupied: &occupied,
+    };
+
+    for request in requests {
+      Self::keep(&mut context, request, planned);
+    }
+
+    Self::search(&mut context, planned);
   }
 
   /// Brings the path of `request`'s creature up to its goal, writing its row only where that changes it.
-  fn keep(context: &mut PathContext<'_>, request: &PathRequest, view: PathView<'_>) {
+  fn keep(context: &mut PathContext<'_>, request: &PathRequest, planned: PlannedTick<'_>) {
     let PathRequest { id, goal, .. } = *request;
+    let Some(place) = context.objects.get_place(id) else {
+      return;
+    };
+    let view: PathView<'_> = PathView {
+      grid: planned.grid,
+      place: &place,
+      tick: planned.tick,
+    };
     let Some(path) = context.paths.get(id) else {
-      context.paths.insert(id, PathFollower::new(goal, view), view.tick);
+      let filter: NavigationFilter<'_> = planned.find_filter(context.crowd, id);
+
+      context
+        .paths
+        .insert(id, PathFollower::new(goal, view, filter), view.tick);
 
       return;
     };
     let is_moved: bool = path.goal != goal;
     let is_checked: bool = (view.tick + id.get_raw()).is_multiple_of(Self::CHECK_INTERVAL);
+    let is_detour: bool = path.needs_detour(view.tick);
 
-    if !is_moved && !is_checked && !path.needs_leg() {
+    if !is_moved && !is_checked && !is_detour && !path.needs_leg() {
       return;
     }
 
     let is_goal_taken: bool = is_checked && Self::is_goal_taken(context, request, view);
+    let filter: NavigationFilter<'_> = planned.find_filter(context.crowd, id);
 
     context
       .paths
       .update_if_changed(id, view.tick, |path: &mut PathFollower| {
         if is_moved {
-          path.retarget(goal, view);
+          path.retarget(goal, view, filter);
         }
 
         if is_checked {
-          path.check(view, is_goal_taken);
+          path.check(view, filter, is_goal_taken);
+        }
+
+        if is_detour {
+          path.restart(view, filter);
         }
 
         path.extend(view.tick);
       });
   }
 
-  /// Whether another creature standing still covers the goal of `request`'s creature, which stands beside it.
+  /// Whether another creature standing still leaves no room at the goal that `request`'s creature goes straight to and
+  /// stands beside.
   fn is_goal_taken(context: &PathContext<'_>, request: &PathRequest, view: PathView<'_>) -> bool {
-    let Some(end) = context
+    let last_stretch: Option<NavigationLocation> = context
       .paths
       .get(request.id)
-      .and_then(|path| path.end)
-      .filter(|end| end.position.distance(view.place.position) <= Self::OCCUPIED_DISTANCE)
-    else {
+      .filter(|path| path.is_complete && path.turns.is_empty())
+      .and_then(|path| path.end);
+    let Some((body, end)) = context.crowd.get(request.id).zip(last_stretch) else {
       return false;
     };
-    let find_settings = |id: ObjectId| -> Option<&LocomotionSettings> {
-      let record: &ObjectRecord = context.objects.get_records().get(id)?;
+    let position: Vec3 = view.place.position;
+    let to_end: f32 = end.position.distance(position);
 
-      context.config.locomotion.get(&record.section)
-    };
-    let Some(settings) = find_settings(request.id) else {
-      return false;
-    };
-
-    context.objects.get_creatures().iter().any(|(id, _)| {
-      let is_standing = |id: ObjectId| {
-        context.objects.is_online(id)
-          && context.objects.is_alive(id)
-          && context
-            .paths
-            .get(id)
-            .is_none_or(|path| path.status != MoveStatus::Moving)
-      };
-
-      id != request.id
-        && context.objects.get_place(id).is_some_and(|other: ObjectPlace| {
-          let to_end: f32 = other.position.distance(end.position);
-
-          to_end <= Self::OCCUPIED_DISTANCE
-            && is_standing(id)
-            && find_settings(id).is_some_and(|other_settings| {
-              to_end <= other_settings.radius
-                && other.position.distance(view.place.position)
-                  <= settings.radius + other_settings.radius + Self::ARRIVAL_GAP
-            })
-        })
-    })
+    context
+      .crowd
+      .find_beside(end.position, body.radius, 0.0)
+      .filter(|other| {
+        other.id != body.id
+          && match other.stance {
+            CrowdStance::Standing => true,
+            CrowdStance::Player => other.is_still(),
+            CrowdStance::Walking | CrowdStance::GivingWay => false,
+          }
+      })
+      .any(|other| to_end.min(other.position.distance(position)) <= body.radius + other.radius + Self::ARRIVAL_GAP)
   }
 
   /// Searches the legs that the asked creatures' paths wait for at `tick` until its budget is spent.
-  fn search(context: &mut PathContext<'_>, grid: &NavigationGrid, tick: u64) {
+  fn search(context: &mut PathContext<'_>, planned: PlannedTick<'_>) {
+    let PlannedTick { tick, grid, .. } = planned;
     let mut queue: Vec<QueuedSearch> = context
       .requests
       .iter()
@@ -156,6 +159,11 @@ impl PathPlanner {
         })
       })
       .collect();
+
+    if queue.is_empty() {
+      return;
+    }
+
     let mut search: PathSearch<'_> = PathSearch::new(grid);
 
     // The requests are in id order, which a stable sort keeps among equals.
@@ -176,9 +184,29 @@ impl PathPlanner {
       });
       let leg: Option<PathLeg> = from
         .zip(path.end)
-        .and_then(|(from, end)| search.find_leg(from, end, NavigationFilter));
+        .and_then(|(from, end)| search.find_leg(from, end, planned.find_filter(context.crowd, id)));
 
       path.take_leg(leg);
+    }
+  }
+}
+
+/// What every path of a tick is planned over.
+#[derive(Clone, Copy)]
+struct PlannedTick<'a> {
+  tick: u64,
+  grid: &'a NavigationGrid,
+  /// The nodes that bodies stand still on.
+  occupied: &'a HashSet<u32>,
+}
+
+impl<'a> PlannedTick<'a> {
+  /// Returns what crossing the map costs `id` as it is among `crowd`.
+  fn find_filter(self, crowd: &Crowd, id: ObjectId) -> NavigationFilter<'a> {
+    NavigationFilter {
+      grid: self.grid,
+      occupied: self.occupied,
+      radius: crowd.get(id).map_or(0.0, |body| body.radius),
     }
   }
 }

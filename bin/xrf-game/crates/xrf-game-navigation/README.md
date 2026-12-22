@@ -7,19 +7,22 @@ creature, steers it, and [xrf-game-movement](../xrf-game-movement/README.md) mov
 | ---------------- | ----------------------------------------------------------------------------------------------- |
 | `PatrolRoutes`   | Goal source: walks a creature along a patrol, its route holding the point it goes to.           |
 | `FormationSlots` | Goal source: sends squad followers to their slots behind the commander, the slot holding where. |
+| `GiveWayPlanner` | Goal source: sends creatures out of the way of those they block.                                |
+| `Crowd`          | Where every body on the level stands as the tick begins: who is near a point, who is beside it. |
 | `PathPlanner`    | Keeps each creature's path up to its goal and searches the legs asked for.                      |
 | `PathFollower`   | A creature's way to its goal, and whether it is `Moving`, `Reached` or `Failed`.                |
-| `Steering`       | Turns the move and focus picked for a creature into a velocity and a heading.                   |
+| `Steering`       | Turns the move and focus picked for a creature into a velocity and a heading, round the others. |
 
-No system keeps state of its own. Per-creature rows live in `NavigationStores`, owned by the game world. What no step
-writes lives in the game's static data: creature speeds in `NavigationConfig`, and the spawn's patrols and game graph,
-which the patrol contexts borrow.
+No system keeps state of its own. The `Crowd` is gathered anew each tick from where the bodies stand, and never saved.
+Per-creature rows live in `NavigationStores`, owned by the game world. What no step writes lives in the game's static
+data: creature speeds in `NavigationConfig`, and the spawn's patrols and game graph, which the patrol contexts borrow.
 
 ## Goals and paths
 
-- **Every source keeps its own goal.** A `PatrolRoute` and a `FormationSlot` each hold a `MoveGoal`, so a creature may
-  have both. Which one moves it is picked anew each tick by the game and never saved, so no source claims or releases a
-  creature, and a weaker one goes on where it stood once the stronger lets go.
+- **Every source keeps its own goal.** A `GiveWay`, a `FormationSlot` and a `PatrolRoute` each hold a `MoveGoal`, so a
+  creature may have all three. `NavigationStores::find_request` picks the strongest anew each tick, in that order, and
+  nothing saves the pick, so no source claims or releases a creature, and a weaker one goes on where it stood once the
+  stronger lets go.
 - **A `MoveRequest`** is what the pick asks this tick: `Go` to a goal, or `Hold`, which stands the creature and leaves
   its path as it is. A creature asked nothing loses its path.
 - **A source reads its result by its goal.** `NavigationStores::get_status` answers only while the path leads to the
@@ -48,7 +51,30 @@ Its cost follows the distance walked, not the size of the level.
   last turn. Otherwise a new way is searched while the old one is walked.
 - **Checks:** every tenth tick, a tenth of the creatures each tick, a path drops a turn no longer needed and is searched
   again when its next point is out of sight, as after a creature was moved.
-- **`NavigationFilter`** is the one place that says what a node costs a creature and whether it may enter.
+- **`NavigationFilter`** is the one place that says what a node costs a creature and whether it may enter. A node
+  somebody stands on costs ten cells more, so a way leads round them where there is one, and a node beside a wall costs
+  two cells more to a body wider than a cell. A straight way is taken only where it costs no more than the turns.
+- **Getting on:** a creature that covers less than 0.3 m in half a second is blocked. It looks for another way each
+  second it stays so.
+
+## Bodies meeting
+
+All of it goes by where everyone stood as the tick began, so the order creatures are steered in changes nothing.
+
+- **Avoidance:** a creature tries 24 velocities round the one it wants, and standing, and takes the one that strays
+  least, keeps to what it picked before and meets none of its five nearest within 2 s.
+- **Contact:** whatever it picks, nobody closes more than half the gap to another in a tick, so two never pass through
+  each other. A step that would is turned along the other body, or along a wall. A creature drops off a ledge only onto
+  free ground.
+- **Making way:** a blocked creature asks whoever stands or walks on its next 5 m to stand off its way for 2 s. Of two
+  walkers the lower id goes first. One asked holds the asker's rank, so it can ask in turn. Where one asked has no room,
+  the asker makes way itself, and looks for another place where it does not get on toward its first. Those standing
+  about are asked as well as those walking.
+- **The player** is walked round and never asked. It has a body and an id in the `Crowd` as everyone has, so it could
+  ask or be asked by the same rule.
+
+This is priority inheritance with backtracking ([PIBT](https://arxiv.org/abs/1901.11282)) over continuous steering. No
+doorway is known to it, since bodies lock in corridors and corners too.
 
 ## Patrols
 
@@ -90,9 +116,11 @@ past the last slot stand still.
   at the goal, or to walk through a bend of more than 67.5 degrees.
 - **Heading** turns the short way at the section's rate toward the focus, a point the creature is to face, or toward its
   way without one. Facing is apart from travel: a creature may walk one way and look another.
+- **Others** are the 12 nearest within 6 m, whose velocities the final one is picked against (Bodies meeting).
 - All maths is done in software or with basic float operations, so recordings replay the same on every platform.
 - **Arrival** is judged in the level's plane, since the ground a walker stands on need not touch its goal. A goal
-  another creature stands on is reached beside it, within both radii and 0.2 m, and walked to once that one leaves.
+  another creature or the player stands on is reached beside it, within both radii and 0.4 m, and walked to once that
+  one leaves.
 - **Failure:** a walk fails for a creature off the AI map or on a level without one, and where no way leads to the goal.
   It stays failed until the goal is another: a patrol ends, and a follower waits for its slot to move.
 
@@ -104,6 +132,8 @@ past the last slot stand still.
 - **Node lookup:** `NavigationGrid::find_node` tries the last node first, then its four neighbours, then a binary search
   over the sorted cells. With stacked floors in one cell, it takes the highest at or below the point, else the lowest
   above it, as X-Ray does.
+- **Standing:** `find_standing` gives the node a creature stands on, only a floor from 1.5 m over the feet to 4 m under
+  them, the heights links lead over. A creature farther off is off the map, and its walk fails.
 
 The stores are saved; the configs are read once at game start and shared. The crate depends on the loop, the object
 registry, the world's stores, the contract, the game graph, configs and `xrf-level`'s AI map, never on another system.

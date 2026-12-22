@@ -230,6 +230,7 @@ The menu bar runs console lines:
 | `weather`   | Day and weather, cycle and effect controls, pause and step, time of day and time factor.                                 |
 | `inspector` | One object as the registry holds it; for a creature, also what weighs its hits and what it remembers.                    |
 | `audio`     | Audio settings (volumes, background share), listener, voices, music track choice, ambient channels, mixer and acoustics. |
+| `paths`     | How creatures sent somewhere get on, who sends each, and who is in its way. Click a row to inspect it.                   |
 
 In tools mode, a left click on the view selects the object under the cursor in the inspector.
 
@@ -347,6 +348,7 @@ readout shows `Tick 4210 · paused` or `Tick 4203 · stepping to 4210`.
 | `graph`   | Game graph vertices and edges.                                                     |
 | `volumes` | Smart terrain, restrictor, anomaly and level changer volumes.                      |
 | `ladders` | Ladder boxes in yellow, with their climbing side and points in white.              |
+| `paths`   | Ways of creatures sent somewhere: teal, orange making way, red blocked or failed.  |
 
 The renderer draws no world text, so these have no labels. The status read lists the drawn kinds as `drawn`.
 
@@ -577,7 +579,8 @@ The game's crates live in `crates/`. Each declares its tier as `tier` under `[pa
 - [xrf-game-alife](crates/xrf-game-alife/README.md): online and offline switching, the offline schedule.
 - [xrf-game-simulation](crates/xrf-game-simulation/README.md): start squads, smart terrains, character picks.
 - [xrf-game-movement](crates/xrf-game-movement/README.md): walking, flying, jumping, leaning, ladders.
-- [xrf-game-navigation](crates/xrf-game-navigation/README.md): creatures following patrols and squads in formation.
+- [xrf-game-navigation](crates/xrf-game-navigation/README.md): creatures following patrols and squads in formation,
+  their paths, and how they pass each other.
 - [xrf-game-collision](crates/xrf-game-collision/README.md): props and creatures as physics obstacles.
 - [xrf-game-animation](crates/xrf-game-animation/README.md): which motion each creature plays.
 - [xrf-game-body](crates/xrf-game-body/README.md): creature hit boxes posed for hit tests.
@@ -644,7 +647,7 @@ With `--mcp` or `--listen`, the game takes requests from the [xrf-game-mcp](../x
 | `wait`     | Waits for a tick, game time, a log line or a flow stage (`menu`, `loading`, `playing`).                            |
 | `capture`  | Takes a screenshot and answers its path, size and metadata.                                                        |
 | `console`  | Runs a console line.                                                                                               |
-| `read`     | Answers what a developer panel shows, as JSON: status, A-Life, events, a find, an object, frame, weather or sound. |
+| `read`     | Answers a developer panel's reading as JSON: status, A-Life, events, find, object, paths, frame, weather or sound. |
 | `quit`     | Quits.                                                                                                             |
 
 - `command` validates the call like the console does: a name the description offers no tool for, or values the

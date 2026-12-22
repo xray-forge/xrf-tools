@@ -136,7 +136,11 @@ fn a_hit_stands_a_walker_turned_to_its_striker_and_the_patrol_goes_on_after() {
 
   assert_eq!(place(&stepper).position, struck, "stood where it was struck");
   assert_eq!(velocity(&stepper), Vec3::ZERO);
-  assert_eq!(path(&stepper), walked, "its way kept");
+  assert_eq!(
+    path(&stepper),
+    walked.clone().map(|path| PathFollower { progress: None, ..path }),
+    "its way kept"
+  );
 
   let turned: Vec3 = place(&stepper).direction;
 

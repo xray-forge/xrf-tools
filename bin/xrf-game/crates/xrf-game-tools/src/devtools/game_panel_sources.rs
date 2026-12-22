@@ -10,6 +10,7 @@ use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_outline::GamePanelOutline;
 use crate::devtools::game_panel_source::GamePanelSource;
+use crate::devtools::game_paths_panel::GamePathsPanel;
 use crate::devtools::game_weather_panel::GameWeatherPanel;
 
 /// Game side of every developer panel, one source per kind: fills open ones and lends their views, releases shut ones,
@@ -28,6 +29,7 @@ impl Default for GamePanelSources {
       Box::new(GameInspectorPanel::default()),
       Box::new(GameAudioPanel::default()),
       Box::new(GameItemsPanel::default()),
+      Box::new(GamePathsPanel::default()),
     ])
   }
 }

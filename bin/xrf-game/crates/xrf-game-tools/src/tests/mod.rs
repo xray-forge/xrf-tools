@@ -22,6 +22,7 @@ mod game_memory_watch;
 mod game_menu_bar;
 mod game_overlay_host;
 mod game_panel_sources;
+mod game_paths_panel;
 mod game_readout_lines;
 mod game_screenshot;
 mod game_screenshot_command;

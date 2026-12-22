@@ -1,11 +1,14 @@
 use std::f32::consts::TAU;
 
+use xrf_collections::BTreeMap;
 use xrf_game_graph::{GameGraph, GameVertexId};
 use xrf_game_movement::MovementLadder;
+use xrf_game_server::{GameCreaturePath, GameCreaturePathState};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{EngineSpace, RenderOverlay, RenderOverlaySegment};
 
 use crate::draw::game_draw_colors::GameDrawColors;
+use crate::draw::game_drawn_path_color::GameDrawnPathColor;
 use crate::read::draw::game_draw_squad::GameDrawSquad;
 use crate::read::draw::game_draw_switch::GameDrawSwitch;
 
@@ -37,6 +40,15 @@ impl GameDrawOverlays {
 
   /// Ladder climbing point disc size in CSS pixels.
   const LADDER_POINT_SIZE: f32 = 8.0;
+
+  /// Height in metres over the ground ways are drawn at, clear of it.
+  const PATH_LIFT: f32 = 0.1;
+
+  /// Segments of the ring round a walking body.
+  const PATH_RING_SEGMENTS: u16 = 16;
+
+  /// Disc size in CSS pixels at the goal of a way.
+  const PATH_GOAL_SIZE: f32 = 8.0;
 
   /// Actor post height above the feet in metres, visible over roofs and trees from 100 m.
   pub(crate) const ACTOR_POST: f32 = 30.0;
@@ -277,6 +289,55 @@ impl GameDrawOverlays {
       Self::LADDER_POINT_SIZE,
     ));
     overlays
+  }
+
+  /// Draws creatures' ways through occluders: each a line from turn to turn to a disc at its goal, a ring round its
+  /// body, and a line to the one it makes way for. One that arrived is its ring alone.
+  pub(crate) fn draw_paths(paths: &[GameCreaturePath]) -> Vec<RenderOverlay> {
+    let lift: Vec3 = Vec3::Y * Self::PATH_LIFT;
+    let mut segments: Vec<RenderOverlaySegment> = Vec::new();
+    let mut goals: BTreeMap<GameDrawnPathColor, Vec<Vec3>> = BTreeMap::new();
+
+    for path in paths {
+      let of: GameDrawnPathColor = GameDrawnPathColor::of(path);
+      let color: [f32; 3] = of.get_color();
+      let feet: Vec3 = Vec3::from_array(path.position_m) + lift;
+
+      segments.extend(Self::create_ring(feet, path.radius_m, color, Self::PATH_RING_SEGMENTS));
+
+      if let Some(asker) = path
+        .gives_way_to
+        .and_then(|asker| paths.iter().find(|other| other.id.get_raw() == asker))
+      {
+        segments.push(Self::create_segment(
+          feet,
+          Vec3::from_array(asker.position_m) + lift,
+          color,
+          GameDrawnPathColor::of(asker).get_color(),
+        ));
+      }
+
+      if path.state == GameCreaturePathState::Arrived {
+        continue;
+      }
+
+      segments.extend(
+        path
+          .way
+          .windows(2)
+          .map(|ends| Self::create_segment(ends[0] + lift, ends[1] + lift, color, color)),
+      );
+      goals.entry(of).or_default().push(Vec3::from_array(path.goal_m) + lift);
+    }
+
+    Self::create_lines(segments, Self::LINE_WIDTH, false)
+      .into_iter()
+      .chain(
+        goals
+          .into_iter()
+          .filter_map(|(of, places)| Self::create_points(places, of.get_color(), Self::PATH_GOAL_SIZE)),
+      )
+      .collect()
   }
 
   /// Draws the game graph on graph level `level`: vertex discs and each edge once, depth-tested.

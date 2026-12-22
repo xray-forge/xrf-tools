@@ -93,6 +93,8 @@ fn names_each_of_the_games_spans_in_step_order() {
       "intake",
       "patrol",
       "formation",
+      "crowd",
+      "give way",
       "attack",
       "path",
       "intent",

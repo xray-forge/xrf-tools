@@ -1,5 +1,7 @@
+mod crowd;
 mod fixtures;
 mod formation_slots;
+mod give_way;
 mod locomotion_config;
 mod navigation_grid;
 mod navigation_raycast;

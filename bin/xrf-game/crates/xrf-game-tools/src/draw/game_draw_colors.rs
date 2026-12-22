@@ -34,4 +34,13 @@ impl GameDrawColors {
 
   /// A ladder's climbing side and points: white `#ffffff`.
   pub(crate) const LADDER_FRONT: [f32; 3] = [1.0, 1.0, 1.0];
+
+  /// Way of a creature getting on: teal `#1de9b6`.
+  pub(crate) const PATH: [f32; 3] = [0.114, 0.914, 0.714];
+
+  /// Way of a creature making way for another: orange `#ff9100`.
+  pub(crate) const PATH_GIVING_WAY: [f32; 3] = [1.0, 0.569, 0.0];
+
+  /// Way of a creature blocked or with no way: light red `#ff5252`.
+  pub(crate) const PATH_BLOCKED: [f32; 3] = [1.0, 0.322, 0.322];
 }

@@ -459,6 +459,8 @@ fn drops_a_followers_own_slot_when_it_goes_offline_or_is_released() {
 #[test]
 fn moves_the_squads_record_with_its_commander_and_its_followers_behind() {
   let mut world: World = World::new();
+
+  world.move_player(Vec3::new(20.0, 0.0, 10.0));
   let commander: ObjectId = stalker(&mut world, 0.5);
   let follower: ObjectId = stalker(&mut world, -1.0);
   let squad: ObjectId = create_squad(&mut world.objects, &[commander, follower]);

@@ -5,6 +5,7 @@ pub(crate) mod game_control_events_read;
 pub(crate) mod game_control_find_read;
 pub(crate) mod game_control_frame_read;
 pub(crate) mod game_control_object_read;
+pub(crate) mod game_control_paths_read;
 pub(crate) mod game_control_sound_read;
 pub(crate) mod game_control_status_read;
 pub(crate) mod game_control_weather_read;

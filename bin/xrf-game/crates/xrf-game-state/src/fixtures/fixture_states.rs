@@ -28,7 +28,7 @@ use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, InventoryMut};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopObserver, LoopSession, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementConfig, MovementInput, MovementMode, WalkMode, WalkStance};
-use xrf_game_navigation::{LocomotionConfig, NavigationConfig, NavigationGrid, PatrolCommand, PatrolRouteType};
+use xrf_game_navigation::{Crowd, LocomotionConfig, NavigationConfig, NavigationGrid, PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports};
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_game_sound::{MaterialSoundsConfig, SoundRangeCache};
@@ -316,6 +316,7 @@ fn state_on(physics: PhysicsWorld, camera: MovementCamera, mode: MovementMode) -
       obstacles: Obstacles::default(),
       graph_level: Some(LEVEL),
       navigation_grid: None,
+      crowd: Crowd::default(),
       identity: 0,
       ladders: Arc::from([]),
       entered: 0,
@@ -439,16 +440,17 @@ pub(crate) const GRID_ROWS: u32 = 51;
 /// Creates a navigation grid of one-metre cells under the patrol state's patrol and squad, x from -5 to 5 and z from 15
 /// to 65, flat at `height` in thousandths of a metre, each node linked across its four sides.
 pub fn navigation_grid(height: u16) -> NavigationGrid {
-  navigation_grid_over(height, |_, _| true)
+  navigation_grid_over(|_, _| Some(height))
 }
 
-/// Creates [`navigation_grid`] with a node only in the cells `is_ground` holds for, by column and row.
-pub(crate) fn navigation_grid_over(height: u16, is_ground: impl Fn(u32, u32) -> bool) -> NavigationGrid {
+/// Creates [`navigation_grid`] with each node flat at the height `find_height` gives by column and row, in thousandths
+/// of a metre, and none where it gives none.
+pub(crate) fn navigation_grid_over(find_height: impl Fn(u32, u32) -> Option<u16>) -> NavigationGrid {
   const NO_LINK: u32 = (1 << 23) - 1;
   let (columns, rows): (u32, u32) = (11, GRID_ROWS);
   let cells: Vec<(u32, u32)> = (0..columns)
     .flat_map(|column| (0..rows).map(move |row| (column, row)))
-    .filter(|(column, row)| is_ground(*column, *row))
+    .filter(|(column, row)| find_height(*column, *row).is_some())
     .collect();
   let index = |column: u32, row: u32| {
     cells
@@ -469,7 +471,7 @@ pub(crate) fn navigation_grid_over(height: u16, is_ground: impl Fn(u32, u32) -> 
       low_cover: [0; 4],
       plane: Vector3d::new(0.0, 1.0, 0.0).to_compressed_normal(),
       packed_xz: column * rows + row,
-      packed_y: height,
+      packed_y: find_height(column, row).unwrap_or_default(),
       light: 0,
     })
     .collect();
@@ -564,6 +566,7 @@ pub fn next_level(graph_level: Option<u8>, navigation_grid: Option<NavigationGri
       obstacles: Obstacles::default(),
       graph_level,
       navigation_grid,
+      crowd: Crowd::default(),
       identity: 0,
       ladders: Arc::from([]),
       entered: 0,

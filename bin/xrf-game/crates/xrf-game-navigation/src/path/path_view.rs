@@ -12,8 +12,8 @@ pub(crate) struct PathView<'a> {
 }
 
 impl PathView<'_> {
-  /// Returns the ground under the creature; `None` off the grid.
+  /// Returns the ground the creature stands on; `None` off the map.
   pub(crate) fn locate(&self) -> Option<NavigationLocation> {
-    self.grid.project_point(self.place.position, self.place.level_vertex)
+    self.grid.find_standing(self.place.position, self.place.level_vertex)
   }
 }

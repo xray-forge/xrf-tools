@@ -10,7 +10,7 @@ use crate::search::search_space::SearchSpace;
 /// and its cell there, so it is as large as those regions, whatever the level.
 pub(crate) struct LegSpace<'a> {
   grid: &'a NavigationGrid,
-  filter: NavigationFilter,
+  filter: NavigationFilter<'a>,
   /// Regions the leg stays in, from its start on.
   corridor: &'a [u32],
   goal: LegGoal,
@@ -23,7 +23,7 @@ impl<'a> LegSpace<'a> {
   /// has not.
   pub(crate) fn new(
     grid: &'a NavigationGrid,
-    filter: NavigationFilter,
+    filter: NavigationFilter<'a>,
     corridor: &'a [u32],
     goal: LegGoal,
   ) -> Option<Self> {
@@ -41,18 +41,16 @@ impl<'a> LegSpace<'a> {
     })
   }
 
-  /// Returns the step into node `to` that costs `step` by itself; `None` outside the corridor and where the creature
-  /// may not go.
+  /// Returns the step into node `to` that costs `step` by itself; `None` outside the corridor.
   fn step(&self, to: u32, step: u32) -> Option<SearchLink> {
     let region: u32 = self.grid.get_regions().find_region(to)?;
     let place: usize = self.corridor.iter().position(|held| *held == region)?;
-    let cost: u32 = self.filter.find_cost(to, step)?;
     let cell: NavigationCell = self.grid.get_cell(to)?;
 
     Some(SearchLink {
       to,
       slot: place * NavigationCell::CLUSTER_CELLS + cell.get_cluster_index(),
-      cost,
+      cost: step + self.filter.get_extra_cost(to),
       estimate: cell.get_cost_to(self.target),
     })
   }

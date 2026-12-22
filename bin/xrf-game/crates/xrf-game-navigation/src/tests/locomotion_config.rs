@@ -33,7 +33,7 @@ fn reads_a_stalkers_speeds_through_its_movement_speeds_section_and_a_monsters_fr
   // The speeds section and the knife name no creature of their own.
   assert_eq!(config.get("stalker_speeds"), None);
   assert_eq!(config.get("wpn_knife"), None);
-  assert_eq!(config.len(), 2);
+  assert_eq!(config.len(), 3);
 }
 
 #[test]

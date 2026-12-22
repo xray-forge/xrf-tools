@@ -17,6 +17,7 @@ mod devtools_panel_opening;
 mod devtools_panel_row;
 mod devtools_panel_width;
 mod devtools_panels;
+mod devtools_paths_panel;
 mod devtools_readout;
 mod devtools_table;
 mod devtools_weather_panel;

@@ -1200,7 +1200,8 @@
                 "switch",
                 "graph",
                 "volumes",
-                "ladders"
+                "ladders",
+                "paths"
               ],
               "type": "string"
             },
@@ -1824,7 +1825,8 @@
                 "weather",
                 "inspector",
                 "audio",
-                "items"
+                "items",
+                "paths"
               ],
               "type": "string"
             },
@@ -2697,6 +2699,22 @@
         "required": [
           "object_id"
         ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "paths",
+      "about": "how the creatures sent somewhere get on, and those nearest the player: who moves each, where to, and who is in its way",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "rows": {
+            "description": "Rows of creatures sent somewhere, 50 unless given",
+            "maximum": 200,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
         "type": "object"
       }
     },

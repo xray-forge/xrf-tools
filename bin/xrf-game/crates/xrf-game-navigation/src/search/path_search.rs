@@ -41,7 +41,7 @@ impl<'a> PathSearch<'a> {
     &mut self,
     from: NavigationLocation,
     goal: NavigationLocation,
-    filter: NavigationFilter,
+    filter: NavigationFilter<'_>,
   ) -> Option<PathLeg> {
     let regions: &RegionGraph = self.grid.get_regions();
     let start: u32 = regions.find_region(from.level_vertex)?;
@@ -67,15 +67,21 @@ impl<'a> PathSearch<'a> {
     )?;
 
     Some(PathLeg {
-      turns: self.straighten(from, &nodes, is_last.then_some(goal)),
+      turns: self.straighten(from, &nodes, is_last.then_some(goal), filter),
       is_last,
     })
   }
 
   /// Keeps the turns of the way over `nodes` from `from`, each the furthest walked to in a straight line from the one
-  /// before, found by doubling the reach and then halving it. A way ending at `goal` leads there from its last turn
-  /// kept, and the goal is no turn.
-  fn straighten(&self, from: NavigationLocation, nodes: &[u32], goal: Option<NavigationLocation>) -> Vec<PathTurn> {
+  /// before at no more cost than the nodes it leaves out, found by doubling the reach and then halving it. A way ending
+  /// at `goal` leads there from its last turn kept, and the goal is no turn.
+  fn straighten(
+    &self,
+    from: NavigationLocation,
+    nodes: &[u32],
+    goal: Option<NavigationLocation>,
+    filter: NavigationFilter<'_>,
+  ) -> Vec<PathTurn> {
     let last: usize = nodes.len().saturating_sub(1);
     let locate = |place: usize| -> Option<NavigationLocation> {
       match goal {
@@ -83,11 +89,24 @@ impl<'a> PathSearch<'a> {
         _ => self.grid.get_node_location(nodes[place]),
       }
     };
+    // What each node and all before it cost beside the steps.
+    let costs: Vec<u32> = nodes
+      .iter()
+      .scan(0, |cost, node| {
+        *cost += filter.get_extra_cost(*node);
+
+        Some(*cost)
+      })
+      .collect();
     let mut turns: Vec<PathTurn> = Vec::new();
     let (mut at, mut place): (NavigationLocation, usize) = (from, 0);
 
     while place < last {
-      let is_clear = |ahead: usize| -> bool { locate(place + ahead).is_some_and(|to| self.grid.is_way_clear(at, to)) };
+      let is_clear = |ahead: usize| -> bool {
+        locate(place + ahead)
+          .and_then(|to| filter.measure_walk(at, to))
+          .is_some_and(|cost| cost <= costs[place + ahead] - costs[place])
+      };
       let (mut clear, mut reach): (usize, usize) = (1, 2);
 
       while place + reach <= last && is_clear(reach) {

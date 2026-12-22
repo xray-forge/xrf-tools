@@ -21,7 +21,8 @@ fn names_each_panel_as_the_console_opens_it() {
       DevtoolsPanelKind::Weather,
       DevtoolsPanelKind::Inspector,
       DevtoolsPanelKind::Audio,
-      DevtoolsPanelKind::Items
+      DevtoolsPanelKind::Items,
+      DevtoolsPanelKind::Paths
     ]
   );
   assert_eq!(DevtoolsPanelKind::Items.get_name(), "items");
@@ -36,6 +37,8 @@ fn names_each_panel_as_the_console_opens_it() {
   assert_eq!(DevtoolsPanelKind::Inspector.get_title(), "Inspector");
   assert_eq!(DevtoolsPanelKind::Audio.get_name(), "audio");
   assert_eq!(DevtoolsPanelKind::Audio.get_title(), "Audio");
+  assert_eq!(DevtoolsPanelKind::Paths.get_name(), "paths");
+  assert_eq!(DevtoolsPanelKind::Paths.get_title(), "Creature paths");
 }
 
 /// Counts the vertices `layer` builds over the view with `graphics` open, or no panel, building twice because egui lays

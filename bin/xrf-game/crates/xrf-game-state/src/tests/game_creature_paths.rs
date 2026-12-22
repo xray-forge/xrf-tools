@@ -1,4 +1,5 @@
-//! Saves and loads a game whose creatures wait for their ways to be searched, and plays both on alike.
+//! Saves and loads a game whose creatures wait for their ways to be searched or make way for others, and plays both on
+//! alike.
 
 use xrf_game_archive::StateReadNote;
 use xrf_game_loop::LoopStepper;
@@ -22,7 +23,9 @@ fn list_stalkers() -> impl Iterator<Item = ObjectId> {
 fn crowd_state() -> GameState {
   let mut state: GameState = patrol_state();
 
-  state.level.navigation_grid = Some(navigation_grid_over(0, |column, row| row != 15 || column == 0));
+  state.level.navigation_grid = Some(navigation_grid_over(|column, row| {
+    (row != 15 || column == 0).then_some(0)
+  }));
 
   for id in list_stalkers() {
     let index: u32 = id.get_raw() as u32;
@@ -65,6 +68,30 @@ fn play_on(stepper: &mut LoopStepper<GameState>) -> GameStateDigest {
   GameStateDigest::of(stepper.get_time().tick, stepper.get_state())
 }
 
+/// Returns the tick `stepper` is at and its state saved.
+fn save(stepper: &LoopStepper<GameState>) -> (u64, Vec<u8>) {
+  let state: &GameState = stepper.get_state();
+  let body: Vec<u8> = state
+    .take_saved()
+    .encode(&state.static_data.get_state_keys())
+    .expect("a save");
+
+  (stepper.get_time().tick, body)
+}
+
+/// Puts `stepper` back to `tick` with the state saved in `body`.
+fn load(stepper: &mut LoopStepper<GameState>, tick: u64, body: &[u8]) {
+  stepper
+    .restore(tick, |state: &mut GameState| {
+      let (saved, notes): (GameSaved, Vec<StateReadNote>) = state.read_saved(body)?;
+
+      assert!(notes.is_empty(), "{notes:?}");
+
+      state.load_saved(saved)
+    })
+    .expect("loaded");
+}
+
 #[test]
 fn plays_a_save_with_searches_waiting_on_as_the_game_saved() {
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, crowd_state());
@@ -84,15 +111,7 @@ fn plays_a_save_with_searches_waiting_on_as_the_game_saved() {
 
   assert!(waiting > 10 && waiting < usize::from(STALKERS) - 5, "{waiting} waiting");
 
-  let tick: u64 = stepper.get_time().tick;
-  let body: Vec<u8> = {
-    let state: &GameState = stepper.get_state();
-
-    state
-      .take_saved()
-      .encode(&state.static_data.get_state_keys())
-      .expect("a save")
-  };
+  let (tick, body): (u64, Vec<u8>) = save(&stepper);
   let played: GameStateDigest = play_on(&mut stepper);
 
   assert_eq!(count_waiting(&stepper), 0);
@@ -104,19 +123,48 @@ fn plays_a_save_with_searches_waiting_on_as_the_game_saved() {
       .navigation
       .paths
       .iter()
-      .all(|(_, path)| path.status == MoveStatus::Moving)
+      .all(|(_, path)| path.status != MoveStatus::Failed)
   );
 
-  stepper
-    .restore(tick, |state: &mut GameState| {
-      let (saved, notes): (GameSaved, Vec<StateReadNote>) = state.read_saved(&body)?;
-
-      assert!(notes.is_empty(), "{notes:?}");
-
-      state.load_saved(saved)
-    })
-    .expect("loaded");
-
+  load(&mut stepper, tick, &body);
   assert_eq!(count_waiting(&stepper), waiting);
+  assert_eq!(play_on(&mut stepper), played);
+}
+
+#[test]
+fn plays_a_save_with_creatures_making_way_on_as_the_game_saved() {
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, crowd_state());
+  let followers = list_stalkers().filter(|id| id.get_raw() / 10 % 2 == 1);
+
+  stepper
+    .step(followers.map(|id| {
+      GameCommand::World(GameWorldCommand::Patrol(PatrolCommand::Follow {
+        object: id.get_raw(),
+        patrol: String::from(PATROL),
+        route_type: PatrolRouteType::Continue,
+      }))
+    }))
+    .expect("a step");
+
+  // Every other row stands where it was put, in the way of those that walk.
+  let count_giving = |stepper: &LoopStepper<GameState>| stepper.get_state().world.stores.navigation.give_ways.len();
+
+  for _ in 0..1_000 {
+    if count_giving(&stepper) > 0 {
+      break;
+    }
+
+    stepper.step([]).expect("a step");
+  }
+
+  let giving: usize = count_giving(&stepper);
+
+  assert!(giving > 0, "somebody was asked aside");
+
+  let (tick, body): (u64, Vec<u8>) = save(&stepper);
+  let played: GameStateDigest = play_on(&mut stepper);
+
+  load(&mut stepper, tick, &body);
+  assert_eq!(count_giving(&stepper), giving);
   assert_eq!(play_on(&mut stepper), played);
 }

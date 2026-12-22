@@ -526,6 +526,7 @@ fn assembles_the_status_reads_presentation_for_a_status_read_alone() {
     ("events", json!({})),
     ("find", json!({ "text": "stalker" })),
     ("object", json!({ "object_id": 1 })),
+    ("paths", json!({})),
     ("frame", json!({})),
     ("weather", json!({})),
     ("sound", json!({})),
@@ -807,6 +808,8 @@ fn answers_the_status_read_with_the_loops_tick_times_by_span_in_microseconds() {
       "intake",
       "patrol",
       "formation",
+      "crowd",
+      "give way",
       "attack",
       "path",
       "intent",
@@ -1079,6 +1082,7 @@ fn fails_a_read_of_what_no_running_game_holds() {
 
   for (name, values, reason) in [
     ("alife", json!({}), GameReadLine::NO_LOOP),
+    ("paths", json!({}), GameReadLine::NO_LOOP),
     ("object", json!({ "object_id": 1 }), GameReadLine::NO_LOOP),
     ("find", json!({ "text": "stalker" }), GameReadLine::NO_LOOP),
     ("weather", json!({}), GameServerLine::NO_GAME),

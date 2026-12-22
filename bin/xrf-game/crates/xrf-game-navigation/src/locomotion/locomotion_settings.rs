@@ -1,3 +1,5 @@
+use xrf_math::glam::Vec3;
+
 /// How a creature section moves and how wide it is, read from its config (Unreal `MaxWalkSpeed`, `MaxAcceleration`,
 /// `RotationRate`, `AgentRadius`).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -12,4 +14,28 @@ pub struct LocomotionSettings {
   pub rotation_rate: f32,
   /// Distance from its middle to its side in metres.
   pub radius: f32,
+}
+
+impl LocomotionSettings {
+  /// Cosine of the bend a creature only walks through, 67.5 degrees. xray16: `BAD_PATH_ANGLE`.
+  const SHARP_BEND_COS: f32 = 0.382_683_43;
+
+  /// Returns the speed after `seconds` of a creature moving at `velocity` that turns to go along `way` at `speed`: it
+  /// speeds up and slows down at its acceleration, and takes a sharp bend at a walk.
+  pub(crate) fn accelerate(&self, velocity: Vec3, way: Vec3, speed: f32, seconds: f32) -> f32 {
+    let travel: Vec3 = velocity.with_y(0.0);
+    let start: f32 = if Self::is_sharp_bend(travel, way) {
+      travel.length().min(self.max_walk_speed)
+    } else {
+      travel.length()
+    };
+    let change: f32 = self.acceleration * seconds;
+
+    speed.max(start - change).min(start + change)
+  }
+
+  /// Whether going on along `after` from `before` turns more than [`Self::SHARP_BEND_COS`] tells.
+  pub(crate) fn is_sharp_bend(before: Vec3, after: Vec3) -> bool {
+    before.dot(after) < Self::SHARP_BEND_COS * before.length() * after.length()
+  }
 }

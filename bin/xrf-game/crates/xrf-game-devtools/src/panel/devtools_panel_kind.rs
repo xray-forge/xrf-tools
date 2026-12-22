@@ -18,17 +18,20 @@ pub enum DevtoolsPanelKind {
   Audio,
   /// Every item section by category, with pictures, given to the player from a row.
   Items,
+  /// Creatures sent somewhere: how each gets on, who moves it and who is in its way.
+  Paths,
 }
 
 impl DevtoolsPanelKind {
   /// Every panel, in listing and initial placement order.
-  pub const ALL: [Self; 6] = [
+  pub const ALL: [Self; 7] = [
     Self::Graphics,
     Self::Alife,
     Self::Weather,
     Self::Inspector,
     Self::Audio,
     Self::Items,
+    Self::Paths,
   ];
 
   /// Returns the console name.
@@ -40,6 +43,7 @@ impl DevtoolsPanelKind {
       Self::Inspector => "inspector",
       Self::Audio => "audio",
       Self::Items => "items",
+      Self::Paths => "paths",
     }
   }
 
@@ -52,6 +56,7 @@ impl DevtoolsPanelKind {
       Self::Inspector => "Inspector",
       Self::Audio => "Audio",
       Self::Items => "Items",
+      Self::Paths => "Creature paths",
     }
   }
 }

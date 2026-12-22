@@ -1,5 +1,7 @@
 //! Overlay shapes per kind as the renderer draws them: positions mirrored into renderer space and colours by kind.
 
+use xrf_game_objects::ObjectId;
+use xrf_game_server::{GameCreaturePath, GameCreaturePathState};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderOverlay, RenderOverlaySegment};
 
@@ -88,4 +90,66 @@ fn rings_the_actor_at_the_online_and_offline_distances() {
   // The online object, green; no grey points where none is offline.
   assert_eq!(overlays.len(), 2);
   assert!(matches!(&overlays[1], RenderOverlay::Points { color, .. } if *color == GameDrawColors::ONLINE));
+}
+
+/// Creates a creature `id` at `x`, 4 m from its goal along `z`.
+fn walker(id: u32, x: f32, state: GameCreaturePathState) -> GameCreaturePath {
+  let (from, goal): (Vec3, Vec3) = (Vec3::new(x, 0.0, 0.0), Vec3::new(x, 0.0, 4.0));
+
+  GameCreaturePath {
+    id: ObjectId::of_index(id),
+    name: format!("walker_{id}"),
+    distance_m: x,
+    source: Some("patrol"),
+    state,
+    speed_m_per_s: 1.0,
+    asked_speed_m_per_s: 1.0,
+    left_m: Some(4.0),
+    blocked_ticks: None,
+    gives_way_to: None,
+    beside: None,
+    position_m: from.to_array(),
+    goal_m: goal.to_array(),
+    radius_m: 0.35,
+    way: vec![from, goal],
+  }
+}
+
+#[test]
+fn draws_each_way_by_how_its_creature_gets_on_and_a_line_to_whom_it_makes_way_for() {
+  let giving: GameCreaturePath = GameCreaturePath {
+    gives_way_to: Some(ObjectId::of_index(2).get_raw()),
+    ..walker(1, 1.0, GameCreaturePathState::Walking)
+  };
+  let overlays: Vec<RenderOverlay> = GameDrawOverlays::draw_paths(&[
+    giving,
+    walker(2, 2.0, GameCreaturePathState::Blocked),
+    walker(3, 3.0, GameCreaturePathState::Walking),
+    walker(4, 4.0, GameCreaturePathState::Arrived),
+  ]);
+  let RenderOverlay::Lines { segments, .. } = &overlays[0] else {
+    panic!("the lines first, not {:?}", overlays[0]);
+  };
+  // A way is four metres long and a ring's segment far shorter.
+  let ways: Vec<[f32; 3]> = segments
+    .iter()
+    .filter(|segment| Vec3::from_array(segment.ends[0]).distance(Vec3::from_array(segment.ends[1])) > 3.0)
+    .map(|segment| segment.colors[0])
+    .collect();
+
+  assert_eq!(
+    ways,
+    [
+      GameDrawColors::PATH_GIVING_WAY,
+      GameDrawColors::PATH_BLOCKED,
+      GameDrawColors::PATH
+    ],
+    "none for the one that arrived"
+  );
+  assert!(
+    segments
+      .iter()
+      .any(|segment| segment.colors == [GameDrawColors::PATH_GIVING_WAY, GameDrawColors::PATH_BLOCKED])
+  );
+  assert_eq!(overlays.len(), 4, "a goal disc a colour");
 }

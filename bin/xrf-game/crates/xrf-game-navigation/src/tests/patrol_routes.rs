@@ -115,6 +115,8 @@ fn starts_at_the_patrols_nearest_point_by_straight_distance_walking_at_the_creat
 #[test]
 fn walks_on_to_the_next_point_once_within_ten_centimetres_of_one() {
   let mut world: World = World::new();
+
+  world.move_player(Vec3::new(20.0, 0.0, 10.0));
   let dog: ObjectId = create(
     &mut world.objects,
     "dog",
@@ -195,6 +197,8 @@ fn turns_back_at_a_dead_end_under_continue_and_ends_there_under_stop() {
 
   // Walked: from the far end to the near end and back under continue; ended at the near end under stop.
   let mut world: World = World::new();
+
+  world.move_player(Vec3::new(20.0, 0.0, 10.0));
   let back: ObjectId = create(
     &mut world.objects,
     "dog",
@@ -378,8 +382,28 @@ fn starts_a_follow_anew_after_one_that_failed_at_the_same_point() {
 
 /// A follower a stronger source moves keeps its route where it stood, and walks on from there once let go.
 #[test]
+fn walks_on_from_a_point_the_player_stands_on() {
+  let mut world: World = World::new();
+  let dog: ObjectId = create(
+    &mut world.objects,
+    "dog",
+    ClsId::SmDogS,
+    Vec3::new(1.0, 0.0, 0.0),
+    LEVEL,
+  );
+
+  assert_eq!(world.follow(dog, "loop", PatrolRouteType::Continue), Ok(()));
+  step_until(&mut world, |world| {
+    world.stores.routes.get(dog).map(|route| route.point) == Some(1)
+  });
+  assert!(world.get_position(dog).distance(world.get_position(world.player)) > 0.5);
+}
+
+#[test]
 fn waits_at_its_point_while_a_formation_moves_it_and_walks_on_after() {
   let mut world: World = World::new();
+
+  world.move_player(Vec3::new(20.0, 0.0, 10.0));
   let dog: ObjectId = create(
     &mut world.objects,
     "dog",

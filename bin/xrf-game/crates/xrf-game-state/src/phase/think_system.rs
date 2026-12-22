@@ -6,6 +6,10 @@ pub enum ThinkSystem {
   Patrol,
   /// A squad's followers sent to their formation slots.
   Formation,
+  /// Every creature gathered where it stands, for the systems after it to find who is near whom.
+  Crowd,
+  /// Creatures blocked on their way asking those in it to stand aside.
+  GiveWay,
   /// Creatures told to attack working their triggers.
   Attack,
   /// The paths of creatures that go somewhere, kept up and searched.

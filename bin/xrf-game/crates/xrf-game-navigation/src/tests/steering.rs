@@ -128,7 +128,13 @@ fn stands_with_its_path_kept_while_held_and_loses_it_when_asked_nothing() {
 
   steer(&mut world, dog, Some(go(Vec3::X)), None);
 
-  let path: Option<PathFollower> = world.stores.paths.get(dog).cloned();
+  // Held, it is not blocked, so how long it has not got on is counted anew.
+  let path: Option<PathFollower> = world
+    .stores
+    .paths
+    .get(dog)
+    .cloned()
+    .map(|path| PathFollower { progress: None, ..path });
   let held: SteeringOutput = steer(&mut world, dog, Some(MoveRequest::Hold), None);
 
   assert_eq!(held.velocity, Vec3::ZERO);

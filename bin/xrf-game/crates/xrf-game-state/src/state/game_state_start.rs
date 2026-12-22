@@ -7,7 +7,7 @@ use xrf_game_ballistics::BulletMaterials;
 use xrf_game_body::{HitBoxCache, SkeletonSource};
 use xrf_game_collision::{Obstacles, ShellCache, ShellSource};
 use xrf_game_movement::{CollisionMaterials, FlyMode, MovementConfig, MovementLadder, MovementModes};
-use xrf_game_navigation::NavigationConfig;
+use xrf_game_navigation::{Crowd, NavigationConfig};
 use xrf_game_objects::ObjectRegistry;
 use xrf_game_sound::{MaterialSoundTable, SoundRangeCache, SoundRangeSource};
 use xrf_game_weapons::WeaponConfigs;
@@ -127,6 +127,7 @@ impl GameState {
         obstacles: Obstacles::default(),
         graph_level: start.graph_level,
         navigation_grid: map.grid,
+        crowd: Crowd::default(),
         identity: map.identity,
         ladders,
         entered: 0,

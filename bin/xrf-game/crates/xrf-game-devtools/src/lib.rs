@@ -46,6 +46,8 @@ pub use crate::panel::items::devtools_item::DevtoolsItem;
 pub use crate::panel::items::devtools_items::DevtoolsItems;
 pub use crate::panel::items::devtools_items_panel::DevtoolsItemsPanel;
 pub use crate::panel::items::devtools_items_request::DevtoolsItemsRequest;
+pub use crate::panel::paths::devtools_paths::DevtoolsPaths;
+pub use crate::panel::paths::devtools_paths_panel::DevtoolsPathsPanel;
 pub use crate::panel::settings::devtools_setting::DevtoolsSetting;
 pub use crate::panel::settings::devtools_setting_choice::DevtoolsSettingChoice;
 pub use crate::panel::settings::devtools_setting_reference::DevtoolsSettingReference;

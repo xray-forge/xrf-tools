@@ -2,12 +2,12 @@ use std::sync::Arc;
 
 use xrf_game_collision::Obstacles;
 use xrf_game_movement::MovementLadder;
-use xrf_game_navigation::NavigationGrid;
+use xrf_game_navigation::{Crowd, NavigationGrid};
 use xrf_physics::PhysicsWorld;
 
 /// Played level as the simulation steps it, rebuilt per level: its name, physics world, the obstacles online objects
-/// stand as in it, game graph level (`None` when the graph has no vertices on it), navigation grid, ladders and how
-/// many levels the game entered before it.
+/// stand as in it, game graph level (`None` when the graph has no vertices on it), navigation grid, crowd, ladders and
+/// how many levels the game entered before it.
 #[derive(Debug)]
 pub struct GameLevelState {
   /// The level's name in the tree and the game graph, which a save names its level by beside its identity and a
@@ -19,6 +19,8 @@ pub struct GameLevelState {
   pub graph_level: Option<u8>,
   /// The level's AI map, read-only; `None` for a level without one, whose creatures stand.
   pub navigation_grid: Option<NavigationGrid>,
+  /// Where every living creature stood as the tick began, gathered anew each tick.
+  pub crowd: Crowd,
   /// The level's identity, the hash of its AI map, which a save names its level by.
   pub identity: u64,
   /// The level's ladders from its climbable objects, read-only.

@@ -6,7 +6,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_archive::StateHasher;
 use xrf_game_collision::Obstacles;
 use xrf_game_graph::{GameGraph, GameGraphLevel};
-use xrf_game_navigation::NavigationGrid;
+use xrf_game_navigation::{Crowd, NavigationGrid};
 use xrf_game_state::{GameLadders, GameLevelMap, GameLevelState};
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelAiFile, LevelAiNodes};
@@ -86,6 +86,7 @@ impl GameLevelLoader {
       obstacles: Obstacles::default(),
       graph_level: Some(level.id),
       navigation_grid: map.grid,
+      crowd: Crowd::default(),
       identity: map.identity,
       ladders: self.ladders.get(Some(level.id)),
       entered: 0,

@@ -22,6 +22,7 @@ pub(crate) mod devtools_slider_change;
 pub(crate) mod graphics;
 pub(crate) mod inspector;
 pub(crate) mod items;
+pub(crate) mod paths;
 pub(crate) mod settings;
 pub(crate) mod table;
 pub(crate) mod weather;

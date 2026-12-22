@@ -5,12 +5,14 @@ use xrf_math::glam::Vec3;
 use crate::goal::move_goal::MoveGoal;
 use crate::goal::move_status::MoveStatus;
 use crate::locomotion::locomotion_settings::LocomotionSettings;
+use crate::navigation::navigation_filter::NavigationFilter;
 use crate::navigation::navigation_grid::NavigationGrid;
 use crate::navigation::navigation_location::NavigationLocation;
 use crate::navigation::navigation_raycast::NavigationRaycast;
 use crate::path::leg_request::LegRequest;
 use crate::path::path_agent::PathAgent;
 use crate::path::path_leg::PathLeg;
+use crate::path::path_progress::PathProgress;
 use crate::path::path_step::PathStep;
 use crate::path::path_turn::PathTurn;
 use crate::path::path_view::PathView;
@@ -34,6 +36,8 @@ pub struct PathFollower {
   pub searched_position: Vec3,
   /// Its place in the queue for its next leg; `None` while it needs none.
   pub leg_request: Option<LegRequest>,
+  /// Where the creature last got on; `None` while its way asks it to stand.
+  pub progress: Option<PathProgress>,
 }
 
 impl PathFollower {
@@ -52,19 +56,26 @@ impl PathFollower {
   /// Distance in metres from its goal at which a creature stops: closer, rounding alone would turn it about.
   const STANDING_DISTANCE: f32 = 0.001;
 
-  /// Cosine of the bend a creature only walks through, 67.5 degrees. xray16: `BAD_PATH_ANGLE`.
-  const SHARP_BEND_COS: f32 = 0.382_683_43;
+  /// Distance in metres a creature on its way covers to get on, whichever way it goes: one that only shuffles about
+  /// does not.
+  const PROGRESS_DISTANCE: f32 = 0.3;
+
+  /// Ticks without getting on after which a creature is blocked.
+  const PATIENCE: u64 = 50;
+
+  /// Ticks after which a creature still blocked looks for another way, round those standing in this one.
+  const DETOUR_INTERVAL: u64 = 100;
 
   /// Creates the way to `goal`: straight there where it is near and in sight, failed where none leads there, else
   /// straight toward it until a leg is searched.
-  pub(crate) fn new(goal: MoveGoal, view: PathView<'_>) -> Self {
+  pub(crate) fn new(goal: MoveGoal, view: PathView<'_>, filter: NavigationFilter<'_>) -> Self {
     let mut path: Self = Self {
       status: MoveStatus::Moving,
       end: goal.locate(view.grid),
       ..Self::failed(goal)
     };
 
-    path.restart(view);
+    path.restart(view, filter);
 
     path
   }
@@ -79,12 +90,13 @@ impl PathFollower {
       end: None,
       searched_position: goal.position,
       leg_request: None,
+      progress: None,
     }
   }
 
   /// Leads to `goal` from now on: the same way while the goal moved little against the distance left or its last
   /// stretch still leads there, else another, the turns held being walked until it is searched.
-  pub(crate) fn retarget(&mut self, goal: MoveGoal, view: PathView<'_>) {
+  pub(crate) fn retarget(&mut self, goal: MoveGoal, view: PathView<'_>, filter: NavigationFilter<'_>) {
     let is_failed: bool = self.status == MoveStatus::Failed;
     let moved: f32 = goal.position.distance(self.searched_position);
     let left: f32 = Self::measure(view.place.position, goal.position).length();
@@ -93,7 +105,7 @@ impl PathFollower {
     self.end = goal.locate(view.grid);
 
     if is_failed || self.leg_request.is_some_and(|request| request.is_restart) {
-      self.restart(view);
+      self.restart(view, filter);
 
       return;
     }
@@ -110,13 +122,13 @@ impl PathFollower {
       return;
     }
 
-    self.restart(view);
+    self.restart(view, filter);
   }
 
   /// Checks the way ahead of a creature that may have been moved off it or stand where a turn is needed no more: skips
-  /// the next turn where the one after is in sight, and asks for another way where the next is not. One beside its goal
-  /// that `is_goal_taken` has reached it, and walks on once the goal is free.
-  pub(crate) fn check(&mut self, view: PathView<'_>, is_goal_taken: bool) {
+  /// the next turn where the one after is in sight at no more cost, and asks for another way where the next is not. One
+  /// beside its goal that `is_goal_taken` has reached it, and walks on once the goal is free.
+  pub(crate) fn check(&mut self, view: PathView<'_>, filter: NavigationFilter<'_>, is_goal_taken: bool) {
     if self.status == MoveStatus::Failed {
       return;
     }
@@ -138,13 +150,83 @@ impl PathFollower {
 
       return;
     };
-    let is_in_sight = |to: Option<NavigationLocation>| to.map(|to| view.grid.is_way_clear(from, to));
+    let Some(next) = self.find_point(view.grid, 0) else {
+      return;
+    };
+    let Some(cost) = filter.measure_walk(from, next) else {
+      self.restart(view, filter);
 
-    if !self.turns.is_empty() && is_in_sight(self.find_point(view.grid, 1)) == Some(true) {
+      return;
+    };
+
+    if !self.turns.is_empty()
+      && let Some(after) = self.find_point(view.grid, 1)
+      && let Some(past) = filter.measure_walk(from, after)
+      && filter
+        .measure_walk(next, after)
+        .is_none_or(|onward| past <= cost + onward)
+    {
       self.turns.remove(0);
-    } else if is_in_sight(self.find_point(view.grid, 0)) == Some(false) {
-      self.restart(view);
     }
+  }
+
+  /// Whether a creature blocked for long looks for another way at `tick`.
+  pub(crate) fn needs_detour(&self, tick: u64) -> bool {
+    self
+      .progress
+      .is_some_and(|progress| tick > progress.since && (tick - progress.since).is_multiple_of(Self::DETOUR_INTERVAL))
+  }
+
+  /// Whether the creature has not got on for long at `tick` though its way leads on.
+  pub fn is_blocked(&self, tick: u64) -> bool {
+    self.status == MoveStatus::Moving
+      && self
+        .progress
+        .is_some_and(|progress| progress.since + Self::PATIENCE <= tick)
+  }
+
+  /// Returns where the creature of `view` last got on, going on by `step`.
+  pub(crate) fn find_progress(&self, view: PathView<'_>, step: &PathStep) -> Option<PathProgress> {
+    if step.status != MoveStatus::Moving || step.way == Vec3::ZERO {
+      return None;
+    }
+
+    let position: Vec3 = view.place.position;
+
+    self
+      .progress
+      .filter(|progress| Self::measure(progress.position, position).length() < Self::PROGRESS_DISTANCE)
+      .or(Some(PathProgress {
+        position,
+        since: view.tick,
+      }))
+  }
+
+  /// Returns the next `length` metres of the way known from `position`: where it turns, and where the stretch ends.
+  pub fn find_way_ahead(&self, grid: &NavigationGrid, position: Vec3, length: f32) -> Vec<Vec3> {
+    let mut points: Vec<Vec3> = vec![position];
+    let mut from: Vec3 = position;
+    let mut left: f32 = length;
+
+    for index in 0..=self.turns.len() {
+      let Some(to) = self.find_point(grid, index).map(|point| point.position) else {
+        break;
+      };
+      let way: Vec3 = Self::measure(from, to);
+      let distance: f32 = way.length();
+
+      if distance >= left {
+        points.push(from + way * (left / distance));
+
+        break;
+      }
+
+      points.push(to);
+      left -= distance;
+      from = to;
+    }
+
+    points
   }
 
   /// Asks for the next leg at `tick` where few turns are left and the goal is further.
@@ -199,13 +281,14 @@ impl PathFollower {
     self.status == MoveStatus::Reached && self.end.is_some_and(|end| !self.is_within_reach(place, end))
   }
 
-  /// Steps `agent` along the way for `seconds`: speeding up at its acceleration to the goal's speed, slowing down in
-  /// time for a sharp bend it only walks through and for a goal it stops at, never past the next point. A failed way
-  /// and one waiting for its first leg ask no velocity.
+  /// Steps `agent` along the way for `seconds`: it goes to the next point, no faster than it slows down in time for a
+  /// sharp bend it only walks through and for a goal it stops at, and never past the point. On a failed way and one
+  /// waiting for its first leg it stands.
   pub(crate) fn step(&self, view: PathView<'_>, agent: PathAgent<'_>, seconds: f32) -> PathStep {
     let PathAgent { velocity, settings } = agent;
     let standing = |status: MoveStatus| PathStep {
-      velocity: Vec3::ZERO,
+      way: Vec3::ZERO,
+      speed_limit: 0.0,
       passed: 0,
       status,
     };
@@ -215,8 +298,7 @@ impl PathFollower {
     }
 
     let position: Vec3 = view.place.position;
-    let travel: Vec3 = Vec3::new(velocity.x, 0.0, velocity.z);
-    let speed: f32 = travel.length();
+    let speed: f32 = velocity.with_y(0.0).length();
     let mut passed: usize = 0;
 
     while passed < self.turns.len()
@@ -249,17 +331,9 @@ impl PathFollower {
       };
     }
 
-    let start: f32 = if Self::is_sharp_bend(travel, way) {
-      speed.min(settings.max_walk_speed)
-    } else {
-      speed
-    };
-    let change: f32 = settings.acceleration * seconds;
-    let wanted: f32 = self.goal.speed.max(start - change).min(start + change);
-    let allowed: f32 = self.find_speed_limit(view, passed, settings).min(distance / seconds);
-
     PathStep {
-      velocity: way * (wanted.min(allowed) / distance),
+      way,
+      speed_limit: self.find_speed_limit(view, passed, settings).min(distance / seconds),
       passed,
       status,
     }
@@ -286,7 +360,7 @@ impl PathFollower {
       ahead += way.length();
 
       let passing: f32 = match after {
-        Some(after) if Self::is_sharp_bend(way, after) => settings.max_walk_speed,
+        Some(after) if LocomotionSettings::is_sharp_bend(way, after) => settings.max_walk_speed,
         // The leg after the last turn is not searched yet.
         None if !self.is_complete || self.goal.is_stop => 0.0,
         _ => f32::INFINITY,
@@ -300,10 +374,10 @@ impl PathFollower {
     limit
   }
 
-  /// Begins the way anew from where the creature stands: complete where the goal is near and in sight, failed where
-  /// none leads there; else it asks for a leg, unless it waits for one already, and walks the turns held or,
-  /// without any, straight toward the goal as far as it gets.
-  fn restart(&mut self, view: PathView<'_>) {
+  /// Begins the way anew from where the creature stands: complete where the goal is near, in sight and nothing before
+  /// it costs more, failed where none leads there; else it asks for a leg, unless it waits for one already, and walks
+  /// the turns held or, without any, straight toward the goal as far as it gets.
+  pub(crate) fn restart(&mut self, view: PathView<'_>, filter: NavigationFilter<'_>) {
     let (Some(from), Some(end)) = (view.locate(), self.end) else {
       self.fail();
 
@@ -324,8 +398,10 @@ impl PathFollower {
         .raycast(from.position, Some(from.level_vertex), from.position + way * share);
 
     self.status = MoveStatus::Moving;
-    self.is_complete =
-      share >= 1.0 && walk.is_some_and(|walk| !walk.is_blocked && walk.location.level_vertex == end.level_vertex);
+    self.is_complete = share >= 1.0
+      && filter
+        .measure_walk(from, end)
+        .is_some_and(|cost| cost <= filter.get_extra_cost(end.level_vertex));
 
     if self.is_complete {
       self.turns.clear();
@@ -380,11 +456,6 @@ impl PathFollower {
   /// ground a creature stands on need not touch what it goes to.
   fn is_within_reach(&self, place: &ObjectPlace, end: NavigationLocation) -> bool {
     Self::measure(place.position, end.position).length() <= self.goal.acceptance_radius
-  }
-
-  /// Whether going on along `after` from `before` turns more than [`Self::SHARP_BEND_COS`] tells.
-  fn is_sharp_bend(before: Vec3, after: Vec3) -> bool {
-    before.dot(after) < Self::SHARP_BEND_COS * before.length() * after.length()
   }
 
   /// Returns the way from `from` to `to` in the level's plane.

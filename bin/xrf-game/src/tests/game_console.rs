@@ -148,13 +148,13 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
     }
   }
 
-  // draw's 6 kinds by 2, hud's 3 parts by 2, view debug's 32, panel's 6 by 2, screenshot's 2, 5 switches' 2 each,
+  // draw's 7 kinds by 2, hud's 3 parts by 2, view debug's 32, panel's 7 by 2, screenshot's 2, 5 switches' 2 each,
   // bind's 34 actions, which show the action's keys, travel's and preload's 2 levels each of the game played, rules
   // difficulty's 4, and the 38 verbs of the alife, camera, inventory, log, music, patrol, saves, settings, time,
   // timings, weapon and weather groups.
   assert_eq!(
     lines.len(),
-    12 + 6 + 32 + 12 + 2 + 5 * 2 + 34 + 2 * 2 + 4 + 38,
+    14 + 6 + 32 + 14 + 2 + 5 * 2 + 34 + 2 * 2 + 4 + 38,
     "{lines:?}"
   );
   // A second of frames for `timings frame` to read.
@@ -196,7 +196,7 @@ fn helps_with_a_command_by_the_lists_its_words_take_and_with_a_setting_by_what_i
   assert_eq!(
     draw.lines[1..],
     [
-      "kind: squads, smarts, switch, graph, volumes, ladders",
+      "kind: squads, smarts, switch, graph, volumes, ladders, paths",
       "switch: on, off"
     ]
   );

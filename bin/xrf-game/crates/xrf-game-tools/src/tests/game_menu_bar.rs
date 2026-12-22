@@ -128,9 +128,10 @@ fn lists_every_panel_marking_the_open_and_asking_to_toggle_each() {
       "panel weather on",
       "panel inspector on",
       "panel audio on",
-      "panel items on"
+      "panel items on",
+      "panel paths on"
     ],
-    "the weather, inspector, audio and items panels listed through their kinds alone"
+    "the weather, inspector, audio, items and paths panels listed through their kinds alone"
   );
 }
 
@@ -288,7 +289,8 @@ fn lists_the_free_camera_then_every_kind_in_the_view_menu_each_checked_as_it_is_
       "draw switch off",
       "draw graph on",
       "draw volumes on",
-      "draw ladders on"
+      "draw ladders on",
+      "draw paths on"
     ]
   );
 }

@@ -59,7 +59,8 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
       "panel weather shut - Weather and time",
       "panel inspector shut - Inspector",
       "panel audio shut - Audio",
-      "panel items shut - Items"
+      "panel items shut - Items",
+      "panel paths shut - Creature paths"
     ]
   );
   assert_eq!(played.run("panel graphics").lines, vec!["panel graphics open"]);
@@ -74,7 +75,7 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
   assert_eq!(played.run("panel graphics off").lines, vec!["panel graphics shut"]);
   assert_eq!(
     played.run("panel frame"),
-    ConsoleAnswer::fail("'frame' is no name: one of graphics, alife, weather, inspector, audio, items")
+    ConsoleAnswer::fail("'frame' is no name: one of graphics, alife, weather, inspector, audio, items, paths")
   );
   assert!(played.run("panel graphics maybe").is_failed);
   assert!(!panels(&played.assembly).is_open(DevtoolsPanelKind::Graphics));
@@ -96,7 +97,8 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
       "panel weather shut - Weather and time",
       "panel inspector shut - Inspector",
       "panel audio shut - Audio",
-      "panel items shut - Items"
+      "panel items shut - Items",
+      "panel paths shut - Creature paths"
     ]
   );
 }
@@ -220,7 +222,7 @@ fn lists_and_switches_the_drawings_whether_a_game_runs_or_not_refusing_a_kind_no
   assert!(played.run("draw").lines[1].starts_with("draw smarts on - "));
   assert_eq!(
     played.run("draw labels"),
-    ConsoleAnswer::fail("'labels' is no kind: one of squads, smarts, switch, graph, volumes, ladders")
+    ConsoleAnswer::fail("'labels' is no kind: one of squads, smarts, switch, graph, volumes, ladders, paths")
   );
   assert_eq!(
     played.run("draw smarts maybe"),

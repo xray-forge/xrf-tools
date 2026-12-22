@@ -16,7 +16,7 @@ use xrf_game_effects::{
 use xrf_game_inventory::{ItemConfig, ItemConfigs};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper, LoopSystem, LoopTime};
 use xrf_game_movement::{CharacterBody, MovementCamera};
-use xrf_game_navigation::{MoveGoal, MoveStatus, PathFollower, PatrolCommand, PatrolRouteType};
+use xrf_game_navigation::{GiveWay, MoveGoal, MoveStatus, PathFollower, PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{
   ObjectAmmo, ObjectBox, ObjectCharacter, ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry, ObjectSchedule,
   ObjectScheduleKind, ObjectTrader, ObjectVisual, TeleportCause,
@@ -34,8 +34,8 @@ use xrf_spawn::ClsId;
 
 use crate::fixtures::fixture_digests::assert_pinned;
 use crate::fixtures::fixture_states::{
-  LEVEL, PATROL, edit_inventory, follow_patrol, patrol_state, player_control, press, squad_id, squad_state, state,
-  static_data_mut, walker_id,
+  LEVEL, PATROL, edit_inventory, follow_patrol, patrol_state, player_control, player_id, press, squad_id, squad_state,
+  state, static_data_mut, walker_id,
 };
 use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::digest::game_state_digests::GameStateDigests;
@@ -82,7 +82,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Digest at the end of the flight below. A change to digested data or to how a step moves the state moves it, and
 /// recordings made before part from this build at their first digest.
-const PINNED: &str = "84b2ca39fbf63f80";
+const PINNED: &str = "acf3783bbe3688c4";
 
 /// Each field's value at the end of the flight, which tells a moved [`PINNED`] where it moved.
 const PINNED_FIELDS: &str = "
@@ -125,7 +125,7 @@ const PINNED_FIELDS: &str = "
   world.stores.memories e754364a
   world.stores.scripts 479166a0
   world.stores.last_steps e754364a
-  world.stores.navigation 479166a0
+  world.stores.navigation d22eedd7
   world.stores.alife 788143a5
   world.stores.animation 479166a0
   world.stores.bodies dbfa2a37
@@ -313,6 +313,7 @@ fn moves_with_each_part_of_the_state() {
         obstacles: _,
         graph_level: _,
         navigation_grid: _,
+        crowd: _,
         identity: _,
         ladders: _,
         entered: _,
@@ -659,9 +660,25 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
       end: None,
       searched_position: Vec3::X,
       leg_request: None,
+      progress: None,
     };
 
     game.world.stores.navigation.paths.insert(walker_id(), path, 0);
+  });
+  moves(&["world.stores.navigation"], |game| {
+    let give_way: GiveWay = GiveWay {
+      goal: MoveGoal {
+        position: Vec3::X,
+        level_vertex: None,
+        speed: 1.0,
+        acceptance_radius: MoveGoal::ACCEPTANCE_RADIUS,
+        is_stop: true,
+      },
+      until: 10,
+      rank: player_id(),
+    };
+
+    game.world.stores.navigation.give_ways.insert(walker_id(), give_way, 0);
   });
 
   moves(&["world.stores.animation"], |game| {

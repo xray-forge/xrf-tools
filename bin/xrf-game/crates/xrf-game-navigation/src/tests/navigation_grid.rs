@@ -99,3 +99,17 @@ fn takes_the_hint_and_its_neighbours_first_and_answers_a_wrong_hint_by_search() 
   assert_ground(&grid, Vec3::new(0.0, 3.5, 1.0), Some(4), 2, 3.0);
   assert_ground(&grid, Vec3::new(1.0, 0.0, 0.0), Some(u32::MAX), 3, 0.5);
 }
+
+#[test]
+fn stands_a_creature_no_further_from_the_ground_than_links_lead() {
+  let grid: NavigationGrid = navigation_grid();
+  let find_height = |y: f32| {
+    grid
+      .find_standing(Vec3::new(0.0, y, 0.0), None)
+      .map(|ground| ground.position.y)
+  };
+
+  // Links drop 4 m and climb 1.5 m.
+  assert_eq!([3.9, -1.4].map(find_height), [Some(0.0); 2]);
+  assert_eq!([4.1, -1.6].map(find_height), [None; 2]);
+}
