@@ -20,8 +20,8 @@ impl DdsUncompressedDecoder {
   ///
   /// # Errors
   ///
-  /// Returns an error when the header declares a layout this cannot expand, when the file is a cubemap or volume, or
-  /// when the payload is shorter than the level asks for.
+  /// Returns an error when the header declares a layout this cannot expand or no texels, when the file is a cubemap or
+  /// volume, or when the payload is shorter than the level asks for.
   pub(crate) fn decode(dds: &Dds, mipmap_level: u32) -> XrfResult<RgbaImage> {
     // A cubemap or volume stores faces or slices one after another, and expanding the first as if it were the whole
     // image would show one face stretched over the surface rather than reporting that this is not a flat texture.
@@ -41,22 +41,34 @@ impl DdsUncompressedDecoder {
       )));
     }
 
-    let level_bytes = |level: u32| -> usize {
-      let (width, height) = DdsMipChain::level_size(dds.get_width(), dds.get_height(), level);
-
-      width as usize * height as usize * layout.bytes_per_pixel
-    };
-    let offset: usize = (0..mipmap_level).map(level_bytes).sum();
-    let length: usize = level_bytes(mipmap_level);
-
-    if dds.data.len() < offset + length {
+    if dds.get_width() == 0 || dds.get_height() == 0 {
       return Err(XrfError::invalid(format!(
-        "DDS payload holds {} bytes, and mipmap level {mipmap_level} needs {}",
-        dds.data.len(),
-        offset + length
+        "A {} by {} texture holds no texels",
+        dds.get_width(),
+        dds.get_height()
       )));
     }
 
+    // `u128`, so neither a product of a header's sides nor the sum of its levels can wrap.
+    let level_bytes = |level: u32| -> u128 {
+      let (width, height) = DdsMipChain::level_size(dds.get_width(), dds.get_height(), level);
+
+      u128::from(width) * u128::from(height) * layout.bytes_per_pixel as u128
+    };
+    let start: u128 = (0..mipmap_level).map(level_bytes).sum();
+    let end: u128 = start + level_bytes(mipmap_level);
+    let packed: &[u8] = usize::try_from(start)
+      .ok()
+      .zip(usize::try_from(end).ok())
+      .and_then(|(start, end)| dds.data.get(start..end))
+      .ok_or_else(|| {
+        XrfError::invalid(format!(
+          "DDS payload holds {} bytes, and mipmap level {mipmap_level} needs {end}",
+          dds.data.len()
+        ))
+      })?;
+
+    // The payload holds the level at a byte a pixel or more, so its image takes four times those bytes at most.
     let (width, height) = DdsMipChain::level_size(dds.get_width(), dds.get_height(), mipmap_level);
     let mut image: RgbaImage = RgbaImage::new(width, height);
     let pixels: &mut [u8] = &mut image;
@@ -64,7 +76,7 @@ impl DdsUncompressedDecoder {
     // Rows on every worker, each pixel expanded on its own.
     pixels
       .par_chunks_mut(width as usize * 4)
-      .zip(dds.data[offset..offset + length].par_chunks(width as usize * layout.bytes_per_pixel))
+      .zip(packed.par_chunks(width as usize * layout.bytes_per_pixel))
       .for_each(|(row, packed_row)| {
         for (texel, pixel) in row
           .as_chunks_mut::<4>()
@@ -221,6 +233,7 @@ mod tests {
   use image::RgbaImage;
 
   use super::DdsUncompressedDecoder;
+  use crate::file::dds_file::DdsFile;
 
   const DDS_MAGIC: u32 = 0x2053_4444;
   const HEADER_SIZE: u32 = 124;
@@ -388,5 +401,29 @@ mod tests {
       DdsUncompressedDecoder::decode(&dds(0x2, 8, [0, 0, 0, 0xff], &[0, 0x80]), 0).expect_err("expect a short payload");
 
     assert!(error.to_string().contains("needs 4"), "got {error}");
+  }
+
+  #[test]
+  fn refuses_sides_whose_bytes_overflow_and_sides_of_no_texels() {
+    // At four bytes a pixel the first pair of sides needs 2^64 bytes, one more than a `u64` counts.
+    for (width, height, expected) in [
+      (1 << 31, 1 << 31, "needs 18446744073709551616"),
+      (0, 2, "holds no texels"),
+      (2, 0, "holds no texels"),
+    ] {
+      let mut dds: Dds = dds(0x41, 32, [0x00ff0000, 0x0000ff00, 0x000000ff, 0xff000000], &[0xff; 16]);
+      let mut bytes: Vec<u8> = Vec::new();
+
+      dds.header.width = width;
+      dds.header.height = height;
+      dds.write(&mut bytes).expect("expect the crafted header to serialize");
+
+      let error = DdsFile::read_from_bytes(&bytes)
+        .expect("expect the crafted header to parse")
+        .decode_rgba(0)
+        .expect_err("expect the sides to be refused");
+
+      assert!(error.to_string().contains(expected), "got {error}");
+    }
   }
 }

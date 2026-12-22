@@ -128,7 +128,8 @@ BC7.
 Read, decode and encode return `XrfResult`.
 
 - Reading fails, metadata alone included, for a header stating more mip levels than the texture's size carries.
-- Decoding fails for a layout neither decoder reads, a cubemap or volume, or a missing mip level.
+- Decoding fails for a layout neither decoder reads, a cubemap or volume, a texture with no texels, or a
+  missing or cut short mip level.
 - Building a chain fails for an image with no pixels.
 - `encode_cube` fails unless there are six square faces of equal size and level count.
 

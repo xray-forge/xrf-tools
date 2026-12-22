@@ -175,8 +175,8 @@ impl DdsFile {
   ///
   /// # Errors
   ///
-  /// Returns an error when neither decoder reads the layout, when the file is a cubemap or volume, or when the
-  /// requested level is not in the file.
+  /// Returns an error when neither decoder reads the layout, when the file is a cubemap or volume or holds no texels, or
+  /// when the requested level is not whole in the file.
   pub fn decode_rgba(&self, mipmap_level: u32) -> XrfResult<RgbaImage> {
     // A flat block-compressed level, most of what a tree holds, decodes in stripes on every worker; anything that
     // refuses takes the whole-level path below, which answers its pixels or its error as it would alone.
