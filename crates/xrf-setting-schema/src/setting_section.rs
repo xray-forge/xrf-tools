@@ -1,7 +1,9 @@
+use crate::access::setting_refusal::SettingRefusal;
 use crate::access::setting_value::SettingValue;
 use crate::setting_field::SettingField;
 use crate::setting_kind::SettingKind;
 use crate::setting_node::SettingNode;
+use crate::setting_number::SettingNumber;
 use crate::setting_schema::SettingSchema;
 use crate::setting_words::SettingWords;
 
@@ -47,23 +49,43 @@ impl SettingSection {
     let Some(field) = described.find_field(keys.iter().copied()) else {
       return Ok(false);
     };
-    let asked: Option<SettingValue> =
-      SettingWords::parse(field, value).map_err(|refusal| format!("{key}: {refusal}"))?;
-    let held: Option<SettingValue> = settings
-      .set_setting(&keys, asked.clone())
-      .map_err(|refusal| format!("{key}: {refusal}"))?;
+    let is_within_bounds: bool = SettingWords::parse(field, value)
+      .and_then(|value| Self::write(settings, &keys, value).map_err(|refusal| refusal.to_string()))
+      .map_err(|reason| format!("{key}: {reason}"))?;
 
-    if held == asked {
+    if is_within_bounds {
       Ok(true)
     } else {
       Err(Self::describe_bounds(field, key, value))
     }
   }
 
+  /// Writes `value` into the setting at `keys` and holds the settings to their bounds; answers whether they left it as
+  /// it was given. Both are read back from the setting, so a whole number and a fraction of one value are the same.
+  fn write<S: SettingSchema>(
+    settings: &mut S,
+    keys: &[&str],
+    value: Option<SettingValue>,
+  ) -> Result<bool, SettingRefusal> {
+    settings.write_setting(keys, value)?;
+
+    let given: Option<SettingValue> = settings.read_setting(keys)?;
+
+    settings.hold_to_bounds();
+
+    Ok(settings.read_setting(keys)? == given)
+  }
+
   /// Why the setting `key` of `field` does not stand at `value`.
   fn describe_bounds(field: &SettingField, key: &str, value: &str) -> String {
     match &field.kind {
-      SettingKind::Number(number) => format!("{key} is {} to {}, not {value}", number.min, number.max),
+      SettingKind::Number(SettingNumber {
+        min, max, is_integer, ..
+      }) => {
+        let whole: &str = if *is_integer { "a whole number, " } else { "" };
+
+        format!("{key} is {whole}{min} to {max}, not {value}")
+      }
       SettingKind::List { min, max, .. } => format!("{key} holds numbers from {min} to {max}, not {value}"),
       _ => format!("{key} is never {value}"),
     }

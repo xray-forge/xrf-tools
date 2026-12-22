@@ -12,7 +12,7 @@ impl SettingAccess {
   /// # Errors
   ///
   /// Returns that the first key left goes past a value.
-  pub fn require_leaf(keys: &[&str]) -> Result<(), SettingRefusal> {
+  fn require_leaf(keys: &[&str]) -> Result<(), SettingRefusal> {
     match keys.first() {
       None => Ok(()),
       Some(key) => Err(SettingRefusal::PastValue {
