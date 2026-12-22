@@ -1,7 +1,8 @@
-use xrf_game_contract::{ShotAim, WeaponCommand};
+use xrf_game_contract::{CreatureRequests, ShotAim, WeaponCommand};
 use xrf_game_inventory::Inventory;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_world::{Online, Store};
 use xrf_math::glam::Vec3;
 
 use crate::attack::attack_context::AttackContext;
@@ -25,7 +26,7 @@ impl AttackController {
   const CHEST_HEIGHT: f32 = 1.3;
 
   /// Writes any command each attacker with an order gives its weapon at the tick of `time` into its requests, in id
-  /// order; nothing for an attacker or target dead or gone.
+  /// order; ends the order of one dead or gone or whose target is, its trigger let go.
   pub fn think(
     time: &LoopTime,
     AttackContext {
@@ -36,9 +37,12 @@ impl AttackController {
     }: AttackContext<'_>,
   ) {
     let tick: u64 = time.tick;
+    let mut ended: Vec<ObjectId> = Vec::new();
 
     for (attacker, order) in orders.iter() {
       if Self::find_aim(objects, attacker, order).is_none() {
+        ended.push(attacker);
+
         continue;
       }
 
@@ -53,6 +57,20 @@ impl AttackController {
         requests.get_mut_or_default(attacker, tick).weapon.push(command);
       }
     }
+
+    for attacker in ended {
+      orders.remove(attacker);
+      Self::release_trigger(attacker, requests, tick);
+    }
+  }
+
+  /// Has `attacker` let its trigger go at `tick`, as whatever ends its order must: the order may end between a pull and
+  /// its release, and an automatic weapon fires while its trigger is held.
+  pub fn release_trigger(attacker: ObjectId, requests: &mut Store<CreatureRequests, Online>, tick: u64) {
+    requests
+      .get_mut_or_default(attacker, tick)
+      .weapon
+      .push(WeaponCommand::Fire { is_down: false });
   }
 
   /// Whether the firearm in `holder`'s hands has no round loaded; false with no firearm in hand.

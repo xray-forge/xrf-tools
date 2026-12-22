@@ -125,11 +125,10 @@ impl GameStores {
     }
   }
 
-  /// Ends what drives creature `id`, as its death does: its goal sources and path, the order it attacks by, and its
-  /// intent, so its body asks for nothing more.
+  /// Ends what drives creature `id`, as its death does: its goal sources and path, and its intent, so its body asks for
+  /// nothing more. Its attack its controller ends, which lets its trigger go.
   pub(crate) fn end_creature(&mut self, id: ObjectId) {
     self.navigation.end(id);
-    self.attacks.remove(id);
     self.intents.remove(id);
   }
 

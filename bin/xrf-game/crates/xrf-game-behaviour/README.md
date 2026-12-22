@@ -18,7 +18,9 @@ and perceive phases pass to it. It may read other systems' rows, such as an `Inv
   saves the orders. Its attack command adds or removes an order and gives the attacker firearms.
 - `AttackController` is a fixed controller in place of a decision layer and keeps no state. Each tick, for every order
   whose attacker and target are alive, it pulls the trigger every `PERIOD` (50) ticks from the order's tick and
-  releases it the next tick. When the magazine in hand is empty, it reloads instead.
+  releases it the next tick. When the magazine in hand is empty, it reloads instead. It ends the order once either is
+  dead or gone. However an order ends, `AttackController::release_trigger` lets the trigger go, so an automatic weapon
+  never fires on.
 - `AttackController::find_aim` answers where an attacker aims now: from its eye (1.6 m) at the target's chest (1.3 m).
   It also turns to that point, whatever way it walks. An order taken back takes the aim with it.
 

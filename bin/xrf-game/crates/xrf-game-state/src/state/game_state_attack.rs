@@ -1,4 +1,4 @@
-use xrf_game_behaviour::AttackOrder;
+use xrf_game_behaviour::{AttackController, AttackOrder};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_weapons::WeaponHolder;
 
@@ -10,7 +10,7 @@ use crate::state::game_stores::GameStores;
 impl GameState {
   /// Gives creature `command.attacker` the order to attack its target from this tick, making it a holder of firearms
   /// if it was none, whose shots carry the master's power as every holder's but the player's do; or takes its order
-  /// back when the command names no target, leaving its hands as they are.
+  /// back when the command names no target, its trigger let go and its hands left as they are.
   ///
   /// # Errors
   ///
@@ -24,7 +24,11 @@ impl GameState {
         attacker: command.attacker,
       })?;
     let Some(raw) = command.target else {
-      self.world.stores.attacks.remove(attacker);
+      let GameStores { attacks, requests, .. } = &mut self.world.stores;
+
+      if attacks.remove(attacker).is_some() {
+        AttackController::release_trigger(attacker, requests, tick);
+      }
 
       return Ok(());
     };
