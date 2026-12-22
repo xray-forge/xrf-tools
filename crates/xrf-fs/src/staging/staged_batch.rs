@@ -1,9 +1,11 @@
-use std::fs;
-use std::io::{Error as IoError, Result as IoResult};
+use std::fmt::Display;
+use std::fs::{self, File};
+use std::io::{Error as IoError, Result as IoResult, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
 use xrf_collections::OrderedMap;
+use xrf_error::{XrfError, XrfResult};
 
 use crate::host_path::format_path;
 use crate::staging::{DriveFlush, StagedFile};
@@ -26,10 +28,24 @@ impl StagedBatch {
   ///
   /// Returns an IO error naming `target`, with nothing left beside it, when the content cannot be written.
   pub fn stage(&self, target: &Path, contents: &[u8]) -> IoResult<()> {
-    let staged: StagedFile =
-      StagedFile::stage_for_batch(target, contents).map_err(|error| Self::name_error(target, &error))?;
+    self.hold(
+      StagedFile::stage_for_batch(target, |file| file.write_all(contents))
+        .map_err(|error| Self::name_error(target, &error))?,
+    );
 
-    self.files.lock().unwrap_or_else(PoisonError::into_inner).push(staged);
+    Ok(())
+  }
+
+  /// Stages a file `write` streams as [`Self::stage`] does, for content too large to hold in memory.
+  ///
+  /// # Errors
+  ///
+  /// Returns what `write` answers with, an IO error naming `target`, with nothing left beside it.
+  pub fn stage_with(&self, target: &Path, write: impl FnOnce(&mut File) -> XrfResult) -> XrfResult {
+    self.hold(StagedFile::stage_for_batch(target, write).map_err(|error| match error {
+      XrfError::Io { message, kind } => XrfError::io(Self::describe_error(target, &message), kind),
+      error => error,
+    })?);
 
     Ok(())
   }
@@ -98,11 +114,16 @@ impl StagedBatch {
     Ok(())
   }
 
+  fn hold(&self, file: StagedFile) {
+    self.files.lock().unwrap_or_else(PoisonError::into_inner).push(file);
+  }
+
   /// `error` with the file it is about, which a caller holding many could not tell.
   fn name_error(target: &Path, error: &IoError) -> IoError {
-    IoError::new(
-      error.kind(),
-      format!("'{}' was not written: {error}", format_path(target)),
-    )
+    IoError::new(error.kind(), Self::describe_error(target, error))
+  }
+
+  fn describe_error(target: &Path, error: &impl Display) -> String {
+    format!("'{}' was not written: {error}", format_path(target))
   }
 }

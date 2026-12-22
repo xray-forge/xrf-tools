@@ -122,7 +122,8 @@ These entries fail the build, naming the entry:
 - a line longer than the game's XML reader accepts: 4094 bytes, the stricter of xray-16's 4095 and the extended engine's
   4094. A longer one is fatal in game.
 
-A cancelled build leaves the tables it wrote valid and the rest absent.
+Tables are put in place together once every one is built, so a build that fails changes none. A cancelled build puts in
+place those it had finished and leaves the rest as they were.
 
 ## Verify
 

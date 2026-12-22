@@ -1,11 +1,11 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use xrf_archive::{ArchiveFileDescriptor, ArchiveOpenVolumes, ArchiveProject};
 use xrf_collections::HashMap;
 use xrf_collections::hash_map::Entry;
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{File, HostDestination, HostRelativePath, format_path};
+use xrf_fs::{HostDestination, HostRelativePath, StagedFile, format_path, resolve_file_link};
 use xrf_vfs::XrayLogicalPath;
 
 use crate::path::{parse_host_relative, relative_to_prefix};
@@ -112,7 +112,8 @@ impl ArchiveUnpacker {
     ))
   }
 
-  /// Write one archived file to an exact path of the caller's choosing.
+  /// Write one archived file to an exact path of the caller's choosing, through a link there. A file already there is
+  /// replaced once the new one is whole and passed its checksum.
   pub fn extract_file<P: AsRef<Path>>(
     project: &ArchiveProject,
     name: &str,
@@ -136,11 +137,12 @@ impl ArchiveUnpacker {
     // One entry, so only its volume is opened, for the length of this call.
     let volume: ArchiveOpenVolumes<'_> = project.open_volume_of(descriptor)?;
 
-    TreeWriter::write_file(
-      destination.as_ref(),
-      Self::create_target(destination.as_ref())?,
-      |target| volume.write_verified(target, descriptor),
-    )?;
+    let target: PathBuf = resolve_file_link(destination.as_ref())?;
+
+    StagedFile::stage_with(&target, &StagedFile::name_sibling(&target, "tmp")?, |file| {
+      volume.write_verified(file, descriptor)
+    })?
+    .publish()?;
 
     Ok(ArchiveExtractResult {
       name: descriptor.name.to_string(),
@@ -224,17 +226,6 @@ impl ArchiveUnpacker {
       unpack_duration: unpacked_at.saturating_sub(summary.prepared_at),
       unpacked_size: summary.bytes,
     }
-  }
-
-  fn create_target(path: &Path) -> XrfResult<File> {
-    Ok(
-      File::options()
-        .read(false)
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .open(path)?,
-    )
   }
 
   /// Returns where an entry lands relative to a destination root: its authored name under its volume's unpack root.

@@ -56,7 +56,8 @@ through these types:
     write goes to the device and is lost, or blocks;
   - a name ending in a dot or a space: Windows drops it, so the file takes another name.
 - `HostDestination::new(root, policy)` writes below a root, one component at a time:
-  - `create_directory`, `create_file`;
+  - `create_directory`;
+  - `stage_file`, which creates the parents and streams the file into a `StagedBatch`;
   - `prepare_file`, which creates the parents and returns the path;
   - `resolve_file`, which checks what exists and creates nothing, for a writer that reads its target first or has a dry
     run.
@@ -92,6 +93,8 @@ Display helpers are lossy and must never be used as addresses:
 
 - `format_path` renders a host path for people; `format_path_or` names an absent one with the caller's word.
 - `format_portable_path` gives a `/`-separated report key.
+- `resolve_file_link` answers the file a write to a path lands in, following links there. A staged write replaces what
+  is at its target, a link included, so a writer that promises to write through links stages for this path.
 - `resolve_absolute_path` resolves against the current directory lexically, without touching the filesystem or following
   links.
 
@@ -148,6 +151,7 @@ fn main() -> std::io::Result<()> {
 }
 ```
 
+- `stage_with` streams a file through a writer, for content too large to hold in memory.
 - No target changes before `publish`; a batch dropped before it removes what it staged.
 - Replaced files are durable before the first one is renamed, as with `StagedFile`. On macOS the drive is flushed once
   for all of them, where a sync apiece takes about 3 to 5 ms; other platforms still sync each.

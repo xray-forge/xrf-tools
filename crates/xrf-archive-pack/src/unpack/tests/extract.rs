@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use xrf_archive::{ARCHIVE_READ_POLICY, ArchiveProject};
 use xrf_job::{ExecutionRequest, JobHandle, JobOutcome};
 
-use super::fixtures::{Entry, create_project, create_temporary_directory};
+use super::fixtures::{Entry, create_project, create_temporary_directory, list_files};
 use crate::unpack::{ArchiveExtractDirectoryResult, ArchiveExtractOptions, ArchiveUnpacker};
 
 /// More entries than workers, which is what an ordinary run looks like.
@@ -351,5 +351,11 @@ fn a_file_extracted_failing_its_checksum_is_removed() {
     .to_string();
 
   assert!(error.contains("CRC"), "{error}");
-  assert!(!target.exists(), "{error}");
+  assert_eq!(list_files(&directory), ["files.db0"], "{error}");
+
+  xrf_fs::write(&target, b"earlier").expect("an earlier file");
+
+  assert!(ArchiveUnpacker::extract_file(&project, "configs\\system.ltx", &target).is_err());
+  assert_eq!(xrf_fs::read(&target).expect("the earlier file"), b"earlier");
+  assert_eq!(list_files(&directory), ["files.db0", "system.ltx"]);
 }

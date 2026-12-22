@@ -5,6 +5,8 @@ pub enum ArchivePackSkipReason {
   ExcludedExtension,
   /// Matched the built-in list of editor and source leftovers the engine build drops.
   SkipList,
+  /// Staged beside its place by a write that never finished, as a killed unpack leaves behind.
+  UnfinishedWrite,
 }
 
 impl ArchivePackSkipReason {
@@ -13,6 +15,7 @@ impl ArchivePackSkipReason {
     match self {
       Self::ExcludedExtension => "excluded extension",
       Self::SkipList => "skip list",
+      Self::UnfinishedWrite => "unfinished write",
     }
   }
 }

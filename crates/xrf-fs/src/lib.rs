@@ -18,7 +18,7 @@ pub use crate::access::{open_file, read_file};
 pub use crate::binary::read_exact_at;
 pub use crate::host_path::{
   HostDestination, HostFileIdentity, HostFileName, HostLinkPolicy, HostRelativePath, format_path, format_path_or,
-  format_portable_path, resolve_absolute_path,
+  format_portable_path, resolve_absolute_path, resolve_file_link,
 };
 pub use crate::source::{DirectorySource, FileSource};
 #[cfg(feature = "staging-faults")]

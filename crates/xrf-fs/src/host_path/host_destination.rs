@@ -6,7 +6,8 @@ use std::path::{Component, Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
 
-use crate::host_path::{HostLinkPolicy, HostNameFault, HostRelativePath, format_path};
+use crate::host_path::{HostLinkPolicy, HostNameFault, HostRelativePath, format_path, resolve_file_link};
+use crate::staging::StagedBatch;
 
 /// A destination root that data-named writes only ever grow downwards from.
 pub struct HostDestination {
@@ -54,15 +55,22 @@ impl HostDestination {
     Ok(path)
   }
 
-  /// Opens the file `relative` names below the root for writing, creating the directories above it.
+  /// Stages what `write` streams for the file `relative` names below the root, creating the directories above it. A
+  /// link in its place is written through, or refused, as the policy says.
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when `relative` names no file, or a component on the way down is refused.
-  pub fn create_file(&self, relative: &HostRelativePath) -> XrfResult<File> {
+  /// Returns an invalid error when `relative` names no file, or a component on the way down is refused; else as
+  /// [`StagedBatch::stage_with`].
+  pub fn stage_file(
+    &self,
+    batch: &StagedBatch,
+    relative: &HostRelativePath,
+    write: impl FnOnce(&mut File) -> XrfResult,
+  ) -> XrfResult {
     let (parent, name) = self.create_parent(relative)?;
 
-    self.create_file_in(&parent, name)
+    self.stage_file_in(batch, &parent, name, write)
   }
 
   /// Creates the directories above `relative` and returns its host path, for a writer that opens files by path.
@@ -111,13 +119,19 @@ impl HostDestination {
     Ok(path)
   }
 
-  /// Opens `name` inside a parent directory this run already walked down to.
+  /// Stages `name` as [`Self::stage_file`] does, inside a parent directory this run already walked down to.
   ///
   /// # Errors
   ///
   /// Returns an invalid error when `parent` is not below the root, `name` is not one `HostFileName::new` takes, or a
-  /// link the policy refuses already occupies it.
-  pub fn create_file_in(&self, parent: &Path, name: &OsStr) -> XrfResult<File> {
+  /// link the policy refuses already occupies it; else as [`StagedBatch::stage_with`].
+  pub fn stage_file_in(
+    &self,
+    batch: &StagedBatch,
+    parent: &Path,
+    name: &OsStr,
+    write: impl FnOnce(&mut File) -> XrfResult,
+  ) -> XrfResult {
     // Lexical and free: a parent reaching the root from anywhere else, or climbing back out of it, is refused rather
     // than trusted.
     let is_below_root: bool = parent.strip_prefix(&self.root).is_ok_and(|below: &Path| {
@@ -147,14 +161,13 @@ impl HostDestination {
 
     self.check_file_slot(&path)?;
 
-    Ok(
-      File::options()
-        .read(false)
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .open(&path)?,
-    )
+    // Refused links are never resolved, so one put there since the check is replaced rather than written through.
+    let target: PathBuf = match self.link_policy {
+      HostLinkPolicy::Follow => resolve_file_link(&path)?,
+      HostLinkPolicy::Refuse => path,
+    };
+
+    batch.stage_with(&target, write)
   }
 
   fn create_parent<'a>(&self, relative: &'a HostRelativePath) -> XrfResult<(PathBuf, &'a OsStr)> {

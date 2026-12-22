@@ -62,8 +62,13 @@ impl StagedFile {
   ///
   /// # Errors
   ///
-  /// Returns an IO error, leaving nothing at `staged`, when the file cannot be created, written or synced.
-  pub fn stage_with(target: &Path, staged: &Path, write: impl FnOnce(&mut File) -> IoResult<()>) -> IoResult<Self> {
+  /// Returns what `write` answers with, or an IO error when the file cannot be created or synced; nothing is left at
+  /// `staged` either way.
+  pub fn stage_with<E: From<IoError>>(
+    target: &Path,
+    staged: &Path,
+    write: impl FnOnce(&mut File) -> Result<(), E>,
+  ) -> Result<Self, E> {
     let (staged_file, file): (Self, File) = Self::create(target, staged, write)?;
 
     file.sync_all()?;
@@ -71,11 +76,14 @@ impl StagedFile {
     Ok(staged_file)
   }
 
-  /// Stages `contents` as one of many files published together: a replacement is handed to the drive and durable once
+  /// Stages what `write` streams as one of many files published together: a replacement is handed to the drive and durable once
   /// the batch flushes it, and a new file, which replaces nothing, is not waited for.
-  pub(crate) fn stage_for_batch(target: &Path, contents: &[u8]) -> IoResult<Self> {
+  pub(crate) fn stage_for_batch<E: From<IoError>>(
+    target: &Path,
+    write: impl FnOnce(&mut File) -> Result<(), E>,
+  ) -> Result<Self, E> {
     let staged: PathBuf = Self::name_sibling(target, "tmp")?;
-    let (staged_file, file): (Self, File) = Self::create(target, &staged, |file| file.write_all(contents))?;
+    let (staged_file, file): (Self, File) = Self::create(target, &staged, write)?;
 
     if staged_file.is_replacement {
       DriveFlush::hand_over(&file)?;
@@ -85,9 +93,22 @@ impl StagedFile {
   }
 
   /// Creates the file at `staged` and writes it, to be synced by the caller; dropping what it answers removes it.
-  fn create(target: &Path, staged: &Path, write: impl FnOnce(&mut File) -> IoResult<()>) -> IoResult<(Self, File)> {
+  fn create<E: From<IoError>>(
+    target: &Path,
+    staged: &Path,
+    write: impl FnOnce(&mut File) -> Result<(), E>,
+  ) -> Result<(Self, File), E> {
     // Only a replacement inherits permissions; a new file takes the platform default.
     let replaced: Option<Metadata> = fs::metadata(target).ok();
+
+    // Refused here rather than by the rename, which comes once other files of a batch are already in place.
+    if replaced.as_ref().is_some_and(Metadata::is_dir) {
+      return Err(E::from(IoError::new(
+        ErrorKind::IsADirectory,
+        format!("{} is a directory", format_path(target)),
+      )));
+    }
+
     let mut file: File = OpenOptions::new().write(true).create_new(true).open(staged)?;
     // From here on a failure removes the file, which is closed first.
     let staged_file: Self = Self {
@@ -107,12 +128,16 @@ impl StagedFile {
   }
 
   /// Writes a staged file's content and gives it the permissions of the file it replaces.
-  fn fill(file: &mut File, replaced: Option<&Metadata>, write: impl FnOnce(&mut File) -> IoResult<()>) -> IoResult<()> {
+  fn fill<E: From<IoError>>(
+    file: &mut File,
+    replaced: Option<&Metadata>,
+    write: impl FnOnce(&mut File) -> Result<(), E>,
+  ) -> Result<(), E> {
     write(file)?;
 
     #[cfg(feature = "staging-faults")]
     if let Some(error) = StagingFaults::take_write_failure() {
-      return Err(error);
+      return Err(E::from(error));
     }
 
     if let Some(metadata) = replaced {

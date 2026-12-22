@@ -2,7 +2,7 @@ use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 
 use xrf_job::{ExecutionRequest, JobOutcome};
-use xrf_testing::{GeneratedResources, GeneratedTree};
+use xrf_testing::{GeneratedResources, GeneratedTree, HostFilesystem};
 use xrf_vfs::{XraySearch, XraySearchPath, XraySearchPlan, XrayVfs};
 
 use crate::unpack::xray_world_extractor::XrayWorldExtractor;
@@ -72,6 +72,27 @@ fn a_directory_extraction_writes_the_copy_the_world_resolves() {
     !out.join("outside.dds").exists() && !out.join("textures").exists(),
     "and nothing outside the prefix"
   );
+}
+
+/// The path the caller names is written where it points, as one archived file's extraction does.
+#[test]
+fn one_file_is_written_through_the_link_it_is_given() {
+  let (vfs, steps) = layered("linked-file");
+  let search: XraySearch = XraySearch::new(vfs).with_search_paths(steps);
+  let out: PathBuf = destination("linked-file");
+  let (file, link) = (out.join("file.ltx"), out.join("link.ltx"));
+
+  xrf_fs::create_dir_all(&out).expect("destination");
+  xrf_fs::write(&file, b"earlier").expect("an earlier file");
+
+  if !HostFilesystem::link_file(&file, &link) {
+    return;
+  }
+
+  XrayWorldExtractor::extract_file(&search, "configs\\system.ltx", &link).expect("extraction");
+
+  assert_eq!(xrf_fs::read_to_string(&file).expect("the linked file"), "front");
+  assert!(link.is_symlink(), "the link itself stays");
 }
 
 #[test]

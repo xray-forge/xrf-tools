@@ -145,6 +145,31 @@ fn bench_unpack(criterion: &mut Criterion) {
         },
       );
 
+      // Over an earlier unpack, so every file is replaced rather than created.
+      group.bench_with_input(
+        BenchmarkId::new(format!("replace_{width}"), depth),
+        &scope,
+        |bencher, scope| {
+          let destination: PathBuf = reset_destination(scope);
+          let unpack = || -> ArchiveUnpackResult {
+            request
+              .resolve()
+              .install(|| {
+                ArchiveUnpacker::unpack_opt(
+                  &project,
+                  black_box::<&Path>(&destination),
+                  ArchiveExtractOptions::default().with_forced(true),
+                )
+              })
+              .expect("the pool starts")
+              .expect("a synthetic archive unpacks")
+          };
+
+          unpack();
+          bencher.iter(unpack);
+        },
+      );
+
       // The whole tree, and one of the eight directories at the top: the same writes as an unpack, then a slice.
       for (label, prefix, expected) in [
         ("extract_all", "", ENTRY_COUNT),

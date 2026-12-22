@@ -30,6 +30,23 @@ fn leaves_out_what_the_engine_rebuilds() {
   assert!(project.find_file("readme.txt").is_none());
 }
 
+/// A killed unpack leaves what it had staged beside the files it was to replace.
+#[test]
+fn leaves_out_what_an_unfinished_write_left() {
+  let (result, destination) = pack(
+    "leaves_out_what_an_unfinished_write_left",
+    &[
+      ("configs\\system.ltx", CONFIG),
+      ("configs\\.system.ltx.xrf-tmp-4242-7", CONFIG),
+    ],
+    |config| config.is_with_skip_list = false,
+  );
+  let project: ArchiveProject = open(&destination);
+
+  assert_eq!((result.files_total, result.files_skipped), (1, 1));
+  assert!(project.find_file("configs\\.system.ltx.xrf-tmp-4242-7").is_none());
+}
+
 #[test]
 fn an_excluded_directory_does_not_reach_the_neighbour_it_shares_a_prefix_with() {
   let (result, destination) = pack(

@@ -1,6 +1,9 @@
 //! Whether one name belongs in the archive, answered by the configuration that carries the rules.
 
+use std::ffi::OsStr;
+
 use xrf_archive::ArchiveDescriptor;
+use xrf_fs::StagedFile;
 
 use crate::archive_extension_pattern::ArchiveExtensionPattern;
 use crate::pack::config::ArchivePackConfig;
@@ -29,6 +32,11 @@ impl ArchivePackConfig {
 
   /// Which rule leaves a file out of the archive, and none when it packs.
   pub(crate) fn get_skip_reason(&self, name: &str) -> Option<ArchivePackSkipReason> {
+    // Whatever the configuration says: no part of a file that was never finished is the game's.
+    if StagedFile::is_sibling(OsStr::new(name.rsplit('\\').next().unwrap_or(name))) {
+      return Some(ArchivePackSkipReason::UnfinishedWrite);
+    }
+
     if ArchiveExtensionPattern::is_any_matched(name, &self.exclude_extensions) {
       return Some(ArchivePackSkipReason::ExcludedExtension);
     }

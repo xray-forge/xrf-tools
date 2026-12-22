@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use xrf_archive::{ArchiveFileDescriptor, ArchiveProject};
 use xrf_error::XrfError;
 
-use super::fixtures::{Entry, create_project, create_temporary_directory, unpack_with};
+use super::fixtures::{Entry, create_project, create_temporary_directory, list_files, unpack_forced, unpack_with};
 
 /// One worker: the smallest pool that runs at all, and the sequential unpack the crate no longer spells separately.
 const ONE: NonZeroUsize = NonZeroUsize::new(1).expect("a non-zero worker count");
@@ -162,5 +162,39 @@ fn a_file_failing_its_checksum_is_not_left_behind() {
 
   assert!(error.contains("CRC"), "{error}");
   assert!(out.join("configs").is_dir(), "its directory is still prepared");
-  assert!(!out.join("configs").join("system.ltx").exists(), "{error}");
+  assert_eq!(list_files(&out), [] as [&str; 0], "{error}");
+}
+
+/// A forced unpack that fails leaves the earlier tree as it was: the file whose entry is damaged, and every other,
+/// whichever were written before it.
+#[test]
+fn a_forced_unpack_that_fails_changes_no_file() {
+  let directory: PathBuf = create_temporary_directory("damaged-forced");
+  let project: ArchiveProject = create_project(
+    &directory,
+    &[
+      Entry::stored("configs\\game.ltx", b"[game]"),
+      Entry::damaged("configs\\system.ltx", b"[section]\r\nvalue = 1\r\n"),
+      Entry::stored("configs\\weapons.ltx", b"[weapons]"),
+    ],
+  );
+  let out: PathBuf = directory.join("out");
+  let configs: PathBuf = out.join("configs");
+
+  xrf_fs::create_dir_all(&configs).expect("an earlier tree");
+  xrf_fs::write(configs.join("game.ltx"), b"earlier game").expect("an earlier file");
+  xrf_fs::write(configs.join("system.ltx"), b"earlier system").expect("an earlier file");
+
+  let error: String = unpack_forced(ONE, &project, &out)
+    .err()
+    .expect("the damaged entry fails the unpack")
+    .to_string();
+
+  assert!(error.contains("CRC"), "{error}");
+  assert_eq!(xrf_fs::read(configs.join("game.ltx")).expect("kept"), b"earlier game");
+  assert_eq!(
+    xrf_fs::read(configs.join("system.ltx")).expect("kept"),
+    b"earlier system"
+  );
+  assert_eq!(list_files(&out), ["game.ltx", "system.ltx"]);
 }

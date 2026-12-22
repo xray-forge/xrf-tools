@@ -116,6 +116,25 @@ pub(crate) fn create_temporary_directory(name: &str) -> PathBuf {
   GeneratedResources::create_dir(&format!("unpack/{name}")).expect("temporary directory")
 }
 
+/// The name of every file below `directory`, sorted, hidden ones a failed write could leave included.
+pub(crate) fn list_files(directory: &Path) -> Vec<String> {
+  let mut names: Vec<String> = Vec::new();
+
+  for entry in xrf_fs::read_dir(directory).expect("a directory to list") {
+    let path: PathBuf = entry.expect("an entry").path();
+
+    if path.is_dir() {
+      names.extend(list_files(&path));
+    } else {
+      names.push(path.file_name().expect("a name").to_string_lossy().into_owned());
+    }
+  }
+
+  names.sort();
+
+  names
+}
+
 /// Unpacks bounded to `workers`, the way a binary bounds itself.
 ///
 /// The unpack owns no pool of its own, so a test that needs a known width installs one around the call rather than
@@ -127,8 +146,31 @@ pub(crate) fn unpack_with<P: AsRef<Path> + Send>(
   project: &ArchiveProject,
   destination: P,
 ) -> XrfResult<ArchiveUnpackResult> {
+  unpack_as(workers, project, destination, ArchiveExtractOptions::default())
+}
+
+/// Unpacks as [`unpack_with`] does, over the files already there.
+pub(crate) fn unpack_forced<P: AsRef<Path> + Send>(
+  workers: NonZeroUsize,
+  project: &ArchiveProject,
+  destination: P,
+) -> XrfResult<ArchiveUnpackResult> {
+  unpack_as(
+    workers,
+    project,
+    destination,
+    ArchiveExtractOptions::default().with_forced(true),
+  )
+}
+
+fn unpack_as<P: AsRef<Path> + Send>(
+  workers: NonZeroUsize,
+  project: &ArchiveProject,
+  destination: P,
+  options: ArchiveExtractOptions,
+) -> XrfResult<ArchiveUnpackResult> {
   ExecutionRequest::Workers(workers)
     .resolve()
-    .install(|| ArchiveUnpacker::unpack_opt(project, destination, ArchiveExtractOptions::default()))
+    .install(|| ArchiveUnpacker::unpack_opt(project, destination, options))
     .expect("the pool starts")
 }

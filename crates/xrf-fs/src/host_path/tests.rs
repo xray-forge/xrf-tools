@@ -7,7 +7,8 @@ use std::path::{Path, PathBuf};
 use xrf_error::XrfError;
 use xrf_testing::{GeneratedResources, HostFilesystem};
 
-use crate::host_path::{HostDestination, HostFileIdentity, HostLinkPolicy, HostRelativePath};
+use crate::host_path::{HostDestination, HostFileIdentity, HostLinkPolicy, HostRelativePath, resolve_file_link};
+use crate::staging::StagedBatch;
 
 fn create_directory(name: &str) -> PathBuf {
   GeneratedResources::create_dir(&format!("host-path/{name}")).expect("temporary directory")
@@ -30,9 +31,11 @@ fn relative(name: &str) -> HostRelativePath {
 fn write(destination: &HostDestination, name: &str, contents: &[u8]) -> Result<(), XrfError> {
   use std::io::Write;
 
-  destination.create_file(&relative(name))?.write_all(contents)?;
+  let batch: StagedBatch = StagedBatch::default();
 
-  Ok(())
+  destination.stage_file(&batch, &relative(name), |file| Ok(file.write_all(contents)?))?;
+
+  Ok(batch.publish()?)
 }
 
 #[test]
@@ -84,6 +87,40 @@ fn follow_overwrites_a_file_through_its_link() {
     fs::read_to_string(sentinel.join("keep.txt")).expect("sentinel file"),
     "replaced"
   );
+  assert!(root.join("keep.txt").is_symlink(), "the link itself stays");
+}
+
+#[test]
+fn a_link_resolves_to_the_file_a_write_through_it_lands_in() {
+  let directory: PathBuf = create_directory("resolve-file-link");
+  let file: PathBuf = directory.join("file.txt");
+  let missing: PathBuf = directory.join("missing.txt");
+  let [first, second, dangling] = ["first", "second", "dangling"].map(|name| directory.join(name));
+
+  fs::write(&file, b"kept").expect("a file");
+
+  assert_eq!(resolve_file_link(&file).expect("resolved"), file);
+  assert_eq!(resolve_file_link(&missing).expect("resolved"), missing);
+
+  if !HostFilesystem::link_file(Path::new("file.txt"), &first)
+    || !HostFilesystem::link_file(&first, &second)
+    || !HostFilesystem::link_file(&missing, &dangling)
+  {
+    return;
+  }
+
+  assert_eq!(
+    resolve_file_link(&second).expect("resolved"),
+    file,
+    "through both, one relative"
+  );
+  assert_eq!(resolve_file_link(&dangling).expect("resolved"), missing);
+
+  fs::remove_file(&file).expect("the file goes");
+
+  if HostFilesystem::link_file(&second, &file) {
+    assert!(resolve_file_link(&second).is_err(), "links in a ring lead nowhere");
+  }
 }
 
 #[test]
@@ -187,14 +224,14 @@ fn refuses_a_path_that_names_no_file() {
   let directory: PathBuf = create_directory("no-file-name");
   let destination: HostDestination = HostDestination::new(&directory, HostLinkPolicy::Follow);
 
-  assert!(destination.create_file(&HostRelativePath::default()).is_err());
+  assert!(write(&destination, "", b"").is_err());
   assert!(destination.prepare_file(&HostRelativePath::default()).is_err());
 }
 
-/// `create_file_in` skips the walk down because its caller already verified the parent, so it must not accept any
+/// `stage_file_in` skips the walk down because its caller already verified the parent, so it must not accept any
 /// parent or name a caller offers.
 #[test]
-fn create_file_in_refuses_a_parent_outside_the_root_or_a_path_for_a_name() {
+fn stage_file_in_refuses_a_parent_outside_the_root_or_a_path_for_a_name() {
   let directory: PathBuf = create_directory("parent-outside");
   let root: PathBuf = directory.join("out");
   let outside: PathBuf = directory.join("elsewhere");
@@ -205,8 +242,11 @@ fn create_file_in_refuses_a_parent_outside_the_root_or_a_path_for_a_name() {
 
   destination.create_root().expect("the root is created once");
 
+  let batch: StagedBatch = StagedBatch::default();
+  let stage = |parent: &Path, name: &OsStr| destination.stage_file_in(&batch, parent, name, |_| Ok(()));
+
   assert!(matches!(
-    destination.create_file_in(&outside, OsStr::new("system.ltx")),
+    stage(&outside, OsStr::new("system.ltx")),
     Err(XrfError::Invalid { .. })
   ));
   assert!(
@@ -214,7 +254,7 @@ fn create_file_in_refuses_a_parent_outside_the_root_or_a_path_for_a_name() {
     "a refused parent was written into"
   );
   assert!(matches!(
-    destination.create_file_in(&root.join("..").join("elsewhere"), OsStr::new("system.ltx")),
+    stage(&root.join("..").join("elsewhere"), OsStr::new("system.ltx")),
     Err(XrfError::Invalid { .. })
   ));
   assert!(
@@ -222,21 +262,20 @@ fn create_file_in_refuses_a_parent_outside_the_root_or_a_path_for_a_name() {
     "a parent climbing out of the root was written into"
   );
   assert!(matches!(
-    destination.create_file_in(&root, OsStr::new("system:stream")),
+    stage(&root, OsStr::new("system:stream")),
     Err(XrfError::Invalid { .. })
   ));
 
   let escape: PathBuf = Path::new("..").join("elsewhere").join("system.ltx");
 
   assert!(matches!(
-    destination.create_file_in(&root, escape.as_os_str()),
+    stage(&root, escape.as_os_str()),
     Err(XrfError::Invalid { .. })
   ));
   assert!(!outside.join("system.ltx").exists(), "a refused name was written");
 
-  destination
-    .create_file_in(&root, OsStr::new("system.ltx"))
-    .expect("a parent below the root is accepted");
+  stage(&root, OsStr::new("system.ltx")).expect("a parent below the root is accepted");
+  batch.publish().expect("published");
 
   assert!(root.join("system.ltx").is_file());
 }

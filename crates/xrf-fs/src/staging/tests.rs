@@ -1,7 +1,8 @@
 use std::fs::{self, File};
-use std::io::Result as IoResult;
+use std::io::{Error as IoError, ErrorKind, Result as IoResult, Write};
 use std::path::{Path, PathBuf};
 
+use xrf_error::{XrfError, XrfResult};
 use xrf_testing::GeneratedResources;
 
 use crate::staging::{StagedBatch, StagedFile};
@@ -217,6 +218,62 @@ fn removes_what_an_unpublished_batch_staged() -> IoResult<()> {
   drop(batch);
   assert_eq!(list_names(&directory)?, vec![String::from("replaced.txt")]);
   assert_eq!(fs::read(directory.join("replaced.txt"))?, b"previous");
+
+  Ok(())
+}
+
+#[test]
+fn stages_nothing_of_a_file_whose_writer_fails() -> XrfResult {
+  let directory: PathBuf = get_test_directory("batch-streamed")?;
+  let path: PathBuf = directory.join("streamed.txt");
+  let batch: StagedBatch = StagedBatch::default();
+
+  fs::write(&path, b"previous")?;
+
+  let refused: XrfError = batch
+    .stage_with(&path, |file| {
+      file.write_all(b"half")?;
+
+      Err(XrfError::invalid("a checksum differs"))
+    })
+    .expect_err("the writer fails");
+
+  assert!(matches!(&refused, XrfError::Invalid { message } if message == "a checksum differs"));
+
+  let unwritten: XrfError = batch
+    .stage_with(&path, |_| {
+      Err(XrfError::io("the drive is full", ErrorKind::StorageFull))
+    })
+    .expect_err("the writer fails");
+
+  assert!(
+    matches!(&unwritten, XrfError::Io { message, kind: ErrorKind::StorageFull } if message.contains("streamed.txt")),
+    "{unwritten}"
+  );
+  assert_eq!(list_names(&directory)?, vec![String::from("streamed.txt")]);
+
+  batch.stage_with(&path, |file| Ok(file.write_all(b"current")?))?;
+  batch.publish()?;
+
+  assert_eq!(fs::read(&path)?, b"current");
+
+  Ok(())
+}
+
+/// A rename refused for a directory would come once the files staged before it are already replaced.
+#[test]
+fn refuses_a_directory_in_place_of_a_file_as_it_is_staged() -> IoResult<()> {
+  let directory: PathBuf = get_test_directory("batch-over-directory")?;
+  let taken: PathBuf = directory.join("taken.txt");
+
+  fs::create_dir(&taken)?;
+
+  let error: IoError = StagedBatch::default()
+    .stage(&taken, b"current")
+    .expect_err("a directory is no file to replace");
+
+  assert_eq!(error.kind(), ErrorKind::IsADirectory);
+  assert_eq!(list_names(&directory)?, vec![String::from("taken.txt")]);
 
   Ok(())
 }

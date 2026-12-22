@@ -9,7 +9,7 @@ pub struct ArchiveExtractOptions {
   /// What to do with a link already below the destination.
   pub link_policy: HostLinkPolicy,
   /// Whether the run writes over files already below the destination, names compared without case; unforced, it
-  /// refuses before writing any.
+  /// refuses before writing any. None is replaced before every new file is whole.
   pub is_forced: bool,
 }
 
@@ -19,6 +19,9 @@ impl ArchiveExtractOptions {
 
   /// Phase an unpack or extraction reports while it writes the entries it selected.
   pub const PHASE_WRITE: &str = "write";
+
+  /// Phase an unpack or extraction reports while it puts the files it wrote in place.
+  pub const PHASE_PUBLISH: &str = "publish";
 
   /// The same options, reporting to and cancellable through `job`.
   pub fn with_job(self, job: JobHandle) -> Self {

@@ -2,7 +2,7 @@ use std::io::Write;
 use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{HostDestination, StagedFile, format_path};
+use xrf_fs::{HostDestination, StagedFile, format_path, resolve_file_link};
 use xrf_vfs::{XrayAsset, XrayMountedEntry, XraySearch};
 
 use crate::path::{parse_host_relative, relative_to_prefix};
@@ -104,12 +104,14 @@ impl XrayWorldExtractor {
 
     // The caller named this path, so it is written where it points rather than through a rooted destination — the
     // same rule an archive extraction of one file follows. Staged, so a failed write leaves what was there.
-    StagedFile::write_creating_directories(destination.as_ref(), &bytes).map_err(|error| {
-      XrfError::io(
-        format!("Failed to write '{}': {error}", format_path(destination.as_ref())),
-        error.kind(),
-      )
-    })?;
+    resolve_file_link(destination.as_ref())
+      .and_then(|target| StagedFile::write_creating_directories(&target, &bytes))
+      .map_err(|error| {
+        XrfError::io(
+          format!("Failed to write '{}': {error}", format_path(destination.as_ref())),
+          error.kind(),
+        )
+      })?;
 
     Ok(ArchiveExtractResult {
       name: asset.get_logical_path().as_str().to_string(),

@@ -2,6 +2,7 @@
 
 mod host_destination;
 mod host_file_identity;
+mod host_file_link;
 mod host_file_name;
 mod host_link_policy;
 mod host_name_fault;
@@ -13,6 +14,7 @@ mod tests;
 
 pub use host_destination::HostDestination;
 pub use host_file_identity::HostFileIdentity;
+pub use host_file_link::resolve_file_link;
 pub use host_file_name::HostFileName;
 pub use host_link_policy::HostLinkPolicy;
 pub(crate) use host_name_fault::HostNameFault;

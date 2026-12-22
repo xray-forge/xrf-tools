@@ -1,11 +1,11 @@
 use std::ffi::OsStr;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::time::Duration;
 
 use xrf_collections::{HashMap, HashSet};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{File, HostDestination, HostRelativePath, WrittenFiles};
+use xrf_fs::{File, HostDestination, HostRelativePath, StagedBatch, WrittenFiles};
 use xrf_job::parallel::prelude::*;
 use xrf_job::{JobHandle, JobOutcome, JobScope};
 
@@ -16,12 +16,13 @@ pub(crate) struct TreeWriter;
 
 impl TreeWriter {
   /// Refuses, unless `options` force it, a destination already holding a file an entry writes; then creates every
-  /// directory the entries need, then writes each file's payload through `write`.
+  /// directory the entries need, stages each file's payload through `write`, and puts all of them in place together.
+  /// A cancelled run puts in place those it had staged, each of them whole.
   ///
   /// # Errors
   ///
-  /// Returns an already-exists error naming the files found unforced, and whatever creating a directory or file, or
-  /// `write`, answers with. A file whose `write` failed is removed first ([`Self::write_file`]).
+  /// Returns an already-exists error naming the files found unforced, and whatever creating a directory, `write`, or
+  /// staging or publishing a file answers with. No file has changed unless publishing itself failed part way.
   pub(crate) fn write<T, F>(
     destination: &HostDestination,
     entries: &[TreeEntry<T>],
@@ -53,6 +54,7 @@ impl TreeWriter {
     let written_by: HashMap<String, usize> = Self::find_writers(entries);
     let files: AtomicUsize = AtomicUsize::new(0);
     let bytes: AtomicU64 = AtomicU64::new(0);
+    let outputs: StagedBatch = StagedBatch::default();
 
     let is_cancelled: bool = {
       let writing: JobScope = job.enter(ArchiveExtractOptions::PHASE_WRITE, Some(entries.len() as u64));
@@ -61,16 +63,20 @@ impl TreeWriter {
         .par_iter()
         .enumerate()
         .try_for_each(|(index, entry)| -> XrfResult {
-          // Before the write rather than after it: a payload already being written cannot be halved without leaving a
-          // truncated file that is indistinguishable from a short one, so the only safe boundary is this one.
+          // Between entries alone: what a cancelled run staged is put in place, so each file of it has to be whole.
           job.check_cancelled()?;
 
           // A directory record carries no payload, and the tree it names was created during preparation; an entry the
           // host stores in the same file as a later one is passed over. Both are counted anyway, so the progress total
           // stays the entry count the caller selected.
           if !entry.is_directory && written_by.get(&Self::format_host_key(&entry.relative)) == Some(&index) {
-            let (path, file): (PathBuf, File) = Self::create_file(destination, &prepared, &entry.relative)?;
-            let written: u64 = Self::write_file(&path, file, |target| write(&entry.source, target))?;
+            let mut written: u64 = 0;
+
+            Self::stage_file(destination, &prepared, &outputs, &entry.relative, |target| {
+              written = write(&entry.source, target)?;
+
+              Ok(())
+            })?;
 
             files.fetch_add(1, Ordering::Relaxed);
             bytes.fetch_add(written, Ordering::Relaxed);
@@ -89,6 +95,12 @@ impl TreeWriter {
         Err(error) => return Err(error),
       }
     };
+
+    {
+      let _publishing: JobScope = job.enter(ArchiveExtractOptions::PHASE_PUBLISH, None);
+
+      outputs.publish()?;
+    }
 
     Ok(TreeWriteSummary {
       files: files.into_inner(),
@@ -120,38 +132,14 @@ impl TreeWriter {
     if cfg!(windows) { path.to_lowercase() } else { path }
   }
 
-  /// Writes the file just opened at `path` through `write`, and removes it when `write` fails: a payload that failed its
-  /// checksum or its copy leaves a file of the right length, or none of it, either taken for a whole one later.
-  ///
-  /// # Errors
-  ///
-  /// Returns what `write` answers with, or an IO error naming both that and the file when it cannot be removed.
-  pub(crate) fn write_file<T>(path: &Path, file: File, write: impl FnOnce(&mut File) -> XrfResult<T>) -> XrfResult<T> {
-    let mut file: File = file;
-    let written: XrfResult<T> = write(&mut file);
-
-    // Closed before it is removed, which Windows refuses for an open file.
-    drop(file);
-
-    written.map_err(|error| match xrf_fs::remove_file(path) {
-      Ok(()) => error,
-      Err(removal) => XrfError::io(
-        format!(
-          "{error}; the partly written '{}' could not be removed: {removal}",
-          path.display()
-        ),
-        removal.kind(),
-      ),
-    })
-  }
-
-  /// Opens one entry's file, reusing the parent directory the preparation phase already verified, and returns its host
-  /// path beside it.
-  fn create_file(
+  /// Stages one entry's file, reusing the parent directory the preparation phase already verified.
+  fn stage_file(
     destination: &HostDestination,
     prepared: &HashMap<PathBuf, PathBuf>,
+    outputs: &StagedBatch,
     relative: &HostRelativePath,
-  ) -> XrfResult<(PathBuf, File)> {
+    write: impl FnOnce(&mut File) -> XrfResult,
+  ) -> XrfResult {
     let verified: Option<(&PathBuf, &OsStr)> = relative
       .as_path()
       .parent()
@@ -159,12 +147,8 @@ impl TreeWriter {
       .zip(relative.file_name());
 
     match verified {
-      Some((parent, name)) => Ok((parent.join(name), destination.create_file_in(parent, name)?)),
-      None => {
-        let file: File = destination.create_file(relative)?;
-
-        Ok((destination.resolve_file(relative)?, file))
-      }
+      Some((parent, name)) => destination.stage_file_in(outputs, parent, name, write),
+      None => destination.stage_file(outputs, relative, write),
     }
   }
 
