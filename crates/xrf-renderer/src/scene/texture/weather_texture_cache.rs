@@ -1,5 +1,5 @@
-use std::sync::Arc;
 use std::sync::mpsc::Sender;
+use std::sync::{Arc, Weak};
 
 use xrf_collections::HashMap;
 use xrf_renderer_contract::{RenderAssetSource, RenderSky, WeatherTextureKind, get_texture_name};
@@ -27,10 +27,11 @@ struct SkyTextureLoad {
   texture: Result<Option<DecodedTexture>, String>,
 }
 
-/// One weather texture: its view once up, whether its load settled, and the source it was read from.
+/// One weather texture: its view once up, whether its load settled, and the sources it is read for.
 struct SkyTextureEntry {
   kind: WeatherTextureKind,
-  source: Arc<dyn RenderAssetSource>,
+  /// The sources that asked for it, the last to begin asking last: a texture outlives a level closed, so it holds none.
+  sources: Vec<Weak<dyn RenderAssetSource>>,
   view: Option<(wgpu::TextureView, WeatherTextureUpload)>,
   /// The number its last load was asked under: an earlier one still on its way is dropped when it lands.
   asked: u64,
@@ -38,6 +39,24 @@ struct SkyTextureEntry {
   is_settled: bool,
   /// The frame it was last asked for.
   used: u64,
+}
+
+impl SkyTextureEntry {
+  /// Notes that `source` asks for it; answers whether it never did before.
+  fn note_source(&mut self, source: &Arc<dyn RenderAssetSource>) -> bool {
+    if self
+      .sources
+      .iter()
+      .any(|known| std::ptr::addr_eq(known.as_ptr(), Arc::as_ptr(source)))
+    {
+      return false;
+    }
+
+    self.sources.retain(|known| known.strong_count() > 0);
+    self.sources.push(Arc::downgrade(source));
+
+    true
+  }
 }
 
 /// The weather's textures, skies and their irradiance cubes, clouds, rain and what it wets with, by the scope their
@@ -100,13 +119,12 @@ impl WeatherTextureCache {
     if let Some(entry) = self.get_entry_mut(scope, reference) {
       entry.used = frame;
 
-      // Asked again by a source opened since, as a level reopened: the file may have changed meanwhile, so it is read
-      // again, the texture shown until it lands.
-      let is_reopened: bool = !Arc::ptr_eq(&entry.source, source);
+      // Asked for by a source opened since, as a level reopened: the file may have changed meanwhile, so it is read
+      // again, once for each source however many ask in turn, the texture shown until it lands.
+      let is_opened_since: bool = entry.note_source(source);
       let is_settled: bool = entry.is_settled;
 
-      if is_reopened {
-        entry.source = Arc::clone(source);
+      if is_opened_since {
         self.load(reference, source);
       }
 
@@ -117,7 +135,7 @@ impl WeatherTextureCache {
       reference.to_owned(),
       SkyTextureEntry {
         kind,
-        source: Arc::clone(source),
+        sources: vec![Arc::downgrade(source)],
         view: None,
         asked: 0,
         is_settled: false,
@@ -134,19 +152,30 @@ impl WeatherTextureCache {
     WeatherTextures::new(self, source)
   }
 
-  /// Loads again every texture of these file names (lowercase, without directory or extension), its source first
-  /// forgetting where it resolved: its file changed. Each keeps what it shows until it lands again.
+  /// Loads again every texture of these file names (lowercase, without directory or extension), its sources first
+  /// forgetting where it resolved: its file changed. Each keeps what it shows until it lands again; one whose sources
+  /// are all closed is read again by the next to ask for it.
   pub(crate) fn reload(&mut self, names: &[String]) {
-    let reloaded: Vec<(String, Arc<dyn RenderAssetSource>)> = self
-      .entries
-      .values()
-      .flatten()
-      .filter(|(reference, _)| names.contains(&get_texture_name(reference)))
-      .map(|(reference, entry)| (reference.clone(), Arc::clone(&entry.source)))
-      .collect();
+    let mut reloaded: Vec<(String, Arc<dyn RenderAssetSource>)> = Vec::new();
 
+    for (reference, entry) in self.entries.values().flatten() {
+      if !names.contains(&get_texture_name(reference)) {
+        continue;
+      }
+
+      let sources: Vec<Arc<dyn RenderAssetSource>> = entry.sources.iter().filter_map(Weak::upgrade).collect();
+
+      for source in &sources {
+        source.forget_textures(names);
+      }
+
+      if let Some(source) = sources.last() {
+        reloaded.push((reference.clone(), Arc::clone(source)));
+      }
+    }
+
+    // Once every source has forgotten, which refuses what an earlier read finds.
     for (reference, source) in reloaded {
-      source.forget_textures(names);
       self.load(&reference, &source);
     }
   }

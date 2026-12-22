@@ -31,20 +31,7 @@ impl RenderAssetSource for ChangedSource {
 
   fn read_texture(&self, _: &str) -> XrfResult<Option<Vec<u8>>> {
     let is_first: bool = self.reads.fetch_add(1, Ordering::AcqRel) == 0;
-    let side: u32 = if is_first { 4 } else { 8 };
-    let mut flat: Dds = Dds::new_d3d(NewD3dParams {
-      width: side,
-      height: side,
-      depth: None,
-      format: D3DFormat::DXT1,
-      mipmap_levels: Some(1),
-      caps2: None,
-    })
-    .expect("a DXT1 texture");
-    let mut bytes: Vec<u8> = Vec::new();
-
-    flat.data = vec![0; (side * side / 2) as usize];
-    flat.write(&mut bytes).expect("a written texture");
+    let bytes: Vec<u8> = write_flat(if is_first { 4 } else { 8 });
 
     if is_first {
       let _ = self.gate.lock().unwrap().recv();
@@ -53,6 +40,43 @@ impl RenderAssetSource for ChangedSource {
 
     Ok(Some(bytes))
   }
+}
+
+/// A source that counts its reads.
+#[derive(Default)]
+struct CountingSource {
+  reads: AtomicUsize,
+}
+
+impl RenderAssetSource for CountingSource {
+  fn get_texture_scope(&self, _reference: &str) -> &str {
+    "test"
+  }
+
+  fn read_texture(&self, _: &str) -> XrfResult<Option<Vec<u8>>> {
+    self.reads.fetch_add(1, Ordering::AcqRel);
+
+    Ok(Some(write_flat(4)))
+  }
+}
+
+/// Writes a flat texture `side` texels a side.
+fn write_flat(side: u32) -> Vec<u8> {
+  let mut flat: Dds = Dds::new_d3d(NewD3dParams {
+    width: side,
+    height: side,
+    depth: None,
+    format: D3DFormat::DXT1,
+    mipmap_levels: Some(1),
+    caps2: None,
+  })
+  .expect("a DXT1 texture");
+  let mut bytes: Vec<u8> = Vec::new();
+
+  flat.data = vec![0; (side * side / 2) as usize];
+  flat.write(&mut bytes).expect("a written texture");
+
+  bytes
 }
 
 fn wait_until(what: &str, mut is_done: impl FnMut() -> bool) {
@@ -98,4 +122,50 @@ fn keeps_a_reloaded_file_over_an_earlier_read_landing_after_it() {
   std::thread::sleep(Duration::from_millis(100));
 
   assert_eq!(get_size(&mut cache, &context), Some((8, 8)));
+}
+
+#[test]
+fn reads_a_texture_once_for_each_source_however_many_ask_in_turn() {
+  let Some(context) = create_test_context("to upload to") else {
+    return;
+  };
+  let levels: [Arc<CountingSource>; 2] = Default::default();
+  let sources: [Arc<dyn RenderAssetSource>; 2] = levels
+    .each_ref()
+    .map(|level| Arc::clone(level) as Arc<dyn RenderAssetSource>);
+  let mut cache: WeatherTextureCache = WeatherTextureCache::new(&context.device, &context.queue, &create_workers());
+
+  for _ in 0..50 {
+    for source in &sources {
+      cache.request("cloud", WeatherTextureKind::Flat, source);
+    }
+
+    cache.update(&context.device, &context.queue);
+  }
+
+  // A read asked for by mistake would run before this one, which the same queue takes after it.
+  cache.request("last", WeatherTextureKind::Flat, &sources[0]);
+  wait_until("the last read lands", || {
+    cache.update(&context.device, &context.queue);
+    cache.is_up("test", "last")
+  });
+
+  assert_eq!(
+    levels.each_ref().map(|level| level.reads.load(Ordering::Acquire)),
+    [2, 1],
+    "the first source reads both, the second the one it asked for"
+  );
+}
+
+#[test]
+fn holds_no_source_a_texture_was_read_from() {
+  let Some(context) = create_test_context("to upload to") else {
+    return;
+  };
+  let source: Arc<dyn RenderAssetSource> = Arc::new(CountingSource::default());
+  let mut cache: WeatherTextureCache = WeatherTextureCache::new(&context.device, &context.queue, &create_workers());
+
+  cache.request("cloud", WeatherTextureKind::Flat, &source);
+  wait_until("the texture lands", || get_size(&mut cache, &context) == Some((4, 4)));
+  wait_until("its load lets go of the source", || Arc::strong_count(&source) == 1);
 }
