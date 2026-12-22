@@ -36,6 +36,7 @@ impl GameSystem {
       Self::Think(ThinkSystem::Patrol) => "patrol",
       Self::Think(ThinkSystem::Formation) => "formation",
       Self::Think(ThinkSystem::Attack) => "attack",
+      Self::Think(ThinkSystem::Path) => "path",
       Self::Think(ThinkSystem::Intent) => "intent",
       Self::Act(ActSystem::Interact) => "interact",
       Self::Act(ActSystem::Obstacles) => "obstacles",

@@ -394,21 +394,22 @@ impl LoopState for GameState {
 
   type System = GameSystem;
 
-  /// The channels emptied, then creatures' controllers decide, patrols and formations first, one intent a creature
-  /// last; creatures' use keys act on what they look at, online props and creatures stand as obstacles where the
-  /// registry puts them, everyone moves, the player in the level physics and the rest on its AI map, and every holder's
-  /// firearm acts; the bullets fired and those before fly, the health their hits took is resolved, the dead stalkers
-  /// leave their loot, and stamina pays for the moves and hits; then the sounds of movement, physics bodies, game time
-  /// and A-Life, which sees the player and creatures after this
-  /// tick's moves, the visuals of objects near the player read ahead, the creatures' motions,
-  /// by every move of the tick and with those A-Life brought online, and the bodies of creatures come online; then
-  /// scripts' binders update, the last that may kill a creature, and those living remember who struck them and
-  /// whom they heard; last the channels handed out as events. Their names are [`GameSystem::get_span`]'s.
+  /// The channels emptied, then creatures' controllers decide, patrols and formations first, then the ways they go by,
+  /// one intent a creature last; creatures' use keys act on what they look at, online props and creatures stand as
+  /// obstacles where the registry puts them, everyone moves, the player in the level physics and the rest on its AI
+  /// map, and every holder's firearm acts; the bullets fired and those before fly, the health their hits took is
+  /// resolved, the dead stalkers leave their loot, and stamina pays for the moves and hits; then the sounds of
+  /// movement, physics bodies, game time and A-Life, which sees the player and creatures after this tick's moves, the
+  /// visuals of objects near the player read ahead, the creatures' motions, by every move of the tick and with those
+  /// A-Life brought online, and the bodies of creatures come online; then scripts' binders update, the last that may
+  /// kill a creature, and those living remember who struck them and whom they heard; last the channels handed out as
+  /// events. Their names are [`GameSystem::get_span`]'s.
   const SYSTEMS: &'static [GameSystem] = &[
     GameSystem::Intake,
     GameSystem::Think(ThinkSystem::Patrol),
     GameSystem::Think(ThinkSystem::Formation),
     GameSystem::Think(ThinkSystem::Attack),
+    GameSystem::Think(ThinkSystem::Path),
     GameSystem::Think(ThinkSystem::Intent),
     GameSystem::Act(ActSystem::Interact),
     GameSystem::Act(ActSystem::Obstacles),

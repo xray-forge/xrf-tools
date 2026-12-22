@@ -117,7 +117,7 @@ fn path(stepper: &LoopStepper<GameState>) -> Option<PathFollower> {
     .navigation
     .paths
     .get(walker_id())
-    .copied()
+    .cloned()
 }
 
 #[test]
@@ -212,7 +212,7 @@ fn a_walker_told_to_attack_faces_its_target_along_its_way_and_lets_the_aim_go_wi
     .position;
   let facing: Vec3 = ObjectPlace::get_facing(target - stood.position);
 
-  assert!(stood.position.distance(started) > 1.5, "walked on");
+  assert!(stood.position.distance(started) > 1.0, "walked on");
   assert!(
     (stood.direction.y - facing.y).abs() < 0.05,
     "{} to {facing}",

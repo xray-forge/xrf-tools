@@ -1,29 +1,38 @@
+use std::cmp::Ordering;
+
 use xrf_error::{XrfError, XrfResult};
 use xrf_level::{LevelAiGrid, LevelAiHeader, LevelAiNode, LevelAiNodes};
 use xrf_math::glam::Vec3;
 use xrf_math::{EPS_S, Vector3d};
 
+use crate::navigation::navigation_cell::NavigationCell;
 use crate::navigation::navigation_location::NavigationLocation;
 use crate::navigation::navigation_raycast::NavigationRaycast;
+use crate::region::region_graph::RegionGraph;
 
 /// A level's walkable cells, each a node with a ground plane and four neighbours (A* Pathfinding Project `GridGraph`).
 /// xray16: `CLevelGraph`, the AI map of `level.ai`, whose nodes are level vertices.
 ///
 /// The nodes stay packed as the file keeps them, sorted by cell, so a point's node is found by binary search. Lookups
 /// use integer and basic float operations and `sqrt` alone, so they repeat on every platform, and allocate nothing.
+/// Beside them it holds the regions paths are searched over, built from the nodes and never saved.
 #[derive(Clone, Debug, PartialEq)]
 pub struct NavigationGrid {
   header: LevelAiHeader,
   grid: LevelAiGrid,
   nodes: LevelAiNodes,
+  regions: RegionGraph,
 }
 
 impl NavigationGrid {
-  /// How far inside its cell a blocked walk ends, in cells: past what rounding moves a point kilometres from the
-  /// origin, so the point is found in that cell again.
+  /// How far inside its cell a blocked walk ends and a goal beside its cell is reached, in cells: past what rounding
+  /// moves a point kilometres from the origin, so the point is found in that cell again.
   const EDGE_MARGIN: f32 = 0.01;
 
-  /// Creates the grid of a map's header and nodes.
+  /// Cells round a point off the grid within which the nearest node is looked for, 11 m on a shipped map.
+  const NEAREST_CELLS: i64 = 16;
+
+  /// Creates the grid of a map's header and nodes, and groups the nodes into regions.
   ///
   /// # Errors
   ///
@@ -39,7 +48,14 @@ impl NavigationGrid {
       )));
     }
 
-    Ok(Self { header, grid, nodes })
+    let regions: RegionGraph = RegionGraph::new(&grid, &nodes);
+
+    Ok(Self {
+      header,
+      grid,
+      nodes,
+      regions,
+    })
   }
 
   /// Nodes the grid holds.
@@ -47,9 +63,33 @@ impl NavigationGrid {
     self.nodes.get_count()
   }
 
-  /// Bytes the packed nodes take.
+  /// Regions the nodes are grouped into for searching long paths.
+  pub fn get_region_count(&self) -> usize {
+    self.regions.get_count()
+  }
+
+  /// Bytes the packed nodes and the regions take.
   pub fn get_size(&self) -> usize {
-    self.nodes.get_count() * self.nodes.get_version().get_node_size() as usize
+    self.nodes.get_count() * self.nodes.get_version().get_node_size() as usize + self.regions.get_size()
+  }
+
+  /// The middle of node `index`'s cell, on its plane; `None` past the nodes. xray16: `CLevelGraph::vertex_position`.
+  pub fn get_node_location(&self, index: u32) -> Option<NavigationLocation> {
+    let node: LevelAiNode = self.nodes.get_node(index as usize)?;
+    let centre: Vector3d<f32> = self.header.get_node_position(&node);
+
+    Some(NavigationLocation {
+      position: Vec3::new(centre.x, centre.y, centre.z),
+      level_vertex: index,
+    })
+  }
+
+  /// The point of node `index`'s cell nearest `position` in the level's plane, on its plane: `position` itself where
+  /// the cell holds it; `None` past the nodes.
+  pub fn find_nearest_on_node(&self, index: u32, position: Vec3) -> Option<NavigationLocation> {
+    let node: LevelAiNode = self.nodes.get_node(index as usize)?;
+
+    Some(self.stand_on(index, &node, self.clamp_to_cell(&node, position)))
   }
 
   /// The ground under `position`: the node covering its cell, by [`Self::find_node`], and its plane's height there;
@@ -71,18 +111,62 @@ impl NavigationGrid {
     let cell: u32 = self.find_cell(position.x, position.z)?;
 
     if let Some(index) = hint
-      && let Some(node) = self.nodes.get_node(index as usize)
+      && let Some(hinted) = self.get_packed_cell(index)
     {
-      if node.packed_xz == cell {
+      if hinted == cell {
         return Some(index);
       }
 
-      if let Some(neighbour) = self.find_linked(&node, cell) {
+      if let Some(neighbour) = self.find_linked(index, cell) {
         return Some(neighbour);
       }
     }
 
     self.search_node(cell, position)
+  }
+
+  /// The ground nearest `position` in the level's plane, within [`Self::NEAREST_CELLS`] of it: under it where a node is
+  /// there, else at the edge of the nearest cell with one, the first by column and row of equals. xray16:
+  /// `CLevelGraph::vertex`, which looks through every node.
+  pub fn find_nearest(&self, position: Vec3) -> Option<NavigationLocation> {
+    let (column, row): (i64, i64) = self.grid.find_cell(position.x, position.z);
+    let mut nearest: Option<(NavigationLocation, f32)> = None;
+
+    for ring in 0..=Self::NEAREST_CELLS {
+      for beside in -ring..=ring {
+        // The whole of the ring's first and last columns, and the two ends of those between.
+        let step: usize = if beside.abs() == ring {
+          1
+        } else {
+          (2 * ring).max(1) as usize
+        };
+
+        for along in (-ring..=ring).step_by(step) {
+          let location: Option<NavigationLocation> = self
+            .grid
+            .pack_cell(column + beside, row + along)
+            .and_then(|cell| self.search_node(cell, position))
+            .and_then(|index| self.find_nearest_on_node(index, position));
+
+          if let Some(location) = location {
+            let distance: f32 = (location.position - position).with_y(0.0).length_squared();
+
+            if nearest.is_none_or(|(_, least)| distance < least) {
+              nearest = Some((location, distance));
+            }
+          }
+        }
+      }
+
+      // A cell further out by a ring lies further by at least a cell's side.
+      let reached: f32 = ring as f32 * self.grid.get_cell_size();
+
+      if nearest.is_some_and(|(_, least)| least <= reached * reached) {
+        break;
+      }
+    }
+
+    nearest.map(|(location, _)| location)
   }
 
   /// Walks straight from `from`, on the node under it by [`Self::find_node`], toward `to` in the level's plane, from
@@ -94,18 +178,17 @@ impl NavigationGrid {
   /// whole numbers and the edges measured from `from`, so the walk ends in the very cell `to` is looked up in.
   pub fn raycast(&self, from: Vec3, hint: Option<u32>, to: Vec3) -> Option<NavigationRaycast> {
     let mut index: u32 = self.find_node(from, hint)?;
-    let mut node: LevelAiNode = self.nodes.get_node(index as usize)?;
+    let (mut column, mut row): (i64, i64) = self.grid.unpack_cell(self.get_packed_cell(index)?);
     let travel: Vec3 = to - from;
     let goal: (i64, i64) = self.grid.find_cell(to.x, to.z);
 
     loop {
-      let (column, row): (i64, i64) = self.grid.unpack_cell(node.packed_xz);
       let (centre_x, centre_z): (f32, f32) = self.grid.get_cell_position(column, row);
       let (step_x, step_z): (i64, i64) = ((goal.0 - column).signum(), (goal.1 - row).signum());
 
       if step_x == 0 && step_z == 0 {
         return Some(NavigationRaycast {
-          location: self.stand_on(index, &node, to),
+          location: self.stand_on(index, &self.nodes.get_node(index as usize)?, to),
           is_blocked: false,
         });
       }
@@ -114,23 +197,24 @@ impl NavigationGrid {
       // The share of the way at which the next edge along each axis lies.
       let edge_x: f32 = Self::find_edge(centre_x + half * step_x as f32 - from.x, travel.x, step_x);
       let edge_z: f32 = Self::find_edge(centre_z + half * step_z as f32 - from.z, travel.z, step_z);
-      let next: Option<u32> = if edge_x < edge_z {
-        self.find_linked_at(&node, column + step_x, row)
-      } else if edge_z < edge_x {
-        self.find_linked_at(&node, column, row + step_z)
+      let step: (i64, i64) = match edge_x.partial_cmp(&edge_z) {
+        Some(Ordering::Less) => (step_x, 0),
+        Some(Ordering::Greater) => (0, step_z),
+        _ => (step_x, step_z),
+      };
+      let next: Option<u32> = if step.0 != 0 && step.1 != 0 {
+        self.find_past_corner(index, (column, row), step)
       } else {
-        self.find_past_corner(&node, (column, row), (step_x, step_z))
+        self.find_linked_at(index, column + step.0, row + step.1)
       };
 
       if let Some(next) = next {
         index = next;
-        node = self.nodes.get_node(index as usize)?;
+        column += step.0;
+        row += step.1;
       } else {
-        let reach: f32 = half - self.grid.get_cell_size() * Self::EDGE_MARGIN;
-        let mut stop: Vec3 = from + travel * edge_x.min(edge_z);
-
-        stop.x = stop.x.max(centre_x - reach).min(centre_x + reach);
-        stop.z = stop.z.max(centre_z - reach).min(centre_z + reach);
+        let node: LevelAiNode = self.nodes.get_node(index as usize)?;
+        let stop: Vec3 = self.clamp_to_cell(&node, from + travel * edge_x.min(edge_z));
 
         return Some(NavigationRaycast {
           location: self.stand_on(index, &node, stop),
@@ -138,6 +222,41 @@ impl NavigationGrid {
         });
       }
     }
+  }
+
+  /// Whether a straight walk from `from` gets to `to`, both on the grid, and on its floor.
+  pub(crate) fn is_way_clear(&self, from: NavigationLocation, to: NavigationLocation) -> bool {
+    self
+      .raycast(from.position, Some(from.level_vertex), to.position)
+      .is_some_and(|walk| !walk.is_blocked && walk.location.level_vertex == to.level_vertex)
+  }
+
+  /// Whether any walk leads from node `from` to node `to`, searching none.
+  pub(crate) fn is_reachable(&self, from: u32, to: u32) -> bool {
+    self
+      .regions
+      .find_region(from)
+      .zip(self.regions.find_region(to))
+      .is_some_and(|(from, to)| self.regions.is_reachable(from, to))
+  }
+
+  /// The regions the nodes are grouped into.
+  pub(crate) fn get_regions(&self) -> &RegionGraph {
+    &self.regions
+  }
+
+  /// Node `index`'s cell; `None` past the nodes.
+  pub(crate) fn get_cell(&self, index: u32) -> Option<NavigationCell> {
+    self
+      .get_packed_cell(index)
+      .map(|packed| NavigationCell::unpack(&self.grid, packed))
+  }
+
+  /// The nodes node `index` links to across its four edges, in the order round the cell; none past the nodes.
+  pub(crate) fn get_links(&self, index: u32) -> [Option<u32>; 4] {
+    self.nodes.get_links(index as usize).map_or([None; 4], |links| {
+      links.map(|link| (link < self.header.count).then_some(link))
+    })
   }
 
   /// The height of node `index`'s plane at `x`, `z`; `None` past the nodes. xray16: `CLevelGraph::vertex_plane_y`.
@@ -156,7 +275,7 @@ impl NavigationGrid {
     while low < high {
       let middle: usize = low + (high - low) / 2;
 
-      if self.get_cell(middle as u32)? < cell {
+      if self.get_packed_cell(middle as u32)? < cell {
         low = middle + 1;
       } else {
         high = middle;
@@ -207,34 +326,49 @@ impl NavigationGrid {
     }
   }
 
+  /// `position` brought into `node`'s cell, a margin within its edges.
+  fn clamp_to_cell(&self, node: &LevelAiNode, position: Vec3) -> Vec3 {
+    let (x, z): (f32, f32) = self.grid.unpack(node.packed_xz);
+    let reach: f32 = self.grid.get_cell_size() * (0.5 - Self::EDGE_MARGIN);
+
+    Vec3::new(
+      position.x.max(x - reach).min(x + reach),
+      position.y,
+      position.z.max(z - reach).min(z + reach),
+    )
+  }
+
   /// The share of a walk covering `travel` along one axis at which it meets an edge `offset` off its start; never met
   /// when no `step` is left along the axis.
   fn find_edge(offset: f32, travel: f32, step: i64) -> f32 {
     if step == 0 { f32::INFINITY } else { offset / travel }
   }
 
-  /// The node past the corner of `node`'s `cell` that `step` leads over, where the links lead to it both ways round.
-  fn find_past_corner(&self, node: &LevelAiNode, cell: (i64, i64), step: (i64, i64)) -> Option<u32> {
+  /// The node past the corner of node `index`'s `cell` that `step` leads over, where the links lead to it both ways
+  /// round.
+  fn find_past_corner(&self, index: u32, cell: (i64, i64), step: (i64, i64)) -> Option<u32> {
     let past: (i64, i64) = (cell.0 + step.0, cell.1 + step.1);
     let through = |column: i64, row: i64| -> Option<u32> {
-      let beside: u32 = self.find_linked_at(node, column, row)?;
+      let beside: u32 = self.find_linked_at(index, column, row)?;
 
-      self.find_linked_at(&self.nodes.get_node(beside as usize)?, past.0, past.1)
+      self.find_linked_at(beside, past.0, past.1)
     };
 
     through(past.0, cell.1).filter(|index| through(cell.0, past.1) == Some(*index))
   }
 
-  /// The node `node` links to in the cell at `column`, `row`.
-  fn find_linked_at(&self, node: &LevelAiNode, column: i64, row: i64) -> Option<u32> {
-    self.find_linked(node, self.grid.pack_cell(column, row)?)
+  /// The node that node `index` links to in the cell at `column`, `row`.
+  fn find_linked_at(&self, index: u32, column: i64, row: i64) -> Option<u32> {
+    self.find_linked(index, self.grid.pack_cell(column, row)?)
   }
 
-  /// The node `node` links to in packed `cell`.
-  fn find_linked(&self, node: &LevelAiNode, cell: u32) -> Option<u32> {
-    node
-      .get_neighbours(self.header.count)
-      .find(|neighbour| self.get_cell(*neighbour) == Some(cell))
+  /// The node that node `index` links to in packed `cell`.
+  fn find_linked(&self, index: u32, cell: u32) -> Option<u32> {
+    self
+      .get_links(index)
+      .into_iter()
+      .flatten()
+      .find(|neighbour| self.get_packed_cell(*neighbour) == Some(cell))
   }
 
   /// The packed cell `x`, `z` falls in by the game's rule ([`LevelAiGrid::find_cell`]); `None` off the grid.
@@ -245,8 +379,8 @@ impl NavigationGrid {
   }
 
   /// Node `index`'s packed cell; `None` past the nodes.
-  fn get_cell(&self, index: u32) -> Option<u32> {
-    self.nodes.get_node(index as usize).map(|node| node.packed_xz)
+  fn get_packed_cell(&self, index: u32) -> Option<u32> {
+    self.nodes.get_packed_xz(index as usize)
   }
 
   /// The height at `x`, `z` of the plane through `node`'s position with its normal; the node's own height for a plane

@@ -296,6 +296,13 @@ opt-level = 3
 [profile.release.package.xrf-visual]
 opt-level = 3
 
+# The crates creatures' paths are searched and walked in, at level 3 likewise: a crowd's planning takes 0.6 of the time.
+[profile.release.package.xrf-game-navigation]
+opt-level = 3
+
+[profile.release.package.xrf-level]
+opt-level = 3
+
 # The crates a level build's own CPU work runs in, at level 3 likewise: a whole level builds in about 0.8 of the time,
 # its geometry in 0.6, for a 1.6% larger command line.
 [profile.release.package.xrf-level-compiler]

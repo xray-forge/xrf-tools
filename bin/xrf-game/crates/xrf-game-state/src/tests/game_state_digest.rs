@@ -16,7 +16,7 @@ use xrf_game_effects::{
 use xrf_game_inventory::{ItemConfig, ItemConfigs};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper, LoopSystem, LoopTime};
 use xrf_game_movement::{CharacterBody, MovementCamera};
-use xrf_game_navigation::{MoveGoal, PathFollower, PatrolCommand, PatrolRouteType};
+use xrf_game_navigation::{MoveGoal, MoveStatus, PathFollower, PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{
   ObjectAmmo, ObjectBox, ObjectCharacter, ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry, ObjectSchedule,
   ObjectScheduleKind, ObjectTrader, ObjectVisual, TeleportCause,
@@ -645,11 +645,21 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
     game.world.stores.navigation.slots = followed.world.stores.navigation.slots;
   });
   moves(&["world.stores.navigation"], |game| {
-    let path: PathFollower = PathFollower::new(MoveGoal {
-      position: Vec3::X,
-      speed: 1.0,
-      acceptance_radius: MoveGoal::ACCEPTANCE_RADIUS,
-    });
+    let path: PathFollower = PathFollower {
+      goal: MoveGoal {
+        position: Vec3::X,
+        level_vertex: Some(0),
+        speed: 1.0,
+        acceptance_radius: MoveGoal::ACCEPTANCE_RADIUS,
+        is_stop: true,
+      },
+      status: MoveStatus::Moving,
+      turns: Vec::new(),
+      is_complete: false,
+      end: None,
+      searched_position: Vec3::X,
+      leg_request: None,
+    };
 
     game.world.stores.navigation.paths.insert(walker_id(), path, 0);
   });

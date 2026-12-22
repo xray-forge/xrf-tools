@@ -368,7 +368,8 @@ pub fn patrol_state() -> GameState {
     name: String::from(name),
     position: Vector3d::new(x, 0.0, z),
     flags: 0,
-    level_vertex_id: 40,
+    // None, so a point is looked up by where it is, whatever the grid.
+    level_vertex_id: u32::MAX,
     game_vertex_id: 0,
   };
   let patrols: GamePatrols = GamePatrols::of_spawn(&SpawnPatrolsChunk {
@@ -438,17 +439,25 @@ pub(crate) const GRID_ROWS: u32 = 51;
 /// Creates a navigation grid of one-metre cells under the patrol state's patrol and squad, x from -5 to 5 and z from 15
 /// to 65, flat at `height` in thousandths of a metre, each node linked across its four sides.
 pub fn navigation_grid(height: u16) -> NavigationGrid {
+  navigation_grid_over(height, |_, _| true)
+}
+
+/// Creates [`navigation_grid`] with a node only in the cells `is_ground` holds for, by column and row.
+pub(crate) fn navigation_grid_over(height: u16, is_ground: impl Fn(u32, u32) -> bool) -> NavigationGrid {
   const NO_LINK: u32 = (1 << 23) - 1;
   let (columns, rows): (u32, u32) = (11, GRID_ROWS);
-  let index = |column: u32, row: u32| {
-    if column < columns && row < rows {
-      column * rows + row
-    } else {
-      NO_LINK
-    }
-  };
-  let nodes: Vec<LevelAiNode> = (0..columns)
+  let cells: Vec<(u32, u32)> = (0..columns)
     .flat_map(|column| (0..rows).map(move |row| (column, row)))
+    .filter(|(column, row)| is_ground(*column, *row))
+    .collect();
+  let index = |column: u32, row: u32| {
+    cells
+      .binary_search(&(column, row))
+      .map_or(NO_LINK, |index| index as u32)
+  };
+  let nodes: Vec<LevelAiNode> = cells
+    .iter()
+    .map(|(column, row)| (*column, *row))
     .map(|(column, row)| LevelAiNode {
       links: [
         column.checked_sub(1).map_or(NO_LINK, |left| index(left, row)),

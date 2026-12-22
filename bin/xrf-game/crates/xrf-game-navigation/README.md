@@ -7,12 +7,13 @@ creature, steers it, and [xrf-game-movement](../xrf-game-movement/README.md) mov
 | ---------------- | ----------------------------------------------------------------------------------------------- |
 | `PatrolRoutes`   | Goal source: walks a creature along a patrol, its route holding the point it goes to.           |
 | `FormationSlots` | Goal source: sends squad followers to their slots behind the commander, the slot holding where. |
-| `Steering`       | Turns the move and focus picked for a creature into a velocity and a heading.                   |
+| `PathPlanner`    | Keeps each creature's path up to its goal and searches the legs asked for.                      |
 | `PathFollower`   | A creature's way to its goal, and whether it is `Moving`, `Reached` or `Failed`.                |
+| `Steering`       | Turns the move and focus picked for a creature into a velocity and a heading.                   |
 
-None keeps state of its own. Per-creature rows live in `NavigationStores`, owned by the game world. What no step writes
-lives in the game's static data: creature speeds in `NavigationConfig`, and the spawn's patrols and game graph, which
-the patrol contexts borrow.
+No system keeps state of its own. Per-creature rows live in `NavigationStores`, owned by the game world. What no step
+writes lives in the game's static data: creature speeds in `NavigationConfig`, and the spawn's patrols and game graph,
+which the patrol contexts borrow.
 
 ## Goals and paths
 
@@ -24,10 +25,30 @@ the patrol contexts borrow.
 - **A source reads its result by its goal.** `NavigationStores::get_status` answers only while the path leads to the
   goal asked about, so a source never takes another's arrival or failure for its own. A new follow ends the old path,
   so it never reads a result left at the same point.
-- Paths are straight lines for now.
+- **A goal may name its node**, which tells its floor. One that names none, as a patrol point off the AI map, is reached
+  at the nearest ground.
 
 All rows are for online objects only: `NavigationStores::forget` drops the rows of objects released or taken offline,
 as X-Ray drops a walk when its object goes offline, and `NavigationStores::end` those of a creature that died.
+
+## Paths
+
+A path is searched a leg at a time (HPA\*): a route over the level's regions, then the nodes of its next three regions.
+Its cost follows the distance walked, not the size of the level.
+
+- **Regions** are the nodes of a 32-cell block that walk to each other, one floor each. They are built as a level loads
+  and never saved. Regions that lead to each other both ways form a component, so whether any way leads to a goal is
+  known without a search; where none does, the walk fails at once.
+- **Turns:** a leg is straightened by `NavigationGrid::raycast` and keeps only the nodes where the way turns, 16 at
+  most. The next leg is asked for with two turns left. A goal within 10 m and in sight needs no search.
+- **The queue:** a tick searches until 4,096 nodes and regions are looked past, a stronger `MoveSource` first, then the
+  longest waiting, then the lowest id. A search always completes. Who waits, and since when, is saved with the path; a
+  waiting creature walks the turns it has, or up to 10 m straight toward its goal.
+- **A goal that moves** keeps its way while it moved less than a tenth of the distance left, or is still in sight of the
+  last turn. Otherwise a new way is searched while the old one is walked.
+- **Checks:** every tenth tick, a tenth of the creatures each tick, a path drops a turn no longer needed and is searched
+  again when its next point is out of sight, as after a creature was moved.
+- **`NavigationFilter`** is the one place that says what a node costs a creature and whether it may enter.
 
 ## Patrols
 
@@ -39,6 +60,7 @@ online, alive, not held, and on the patrol's level; the player is refused. Each 
   never turns straight back while another link leads on.
 - At a dead end, `PatrolRouteType::Continue` takes the point's first link (back, if that is the only one) and `Stop`
   ends the walk. A point with no links always ends it.
+- A point is walked through at speed; only the one a walk ends at is braked for.
 - `PatrolCommand::Stop` ends the walk where the creature stands.
 
 ## Squads
@@ -49,7 +71,8 @@ X-Ray's `xr_patrol` `back`: six slots alternating left and right behind the comm
 past the last slot stand still.
 
 - At once and then each second, a follower is sent to its slot, at the commander's speed, or at its own running speed
-  while farther from the commander than its slot's distance plus 2 m.
+  while farther from the commander than its slot's distance plus 2 m. A slot past a wall or ledge is held this side
+  of it.
 - A follower whose commander's route ends (stopped, finished, dead, offline or released) loses its slot. No other
   member takes over as commander; the followers just stand. A commander only held on its route keeps its followers.
 - Stopping a squad ends the commander's walk and every slot. Stopping a follower releases only its slot.
@@ -60,15 +83,18 @@ past the last slot stand still.
 - **Speeds:** `LocomotionConfig::read` reads every creature section once. A stalker's `movement_speeds` section gives
   its walking and running speeds (`free_stand_walk_forward`, `free_stand_run_forward`), and it turns half a turn a
   second. A monster's `Velocity_WalkFwdNormal` and `Velocity_RunFwdNormal` give linear and turning speed. A section with
-  no walking speed has no settings: following is refused for it, and it does not turn.
-- **Velocity** leads toward the goal in the level's plane at the goal's speed, or slower when a full step would pass it.
+  no walking speed has no settings: following is refused for it, and it neither walks nor turns.
+- **Acceleration** is a monster's `Accel_Calm`, or 4 m/s² without one, as for every stalker. The body's radius is the
+  narrower half width of `ph_box0_size`.
+- **Velocity** leads along the path in the level's plane, speeding up to the goal's speed and slowing in time to stand
+  at the goal, or to walk through a bend of more than 67.5 degrees.
 - **Heading** turns the short way at the section's rate toward the focus, a point the creature is to face, or toward its
   way without one. Facing is apart from travel: a creature may walk one way and look another.
 - All maths is done in software or with basic float operations, so recordings replay the same on every platform.
-- **Arrival** is judged in the level's plane, since the ground a walker stands on need not touch its goal.
-- **Failure:** a walk fails for a creature off the AI map or on a level without one, and for one whose straight way no
-  link leads on along, which stands at the last cell's edge; either is still reached within the acceptance radius. A
-  failed walk stays failed until the goal is another: a patrol ends, and a follower waits for its slot to move.
+- **Arrival** is judged in the level's plane, since the ground a walker stands on need not touch its goal. A goal
+  another creature stands on is reached beside it, within both radii and 0.2 m, and walked to once that one leaves.
+- **Failure:** a walk fails for a creature off the AI map or on a level without one, and where no way leads to the goal.
+  It stays failed until the goal is another: a patrol ends, and a follower waits for its slot to move.
 
 ## The AI map
 

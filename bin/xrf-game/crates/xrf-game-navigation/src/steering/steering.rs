@@ -5,8 +5,11 @@ use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectPlace, ObjectRecord};
 use xrf_math::glam::Vec3;
 
-use crate::navigation::move_request::MoveRequest;
-use crate::navigation::path_follower::PathFollower;
+use crate::goal::move_request::MoveRequest;
+use crate::locomotion::locomotion_settings::LocomotionSettings;
+use crate::path::path_agent::PathAgent;
+use crate::path::path_step::PathStep;
+use crate::path::path_view::PathView;
 use crate::steering::steering_context::SteeringContext;
 use crate::steering::steering_output::SteeringOutput;
 
@@ -17,15 +20,16 @@ use crate::steering::steering_output::SteeringOutput;
 pub struct Steering;
 
 impl Steering {
-  /// Steers the context's creature at the tick of `time`: along its path to the goal asked, begun anew where the goal
-  /// is another; standing with its path kept where asked to hold; standing with none where asked nothing. It turns to
-  /// its focus, or else along its way, at its section's rotation rate. `None` for a creature with no record.
+  /// Steers the context's creature at the tick of `time`: along its path to the goal asked, which the planner keeps;
+  /// standing with its path kept where asked to hold; standing with none where asked nothing. It turns to its focus, or
+  /// else along its way, at its section's rotation rate. `None` for a creature with no record.
   pub fn steer(
     time: &LoopTime,
     SteeringContext {
       id,
       request,
       focus,
+      velocity,
       config,
       paths,
       objects,
@@ -34,19 +38,35 @@ impl Steering {
   ) -> Option<SteeringOutput> {
     let place: ObjectPlace = objects.get_place(id)?;
     let seconds: f32 = time.step.as_secs_f32();
+    // A section with no settings neither walks nor turns.
+    let settings: Option<&LocomotionSettings> = objects
+      .get_records()
+      .get(id)
+      .and_then(|record: &ObjectRecord| config.locomotion.get(&record.section));
     let velocity: Vec3 = match request {
-      Some(MoveRequest::Go(goal)) => {
-        let held: Option<PathFollower> = paths.get(id).copied();
-        let mut path: PathFollower = held
-          .filter(|path| path.goal == goal)
-          .unwrap_or_else(|| PathFollower::new(goal));
-        let velocity: Vec3 = path.step(&place, navigation_grid, seconds);
+      Some(MoveRequest::Go { goal, .. }) => {
+        let step: Option<PathStep> = navigation_grid
+          .zip(settings)
+          .zip(paths.get(id).filter(|path| path.goal == goal))
+          .map(|((grid, settings), path)| {
+            let view: PathView<'_> = PathView {
+              grid,
+              place: &place,
+              tick: time.tick,
+            };
 
-        if held != Some(path) {
-          paths.insert(id, path, time.tick);
+            path.step(view, PathAgent { velocity, settings }, seconds)
+          });
+
+        if let Some(PathStep { passed, status, .. }) = step
+          && let Some(mut path) = paths.get_mut(id, time.tick)
+          && (passed > 0 || path.status != status)
+        {
+          path.turns.drain(..passed);
+          path.status = status;
         }
 
-        velocity
+        step.map_or(Vec3::ZERO, |step| step.velocity)
       }
       Some(MoveRequest::Hold) => Vec3::ZERO,
       None => {
@@ -55,12 +75,7 @@ impl Steering {
         Vec3::ZERO
       }
     };
-    // A section with no settings does not turn, as it does not walk.
-    let rotation_rate: f32 = objects
-      .get_records()
-      .get(id)
-      .and_then(|record: &ObjectRecord| config.locomotion.get(&record.section))
-      .map_or(0.0, |settings| settings.rotation_rate);
+    let rotation_rate: f32 = settings.map_or(0.0, |settings| settings.rotation_rate);
     let way: Vec3 = focus.map_or(velocity, |focus| focus - place.position);
 
     Some(SteeringOutput {

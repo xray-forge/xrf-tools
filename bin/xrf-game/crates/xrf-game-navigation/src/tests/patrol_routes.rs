@@ -8,17 +8,15 @@ use xrf_math::glam::Vec3;
 use xrf_random::{RandomAddress, RandomStream};
 use xrf_spawn::ClsId;
 
-use crate::navigation::move_goal::MoveGoal;
-use crate::navigation::move_request::MoveRequest;
-use crate::navigation::move_status::MoveStatus;
-use crate::navigation::path_follower::PathFollower;
+use crate::goal::move_goal::MoveGoal;
+use crate::goal::move_status::MoveStatus;
+use crate::path::path_follower::PathFollower;
 use crate::patrol::patrol_command::PatrolCommand;
 use crate::patrol::patrol_error::PatrolError;
 use crate::patrol::patrol_route::PatrolRoute;
 use crate::patrol::patrol_route_type::PatrolRouteType;
 use crate::patrol::patrol_routes::PatrolRoutes;
-use crate::steering::steering_output::SteeringOutput;
-use crate::tests::fixtures::{LEVEL, World, create, patrols};
+use crate::tests::fixtures::{LEVEL, World, create, ground_vertex, patrols};
 
 /// Returns test patrol `name`.
 fn patrol(patrols: &GamePatrols, name: &str) -> GamePatrol {
@@ -36,12 +34,14 @@ fn route(point: u32, previous: Option<u32>, route_type: PatrolRouteType) -> Patr
   }
 }
 
-/// Creates the goal of walking to a patrol point at `position` at `speed`.
+/// Creates the goal of walking through a patrol point at `position` at `speed`.
 fn goal(position: Vec3, speed: f32) -> MoveGoal {
   MoveGoal {
     position,
+    level_vertex: Some(ground_vertex(position)),
     speed,
     acceptance_radius: 0.1,
+    is_stop: false,
   }
 }
 
@@ -223,6 +223,31 @@ fn turns_back_at_a_dead_end_under_continue_and_ends_there_under_stop() {
   );
 }
 
+/// Only a point where the walk ends is braked at.
+#[test]
+fn stops_only_at_a_point_no_other_follows() {
+  let mut world: World = World::new();
+  let start: Vec3 = Vec3::new(19.0, 0.0, 0.0);
+  let mut is_stop = |patrol: &str, route_type: PatrolRouteType| -> Option<bool> {
+    let dog: ObjectId = create(&mut world.objects, "dog", ClsId::SmDogS, start, LEVEL);
+
+    world.follow(dog, patrol, route_type).ok()?;
+    step_until(&mut world, |world| {
+      world
+        .stores
+        .routes
+        .get(dog)
+        .is_none_or(|route| route.previous.is_some() || route.goal.is_stop)
+    });
+
+    world.find_goal(dog).map(|goal| goal.is_stop)
+  };
+
+  assert_eq!(is_stop("loop", PatrolRouteType::Stop), Some(false));
+  assert_eq!(is_stop("line", PatrolRouteType::Continue), Some(false));
+  assert_eq!(is_stop("lone", PatrolRouteType::Continue), Some(true));
+}
+
 #[test]
 fn ends_the_walk_at_the_only_point_of_a_patrol_with_no_links() {
   let lone: GamePatrol = patrol(&patrols(), "lone");
@@ -339,14 +364,10 @@ fn starts_a_follow_anew_after_one_that_failed_at_the_same_point() {
 
   let goal: MoveGoal = world.find_goal(dog).expect("a goal");
 
-  world.stores.paths.insert(
-    dog,
-    PathFollower {
-      goal,
-      status: MoveStatus::Failed,
-    },
-    world.time.tick,
-  );
+  world
+    .stores
+    .paths
+    .insert(dog, PathFollower::failed(goal), world.time.tick);
   assert_eq!(world.follow(dog, "loop", PatrolRouteType::Continue), Ok(()));
   world.step();
   world.step();
@@ -373,11 +394,7 @@ fn waits_at_its_point_while_a_formation_moves_it_and_walks_on_after() {
   let elsewhere: MoveGoal = goal(Vec3::new(1.0, 0.0, 3.0), 1.45);
 
   for _ in 0..300 {
-    let output: SteeringOutput = world
-      .steer(dog, Some(MoveRequest::Go(elsewhere)), None)
-      .expect("a creature");
-
-    world.walk(dog, output);
+    world.send(dog, elsewhere);
     world.step_patrols();
   }
 

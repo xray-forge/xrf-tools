@@ -2,6 +2,7 @@ use std::f32::consts::PI;
 
 use xrf_collections::BTreeMap;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader, ConfigValue};
+use xrf_math::glam::Vec3;
 
 use crate::locomotion::locomotion_settings::LocomotionSettings;
 
@@ -29,6 +30,19 @@ impl LocomotionConfig {
   /// Monster running velocity key, laid out as the walking one.
   pub const MONSTER_RUN_KEY: &'static str = "Velocity_RunFwdNormal";
 
+  /// Monster acceleration key while it is calm, as every creature sent somewhere is.
+  pub const MONSTER_ACCELERATION_KEY: &'static str = "Accel_Calm";
+
+  /// Key of a creature's first box, half its size along each side.
+  pub const BOX_SIZE_KEY: &'static str = "ph_box0_size";
+
+  /// Acceleration in metres a second each second of a stalker, which no config key gives, and of a monster naming
+  /// none: at a run in a second.
+  pub const DEFAULT_ACCELERATION: f32 = 4.0;
+
+  /// Radius in metres of a section naming no box.
+  pub const DEFAULT_RADIUS: f32 = 0.35;
+
   /// Stalker turning speed in radians a second, which no stalker config key gives: half a turn a second.
   pub const STALKER_ROTATION_RATE: f32 = PI;
 
@@ -43,6 +57,12 @@ impl LocomotionConfig {
       let Some(mut section) = system.read_section(name, issues) else {
         continue;
       };
+
+      if !section.has(Self::MOVEMENT_SPEEDS_KEY) && !section.has(Self::MONSTER_WALK_KEY) {
+        continue;
+      }
+
+      let radius: f32 = Self::read_radius(&mut section);
       let settings: Option<LocomotionSettings> = if let Some(speeds_name) = section.get_text(Self::MOVEMENT_SPEEDS_KEY)
       {
         if let Some(settings) = speeds.get(speeds_name) {
@@ -55,14 +75,12 @@ impl LocomotionConfig {
           speeds.insert(speeds_name, settings);
           settings
         }
-      } else if section.has(Self::MONSTER_WALK_KEY) {
-        Self::read_monster(&mut section)
       } else {
-        continue;
+        Self::read_monster(&mut section)
       };
 
       if let Some(settings) = settings {
-        sections.insert(String::from(name), settings);
+        sections.insert(String::from(name), LocomotionSettings { radius, ..settings });
       }
     }
 
@@ -102,7 +120,9 @@ impl LocomotionConfig {
     Some(LocomotionSettings {
       max_walk_speed: walk,
       max_run_speed: run,
+      acceleration: Self::DEFAULT_ACCELERATION,
       rotation_rate: Self::STALKER_ROTATION_RATE,
+      radius: Self::DEFAULT_RADIUS,
     })
   }
 
@@ -115,12 +135,27 @@ impl LocomotionConfig {
     let run: f32 = Self::read_velocity(section, Self::MONSTER_RUN_KEY)
       .and_then(|[run, _]| Self::check_speed(section, Self::MONSTER_RUN_KEY, Some(run)))
       .unwrap_or(walk);
+    let acceleration: Option<f32> = section.read(Self::MONSTER_ACCELERATION_KEY);
+    let acceleration: f32 =
+      Self::check_speed(section, Self::MONSTER_ACCELERATION_KEY, acceleration).unwrap_or(Self::DEFAULT_ACCELERATION);
 
     Some(LocomotionSettings {
       max_walk_speed: walk,
       max_run_speed: run,
+      acceleration,
       rotation_rate,
+      radius: Self::DEFAULT_RADIUS,
     })
+  }
+
+  /// Reads the radius of the body a creature `section`'s first box gives, its narrower half width, as its collision
+  /// capsule is sized; [`Self::DEFAULT_RADIUS`] without a box of one.
+  fn read_radius(section: &mut ConfigReader<'_, '_>) -> f32 {
+    section
+      .read::<Vec3>(Self::BOX_SIZE_KEY)
+      .map(|size| size.x.min(size.z))
+      .filter(|radius| *radius > 0.0)
+      .unwrap_or(Self::DEFAULT_RADIUS)
   }
 
   /// Reads the linear and angular speeds that velocity `key` starts with; `None` with an issue when missing or not a

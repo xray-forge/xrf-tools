@@ -7,9 +7,12 @@ use xrf_game_world::{Online, Store};
 use crate::formation::formation_context::FormationContext;
 use crate::formation::formation_slot::FormationSlot;
 use crate::formation::formation_type::FormationType;
+use crate::goal::move_goal::MoveGoal;
 use crate::locomotion::locomotion_config::LocomotionConfig;
 use crate::locomotion::locomotion_settings::LocomotionSettings;
-use crate::navigation::move_goal::MoveGoal;
+use crate::navigation::navigation_grid::NavigationGrid;
+use crate::navigation::navigation_location::NavigationLocation;
+use crate::navigation::navigation_raycast::NavigationRaycast;
 use crate::patrol::patrol_route::PatrolRoute;
 use crate::state::navigation_stores::NavigationStores;
 
@@ -26,8 +29,9 @@ impl FormationSlots {
 
   /// Sends each follower due, in id order, to its slot around where its commander stands, at the commander's speed,
   /// or at its own running speed while farther from the commander than the slot plus its catch-up distance; drops the
-  /// slot of one whose commander has no route, as stopped, done walking, dead, offline or released.
-  pub fn step(time: &LoopTime, context: FormationContext<'_>) {
+  /// slot of one whose commander has no route, as stopped, done walking, dead, offline or released. A slot is on the
+  /// ground of `navigation_grid`; on a level without one there is nowhere to send anyone.
+  pub fn step(time: &LoopTime, context: FormationContext<'_>, navigation_grid: Option<&NavigationGrid>) {
     let FormationContext {
       config,
       stores,
@@ -68,10 +72,23 @@ impl FormationSlots {
       let run: Option<f32> =
         Self::find_settings(&config.locomotion, objects, id).map(|settings| settings.max_run_speed);
 
-      slot.goal = Some(MoveGoal {
-        position: offset.get_position(&commander),
+      // Over the ground from the commander, so a slot past a wall or a ledge stands this side of it.
+      let ground: Option<NavigationLocation> = navigation_grid
+        .and_then(|grid| {
+          grid.raycast(
+            commander.position,
+            commander.level_vertex,
+            offset.get_position(&commander),
+          )
+        })
+        .map(|walk: NavigationRaycast| walk.location);
+
+      slot.goal = ground.map(|ground| MoveGoal {
+        position: ground.position,
+        level_vertex: Some(ground.level_vertex),
         speed: run.filter(|_| is_far_behind).unwrap_or(lead),
         acceptance_radius: MoveGoal::ACCEPTANCE_RADIUS,
+        is_stop: true,
       });
       slot.time_to_aim = Self::AIM_INTERVAL;
       Self::write_slot(&mut stores.slots, id, slot, tick);

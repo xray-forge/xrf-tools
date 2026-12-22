@@ -10,12 +10,12 @@ use crate::formation::formation_offset::FormationOffset;
 use crate::formation::formation_slot::FormationSlot;
 use crate::formation::formation_slots::FormationSlots;
 use crate::formation::formation_type::FormationType;
-use crate::navigation::move_goal::MoveGoal;
+use crate::goal::move_goal::MoveGoal;
 use crate::patrol::patrol_command::PatrolCommand;
 use crate::patrol::patrol_error::PatrolError;
 use crate::patrol::patrol_route::PatrolRoute;
 use crate::patrol::patrol_route_type::PatrolRouteType;
-use crate::tests::fixtures::{LEVEL, World, create, create_squad};
+use crate::tests::fixtures::{LEVEL, World, create, create_field, create_squad, ground_vertex};
 
 /// Creates an online living stalker at `x` metres along `+x` on the test level.
 fn stalker(world: &mut World, x: f32) -> ObjectId {
@@ -59,6 +59,8 @@ fn walk_to(position: Vec3) -> PatrolRoute {
       position,
       speed: 1.1,
       acceptance_radius: MoveGoal::ACCEPTANCE_RADIUS,
+      level_vertex: Some(ground_vertex(position)),
+      is_stop: true,
     },
   }
 }
@@ -232,6 +234,45 @@ fn sends_a_follower_at_once_then_once_a_second() {
       .expect("a goal")
       .abs_diff_eq(slot(Vec3::new(0.0, 0.0, 4.0)), 1e-6),
     "sent again after a second"
+  );
+}
+
+/// A slot a wall or a ledge parts from the commander is this side of it, on the commander's own ground.
+#[test]
+fn keeps_a_slot_on_the_ground_that_leads_to_it_from_the_commander() {
+  // A wall along z two metres behind a commander facing `+z`, whose last slots lie past it.
+  let mut world: World = World::on(create_field(Vec3::new(-5.0, 0.0, -5.0), 11, 11, |_, row| {
+    (row != 3).then_some(0)
+  }));
+  let commander: ObjectId = stalker(&mut world, 0.0);
+  let followers: Vec<ObjectId> = (1..=4).map(|x| stalker(&mut world, x as f32)).collect();
+
+  place(&mut world, commander, Vec3::ZERO, Vec3::Z);
+  world
+    .stores
+    .routes
+    .insert(commander, walk_to(Vec3::new(0.0, 0.0, 5.0)), world.time.tick);
+  FormationSlots::assign(
+    commander,
+    &followers,
+    FormationContext {
+      config: &world.config,
+      stores: &mut world.stores,
+      objects: &world.objects,
+    },
+    world.time.tick,
+  );
+  world.step_formation();
+
+  let depths: Vec<f32> = followers
+    .iter()
+    .map(|id| get_goal(&world, *id).expect("a slot").z)
+    .collect();
+
+  assert!(depths[0] < -1.0, "behind: {depths:?}");
+  assert!(
+    depths[2..].iter().all(|depth| (depth + 1.5).abs() < 0.01),
+    "at the wall: {depths:?}"
   );
 }
 

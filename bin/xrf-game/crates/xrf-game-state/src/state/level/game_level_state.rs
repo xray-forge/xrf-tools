@@ -17,7 +17,7 @@ pub struct GameLevelState {
   /// The bodies online props and creatures stand as in the physics world, made what the registry stands each step.
   pub obstacles: Obstacles,
   pub graph_level: Option<u8>,
-  /// The level's AI map, read-only; `None` for a level without one, whose creatures' heights follow their targets'.
+  /// The level's AI map, read-only; `None` for a level without one, whose creatures stand.
   pub navigation_grid: Option<NavigationGrid>,
   /// The level's identity, the hash of its AI map, which a save names its level by.
   pub identity: u64,

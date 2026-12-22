@@ -3,14 +3,14 @@ use xrf_game_objects::{ObjectId, ObjectLifecycle};
 use xrf_game_world::{Online, Store};
 
 use crate::formation::formation_slot::FormationSlot;
-use crate::navigation::move_goal::MoveGoal;
-use crate::navigation::move_status::MoveStatus;
-use crate::navigation::path_follower::PathFollower;
+use crate::goal::move_goal::MoveGoal;
+use crate::goal::move_status::MoveStatus;
+use crate::path::path_follower::PathFollower;
 use crate::patrol::patrol_route::PatrolRoute;
 
 /// Creatures' movement goals and progress in the game world: the rows of each goal source, a patrol follower's route
 /// and a formation follower's slot, which hold where they send it, and each moving creature's path to the goal it walks
-/// to. Only a source writes its row and only steering a path, so none overwrites another's.
+/// to. Only a source writes its row, and only the planner and steering a path, so none overwrites another's.
 #[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct NavigationStores {
   /// Each patrol follower's place on its patrol. xray16: `CPatrolPathManager`.

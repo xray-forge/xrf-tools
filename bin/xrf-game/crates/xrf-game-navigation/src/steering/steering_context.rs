@@ -3,12 +3,12 @@ use xrf_game_world::{Online, Store};
 use xrf_math::glam::Vec3;
 
 use crate::config::navigation_config::NavigationConfig;
-use crate::navigation::move_request::MoveRequest;
+use crate::goal::move_request::MoveRequest;
 use crate::navigation::navigation_grid::NavigationGrid;
-use crate::navigation::path_follower::PathFollower;
+use crate::path::path_follower::PathFollower;
 
-/// One creature's steering: the creature, the move and the focus picked for it among its sources, the navigation
-/// configs, whose sections' settings turn creatures, the paths, whose row of the creature it writes, the object
+/// One creature's steering: the creature, the move and the focus picked for it among its sources, how it moves now, the
+/// navigation configs, whose sections' settings limit it, the paths, whose row of the creature it writes, the object
 /// registry, read for where it stands, and the level's navigation grid, `None` for a level without one.
 pub struct SteeringContext<'a> {
   pub id: ObjectId,
@@ -16,6 +16,8 @@ pub struct SteeringContext<'a> {
   pub request: Option<MoveRequest>,
   /// Engine-space point it turns to face; `None` to face its way.
   pub focus: Option<Vec3>,
+  /// Engine-space velocity its body moved at last tick, in metres a second.
+  pub velocity: Vec3,
   pub config: &'a NavigationConfig,
   pub paths: &'a mut Store<PathFollower, Online>,
   pub objects: &'a ObjectRegistry,

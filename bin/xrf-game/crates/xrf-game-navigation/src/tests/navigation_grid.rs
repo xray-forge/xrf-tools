@@ -24,7 +24,7 @@ fn stands_a_point_on_the_flat_node_under_it() {
   let grid: NavigationGrid = navigation_grid();
 
   assert_eq!(grid.get_node_count(), 5);
-  assert_eq!(grid.get_size(), 5 * 23);
+  assert_eq!(grid.get_size(), 5 * 23 + grid.get_regions().get_size());
   assert_ground(&grid, Vec3::new(0.2, 5.0, -0.3), None, 0, 0.0);
   assert_ground(&grid, Vec3::new(2.0, -4.0, 0.0), None, 4, 1.0);
 }

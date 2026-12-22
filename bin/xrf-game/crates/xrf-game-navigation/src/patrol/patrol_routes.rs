@@ -8,9 +8,9 @@ use xrf_random::{RandomAddress, RandomStream};
 
 use crate::formation::formation_context::FormationContext;
 use crate::formation::formation_slots::FormationSlots;
+use crate::goal::move_goal::MoveGoal;
+use crate::goal::move_status::MoveStatus;
 use crate::locomotion::locomotion_settings::LocomotionSettings;
-use crate::navigation::move_goal::MoveGoal;
-use crate::navigation::move_status::MoveStatus;
 use crate::patrol::patrol_command::PatrolCommand;
 use crate::patrol::patrol_command_context::PatrolCommandContext;
 use crate::patrol::patrol_context::PatrolContext;
@@ -80,10 +80,12 @@ impl PatrolRoutes {
         let next: u32 = Self::pick_next(patrol, route, &mut random)?;
         let point: &GamePatrolPoint = patrol.points.get(usize::try_from(next).ok()?)?;
 
+        let is_stop: bool = !Self::leads_on(patrol, next, Some(route.point), route.route_type);
+
         Some(PatrolRoute {
           point: next,
           previous: Some(route.point),
-          goal: Self::create_goal(point, route.goal.speed),
+          goal: Self::create_goal(point, route.goal.speed, is_stop),
           ..route.clone()
         })
       });
@@ -125,11 +127,12 @@ impl PatrolRoutes {
     let is_onward = |link: &&GamePatrolLink| Some(link.to) != route.previous;
     let total: f32 = links.iter().filter(is_onward).map(|link| link.weight).sum();
 
+    if !Self::leads_on(patrol, route.point, route.previous, route.route_type) {
+      return None;
+    }
+
     if !links.iter().any(|link| is_onward(&link)) {
-      return match route.route_type {
-        PatrolRouteType::Continue => links.first().map(|link| link.to),
-        PatrolRouteType::Stop => None,
-      };
+      return links.first().map(|link| link.to);
     }
 
     // As X-Ray draws it: the first link whose running weight reaches a draw below the total.
@@ -272,7 +275,11 @@ impl PatrolRoutes {
         point: start,
         previous: None,
         route_type,
-        goal: Self::create_goal(point, settings.max_walk_speed),
+        goal: Self::create_goal(
+          point,
+          settings.max_walk_speed,
+          !Self::leads_on(game_patrol, start, None, route_type),
+        ),
       },
       tick,
     );
@@ -346,12 +353,24 @@ impl PatrolRoutes {
     Ok(())
   }
 
-  /// Creates the goal of walking to `point` at `speed`, reached within X-Ray's distance.
-  fn create_goal(point: &GamePatrolPoint, speed: f32) -> MoveGoal {
+  /// Whether a walk under `route_type` goes on past `patrol`'s point `point` come to from `previous`.
+  fn leads_on(patrol: &GamePatrol, point: u32, previous: Option<u32>, route_type: PatrolRouteType) -> bool {
+    let links: &[GamePatrolLink] = patrol.get_links(point);
+
+    match route_type {
+      PatrolRouteType::Continue => !links.is_empty(),
+      PatrolRouteType::Stop => links.iter().any(|link| Some(link.to) != previous),
+    }
+  }
+
+  /// Creates the goal of walking to `point` at `speed`, reached within X-Ray's distance, and stopped at when `is_stop`.
+  fn create_goal(point: &GamePatrolPoint, speed: f32, is_stop: bool) -> MoveGoal {
     MoveGoal {
       position: point.position,
+      level_vertex: point.level_vertex,
       speed,
       acceptance_radius: MoveGoal::ACCEPTANCE_RADIUS,
+      is_stop,
     }
   }
 }

@@ -206,7 +206,7 @@ impl GameLevelLoader {
   pub(crate) fn read_map(tree: &GameFileSystem, level_name: &str) -> XrfResult<GameLevelMap> {
     let started: Instant = Instant::now();
     let Some(bytes) = tree.read_ai_map(level_name)? else {
-      log::info!("Navigation grid: '{level_name}' has no AI map, so creatures walk toward their targets' heights");
+      log::info!("Navigation grid: '{level_name}' has no AI map, so its creatures stand");
 
       return Ok(GameLevelMap {
         grid: None,
@@ -226,8 +226,9 @@ impl GameLevelLoader {
     let grid: NavigationGrid = NavigationGrid::new(file.header, nodes).map_err(unread)?;
 
     log::info!(
-      "Navigation grid: '{level_name}' has {} AI map nodes, {:.1} MB kept, read in {:.1?}",
+      "Navigation grid: '{level_name}' has {} AI map nodes in {} regions, {:.1} MB kept, read in {:.1?}",
       grid.get_node_count(),
+      grid.get_region_count(),
       grid.get_size() as f64 / 1_048_576.0,
       started.elapsed()
     );

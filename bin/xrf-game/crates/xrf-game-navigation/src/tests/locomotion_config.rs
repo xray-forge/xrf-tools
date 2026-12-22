@@ -15,7 +15,9 @@ fn reads_a_stalkers_speeds_through_its_movement_speeds_section_and_a_monsters_fr
     Some(&LocomotionSettings {
       max_walk_speed: 1.1,
       max_run_speed: 3.0,
+      acceleration: LocomotionConfig::DEFAULT_ACCELERATION,
       rotation_rate: PI,
+      radius: LocomotionConfig::DEFAULT_RADIUS,
     })
   );
   assert_eq!(
@@ -23,7 +25,9 @@ fn reads_a_stalkers_speeds_through_its_movement_speeds_section_and_a_monsters_fr
     Some(&LocomotionSettings {
       max_walk_speed: 1.45,
       max_run_speed: 6.5,
+      acceleration: 2.5,
       rotation_rate: 2.5,
+      radius: 0.3,
     })
   );
   // The speeds section and the knife name no creature of their own.

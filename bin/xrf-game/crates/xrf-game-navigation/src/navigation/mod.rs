@@ -1,9 +1,7 @@
-//! Navigation layer: a creature's goal, its way there over the level's AI map and how the walk stands.
+//! Navigation layer: a level's AI map, asked for the ground under a point and what a straight walk over it meets.
 
-pub(crate) mod move_goal;
-pub(crate) mod move_request;
-pub(crate) mod move_status;
+pub(crate) mod navigation_cell;
+pub(crate) mod navigation_filter;
 pub(crate) mod navigation_grid;
 pub(crate) mod navigation_location;
 pub(crate) mod navigation_raycast;
-pub(crate) mod path_follower;

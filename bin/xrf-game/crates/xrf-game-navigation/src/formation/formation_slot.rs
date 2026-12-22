@@ -4,7 +4,7 @@ use xrf_game_archive::Archived;
 use xrf_game_objects::ObjectId;
 
 use crate::formation::formation_type::FormationType;
-use crate::navigation::move_goal::MoveGoal;
+use crate::goal::move_goal::MoveGoal;
 
 /// A follower's place in its commander's formation, where it is sent and when it is next sent there.
 #[derive(Clone, Copy, Debug, PartialEq, Archived)]

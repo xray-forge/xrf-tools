@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xrf_game_archive::Archived;
 
-use crate::navigation::move_goal::MoveGoal;
+use crate::goal::move_goal::MoveGoal;
 use crate::patrol::patrol_route_type::PatrolRouteType;
 
 /// An object's place on the patrol it follows: the point it walks to and the one it came from.
