@@ -616,7 +616,6 @@ impl World {
         objects,
         config: &self.config,
         stores: &self.stores,
-        navigation_grid: Some(&self.grid),
       },
     );
   }

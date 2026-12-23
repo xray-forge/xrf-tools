@@ -74,14 +74,15 @@ fn finds_no_ground_over_a_cell_without_a_node_or_off_the_grid() {
 }
 
 #[test]
-fn picks_of_stacked_floors_the_highest_under_the_point_else_the_lowest_over_it() {
+fn picks_of_stacked_floors_the_highest_no_more_than_a_step_over_the_feet_else_the_lowest() {
   let grid: NavigationGrid = navigation_grid();
   let at = |y: f32| Vec3::new(0.0, y, 1.0);
 
   assert_ground(&grid, at(0.5), None, 1, 0.0);
   assert_ground(&grid, at(3.2), None, 2, 3.0);
-  // The floor under wins over a nearer one above, as the engine's lookup has it.
-  assert_ground(&grid, at(2.9), None, 1, 0.0);
+  // Feet the level's faces hold a little under the upper floor stand on it; from further under it, on the lower.
+  assert_ground(&grid, at(2.9), None, 2, 3.0);
+  assert_ground(&grid, at(1.4), None, 1, 0.0);
   assert_ground(&grid, at(-1.0), None, 1, 0.0);
 }
 

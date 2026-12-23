@@ -117,7 +117,7 @@ impl Movement {
       character: _,
       physics,
       ladders,
-      floor: _,
+      floor,
       objects,
       time_factor,
       events,
@@ -204,10 +204,19 @@ impl Movement {
 
     let stride: Option<MovementStep> = body.strides.take(body.walk.footing.as_ref());
     let teleport: Option<TeleportCause> = body.teleport.take();
-    // Movement follows no graph vertex or level of its own: the creature keeps those the game teleported it to.
+    let feet: Vec3 = body.get_feet();
+    let left: ObjectPlace = Self::get_place(objects, id)?;
+    // A jump would take the creature for one on the floor over its head, so only ground or a pose changes its node.
+    let is_placed: bool = teleport.is_some() || body.walk.is_on_ground();
+    // Movement follows no graph vertex or level of its own: the creature keeps those the game teleported it to. Off the
+    // map it keeps the node it left.
     let place: ObjectPlace = ObjectPlace {
-      position: body.get_feet(),
-      ..Self::get_place(objects, id)?
+      position: feet,
+      level_vertex: floor
+        .filter(|_| is_placed)
+        .and_then(|floor| floor.find_standing(feet))
+        .map_or(left.level_vertex, |ground| Some(ground.level_vertex)),
+      ..left
     };
 
     // todo: write the creature's facing into its record, in the spawn's angles, once a save or a system reads it.

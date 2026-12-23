@@ -29,6 +29,10 @@ impl NavFloor for TestFloor {
     })
   }
 
+  fn find_standing(&self, _: Vec3) -> Option<NavFloorLocation> {
+    None
+  }
+
   fn find_landing(&self, _: Vec3) -> Option<NavFloorLocation> {
     None
   }

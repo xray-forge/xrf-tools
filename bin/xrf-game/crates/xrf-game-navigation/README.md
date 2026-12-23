@@ -129,9 +129,10 @@ past the last slot stand still.
 - **Walking it:** `NavigationGrid::raycast` goes straight over the level's `level.ai` from cell to linked cell, so a
   creature never leaves the map or passes a wall it marks. A link is crossed whatever its height; a corner only where
   the links lead both ways round it. Movement walks bodies by the same ray, which the game lends it as its `NavFloor`.
-- **Node lookup:** `NavigationGrid::find_node` tries the last node first, then its four neighbours, then a binary search
-  over the sorted cells. With stacked floors in one cell, it takes the highest at or below the point, else the lowest
-  above it, as X-Ray does.
+- **Node lookup:** `NavigationGrid::project_point` gives the ground at a creature's feet. It tries the last node first,
+  then its four neighbours, then a binary search over the sorted cells. With stacked floors in one cell, it takes the
+  highest no more than 1.5 m over the feet, else the lowest. Feet a few centimetres under a deck's map so stand on the
+  deck, not in the hold below. Floors a body stands between are farther apart than that.
 - **Standing and landing:** `find_standing` gives the node a creature stands on, and `find_landing` the one it walks on
   from after a fall, up to a cell beside its feet. Both take only floors from 1.5 m over the feet to 4 m under them, the
   heights links lead over. A creature farther off is off the map, and its walk fails. `find_below` lists the floors

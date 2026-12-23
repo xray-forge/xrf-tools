@@ -97,10 +97,12 @@ impl NavigationGrid {
     Some(self.stand_on(index, &node, self.clamp_to_cell(&node, position)))
   }
 
-  /// The ground under `position`: the node covering its cell, by [`Self::find_node`], and its plane's height there;
-  /// `None` off the grid or over a cell with no node (Unreal `ProjectPointToNavigation`).
+  /// The ground at feet at `position`: the node covering their cell, by [`Self::find_node`], and its plane's height
+  /// there; `None` off the grid or over a cell with no node (Unreal `ProjectPointToNavigation`). A floor no further
+  /// over the feet than links climb comes before one below, as the map and the level's faces differ by centimetres and
+  /// floors stack a body's height apart.
   pub fn project_point(&self, position: Vec3, hint: Option<u32>) -> Option<NavigationLocation> {
-    let index: u32 = self.find_node(position, hint)?;
+    let index: u32 = self.find_node(position + Vec3::Y * Self::MOST_CLIMB, hint)?;
     let node: LevelAiNode = self.nodes.get_node(index as usize)?;
 
     Some(self.stand_on(index, &node, position))
@@ -115,8 +117,8 @@ impl NavigationGrid {
   }
 
   /// The ground a creature that landed with its feet at `position` walks on from: under it, or beside it within a cell
-  /// where its own has no node, as against a wall; `None` where there is none within the heights links lead over. A
-  /// floor just over the feet comes before one below, as the map and the level's faces differ by centimetres.
+  /// where its own has no node, as against a wall, the floor chosen as [`Self::project_point`] does; `None` where there
+  /// is none within the heights links lead over.
   pub fn find_landing(&self, position: Vec3) -> Option<NavigationLocation> {
     self
       .find_nearest(position + Vec3::Y * Self::MOST_CLIMB)
@@ -158,7 +160,7 @@ impl NavigationGrid {
   /// neighbours holds the cell, keeping a walker on the floor it walks. Otherwise the cell's nodes are found by binary
   /// search and, where floors stack, the highest whose plane is at or under the point wins, else the lowest over it
   /// (xray16: `CLevelGraph::vertex_id`).
-  pub fn find_node(&self, position: Vec3, hint: Option<u32>) -> Option<u32> {
+  pub(crate) fn find_node(&self, position: Vec3, hint: Option<u32>) -> Option<u32> {
     let cell: u32 = self.find_cell(position.x, position.z)?;
 
     if let Some(index) = hint

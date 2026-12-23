@@ -120,7 +120,8 @@ impl GameState {
           .level
           .navigation_grid
           .as_ref()
-          .and_then(|grid| grid.find_node(feet, standing.level_vertex)),
+          .and_then(|grid| grid.project_point(feet, None))
+          .map(|ground| ground.level_vertex),
       },
       TeleportCause::LevelStart,
     )

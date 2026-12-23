@@ -15,6 +15,10 @@ impl NavFloor for GameNavFloor<'_> {
       .map(|walk| Self::to_floor(walk.location))
   }
 
+  fn find_standing(&self, feet: Vec3) -> Option<NavFloorLocation> {
+    self.grid.find_standing(feet, None).map(Self::to_floor)
+  }
+
   fn find_landing(&self, feet: Vec3) -> Option<NavFloorLocation> {
     self.grid.find_landing(feet).map(Self::to_floor)
   }

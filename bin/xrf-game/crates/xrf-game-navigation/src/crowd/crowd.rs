@@ -116,14 +116,7 @@ impl Crowd {
     Some(CrowdBody {
       id,
       position: place.position,
-      // The player's node is where it arrived.
-      level_vertex: if is_player {
-        context
-          .navigation_grid
-          .and_then(|grid| grid.find_node(place.position, None))
-      } else {
-        place.level_vertex
-      },
+      level_vertex: place.level_vertex,
       velocity,
       radius: context
         .config

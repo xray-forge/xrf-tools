@@ -19,9 +19,11 @@ Each step's `MovementContext` lends:
   writes for vitals to spend.
 
 Each step writes the creature's feet position to the registry: as a move, or as a teleport for its cause when the body
-was posed or recovered from a fall out of the level since the last step. Movement knows nothing about graph levels. On a
-new game or level entry, the game teleports the record and `CharacterBody::enter_level` stands the camera at eye height
-over the arrival point. `Movement::forget` removes released or offline bodies from the physics world.
+was posed or recovered from a fall out of the level since the last step. With the position goes the AI-map node under it
+(`NavFloor::find_standing`), the player's too; off the map and in the air the record keeps the node it left. Movement
+knows nothing about graph levels. On a new game or level entry, the game teleports the record and
+`CharacterBody::enter_level` stands the camera at eye height over the arrival point. `Movement::forget` removes
+released or offline bodies from the physics world.
 
 ## Commands and input
 

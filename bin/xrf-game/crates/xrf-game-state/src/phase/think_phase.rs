@@ -71,7 +71,6 @@ impl GameState {
             objects,
             config: &self.static_data.navigation,
             stores: &stores.navigation,
-            navigation_grid: self.level.navigation_grid.as_ref(),
           },
         );
       }
