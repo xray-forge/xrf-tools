@@ -18,7 +18,7 @@ pub struct CreatureShape {
 }
 
 impl CreatureShape {
-  /// The speed for a section naming none: what a hand grenade gives a man some 4 m away.
+  /// The speed for a section naming none: what the weaker hand grenade gives a man 5 m away.
   pub const KNOCKDOWN_SPEED: f32 = 0.8;
 
   /// The factor for a section naming none, as every shipped creature has it but the largest.

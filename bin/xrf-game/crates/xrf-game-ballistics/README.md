@@ -59,7 +59,9 @@ Random draws come from one stream per tick, keyed by the game seed.
   body half behind a wall half the blast.
 - Each level face between takes the share its material's shoot factor names, as it does of a bullet, so a bush shelters
   no one and stone does. Bodies and obstacles shelter nothing.
-- A body is thrown away from the blast and up by `up_throw_factor`.
+- A body is thrown away from the blast and up by `up_throw_factor`, at twice the section's `blast_impulse`. Of the
+  living, X-Ray's impulses move its actor alone, and by them a grenade would knock down only those it kills. The power
+  is as configured.
 
 A blast is the wave alone: fragments, light, particles and sound are not built.
 

@@ -93,11 +93,15 @@ fn hits_bodies_in_reach_harder_the_nearer_and_throws_them_away_and_up() {
   );
 
   assert_eq!(hits.len(), 3, "the farthest is out of reach");
-  assert_eq!((hits[0].power, hits[0].impulse), (3.0, 150.0), "whole within the body");
+  assert_eq!(
+    (hits[0].power, hits[0].impulse),
+    (3.0, 300.0),
+    "whole within the body, thrown twice as hard as its section names"
+  );
   assert!(hits[0].power > hits[1].power && hits[1].power > hits[2].power);
 
   for hit in &hits {
-    assert!((hit.impulse / hit.power - 50.0).abs() < 1e-3, "both fall alike");
+    assert!((hit.impulse / hit.power - 100.0).abs() < 1e-3, "both fall alike");
     assert!(
       hit.direction.is_normalized() && hit.direction.y > 0.6,
       "{}",

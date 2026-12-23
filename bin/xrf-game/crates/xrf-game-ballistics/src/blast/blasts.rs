@@ -18,6 +18,10 @@ impl Blasts {
   /// How much weaker a blast is at its radius than at its centre (`exp_dist_extinction_factor`).
   const EDGE_FALLOFF: f32 = 3.0;
 
+  /// Times its section's impulse a blast throws by. X-Ray's impulses, which of the living move its actor alone, knock a
+  /// man down only so near that the blast kills him; twice as hard, a grenade fells those it leaves alive.
+  const IMPULSE_SCALE: f32 = 2.0;
+
   /// Metres over its place a blast goes off at, clear of the ground it lies on (`CExplosive::ExplodeParams`).
   const LIFT: f32 = 0.1;
 
@@ -71,7 +75,7 @@ impl Blasts {
           power: config.power * share,
           armor_piercing: 0.0,
           direction: (away + Vec3::Y * config.up_throw).normalize_or(Vec3::Y),
-          impulse: config.impulse * share,
+          impulse: config.impulse * Self::IMPULSE_SCALE * share,
         });
       }
 
