@@ -1,8 +1,7 @@
 use std::sync::Arc;
 
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::{ObjectId, ObjectRecord};
-use xrf_math::glam::Vec3;
+use xrf_game_objects::ObjectId;
 use xrf_random::{RandomAddress, RandomStream};
 
 use crate::gait::creature_gait::CreatureGait;
@@ -11,7 +10,6 @@ use crate::motion::animation_config::AnimationConfig;
 use crate::motion::creature_cycle::CreatureCycle;
 use crate::motion::creature_motion::CreatureMotion;
 use crate::motion::creature_motions_context::CreatureMotionsContext;
-use crate::motion::creature_stride::CreatureStride;
 use crate::motion::motion_lead::MotionLead;
 use crate::state::animation_stores::AnimationStores;
 
@@ -33,10 +31,10 @@ impl CreatureMotions {
   /// Draw domain of a death motion, keyed by the creature and the tick it died on.
   pub const DEATH_DOMAIN: u64 = RandomAddress::domain("animation.death");
 
-  /// Measures each walking creature's speed in the level's plane since the last step, zero for one new or placed, and
-  /// begins its cycle again where it changes or keeps it at the new rate. A dead creature begins a death motion at rate
-  /// 1 on the tick it is first seen dead and keeps it, the motion holding its last frame, offline too. One another
-  /// system leads plays what that asks instead, dead or not.
+  /// Reads how fast each walking creature went over the step, and begins its cycle again where that changes it or keeps
+  /// it at the new rate. A dead creature begins a death motion at rate 1 on the tick it is first seen dead and keeps
+  /// it, the motion holding its last frame, offline too. One another system leads plays what that asks instead, dead
+  /// or not.
   pub fn step(
     time: &LoopTime,
     CreatureMotionsContext {
@@ -44,15 +42,11 @@ impl CreatureMotions {
       stores,
       objects,
       find_lead,
+      find_speed,
       seed,
     }: CreatureMotionsContext<'_>,
   ) {
-    let AnimationStores {
-      motions,
-      corpses,
-      strides,
-    } = stores;
-    let seconds: f32 = time.step.as_secs_f32();
+    let AnimationStores { motions, corpses } = stores;
 
     for (id, _) in objects.get_online().iter() {
       let Some(record) = objects.get_records().get(id) else {
@@ -61,11 +55,6 @@ impl CreatureMotions {
       let Some((kind, gait)) = config.find_gait(&record.class, &record.section) else {
         continue;
       };
-      let stride: CreatureStride = CreatureStride {
-        position: record.position,
-        teleports: objects.get_teleports(id).count,
-      };
-      let last: Option<CreatureStride> = strides.insert(id, stride, time.tick);
       let current: Option<&CreatureMotion> = motions.get(id).filter(|motion| motion.kind == kind);
       let lead: Option<MotionLead> = find_lead(id);
 
@@ -112,16 +101,10 @@ impl CreatureMotions {
 
       corpses.remove(id);
 
-      let speed: f32 = match last {
-        Some(last) if last.teleports == stride.teleports && seconds > 0.0 => {
-          Self::get_plane_distance(record, last.position) / seconds
-        }
-        _ => 0.0,
-      };
       let (cycle, rate): (CreatureCycle, f32) = match lead {
         Some(MotionLead::Stagger(motion)) => (CreatureCycle::Stagger(motion), 1.0),
         Some(MotionLead::Stand | MotionLead::Hold) => (CreatureCycle::Idle, 1.0),
-        None => Self::choose_cycle(kind, gait, speed),
+        None => Self::choose_cycle(kind, gait, find_speed(id)),
       };
 
       match current {
@@ -195,12 +178,5 @@ impl CreatureMotions {
     };
 
     (cycle, rate)
-  }
-
-  /// Returns how far `record` stands from `position` in the level's plane.
-  fn get_plane_distance(record: &ObjectRecord, position: Vec3) -> f32 {
-    let moved: Vec3 = record.position - position;
-
-    Vec3::new(moved.x, 0.0, moved.z).length()
   }
 }

@@ -1,7 +1,5 @@
 //! Launches creatures and the player off their feet: they fall by the level's collision and go on from where they land.
 
-use xrf_game_collision::CreatureShapes;
-use xrf_game_config::ConfigFile;
 use xrf_game_contract::MoveInput;
 use xrf_game_loop::{LoopState, LoopStepper};
 use xrf_game_movement::{MovementEvent, MovementLanding, MovementMode, Mover, MoverEvent};
@@ -13,6 +11,7 @@ use xrf_math::Vector3d;
 use xrf_math::glam::{Quat, Vec3};
 use xrf_physics::{ObstacleMotion, ObstaclePart, ObstaclePlace, ObstacleShape, PhysicsLevel, PhysicsWorld};
 
+use crate::fixtures::fixture_falls::creature_shapes;
 use crate::fixtures::fixture_states::{
   GRID_ROWS, STEP, follow_patrol, navigation_grid_over, patrol_state, player_id, reload, static_data_mut, walker_id,
   walking_state,
@@ -85,13 +84,7 @@ fn ledge_state(physics: PhysicsWorld, is_missing: impl Fn(u32) -> bool) -> GameS
     row if is_missing(row) => None,
     _ => Some(0),
   }));
-  static_data_mut(&mut state).creature_shapes = CreatureShapes::read(
-    &ConfigFile::parse(
-      "system.ltx",
-      "[stalker]\nph_box0_center = 0.0, 0.9, 0.0\nph_box0_size = 0.35, 0.9, 0.35\n",
-    )
-    .expect("the configs"),
-  );
+  static_data_mut(&mut state).creature_shapes = creature_shapes();
   state.world.objects.teleport_to(
     walker_id(),
     ObjectPlace {

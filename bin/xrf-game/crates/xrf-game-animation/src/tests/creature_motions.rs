@@ -3,9 +3,7 @@ use std::time::Duration;
 
 use xrf_collections::BTreeMap;
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::{
-  ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching, TeleportCause,
-};
+use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
@@ -58,6 +56,7 @@ fn motions() -> FixtureMotions {
       )]))),
     },
     stores: AnimationStores::default(),
+    speed: 0.0,
   }
 }
 
@@ -105,25 +104,13 @@ fn step_led(motions: &mut FixtureMotions, objects: &mut ObjectRegistry, tick: u6
       stores: &mut motions.stores,
       objects,
       find_lead: &|_| lead.cloned(),
+      find_speed: &|_| motions.speed,
       seed: SEED,
     },
   );
 }
 
-/// Moves `id` by `offset`, as locomotion does.
-fn shift(objects: &mut ObjectRegistry, id: ObjectId, offset: Vec3) {
-  let place: ObjectPlace = objects.get_place(id).expect("a place");
-
-  objects.move_to(
-    id,
-    ObjectPlace {
-      position: place.position + offset,
-      ..place
-    },
-  );
-}
-
-/// Steps `id` along `x` at `speed` metres a second from tick `from` for `ticks`, and returns its motion.
+/// Steps `id` going at `speed` metres a second from tick `from` for `ticks`, and returns its motion.
 fn walk(
   motions: &mut FixtureMotions,
   objects: &mut ObjectRegistry,
@@ -132,10 +119,13 @@ fn walk(
   from: u64,
   ticks: u64,
 ) -> CreatureMotion {
+  motions.speed = speed;
+
   for tick in from..from + ticks {
-    shift(objects, id, Vec3::new(speed * STEP.as_secs_f32(), 0.0, 0.0));
     step(motions, objects, tick);
   }
+
+  motions.speed = 0.0;
 
   motions.get_motion(id).expect("a motion").clone()
 }
@@ -298,32 +288,6 @@ fn keeps_how_far_a_cycle_played_when_its_rate_changes() {
   assert_eq!(motion.started, 100);
   assert!((motion.get_played(200, STEP) - 1.0).abs() < 1e-6);
   assert!((motion.get_played(250, STEP) - 2.0).abs() < 1e-6);
-}
-
-#[test]
-fn a_placed_creature_stands_for_the_step() {
-  let mut objects: ObjectRegistry = ObjectRegistry::default();
-  let mut motions: FixtureMotions = motions();
-  let id: ObjectId = create(&mut objects, "stalker", ClsId::AiStlS);
-
-  step(&mut motions, &mut objects, 0);
-
-  let place: ObjectPlace = objects.get_place(id).expect("a place");
-
-  objects.teleport_to(
-    id,
-    ObjectPlace {
-      position: Vec3::new(100.0, 0.0, 0.0),
-      ..place
-    },
-    TeleportCause::Pose,
-  );
-  step(&mut motions, &mut objects, 1);
-
-  assert_eq!(
-    motions.get_motion(id).map(|motion| &motion.cycle),
-    Some(&CreatureCycle::Idle)
-  );
 }
 
 #[test]

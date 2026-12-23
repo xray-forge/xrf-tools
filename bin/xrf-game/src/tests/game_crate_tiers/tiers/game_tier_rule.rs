@@ -123,6 +123,16 @@ fn counts_normal_dev_and_build_edges_alike() {
 }
 
 #[test]
+fn lets_a_crate_name_itself() {
+  let node: CrateNode = CrateNode::fixture("xrf-game-alpha", Some("system"));
+  let graph: CrateGraph = CrateGraph {
+    crates: vec![node.naming("xrf-game-alpha", "[dev-dependencies]")],
+  };
+
+  assert_eq!(graph.list_violations(), Vec::<String>::new());
+}
+
+#[test]
 fn names_the_manifest_table_edge_rule_and_fixes_of_a_refused_edge() {
   let graph: CrateGraph = CrateGraph {
     crates: vec![

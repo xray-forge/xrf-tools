@@ -12,8 +12,8 @@ The crate keeps no state. Rows live in the game world's `AnimationStores`; gaits
 stalker and monster whose section can walk: its kind, its cycle (idle, walk or run), the tick the cycle began, its
 playback rate, and how far it had played when the rate last changed.
 
-- **Speed** is measured in the level's plane since the last step. A creature that just came online or was teleported
-  counts as standing for that step.
+- **Speed** is what the system that moves creatures moved each at over the step, in the level's plane, lent through
+  `CreatureMotionsContext::find_speed`. A teleport is no speed.
 - **Cycle:** idle below 0.1 m/s, walk below the midpoint of the section's walking and running speeds, run above it.
   The idle threshold is wider than X-Ray's, because a creature settling on the ground creeps between ticks.
 - **Rate:** a stalker always plays at rate 1. A monster plays at its speed divided by its section's speed, plus 0.5

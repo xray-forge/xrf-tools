@@ -60,7 +60,8 @@ impl CrateGraph {
   }
 
   /// Every manifest breaking the tiers, by crate in the graph's order: a crate with no tier or an unknown one, then
-  /// each edge to a tier its row does not name. An edge from or to a crate of no known tier is left to that crate's.
+  /// each edge to a tier its row does not name. An edge from or to a crate of no known tier is left to that crate's,
+  /// and one naming itself, as benches reach their crate's fixtures, leaves no tier.
   fn find_violations(&self) -> Vec<TierViolation<'_>> {
     let mut violations: Vec<TierViolation<'_>> = Vec::new();
 
@@ -69,7 +70,7 @@ impl CrateGraph {
         continue;
       };
 
-      for edge in &from.edges {
+      for edge in from.edges.iter().filter(|edge| edge.name != from.name) {
         let named: Option<&'static Tier> = self
           .crates
           .iter()

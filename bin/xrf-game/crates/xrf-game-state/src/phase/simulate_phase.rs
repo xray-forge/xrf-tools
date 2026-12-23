@@ -3,6 +3,7 @@ use xrf_game_alife::{Alife, AlifeContext};
 use xrf_game_animation::{AnimationStores, CreatureMotions, CreatureMotionsContext};
 use xrf_game_body::CreatureBodiesContext;
 use xrf_game_loop::{LoopSystem, LoopTime};
+use xrf_game_movement::Mover;
 use xrf_game_sound::{MaterialContact, MaterialSounds, MaterialSoundsContext};
 use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
@@ -77,7 +78,7 @@ impl GameState {
         )?;
       }
       SimulateSystem::Animation => {
-        // Lent out of the stores, whose falls and staggers lead the motions.
+        // Lent out of the stores, whose movers, falls and staggers lead the motions.
         let mut animation: AnimationStores = std::mem::take(&mut self.world.stores.animation);
 
         CreatureMotions::step(
@@ -87,6 +88,11 @@ impl GameState {
             stores: &mut animation,
             objects: &self.world.objects,
             find_lead: &|id| self.world.stores.find_motion_lead(id, time),
+            find_speed: &|id| {
+              let mover: Option<&Mover> = self.world.stores.movers.get(id);
+
+              mover.map_or(0.0, |mover| mover.get_velocity().with_y(0.0).length())
+            },
             seed: self.world.random.get_seed(),
           },
         );

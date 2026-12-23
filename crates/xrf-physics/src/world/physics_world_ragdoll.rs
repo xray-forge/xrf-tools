@@ -19,6 +19,10 @@ impl PhysicsWorld {
   /// Most a part of a ragdoll spins at, in radians a second: just within the engine's limit, which it may round past.
   const MOST_PART_SPIN: f32 = oxijolt::limits::MAX_ANGULAR_VELOCITY * 0.999;
 
+  /// Contacts kept room for a part of a ragdoll: the most it has with two bodies, 32 with each. One in a heap touches
+  /// more bodies at a point or two each.
+  const PART_CONTACTS: u32 = 64;
+
   /// Drops `ragdolls` for `step` seconds against the level's solid faces, `still` and one another, writing where each
   /// part ends and how it moves.
   ///
@@ -45,8 +49,19 @@ impl PhysicsWorld {
     cluster: RagdollCluster<'_, '_>,
     still: &[StillBody<'_>],
   ) -> XrfResult {
+    let still: Vec<&StillBody<'_>> = still
+      .iter()
+      .filter(|body| cluster.meets(&StepBounds::of_still(body)))
+      .collect();
+    let parts: u32 = cluster.ragdolls.iter().map(|ragdoll| ragdoll.parts.len() as u32).sum();
+    // The level is one more.
+    let bodies: u32 = parts + still.len() as u32 + 1;
+    // Worlds are made and freed one at a time, each the slower the more it has room for.
     let settings: WorldSettings = WorldSettings::default()
       .gravity(JoltVectors::create_vector(Self::GRAVITY))
+      .max_bodies(bodies)
+      .max_body_pairs(bodies.saturating_mul(bodies))
+      .max_contact_constraints(parts.saturating_mul(Self::PART_CONTACTS))
       .single_threaded();
     let mut world: oxijolt::PhysicsWorld = oxijolt::PhysicsWorld::new(settings).map_err(Self::create_error)?;
 
@@ -56,7 +71,7 @@ impl PhysicsWorld {
         .map_err(Self::create_error)?;
     }
 
-    for body in still.iter().filter(|body| cluster.meets(&StepBounds::of_still(body))) {
+    for body in still {
       world
         .create_body(
           body.shape.get_shape(),

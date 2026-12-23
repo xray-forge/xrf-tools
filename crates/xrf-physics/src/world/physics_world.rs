@@ -3,7 +3,8 @@ use std::sync::Arc;
 
 use oxijolt::{
   Activation, BodyId, BodySettings, CharacterId, CharacterSettings, CollideShape, CollideShapeHit,
-  ExtendedUpdateSettings, GroundState as JoltGroundState, Quat, QueryFilter, RayCast, RayCastHit, Shape, WorldSettings,
+  ExtendedUpdateSettings, GroundState as JoltGroundState, ObjectLayer, Quat, QueryFilter, RayCast, RayCastHit, Shape,
+  WorldSettings,
 };
 use xrf_collections::BTreeMap;
 use xrf_error::{XrfError, XrfResult};
@@ -53,13 +54,19 @@ impl PhysicsWorld {
   /// Largest absolute value of each coordinate a character or body may stand at, in metres.
   pub const MAX_POSITION: f32 = oxijolt::limits::MAX_POSITION;
 
+  /// The layers the level's faces are in, which a query about them alone keeps to, passing by creatures.
+  const LEVEL_LAYERS: &'static [ObjectLayer] = &[ObjectLayer::NON_MOVING];
+
   /// Creates an empty world.
   ///
   /// # Errors
   ///
   /// Returns an error when the engine cannot start.
   pub fn new() -> XrfResult<Self> {
-    let settings: WorldSettings = WorldSettings::default().gravity(JoltVectors::create_vector(Self::GRAVITY));
+    // Nothing here falls or is pushed, so a step only sorts what moved: no work for threads of its own.
+    let settings: WorldSettings = WorldSettings::default()
+      .gravity(JoltVectors::create_vector(Self::GRAVITY))
+      .single_threaded();
 
     Ok(Self {
       world: oxijolt::PhysicsWorld::new(settings).map_err(Self::create_error)?,
@@ -293,7 +300,9 @@ impl PhysicsWorld {
       ObstacleMotion::Kinematic => BodySettings::new_kinematic(),
     }
     .position(JoltVectors::create_position(place.position))
-    .rotation(JoltVectors::create_rotation(place.rotation));
+    .rotation(JoltVectors::create_rotation(place.rotation))
+    // Nothing here is pushed, and a body awake looks for whom it pushes on every step it moved in.
+    .activation(Activation::DontActivate);
 
     self
       .world
@@ -368,7 +377,12 @@ impl PhysicsWorld {
     let is_level = move |body: BodyId| level.contains(&Some(body));
     let hits: Vec<RayCastHit> = self
       .world
-      .cast_ray_all(&ray, &QueryFilter::new().body_filter(&is_level))
+      .cast_ray_all(
+        &ray,
+        &QueryFilter::new()
+          .object_layers(Self::LEVEL_LAYERS)
+          .body_filter(&is_level),
+      )
       .map_err(Self::create_error)?;
 
     // The level's compounds name each child's material in its user data.
@@ -406,7 +420,12 @@ impl PhysicsWorld {
     Ok(
       self
         .world
-        .cast_ray(&ray, &QueryFilter::new().body_filter(&is_solid))
+        .cast_ray(
+          &ray,
+          &QueryFilter::new()
+            .object_layers(Self::LEVEL_LAYERS)
+            .body_filter(&is_solid),
+        )
         .map_err(Self::create_error)?
         .map(|hit| hit.distance),
     )
@@ -437,7 +456,9 @@ impl PhysicsWorld {
         )
         // A face whose plane the box's centre is past is still in the box.
         .collide_with_back_faces(true),
-        &QueryFilter::new().body_filter(&is_solid),
+        &QueryFilter::new()
+          .object_layers(Self::LEVEL_LAYERS)
+          .body_filter(&is_solid),
       )
       .map_err(Self::create_error)?;
 
@@ -486,7 +507,7 @@ impl PhysicsWorld {
           Quat::IDENTITY,
         )
         .collide_with_back_faces(true),
-        &QueryFilter::new().body_filter(&keep),
+        &QueryFilter::new().object_layers(Self::LEVEL_LAYERS).body_filter(&keep),
       )
       .map_err(Self::create_error)?;
 

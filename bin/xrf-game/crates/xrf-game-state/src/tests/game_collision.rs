@@ -3,9 +3,7 @@
 use std::time::Duration;
 
 use xrf_game_archive::StateReadNote;
-use xrf_game_collision::CreatureShapes;
 use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
-use xrf_game_config::ConfigFile;
 use xrf_game_contract::{MovementAction, MovementInputKind};
 use xrf_game_loop::LoopStepper;
 use xrf_game_movement::MovementInput;
@@ -13,6 +11,7 @@ use xrf_game_objects::{ObjectCreature, ObjectId, ObjectItem, ObjectVisual};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
+use crate::fixtures::fixture_falls::creature_shapes;
 use crate::fixtures::fixture_states::{LEVEL, player_control, player_id, record, static_data_mut, walking_state};
 use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_control::GameControl;
@@ -103,17 +102,6 @@ fn stops_the_player_at_an_item_lying_on_the_floor_and_lets_it_pass_once_the_item
   assert!(walk(carried).z > AHEAD.z + 1.0, "past where it lay");
 }
 
-/// The body forms of the fixtures' creatures: a stalker's.
-fn shapes() -> CreatureShapes {
-  CreatureShapes::read(
-    &ConfigFile::parse(
-      "system.ltx",
-      "[stalker]\nph_box0_center = 0.0, 0.9, 0.0\nph_box0_size = 0.35, 0.9, 0.35\n",
-    )
-    .expect("the configs"),
-  )
-}
-
 #[test]
 fn stops_the_player_at_a_living_stalker_and_lets_it_pass_a_dead_one() {
   let stalker_at = |health: f32| {
@@ -121,7 +109,7 @@ fn stops_the_player_at_a_living_stalker_and_lets_it_pass_a_dead_one() {
     let stalker: ObjectId = add(&mut game, "guard", ClsId::AiStlS, AHEAD, None);
 
     game.world.objects.set_creature(stalker, ObjectCreature { health });
-    static_data_mut(&mut game).creature_shapes = shapes();
+    static_data_mut(&mut game).creature_shapes = creature_shapes();
 
     game
   };
@@ -149,7 +137,7 @@ fn press_between(is_saved: bool) -> Vec<GameStateDigest> {
     id
   });
 
-  static_data_mut(&mut game).creature_shapes = shapes();
+  static_data_mut(&mut game).creature_shapes = creature_shapes();
   game.world.objects.bring_online(right, 0);
 
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);

@@ -8,6 +8,8 @@ use crate::state::animation_stores::AnimationStores;
 pub(crate) struct FixtureMotions {
   pub config: AnimationConfig,
   pub stores: AnimationStores,
+  /// How fast every creature goes, in metres a second.
+  pub speed: f32,
 }
 
 impl FixtureMotions {

@@ -23,7 +23,8 @@ other crate depends on the engine.
 - An obstacle is a solid body of an `ObstacleShape`: its `ObstaclePart`s (boxes, spheres, cylinders and capsules in
   the obstacle's own space, as X-Ray's shell elements) joined once into one compound every obstacle of the form
   shares, built apart from any world. `create_obstacle` stands one at an `ObstaclePlace`, still (`Static`, a prop) or
-  `Kinematic` (a creature's form, moved by `place_obstacle` each step); `remove_obstacle` takes it away. Characters
+  `Kinematic` (a creature's form, moved by `place_obstacle` each step); `remove_obstacle` takes it away. Every one
+  sleeps, as nothing in the world is pushed: a step only sorts the bodies that moved, on the caller's thread. Characters
   collide with, stand on and climb obstacles as they do level faces, and `find_ground` meets their tops; level rays
   pass them, and a character standing on one names no ground material. A character whose settings name an
   `own_obstacle`, being the same body, passes through that one alone. `has_room` tells whether a character would
@@ -38,7 +39,8 @@ other crate depends on the engine.
 - A `RagdollShape` is a body that falls limp: `RagdollPart`s, each hanging from one before it by a `JointRange`, built
   once and shared by every body of the form. The world keeps no ragdoll: `step_ragdolls` takes bodies as
   `RigidBodyState`s, drops those near enough to touch in a world of their own beside the level and the `StillBody`s
-  near them, and writes their parts back. These worlds step side by side on the caller's pool. As the states are the
+  near them, and writes their parts back. These worlds step side by side on the caller's pool, each with room for no
+  more than it holds, since the engine makes and frees worlds one at a time. As the states are the
   whole of a fall, it goes on from a copy of them bit for bit, on any number of threads.
 
 ## Native library

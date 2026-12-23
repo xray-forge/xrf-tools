@@ -83,7 +83,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Digest at the end of the flight below. A change to digested data or to how a step moves the state moves it, and
 /// recordings made before part from this build at their first digest.
-const PINNED: &str = "38c196bd1e572165";
+const PINNED: &str = "287171d19d9f11fe";
 
 /// Each field's value at the end of the flight, which tells a moved [`PINNED`] where it moved.
 const PINNED_FIELDS: &str = "
@@ -131,7 +131,7 @@ const PINNED_FIELDS: &str = "
   world.stores.last_steps e754364a
   world.stores.navigation d22eedd7
   world.stores.alife 788143a5
-  world.stores.animation 479166a0
+  world.stores.animation dbfa2a37
   world.stores.bodies dbfa2a37
   world.stores.corpses e754364a
   progress.time.clock bc417627
@@ -707,6 +707,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
         stores: &mut walked.world.stores.animation,
         objects: &walked.world.objects,
         find_lead: &|_| None,
+        find_speed: &|_| 0.0,
         seed: walked.world.random.get_seed(),
       },
     );

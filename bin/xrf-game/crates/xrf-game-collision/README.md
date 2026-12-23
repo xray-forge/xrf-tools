@@ -10,7 +10,8 @@ the saved one did, even though saves hold no physics bodies.
 | ------------------------------------------------------------------ | ---------------------------------------------------------- |
 | Living creature                                                    | A kinematic capsule where its record stands.               |
 | Item, inventory box, or physics-shell object that nothing holds    | A static body in its visual's shell, turned by its angles. |
-| The player, the dead, those off their feet, held items, zones, restrictors               | Nothing.                                                   |
+| The player, the dead, those off their feet, and held items         | Nothing.                                                   |
+| Zones and restrictors                                              | Nothing.                                                   |
 | An object whose visual gives no shell, or an item made during play | Nothing.                                                   |
 
 Physics-shell objects are the classes that hold one in X-Ray: physics, breakable and skeleton objects, lamps, cars,
@@ -33,8 +34,9 @@ helicopters, mounted guns and search lights. Inventory boxes also stand as obsta
 
 ## Limits
 
-Obstacles are solid and still: nothing pushes them, and the player slides along them. Bullets and sight tests pass
-through them, since level rays only meet level faces. A boned prop stands in its bind pose.
+Obstacles are solid and still: nothing pushes them, and the player slides along them. Their bodies sleep, so standing
+ones cost the physics step nothing. Bullets and sight tests pass through them, since level rays only meet level faces.
+A boned prop stands in its bind pose.
 
 The crate depends on the object registry, the physics world, configs and the visual readers, never on another system.
 

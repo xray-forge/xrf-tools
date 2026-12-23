@@ -37,6 +37,7 @@ use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
 use xrf_game_weapons::WeaponHand;
 use xrf_game_world::{GameWorld, RandomStreams};
 use xrf_gamemtl::GameMtlFile;
+use xrf_job::parallel::ThreadPool;
 use xrf_level::{LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion, LevelCformFace, LevelCformGeometry};
 use xrf_math::glam::Vec3;
 use xrf_math::{Aabb, Vector3d};
@@ -713,6 +714,24 @@ pub(crate) fn edit_inventory(game: &mut GameState) -> (InventoryMut<'_>, &mut Ob
 /// Panics when the configs are shared already, as with a save context made from them.
 pub fn static_data_mut(state: &mut GameState) -> &mut GameStaticData {
   Arc::get_mut(&mut state.static_data).expect("the test game's configs, shared with nothing yet")
+}
+
+/// Stands the player of `state` on foot with its feet at `position`, looking along `+z`, every store as a new game's.
+pub fn stand_player(state: &mut GameState, position: Vec3) {
+  let eye: Vec3 = position + Vec3::Y * WalkMode::default().get_eye_height(WalkStance::Standing);
+
+  state.world.stores = GameStores::of_player(
+    player_id(),
+    MovementCamera::looking_at(eye, eye + Vec3::Z),
+    MovementMode::Walk,
+  );
+}
+
+/// Has `state` read its creatures and props through `visuals` and step what the game steps beside its loop on `pool`,
+/// as a played game does.
+pub fn play_on(state: &mut GameState, visuals: GameLevelVisuals, pool: Arc<ThreadPool>) {
+  state.caches.enter_level(visuals);
+  state.pool = Some(pool);
 }
 
 /// Puts `stepper`'s state through a save and back.

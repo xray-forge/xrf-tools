@@ -141,20 +141,26 @@ impl Steering {
   /// Returns the few others nearest to the context's creature, which stands at `position`, the nearest first.
   fn find_neighbours<'a>(context: &SteeringContext<'a>, position: Vec3) -> Vec<&'a CrowdBody> {
     let crowd: &'a Crowd = context.crowd;
-    let mut measured: Vec<(f32, &CrowdBody)> = crowd
-      .find_near(position, Self::NEIGHBOUR_DISTANCE)
-      .filter(|other| other.id != context.id)
-      .map(|other| ((other.position - position).with_y(0.0).length_squared(), other))
-      .collect();
-    let compare = |a: &(f32, &CrowdBody), b: &(f32, &CrowdBody)| a.0.total_cmp(&b.0).then(a.1.id.cmp(&b.1.id));
+    let mut nearest: Vec<(f32, &CrowdBody)> = Vec::with_capacity(Self::MOST_NEIGHBOURS + 1);
 
-    if measured.len() > Self::MOST_NEIGHBOURS {
-      measured.select_nth_unstable_by(Self::MOST_NEIGHBOURS, compare);
-      measured.truncate(Self::MOST_NEIGHBOURS);
+    for other in crowd.find_near(position, Self::NEIGHBOUR_DISTANCE) {
+      let distance: f32 = (other.position - position).with_y(0.0).length_squared();
+      let is_nearer = |than: &(f32, &CrowdBody)| (distance, other.id) < (than.0, than.1.id);
+
+      if other.id == context.id || nearest.len() == Self::MOST_NEIGHBOURS && !nearest.last().is_some_and(is_nearer) {
+        continue;
+      }
+
+      let place: usize = nearest
+        .iter()
+        .rposition(|kept| !is_nearer(kept))
+        .map_or(0, |last| last + 1);
+
+      nearest.insert(place, (distance, other));
+      nearest.truncate(Self::MOST_NEIGHBOURS);
     }
 
-    measured.sort_unstable_by(compare);
-    measured.into_iter().map(|(_, other)| other).collect()
+    nearest.into_iter().map(|(_, other)| other).collect()
   }
 
   /// Returns `heading` turned the short way toward `way` in the level's plane by `most` radians at most; as it is for a
