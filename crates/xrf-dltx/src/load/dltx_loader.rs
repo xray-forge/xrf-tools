@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{
-  LtxDocumentSource, LtxItemKind, LtxKeyOperation, LtxSectionOperation, LtxTextInterner, fold_section_name,
+  LtxDocument, LtxDocumentSource, LtxItemKind, LtxKeyOperation, LtxSectionOperation, LtxTextInterner, fold_section_name,
 };
 
 use crate::discovery::dltx_attachment::DltxAttachment;
@@ -73,7 +73,15 @@ impl<'a> DltxLoader<'a> {
 
   /// Records one file's statements, recursing into its includes one depth level down.
   fn load_file(&mut self, logical_path: &str, depth: i32) -> XrfResult {
-    let Some(document) = self.source.read_document(logical_path)? else {
+    let document: Option<Arc<LtxDocument>> = self.source.read_document(logical_path).map_err(|error| {
+      // The caller knows only the root, so a syntax error anywhere else names its file.
+      if depth == DltxDiscovery::BASE_DEPTH {
+        error
+      } else {
+        error.with_syntax_file(logical_path)
+      }
+    })?;
+    let Some(document) = document else {
       return Ok(());
     };
 

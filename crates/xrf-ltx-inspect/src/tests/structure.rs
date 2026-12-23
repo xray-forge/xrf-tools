@@ -136,8 +136,7 @@ fn a_config_that_will_not_parse_still_answers_a_structure() -> XrfResult {
 
   let parse_error: &_ = structure.parse_error.as_ref().expect("the parse to have failed");
 
-  // Where the parser stopped, which for an unclosed header is the end of the input it kept looking through.
-  assert_eq!(parse_error.line, 4);
+  assert_eq!(parse_error.line, 3, "the line the header is written on");
   assert!(structure.sections.is_empty(), "nothing could be read");
   assert!(structure.includes.is_empty());
 

@@ -170,8 +170,8 @@ fn a_parse_error_carries_its_own_line() -> XrfResult {
 
   assert_eq!(findings[0].finding.kind, LtxFindingKind::Parse);
   assert_eq!(findings[0].finding.file.as_deref(), Some("broken.ltx"));
-  // The parser's own position, carried through untouched - nothing here recomputes where it stopped.
-  assert_eq!(findings[0].line, Some(4));
+  // The parser's own position, carried through untouched: the line the header is written on.
+  assert_eq!(findings[0].line, Some(3));
 
   Ok(())
 }

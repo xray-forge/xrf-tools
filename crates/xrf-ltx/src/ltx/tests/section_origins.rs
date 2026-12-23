@@ -81,3 +81,28 @@ fn a_section_built_in_memory_claims_no_origin() {
     "a section nothing read to name no file rather than an invented one"
   );
 }
+
+#[test]
+fn a_syntax_error_in_an_included_file_names_the_file() -> XrfResult {
+  let root: PathBuf = GeneratedResources::path("section_origins/syntax");
+  let entry: String = write_tree(&root)?;
+  let read = |text: &str| -> XrfResult<String> {
+    xrf_fs::write(root.join("items").join("w_base.ltx"), text)?;
+
+    Ok(
+      Ltx::read_from_file_with_dialect(&entry, &LtxStandardDialect)
+        .expect_err("the included file is refused")
+        .to_string(),
+    )
+  };
+
+  for text in ["[wpn_base\n", "[wpn_base]\n[wpn_base]\n"] {
+    let error: String = read(text)?;
+
+    assert!(error.ends_with("w_base.ltx)"), "{error}");
+  }
+
+  xrf_fs::remove_dir_all(&root)?;
+
+  Ok(())
+}

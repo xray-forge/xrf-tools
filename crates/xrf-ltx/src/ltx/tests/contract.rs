@@ -570,20 +570,20 @@ fn refuses_a_value_that_windows_1251_cannot_hold() {
 }
 
 #[test]
-fn names_the_position_a_parse_failure_was_detected_at() {
-  // The position is where the parser stopped, not where the offending statement began: an unterminated header is only
-  // known to be one at the end of its line, so a trailing newline puts the report on the following line.
+fn names_the_line_a_statement_that_does_not_parse_is_written_on() {
+  // An unterminated header is known to be one only at the end of its line, where the cursor has moved past the break, so
+  // the report names where the header starts, whether or not a line follows it.
   let with_newline: String = Ltx::read_from_str("[first]\nvalue = 1\n[broken\n")
     .expect_err("a section header with no closing bracket to be refused")
     .to_string();
 
-  assert!(with_newline.contains("4:1"), "{with_newline}");
+  assert!(with_newline.contains("3:1"), "{with_newline}");
 
   let at_eof: String = Ltx::read_from_str("[first]\nvalue = 1\n[broken")
     .expect_err("a section header with no closing bracket to be refused")
     .to_string();
 
-  assert!(at_eof.contains("3:8"), "{at_eof}");
+  assert!(at_eof.contains("3:1"), "{at_eof}");
 }
 
 #[test]

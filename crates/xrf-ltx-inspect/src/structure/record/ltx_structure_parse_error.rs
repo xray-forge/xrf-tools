@@ -5,15 +5,15 @@ use serde::Serialize;
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LtxStructureParseError {
-  /// One-based line the parser stopped on.
+  /// One-based line of the statement that does not parse.
   pub line: u32,
-  /// One-based column the parser stopped on.
+  /// One-based column of it.
   pub column: u32,
   pub message: String,
 }
 
 impl LtxStructureParseError {
-  /// The record for where the parser stopped, as `XrfError::Syntax` reports it.
+  /// The record for the place `XrfError::Syntax` reports.
   ///
   /// Positions saturate rather than wrap, so an absurd position never names a wrong line.
   pub(crate) fn new(line: usize, column: usize, message: String) -> Self {

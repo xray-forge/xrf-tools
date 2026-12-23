@@ -359,7 +359,7 @@ mod test {
     match ltx.unwrap_err() {
       XrfError::Syntax { line, col, .. } => {
         assert_eq!(line, 3);
-        assert_eq!(col, 12);
+        assert_eq!(col, 1);
       }
       _ => {
         panic!("Unexpected error received");
@@ -487,7 +487,7 @@ name = hello
     assert!(ltx.is_err());
     assert_eq!(
       ltx.unwrap_err().to_string(),
-      "Syntax error: 3:1 Expected correct '#include \"config.ltx\"' statement, got '#include'"
+      "Syntax error: 2:1 Expected correct '#include \"config.ltx\"' statement, got '#include'"
     );
 
     Ok(())
@@ -507,7 +507,7 @@ name = hello
     assert!(ltx.is_err());
     assert_eq!(
       ltx.unwrap_err().to_string(),
-      "Syntax error: 3:1 Included file should have .ltx extension, got 'file1.ini'"
+      "Syntax error: 2:1 Included file should have .ltx extension, got 'file1.ini'"
     );
 
     Ok(())
@@ -543,7 +543,7 @@ name = hello
 
     assert_eq!(
       Ltx::read_from_str(input).expect_err("not an ltx name").to_string(),
-      "Syntax error: 3:1 Included file should have .ltx extension, got 'file1ltx'"
+      "Syntax error: 2:1 Included file should have .ltx extension, got 'file1ltx'"
     );
 
     Ok(())
@@ -563,7 +563,7 @@ name = hello
     assert!(ltx.is_err());
     assert_eq!(
       ltx.unwrap_err().to_string(),
-      "Syntax error: 3:1 Expected valid file name in include statement, got empty file name"
+      "Syntax error: 2:1 Expected valid file name in include statement, got empty file name"
     );
 
     Ok(())

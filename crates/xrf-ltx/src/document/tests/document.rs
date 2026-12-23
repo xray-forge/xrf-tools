@@ -354,8 +354,7 @@ fn a_parse_error_below_a_refusal_is_the_one_reported() {
     .to_string();
 
   assert!(error.contains("closing bracket"), "{error}");
-  // Where the cursor stood once the third line was read, past its break.
-  assert!(error.contains("4:1"), "{error}");
+  assert!(error.contains("3:1"), "{error}");
 
   let error: String = Ltx::read_from_str("[twice]\n[twice]\n[fine]\n")
     .expect_err("a section declared twice to be refused")

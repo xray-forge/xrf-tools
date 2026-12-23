@@ -66,14 +66,33 @@ impl LtxStandardDialect {
       )));
     };
 
-    Self::merge_document(logical_path, &document, source, interner)
+    let included: Ltx = Self::merge_includes(logical_path, &document, source, interner)?;
+
+    Self::merge_own(included, logical_path, &document, interner)
   }
 
-  /// Merges one already-read document's includes, then its own sections on top.
-  ///
-  /// Includes first and the file's own sections last, which is what lets a config declare root fields beside the
-  /// files it pulls in.
-  fn merge_document(
+  /// Reads one included config and merges everything it includes; `None` for one the source does not hold. A syntax
+  /// error names the config, since the caller knows only the root.
+  fn merge_included(
+    logical_path: &str,
+    source: &dyn LtxDocumentSource,
+    interner: &mut LtxTextInterner,
+  ) -> XrfResult<Option<Ltx>> {
+    let Some(document) = source
+      .read_document(logical_path)
+      .map_err(|error| error.with_syntax_file(logical_path))?
+    else {
+      return Ok(None);
+    };
+    let included: Ltx = Self::merge_includes(logical_path, &document, source, interner)?;
+
+    Self::merge_own(included, logical_path, &document, interner)
+      .map(Some)
+      .map_err(|error| error.with_syntax_file(logical_path))
+  }
+
+  /// Merges what one already-read document includes, in read order.
+  fn merge_includes(
     logical_path: &str,
     document: &LtxDocument,
     source: &dyn LtxDocumentSource,
@@ -95,12 +114,25 @@ impl LtxStandardDialect {
       for path in source.resolve_include(directory, statement)? {
         // An include the VFS does not hold is nothing to merge, which is the tolerance a not-yet-generated config
         // gets. A wildcard that matches nothing is the same case.
-        if let Some(nested) = source.read_document(&path)? {
-          merged.merge_sections_from(Self::merge_document(&path, &nested, source, interner)?, &path)?;
+        if let Some(nested) = Self::merge_included(&path, source, interner)? {
+          merged.merge_sections_from(nested, &path)?;
         }
       }
     }
 
+    Ok(merged)
+  }
+
+  /// Merges one document's own sections on top of what it includes, `merged`.
+  ///
+  /// Includes first and the file's own sections last, which is what lets a config declare root fields beside the
+  /// files it pulls in.
+  fn merge_own(
+    mut merged: Ltx,
+    logical_path: &str,
+    document: &LtxDocument,
+    interner: &mut LtxTextInterner,
+  ) -> XrfResult<Ltx> {
     let mut lowered: Ltx = Self::lower_with(document, interner)?;
 
     // Stamped before the merge, so every section keeps the file whose header declared it. Interned, because one file

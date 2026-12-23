@@ -71,6 +71,24 @@ fn dltx_mode_treats_the_patch_file_as_an_attachment() -> XrfResult {
 }
 
 #[test]
+fn dltx_mode_names_the_patch_file_a_syntax_error_is_in() -> XrfResult {
+  let root: PathBuf = patched_tree("syntax")?;
+
+  xrf_fs::write(root.join("mod_system_patch.ltx"), "![wpn_ak74\n")?;
+
+  let error: String = open(&root, Arc::new(DltxDialect))?
+    .read_resolution(&XrayLogicalPath::new("system.ltx")?)
+    .expect_err("the patch file is refused")
+    .to_string();
+
+  assert!(error.ends_with("(mod_system_patch.ltx)"), "{error}");
+
+  xrf_fs::remove_dir_all(root)?;
+
+  Ok(())
+}
+
+#[test]
 fn dltx_mode_resolves_the_patched_values() -> XrfResult {
   let root: PathBuf = patched_tree("resolved")?;
   let project: LtxProject = open(&root, Arc::new(DltxDialect))?;

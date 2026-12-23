@@ -147,9 +147,13 @@ impl<'a> LtxParser<'a> {
       self.is_metadata_header = false;
 
       match Self::split_statement_operation(line) {
-        StatementOperation::Include => self.parse_include_from_line(line)?,
+        StatementOperation::Include => self
+          .parse_include_from_line(line)
+          .map_err(|error| Self::place_at(error, span))?,
         StatementOperation::Section(operation, rest) => {
-          let header: LtxItemKind<&'a str> = self.parse_section_from_line(rest, operation)?;
+          let header: LtxItemKind<&'a str> = self
+            .parse_section_from_line(rest, operation)
+            .map_err(|error| Self::place_at(error, span))?;
 
           self.is_in_section = true;
 
@@ -269,6 +273,14 @@ impl<'a> LtxParser<'a> {
         self.column += 1;
       }
       None => {}
+    }
+  }
+
+  /// Places a syntax error at the statement it is of: the cursor stands past the line by the time it is judged.
+  fn place_at(error: XrfError, span: LtxSpan) -> XrfError {
+    match error {
+      XrfError::Syntax { message, .. } => XrfError::syntax(span.get_line(), span.get_column(), message),
+      error => error,
     }
   }
 
@@ -535,11 +547,10 @@ mod test {
   #[test]
   fn places_an_error_by_characters_after_wide_text_and_lone_returns() {
     for (input, expected_line, expected_column) in [
-      ("ключ = 1\n[не", 2, 4),
-      ("a = 1\r[не\r", 1, 11),
-      // Reported where the cursor stands, past the break that ended the line.
-      ("a = 1\r\n\r\n  [не ; ж\nb = 2", 4, 1),
-      ("a = 1\r\n\r\n  [не ; ж\rb = 2", 3, 11),
+      ("ключ = 1\n[не", 2, 1),
+      ("a = 1\r[не\r", 1, 7),
+      ("a = 1\r\n\r\n  [не ; ж\nb = 2", 3, 3),
+      ("a = 1\r\n\r\n  [не ; ж\rb = 2", 3, 3),
     ] {
       match Ltx::read_from_str(input).expect_err("an unclosed header") {
         xrf_error::XrfError::Syntax { line, col, .. } => {

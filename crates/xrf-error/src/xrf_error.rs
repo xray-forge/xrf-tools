@@ -98,6 +98,20 @@ impl XrfError {
     }
   }
 
+  /// Returns the error naming `file` when it is one of syntax, for a reader of a file its caller did not name, such as
+  /// one another file includes: the line alone would be looked for in the wrong file.
+  #[must_use]
+  pub fn with_syntax_file(self, file: &str) -> Self {
+    match self {
+      Self::Syntax { line, col, message } => Self::Syntax {
+        line,
+        col,
+        message: format!("{message} ({file})"),
+      },
+      error => error,
+    }
+  }
+
   pub fn cancelled<T>(message: T) -> Self
   where
     T: Into<String>,
