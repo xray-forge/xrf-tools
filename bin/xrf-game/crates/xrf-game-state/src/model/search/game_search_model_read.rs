@@ -25,7 +25,7 @@ impl GameSearchModelRead {
   fn is_admitted(&self, state: &GameState) -> bool {
     let world: GameInventoryWorld<'_> = GameInventoryWorld {
       bodies: &state.world.stores.character_bodies,
-      grid: state.level.navigation_grid.as_ref(),
+      level: &state.level,
     };
 
     state.world.objects.is_online(self.holder)

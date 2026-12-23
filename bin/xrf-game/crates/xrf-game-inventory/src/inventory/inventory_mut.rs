@@ -35,9 +35,12 @@ impl<'a> InventoryMut<'a> {
   /// pickup's distance (`Actor.cpp`, `Actor_Feel.cpp`).
   pub const PICKUP_REACH: f32 = 2.0;
 
-  /// How far ahead of an owner's eye a dropped item lands, in metres, on the ground while items have no bodies to
-  /// throw (owner's call).
+  /// How far ahead of an owner's eye it lets a dropped item go, in metres, to lie under there while items have no
+  /// bodies to throw (owner's call).
   pub const DROP_AHEAD: f32 = 0.5;
+
+  /// Metres over its feet an owner without an eye lets an item go, clear of a floor the feet stand a little under.
+  const DROP_HEIGHT: f32 = 1.0;
 
   /// A read of the inventory as it stands.
   pub fn get(&self) -> Inventory<'_> {
@@ -440,26 +443,31 @@ impl<'a> InventoryMut<'a> {
     (is_from_hand && is_persistent).then_some(InventoryRefusal::SlotPersistent)
   }
 
-  /// Where an item `owner` drops lands: on the ground half a metre ahead of its eye's view along the level's plane, or
-  /// at its feet without an eye, keeping the owner's level and vertices where the ground is off the map.
+  /// Where an item `owner` drops lands: on the first solid face under the point [`Self::DROP_AHEAD`] ahead of its eye
+  /// along the level's plane, or at its feet without an eye or against a wall, which would else put the item past it.
+  /// The item keeps its owner's level and graph vertex, and its node too where the map does not cover the face; over
+  /// nothing it stays at the height of the feet.
   fn find_drop_place(scene: InventoryScene<'_>, owner: ObjectId) -> Result<ObjectPlace, InventoryRefusal> {
     let InventoryScene { registry, world, .. } = scene;
     let standing: ObjectPlace = registry.get_place(owner).ok_or(InventoryRefusal::NoOwner)?;
-    let ahead: Vec3 = match world.get_eye(owner) {
-      Some((_, forward)) => {
-        standing.position + (forward * Vec3::new(1.0, 0.0, 1.0)).normalize_or_zero() * Self::DROP_AHEAD
+    let hand: Vec3 = match world.get_eye(owner) {
+      Some((eye, forward)) => {
+        let over: Vec3 = standing.position.with_y(eye.y);
+        let ahead: Vec3 = over + forward.with_y(0.0).normalize_or_zero() * Self::DROP_AHEAD;
+
+        if world.is_way_clear(over, ahead) { ahead } else { over }
       }
-      None => standing.position,
+      None => standing.position + Vec3::Y * Self::DROP_HEIGHT,
     };
 
-    Ok(match world.find_ground(ahead, standing.level_vertex) {
-      Some((position, level_vertex)) => ObjectPlace {
-        position,
-        level_vertex: Some(level_vertex),
+    Ok(match world.find_ground(hand) {
+      Some(ground) => ObjectPlace {
+        position: ground.position,
+        level_vertex: ground.level_vertex.or(standing.level_vertex),
         ..standing
       },
       None => ObjectPlace {
-        position: ahead,
+        position: hand.with_y(standing.position.y),
         ..standing
       },
     })

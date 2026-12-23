@@ -142,6 +142,32 @@ fn a_drop_off_the_ground_lands_at_the_feet_of_an_owner_without_an_eye() {
 }
 
 #[test]
+fn an_owner_without_an_eye_drops_on_the_floor_its_feet_stand_a_little_under() {
+  let mut registry: ObjectRegistry = ObjectRegistry::default();
+  let mut inventory: TestInventory = inventory();
+  let owner: ObjectId = actor(&mut registry);
+  let rifle: ObjectId = item(&mut registry, RIFLE);
+  let world: FixtureWorld = FixtureWorld {
+    eye: None,
+    ground: Some(0.05),
+  };
+
+  put(&mut registry, owner, Vec3::new(3.0, 0.0, 4.0));
+  inventory.edit().take(&mut registry, owner, rifle).expect("taken");
+
+  assert_eq!(
+    inventory
+      .edit()
+      .apply(owner, drop(rifle), fixtures::scene(&mut registry, &world)),
+    Ok(None)
+  );
+  assert_eq!(
+    registry.get_records().get(rifle).map(|record| record.position),
+    Some(Vec3::new(3.0, 0.05, 4.0))
+  );
+}
+
+#[test]
 fn a_drop_of_the_hand_refuses_empty_hands_and_takes_what_an_activate_just_put_there() {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
   let mut inventory: TestInventory = inventory();

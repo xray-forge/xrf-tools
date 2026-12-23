@@ -650,15 +650,29 @@ pub(crate) fn graph_named(level: &str, next_level: &str) -> GameGraph {
 
 /// Creates a world with the floor of [`floor_geometry`], its faces of no material a library names.
 fn floor() -> PhysicsWorld {
+  world_of(&floor_geometry())
+}
+
+/// Creates a world with the level collision of `geometry`, its faces of no material a library names.
+pub(crate) fn world_of(geometry: &LevelCformGeometry) -> PhysicsWorld {
   let materials: GameMtlFile = GameMtlFile::new(Vec::new(), Vec::new());
 
-  PhysicsWorld::with_level(&PhysicsLevel::of_cform(&floor_geometry(), &materials).expect("the floor")).expect("a world")
+  PhysicsWorld::with_level(&PhysicsLevel::of_cform(geometry, &materials).expect("the level")).expect("a world")
 }
 
 /// Creates the collision form of a 400 m floor at `y = 0` centred on the origin, its two faces facing up, both of
 /// material 0.
 pub fn floor_geometry() -> LevelCformGeometry {
-  let corner = |x: f32, z: f32| Vector3d { x, y: 0.0, z };
+  geometry_of(&[[
+    Vec3::new(-200.0, 0.0, -200.0),
+    Vec3::new(-200.0, 0.0, 200.0),
+    Vec3::new(200.0, 0.0, 200.0),
+    Vec3::new(200.0, 0.0, -200.0),
+  ]])
+}
+
+/// Creates the collision form of flat four-cornered `sheets`, their corners in turn, every face of material 0.
+pub(crate) fn geometry_of(sheets: &[[Vec3; 4]]) -> LevelCformGeometry {
   let face = |vertices: [u32; 3]| LevelCformFace {
     vertices,
     material: 0,
@@ -666,16 +680,19 @@ pub fn floor_geometry() -> LevelCformGeometry {
     is_wallmark_suppressed: false,
     sector: 0,
   };
+
   LevelCformGeometry::new(
-    vec![
-      corner(-200.0, -200.0),
-      corner(-200.0, 200.0),
-      corner(200.0, 200.0),
-      corner(200.0, -200.0),
-    ],
-    vec![face([0, 1, 2]), face([0, 2, 3])],
+    sheets
+      .iter()
+      .flatten()
+      .map(|corner| Vector3d::new(corner.x, corner.y, corner.z))
+      .collect(),
+    (0..sheets.len() as u32)
+      .map(|sheet| sheet * 4)
+      .flat_map(|first| [face([first, first + 1, first + 2]), face([first, first + 2, first + 3])])
+      .collect(),
   )
-  .expect("a floor")
+  .expect("the sheets")
 }
 
 /// Reads `characters` and `profiles` as a tree's `character_desc` and `npc_profile` files, including nothing.

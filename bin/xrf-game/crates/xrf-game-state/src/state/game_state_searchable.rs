@@ -13,7 +13,7 @@ impl GameState {
     let objects: &ObjectRegistry = &self.world.objects;
     let world: GameInventoryWorld<'_> = GameInventoryWorld {
       bodies: &self.world.stores.character_bodies,
-      grid: self.level.navigation_grid.as_ref(),
+      level: &self.level,
     };
 
     objects

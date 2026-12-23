@@ -30,7 +30,9 @@ slot, and quick use. A give is a world command and goes through `InventoryMut::g
 
 - A use is only checked here and answered as an `ItemUseAsk`; the game carries it out on its next tick.
 - An owner with eyes takes only within `PICKUP_REACH` (2 m).
-- A drop lands on the ground `DROP_AHEAD` (0.5 m) in front of the eye, or at the feet of an owner without eyes.
+- A drop lands on the first solid face of the level under a point `DROP_AHEAD` (0.5 m) in front of the eye, or at the
+  feet of an owner without eyes or against a nearer wall. Objects are not ground, so an item dropped over a crate lies
+  inside it.
 - The game rule refuses to drop a quest item (`Inventory::is_kept`), and refuses to drop the item in hand when it
   belongs to a persistent slot, as the X-Ray drop key does.
 - The `inventory.drop` guard hook runs once per drop command and receives the rule's answer. The guard's answer wins,
