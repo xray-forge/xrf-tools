@@ -91,6 +91,7 @@ impl GameLaunchPlan {
     match &self.run {
       GameLaunchRun::Menu { .. }
       | GameLaunchRun::Console { .. }
+      | GameLaunchRun::ValidateConfigs { .. }
       | GameLaunchRun::ExportShaders { .. }
       | GameLaunchRun::Help { .. } => Ok(None),
       GameLaunchRun::Start {

@@ -1,3 +1,5 @@
+use xrf_report::Severity;
+
 use crate::file::config_file::ConfigFile;
 use crate::issue::config_issue::ConfigIssue;
 
@@ -18,6 +20,7 @@ fn writes_an_issue_with_each_part_it_has() {
       section: section.map(String::from),
       key: key.map(String::from),
       message: String::from("is missing"),
+      severity: Severity::Failure,
     }
     .to_string()
   };

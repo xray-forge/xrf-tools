@@ -36,6 +36,7 @@ The game takes a verb and its own arguments, as `xrf-cli` does. With no verb it 
 | `xrf-game replay <file>`                     | A recording replayed in the window, taking its spawn, seed and mode from the file, then played on.                            |
 | `xrf-game verify <file>`                     | A recording replayed fast-forwarded to its end with no window, renderer, audio, settings or endpoint; exits with its verdict. |
 | `xrf-game console [file\|-]`                 | Console lines from a file or standard input against games with no window; answers on standard output. See below.              |
+| `xrf-game validate-configs [--json]`         | The tree's configs checked with no game or window; prints each issue with its file and line. See below.                       |
 | `xrf-game export-shaders [directory]`        | The built-in shaders written as `.wgsl` files (default: `gamedata\shaders\xrf` under the tree), then exits.                   |
 | `xrf-game help [--json]`                     | This help, or with `--json` the game's description.                                                                           |
 
@@ -61,8 +62,9 @@ archives, a directory of volumes, or loose `gamedata`; it defaults to the direct
 | `--development`          | window                    | Runs as a development run: development commands and options are taken. The default in `dev` and `dev-optimized` builds.                         |
 | `--no-development`       | window                    | Runs as a release run, refusing development commands and options. The default in a release build. The last of the two wins.                     |
 
-The window options go with the menu, `start`, `load` and `replay`. `verify`, `console` and `export-shaders` open no
-window and take none of them, except that `console` takes `--development` and `--no-development`. Without `--mcp` or
+The window options go with the menu, `start`, `load` and `replay`. `verify`, `console`, `validate-configs` and
+`export-shaders` open no window and take none of them, except that `console` takes `--development` and
+`--no-development`. Without `--mcp` or
 `--listen`, the game reads no endpoint input and opens no port.
 
 A release run refuses development features:
@@ -107,6 +109,31 @@ settled, for example `start all`, `pause on`, `step 1`, `travel jupiter`, `statu
 - Window-only commands (`weather set`, `camera`, `screenshot`, `menu`) answer that they need a window.
 - With `--saves <dir>`, `save`, `saves`, `saves delete` and `load` use the saves in that directory; saves made here
   have no thumbnail. Without it they answer that the run keeps no saves.
+
+### Checking configs
+
+`xrf-game validate-configs --root <path> [--json]` reads the tree's configs with the readers a new game uses, and
+lists everything they object to in one run. It checks that `system.ltx` resolves, then the weapons and the effects.
+
+```text
+configs\weapons\w_ak74.ltx:41: failure: [wpn_ak74] hud: names [wpn_ak74_hud2], which no config declares
+configs\misc\items.ltx:120: warning: [medkit] eat_max_power: stamina has no maximum to raise yet
+configs: passed, 0 failures, 0 warnings, 43.7ms
+weapons: failed, 1 failures, 0 warnings, 14.0ms
+effects: passed, 0 failures, 1 warnings, 1.1ms
+```
+
+- The file and line are where the value is written: the parent's line for an inherited value, the section's header for
+  a missing key.
+- Configs that do not parse or resolve stop the check at the first such error, since nothing after it can be read.
+- A failure is a value the game cannot read or use. A warning is a value that reads and that the game does nothing or
+  less with; it never fails a check.
+- `--json` prints the same as an [xrf-report](../../crates/xrf-report/README.md) `Report`. Standard output carries only
+  the report; the log goes to standard error and the log file.
+- It exits 0 when no check fails, 3 when one does, and 1 when the tree cannot be checked, such as one with no
+  `system.ltx`.
+
+A game started on configs that fail still starts: it logs the failures and plays on with defaults.
 
 ## Controls
 

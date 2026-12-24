@@ -10,9 +10,9 @@ use crate::launch::game_window_options::GameWindowOptions;
 
 /// What a run of the game is, as its command line asks: a window on the menu, a game started at once from a spawn, a
 /// save or a recording, a recording verified to its end with nothing presenting it, console lines run with no window,
-/// the shaders exported, or the
-/// `help` verb answered in place of a run. Only a windowed run holds window options, and only a run starting a new game
-/// names its seed and rules, so a contradiction has no value to stand in.
+/// the tree's configs checked, the shaders exported, or the `help` verb answered in place of a run. Only a windowed run
+/// holds window options, and only a run starting a new game names its seed and rules, so a contradiction has no value
+/// to stand in.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GameLaunchRun {
   /// The window opens on the menu with no game running; every game later started moves in `mode`.
@@ -76,6 +76,11 @@ pub enum GameLaunchRun {
     /// Whether the run is a development one, running the development commands.
     is_development: bool,
   },
+  /// The tree's configs are checked with no game (`validate-configs`), the exit code saying whether one failed.
+  ValidateConfigs {
+    /// Whether the report is printed as JSON in place of lines.
+    is_json: bool,
+  },
   /// The shaders compiled into the game are written out and the run quits (`export-shaders`): to the directory named,
   /// else under the tree.
   ExportShaders {
@@ -90,15 +95,19 @@ pub enum GameLaunchRun {
 }
 
 impl GameLaunchRun {
-  /// Returns the window options of a windowed run; `None` for `verify`, `console`, `export-shaders` or `help`, which
-  /// open none.
+  /// Returns the window options of a windowed run; `None` for `verify`, `console`, `validate-configs`,
+  /// `export-shaders` or `help`, which open none.
   pub fn get_window(&self) -> Option<&GameWindowOptions> {
     match self {
       Self::Menu { window, .. }
       | Self::Start { window, .. }
       | Self::Load { window, .. }
       | Self::Replay { window, .. } => Some(window),
-      Self::Verify(_) | Self::Console { .. } | Self::ExportShaders { .. } | Self::Help { .. } => None,
+      Self::Verify(_)
+      | Self::Console { .. }
+      | Self::ValidateConfigs { .. }
+      | Self::ExportShaders { .. }
+      | Self::Help { .. } => None,
     }
   }
 
@@ -106,15 +115,18 @@ impl GameLaunchRun {
   pub fn get_mode(&self) -> MovementMode {
     match self {
       Self::Menu { mode, .. } | Self::Start { mode, .. } | Self::Load { mode, .. } => *mode,
-      Self::Replay { .. } | Self::Verify(_) | Self::Console { .. } | Self::ExportShaders { .. } | Self::Help { .. } => {
-        MovementMode::from(GameModeArgument::default())
-      }
+      Self::Replay { .. }
+      | Self::Verify(_)
+      | Self::Console { .. }
+      | Self::ValidateConfigs { .. }
+      | Self::ExportShaders { .. }
+      | Self::Help { .. } => MovementMode::from(GameModeArgument::default()),
     }
   }
 
   /// Returns whether a person is taken to watch the run, so a dialog may wait for them: not for a bridge's child
-  /// (`--mcp`), a replay ending the run at its end, `verify`, `console`, `export-shaders` or `help`, which a tool or a
-  /// terminal starts.
+  /// (`--mcp`), a replay ending the run at its end, `verify`, `console`, `validate-configs`, `export-shaders` or
+  /// `help`, which a tool or a terminal starts.
   pub fn is_attended(&self) -> bool {
     match self {
       Self::Replay {
@@ -122,6 +134,7 @@ impl GameLaunchRun {
       }
       | Self::Verify(_)
       | Self::Console { .. }
+      | Self::ValidateConfigs { .. }
       | Self::ExportShaders { .. }
       | Self::Help { .. } => false,
       Self::Menu { window, .. }

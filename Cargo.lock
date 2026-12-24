@@ -9417,6 +9417,7 @@ dependencies = [
  "xrf-renderer",
  "xrf-renderer-contract",
  "xrf-renderer-host",
+ "xrf-report",
  "xrf-spawn",
  "xrf-streaming",
  "xrf-testing",
@@ -9589,6 +9590,7 @@ dependencies = [
  "xrf-error",
  "xrf-ltx",
  "xrf-math",
+ "xrf-report",
 ]
 
 [[package]]
@@ -9989,10 +9991,13 @@ dependencies = [
  "xrf-level-source",
  "xrf-logging",
  "xrf-ltx",
+ "xrf-ltx-inspect",
  "xrf-ltx-project",
+ "xrf-material",
  "xrf-math",
  "xrf-physics",
  "xrf-profiler",
+ "xrf-report",
  "xrf-session",
  "xrf-sound",
  "xrf-spawn",

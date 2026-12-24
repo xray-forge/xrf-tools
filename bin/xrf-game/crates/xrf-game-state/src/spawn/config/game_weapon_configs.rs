@@ -1,8 +1,7 @@
-use std::sync::Arc;
 use std::time::Instant;
 
 use xrf_game_body::SkeletonSource;
-use xrf_game_config::{ConfigIssues, ConfigSource};
+use xrf_game_config::{ConfigIssues, ConfigReader, ConfigSource};
 use xrf_game_weapons::{HandsMotion, HandsMotions, WeaponConfigs};
 use xrf_visual::{AnimatedSkeleton, AnimationClipInfo};
 
@@ -13,45 +12,49 @@ pub(crate) struct GameWeaponConfigs;
 impl GameWeaponConfigs {
   /// Reads every firearm section of `configs` with the motions of the hands' model, whose skeleton `skeletons` reads;
   /// firearms keep no timed motion where the hands do not read, each state then lasting the missing motion's time.
-  pub(crate) fn read(configs: &dyn ConfigSource, skeletons: &dyn SkeletonSource) -> WeaponConfigs {
+  /// What does not read, the hands' model with it, is an issue in `issues`.
+  pub(crate) fn read(
+    configs: &dyn ConfigSource,
+    skeletons: &dyn SkeletonSource,
+    issues: &mut ConfigIssues,
+  ) -> WeaponConfigs {
     let started: Instant = Instant::now();
-    let motions: HandsMotions = Self::read_hands_visual(configs)
-      .map_or_else(HandsMotions::default, |visual| Self::read_motions(&visual, skeletons));
-    let weapons: WeaponConfigs = WeaponConfigs::read(configs.get_system(), &motions);
+    let motions: HandsMotions = Self::read_hands(configs, skeletons, issues).unwrap_or_default();
+    let weapons: WeaponConfigs = WeaponConfigs::read(configs.get_system(), &motions, issues);
 
     log::info!("Weapons read in {:.1?}", started.elapsed());
 
     weapons
   }
 
-  /// The hands' model, as `player_hud::load` reads its section, each issue with it said as a warning; `None` where it
-  /// names none.
-  fn read_hands_visual(configs: &dyn ConfigSource) -> Option<String> {
-    let mut issues: ConfigIssues = ConfigIssues::default();
-    let visual: Option<String> = configs
+  /// The motions of the hands' model, which `player_hud::load` reads from its section; `None`, as an issue, where the
+  /// section names no model or its skeleton does not read.
+  fn read_hands(
+    configs: &dyn ConfigSource,
+    skeletons: &dyn SkeletonSource,
+    issues: &mut ConfigIssues,
+  ) -> Option<HandsMotions> {
+    let mut section: ConfigReader<'_, '_> = configs
       .get_system()
-      .require_section(HandsMotions::DEFAULT_SECTION, &mut issues)
-      .and_then(|mut section| section.require::<String>(HandsMotions::VISUAL_KEY));
+      .require_section(HandsMotions::DEFAULT_SECTION, issues)?;
+    let visual: String = section.require(HandsMotions::VISUAL_KEY)?;
 
-    for issue in &issues {
-      log::warn!("Weapon hands: {issue}");
+    match skeletons.read_skeleton(&visual) {
+      Ok(skeleton) => Some(Self::read_motions(&skeleton)),
+      Err(error) => {
+        section.push_key(
+          HandsMotions::VISUAL_KEY,
+          format!("'{visual}' plays no motion, so no weapon state is timed: {error}"),
+        );
+
+        None
+      }
     }
-
-    visual
   }
 
-  /// The motions of the hands' model `visual` by name in lowercase, as the engine lowers every name a library holds
-  /// and finds a motion by the name a config writes unchanged; none, with a warning, where its skeleton does not read.
-  fn read_motions(visual: &str, skeletons: &dyn SkeletonSource) -> HandsMotions {
-    let skeleton: Arc<AnimatedSkeleton> = match skeletons.read_skeleton(visual) {
-      Ok(skeleton) => skeleton,
-      Err(error) => {
-        log::warn!("Weapon hands '{visual}' play no motion, so no weapon state is timed: {error}");
-
-        return HandsMotions::default();
-      }
-    };
-
+  /// The motions `skeleton` plays by name in lowercase, as the engine lowers every name a library holds and finds a
+  /// motion by the name a config writes unchanged.
+  fn read_motions(skeleton: &AnimatedSkeleton) -> HandsMotions {
     HandsMotions::new(skeleton.list_motions().into_iter().filter_map(|name| {
       let name: String = name.to_lowercase();
       let info: AnimationClipInfo = skeleton.find_clip_info(&name)?;

@@ -141,7 +141,7 @@ impl GameStart {
     let perception: PerceptionConfigs = PerceptionConfigs::read(configs.get_system());
     let creature_shapes: CreatureShapes = CreatureShapes::read(configs.get_system());
     let attributes: AttributeRegistry = AttributeRegistry::default();
-    let effects: EffectDefinitions = EffectDefinitions::read(configs.get_system(), &attributes);
+    let effects: EffectDefinitions = EffectDefinitions::read(configs.get_system(), &attributes, &mut issues);
     let locomotion: LocomotionConfig = LocomotionConfig::read(configs.get_system(), &mut issues);
     let inventory: InventoryConfig = InventoryConfig::read(configs.get_system(), &mut issues);
     let items: Arc<ItemConfigs> = Arc::new(ItemConfigs::read(configs.get_system()));
@@ -175,7 +175,7 @@ impl GameStart {
       target: module_path!(),
       subject: "Config",
     }
-    .warn(issues.iter());
+    .log(&issues);
 
     log::info!(
       "A-Life switches objects online within {} m and offline beyond {} m, every {:?}; the day starts at {:.0} s \

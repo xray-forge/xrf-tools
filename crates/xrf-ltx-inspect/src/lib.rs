@@ -14,7 +14,7 @@ mod tests;
 
 pub use crate::declaration::{
   LtxDeclaration, LtxDeclarationQuery, LtxDeclarationReader, LtxDeclarationSearch, LtxDeclarationStatement,
-  LtxUnreadableConfig,
+  LtxSourceLocation, LtxUnreadableConfig,
 };
 pub use crate::findings::LtxAnchoredFinding;
 pub use crate::inventory::{LtxInventory, LtxInventoryFile, LtxInventoryReader, LtxInventoryRole};

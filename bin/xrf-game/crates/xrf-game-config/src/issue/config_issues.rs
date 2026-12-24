@@ -1,9 +1,11 @@
 use std::slice::Iter;
 
+use xrf_report::Severity;
+
 use crate::issue::config_issue::ConfigIssue;
 
 /// Issues collected by a config read, in order. Reads never stop: invalid values take their default or are skipped, so
-/// a typo never stops a game.
+/// one read lists every issue, and whether a failure refuses the configs is the caller's to decide.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ConfigIssues {
   issues: Vec<ConfigIssue>,
@@ -14,13 +16,14 @@ impl ConfigIssues {
     self.issues.push(issue);
   }
 
-  /// Records an issue of the whole `file`, such as a missing one.
+  /// Records a failure of the whole `file`, such as a missing one.
   pub fn push_file(&mut self, file: &str, message: impl Into<String>) {
     self.push(ConfigIssue {
       file: String::from(file),
       section: None,
       key: None,
       message: message.into(),
+      severity: Severity::Failure,
     });
   }
 

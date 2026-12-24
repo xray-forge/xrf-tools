@@ -9,16 +9,17 @@ presentation, the tools, the control endpoint's wire or the game's root crate.
 
 ## Modules
 
-| Module     | Holds                                                                                                 |
-| ---------- | ----------------------------------------------------------------------------------------------------- |
-| `console/` | The server's console family, the line its commands receive, its effects and its commands.             |
-| `flow/`    | `GameServer`, its notices and flow stage, and `GameSimulation` with its event log and A-Life history. |
-| `host/`    | The mounted tree with its target engine, configs and materials, read once per run.                    |
-| `level/`   | One level opened from the tree: its data, player start, weather and visual source.                    |
-| `load/`    | Loads and their progress: an opening, a level change, a preload, a save restore.                      |
-| `read/`    | Reads of the running game between two ticks, their reports, panel reads and the A-Life history.       |
-| `save/`    | The run's saves, the save job and its thumbnail frame, save answers; the save file format in `file/`. |
-| `session/` | A session opened from a load request (`read/`), its recording and replay (`record/`), its levels.     |
+| Module        | Holds                                                                                                 |
+| ------------- | ----------------------------------------------------------------------------------------------------- |
+| `console/`    | The server's console family, the line its commands receive, its effects and its commands.             |
+| `flow/`       | `GameServer`, its notices and flow stage, and `GameSimulation` with its event log and A-Life history. |
+| `host/`       | The mounted tree with its target engine, configs and materials, read once per run.                    |
+| `level/`      | One level opened from the tree: its data, player start, weather and visual source.                    |
+| `load/`       | Loads and their progress: an opening, a level change, a preload, a save restore.                      |
+| `read/`       | Reads of the running game between two ticks, their reports, panel reads and the A-Life history.       |
+| `save/`       | The run's saves, the save job and its thumbnail frame, save answers; the save file format in `file/`. |
+| `session/`    | A session opened from a load request (`read/`), its recording and replay (`record/`), its levels.     |
+| `validation/` | The tree's configs checked with no game, reported with the file and line of each issue.               |
 
 An item is `pub` and exported from the crate root when presentation, `xrf-game-tools`, the root crate or a dependent
 crate's tests name it; otherwise it is `pub(crate)`. A type that only appears in a public item's signature is `pub`
@@ -87,6 +88,10 @@ session and scene. `GameLevelRegistry` on the host finds it by name unless the t
 - `GameLevel::list_levels` lists the tree's levels.
 - `GameLevel::create_visuals` builds the state's `GameLevelVisuals`, one source for skeletons and shells. It reads
   through the level's `LevelSpawnVisualsPart`, the same cache the level's drawn source uses.
+
+`GameConfigsValidator::validate` checks a mounted tree's configs with no game or level open. It runs the state's
+`GameConfigCheck`s, the readers a new game uses, and answers an `xrf-report` `Report` with each issue at the line that
+writes the value.
 
 ## Sessions
 

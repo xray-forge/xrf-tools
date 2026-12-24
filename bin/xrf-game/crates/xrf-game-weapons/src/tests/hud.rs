@@ -1,8 +1,12 @@
+use xrf_game_config::{ConfigFile, ConfigIssues, Severity};
+
 use crate::config::weapon_configs::WeaponConfigs;
+use crate::hud::hands_motions::HandsMotions;
 use crate::hud::hud_motion::HudMotion;
 use crate::hud::hud_motion_alias::HudMotionAlias;
 use crate::hud::hud_motions::HudMotions;
-use crate::tests::fixtures::{RIFLE_HUD, configs};
+use crate::hud::weapon_hud_config::WeaponHudConfig;
+use crate::tests::fixtures::{RIFLE_HUD, configs, motion};
 
 #[test]
 fn a_line_splits_into_hands_item_rate_and_early_end() {
@@ -59,4 +63,30 @@ fn a_loop_never_ends_and_a_missing_base_plays_the_lowered_hands() {
   );
   assert!(motions.has("anm_idle_aim"));
   assert!(!motions.has("anm_reload_empty"));
+}
+
+#[test]
+fn a_motion_the_hands_lack_is_a_warning_with_the_fallback_and_a_failure_without_it() {
+  let read = |hands: &[&str]| -> Vec<(Option<String>, Severity)> {
+    let file: ConfigFile = ConfigFile::parse("system.ltx", "[hud]\nanm_idle = hand_idle\nanm_show = hand_none\n")
+      .expect("the hud section parses");
+    let hands: HandsMotions = HandsMotions::new(hands.iter().map(|name| (String::from(*name), motion(1.0, true))));
+    let mut issues: ConfigIssues = ConfigIssues::default();
+
+    WeaponHudConfig::read(
+      &mut file.require_section("hud", &mut issues).expect("the section"),
+      &hands,
+    );
+    // The section places nothing, which is the placement's to say.
+    issues
+      .iter()
+      .filter(|issue| issue.key.as_deref().is_some_and(|key| key.starts_with("anm_")))
+      .map(|issue| (issue.key.clone(), issue.severity))
+      .collect()
+  };
+  let show: Option<String> = Some(String::from("anm_show"));
+
+  assert_eq!(read(&["hand_idle"]), [(show.clone(), Severity::Failure)]);
+  assert_eq!(read(&["hand_idle", "hand_idle_doun"]), [(show, Severity::Warning)]);
+  assert_eq!(read(&[]), [], "hands that did not read are an issue of their own");
 }

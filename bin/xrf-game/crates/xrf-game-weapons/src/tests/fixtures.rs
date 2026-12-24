@@ -1,4 +1,4 @@
-use xrf_game_config::ConfigFile;
+use xrf_game_config::{ConfigFile, ConfigIssues};
 
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::hud::hands_motion::HandsMotion;
@@ -211,5 +211,9 @@ pub(crate) fn motion(length: f32, is_stopped_at_end: bool) -> HandsMotion {
 }
 
 pub(crate) fn configs() -> WeaponConfigs {
-  WeaponConfigs::read(&ConfigFile::parse("system.ltx", SYSTEM).expect("parsed"), &hands())
+  WeaponConfigs::read(
+    &ConfigFile::parse("system.ltx", SYSTEM).expect("parsed"),
+    &hands(),
+    &mut ConfigIssues::default(),
+  )
 }

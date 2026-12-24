@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use xrf_error::XrfResult;
 use xrf_ltx::{Ltx, LtxResolution, Section};
+use xrf_report::Severity;
 
 use crate::issue::config_issue::ConfigIssue;
 use crate::issue::config_issues::ConfigIssues;
@@ -69,6 +70,7 @@ impl ConfigFile {
         section: Some(String::from(name)),
         key: None,
         message: String::from("is missing"),
+        severity: Severity::Failure,
       });
 
       return None;

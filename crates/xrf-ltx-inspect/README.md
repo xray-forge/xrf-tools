@@ -86,6 +86,7 @@ per root rather than building one per request.
 | `read_sections`       | Named sections in the order asked, skipping names the root lacks, for paging     |
 | `read_section_scheme` | How a section measures against its scheme                                        |
 | `read_findings`       | Verification findings placed on source lines                                     |
+| `find_location`       | The file and line that write a section's value, an ancestor's when inherited     |
 
 Notes:
 

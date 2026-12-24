@@ -6,6 +6,7 @@ use xrf_game_animation::AnimationConfig;
 use xrf_game_ballistics::BulletMaterials;
 use xrf_game_body::{BodyModelCache, SkeletonSource};
 use xrf_game_collision::{Obstacles, ShellCache, ShellSource};
+use xrf_game_config::{ConfigIssueLog, ConfigIssues};
 use xrf_game_movement::{CollisionMaterials, FlyMode, MovementConfig, MovementLadder, MovementModes};
 use xrf_game_navigation::{Crowd, NavigationConfig};
 use xrf_game_objects::ObjectRegistry;
@@ -58,7 +59,19 @@ impl GameState {
     let navigation: NavigationConfig = NavigationConfig {
       locomotion: Arc::new(start.locomotion),
     };
-    let weapons: Arc<WeaponConfigs> = Arc::new(GameWeaponConfigs::read(&*configs, &*visuals.skeletons));
+    let mut weapon_issues: ConfigIssues = ConfigIssues::default();
+    let weapons: Arc<WeaponConfigs> = Arc::new(GameWeaponConfigs::read(
+      &*configs,
+      &*visuals.skeletons,
+      &mut weapon_issues,
+    ));
+
+    ConfigIssueLog {
+      target: module_path!(),
+      subject: "Weapon config",
+    }
+    .log(&weapon_issues);
+
     let sound_ranges: SoundRangeCache = Self::read_sound_ranges(
       weapons
         .list_sounds()

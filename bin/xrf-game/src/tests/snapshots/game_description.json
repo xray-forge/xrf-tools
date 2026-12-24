@@ -861,6 +861,53 @@
         ]
       },
       {
+        "name": "validate-configs",
+        "about": "Checks the tree's configs with no game, exiting 3 when one fails\n\nReads the tree's configs as a new game reads them, with no game, window or settings, and prints every issue on standard output with the file and line that write the value. Checks the weapons and the effects. Exits 0 when nothing fails, warnings aside, 3 when something does, and 1 when the tree cannot be checked.",
+        "arguments": [],
+        "options": [
+          {
+            "name": "json",
+            "help": "Prints the report as JSON in place of lines",
+            "value_name": null,
+            "possible_values": [],
+            "default": null,
+            "flag": true,
+            "required": false,
+            "availability": "release"
+          },
+          {
+            "name": "root",
+            "help": "X-Ray game tree root: an installation with packed archives, or a loose `gamedata`. Without it the tree is the directory holding the executable",
+            "value_name": "ROOT",
+            "possible_values": [],
+            "default": null,
+            "flag": false,
+            "required": false,
+            "availability": "release"
+          },
+          {
+            "name": "no-cache",
+            "help": "Derives everything from the tree again: nothing is read from or written to the game's caches, whatever the settings say, as a test reading only the tree wants",
+            "value_name": null,
+            "possible_values": [],
+            "default": null,
+            "flag": true,
+            "required": false,
+            "availability": "release"
+          },
+          {
+            "name": "help",
+            "help": "Print help (see a summary with '-h')",
+            "value_name": null,
+            "possible_values": [],
+            "default": null,
+            "flag": true,
+            "required": false,
+            "availability": "release"
+          }
+        ]
+      },
+      {
         "name": "export-shaders",
         "about": "Writes the shaders compiled into the game as `.wgsl` files and quits",
         "arguments": [

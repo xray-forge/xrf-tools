@@ -17,7 +17,7 @@ impl HandsMotions {
   pub const VISUAL_KEY: &'static str = "visual";
 
   /// The motion an alias whose base the hands lack plays instead.
-  const FALLBACK_MOTION: &'static str = "hand_idle_doun";
+  pub(crate) const FALLBACK_MOTION: &'static str = "hand_idle_doun";
 
   /// Numbered variants an alias may add to its base, 1 to 8.
   const VARIANTS: u32 = 8;

@@ -46,21 +46,19 @@ impl WeaponConfigs {
   }
 
   /// Reads every section of `system` whose `class` makes a firearm modelled here, each hud section they name with its
-  /// motions timed by `hands`, each ammo section they load, and `[actor]`'s accuracy. Missing keys keep their defaults
-  /// and are logged at debug level under one count, as template sections never made may lack them; a hud section that
-  /// does not exist is one of them.
-  pub fn read(system: &ConfigFile, hands: &HandsMotions) -> Self {
+  /// motions timed by `hands`, each ammo section they load, and `[actor]`'s accuracy. A missing key keeps its default,
+  /// and is an issue in `issues`, as is a hud or ammo section that does not exist, said of the key naming it.
+  pub fn read(system: &ConfigFile, hands: &HandsMotions, issues: &mut ConfigIssues) -> Self {
     let mut weapons: HashMap<String, WeaponConfig> = HashMap::new();
     let mut huds: HashMap<String, WeaponHudConfig> = HashMap::new();
     let mut ammo: HashMap<String, AmmoConfig> = HashMap::new();
-    let mut issues: ConfigIssues = ConfigIssues::default();
     let accuracy: ShooterAccuracy = system
-      .require_section(Self::ACTOR_SECTION, &mut issues)
+      .require_section(Self::ACTOR_SECTION, issues)
       .map(|mut section| ShooterAccuracy::read(&mut section))
       .unwrap_or_default();
 
     for name in system.get_section_names() {
-      let Some(mut section): Option<ConfigReader<'_, '_>> = system.read_section(name, &mut issues) else {
+      let Some(mut section): Option<ConfigReader<'_, '_>> = system.read_section(name, issues) else {
         continue;
       };
       let Some(kind): Option<WeaponKind> = section
@@ -72,16 +70,26 @@ impl WeaponConfigs {
       };
       let config: WeaponConfig = WeaponConfig::read(&mut section, kind, system.get_ltx());
 
+      if !config.hud.is_empty() && !system.has_section(&config.hud) {
+        section.push_key("hud", format!("names [{}], which no config declares", config.hud));
+      }
+
+      for class in &config.ammo_classes {
+        if !system.has_section(class) {
+          section.push_key("ammo_class", format!("names [{class}], which no config declares"));
+        }
+      }
+
       if !config.hud.is_empty()
         && !huds.contains_key(&config.hud)
-        && let Some(mut hud) = system.require_section(&config.hud, &mut issues)
+        && let Some(mut hud) = system.read_section(&config.hud, issues)
       {
         huds.insert(config.hud.clone(), WeaponHudConfig::read(&mut hud, hands));
       }
 
       for class in &config.ammo_classes {
         if !ammo.contains_key(class)
-          && let Some(mut section) = system.require_section(class, &mut issues)
+          && let Some(mut section) = system.read_section(class, issues)
         {
           ammo.insert(class.clone(), AmmoConfig::read(&mut section));
         }
@@ -91,17 +99,11 @@ impl WeaponConfigs {
     }
 
     log::info!(
-      "Weapons: {} firearm sections and {} hud sections over {} hands motions, {} keys a weapon made of one would \
-       miss, listed at debug level",
+      "Weapons: {} firearm sections and {} hud sections over {} hands motions",
       weapons.len(),
       huds.len(),
-      hands.len(),
-      issues.len()
+      hands.len()
     );
-
-    for issue in &issues {
-      log::debug!("Weapon config: {issue}");
-    }
 
     Self {
       weapons,

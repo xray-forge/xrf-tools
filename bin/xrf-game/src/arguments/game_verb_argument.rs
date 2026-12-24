@@ -5,6 +5,7 @@ use crate::arguments::verb::game_export_shaders_arguments::GameExportShadersArgu
 use crate::arguments::verb::game_load_arguments::GameLoadArguments;
 use crate::arguments::verb::game_replay_arguments::GameReplayArguments;
 use crate::arguments::verb::game_start_arguments::GameStartArguments;
+use crate::arguments::verb::game_validate_configs_arguments::GameValidateConfigsArguments;
 use crate::arguments::verb::game_verify_arguments::GameVerifyArguments;
 
 /// A verb the command line runs in place of the menu, each taking only the arguments its run serves.
@@ -28,6 +29,12 @@ pub enum GameVerbArgument {
   /// not load or settle. A command only the window runs answers that this run has none; the saves' commands, that it
   /// keeps none.
   Console(GameConsoleArguments),
+  /// Checks the tree's configs with no game, exiting 3 when one fails
+  ///
+  /// Reads the tree's configs as a new game reads them, with no game, window or settings, and prints every issue on
+  /// standard output with the file and line that write the value. Checks the weapons and the effects. Exits 0 when
+  /// nothing fails, warnings aside, 3 when something does, and 1 when the tree cannot be checked.
+  ValidateConfigs(GameValidateConfigsArguments),
   /// Writes the shaders compiled into the game as `.wgsl` files and quits
   ExportShaders(GameExportShadersArguments),
   /// Prints this help; with `--json`, the game's description: its command line and console commands, their arguments

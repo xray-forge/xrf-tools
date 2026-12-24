@@ -4,6 +4,7 @@ use xrf_error::XrfResult;
 use xrf_ltx::{LtxDocumentSource, LtxResolution, LtxSectionSchemes};
 use xrf_ltx_project::LtxFinding;
 
+use crate::declaration::{LtxSourceLocation, LtxSourceLocator};
 use crate::findings::{LtxAnchoredFinding, LtxFindingAnchor};
 use crate::resolved::{LtxResolvedIndex, LtxResolvedReader, LtxResolvedSection};
 use crate::scheme::{LtxSchemeReader, LtxSectionSchemeReport};
@@ -116,6 +117,17 @@ impl<'a> LtxRootReader<'a> {
       &mut self.declared_parents.borrow_mut(),
       names,
     )
+  }
+
+  /// Where `key` of `section` is written, in the ancestor that writes it when it is inherited, for a tool that sends a
+  /// person to the line to edit. The section's header for no key or one nothing writes; `None` for a section this root
+  /// does not hold.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the declaring config cannot be read back.
+  pub fn find_location(&self, section: &str, key: Option<&str>) -> XrfResult<Option<LtxSourceLocation>> {
+    LtxSourceLocator::new(self.entry, self.resolution, self.source).find(section, key)
   }
 
   /// What one section is judged by, and how it measures against that.

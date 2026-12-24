@@ -12,6 +12,7 @@ pub(crate) mod save;
 pub(crate) mod session;
 #[cfg(test)]
 mod tests;
+pub(crate) mod validation;
 
 pub use crate::console::commands::inventory::game_inventory_give_command::{
   GameInventoryGiveArguments, GameInventoryGiveCommand,
@@ -99,3 +100,4 @@ pub use crate::session::record::game_recording_header::GameRecordingHeader;
 pub use crate::session::record::game_replay::GameReplay;
 pub use crate::session::record::game_replay_outcome::GameReplayOutcome;
 pub use crate::session::record::game_replay_verdict::GameReplayVerdict;
+pub use crate::validation::game_configs_validator::GameConfigsValidator;

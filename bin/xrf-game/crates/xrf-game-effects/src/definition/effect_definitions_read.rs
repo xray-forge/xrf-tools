@@ -37,15 +37,14 @@ impl EffectDefinitions {
   /// `II_ANTIR` and `II_BOTTL` items all are), as `CEatableItem::UseBy` applies them: an instant effect of the
   /// section's `eat_*` changes (`SMedicineInfluenceValues`), then one lasting effect per booster whose value is above
   /// 0 (`CActorCondition::ApplyBooster`), each in its booster's stack group, replacing a booster of its kind from any
-  /// source. What the game does not model is logged once per key at debug level; a definition `registry` refuses is
-  /// left out with a warning, as the adapter should make none.
-  pub fn read(system: &ConfigFile, registry: &AttributeRegistry) -> Self {
+  /// source. A key the game does not model is a warning in `issues`; a definition `registry` refuses is left out, as
+  /// a failure of its section.
+  pub fn read(system: &ConfigFile, registry: &AttributeRegistry, issues: &mut ConfigIssues) -> Self {
     let mut definitions: Self = Self::default();
-    let mut issues: ConfigIssues = ConfigIssues::default();
     let mut items: usize = 0;
 
     for name in system.get_section_names() {
-      let Some(mut section): Option<ConfigReader<'_, '_>> = system.read_section(name, &mut issues) else {
+      let Some(mut section): Option<ConfigReader<'_, '_>> = system.read_section(name, issues) else {
         continue;
       };
       let is_eatable: bool = section
@@ -60,7 +59,7 @@ impl EffectDefinitions {
       let read: Vec<EffectDefinition> = Self::read_item(&mut section);
 
       for refusal in definitions.add_item(name, read, registry) {
-        log::warn!("Effect config: {refusal}");
+        section.push_issue(refusal.to_string());
       }
 
       if !definitions.get_item(name).is_empty() {
@@ -68,15 +67,7 @@ impl EffectDefinitions {
       }
     }
 
-    log::info!(
-      "Effects: {} effects of {items} eatable items, {} keys not modelled, listed at debug level",
-      definitions.len(),
-      issues.len()
-    );
-
-    for issue in &issues {
-      log::debug!("Effect config: {issue}");
-    }
+    log::info!("Effects: {} effects of {items} eatable items", definitions.len());
 
     definitions
   }
@@ -133,11 +124,11 @@ impl EffectDefinitions {
   /// of 0 left out.
   fn read_changes(section: &mut ConfigReader<'_, '_>) -> Vec<AttributeChange> {
     if section.read_or("eat_max_power", 0.0_f32) != 0.0 {
-      section.push_key("eat_max_power", "stamina has no maximum to raise yet");
+      section.push_key_warning("eat_max_power", "stamina has no maximum to raise yet");
     }
 
     if section.read_or("apply_time_sec", -1.0_f32) >= 0.0 {
-      section.push_key(
+      section.push_key_warning(
         "apply_time_sec",
         "changes spread over time are not modelled: they apply at once",
       );

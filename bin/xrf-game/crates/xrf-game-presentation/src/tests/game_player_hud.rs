@@ -6,7 +6,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xrf_game_config::ConfigFile;
+use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_loop::{LoopFrame, LoopSnapshots};
 use xrf_game_state::fixtures::fixture_states;
 use xrf_game_state::{GameFrame, GameHandFrame};
@@ -64,6 +64,7 @@ fn player_hud() -> GamePlayerHud {
   let weapons: WeaponConfigs = WeaponConfigs::read(
     &ConfigFile::parse("system.ltx", SYSTEM).expect("parsed"),
     &HandsMotions::new([(String::from("hand_idle"), motion)]),
+    &mut ConfigIssues::default(),
   );
 
   GamePlayerHud::new(

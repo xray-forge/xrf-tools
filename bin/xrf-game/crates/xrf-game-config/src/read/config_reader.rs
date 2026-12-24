@@ -1,5 +1,6 @@
 use xrf_collections::BTreeMap;
 use xrf_ltx::Section;
+use xrf_report::Severity;
 
 use crate::issue::config_issue::ConfigIssue;
 use crate::issue::config_issues::ConfigIssues;
@@ -124,23 +125,29 @@ impl<'f, 'i> ConfigReader<'f, 'i> {
     values
   }
 
-  /// Records an issue of the whole section.
+  /// Records a failure of the whole section.
   pub fn push_issue(&mut self, message: impl Into<String>) {
-    self.issues.push(ConfigIssue {
-      file: String::from(self.file),
-      section: Some(String::from(self.name)),
-      key: None,
-      message: message.into(),
-    });
+    self.push(None, message.into(), Severity::Failure);
   }
 
-  /// Records an issue of `key`.
+  /// Records a failure of `key`: a value the game cannot read or use.
   pub fn push_key(&mut self, key: &str, message: impl Into<String>) {
+    self.push(Some(key), message.into(), Severity::Failure);
+  }
+
+  /// Records a warning of `key`: a value that reads, and that the game does nothing or less with.
+  pub fn push_key_warning(&mut self, key: &str, message: impl Into<String>) {
+    self.push(Some(key), message.into(), Severity::Warning);
+  }
+
+  /// Records an issue of the section, or of its `key`.
+  fn push(&mut self, key: Option<&str>, message: String, severity: Severity) {
     self.issues.push(ConfigIssue {
       file: String::from(self.file),
       section: Some(String::from(self.name)),
-      key: Some(String::from(key)),
-      message: message.into(),
+      key: key.map(String::from),
+      message,
+      severity,
     });
   }
 

@@ -29,7 +29,8 @@ impl WeaponHudConfig {
   /// The bone a `fire_bone` line naming none fires from.
   const FIRE_BONE: &'static str = "wpn_body";
 
-  /// Reads a hud section, timing each `anm_*` line by `hands`; a line naming nothing is an issue.
+  /// Reads a hud section, timing each `anm_*` line by `hands`. A line naming nothing is an issue, and so is one whose
+  /// motion the hands do not play: X-Ray plays its fallback for it, and stops where the hands lack that too.
   pub fn read(section: &mut ConfigReader<'_, '_>, hands: &HandsMotions) -> Self {
     let mut motions: BTreeMap<String, Vec<HudMotion>> = BTreeMap::new();
 
@@ -40,7 +41,27 @@ impl WeaponHudConfig {
 
       match section.get_text(key).and_then(HudMotionAlias::parse) {
         Some(alias) => {
-          motions.insert(String::from(key), hands.resolve(&alias));
+          let variants: Vec<HudMotion> = hands.resolve(&alias);
+
+          // Hands that play nothing did not read, which is an issue of its own.
+          if !hands.is_empty() && hands.get(&alias.base).is_none() {
+            if variants.is_empty() {
+              section.push_key(
+                key,
+                format!("names motion '{}', which the hands do not play", alias.base),
+              );
+            } else {
+              section.push_key_warning(
+                key,
+                format!(
+                  "names motion '{}', which the hands do not play: '{}' plays",
+                  alias.base, variants[0].motion
+                ),
+              );
+            }
+          }
+
+          motions.insert(String::from(key), variants);
         }
         None => section.push_key(key, "names no motion"),
       }

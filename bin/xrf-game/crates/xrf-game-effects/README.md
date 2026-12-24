@@ -29,7 +29,7 @@ An item's section names the effects using it applies (`EffectDefinitions::get_it
 
 Immunity boosters lower the immunity; the others raise their rate, weight or protection.
 
-Not modelled (logged at debug level): `eat_max_power`, since stamina has no maximum yet, and `apply_time_sec`, since
+Not modelled (a warning of the read): `eat_max_power`, since stamina has no maximum yet, and `apply_time_sec`, since
 changes apply at once.
 
 ## Applying

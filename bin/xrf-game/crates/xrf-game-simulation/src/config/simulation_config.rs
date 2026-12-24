@@ -1,6 +1,6 @@
 use xrf_collections::{BTreeMap, BTreeSet};
 use xrf_game_config::{
-  CondlistCondition, ConfigFile, ConfigIssue, ConfigIssues, ConfigReader, ConfigSource, ConfigValue,
+  CondlistCondition, ConfigFile, ConfigIssue, ConfigIssues, ConfigReader, ConfigSource, ConfigValue, Severity,
 };
 use xrf_spawn::ClsId;
 
@@ -303,6 +303,7 @@ impl SimulationConfig {
       section: None,
       key: Some(line.squad.clone()),
       message: format!("names smart terrain '{}', which has no config", line.smart),
+      severity: Severity::Failure,
     });
 
     false
@@ -341,6 +342,7 @@ impl SimulationConfig {
             section: Some(name.clone()),
             key: None,
             message: format!("names member [{member}], which has no class"),
+            severity: Severity::Failure,
           });
         }
       }

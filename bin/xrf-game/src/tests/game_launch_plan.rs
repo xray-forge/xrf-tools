@@ -100,8 +100,12 @@ fn refuses_by_its_verb_each_option_the_run_does_not_serve() {
 }
 
 #[test]
-fn refuses_beside_verify_and_export_shaders_each_option_of_a_window_a_bridge_or_the_settings() {
-  for verb in [vec!["verify", "a.jsonl"], vec!["export-shaders"]] {
+fn refuses_beside_a_verb_with_no_window_each_option_of_a_window_a_bridge_or_the_settings() {
+  for verb in [
+    vec!["verify", "a.jsonl"],
+    vec!["validate-configs"],
+    vec!["export-shaders"],
+  ] {
     for words in [
       vec!["--mcp"],
       vec!["--listen"],
@@ -283,7 +287,15 @@ fn reads_each_windowed_run_with_its_window_and_the_endpoint_mcp_wins() {
 }
 
 #[test]
-fn answers_the_help_verb_and_exports_shaders_as_verbs_of_their_own() {
+fn answers_the_help_verb_checks_configs_and_exports_shaders_as_verbs_of_their_own() {
+  assert_eq!(
+    plan(&["xrf-game", "validate-configs", "--json", "--root", "r"]),
+    GameLaunchPlan {
+      root: Some(PathBuf::from("r")),
+      is_caching: true,
+      run: GameLaunchRun::ValidateConfigs { is_json: true },
+    }
+  );
   assert_eq!(
     plan(&["xrf-game", "help", "--json"]).run,
     GameLaunchRun::Help { is_json: true }
@@ -562,13 +574,14 @@ fn refuses_a_start_that_names_no_spawn_of_the_spawns_directory_before_any_run() 
 }
 
 #[test]
-fn takes_a_run_as_attended_unless_a_bridge_a_replay_to_its_end_a_verify_or_a_shader_export_starts_it() {
+fn takes_a_run_as_attended_unless_a_bridge_or_a_verb_with_no_person_watching_starts_it() {
   for (words, is_attended) in [
     (vec!["xrf-game"], true),
     (vec!["xrf-game", "start", "all", "--listen"], true),
     (vec!["xrf-game", "replay", "a.jsonl"], true),
     (vec!["xrf-game", "--mcp"], false),
     (vec!["xrf-game", "replay", "a.jsonl", "--exit-at-end"], false),
+    (vec!["xrf-game", "validate-configs"], false),
     (vec!["xrf-game", "export-shaders"], false),
     (vec!["xrf-game", "verify", "a.jsonl"], false),
   ] {

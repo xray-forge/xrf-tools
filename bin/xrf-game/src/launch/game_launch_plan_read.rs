@@ -12,6 +12,7 @@ use crate::arguments::verb::game_load_arguments::GameLoadArguments;
 use crate::arguments::verb::game_recording_arguments::GameRecordingArguments;
 use crate::arguments::verb::game_replay_arguments::GameReplayArguments;
 use crate::arguments::verb::game_start_arguments::GameStartArguments;
+use crate::arguments::verb::game_validate_configs_arguments::GameValidateConfigsArguments;
 use crate::arguments::verb::game_verify_arguments::GameVerifyArguments;
 use crate::launch::game_development_option::GameDevelopmentOption;
 use crate::launch::game_launch_plan::GameLaunchPlan;
@@ -169,6 +170,11 @@ impl GameLaunchPlan {
           saves,
           is_development: development.is_development(),
         },
+      }),
+      GameVerbArgument::ValidateConfigs(GameValidateConfigsArguments { json, tree }) => Ok(Self {
+        root: tree.root,
+        is_caching: !tree.no_cache,
+        run: GameLaunchRun::ValidateConfigs { is_json: json },
       }),
       GameVerbArgument::ExportShaders(GameExportShadersArguments { directory, tree }) => Ok(Self {
         root: tree.root,

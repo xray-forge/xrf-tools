@@ -1,6 +1,8 @@
 use std::fmt::{self, Display, Formatter};
 
-/// Config value that did not read as the game reads it: location (file, section, key) and message.
+use xrf_report::Severity;
+
+/// Config value that did not read as the game reads it: location (file, section, key), message and severity.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ConfigIssue {
   /// Path under `configs`, such as `misc\simulation.ltx`, the places a config was looked for joined by `or`, or the
@@ -11,6 +13,8 @@ pub struct ConfigIssue {
   /// Key; `None` for a section issue.
   pub key: Option<String>,
   pub message: String,
+  /// Whether the value is wrong, or right and not served by the game yet.
+  pub severity: Severity,
 }
 
 impl Display for ConfigIssue {

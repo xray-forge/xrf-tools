@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
-use xrf_game_config::ConfigSource;
+use xrf_game_config::{ConfigIssues, ConfigSource};
 use xrf_game_loop::LoopStepper;
 use xrf_game_weapons::{HandsMotions, HudMotion, WeaponConfigs, WeaponHudConfig, WeaponState};
 
@@ -40,14 +40,18 @@ fn configs(text: &str) -> TextConfigSource {
 
 /// The rifle's hud as it reads with the hands playing nothing.
 fn untimed_hud(configs: &TextConfigSource) -> WeaponHudConfig {
-  WeaponConfigs::read(configs.get_system(), &HandsMotions::default())
-    .get_hud("wpn_ak74_hud")
-    .cloned()
-    .expect("the rifle's hud")
+  WeaponConfigs::read(
+    configs.get_system(),
+    &HandsMotions::default(),
+    &mut ConfigIssues::default(),
+  )
+  .get_hud("wpn_ak74_hud")
+  .cloned()
+  .expect("the rifle's hud")
 }
 
 fn read_hud(configs: &TextConfigSource, skeletons: &FixtureSkeletons) -> WeaponHudConfig {
-  GameWeaponConfigs::read(configs, skeletons)
+  GameWeaponConfigs::read(configs, skeletons, &mut ConfigIssues::default())
     .get_hud("wpn_ak74_hud")
     .cloned()
     .expect("the rifle's hud")
@@ -84,7 +88,7 @@ fn leaves_the_firearms_untimed_where_the_hands_model_has_no_skeleton() {
 fn asks_for_the_hands_models_skeleton_once_and_reads_the_firearms() {
   let configs: TextConfigSource = configs(&format!("{RIFLE}{}", hands_section()));
   let skeletons: FixtureSkeletons = FixtureSkeletons::of_fixture();
-  let weapons: WeaponConfigs = GameWeaponConfigs::read(&configs, &skeletons);
+  let weapons: WeaponConfigs = GameWeaponConfigs::read(&configs, &skeletons, &mut ConfigIssues::default());
 
   assert!(weapons.get("wpn_ak74").is_some());
   assert_eq!(skeletons.count_reads(), 1);
@@ -126,7 +130,11 @@ fn draws_a_rifle_for_as_long_as_the_hands_clip_plays() {
   let configs: TextConfigSource = configs(&format!("{RIFLE}{}", hands_section()));
   let mut game: GameState = armed_state();
 
-  static_data_mut(&mut game).weapons = Arc::new(GameWeaponConfigs::read(&configs, &FixtureSkeletons::of_hands()));
+  static_data_mut(&mut game).weapons = Arc::new(GameWeaponConfigs::read(
+    &configs,
+    &FixtureSkeletons::of_hands(),
+    &mut ConfigIssues::default(),
+  ));
   arm(&mut game, (player_id(), 30));
 
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);

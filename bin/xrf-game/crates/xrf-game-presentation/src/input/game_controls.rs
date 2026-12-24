@@ -1,6 +1,6 @@
 use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
-use xrf_game_config::{ConfigIssue, ConfigIssues};
+use xrf_game_config::{ConfigIssue, ConfigIssues, Severity};
 use xrf_game_platform::{PlatformMouseButton, PlatformScancode};
 use xrf_ltx_project::LtxProject;
 use xrf_vfs::{XrayLogicalPath, XraySearch};
@@ -124,6 +124,7 @@ impl GameControls {
           section: None,
           key: Some(String::from(*verb)),
           message: format!("binds {} to '{key}', which is no key the game reads", action.get_name()),
+          severity: Severity::Failure,
         });
         continue;
       };

@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use xrf_game_behaviour::AttackOrder;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
-use xrf_game_config::ConfigFile;
+use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, ItemConfig, ItemConfigs};
 use xrf_game_loop::LoopStepper;
@@ -127,7 +127,7 @@ fn arm_game(mut game: GameState) -> GameState {
 
   let configs: &mut GameStaticData = static_data_mut(&mut game);
 
-  configs.weapons = Arc::new(WeaponConfigs::read(&system, &hands));
+  configs.weapons = Arc::new(WeaponConfigs::read(&system, &hands, &mut ConfigIssues::default()));
   configs.health = HealthConfigs::read(&system);
   configs.items = Arc::new(ItemConfigs::new([
     (String::from("wpn_ak74"), ClsId::WpAk74, rifle),

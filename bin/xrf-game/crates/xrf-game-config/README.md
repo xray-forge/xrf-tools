@@ -15,10 +15,12 @@ parses or becomes an issue saying where it failed; nothing falls back silently. 
 - **`ConfigReader`** reads a section's keys as numbers (`f32`, `u32`), flags (`on`, `yes`, `true`, `1` and their
   opposites), text, three-number vectors and condlists. It also reads name lists (`read_names`), keys in engine order
   (`get_keys`), and all keys as one type (`read_all`).
-- **`ConfigIssues`** collects every issue, formatted `file [section] key: message`, in order, for the game to log.
-  Reading never stops at the first issue.
-- **`ConfigIssueLog`** logs a read's issues as warnings under the reader's log target, capped at `LOGGED` lines and a
-  count of the rest, so a broken tree cannot flood the log.
+- **`ConfigIssues`** collects every issue, formatted `file [section] key: message`, in order. Reading never stops at the
+  first issue. Each has a `Severity`: a failure (`push_key`, `push_issue`) is a value the game cannot read or use, a
+  warning (`push_key_warning`) one that reads and that the game does nothing or less with.
+- **`ConfigIssueLog`** logs a read's issues under the reader's log target. `warn` logs them as warnings, capped at
+  `LOGGED` lines and a count of the rest, so a broken tree cannot flood the log; `log` does so for the failures alone and
+  leaves the warnings to the debug level.
 
 ## Defaults
 
@@ -30,7 +32,7 @@ The reader follows X-Ray:
 | Always (`r_float` and similar, which abort when missing) | `require`, `require_or` | Is an issue.       |
 
 A key of the wrong type is always an issue. Where X-Ray would abort, the game logs the issue and continues with the
-owning system's default.
+owning system's default; the `validate-configs` verb refuses the configs instead.
 
 ## Checks
 

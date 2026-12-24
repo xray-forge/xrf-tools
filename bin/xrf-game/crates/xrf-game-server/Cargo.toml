@@ -63,10 +63,13 @@ xrf-level = { workspace = true }
 xrf-level-source = { workspace = true }
 xrf-logging = { workspace = true }
 xrf-ltx = { workspace = true }
+xrf-ltx-inspect = { workspace = true }
 xrf-ltx-project = { workspace = true }
+xrf-material = { workspace = true }
 xrf-math = { workspace = true }
 xrf-physics = { workspace = true }
 xrf-profiler = { workspace = true }
+xrf-report = { workspace = true }
 xrf-session = { workspace = true }
 xrf-sound = { workspace = true }
 xrf-spawn = { workspace = true }

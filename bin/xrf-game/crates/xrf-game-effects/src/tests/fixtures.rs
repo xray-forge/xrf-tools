@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use xrf_game_attributes::{AttributeRegistry, AttributeValues, CreatureAttributeChange, CreatureAttributes};
-use xrf_game_config::ConfigFile;
+use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::ObjectId;
 use xrf_game_world::{Online, Store};
@@ -61,6 +61,7 @@ pub(crate) fn definitions() -> EffectDefinitions {
   EffectDefinitions::read(
     &ConfigFile::parse("system.ltx", CONSUMABLES).expect("the consumables"),
     &AttributeRegistry::default(),
+    &mut ConfigIssues::default(),
   )
 }
 

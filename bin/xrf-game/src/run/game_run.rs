@@ -42,10 +42,14 @@ use crate::run::game_run_console::GameRunConsole;
 pub struct GameRun;
 
 impl GameRun {
+  /// Exit code of `validate-configs` when a check failed, `xrf-cli`'s for a failed check, so a script tells configs to
+  /// fix from a run that could not check them.
+  pub(crate) const INVALID_CONFIGS_EXIT_CODE: u8 = 3;
+
   /// Runs what `plan` asks: a recording verified headless (`run_headless`), console lines run with no window
-  /// (`GameRunConsole`), the shaders exported, or a windowed run on its tree, starting the game it asks for, until the
-  /// player or an agent quits, or a replay asked to end the run reaches its end; the console shows `log` records and
-  /// sets its levels.
+  /// (`GameRunConsole`), the tree's configs checked (`validate_configs`), the shaders exported, or a
+  /// windowed run on its tree, starting the game it asks for, until the player or an agent quits, or a replay asked to
+  /// end the run reaches its end; the console shows `log` records and sets its levels.
   ///
   /// # Errors
   ///
@@ -68,6 +72,7 @@ impl GameRun {
 
         return GameRunConsole::new(server, log.levels, *is_development).run_input(file.as_deref());
       }
+      GameLaunchRun::ValidateConfigs { is_json } => return Self::validate_configs(&plan.read_tree()?, *is_json),
       GameLaunchRun::ExportShaders { directory } => {
         Self::export_shaders(&plan.read_shader_directory(directory.as_deref())?)?;
 
@@ -84,12 +89,14 @@ impl GameRun {
   }
 
   /// Returns the process exit code of a run that ended so: 0 for a quit or a replay that passed, the one the bridge
-  /// reads as a parting for one that parted ([`GameLaunch::PARTED_EXIT_CODE`]), and 1 for a console line that failed,
-  /// the code a run that cannot run exits with.
+  /// reads as a parting for one that parted ([`GameLaunch::PARTED_EXIT_CODE`]), [`Self::INVALID_CONFIGS_EXIT_CODE`] for
+  /// configs that failed a check, and 1 for a console line that failed, the code a run that cannot run exits with.
   pub fn get_exit_code(end: &GameRunEnd) -> u8 {
     match end {
       GameRunEnd::Quit(_) => 0,
       GameRunEnd::LineFailed(_) => 1,
+      GameRunEnd::ConfigsValidated { is_valid: true } => 0,
+      GameRunEnd::ConfigsValidated { is_valid: false } => Self::INVALID_CONFIGS_EXIT_CODE,
       GameRunEnd::Replayed(verdict) => match verdict.get_outcome() {
         GameReplayOutcome::Passed => 0,
         GameReplayOutcome::Parted => GameLaunch::PARTED_EXIT_CODE,
