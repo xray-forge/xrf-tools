@@ -1,5 +1,6 @@
 //! A tree's configs checked with no game: each issue a finding at the config and line that writes the value, a missing
 //! reference said of the line naming it, a notice a warning that passes, and configs that do not resolve one failure.
+//! The definition files are checked beside them, and a start refuses on what the check fails.
 
 use std::path::PathBuf;
 
@@ -7,6 +8,7 @@ use xrf_error::XrfResult;
 use xrf_report::{CheckReport, Finding, Report, Status};
 use xrf_testing::GeneratedTree;
 
+use crate::host::game_definitions::GameDefinitions;
 use crate::host::game_file_system::GameFileSystem;
 use crate::validation::game_configs_validator::GameConfigsValidator;
 
@@ -122,6 +124,67 @@ fn names_the_included_file_a_syntax_error_is_in() {
 
   assert!(message.contains("2:1"), "{message}");
   assert!(message.ends_with("(configs\\items.ltx)"), "{message}");
+}
+
+/// A definition nothing reads yet, a patch of one nothing declares, and a file beside them that is no definition file.
+const DEFINITIONS: [(&str, &str); 3] = [
+  ("definitions/effects/base.ltx", "[effect.bleeding]\nkind = timed\n"),
+  ("definitions/weapons.ltx", "\n![weapon.wpn_ak47]\nfire.rate = 600\n"),
+  ("definitions/notes.txt", "[no definition"),
+];
+
+#[test]
+fn checks_the_definition_files_whether_or_not_the_configs_resolve() {
+  for system in ["[a]:missing\n", ""] {
+    let report: Report = validate(
+      "definitions",
+      &[&[("configs/system.ltx", system)], DEFINITIONS.as_slice()].concat(),
+    )
+    .expect("the definitions are checked");
+    let definitions: &CheckReport = check(&report, "definitions");
+
+    assert_eq!(definitions.status(), Status::Failed);
+    assert_eq!(definitions.findings().len(), 2, "{definitions:?}");
+    assert!(
+      has(
+        definitions,
+        "definitions\\weapons.ltx:2",
+        "[weapon.wpn_ak47]: patches nothing"
+      ),
+      "{definitions:?}"
+    );
+    assert!(
+      has(
+        definitions,
+        "definitions\\effects\\base.ltx:1",
+        "[effect.bleeding]: nothing reads"
+      ),
+      "{definitions:?}"
+    );
+  }
+}
+
+#[test]
+fn a_game_does_not_start_on_definitions_with_errors() {
+  let load = |name: &str, files: &[(&str, &str)]| {
+    let root: PathBuf = GeneratedTree::fill(&format!("game/definitions-{name}"), files).expect("the tree is written");
+
+    GameDefinitions::load(&GameFileSystem::mount(&root).expect("the tree mounts"))
+  };
+  let refusal: String = load("refused", &DEFINITIONS)
+    .expect_err("the patch is refused")
+    .to_string();
+
+  assert!(
+    refusal.contains("definitions\\weapons.ltx:2: failure: [weapon.wpn_ak47]"),
+    "{refusal}"
+  );
+  assert!(
+    !refusal.contains("effect.bleeding"),
+    "a warning refuses nothing: {refusal}"
+  );
+  assert!(load("warned", &DEFINITIONS[..1]).is_ok());
+  assert!(load("none", &[("configs/system.ltx", "")]).is_ok());
 }
 
 #[test]

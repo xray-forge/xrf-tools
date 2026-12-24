@@ -6,6 +6,7 @@ use xrf_chunk::{ChunkReader, InMemoryChunkDataSource};
 use xrf_dltx::DltxDialect;
 use xrf_engine_target::{XrayEngine, XrayEngineChoice, XrayEngineDetector, XrayEngineResolution};
 use xrf_error::{XrfError, XrfResult};
+use xrf_game_definition::{DefinitionLayer, DefinitionSource};
 use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_state::GameSpawn;
 use xrf_gamemtl::GameMtlFile;
@@ -14,7 +15,9 @@ use xrf_level_source::LevelSource;
 use xrf_ltx::LtxDialect;
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};
 use xrf_spawn::{SpawnFile, SpawnHeaderChunk, SpawnPatrolsChunk};
-use xrf_vfs::{XrayAssetType, XrayCachePolicy, XrayMountMode, XrayRoots, XraySearch, XrayVfs, XrayVfsHost};
+use xrf_vfs::{
+  XrayAssetType, XrayCachePolicy, XrayDirectoryListing, XrayMountMode, XrayRoots, XraySearch, XrayVfs, XrayVfsHost,
+};
 
 use crate::host::game_configs::GameConfigs;
 
@@ -43,6 +46,13 @@ impl GameFileSystem {
 
   /// Config directory.
   const CONFIGS_DIRECTORY: &'static str = "configs";
+
+  /// Directory of the definition files, beside the configs, which no reader of X-Ray's configs looks into: they are
+  /// LTX by the text alone.
+  const DEFINITIONS_DIRECTORY: &'static str = "definitions";
+
+  /// Definition file extension.
+  const DEFINITION_EXTENSION: &'static str = "ltx";
 
   /// Mounts the tree at `root`, detecting its kind and engine, and logs the engine found.
   ///
@@ -162,6 +172,40 @@ impl GameFileSystem {
     log::info!("Configs opened, system.ltx resolved, in {:.1?}", opened.elapsed());
 
     Ok(configs)
+  }
+
+  /// Reads every definition file of the tree, however deep under `definitions`, as the one layer a tree is; empty for
+  /// a tree with none.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the tree cannot be searched or a file cannot be read.
+  pub(crate) fn read_definitions(&self) -> XrfResult<DefinitionLayer> {
+    let search: XraySearch = self.search()?;
+    let mut layer: DefinitionLayer = DefinitionLayer::default();
+    let mut directories: Vec<String> = vec![String::from(Self::DEFINITIONS_DIRECTORY)];
+
+    while let Some(directory) = directories.pop() {
+      let listing: XrayDirectoryListing = search.list_children(&directory)?;
+
+      directories.extend(listing.directories.iter().map(|name| format!("{directory}\\{name}")));
+
+      for asset in &listing.files {
+        let path: &str = asset.get_logical_path().as_str();
+
+        if path
+          .rsplit_once('.')
+          .is_some_and(|(_, extension)| extension == Self::DEFINITION_EXTENSION)
+        {
+          layer.files.push(DefinitionSource {
+            path: String::from(path),
+            bytes: search.read_asset(asset)?,
+          });
+        }
+      }
+    }
+
+    Ok(layer)
   }
 
   /// Reads the AI map of level `name` (`levels\<name>\level.ai`) as its bytes, from the first search path holding it;

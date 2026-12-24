@@ -43,6 +43,7 @@ xrf-game-command = { workspace = true }
 xrf-game-config = { workspace = true }
 xrf-game-console = { workspace = true }
 xrf-game-contract = { workspace = true }
+xrf-game-definition = { workspace = true }
 xrf-game-graph = { workspace = true }
 xrf-game-health = { workspace = true }
 xrf-game-hooks = { workspace = true }

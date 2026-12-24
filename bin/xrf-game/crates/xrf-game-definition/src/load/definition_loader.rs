@@ -1,0 +1,123 @@
+use xrf_collections::{BTreeMap, BTreeSet};
+use xrf_text::EditDistance;
+
+use crate::issue::definition_issue::DefinitionIssue;
+use crate::issue::definition_issues::DefinitionIssues;
+use crate::read::definition_reader::DefinitionReader;
+use crate::read::definition_reference_use::DefinitionReferenceUse;
+use crate::read::definition_type::DefinitionType;
+use crate::schema::definition_kind::DefinitionKind;
+use crate::source::definition_file::DefinitionFile;
+use crate::source::definition_layer::DefinitionLayer;
+use crate::tree::definition_key::DefinitionKey;
+use crate::tree::definition_tree::DefinitionTree;
+
+/// Loads a game's definitions: merges its layers, reads each kind it is asked for, then checks what definitions say of
+/// each other. A check of the files and a game's start load the same way, so what one passes the other takes.
+///
+/// Every issue is collected. The definitions are the game's to use only where [`Self::finish`] returns no failure.
+#[derive(Debug)]
+pub struct DefinitionLoader {
+  tree: DefinitionTree,
+  issues: DefinitionIssues,
+  references: Vec<DefinitionReferenceUse>,
+  /// The kinds read so far.
+  kinds: BTreeSet<&'static str>,
+  /// Whether every file read. Where one did not, what seems missing may be in it.
+  is_complete: bool,
+}
+
+impl DefinitionLoader {
+  /// Reads the files of `layers` and merges them in order, the first the base game's.
+  pub fn new(layers: &[DefinitionLayer]) -> Self {
+    let mut issues: DefinitionIssues = DefinitionIssues::default();
+    let files: Vec<Vec<DefinitionFile>> = layers
+      .iter()
+      .map(|layer| {
+        layer
+          .files
+          .iter()
+          .filter_map(|source| DefinitionFile::parse(source, &mut issues))
+          .collect()
+      })
+      .collect();
+    let is_complete: bool = issues.count_failures() == 0;
+
+    Self {
+      tree: DefinitionTree::merge(files, is_complete, &mut issues),
+      issues,
+      references: Vec::new(),
+      kinds: BTreeSet::new(),
+      is_complete,
+    }
+  }
+
+  /// Reads every definition of `T`'s kind, by name; one that does not read is left out, told as an issue.
+  pub fn read<T: DefinitionType>(&mut self) -> BTreeMap<String, T> {
+    let kind: &'static str = <T::Kind as DefinitionKind>::NAME;
+    let mut definitions: BTreeMap<String, T> = BTreeMap::new();
+
+    self.kinds.insert(kind);
+
+    for (name, entry) in self.tree.list_kind(kind) {
+      let key: DefinitionKey = DefinitionKey {
+        kind: String::from(kind),
+        name: String::from(name),
+      };
+
+      if let Some(definition) = DefinitionReader::read_definition(&key, entry, &mut self.issues, &mut self.references) {
+        definitions.insert(key.name, definition);
+      }
+    }
+
+    definitions
+  }
+
+  /// Checks what only the whole game shows, once every kind is read, and returns every issue in the order of the files:
+  /// a name nothing declares is a failure, a kind nothing read a warning.
+  pub fn finish(mut self) -> DefinitionIssues {
+    if self.is_complete {
+      for DefinitionReferenceUse {
+        target,
+        key,
+        path,
+        location,
+      } in &self.references
+      {
+        if !self.tree.contains(target) {
+          self.issues.push(DefinitionIssue::of_field(
+            location,
+            key,
+            path,
+            self.tree.describe_missing(target),
+          ));
+        }
+      }
+    }
+
+    for kind in self.tree.list_kinds().filter(|kind| !self.kinds.contains(kind)) {
+      let advice: String = EditDistance::find_closest(kind, self.kinds.iter().copied())
+        .map(|closest| format!("; did you mean '{closest}'?"))
+        .unwrap_or_default();
+
+      for (name, entry) in self.tree.list_kind(kind) {
+        let key: DefinitionKey = DefinitionKey {
+          kind: String::from(kind),
+          name: String::from(name),
+        };
+
+        self.issues.push(
+          DefinitionIssue::of_definition(
+            &entry.location,
+            &key,
+            format!("nothing reads definitions of kind '{kind}'{advice}"),
+          )
+          .into_warning(),
+        );
+      }
+    }
+
+    self.issues.sort();
+    self.issues
+  }
+}

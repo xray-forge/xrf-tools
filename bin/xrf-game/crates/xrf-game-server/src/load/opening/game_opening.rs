@@ -9,6 +9,7 @@ use xrf_job::parallel::ThreadPool;
 use xrf_streaming::{LoadPriority, LoadWorkers};
 
 use crate::host::game_configs::GameConfigs;
+use crate::host::game_definitions::GameDefinitions;
 use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
 use crate::load::game_load_parts::GameLoadParts;
@@ -130,6 +131,9 @@ impl<P: GameLoadParts> GameOpening<P> {
     let (host_read, spawn) = pool.join(
       || {
         xrf_profiler::scope!("load host");
+        // First, so a definition a game cannot take refuses it before anything else is read.
+        GameDefinitions::load(&tree)?;
+
         let configs: GameConfigs = tree.open_configs()?;
         let (materials, parts) = pool.join(|| tree.read_materials(), || P::read_host(&tree, &configs));
 

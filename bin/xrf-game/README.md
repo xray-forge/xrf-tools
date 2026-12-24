@@ -113,7 +113,8 @@ settled, for example `start all`, `pause on`, `step 1`, `travel jupiter`, `statu
 ### Checking configs
 
 `xrf-game validate-configs --root <path> [--json]` reads the tree's configs with the readers a new game uses, and
-lists everything they object to in one run. It checks that `system.ltx` resolves, then the weapons and the effects.
+lists everything they object to in one run. It checks that `system.ltx` resolves, then the weapons and the effects, and
+last the definition files.
 
 ```text
 configs\weapons\w_ak74.ltx:41: failure: [wpn_ak74] hud: names [wpn_ak74_hud2], which no config declares
@@ -121,11 +122,13 @@ configs\misc\items.ltx:120: warning: [medkit] eat_max_power: stamina has no maxi
 configs: passed, 0 failures, 0 warnings, 43.7ms
 weapons: failed, 1 failures, 0 warnings, 14.0ms
 effects: passed, 0 failures, 1 warnings, 1.1ms
+definitions: passed, 0 failures, 0 warnings, 0.1ms
 ```
 
 - The file and line are where the value is written: the parent's line for an inherited value, the section's header for
   a missing key.
-- Configs that do not parse or resolve stop the check at the first such error, since nothing after it can be read.
+- Configs that do not parse or resolve stop their checks at the first such error, since nothing after it can be read.
+  The definition files are checked all the same.
 - A failure is a value the game cannot read or use. A warning is a value that reads and that the game does nothing or
   less with; it never fails a check.
 - `--json` prints the same as an [xrf-report](../../crates/xrf-report/README.md) `Report`. Standard output carries only
@@ -133,7 +136,12 @@ effects: passed, 0 failures, 1 warnings, 1.1ms
 - It exits 0 when no check fails, 3 when one does, and 1 when the tree cannot be checked, such as one with no
   `system.ltx`.
 
-A game started on configs that fail still starts: it logs the failures and plays on with defaults.
+A game started on configs that fail still starts: it logs the failures and plays on with defaults. One whose definition
+files fail does not start, and its error lists every failure.
+
+Definition files are every `.ltx` under the tree's `definitions` directory, written as
+[xrf-game-definition](crates/xrf-game-definition/README.md) describes. No system reads a kind from them yet, so each
+definition is a warning that nothing reads it.
 
 ## Controls
 
@@ -592,6 +600,10 @@ The game's crates live in `crates/`. Each declares its tier as `tier` under `[pa
 - [xrf-game-archive-derive](crates/xrf-game-archive-derive/README.md): `#[derive(Archived)]` for saved state.
 - [xrf-game-world](crates/xrf-game-world/README.md): the world state: per-object stores and random streams.
 - [xrf-game-config](crates/xrf-game-config/README.md): typed config reading with logged issues.
+- [xrf-game-definition](crates/xrf-game-definition/README.md): the game's definitions, each kind declared once in Rust
+  and read from layers of LTX files.
+- [xrf-game-definition-derive](crates/xrf-game-definition-derive/README.md): `#[derive(Definition)]` and
+  `#[derive(DefinitionChoice)]` for a kind's struct and its choices.
 - [xrf-game-hooks](crates/xrf-game-hooks/README.md): typed hooks that scripts can replace.
 - [xrf-game-graph](crates/xrf-game-graph/README.md): the game graph and patrol paths.
 - [xrf-game-save](crates/xrf-game-save/README.md): save files and the save directory.

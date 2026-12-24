@@ -93,6 +93,9 @@ session and scene. `GameLevelRegistry` on the host finds it by name unless the t
 `GameConfigCheck`s, the readers a new game uses, and answers an `xrf-report` `Report` with each issue at the line that
 writes the value.
 
+`GameDefinitions` loads the tree's definition files ([xrf-game-definition](../xrf-game-definition/README.md)) for that
+check and for a start alike. A start refuses on any failure in them, naming every one.
+
 ## Sessions
 
 A load opens a session on the run's host in two calls:

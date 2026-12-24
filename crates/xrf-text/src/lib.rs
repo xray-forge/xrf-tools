@@ -1,11 +1,13 @@
 #![doc = include_str!("../README.md")]
 
+mod edit_distance;
 mod line_endings;
 mod natural_order;
 mod strings;
 mod url_base64;
 mod xray_encoding;
 
+pub use crate::edit_distance::EditDistance;
 pub use crate::line_endings::LineEndings;
 pub use crate::natural_order::natural_cmp;
 pub use crate::strings::{

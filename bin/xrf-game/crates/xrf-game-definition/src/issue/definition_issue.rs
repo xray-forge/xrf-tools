@@ -1,0 +1,86 @@
+use std::fmt::{self, Display, Formatter};
+
+use xrf_report::Severity;
+
+use crate::issue::definition_location::DefinitionLocation;
+use crate::tree::definition_key::DefinitionKey;
+
+/// One thing wrong with a game's definitions. A failure refuses the game; a warning is something written that nothing
+/// reads or that changes nothing.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DefinitionIssue {
+  pub location: DefinitionLocation,
+  /// The definition it is in; `None` for a file that does not read.
+  pub key: Option<DefinitionKey>,
+  /// The field's path inside the definition, such as `fire.rate`; `None` for an issue of the whole definition.
+  pub field: Option<String>,
+  pub message: String,
+  pub severity: Severity,
+}
+
+impl DefinitionIssue {
+  /// A failure of the file at `location`, in no definition.
+  pub(crate) fn of_file(location: DefinitionLocation, message: impl Into<String>) -> Self {
+    Self {
+      location,
+      key: None,
+      field: None,
+      message: message.into(),
+      severity: Severity::Failure,
+    }
+  }
+
+  /// A failure of the definition `key`.
+  pub(crate) fn of_definition(location: &DefinitionLocation, key: &DefinitionKey, message: impl Into<String>) -> Self {
+    Self {
+      key: Some(key.clone()),
+      ..Self::of_file(location.clone(), message)
+    }
+  }
+
+  /// A failure of the field at `path` of the definition `key`.
+  pub(crate) fn of_field(
+    location: &DefinitionLocation,
+    key: &DefinitionKey,
+    path: &str,
+    message: impl Into<String>,
+  ) -> Self {
+    Self {
+      field: Some(String::from(path)),
+      ..Self::of_definition(location, key, message)
+    }
+  }
+
+  /// The same issue as a warning.
+  pub(crate) fn into_warning(self) -> Self {
+    Self {
+      severity: Severity::Warning,
+      ..self
+    }
+  }
+
+  /// Returns what is wrong without where: `[weapon.wpn_ak74] fire.rate: message`, absent parts left out.
+  pub fn describe(&self) -> String {
+    let mut text: String = String::new();
+
+    if let Some(key) = &self.key {
+      text.push_str(&format!("[{key}]"));
+      text.push_str(if self.field.is_some() { " " } else { ": " });
+    }
+
+    if let Some(field) = &self.field {
+      text.push_str(&format!("{field}: "));
+    }
+
+    text.push_str(&self.message);
+
+    text
+  }
+}
+
+impl Display for DefinitionIssue {
+  /// Writes the issue as a compiler does: `file:line: severity: [kind.name] field: message`.
+  fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+    write!(formatter, "{}: {}: {}", self.location, self.severity, self.describe())
+  }
+}

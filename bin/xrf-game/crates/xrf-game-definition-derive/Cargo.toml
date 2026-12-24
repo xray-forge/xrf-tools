@@ -1,0 +1,22 @@
+[package]
+name = "xrf-game-definition-derive"
+version = "0.1.0"
+publish = false
+description = "XRF game: derives what a kind of definition holds, and its reading, from the struct it reads into"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+proc-macro = true
+
+[package.metadata.xrf]
+tier = "foundation"
+
+[dependencies]
+proc-macro2 = { workspace = true }
+quote = { workspace = true }
+syn = { workspace = true }
+
+[lints]
+workspace = true

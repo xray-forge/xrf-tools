@@ -1,0 +1,39 @@
+#![doc = include_str!("../README.md")]
+
+pub(crate) mod issue;
+pub(crate) mod load;
+pub(crate) mod read;
+pub(crate) mod schema;
+pub(crate) mod source;
+pub(crate) mod tree;
+
+#[cfg(test)]
+mod tests;
+
+// The derives' expansions name `::xrf_game_definition`, which this crate's tests derive under too.
+extern crate self as xrf_game_definition;
+
+pub use xrf_game_definition_derive::{Definition, DefinitionChoice};
+
+pub use crate::issue::definition_issue::DefinitionIssue;
+pub use crate::issue::definition_issues::DefinitionIssues;
+pub use crate::issue::definition_location::DefinitionLocation;
+pub use crate::load::definition_loader::DefinitionLoader;
+pub use crate::read::definition_field::DefinitionField;
+pub use crate::read::definition_item::DefinitionItem;
+pub use crate::read::definition_part::DefinitionPart;
+pub use crate::read::definition_reader::DefinitionReader;
+pub use crate::read::definition_reference::DefinitionReference;
+pub use crate::read::definition_type::DefinitionType;
+pub use crate::read::definition_value::DefinitionValue;
+pub use crate::schema::definition_bounds::DefinitionBounds;
+pub use crate::schema::definition_choice_value::DefinitionChoiceValue;
+pub use crate::schema::definition_field_schema::DefinitionFieldSchema;
+pub use crate::schema::definition_kind::DefinitionKind;
+pub use crate::schema::definition_presence::DefinitionPresence;
+pub use crate::schema::definition_schema::DefinitionSchema;
+pub use crate::schema::definition_shape::DefinitionShape;
+pub use crate::schema::definition_value_type::DefinitionValueType;
+pub use crate::source::definition_layer::DefinitionLayer;
+pub use crate::source::definition_source::DefinitionSource;
+pub use crate::tree::definition_key::DefinitionKey;

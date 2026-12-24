@@ -2,6 +2,7 @@ use xrf_collections::BTreeMap;
 use xrf_game_command::{
   CommandAvailability, CommandAvailabilityMarker, CommandDeclaration, CommandRefusal, CommandSignature, CommandValues,
 };
+use xrf_text::EditDistance;
 
 use crate::console_answer::ConsoleAnswer;
 use crate::console_choice::ConsoleChoice;
@@ -50,9 +51,6 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
 
   /// Indent of a group's verb under its group in `help`.
   const VERB_INDENT: &'static str = "  ";
-
-  /// Letters a verb has at most for a typo of it to reach one edit, not two.
-  const SHORT_VERB: usize = 4;
 
   /// Mark after a command's usage in `help` where the run does not hold it, as Source marks a cheat with
   /// `sv_cheats` off; a development run's help shows none.
@@ -167,13 +165,7 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
       return reply;
     };
     let typed: &str = words.split_whitespace().next().unwrap_or_default();
-    let nearest: Option<&str> = self
-      .list_verbs(group)
-      .map(ConsoleCommand::get_verb)
-      .map(|verb| (verb, Self::measure_distance(typed, verb)))
-      .filter(|(verb, distance)| *distance <= Self::measure_typo_reach(verb))
-      .min_by_key(|(_, distance)| *distance)
-      .map(|(verb, _)| verb);
+    let nearest: Option<&str> = EditDistance::find_closest(typed, self.list_verbs(group).map(ConsoleCommand::get_verb));
 
     if answer.is_failed
       && let Some(verb) = nearest
@@ -183,11 +175,6 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     }
 
     ConsoleReply::Now(answer)
-  }
-
-  /// The edit distance a typo of `verb` reaches: one for a verb of four letters or fewer, else two.
-  fn measure_typo_reach(verb: &str) -> usize {
-    if verb.chars().count() <= Self::SHORT_VERB { 1 } else { 2 }
   }
 
   /// Runs registered command `name`, a group's verb by its whole name (`time factor`), with `values` against
@@ -697,47 +684,13 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
       .collect();
 
     names.sort_unstable_by(|left, right| {
-      Self::measure_distance(name, left)
-        .cmp(&Self::measure_distance(name, right))
+      EditDistance::measure(name, left)
+        .cmp(&EditDistance::measure(name, right))
         .then_with(|| left.cmp(right))
     });
     names.truncate(Self::NEAREST);
 
     names
-  }
-
-  /// Returns the optimal string alignment distance between `left` and `right`: the edits Levenshtein counts, with two
-  /// neighbouring characters swapped counted as one (Damerau's), as git counts the commands it suggests, so `giev` is
-  /// one edit from `give`.
-  fn measure_distance(left: &str, right: &str) -> usize {
-    let left: Vec<char> = left.chars().collect();
-    let right: Vec<char> = right.chars().collect();
-    // The rows of the left word's characters two back, for a swap, and one back, then the row being filled.
-    let mut before: Vec<usize> = vec![0; right.len() + 1];
-    let mut last: Vec<usize> = (0..=right.len()).collect();
-    let mut row: Vec<usize> = vec![0; right.len() + 1];
-
-    for (index, left_character) in left.iter().enumerate() {
-      row[0] = index + 1;
-
-      for (column, right_character) in right.iter().enumerate() {
-        let replaced: usize = last[column] + usize::from(left_character != right_character);
-        let edited: usize = replaced.min(last[column + 1] + 1).min(row[column] + 1);
-        let is_swapped: bool =
-          index > 0 && column > 0 && *left_character == right[column - 1] && left[index - 1] == *right_character;
-
-        row[column + 1] = if is_swapped {
-          edited.min(before[column - 1] + 1)
-        } else {
-          edited
-        };
-      }
-
-      std::mem::swap(&mut before, &mut last);
-      std::mem::swap(&mut last, &mut row);
-    }
-
-    last[right.len()]
   }
 
   /// Formats `command`'s `help` line in the run `context` serves: name, usage, the development mark where the run does

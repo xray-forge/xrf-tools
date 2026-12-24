@@ -1,0 +1,25 @@
+[package]
+name = "xrf-game-definition"
+version = "0.1.0"
+publish = false
+description = "XRF game: the definitions a game is made of, each kind declared once in Rust and read from layers of LTX files"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[package.metadata.xrf]
+tier = "foundation"
+
+[dependencies]
+xrf-collections = { workspace = true }
+xrf-error = { workspace = true }
+xrf-game-definition-derive = { workspace = true }
+xrf-ltx = { workspace = true }
+xrf-report = { workspace = true }
+xrf-text = { workspace = true }
+
+[lints]
+workspace = true

@@ -1,7 +1,7 @@
 # xrf-text
 
-Text as the workspace reads and writes it: code pages, line endings, natural order and small value lists. It depends
-only on `xrf-error` among XRF crates, so any crate can use it.
+Text as the workspace reads and writes it: code pages, line endings, natural order, small value lists and the name a
+typo meant. It depends only on `xrf-error` among XRF crates, so any crate can use it.
 
 ```rust
 use xrf_text::{LineEndings, natural_cmp};
@@ -25,6 +25,12 @@ assert_eq!(names, ["item1", "item2", "item10"]);
 - `LineEndings::normalize` turns CRLF and bare CR into LF.
 - `apply` rewrites every break as the ending it is called on, and adds no final one.
 - `LineEndings` parses exactly `lf` and `crlf`.
+
+## Edit distance
+
+- `EditDistance::find_closest` returns the name a misspelt one most likely meant, or `None` when none is near: one edit
+  for a name of four letters or fewer, else two.
+- `EditDistance::measure` counts the edits, two swapped neighbours as one.
 
 ## Natural order
 
