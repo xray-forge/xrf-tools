@@ -143,13 +143,14 @@ Definition files are every `.ltx` under the tree's `definitions` directory, writ
 [xrf-game-definition](crates/xrf-game-definition/README.md) describes. The game takes from them, and from nowhere else:
 
 - `effect`: what is put on a creature ([xrf-game-effects](crates/xrf-game-effects/README.md));
-- `item`: everything of an inventory item but what it does as armour or an artefact, which is still read from its
-  section of `system.ltx` ([xrf-game-inventory](crates/xrf-game-inventory/README.md));
+- `item`: everything of an inventory item but how it fires or protects
+  ([xrf-game-inventory](crates/xrf-game-inventory/README.md));
+- `armor`: what an outfit or helmet protects its wearer from ([xrf-game-health](crates/xrf-game-health/README.md));
 - `weapon`, `weapon_hud` and `ammo`: everything of a firearm, how it is drawn in the player's hands, and what a round
   does to its shot ([xrf-game-weapons](crates/xrf-game-weapons/README.md)).
 
 `xrf-cli gamedata import-definitions <gamedata> --dest <gamedata>/definitions` writes them from a tree's X-Ray configs.
-A tree without them has no items and fires no weapon, which the log warns of at the start.
+A tree without them has no items, armour or firing weapons, which the log warns of at the start.
 
 ## Controls
 

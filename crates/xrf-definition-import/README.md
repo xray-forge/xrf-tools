@@ -19,7 +19,20 @@ class, weight and cost are always written, and of the rest only what is not the 
   passes over is not written;
 - `is_listed = false` marks a section the SDK's spawn list does not offer (no `$spawn`) and a weapon or ammo varying
   another section (`parent_section`);
-- the picture is its own texture (`inv_icon`) and its cells on the sheet, unless `$inventory_icon` is off.
+- the picture is its own texture (`inv_icon`) and its cells on the sheet, unless `$inventory_icon` is off, with the
+  light its model gives off (`trail_light_color`).
+
+## Outfits and helmets
+
+Every section of class `E_STLK` or `E_HLMET` gives an `[armor.<section>]` in `equipment/armor.ltx`:
+
+- the bones of its `bones_koeff_protection` become a plate for each armour they share. A bone at the section's
+  `default` is left out, and armour below 0 is none;
+- `fire_wound_param_1` and `_2` become `piercing_bands`, written when both are given;
+- its `*_protection` keys and the `*_immunity` keys of its `immunities_sect` lose their endings, 0 left out. A helmet
+  with `use_condition` off gets no wear.
+
+Noted: a key X-Ray requires and the section lacks, written as nothing, or as whole for a hit fraction or an immunity.
 
 ## Firearms and ammo
 

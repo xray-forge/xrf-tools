@@ -1,11 +1,12 @@
 use xrf_game_contract::{Hit, HitKind};
+use xrf_game_definition::DefinitionIssues;
 use xrf_game_objects::ObjectId;
 
-use crate::config::armor_config::ArmorConfig;
 use crate::config::health_configs::HealthConfigs;
+use crate::definition::armor_definition::ArmorDefinition;
 use crate::hit::creature_damage::CreatureDamage;
 use crate::hit::creature_damage_model::CreatureDamageModel;
-use crate::tests::fixtures::configs;
+use crate::tests::fixtures::{configs, read_armors};
 use crate::tests::scene::{Scene, bullet};
 use crate::tests::scene_worn::SceneWorn;
 
@@ -44,27 +45,35 @@ fn hit(target: ObjectId, kind: HitKind, power: f32) -> Hit {
 }
 
 #[test]
-fn reads_outfit_and_helmet_sections() {
+fn reads_a_light_burn_as_a_burn_and_a_bone_in_any_case() {
   let configs: HealthConfigs = configs();
-  let vest: &ArmorConfig = configs.get_armor("vest_outfit").expect("the vest");
-  let helmet: &ArmorConfig = configs.get_armor("bare_helmet").expect("the helmet");
+  let vest: &ArmorDefinition = configs.get_armor("vest_outfit").expect("the vest");
 
-  assert!(!vest.is_helmet && vest.uses_condition);
-  assert_near(vest.hit_fraction, 0.4);
-  assert_near(vest.get_protection(HitKind::LightBurn), 0.1);
-  assert_near(vest.get_protection(HitKind::FireWound), 0.0);
-  assert_near(vest.get_protection(HitKind::Wound2), 1.0);
-  assert_near(vest.bones.get_armor(Some("bip01_spine")), 0.5);
-  assert_near(vest.bones.ap_scale, 0.8);
-  assert_near(vest.immunities.get(HitKind::FireWound), 0.5);
-  assert_eq!(vest.fire_wound_params, None);
-  assert!(helmet.is_helmet && !helmet.uses_condition);
-  assert_eq!(
-    configs.get_armor("jurko_outfit").expect("the outfit").fire_wound_params,
-    Some((0.5, 0.5))
-  );
+  assert_near(vest.protection.get(HitKind::LightBurn), 0.1);
+  assert_near(vest.protection.get(HitKind::FireWound), 0.0);
+  assert_near(vest.bullets.get_armor(Some("BIP01_Spine")), 0.5);
+  assert_near(vest.bullets.get_armor(None), 0.0);
   assert!(configs.get_armor("bread").is_none());
-  assert!(configs.get("vest_outfit").is_none(), "no creature");
+}
+
+#[test]
+fn fails_armour_with_a_plate_over_no_bone_and_a_bone_under_two_plates() {
+  let issues: DefinitionIssues = read_armors(
+    "[armor.vest]\nbullets.hit_fraction = 0.4\nbullets.plates.1.bones = bip01_spine\nbullets.plates.1.armor = 0.5\n\
+     bullets.plates.2.bones = bip01_head, BIP01_Spine\nbullets.plates.2.armor = 0.6\nbullets.plates.3.armor = 0.1\n",
+  )
+  .1;
+  let told: Vec<String> = issues.iter().map(ToString::to_string).collect();
+
+  assert_eq!(issues.count_failures(), 2, "{told:?}");
+  assert!(
+    told.iter().any(|issue| issue.contains("covers 'BIP01_Spine' again")),
+    "{told:?}"
+  );
+  assert!(
+    told.iter().any(|issue| issue.contains("bullets.plates.3.bones")),
+    "{told:?}"
+  );
 }
 
 #[test]
@@ -165,9 +174,9 @@ fn takes_its_protection_off_other_kinds() {
 }
 
 #[test]
-fn weighs_a_bullet_by_the_other_formula_when_both_its_numbers_are_given() {
+fn weighs_a_bullet_by_bands_of_piercing_where_they_are_given() {
   let configs: HealthConfigs = configs();
-  let outfit: &ArmorConfig = configs.get_armor("jurko_outfit").expect("the outfit");
+  let outfit: &ArmorDefinition = configs.get_armor("jurko_outfit").expect("the outfit");
   let take = |armor_piercing: f32| {
     outfit
       .take(1.0, armor_piercing, HitKind::FireWound, Some("bip01_spine"), 1.0)
@@ -195,7 +204,7 @@ fn tells_the_outfit_then_the_helmet_worn_and_leaves_out_other_items() {
   let worn: Vec<(ObjectId, f32, bool)> = model
     .armors
     .iter()
-    .map(|armor| (armor.item, armor.condition, armor.config.is_helmet))
+    .map(|armor| (armor.item, armor.condition, armor.is_helmet))
     .collect();
 
   assert_eq!(worn, [(outfit, 0.7, false), (helmet.expect("a helmet"), 1.0, true)]);

@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 
+pub(crate) mod armor;
 pub(crate) mod consumable;
 pub(crate) mod import;
 pub(crate) mod item;

@@ -91,6 +91,7 @@ uses = 3
         sheet: Some(ItemPicturePlace { column: 4, row: 0 }),
         is_model_drawn: true,
         model_look: None,
+        light_color: None,
       }),
       ..ItemDefinition::new(ClsId::EStlk)
     })

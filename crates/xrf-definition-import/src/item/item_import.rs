@@ -9,6 +9,7 @@ use crate::import::definition_import_file::DefinitionImportFile;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 use crate::item::item_file::ItemFile;
+use crate::weapon::config_vector::ConfigVector;
 
 /// One item section being read, as `CInventoryItem::Load`, the equipment classes' loads and the inventory's screens
 /// read it.
@@ -213,6 +214,10 @@ impl<'a> ItemImport<'a> {
       ItemIconRender::Category => {}
       ItemIconRender::Never => text.push_field("picture.is_model_drawn", false),
       ItemIconRender::Section { name } => text.push_field("picture.model_look", name),
+    }
+
+    if let Some(color) = ConfigVector::read(self.section, "trail_light_color") {
+      text.push_field("picture.light_color", color);
     }
   }
 

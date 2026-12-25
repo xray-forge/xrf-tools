@@ -1,5 +1,6 @@
 use xrf_game_health::{
-  BoneProtections, CreatureCondition, CreatureDamageModel, CreatureWound, CreatureWounds, HitImmunities, SkinArmor,
+  ArmorBullets, BoneProtections, CreatureCondition, CreatureDamageModel, CreatureWound, CreatureWounds, HitImmunities,
+  SkinArmor,
 };
 use xrf_game_objects::ObjectRegistry;
 
@@ -92,24 +93,34 @@ impl GameInspectDamageModel {
     lines.extend(self.describe_immunities());
 
     if let Some(protections) = &self.protections {
-      lines.extend(Self::describe_protections(
-        "armour (visual)",
-        protections,
-        protections.hit_fraction,
-      ));
+      match Self::describe_bones(
+        protections.get_default_armor(),
+        protections.get_armors().into_iter().map(|(_, armor)| armor),
+      ) {
+        Some(bones) => lines.extend([
+          format!("armour (visual): {bones}"),
+          Self::describe_stopped(protections.hit_fraction, protections.ap_scale),
+        ]),
+        None => lines.push(String::from("armour (visual): none")),
+      }
     }
 
     for armor in &self.armors {
-      lines.extend(Self::describe_protections(
-        &format!(
-          "{} {} at {:.2}, armour",
-          armor.get_kind(),
-          armor.section,
-          armor.condition
-        ),
-        &armor.config.bones,
-        armor.config.hit_fraction,
-      ));
+      let label: String = format!(
+        "{} {} at {:.2}, armour",
+        armor.get_kind(),
+        armor.section,
+        armor.condition
+      );
+      let bullets: &ArmorBullets = &armor.definition.bullets;
+
+      match Self::describe_bones(bullets.default_armor, bullets.list_bones().map(|(_, armor)| armor)) {
+        Some(bones) => lines.extend([
+          format!("{label}: {bones}"),
+          Self::describe_stopped(bullets.hit_fraction, bullets.piercing_scale),
+        ]),
+        None => lines.push(format!("{label}: none")),
+      }
     }
 
     if let Some(skin) = self.skin {
@@ -184,13 +195,12 @@ impl GameInspectDamageModel {
     lines
   }
 
-  /// Returns the bone armour lines of what `label` names: how many bones stand at each armour but the default,
-  /// strongest first, and the `hit_fraction` a stopped bullet keeps; one line for armour stopping nothing.
-  fn describe_protections(label: &str, protections: &BoneProtections, hit_fraction: f32) -> Vec<String> {
-    let default: f32 = protections.get_default_armor();
+  /// Returns how many bones of `armors` stand at each armour but the `default` of every other, strongest first;
+  /// `None` where no bone stops anything.
+  fn describe_bones(default: f32, armors: impl Iterator<Item = f32>) -> Option<String> {
     let mut groups: Vec<(f32, usize)> = Vec::new();
 
-    for (_, armor) in protections.get_armors() {
+    for armor in armors {
       if armor.to_bits() == default.to_bits() {
         continue;
       }
@@ -205,7 +215,7 @@ impl GameInspectDamageModel {
     }
 
     if groups.iter().all(|(armor, _)| *armor <= 0.0) && default <= 0.0 {
-      return vec![format!("{label}: none")];
+      return None;
     }
 
     groups.sort_unstable_by(|left, right| right.0.total_cmp(&left.0));
@@ -217,12 +227,12 @@ impl GameInspectDamageModel {
 
     counted.push(format!("{default:.2} elsewhere"));
 
-    vec![
-      format!("{label}: {}", counted.join(", ")),
-      format!(
-        "  stopped bullet keeps {hit_fraction:.2}, AP scale {:.2}",
-        protections.ap_scale
-      ),
-    ]
+    Some(counted.join(", "))
+  }
+
+  /// Returns the line of what bone armour leaves a bullet: the `hit_fraction` a stopped one keeps, and the
+  /// `piercing_scale` one past it is weighed by.
+  fn describe_stopped(hit_fraction: f32, piercing_scale: f32) -> String {
+    format!("  stopped bullet keeps {hit_fraction:.2}, AP scale {piercing_scale:.2}")
   }
 }

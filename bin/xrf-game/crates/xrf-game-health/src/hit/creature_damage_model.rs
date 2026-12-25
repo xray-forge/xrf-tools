@@ -14,7 +14,7 @@ pub struct CreatureDamageModel<'a> {
   pub rank_factor: Option<f32>,
   /// A stalker's bone armour against bullets from its visual; `None` without one.
   pub protections: Option<&'a BoneProtections>,
-  /// The outfit, then the helmet, it wears, each a section of `HealthConfigs`'s armours.
+  /// The outfit, then the helmet, it wears, each one of `HealthConfigs`'s armours.
   pub armors: Vec<WornArmor<'a>>,
   /// The immunities in force: a stalker's visual's, else the section's.
   pub immunities: &'a HitImmunities,

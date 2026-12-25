@@ -152,7 +152,7 @@ fn arm_game(mut game: GameState) -> GameState {
     &hands,
     &mut ConfigIssues::default(),
   ));
-  configs.health = HealthConfigs::read(&system);
+  configs.health = HealthConfigs::read(&system, Arc::default());
   configs.items = Arc::new(
     ItemDefinitions::new([
       (String::from("wpn_ak74"), rifle),

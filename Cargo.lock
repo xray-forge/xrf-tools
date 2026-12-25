@@ -9740,6 +9740,7 @@ dependencies = [
  "xrf-game-attributes",
  "xrf-game-config",
  "xrf-game-contract",
+ "xrf-game-definition",
  "xrf-game-hooks",
  "xrf-game-loop",
  "xrf-game-objects",

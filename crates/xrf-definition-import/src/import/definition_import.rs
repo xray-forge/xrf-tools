@@ -5,6 +5,7 @@ use xrf_error::XrfResult;
 use xrf_fs::{StagedFile, WrittenFiles};
 use xrf_ltx::Ltx;
 
+use crate::armor::armor_import::ArmorImport;
 use crate::import::definition_import_file::DefinitionImportFile;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::item::item_import::ItemImport;
@@ -28,10 +29,11 @@ impl DefinitionImport {
   pub fn read(system: &Ltx) -> XrfResult<Self> {
     let mut notes: Vec<DefinitionImportNote> = Vec::new();
     let mut files: Vec<DefinitionImportFile> = ItemImport::read_all(system, &mut notes)?;
+    let armor_file: Option<DefinitionImportFile> = ArmorImport::read_all(system, &mut notes)?;
     let (ammo, ammo_file) = AmmoImport::read_all(system)?;
-
     let (huds, firearm_file) = WeaponImport::read_all(system, &ammo, &mut notes)?;
 
+    files.extend(armor_file);
     files.extend(ammo_file);
     files.extend(firearm_file);
     files.extend(WeaponHudImport::read_all(system, &huds, &mut notes)?);

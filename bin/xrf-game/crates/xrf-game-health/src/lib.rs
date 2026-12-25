@@ -1,6 +1,7 @@
 #![doc = include_str!("../README.md")]
 
 pub(crate) mod config;
+pub(crate) mod definition;
 pub(crate) mod equipment;
 pub(crate) mod hit;
 pub(crate) mod hooks;
@@ -11,7 +12,6 @@ pub(crate) mod wound;
 #[cfg(test)]
 mod tests;
 
-pub use crate::config::armor_config::ArmorConfig;
 pub use crate::config::bone_hit_scale::BoneHitScale;
 pub use crate::config::bone_hit_scales::BoneHitScales;
 pub use crate::config::bone_protections::BoneProtections;
@@ -25,6 +25,14 @@ pub use crate::config::health_configs::HealthConfigs;
 pub use crate::config::hit_immunities::HitImmunities;
 pub use crate::config::rank_immunity::RankImmunity;
 pub use crate::config::skin_armor::SkinArmor;
+pub use crate::definition::armor_bullets::ArmorBullets;
+pub use crate::definition::armor_definition::ArmorDefinition;
+pub use crate::definition::armor_definitions::ArmorDefinitions;
+pub use crate::definition::armor_kind::ArmorKind;
+pub use crate::definition::armor_piercing_bands::ArmorPiercingBands;
+pub use crate::definition::armor_plate::ArmorPlate;
+pub use crate::definition::armor_protection::ArmorProtection;
+pub use crate::definition::armor_wear::ArmorWear;
 pub use crate::equipment::creature_equipment::CreatureEquipment;
 pub use crate::equipment::worn_armor::WornArmor;
 pub use crate::hit::creature_damage::CreatureDamage;

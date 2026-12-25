@@ -141,7 +141,7 @@ impl GameStart {
     let blasts: BlastConfigs = BlastConfigs::read(configs.get_system());
     let monster_attacks: MonsterAttackConfigs = MonsterAttackConfigs::read(configs.get_system());
     let staggers: StaggerConfigs = StaggerConfigs::read(configs.get_system());
-    let health: HealthConfigs = HealthConfigs::read(configs.get_system());
+    let health: HealthConfigs = HealthConfigs::read(configs.get_system(), Arc::clone(&definitions.armors));
     let perception: PerceptionConfigs = PerceptionConfigs::read(configs.get_system());
     let creature_shapes: CreatureShapes = CreatureShapes::read(configs.get_system());
     let attributes: AttributeRegistry = AttributeRegistry::default();

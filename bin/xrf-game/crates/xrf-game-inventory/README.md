@@ -127,10 +127,12 @@ picture.sheet.row = 0
 - `class` (the X-Ray class that makes it), `weight` and `cost` are required, and `box_size` for ammo, which alone takes
   it.
 - Slots count from 1. An item with no `slot` and no `is_belt` is kept in the ruck.
-- `gear` is what worn gear and belt artefacts give, `picture` how screens draw it. An item with no picture, or with
-  `is_listed` off, is on no list of items.
+- `gear` is what worn gear and belt artefacts give, `picture` how screens draw it, an artefact in the
+  light of its `light_color`. An item with no picture, or with `is_listed` off, is on no list of items.
 - The rest of the game names an item by its config section. A definition's name writes the section's dots as
   underscores, and the table puts each back under its own section.
+- What an outfit or helmet protects from is its `[armor.<name>]`'s
+  ([xrf-game-health](../xrf-game-health/README.md)).
 - What a weapon fires is its `[weapon.<name>]`'s, which the game hands the table by section (`with_ammo_classes`) for
   supplies to bring.
 - Item sections with no definition are a warning (`check_sections`), told once with their number.

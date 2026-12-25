@@ -1,7 +1,11 @@
-use xrf_game_config::{ConfigFile, ConfigIssues};
+use std::sync::Arc;
+
+use xrf_game_config::{ConfigFile, ConfigIssues, SectionNames};
+use xrf_game_definition::{DefinitionIssues, DefinitionLayer, DefinitionLoader, DefinitionSource};
 
 use crate::config::creature_visual_config::CreatureVisualConfig;
 use crate::config::health_configs::HealthConfigs;
+use crate::definition::armor_definitions::ArmorDefinitions;
 
 /// A stalker whose rank weighs its hits, whose head counts four times, an actor whom radiation harms and hunger feeds
 /// or starves, and a monster whose hide stops weak rounds and
@@ -101,73 +105,34 @@ health_hit_part = 1
 class = O_INVBOX
 immunities_sect = creature_immunities
 
-[armor_immunities]
-burn_immunity = 0
-shock_immunity = 0
-chemical_burn_immunity = 0
-radiation_immunity = 0
-telepatic_immunity = 0
-wound_immunity = 0
-fire_wound_immunity = 0.5
-strike_immunity = 0.1
-explosion_immunity = 0
+";
 
-[outfit_bones]
-ap_scale = 0.8
-default = 1, 0
-bip01_spine = 1, 0.5
+/// A vest over the spine that bullets and blows wear, another weighing bullets by bands of piercing, and a helmet
+/// nothing wears.
+pub(crate) const ARMORS: &str = "
+[armor.vest_outfit]
+bullets.hit_fraction = 0.4
+bullets.piercing_scale = 0.8
+bullets.plates.1.bones = bip01_spine
+bullets.plates.1.armor = 0.5
+protection.burn = 0.1
+protection.wound = 0.3
+protection.strike = 0.2
+wear.fire_wound = 0.5
+wear.strike = 0.1
 
-[helmet_bones]
-default = 1, 0
-bip01_head = 1, 0.6
+[armor.jurko_outfit]
+bullets.hit_fraction = 0.4
+bullets.plates.1.bones = bip01_spine
+bullets.plates.1.armor = 0.5
+bullets.piercing_bands.margin = 0.5
+bullets.piercing_bands.stopped_factor = 0.5
+wear.fire_wound = 0.5
 
-[vest_outfit]
-class = EQU_STLK
-immunities_sect = armor_immunities
-bones_koeff_protection = outfit_bones
-hit_fraction_actor = 0.4
-burn_protection = 0.1
-shock_protection = 0
-chemical_burn_protection = 0
-radiation_protection = 0
-telepatic_protection = 0
-wound_protection = 0.3
-strike_protection = 0.2
-explosion_protection = 0
-
-[jurko_outfit]
-class = EQU_STLK
-immunities_sect = armor_immunities
-bones_koeff_protection = outfit_bones
-hit_fraction_actor = 0.4
-fire_wound_param_1 = 0.5
-fire_wound_param_2 = 0.5
-burn_protection = 0
-shock_protection = 0
-chemical_burn_protection = 0
-radiation_protection = 0
-telepatic_protection = 0
-wound_protection = 0
-strike_protection = 0
-explosion_protection = 0
-
-[bare_helmet]
-class = E_HLMET
-immunities_sect = armor_immunities
-bones_koeff_protection = helmet_bones
-hit_fraction_actor = 0.5
-use_condition = false
-burn_protection = 0
-shock_protection = 0
-chemical_burn_protection = 0
-radiation_protection = 0
-telepatic_protection = 0
-wound_protection = 0
-strike_protection = 0
-explosion_protection = 0
-
-[bread]
-class = II_FOOD
+[armor.bare_helmet]
+bullets.hit_fraction = 0.5
+bullets.plates.1.bones = bip01_head
+bullets.plates.1.armor = 0.6
 ";
 
 /// A stalker visual's user data naming its immunities and a vest on its spine.
@@ -184,7 +149,24 @@ pub(crate) fn system() -> ConfigFile {
 }
 
 pub(crate) fn configs() -> HealthConfigs {
-  HealthConfigs::read(&system())
+  let (armors, issues): (ArmorDefinitions, DefinitionIssues) = read_armors(ARMORS);
+
+  assert!(issues.is_empty(), "{issues:?}");
+
+  HealthConfigs::read(&system(), Arc::new(armors))
+}
+
+/// The armour `definitions` defines, with the issues its reading raised.
+pub(crate) fn read_armors(definitions: &str) -> (ArmorDefinitions, DefinitionIssues) {
+  let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
+    files: vec![DefinitionSource {
+      path: String::from("outfits.ltx"),
+      bytes: definitions.as_bytes().to_vec(),
+    }],
+  }]);
+  let armors: ArmorDefinitions = ArmorDefinitions::read(&mut loader, &SectionNames::of_system(Some(&system())));
+
+  (armors, loader.finish())
 }
 
 /// What a visual of `user_data` gives its hits, with the issues its reading raised.

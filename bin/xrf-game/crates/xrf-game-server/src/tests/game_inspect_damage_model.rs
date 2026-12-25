@@ -1,10 +1,12 @@
-use std::sync::Arc;
 use std::time::Duration;
 
 use serde_json::{Value, json};
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::HitKind;
-use xrf_game_health::{ArmorConfig, BoneProtections, CreatureCondition, CreatureWounds, HitImmunities, SkinArmor};
+use xrf_game_health::{
+  ArmorBullets, ArmorDefinition, ArmorPlate, ArmorProtection, ArmorWear, BoneProtections, CreatureCondition,
+  CreatureWounds, HitImmunities, SkinArmor,
+};
 use xrf_game_objects::ObjectId;
 
 use crate::read::inspect::game_inspect_armor::GameInspectArmor;
@@ -45,25 +47,12 @@ fn stalker() -> GameInspectDamageModel {
 
 /// An outfit at `condition` armouring two bones, and a helmet.
 fn armors(condition: f32) -> Vec<GameInspectArmor> {
-  let file: ConfigFile = ConfigFile::parse(
-    "system.ltx",
-    "[wear]\nfire_wound_immunity = 0.5\n[bones]\nap_scale = 0.8\nbip01_spine = 1, 0.5\nbip01_pelvis = 1, 0.5\n\
-     bip01_head = 1, 0\n[outfit]\nhit_fraction_actor = 0.4\nstrike_protection = 0.2\n[helmet]\nclass = E_HLMET\nhit_fraction_actor = 1\n",
-  )
-  .expect("parsed");
-  let mut issues: ConfigIssues = ConfigIssues::default();
-  let wear: Arc<HitImmunities> = Arc::new(HitImmunities::read(
-    &mut file.read_section("wear", &mut issues).expect("the section"),
-  ));
-  let bones: Arc<BoneProtections> = Arc::new(BoneProtections::read(
-    &mut file.read_section("bones", &mut issues).expect("the section"),
-  ));
-  let mut read = |name: &str, bones: Arc<BoneProtections>| {
-    ArmorConfig::read(
-      &mut file.read_section(name, &mut issues).expect("the section"),
-      bones,
-      Arc::clone(&wear),
-    )
+  let bullets = |hit_fraction: f32, plates: Vec<ArmorPlate>| ArmorBullets {
+    hit_fraction,
+    piercing_scale: 0.8,
+    default_armor: 0.0,
+    plates,
+    piercing_bands: None,
   };
 
   vec![
@@ -71,13 +60,35 @@ fn armors(condition: f32) -> Vec<GameInspectArmor> {
       item: ObjectId::of_index(5),
       section: String::from("vest_outfit"),
       condition,
-      config: read("outfit", bones),
+      is_helmet: false,
+      definition: ArmorDefinition {
+        bullets: bullets(
+          0.4,
+          vec![ArmorPlate {
+            bones: vec![String::from("bip01_spine"), String::from("bip01_pelvis")],
+            armor: 0.5,
+          }],
+        ),
+        protection: ArmorProtection {
+          strike: 0.2,
+          ..ArmorProtection::default()
+        },
+        wear: ArmorWear {
+          fire_wound: 0.5,
+          ..ArmorWear::default()
+        },
+      },
     },
     GameInspectArmor {
       item: ObjectId::of_index(6),
       section: String::from("bandana"),
       condition: 1.0,
-      config: read("helmet", Arc::default()),
+      is_helmet: true,
+      definition: ArmorDefinition {
+        bullets: bullets(1.0, Vec::new()),
+        protection: ArmorProtection::default(),
+        wear: ArmorWear::default(),
+      },
     },
   ]
 }
@@ -107,10 +118,10 @@ fn tells_the_outfit_and_helmet_worn_and_reads_them_for_agents() {
     (&json!("outfit"), &json!("vest_outfit"), &json!("helmet"))
   );
   assert_eq!(outfit["condition"], json!(0.7_f32));
-  assert_eq!(outfit["protections"]["strike_protection"], json!(0.2_f32));
+  assert_eq!(outfit["protection"]["strike"], json!(0.2_f32));
   assert_eq!(outfit["boneArmor"]["bip01_spine"], json!(0.5));
-  assert_eq!(outfit["wearImmunities"]["fire_wound_immunity"], json!(0.5));
-  assert_eq!(outfit["fireWoundParams"], Value::Null);
+  assert_eq!(outfit["wear"]["fire_wound"], json!(0.5));
+  assert_eq!(outfit["piercingBands"], Value::Null);
 }
 
 #[test]

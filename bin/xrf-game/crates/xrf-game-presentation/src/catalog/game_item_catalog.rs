@@ -99,7 +99,7 @@ impl GameItemCatalog {
       .filter_map(|(section, definition)| {
         let item: Item = Item {
           addons: definitions.weapons.get(section).map(|weapon| weapon.addons.clone()),
-          ..Self::read_item(section, definition, ltx, has_file)?
+          ..Self::read_item(section, definition, has_file)?
         };
 
         Some(GameCatalogItem {
@@ -195,12 +195,11 @@ impl GameItemCatalog {
       .to_owned()
   }
 
-  /// What `definition` says of the item of `section` to whoever shows it, its light as its section of `ltx` says it
-  /// and no addons, which a weapon's definition says; `None` for one with no picture.
+  /// What `definition` says of the item of `section` to whoever shows it, but the addons, which a
+  /// weapon's definition says; `None` for one with no picture.
   fn read_item(
     section: &str,
     definition: &ItemDefinition,
-    ltx: &Ltx,
     has_file: &dyn Fn(&XrayLogicalPath) -> bool,
   ) -> Option<Item> {
     let picture: &ItemPicture = definition.picture.as_ref()?;
@@ -231,7 +230,7 @@ impl GameItemCatalog {
       visual: definition.visual.as_deref().and_then(Item::locate_visual),
       icon_render,
       addons: None,
-      light_color: ltx.section(section).and_then(Item::read_light_color),
+      light_color: picture.light_color.map(Into::into),
     })
   }
 }

@@ -1,4 +1,5 @@
 pub mod combat_fixtures;
+pub mod definition_fixtures;
 pub mod fixture_digests;
 pub mod fixture_falls;
 pub mod fixture_starts;

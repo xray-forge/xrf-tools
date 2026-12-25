@@ -77,6 +77,13 @@ $inventory_icon = false
 inv_grid_width = 1
 inv_grid_height = 1
 
+[af_fireball]
+class = ARTEFACT
+inv_grid_width = 1
+inv_grid_height = 1
+inv_icon = ui\\fireball
+trail_light_color = 0.9,0.4,0.2
+
 [esc_lamp]
 class = O_PHYS_S
 ";
@@ -123,7 +130,7 @@ box_size = 1
       ),
       (
         "items/artefacts.ltx",
-        1,
+        2,
         String::from(
           "\
 [item.af_medusa]
@@ -138,6 +145,17 @@ can_take = false
 can_trade = false
 is_quest = true
 gear.carry_weight = 2
+
+[item.af_fireball]
+class = ARTEFACT
+category = artefacts
+is_listed = false
+weight = 0
+cost = 0
+picture.columns = 1
+picture.rows = 1
+picture.texture = ui\\fireball
+picture.light_color = 0.9, 0.4, 0.2
 "
         )
       ),
@@ -205,7 +223,7 @@ cost = 10
     import
       .notes
       .iter()
-      .filter(|note| !note.section.starts_with("wpn_"))
+      .filter(|note| ["ammo_5_45x39_ap", "ammo_base", "af_medusa"].contains(&note.section.as_str()))
       .map(ToString::to_string)
       .collect::<Vec<String>>(),
     [

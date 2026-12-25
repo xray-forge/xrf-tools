@@ -62,7 +62,7 @@ impl Item {
   }
 
   /// The colour of the light an item of `section` gives off (`trail_light_color`).
-  pub fn read_light_color(section: &Section) -> Option<[f32; 3]> {
+  fn read_light_color(section: &Section) -> Option<[f32; 3]> {
     section.get("trail_light_color").and_then(Self::read_color)
   }
 

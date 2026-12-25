@@ -1,20 +1,19 @@
 //! The damage model the state answers of a creature: what weighs its hits,
 //! in the outfit and helmet its inventory has it wear.
 
-use std::sync::Arc;
-
 use xrf_game_config::ConfigFile;
 use xrf_game_health::{CreatureDamageModel, HealthConfigs};
-use xrf_game_inventory::{InventoryConfig, InventoryMut, ItemDefinition, ItemDefinitions, ItemPlace};
+use xrf_game_inventory::{InventoryConfig, InventoryMut, ItemPlace};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
-use xrf_spawn::ClsId;
 
 use crate::fixtures::combat_fixtures::armed_state;
+use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_states::{edit_inventory, player_id, static_data_mut};
+use crate::spawn::game_definitions::GameDefinitions;
 use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
 
-/// The stalker section every fixture creature names, and an outfit for it.
+/// The stalker section every fixture creature names.
 const HEALTH: &str = "\
 [creature_immunities]
 fire_wound_immunity = 1
@@ -26,11 +25,18 @@ health_hit_part = 1
 class = AI_STL_S
 immunities_sect = creature_immunities
 condition_sect = stalker_condition
+";
 
-[vest_outfit]
-class = EQU_STLK
-immunities_sect = creature_immunities
-hit_fraction_actor = 0.4
+/// An outfit for it.
+const DEFINITIONS: &str = "\
+[item.vest_outfit]
+class = E_STLK
+weight = 0
+cost = 0
+slot = 7
+
+[armor.vest_outfit]
+bullets.hit_fraction = 0.4
 ";
 
 const OUTFIT: &str = "vest_outfit";
@@ -39,16 +45,14 @@ const OUTFIT: &str = "vest_outfit";
 fn weighs_a_creatures_hits_by_the_outfit_it_wears_and_never_by_one_it_carries() {
   let mut game: GameState = armed_state();
   let player: ObjectId = player_id();
+  let definitions: GameDefinitions = read_definitions(DEFINITIONS);
   let configs: &mut GameStaticData = static_data_mut(&mut game);
 
-  configs.health = HealthConfigs::read(&ConfigFile::parse("system.ltx", HEALTH).expect("parsed"));
-  configs.items = Arc::new(ItemDefinitions::new([(
-    String::from(OUTFIT),
-    ItemDefinition {
-      slot: Some(InventoryConfig::OUTFIT_SLOT),
-      ..ItemDefinition::new(ClsId::EStlk)
-    },
-  )]));
+  configs.health = HealthConfigs::read(
+    &ConfigFile::parse("system.ltx", HEALTH).expect("parsed"),
+    definitions.armors,
+  );
+  configs.items = definitions.items;
 
   let (mut inventory, objects): (InventoryMut<'_>, &mut ObjectRegistry) = edit_inventory(&mut game);
   let outfit: ObjectId = inventory.give(objects, player, OUTFIT).expect("given to the ruck");

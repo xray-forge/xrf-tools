@@ -25,9 +25,9 @@ impl GenericCommand for ImportDefinitionsCommand {
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
       .about(
-        "Write the native game's definition files from a tree's X-Ray configs: every inventory item, and what food \
-         and medicine do. What the configs say that the definitions cannot is told. The files are what to edit from then \
-         on",
+        "Write the native game's definition files from a tree's X-Ray configs: every inventory item, what \
+         consumables do, armour, firearms and ammo. What the configs say that the definitions cannot is told. The \
+         files are what to edit from then on",
       )
       .arg(
         Arg::new("dest")

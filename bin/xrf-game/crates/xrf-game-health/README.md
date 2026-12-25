@@ -19,14 +19,39 @@ takes damage the same way.
   - for monsters, their hide (`SkinArmor`, from `protections_sect`).
 - **Stalker rank:** stalkers take hits scaled between `[ranks_properties]`'s novice and experienced factors
   (`RankImmunity`).
-- **Armour:** every section with `hit_fraction_actor` and `immunities_sect` is an outfit, or a helmet for class
-  `E_HLMET` (`ArmorConfig`). It gives protection against each kind except bullets, per-bone armour from
-  `bones_koeff_protection`, the share a stopped bullet keeps, and the immunities its condition wears by.
 - **Visuals:** a stalker's visual can override its immunities (`[immunities]`) and give per-bone armour
   (`[bone_protection]`: each bone's `factor, armor`, `hit_fraction_npc` and `ap_scale`). The caller reads these from the
   visual's user data (`CreatureVisualConfig::read`).
 
-Sections that share an immunities, damage or bone armour section share its reading.
+Sections that share an immunities or damage section share its reading.
+
+## Armour definitions
+
+What an outfit or helmet protects from is an `armor` definition of its item's name, in the tree's definition files
+([xrf-game-definition](../xrf-game-definition/README.md)). `ArmorDefinitions` holds them by section, and
+`HealthConfigs` takes them.
+
+```ltx
+[armor.stalker_outfit]
+bullets.hit_fraction = 0.75
+bullets.plates.1.bones = bip01_spine, bip01_spine1
+bullets.plates.1.armor = 0.1
+
+[armor.stalker_outfit.protection]
+burn = 0.065
+wound = 0.15
+
+[armor.stalker_outfit.wear]
+burn = 0.03
+fire_wound = 0.015
+```
+
+- `bullets.hit_fraction` is required: the share of its power a stopped bullet keeps.
+- A plate gives its bones one armour. Every other bone has `bullets.default_armor`, none unless written. A plate over no
+  bone and a bone under two plates are failures.
+- `protection` is taken off each other kind of hit, and `wear` is the condition a hit of power 1 costs. A kind left out
+  is 0, so armour with no `wear` never wears.
+- An outfit or helmet with no armour, and armour that is neither's, are warnings.
 
 ## Hits
 
@@ -53,11 +78,10 @@ monster the same rule applies without the AP scale, never going below the hit fr
 `WornArmor` is the outfit and helmet a creature wears (named by the caller as `CreatureEquipment`), each at its item's
 condition.
 
-- Against bullets, a bone without armour takes the whole hit; otherwise the rule above applies, or
-  `fire_wound_param_1` and `_2`'s formula when both are given.
+- Against bullets, a bone without armour takes the whole hit; otherwise the rule above applies, `piercing_scale` being
+  the AP scale, or bands of piercing where the armour gives `bullets.piercing_bands`.
 - Against other kinds, protection drops with condition: by a tenth of it, except for strikes, wounds and explosions.
-- Each piece wears by the power reaching it times its immunity to the hit kind, before the next hit. A helmet wears
-  only when it uses condition.
+- Each piece wears by the power reaching it times its `wear` to the hit kind, before the next hit.
 
 ## Wounds
 

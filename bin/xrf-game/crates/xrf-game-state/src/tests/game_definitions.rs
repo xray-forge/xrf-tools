@@ -1,6 +1,7 @@
 use xrf_definition_import::DefinitionImport;
 use xrf_game_config::ConfigFile;
 use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_health::ArmorDefinition;
 use xrf_game_inventory::ItemUses;
 use xrf_game_weapons::WeaponDefinition;
 use xrf_weapon::WeaponAddons;
@@ -320,6 +321,83 @@ fn warns_of_a_firearm_with_no_fire_and_of_a_weapon_no_item_is() {
     [
       "weapons.ltx:1: warning: [item.wpn_ak47]: is a firearm with no weapon definition, so it does not fire",
       "weapons.ltx:6: warning: [weapon.wpn_ak74]: is no item's, so nothing in the game fires by it",
+    ]
+  );
+}
+
+/// An outfit and a helmet saying everything their sections can of what they protect from.
+const ARMORS: &str = "\
+[stalker_outfit]
+class = E_STLK
+slot = 6
+immunities_sect = outfit_immunities
+bones_koeff_protection = outfit_bones
+hit_fraction_actor = 0.75
+fire_wound_param_1 = 0.5
+fire_wound_param_2 = 0.6
+burn_protection = 0.1
+shock_protection = 0.1
+chemical_burn_protection = 0.1
+radiation_protection = 0.1
+telepatic_protection = 0.1
+wound_protection = 0.1
+strike_protection = 0.1
+explosion_protection = 0.1
+
+[outfit_immunities]
+burn_immunity = 0.2
+shock_immunity = 0.2
+chemical_burn_immunity = 0.2
+radiation_immunity = 0.2
+telepatic_immunity = 0.2
+wound_immunity = 0.2
+fire_wound_immunity = 0.2
+strike_immunity = 0.2
+explosion_immunity = 0.2
+
+[outfit_bones]
+ap_scale = 0.8
+default = 1, 0.1
+bip01_spine = 1, 0.5
+bip01_head = 1, -1
+";
+
+#[test]
+fn reads_every_field_of_armour_an_import_writes() {
+  let (import, definitions, issues) = import(ARMORS);
+  let armor: &ArmorDefinition = definitions.armors.get("stalker_outfit").expect("read");
+
+  assert!(
+    import.notes.is_empty() && issues.is_empty(),
+    "{:?} {issues:?}",
+    import.notes
+  );
+  assert!(armor.protection.list().iter().all(|(_, taken)| *taken == 0.1));
+  assert!(armor.wear.list().iter().all(|(_, worn)| *worn == 0.2));
+  assert_eq!(armor.bullets.piercing_scale, 0.8);
+  assert_eq!(armor.bullets.piercing_bands.map(|bands| bands.margin), Some(0.6));
+  assert_eq!(
+    [Some("bip01_spine"), Some("bip01_head"), None].map(|bone| armor.bullets.get_armor(bone)),
+    [0.5, 0.0, 0.1]
+  );
+}
+
+#[test]
+fn warns_of_an_outfit_with_no_armour_and_of_armour_no_outfit_is() {
+  let (_, issues) = read(
+    vec![DefinitionSource {
+      path: String::from("outfits.ltx"),
+      bytes: b"[item.vest]\nclass = E_STLK\nweight = 3\ncost = 1\nslot = 7\n[armor.coat]\nbullets.hit_fraction = 1\n"
+        .to_vec(),
+    }],
+    None,
+  );
+
+  assert_eq!(
+    issues,
+    [
+      "outfits.ltx:1: warning: [item.vest]: is an outfit or helmet with no armor definition, so it protects from nothing",
+      "outfits.ltx:6: warning: [armor.coat]: is no outfit's or helmet's, so nothing in the game is protected by it",
     ]
   );
 }

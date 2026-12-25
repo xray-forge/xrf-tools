@@ -3,11 +3,11 @@ use xrf_game_contract::{Hit, HitKind};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_spawn::AlifeClass;
 
-use crate::config::armor_config::ArmorConfig;
 use crate::config::bone_hit_scale::BoneHitScale;
 use crate::config::creature_health_config::CreatureHealthConfig;
 use crate::config::creature_visual_config::CreatureVisualConfig;
 use crate::config::hit_immunities::HitImmunities;
+use crate::definition::armor_definition::ArmorDefinition;
 use crate::equipment::creature_equipment::CreatureEquipment;
 use crate::equipment::worn_armor::WornArmor;
 use crate::hit::creature_damage_model::CreatureDamageModel;
@@ -44,11 +44,13 @@ impl<'a> Health<'a> {
         self.get_configs().get_ranks().get(rank)
       }),
       protections: visual.and_then(|visual| visual.protections.as_deref()),
-      armors: [equipment.get_outfit(objects, id), equipment.get_helmet(objects, id)]
-        .into_iter()
-        .flatten()
-        .filter_map(|item| self.find_worn_armor(item, objects))
-        .collect(),
+      armors: [
+        (equipment.get_outfit(objects, id), false),
+        (equipment.get_helmet(objects, id), true),
+      ]
+      .into_iter()
+      .filter_map(|(item, is_helmet)| self.find_worn_armor(item?, is_helmet, objects))
+      .collect(),
       immunities: visual_immunities.unwrap_or(&config.immunities),
       is_visual_immunities: visual_immunities.is_some(),
       spared_until: self.get_spared_until(id),
@@ -97,7 +99,7 @@ impl<'a> Health<'a> {
       let worn: f32;
 
       (power, worn) = armor
-        .config
+        .definition
         .take(power, hit.armor_piercing, kind, hit.bone.as_deref(), armor.condition);
 
       if worn > 0.0 {
@@ -153,16 +155,17 @@ impl<'a> Health<'a> {
     }
   }
 
-  /// Returns `item` as worn armour: its section's outfit or helmet config and its condition; `None` for an item whose
-  /// section is neither, which protects from nothing.
-  fn find_worn_armor(&self, item: ObjectId, objects: &ObjectRegistry) -> Option<WornArmor<'a>> {
-    let config: &'a ArmorConfig = self
+  /// Returns `item`, worn as the helmet where `is_helmet` and else as the outfit, with the armour it is defined as and
+  /// its condition; `None` for an item that is no armour, which protects from nothing.
+  fn find_worn_armor(&self, item: ObjectId, is_helmet: bool, objects: &ObjectRegistry) -> Option<WornArmor<'a>> {
+    let definition: &'a ArmorDefinition = self
       .get_configs()
       .get_armor(&objects.get_records().get(item)?.section)?;
 
     Some(WornArmor {
       item,
-      config,
+      is_helmet,
+      definition,
       condition: objects.get_items().get(item).map_or(1.0, |row| row.condition),
     })
   }

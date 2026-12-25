@@ -4,7 +4,6 @@ use std::time::Duration;
 use xrf_game_archive::StateReadNote;
 use xrf_game_config::ConfigFile;
 use xrf_game_contract::{CreatureRequests, SoundCue, SoundKind, WeaponCommand};
-use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryCommand, InventoryRefusal};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper};
@@ -12,6 +11,7 @@ use xrf_game_objects::{ObjectCreature, ObjectId};
 use xrf_game_script::ScriptValue;
 use xrf_game_vitals::StaminaConfig;
 
+use crate::fixtures::definition_fixtures::read_definitions;
 use crate::fixtures::fixture_states::{STEP, edit_inventory, player_control, player_id, state, static_data_mut};
 use crate::script::game_object_api::GameObjectApi;
 use crate::script::resolved_hooks::ResolvedHooks;
@@ -67,19 +67,11 @@ condition_sect = stalker_condition
 fn holding_a_medkit() -> (GameState, ObjectId) {
   let system: ConfigFile = ConfigFile::parse("system.ltx", SYSTEM).expect("parsed");
   let mut game: GameState = state();
-  let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
-    files: vec![DefinitionSource {
-      path: String::from("medkit.ltx"),
-      bytes: DEFINITIONS.as_bytes().to_vec(),
-    }],
-  }]);
-  let definitions: GameDefinitions = GameDefinitions::read(&mut loader, None);
-
-  assert!(loader.finish().is_empty());
+  let definitions: GameDefinitions = read_definitions(DEFINITIONS);
 
   let configs: &mut GameStaticData = static_data_mut(&mut game);
 
-  configs.health = HealthConfigs::read(&system);
+  configs.health = HealthConfigs::read(&system, definitions.armors);
   configs.items = definitions.items;
   configs.effects = definitions.effects;
   game

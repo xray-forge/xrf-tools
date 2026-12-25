@@ -1,4 +1,3 @@
-pub(crate) mod armor_config;
 pub(crate) mod bone_hit_scale;
 pub(crate) mod bone_hit_scales;
 pub(crate) mod bone_protections;

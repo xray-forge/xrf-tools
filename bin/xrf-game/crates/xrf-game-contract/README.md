@@ -77,8 +77,8 @@ crate, and no vocabulary crate depends on another.
   it pushes with.
 - `ViewState` is the extra turn that recoil gives a creature's view beyond its controller's heading. It is game state,
   so a kick changes aim without presentation. Presentation only interpolates it between ticks.
-- `HitKind` lists the X-Ray hit types in engine order. Each kind names the immunity that weakens it and the outfit
-  protection against it. It also says whether the kind scales by bone, opens wounds and harms at all.
+- `HitKind` lists the X-Ray hit types in engine order. Each kind names the immunity that weakens it. It
+  also says whether the kind scales by bone, opens wounds and harms at all.
 
 ## Rules
 
