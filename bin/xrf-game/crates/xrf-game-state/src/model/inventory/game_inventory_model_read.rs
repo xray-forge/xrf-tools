@@ -36,8 +36,8 @@ impl GameInventoryModelRead {
       place,
       weight_kg: inventory.get_item_weight(objects, item),
       uses_left: inventory
-        .find_config(objects, item)
-        .and_then(|config| config.usage.as_ref())
+        .find_definition(objects, item)
+        .and_then(|definition| definition.usage.as_ref())
         .map(|_| inventory.get_uses_left(objects, item)),
       is_kept: inventory.is_kept(objects, item),
     }

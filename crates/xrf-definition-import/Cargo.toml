@@ -7,8 +7,10 @@ rust-version.workspace = true
 
 [dependencies]
 serde = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
+xrf-item = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-spawn = { workspace = true }
 

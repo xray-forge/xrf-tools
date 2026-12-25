@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_error::XrfResult;
 use xrf_game_overlay::OverlayImage;
 use xrf_game_server::{GameConfigs, GameFileSystem, GameHost, GameLevel, GameLoadParts};
-use xrf_game_state::GameSpawnStart;
+use xrf_game_state::{GameDefinitions, GameSpawnStart};
 use xrf_job::parallel::ThreadPool;
 use xrf_level_presentation::LevelRenderSource;
 
@@ -23,8 +23,8 @@ impl GameLoadParts for GamePresentationLoad {
   type Start = GamePresentationStart;
   type Level = LevelRenderSource;
 
-  fn read_host(tree: &GameFileSystem, configs: &GameConfigs) -> XrfResult<Self::Host> {
-    GamePresentationHost::read(tree, configs)
+  fn read_host(tree: &GameFileSystem, configs: &GameConfigs, definitions: &GameDefinitions) -> XrfResult<Self::Host> {
+    GamePresentationHost::read(tree, configs, &definitions.items)
   }
 
   fn read_picture(tree: &GameFileSystem, level: &str, seed: u64) -> Option<Self::Picture> {

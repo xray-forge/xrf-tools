@@ -47,15 +47,23 @@ impl Item {
       section: String::from(name),
       category: ItemCategory::of_section(section),
       icon,
-      visual: section
-        .get("visual")
-        .map(str::trim)
-        .filter(|visual| !visual.is_empty())
-        .and_then(|visual| XrayAssetType::Ogf.get_rules()?.locate(visual).ok()),
+      visual: section.get("visual").and_then(Self::locate_visual),
       icon_render: ItemIconRender::read(section),
       addons: WeaponAddons::read_declared(ltx, name),
-      light_color: section.get("trail_light_color").and_then(Self::read_color),
+      light_color: Self::read_light_color(section),
     })
+  }
+
+  /// The model `visual` names, whether a tree holds it or not; `None` for an empty name.
+  pub fn locate_visual(visual: &str) -> Option<XrayLogicalPath> {
+    Some(visual.trim())
+      .filter(|visual| !visual.is_empty())
+      .and_then(|visual| XrayAssetType::Ogf.get_rules()?.locate(visual).ok())
+  }
+
+  /// The colour of the light an item of `section` gives off (`trail_light_color`).
+  pub fn read_light_color(section: &Section) -> Option<[f32; 3]> {
+    section.get("trail_light_color").and_then(Self::read_color)
   }
 
   /// A colour written as three numbers apart by commas; `None` for anything else.

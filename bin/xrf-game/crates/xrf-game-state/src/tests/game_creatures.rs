@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use xrf_game_inventory::{ItemConfig, ItemConfigs};
+use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectVisual};
 use xrf_game_simulation::SimulationCreature;
 use xrf_math::glam::Vec3;
@@ -32,9 +32,9 @@ fn game() -> GameState {
   let configs: &mut GameStaticData = static_data_mut(&mut game);
 
   configs.characters = fixture_states::characters(CHARACTERS, PROFILES);
-  configs.items = Arc::new(ItemConfigs::new([
-    (String::from("device_pda"), ClsId::DPda, ItemConfig::default()),
-    (String::from("medkit"), ClsId::SFood, ItemConfig::default()),
+  configs.items = Arc::new(ItemDefinitions::new([
+    (String::from("device_pda"), ItemDefinition::new(ClsId::DPda)),
+    (String::from("medkit"), ItemDefinition::new(ClsId::SFood)),
   ]));
 
   game

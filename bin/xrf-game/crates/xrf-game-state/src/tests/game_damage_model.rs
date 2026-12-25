@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use xrf_game_config::ConfigFile;
 use xrf_game_health::{CreatureDamageModel, HealthConfigs};
-use xrf_game_inventory::{InventoryConfig, InventoryMut, ItemConfig, ItemConfigs, ItemPlace};
+use xrf_game_inventory::{InventoryConfig, InventoryMut, ItemDefinition, ItemDefinitions, ItemPlace};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_spawn::ClsId;
 
@@ -42,12 +42,11 @@ fn weighs_a_creatures_hits_by_the_outfit_it_wears_and_never_by_one_it_carries() 
   let configs: &mut GameStaticData = static_data_mut(&mut game);
 
   configs.health = HealthConfigs::read(&ConfigFile::parse("system.ltx", HEALTH).expect("parsed"));
-  configs.items = Arc::new(ItemConfigs::new([(
+  configs.items = Arc::new(ItemDefinitions::new([(
     String::from(OUTFIT),
-    ClsId::EStlk,
-    ItemConfig {
+    ItemDefinition {
       slot: Some(InventoryConfig::OUTFIT_SLOT),
-      ..ItemConfig::default()
+      ..ItemDefinition::new(ClsId::EStlk)
     },
   )]));
 

@@ -58,6 +58,9 @@ The sheet has 50 pixels per cell unless `[inventory]` sets `icon_cell_size` (`It
 always read 50, so a sheet with another cell size works only in the native game. Reading fails when the cell size is not
 a whole number of pixels.
 
+A game keeping its items in data of its own finds the same picture through `ItemIconSource::find`, given what that data
+says as an `ItemIconDeclaration`.
+
 ## Items of a tree
 
 `ItemList::read(&search, root, dialect)` resolves a tree's `system.ltx` and returns every item with an icon, in

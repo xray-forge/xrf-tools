@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
 use xrf_game_loop::{LoopPace, LoopPauseReason};
-use xrf_game_state::{GamePauseReason, GameSpawnStart};
+use xrf_game_state::{GameDefinitions, GamePauseReason, GameSpawnStart};
 use xrf_job::parallel::ThreadPool;
 use xrf_job::testing::create_test_pool;
 
@@ -40,7 +40,7 @@ impl GameLoadParts for GatedParts {
   type Start = ();
   type Level = ();
 
-  fn read_host(_: &GameFileSystem, _: &GameConfigs) -> XrfResult<Self::Host> {
+  fn read_host(_: &GameFileSystem, _: &GameConfigs, _: &GameDefinitions) -> XrfResult<Self::Host> {
     Ok(())
   }
 

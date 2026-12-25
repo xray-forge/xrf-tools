@@ -8651,8 +8651,10 @@ name = "xrf-definition-import"
 version = "0.1.0"
 dependencies = [
  "serde",
+ "xrf-collections",
  "xrf-error",
  "xrf-fs",
+ "xrf-item",
  "xrf-ltx",
  "xrf-spawn",
  "xrf-testing",
@@ -9915,6 +9917,7 @@ dependencies = [
  "xrf-game-config",
  "xrf-game-console",
  "xrf-game-contract",
+ "xrf-game-definition",
  "xrf-game-graph",
  "xrf-game-hooks",
  "xrf-game-inventory",
@@ -9954,6 +9957,7 @@ dependencies = [
  "xrf-units",
  "xrf-vfs",
  "xrf-visual",
+ "xrf-weapon",
  "xrf-world",
 ]
 

@@ -6,12 +6,11 @@ use xrf_game_config::ConfigFile;
 use xrf_game_contract::{CreatureRequests, SoundCue, SoundKind, WeaponCommand};
 use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_health::HealthConfigs;
-use xrf_game_inventory::{InventoryCommand, InventoryRefusal, ItemConfig, ItemConfigs};
+use xrf_game_inventory::{InventoryCommand, InventoryRefusal};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper};
 use xrf_game_objects::{ObjectCreature, ObjectId};
 use xrf_game_script::ScriptValue;
 use xrf_game_vitals::StaminaConfig;
-use xrf_spawn::ClsId;
 
 use crate::fixtures::fixture_states::{STEP, edit_inventory, player_control, player_id, state, static_data_mut};
 use crate::script::game_object_api::GameObjectApi;
@@ -34,6 +33,11 @@ use crate::state::game_static_data::GameStaticData;
 const MEDKIT: &str = "medkit";
 
 const DEFINITIONS: &str = "\
+[item.medkit]
+class = S_FOOD
+weight = 0.1
+cost = 10
+
 [item.medkit.usage]
 sound = interface\\inv_medkit
 effects = medkit
@@ -69,18 +73,14 @@ fn holding_a_medkit() -> (GameState, ObjectId) {
       bytes: DEFINITIONS.as_bytes().to_vec(),
     }],
   }]);
-  let definitions: GameDefinitions = GameDefinitions::read(&mut loader);
-  let medkit: ItemConfig = ItemConfig {
-    usage: definitions.items[MEDKIT].usage.clone(),
-    ..ItemConfig::default()
-  };
+  let definitions: GameDefinitions = GameDefinitions::read(&mut loader, None);
 
   assert!(loader.finish().is_empty());
 
   let configs: &mut GameStaticData = static_data_mut(&mut game);
 
   configs.health = HealthConfigs::read(&system);
-  configs.items = Arc::new(ItemConfigs::new([(String::from(MEDKIT), ClsId::SFood, medkit)]));
+  configs.items = definitions.items;
   configs.effects = definitions.effects;
   game
     .world

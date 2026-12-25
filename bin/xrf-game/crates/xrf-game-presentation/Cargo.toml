@@ -82,9 +82,11 @@ xrf-translation = { workspace = true }
 xrf-units = { workspace = true }
 xrf-vfs = { workspace = true }
 xrf-visual = { workspace = true }
+xrf-weapon = { workspace = true }
 xrf-world = { workspace = true }
 
 [dev-dependencies]
+xrf-game-definition = { workspace = true }
 xrf-game-navigation = { workspace = true }
 xrf-game-server = { workspace = true, features = ["fixtures"] }
 xrf-game-state = { workspace = true, features = ["fixtures"] }

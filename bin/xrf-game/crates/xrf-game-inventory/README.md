@@ -1,8 +1,8 @@
 # xrf-game-inventory
 
 Inventories as X-Ray's `CInventory` keeps them. The crate keeps no state: `InventoryStores` holds every owner's item
-places and is saved with the world, and `InventoryConfig` and `ItemConfigs` are read once into the game's static data.
-`Inventory` reads them; `InventoryMut` changes the stores during a tick.
+places and is saved with the world, and `InventoryConfig` and `ItemDefinitions` are read once into the game's static
+data. `Inventory` reads them; `InventoryMut` changes the stores during a tick.
 
 ## Holding items
 
@@ -11,21 +11,21 @@ places and is saved with the world, and `InventoryConfig` and `ItemConfigs` are 
 - Every move hands the item over with the registry's `transfer`, so it goes online or offline with its new holder.
 - Places exist while the item is online. An owner going offline loses its items' places, as the engine clears their
   client data; `place_online` restores them when it returns.
-- **Owners** are the actor, stalkers and traders. The actor always uses its belt. A stalker carries up to its
-  section's `inv_max_weight` (else `[inventory]` `max_weight`) and never puts an outfit or PDA in its slots.
+- **Owners** are the actor, stalkers and traders. The actor always uses its belt. A stalker carries up to its section's
+  `inv_max_weight` (else `[inventory]` `max_weight`) and never puts an outfit or PDA in its slots.
 
 ## Moving items
 
-- **Taking** (`take`): an item goes to its slot when free and allowed, unless it prefers the ruck
-  (`default_to_ruck`); else to the belt; else to the ruck. The actor takes a slotted item in hand if its hand is empty.
+- **Taking** (`take`): an item goes to its slot when free and allowed, unless it prefers the ruck (`is_ruck_default`);
+  else to the belt; else to the ruck. The actor takes a slotted item in hand if its hand is empty.
 - `move_to`, `drop_item` and `activate` follow X-Ray's slot, belt, ruck, drop and active-weapon rules. An item moves
   only to its own slot.
 - An outfit the actor puts on moves the helmet and backpack it has no room for into the ruck.
 
 ## Commands
 
-`InventoryMut::apply` handles an `InventoryCommand` for a given owner. The command names the objects it moves by raw
-id. Commands are take, take from, take all from, put into, move, drop, drop what is in hand, activate, use, set a quick
+`InventoryMut::apply` handles an `InventoryCommand` for a given owner. The command names the objects it moves by raw id.
+Commands are take, take from, take all from, put into, move, drop, drop what is in hand, activate, use, set a quick
 slot, and quick use. A give is a world command and goes through `InventoryMut::give`.
 
 - A use is only checked here and answered as an `ItemUseAsk`; the game carries it out on its next tick.
@@ -35,8 +35,8 @@ slot, and quick use. A give is a world command and goes through `InventoryMut::g
   inside it.
 - The game rule refuses to drop a quest item (`Inventory::is_kept`), and refuses to drop the item in hand when it
   belongs to a persistent slot, as the X-Ray drop key does.
-- The `inventory.drop` guard hook runs once per drop command and receives the rule's answer. The guard's answer wins,
-  so a script may release a quest item or keep an ordinary one.
+- The `inventory.drop` guard hook runs once per drop command and receives the rule's answer. The guard's answer wins, so
+  a script may release a quest item or keep an ordinary one.
 - `drop_item` handles a drop that is not an owner's command. It applies no rule and runs no guard.
 - **Known limit:** an inventory window offers Drop by the game rule alone, because a guard runs only before its action.
   An item that only a script allows to drop can be dropped with the key or the command.
@@ -48,8 +48,8 @@ Any object can hold items, so taking needs no named holder; the search rule deci
 - A living owner may search an inventory box that is not closed, or a dead stalker or trader. Monsters keep no
   inventory, so their bodies are never searched.
 - An owner with eyes searches within `SEARCH_REACH` (3 m between the two objects).
-- A moved item leaves its old place and follows its new holder online or offline. An item taken out is placed as a
-  take; an item put in goes to a body's ruck, or to no place in a box.
+- A moved item leaves its old place and follows its new holder online or offline. An item taken out is placed as a take;
+  an item put in goes to a body's ruck, or to no place in a box.
 - Quest items cannot be put in, and a box with `can_take` off accepts nothing.
 - `check_search` applies the rule alone and decides what a search window may offer. `check_search_move` also runs the
   `inventory.search` guard hook once before a command moves anything, so scripts can close a body.
@@ -61,7 +61,7 @@ X-Ray's 3 s wait after a death is not kept.
 
 ## Using items
 
-`check_use` and `use_item` let a living owner use an item it holds whose definition says how, `[item.<section>.usage]`:
+`check_use` and `use_item` let a living owner use an item it holds whose definition says how, `[item.<name>.usage]`:
 
 - `uses` is how many a new item holds, one unless given, or `unlimited`. Uses left are the item's condition times its
   uses, a partial use counting as whole.
@@ -73,9 +73,9 @@ X-Ray's 3 s wait after a death is not kept.
 ## Quick slots
 
 Each owner has four quick slots, numbered 1 to 4 (`quick_use_1` to `quick_use_4`). A slot names an eatable section, not
-an item, so it outlives the item it uses. A quick use takes the first item of that section with uses left from the
-belt, then the ruck, never from a slot. `count_section` counts the section over everything the owner holds. Quick slots
-are kept offline and forgotten when the owner is released.
+an item, so it outlives the item it uses. A quick use takes the first item of that section with uses left from the belt,
+then the ruck, never from a slot. `count_section` counts the section over everything the owner holds. Quick slots are
+kept offline and forgotten when the owner is released.
 
 ## Weight
 
@@ -104,14 +104,41 @@ the old firearm before showing the new one.
 `InventoryMut::give_rounds` gives rounds of an ammo section as full boxes of its `box_size`, plus one box with the rest.
 Random draws come from the caller's `SupplyRoll`.
 
+## Item definitions
+
+`ItemDefinitions` reads every `[item.<name>]` of the definition files, the one place that says what an item is:
+
+```ini
+[item.stalker_outfit]
+class = E_STLK
+category = outfits_medium
+name = stalker_outfit_name
+visual = dynamics\outfit\stalker_outfit
+weight = 5
+cost = 5000
+slot = 7
+gear.belt_width = 2
+picture.columns = 2
+picture.rows = 3
+picture.sheet.column = 33
+picture.sheet.row = 0
+```
+
+- `class` (the X-Ray class that makes it), `weight` and `cost` are required, and `box_size` for ammo, which alone takes
+  it.
+- Slots count from 1. An item with no `slot` and no `is_belt` is kept in the ruck.
+- `gear` is what worn gear and belt artefacts give, `picture` how screens draw it. An item with no picture, or with
+  `is_listed` off, is on no list of items.
+- The rest of the game names an item by its config section. A definition's name writes the section's dots as
+  underscores, and the table puts each back under its own section.
+- A weapon's ammo, fire and addons are still read from its section, so a weapon with no section is a warning. So are
+  item sections with no definition (`check_sections`), told once with their number.
+- `ItemDefinitions::fill_made` gives an item made during play the rows its class would start with: new condition, its
+  visual, a full ammo box or an empty weapon. It is then drawn and solid like a spawned item.
+
 ## Configs
 
-- `InventoryConfig` reads `[inventory]`: the slots (while `slot_persistent_N` and `slot_active_N` exist) and
-  `max_weight`.
-- `ItemConfigs` reads every section whose class is an inventory item, including worn gear's `power_loss` (read by
-  stamina) and the `visual`.
-- `ItemConfigs::fill_made` gives an item made during play the rows its class would start with: new condition, its
-  visual, a full ammo box or an empty weapon. It is then drawn and solid like a spawned item.
+`InventoryConfig` reads `[inventory]`: the slots (while `slot_persistent_N` and `slot_active_N` exist) and `max_weight`.
 
 ## Not modelled
 

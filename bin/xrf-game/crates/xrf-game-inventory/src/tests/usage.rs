@@ -1,51 +1,17 @@
 use std::sync::Arc;
 
-use xrf_collections::BTreeMap;
-use xrf_game_config::ConfigFile;
-use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource, DefinitionValue};
+use xrf_game_definition::DefinitionValue;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRegistry};
 
 use crate::hooks::inventory_hooks::InventoryHooks;
 use crate::inventory::inventory_command::InventoryCommand;
 use crate::inventory::inventory_refusal::InventoryRefusal;
-use crate::item::item_configs::ItemConfigs;
-use crate::item::item_definition::ItemDefinition;
 use crate::item::item_usage::ItemUsage;
 use crate::item::item_use::ItemUse;
 use crate::item::item_use_ask::ItemUseAsk;
 use crate::item::item_uses::ItemUses;
 use crate::tests::fixture_world::FixtureWorld;
 use crate::tests::fixtures::{self, BREAD, FLASK, RIFLE, TestInventory, actor, inventory, item};
-
-const SYSTEM: &str = "\
-[conserva]
-class = II_FOOD
-
-[tea_1.5]
-class = II_FOOD
-
-[stone]
-class = II_FOOD
-max_uses = 3
-
-[wpn_ak74]
-class = WP_AK74
-";
-
-const DEFINITIONS: &str = "\
-[item.conserva.usage]
-uses = 3
-is_removed_when_spent = false
-sound = interface\\inv_food
-effects = conserva
-
-[item.tea_1_5.usage]
-uses = 2
-
-[item.wpn_ak74]
-
-[effect.conserva]
-";
 
 /// A living actor holding a new item of `section`.
 fn holding(section: &str) -> (ObjectRegistry, TestInventory, ObjectId, ObjectId) {
@@ -61,38 +27,6 @@ fn holding(section: &str) -> (ObjectRegistry, TestInventory, ObjectId, ObjectId)
 }
 
 #[test]
-fn takes_an_item_s_use_from_the_definition_of_its_section() {
-  let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
-    files: vec![DefinitionSource {
-      path: String::from("items.ltx"),
-      bytes: DEFINITIONS.as_bytes().to_vec(),
-    }],
-  }]);
-  let definitions: BTreeMap<String, ItemDefinition> = loader.read();
-  let system: ConfigFile = ConfigFile::parse("system.ltx", SYSTEM).expect("parsed");
-  let items: ItemConfigs = ItemConfigs::read(&system, &definitions);
-  let usage = |section: &str| items.get(section).and_then(|config| config.usage.clone());
-  let conserva: ItemUsage = usage("conserva").expect("conserva is eaten");
-  let tea: ItemUsage = usage("tea_1.5").expect("a dot is an underscore in a definition's name");
-
-  assert_eq!(loader.finish().count_failures(), 0);
-  assert_eq!(conserva.uses, ItemUses::Limited(3));
-  assert!(!conserva.is_removed_when_spent);
-  assert_eq!(conserva.sound.as_deref(), Some("interface\\inv_food"));
-  assert_eq!(conserva.effects.len(), 1);
-  assert_eq!(conserva.effects[0].get_name(), "conserva");
-  assert!(tea.uses == ItemUses::Limited(2) && tea.is_removed_when_spent, "{tea:?}");
-  assert_eq!(items.check_usages(&system), None);
-  assert!(
-    ItemConfigs::read(&system, &BTreeMap::new())
-      .check_usages(&system)
-      .is_some_and(|issue| issue.message.starts_with("none of its 3 food and medicine sections"))
-  );
-  assert_eq!(usage("stone"), None, "a config alone says nothing of a use");
-  assert_eq!(usage("wpn_ak74"), None, "a definition with no usage is not for using");
-}
-
-#[test]
 fn reads_uses_as_a_number_above_0_or_unlimited() {
   let parse = |text: &str| <ItemUses as DefinitionValue>::parse(text);
 
@@ -102,29 +36,6 @@ fn reads_uses_as_a_number_above_0_or_unlimited() {
   for text in ["0", "256", "-1", "all"] {
     assert!(parse(text).is_err(), "{text}");
   }
-}
-
-#[test]
-fn warns_of_a_definition_no_section_makes_an_item_of() {
-  let system: ConfigFile =
-    ConfigFile::parse("system.ltx", "[medkit]\nclass = II_FOOD\n[stalker]\nclass = AI_STL_S\n").expect("parsed");
-  let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
-    files: vec![DefinitionSource {
-      path: String::from("items.ltx"),
-      bytes: b"[item.medkit]\n[item.medkti]\n[item.stalker]\n".to_vec(),
-    }],
-  }]);
-  let definitions: BTreeMap<String, ItemDefinition> = loader.read();
-
-  ItemConfigs::check_definitions(&system, &definitions, &mut loader);
-
-  assert_eq!(
-    loader.finish().iter().map(ToString::to_string).collect::<Vec<String>>(),
-    [
-      "items.ltx:2: warning: [item.medkti]: no config section makes an item of this name; did you mean 'medkit'?",
-      "items.ltx:3: warning: [item.stalker]: no config section makes an item of this name",
-    ]
-  );
 }
 
 #[test]

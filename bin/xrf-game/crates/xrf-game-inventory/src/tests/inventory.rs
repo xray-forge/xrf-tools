@@ -6,7 +6,7 @@ use xrf_spawn::ClsId;
 
 use crate::inventory::inventory_config::InventoryConfig;
 use crate::inventory::inventory_refusal::InventoryRefusal;
-use crate::item::item_configs::ItemConfigs;
+use crate::item::item_definitions::ItemDefinitions;
 use crate::item::item_place::ItemPlace;
 use crate::tests::fixtures::{
   AMMO, ARTEFACT, BACKPACK, CLOSED_OUTFIT, HELMET, OUTFIT, PDA, RIFLE, RIFLE_VISUAL, SECOND_RIFLE, STATUE,
@@ -353,7 +353,7 @@ fn give_makes_a_held_online_item_in_its_sections_visual_and_a_full_ammo_box() {
 #[test]
 fn a_made_item_is_filled_as_its_class_constructs_one_and_anything_else_left_alone() {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
-  let items: Arc<ItemConfigs> = items();
+  let items: Arc<ItemDefinitions> = items();
   let rifle: ObjectId = item(&mut registry, RIFLE);
   let ammo: ObjectId = item(&mut registry, AMMO);
   let lamp: ObjectId = create(&mut registry, "esc_lamp", ClsId::OPhysS);

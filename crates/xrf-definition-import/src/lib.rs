@@ -2,6 +2,7 @@
 
 pub(crate) mod consumable;
 pub(crate) mod import;
+pub(crate) mod item;
 
 #[cfg(test)]
 mod tests;

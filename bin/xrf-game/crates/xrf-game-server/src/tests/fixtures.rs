@@ -4,7 +4,7 @@
 use xrf_error::XrfResult;
 use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleRegistry, ConsoleReply};
 use xrf_game_loop::LoopSession;
-use xrf_game_state::{GameSpawnStart, GameState};
+use xrf_game_state::{GameDefinitions, GameSpawnStart, GameState};
 use xrf_job::parallel::ThreadPool;
 use xrf_logging::{LogFilter, LogLevels};
 
@@ -29,7 +29,7 @@ impl GameLoadParts for ShownParts {
   type Start = ();
   type Level = ();
 
-  fn read_host(_: &GameFileSystem, _: &GameConfigs) -> XrfResult<Self::Host> {
+  fn read_host(_: &GameFileSystem, _: &GameConfigs, _: &GameDefinitions) -> XrfResult<Self::Host> {
     Ok(())
   }
 

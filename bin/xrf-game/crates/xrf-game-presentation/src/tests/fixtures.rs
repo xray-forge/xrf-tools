@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use xrf_game_inventory::{InventoryConfig, ItemConfig, ItemConfigs};
+use xrf_game_inventory::{InventoryConfig, ItemDefinition, ItemDefinitions};
 use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
 use xrf_game_server::fixtures::fixture_game_server::create_server;
 use xrf_game_server::{GameLoadId, GameLoadSource, GameServer, GameServerNotice};
@@ -64,12 +64,12 @@ pub(crate) const RIFLE: &str = "wpn_test";
 /// Creates the test game knowing `RIFLE`, its player alive and online; stalker 0, standing on the player, alive.
 pub(crate) fn armed_game() -> GameState {
   let mut game: GameState = state();
-  let rifle: ItemConfig = ItemConfig {
+  let rifle: ItemDefinition = ItemDefinition {
     slot: Some(InventoryConfig::RIFLE_SLOT),
-    ..ItemConfig::default()
+    ..ItemDefinition::new(ClsId::WpAk74)
   };
 
-  static_data_mut(&mut game).items = Arc::new(ItemConfigs::new([(String::from(RIFLE), ClsId::WpAk74, rifle)]));
+  static_data_mut(&mut game).items = Arc::new(ItemDefinitions::new([(String::from(RIFLE), rifle)]));
 
   let objects: &mut ObjectRegistry = &mut game.world.objects;
 

@@ -3,7 +3,7 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 use crate::inventory::inventory::Inventory;
 use crate::inventory::inventory_mut::InventoryMut;
 use crate::inventory::inventory_refusal::InventoryRefusal;
-use crate::item::item_config::ItemConfig;
+use crate::item::item_definition::ItemDefinition;
 use crate::quick::quick_slot_change::QuickSlotChange;
 use crate::quick::quick_slots::QuickSlots;
 
@@ -28,9 +28,9 @@ impl InventoryMut<'_> {
     let index: usize = QuickSlots::find_index(slot).ok_or(InventoryRefusal::NoQuickSlot)?;
 
     if let Some(section) = &section {
-      let config: &ItemConfig = self.items.get(section).ok_or(InventoryRefusal::NoItem)?;
+      let definition: &ItemDefinition = self.items.get(section).ok_or(InventoryRefusal::NoItem)?;
 
-      if config.usage.is_none() {
+      if definition.usage.is_none() {
         return Err(InventoryRefusal::CannotUse);
       }
     }

@@ -41,6 +41,13 @@ wounds_heal_perc = 1.5
   assert_eq!(
     text(&import),
     "\
+[item.bread]
+class = S_FOOD
+category = food
+is_listed = false
+weight = 0
+cost = 0
+
 [item.bread.usage]
 sound = interface\\inv_food
 effects = bread, bread_boost_health_restore
@@ -54,6 +61,13 @@ duration = 5
 modifiers.1.attribute = health_restore
 modifiers.1.magnitude = 0.002
 stacking.group = boost_health_restore
+
+[item.drug_psy_blockade]
+class = S_FOOD
+category = food
+is_listed = false
+weight = 0
+cost = 0
 
 [item.drug_psy_blockade.usage]
 effects = drug_psy_blockade, drug_psy_blockade_boost_telepat_immunity
@@ -104,14 +118,35 @@ use_sound = drink
   assert_eq!(
     text(&import),
     "\
+[item.flask]
+class = S_FOOD
+category = food
+is_listed = false
+weight = 0
+cost = 0
+
 [item.flask.usage]
 uses = 3
 is_removed_when_spent = false
 sound = drink
 
+[item.tea_1_5]
+class = S_FOOD
+category = food
+is_listed = false
+weight = 0
+cost = 0
+
 [item.tea_1_5.usage]
 uses = 2
 sound = drink
+
+[item.well]
+class = S_FOOD
+category = food
+is_listed = false
+weight = 0
+cost = 0
 
 [item.well.usage]
 uses = unlimited
@@ -141,8 +176,8 @@ boost_health_restore = 0.01
 eat_health = 0.5
 eat_max_power = 0.1
 
-[wpn_pm]
-class = WP_PM
+[esc_lamp]
+class = O_PHYS_S
 eat_health = 1
 ",
   );
@@ -150,6 +185,27 @@ eat_health = 1
   assert_eq!(
     text(&import),
     "\
+[item.booster]
+class = S_FOOD
+category = food
+is_listed = false
+weight = 0
+cost = 0
+
+[item.empty]
+class = S_FOOD
+category = food
+is_listed = false
+weight = 0
+cost = 0
+
+[item.medkit]
+class = S_FOOD
+category = food
+is_listed = false
+weight = 0
+cost = 0
+
 [item.medkit.usage]
 effects = medkit
 
@@ -161,8 +217,8 @@ changes.1.amount = 0.5
   assert_eq!(
     import.notes.iter().map(ToString::to_string).collect::<Vec<String>>(),
     [
-      "[booster]: does nothing when used, so it is left out",
-      "[empty]: holds no use, so it is left out",
+      "[booster]: does nothing when used, so it is written as not for using",
+      "[empty]: holds no use, so it is written as not for using",
       "[medkit] eat_max_power: the game has no maximum stamina to raise yet",
       "[medkit] apply_time_sec: the game makes a use's changes at once, not over time",
       "[medkit] boost_health_restore: has no `boost_time` to last, so it is left out",
@@ -171,6 +227,6 @@ changes.1.amount = 0.5
 }
 
 #[test]
-fn gives_no_file_of_configs_with_no_food() {
-  assert_eq!(import("[wpn_pm]\nclass = WP_PM\n"), DefinitionImport::default());
+fn gives_no_file_of_configs_with_no_item() {
+  assert_eq!(import("[esc_lamp]\nclass = O_PHYS_S\n"), DefinitionImport::default());
 }

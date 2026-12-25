@@ -64,7 +64,7 @@ impl GameState {
     let put: Vec<EffectId> = static_data
       .items
       .get(&used.section)
-      .and_then(|config| config.usage.as_ref())
+      .and_then(|definition| definition.usage.as_ref())
       .map(|usage| &usage.effects[..])
       .unwrap_or_default()
       .iter()

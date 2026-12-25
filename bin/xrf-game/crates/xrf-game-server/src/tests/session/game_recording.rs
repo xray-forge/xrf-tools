@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use uuid::{Uuid, uuid};
 use xrf_collections::BTreeMap;
 use xrf_game_contract::{MovementAction, MovementHeading};
-use xrf_game_inventory::{InventoryCommand, InventoryConfig, ItemConfig, ItemConfigs};
+use xrf_game_inventory::{InventoryCommand, InventoryConfig, ItemDefinition, ItemDefinitions};
 use xrf_game_loop::{
   GameLoop, LoopClock, LoopCommandLog, LoopLoggedRestore, LoopObserver, LoopPace, LoopReplay, LoopSession, LoopStepper,
 };
@@ -960,13 +960,12 @@ const RIFLE: &str = "wpn_test";
 fn armed_state() -> GameState {
   let mut state: GameState = walking_state();
 
-  static_data_mut(&mut state).items = Arc::new(ItemConfigs::new([(
+  static_data_mut(&mut state).items = Arc::new(ItemDefinitions::new([(
     String::from(RIFLE),
-    ClsId::WpAk74,
-    ItemConfig {
+    ItemDefinition {
       slot: Some(InventoryConfig::RIFLE_SLOT),
       is_ruck_default: false,
-      ..ItemConfig::default()
+      ..ItemDefinition::new(ClsId::WpAk74)
     },
   )]));
 

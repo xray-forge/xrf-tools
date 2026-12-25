@@ -113,8 +113,8 @@ settled, for example `start all`, `pause on`, `step 1`, `travel jupiter`, `statu
 ### Checking configs
 
 `xrf-game validate-configs --root <path> [--json]` reads the tree's configs with the readers a new game uses, and
-lists everything they object to in one run. It checks that `system.ltx` resolves, then the weapons and the items,
-and last the definition files.
+lists everything they object to in one run. It checks that `system.ltx` resolves, then the weapons, that every
+item section has a definition, and last the definition files.
 
 ```text
 configs\weapons\w_ak74.ltx:41: failure: [wpn_ak74] hud: names [wpn_ak74_hud2], which no config declares
@@ -143,11 +143,11 @@ Definition files are every `.ltx` under the tree's `definitions` directory, writ
 [xrf-game-definition](crates/xrf-game-definition/README.md) describes. The game takes from them, and from nowhere else:
 
 - `effect`: what is put on a creature ([xrf-game-effects](crates/xrf-game-effects/README.md));
-- `item`: how an item is used and what a use puts on ([xrf-game-inventory](crates/xrf-game-inventory/README.md)). The
-  rest of an item is still read from its section of `system.ltx`.
+- `item`: everything of an inventory item but what it does as a weapon, armour or an artefact, which is still read from
+  its section of `system.ltx` ([xrf-game-inventory](crates/xrf-game-inventory/README.md)).
 
 `xrf-cli gamedata import-definitions <gamedata> --dest <gamedata>/definitions` writes them from a tree's X-Ray configs.
-In a tree without them no food or medicine can be used, which the log warns of at the start.
+A tree without them has no items, which the log warns of at the start.
 
 ## Controls
 

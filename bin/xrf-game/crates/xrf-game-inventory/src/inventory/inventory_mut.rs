@@ -9,9 +9,10 @@ use crate::inventory::inventory_config::InventoryConfig;
 use crate::inventory::inventory_owner::InventoryOwner;
 use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::inventory::inventory_stores::InventoryStores;
-use crate::item::item_config::ItemConfig;
-use crate::item::item_configs::ItemConfigs;
+use crate::item::item_definition::ItemDefinition;
+use crate::item::item_definitions::ItemDefinitions;
 use crate::item::item_entry::ItemEntry;
+use crate::item::item_gear::ItemGear;
 use crate::item::item_place::ItemPlace;
 use crate::item::item_use_ask::ItemUseAsk;
 use crate::quick::quick_slot_change::QuickSlotChange;
@@ -25,7 +26,7 @@ use crate::search::holder_search::HolderSearch;
 #[derive(Debug)]
 pub struct InventoryMut<'a> {
   pub config: &'a InventoryConfig,
-  pub items: &'a ItemConfigs,
+  pub items: &'a ItemDefinitions,
   pub stores: &'a mut InventoryStores,
   pub tick: u64,
 }
@@ -172,7 +173,7 @@ impl<'a> InventoryMut<'a> {
     let kind: InventoryOwner = Inventory::find_owner(registry, owner).ok_or(InventoryRefusal::NoOwner)?;
 
     // An object of no item section is refused before who holds it is asked.
-    read.find_config(registry, item).ok_or(InventoryRefusal::NoItem)?;
+    read.find_definition(registry, item).ok_or(InventoryRefusal::NoItem)?;
 
     match registry.get_parent(item) {
       Some(holder) if holder == owner && self.stores.places.contains(item) => {
@@ -196,9 +197,9 @@ impl<'a> InventoryMut<'a> {
   }
 
   /// Makes a new item of `section` in `owner`'s hands, as `alife():create` with a parent spawns one: made where its
-  /// owner stands and filled as every made item is ([`ItemConfigs::fill_made`]), held, and with an online owner online
-  /// and placed by `Take`'s rules; an offline owner's item stands nowhere until its owner comes online. Answers the new
-  /// item.
+  /// owner stands and filled as every made item is ([`ItemDefinitions::fill_made`]), held, and with an online owner
+  /// online and placed by `Take`'s rules; an offline owner's item stands nowhere until its owner comes online. Answers
+  /// the new item.
   ///
   /// # Errors
   ///
@@ -243,7 +244,7 @@ impl<'a> InventoryMut<'a> {
     let box_size: u16 = self
       .items
       .get(section)
-      .and_then(|config| config.box_size)
+      .and_then(|definition| definition.box_size)
       .filter(|size| *size > 0)
       .ok_or(InventoryRefusal::NoItem)?;
     let mut boxes: Vec<ObjectId> = Vec::new();
@@ -310,7 +311,7 @@ impl<'a> InventoryMut<'a> {
     }
 
     let read: Inventory<'_> = self.get();
-    let config: &ItemConfig = read.find_config(registry, item).ok_or(InventoryRefusal::NoItem)?;
+    let definition: &ItemDefinition = read.find_definition(registry, item).ok_or(InventoryRefusal::NoItem)?;
     let current: Option<ItemPlace> = read.get_place(item);
 
     if current == Some(place) {
@@ -318,10 +319,10 @@ impl<'a> InventoryMut<'a> {
     }
 
     match place {
-      ItemPlace::Slot(slot) if config.slot != Some(slot) || !read.can_put_in_slot(registry, owner, kind, slot) => {
+      ItemPlace::Slot(slot) if definition.slot != Some(slot) || !read.can_put_in_slot(registry, owner, kind, slot) => {
         return Err(InventoryRefusal::SlotRefused);
       }
-      ItemPlace::Belt if !read.can_put_in_belt(registry, owner, kind, config) => {
+      ItemPlace::Belt if !read.can_put_in_belt(registry, owner, kind, definition) => {
         return Err(InventoryRefusal::BeltRefused);
       }
       _ => {}
@@ -483,10 +484,10 @@ impl<'a> InventoryMut<'a> {
     item: ObjectId,
   ) -> ItemPlace {
     let read: Inventory<'_> = self.get();
-    let place: ItemPlace = match read.find_config(registry, item) {
-      Some(config) if !config.is_ruck_default => match config.slot {
+    let place: ItemPlace = match read.find_definition(registry, item) {
+      Some(definition) if !definition.is_ruck_default => match definition.slot {
         Some(slot) if read.can_put_in_slot(registry, owner, kind, slot) => ItemPlace::Slot(slot),
-        _ if read.can_put_in_belt(registry, owner, kind, config) => ItemPlace::Belt,
+        _ if read.can_put_in_belt(registry, owner, kind, definition) => ItemPlace::Belt,
         _ => ItemPlace::Ruck,
       },
       _ => ItemPlace::Ruck,
@@ -509,16 +510,16 @@ impl<'a> InventoryMut<'a> {
       return;
     }
 
-    let Some(outfit) = self
+    let Some(gear): Option<ItemGear> = self
       .get()
       .find_worn(registry, owner, InventoryConfig::OUTFIT_SLOT)
-      .cloned()
+      .map(|outfit| outfit.gear)
     else {
       return;
     };
     let forbidden: [(u8, bool); 2] = [
-      (InventoryConfig::HELMET_SLOT, outfit.is_helmet_allowed),
-      (InventoryConfig::BACKPACK_SLOT, outfit.is_backpack_allowed),
+      (InventoryConfig::HELMET_SLOT, gear.is_helmet_allowed),
+      (InventoryConfig::BACKPACK_SLOT, gear.is_backpack_allowed),
     ];
 
     for (slot, is_allowed) in forbidden {

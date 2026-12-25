@@ -152,35 +152,26 @@ fn checks_the_definition_files_whether_or_not_the_configs_resolve() {
 }
 
 #[test]
-fn warns_of_items_the_configs_and_the_definitions_do_not_share() {
-  let configs: (&str, &str) = ("configs/system.ltx", "[medkit]\nclass = II_FOOD\n");
+fn warns_of_an_item_section_nothing_defines_at_its_header() {
+  let configs: (&str, &str) = ("configs/system.ltx", "[actor]\n[medkit]\nclass = II_FOOD\n");
+  let define = |name: &str| format!("[item.{name}]\nclass = S_FOOD\nweight = 0.1\ncost = 10\n");
   let undefined: Report = validate("undefined", &[configs]).expect("the tree is checked");
-  let misspelt: Report = validate(
-    "misspelt",
-    &[configs, ("definitions/items.ltx", "[item.medkti.usage]\nuses = 2\n")],
-  )
-  .expect("the tree is checked");
+  let misspelt: Report =
+    validate("misspelt", &[configs, ("definitions/items.ltx", &define("medkti"))]).expect("the tree is checked");
+  let defined: Report =
+    validate("defined", &[configs, ("definitions/items.ltx", &define("medkit"))]).expect("the tree is checked");
 
   for report in [&undefined, &misspelt] {
     let items: &CheckReport = check(report, "items");
 
     assert_eq!(items.status(), Status::Passed);
     assert!(
-      has(items, "system.ltx", "none of its 1 food and medicine sections"),
+      has(items, "configs\\system.ltx:2", "[medkit]: has no item definition"),
       "{items:?}"
     );
   }
 
-  let definitions: &CheckReport = check(&misspelt, "definitions");
-
-  assert!(
-    has(
-      definitions,
-      "definitions\\items.ltx:1",
-      "[item.medkti]: no config section makes an item of this name; did you mean 'medkit'?"
-    ),
-    "{definitions:?}"
-  );
+  assert!(check(&defined, "items").findings().is_empty());
 }
 
 #[test]

@@ -20,8 +20,8 @@ pub(crate) struct GameDefinitionFiles {
 }
 
 impl GameDefinitionFiles {
-  /// Reads the definitions of `files` and checks them against `system`, the tree's resolved `system.ltx`; `None` where
-  /// it does not resolve, which leaves that check out.
+  /// Reads the definitions of `files` for the sections of `system`, the tree's resolved `system.ltx`; `None` where it
+  /// does not resolve.
   ///
   /// # Errors
   ///
@@ -29,11 +29,7 @@ impl GameDefinitionFiles {
   pub(crate) fn read(files: &GameFileSystem, system: Option<&ConfigFile>) -> XrfResult<Self> {
     let started: Instant = Instant::now();
     let mut loader: DefinitionLoader = DefinitionLoader::new(&[files.read_definitions()?]);
-    let definitions: GameDefinitions = GameDefinitions::read(&mut loader);
-
-    if let Some(system) = system {
-      definitions.check(system, &mut loader);
-    }
+    let definitions: GameDefinitions = GameDefinitions::read(&mut loader, system);
 
     Ok(Self {
       definitions,

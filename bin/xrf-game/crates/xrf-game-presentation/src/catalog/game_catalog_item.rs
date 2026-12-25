@@ -1,20 +1,20 @@
 use xrf_icon_renderer::IconRenderConfig;
 use xrf_item::Item;
 
-/// An item section as the catalog lists it: what shows it to a person, never what plays it.
+/// An item as the catalog lists it: what shows it to a person, never what plays it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameCatalogItem {
-  /// What its section says of it to whoever shows it: its category, its icon, what fits it.
+  /// What it is to whoever shows it: its category, its icon, what fits it.
   pub item: Item,
   /// How its icon is drawn from a model, as its configs say; none where they keep it from being drawn so.
   pub render: Option<IconRenderConfig>,
-  /// The `class` key as the section spells it.
+  /// The X-Ray name of its class.
   pub class: String,
-  /// Its `inv_name` in the tree's language, else the section.
+  /// Its name in the tree's language, else its section.
   pub name: String,
-  /// Its `description` in the tree's language, as lines; empty for none.
+  /// Its description in the tree's language, as lines; empty for none.
   pub description: Vec<String>,
-  /// Kilograms (`inv_weight`).
+  /// Kilograms.
   pub weight: f32,
   pub cost: u32,
 }

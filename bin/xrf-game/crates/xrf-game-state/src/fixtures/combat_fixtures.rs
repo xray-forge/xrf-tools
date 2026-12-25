@@ -7,7 +7,7 @@ use xrf_game_behaviour::AttackOrder;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_health::HealthConfigs;
-use xrf_game_inventory::{InventoryConfig, ItemConfig, ItemConfigs};
+use xrf_game_inventory::{InventoryConfig, ItemDefinition, ItemDefinitions};
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{
   ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectVisual, ObjectWeapon, TeleportCause,
@@ -111,17 +111,16 @@ fn arm_game(mut game: GameState) -> GameState {
     (String::from("hand_shoot"), motion(0.1, true)),
     (String::from("hand_reload"), motion(1.0, true)),
   ]);
-  let rifle: ItemConfig = ItemConfig {
+  let rifle: ItemDefinition = ItemDefinition {
     weight: 3.0,
     slot: Some(InventoryConfig::RIFLE_SLOT),
     is_ruck_default: false,
-    ammo_classes: vec![String::from("ammo_5.45x39_fmj"), String::from("ammo_5.45x39_ap")],
-    ..ItemConfig::default()
+    ..ItemDefinition::new(ClsId::WpAk74)
   };
-  let ammo: ItemConfig = ItemConfig {
+  let ammo: ItemDefinition = ItemDefinition {
     weight: 0.3,
     box_size: Some(30),
-    ..ItemConfig::default()
+    ..ItemDefinition::new(ClsId::AmmoS)
   };
   let player: ObjectId = player_id();
 
@@ -129,11 +128,17 @@ fn arm_game(mut game: GameState) -> GameState {
 
   configs.weapons = Arc::new(WeaponConfigs::read(&system, &hands, &mut ConfigIssues::default()));
   configs.health = HealthConfigs::read(&system);
-  configs.items = Arc::new(ItemConfigs::new([
-    (String::from("wpn_ak74"), ClsId::WpAk74, rifle),
-    (String::from("ammo_5.45x39_fmj"), ClsId::AmmoS, ammo.clone()),
-    (String::from("ammo_5.45x39_ap"), ClsId::AmmoS, ammo),
-  ]));
+  configs.items = Arc::new(
+    ItemDefinitions::new([
+      (String::from("wpn_ak74"), rifle),
+      (String::from("ammo_5.45x39_fmj"), ammo.clone()),
+      (String::from("ammo_5.45x39_ap"), ammo),
+    ])
+    .with_ammo_classes(
+      "wpn_ak74",
+      vec![String::from("ammo_5.45x39_fmj"), String::from("ammo_5.45x39_ap")],
+    ),
+  );
   game.caches.enter_level(fixture_visuals());
   game.world.objects.set_creature(player, ObjectCreature { health: 1.0 });
   game.world.objects.set_visual(

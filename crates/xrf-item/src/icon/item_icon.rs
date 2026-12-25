@@ -2,7 +2,7 @@ use serde::Serialize;
 use xrf_ltx::Section;
 use xrf_vfs::XrayLogicalPath;
 
-use crate::icon::{ItemCells, ItemIconSource};
+use crate::icon::{ItemCells, ItemIconDeclaration, ItemIconRender, ItemIconSource};
 
 /// An item's inventory icon: the cells it takes, and the picture drawn over them.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -27,9 +27,12 @@ impl ItemIcon {
       return None;
     }
 
+    let cells: ItemCells = ItemCells::read(section)?;
+    let render: ItemIconRender = ItemIconRender::read(section);
+
     Some(Self {
-      cells: ItemCells::read(section)?,
-      source: ItemIconSource::find(name, section, has_file)?,
+      cells,
+      source: ItemIconSource::find(name, ItemIconDeclaration::read(section, &render), has_file)?,
     })
   }
 }

@@ -1,7 +1,6 @@
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::inventory::inventory_mut::InventoryMut;
-use crate::item::item_config::ItemConfig;
 use crate::supply::supply_list::SupplyList;
 use crate::supply::supply_loadout::SupplyLoadout;
 use crate::supply::supply_roll::SupplyRoll;
@@ -29,12 +28,11 @@ impl InventoryMut<'_> {
 
       sections.push(line.section.clone());
 
-      if let Some(ammo) = self
-        .items
-        .get(&line.section)
-        .and_then(|config| Self::find_ammo(config, line.ammo_type))
-      {
-        sections.extend((0..line.boxes).map(|_| ammo.to_owned()));
+      let ammo_classes: &[String] = self.items.get_ammo_classes(&line.section);
+
+      // Its last type where the line names one past it, as the engine's search ends on the last.
+      if let Some(ammo) = ammo_classes.get(line.ammo_type).or_else(|| ammo_classes.last()) {
+        sections.extend((0..line.boxes).map(|_| ammo.clone()));
       }
     }
 
@@ -56,15 +54,5 @@ impl InventoryMut<'_> {
     }
 
     made
-  }
-
-  /// Returns the ammo a weapon's loadout line makes: its `ammo_type`th ammo class, or the last when it has fewer, as
-  /// the engine's search ends on the last; `None` for an item firing nothing.
-  fn find_ammo(config: &ItemConfig, ammo_type: usize) -> Option<&str> {
-    config
-      .ammo_classes
-      .get(ammo_type)
-      .or_else(|| config.ammo_classes.last())
-      .map(String::as_str)
   }
 }

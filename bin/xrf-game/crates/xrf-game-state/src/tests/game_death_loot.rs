@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::Difficulty;
 use xrf_game_death::{DeathLootConfig, DeathLootPlan};
-use xrf_game_inventory::{ItemConfig, ItemConfigs};
+use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectTrader};
 use xrf_math::glam::Vec3;
 use xrf_spawn::{ClsId, SpawnPlacedObjects};
@@ -70,20 +70,20 @@ struct BodyHeld {
 impl Body {
   fn new() -> Self {
     let mut game: GameState = state();
-    let ammo: ItemConfig = ItemConfig {
+    let ammo: ItemDefinition = ItemDefinition {
       box_size: Some(30),
-      ..ItemConfig::default()
+      ..ItemDefinition::new(ClsId::AmmoS)
     };
     let file: ConfigFile = ConfigFile::parse("drop_manager.ltx", DROP_MANAGER).expect("the drop config parses");
     let mut issues: ConfigIssues = ConfigIssues::default();
 
     let configs: &mut GameStaticData = static_data_mut(&mut game);
 
-    configs.items = Arc::new(ItemConfigs::new([
-      (String::from(RIFLE), ClsId::WpAk74, ItemConfig::default()),
-      (String::from(PDA), ClsId::DPda, ItemConfig::default()),
-      (String::from(MEDKIT), ClsId::SFood, ItemConfig::default()),
-      (String::from(AMMO), ClsId::AmmoS, ammo),
+    configs.items = Arc::new(ItemDefinitions::new([
+      (String::from(RIFLE), ItemDefinition::new(ClsId::WpAk74)),
+      (String::from(PDA), ItemDefinition::new(ClsId::DPda)),
+      (String::from(MEDKIT), ItemDefinition::new(ClsId::SFood)),
+      (String::from(AMMO), ammo),
     ]));
     configs.death_loot = DeathLootConfig::read(&file, &mut issues);
     configs.characters = fixture_states::characters(

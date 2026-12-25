@@ -1,6 +1,6 @@
 use std::sync::{Arc, LazyLock};
 
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectVisual};
+use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_spawn::ClsId;
 
 use crate::hooks::inventory_hooks::InventoryHooks;
@@ -8,8 +8,9 @@ use crate::inventory::inventory::Inventory;
 use crate::inventory::inventory_config::InventoryConfig;
 use crate::inventory::inventory_mut::InventoryMut;
 use crate::inventory::inventory_stores::InventoryStores;
-use crate::item::item_config::ItemConfig;
-use crate::item::item_configs::ItemConfigs;
+use crate::item::item_definition::ItemDefinition;
+use crate::item::item_definitions::ItemDefinitions;
+use crate::item::item_gear::ItemGear;
 use crate::item::item_usage::ItemUsage;
 use crate::item::item_uses::ItemUses;
 use crate::scene::inventory_scene_mut::InventorySceneMut;
@@ -47,100 +48,100 @@ pub(crate) const FLASK: &str = "flask";
 /// The model `RIFLE`'s section names.
 pub(crate) const RIFLE_VISUAL: &str = "dynamics\\weapons\\wpn_ak74\\wpn_ak74";
 
-pub(crate) fn items() -> Arc<ItemConfigs> {
-  let slotted = |slot: u8, weight: f32| ItemConfig {
+pub(crate) fn items() -> Arc<ItemDefinitions> {
+  let slotted = |class: ClsId, slot: u8, weight: f32| ItemDefinition {
     weight,
     slot: Some(slot),
     is_ruck_default: false,
-    ..ItemConfig::default()
+    ..ItemDefinition::new(class)
   };
 
-  Arc::new(ItemConfigs::new([
+  let items: ItemDefinitions = ItemDefinitions::new([
     (
       String::from(RIFLE),
-      ClsId::WpAk74,
-      ItemConfig {
-        visual: ObjectVisual::of_name(RIFLE_VISUAL),
-        ammo_classes: vec![String::from(AMMO), String::from(SECOND_AMMO)],
-        ..slotted(InventoryConfig::RIFLE_SLOT, 3.0)
+      ItemDefinition {
+        visual: Some(String::from(RIFLE_VISUAL)),
+        ..slotted(ClsId::WpAk74, InventoryConfig::RIFLE_SLOT, 3.0)
       },
     ),
     (
       String::from(SECOND_RIFLE),
-      ClsId::WpAk74,
-      slotted(InventoryConfig::RIFLE_SLOT, 3.5),
+      slotted(ClsId::WpAk74, InventoryConfig::RIFLE_SLOT, 3.5),
     ),
     (
       String::from(OUTFIT),
-      ClsId::EStlk,
-      ItemConfig {
-        belt_width: 2,
-        extra_weight: 10.0,
-        extra_weight_npc: 5.0,
-        ..slotted(InventoryConfig::OUTFIT_SLOT, 8.0)
+      ItemDefinition {
+        gear: ItemGear {
+          belt_width: 2,
+          carry_weight: 10.0,
+          npc_carry_weight: 5.0,
+          ..ItemGear::default()
+        },
+        ..slotted(ClsId::EStlk, InventoryConfig::OUTFIT_SLOT, 8.0)
       },
     ),
     (
       String::from(CLOSED_OUTFIT),
-      ClsId::EStlk,
-      ItemConfig {
-        is_helmet_allowed: false,
-        is_backpack_allowed: false,
-        ..slotted(InventoryConfig::OUTFIT_SLOT, 20.0)
+      ItemDefinition {
+        gear: ItemGear {
+          is_helmet_allowed: false,
+          is_backpack_allowed: false,
+          ..ItemGear::default()
+        },
+        ..slotted(ClsId::EStlk, InventoryConfig::OUTFIT_SLOT, 20.0)
       },
     ),
     (
       String::from(HELMET),
-      ClsId::EHlmet,
-      slotted(InventoryConfig::HELMET_SLOT, 1.0),
+      slotted(ClsId::EHlmet, InventoryConfig::HELMET_SLOT, 1.0),
     ),
     (
       String::from(BACKPACK),
-      ClsId::EStlk,
-      ItemConfig {
-        extra_weight: 5.0,
-        ..slotted(InventoryConfig::BACKPACK_SLOT, 1.0)
+      ItemDefinition {
+        gear: ItemGear {
+          carry_weight: 5.0,
+          ..ItemGear::default()
+        },
+        ..slotted(ClsId::EStlk, InventoryConfig::BACKPACK_SLOT, 1.0)
       },
     ),
     (
       String::from(ARTEFACT),
-      ClsId::Artefact,
-      ItemConfig {
+      ItemDefinition {
         weight: 1.0,
         is_belt: true,
         is_ruck_default: false,
-        extra_weight: 2.0,
-        ..ItemConfig::default()
+        gear: ItemGear {
+          carry_weight: 2.0,
+          ..ItemGear::default()
+        },
+        ..ItemDefinition::new(ClsId::Artefact)
       },
     ),
     (
       String::from(AMMO),
-      ClsId::AmmoS,
-      ItemConfig {
+      ItemDefinition {
         weight: 0.3,
         box_size: Some(30),
-        ..ItemConfig::default()
+        ..ItemDefinition::new(ClsId::AmmoS)
       },
     ),
     (
       String::from(SECOND_AMMO),
-      ClsId::AmmoS,
-      ItemConfig {
+      ItemDefinition {
         weight: 0.3,
         box_size: Some(30),
-        ..ItemConfig::default()
+        ..ItemDefinition::new(ClsId::AmmoS)
       },
     ),
     (
       String::from(BOLT),
-      ClsId::IIBolt,
-      slotted(InventoryConfig::BOLT_SLOT, 0.1),
+      slotted(ClsId::IIBolt, InventoryConfig::BOLT_SLOT, 0.1),
     ),
-    (String::from(PDA), ClsId::DPda, slotted(InventoryConfig::PDA_SLOT, 0.1)),
+    (String::from(PDA), slotted(ClsId::DPda, InventoryConfig::PDA_SLOT, 0.1)),
     (
       String::from(BREAD),
-      ClsId::SFood,
-      ItemConfig {
+      ItemDefinition {
         weight: 0.3,
         usage: Some(ItemUsage {
           uses: ItemUses::Limited(2),
@@ -148,13 +149,12 @@ pub(crate) fn items() -> Arc<ItemConfigs> {
           sound: Some(String::from("interface\\inv_food")),
           effects: Vec::new(),
         }),
-        ..ItemConfig::default()
+        ..ItemDefinition::new(ClsId::SFood)
       },
     ),
     (
       String::from(FLASK),
-      ClsId::SFood,
-      ItemConfig {
+      ItemDefinition {
         weight: 0.5,
         usage: Some(ItemUsage {
           uses: ItemUses::Limited(1),
@@ -162,26 +162,27 @@ pub(crate) fn items() -> Arc<ItemConfigs> {
           sound: None,
           effects: Vec::new(),
         }),
-        ..ItemConfig::default()
+        ..ItemDefinition::new(ClsId::SFood)
       },
     ),
     (
       String::from(STATUE),
-      ClsId::WpAk74,
-      ItemConfig {
+      ItemDefinition {
         weight: 9.0,
         can_take: false,
         is_quest: true,
-        ..ItemConfig::default()
+        ..ItemDefinition::new(ClsId::WpAk74)
       },
     ),
-  ]))
+  ]);
+
+  Arc::new(items.with_ammo_classes(RIFLE, vec![String::from(AMMO), String::from(SECOND_AMMO)]))
 }
 
 /// The inventory's rows with the configs they read, as the game keeps them in its stores and static data.
 pub(crate) struct TestInventory {
   pub config: InventoryConfig,
-  pub items: Arc<ItemConfigs>,
+  pub items: Arc<ItemDefinitions>,
   pub stores: InventoryStores,
 }
 

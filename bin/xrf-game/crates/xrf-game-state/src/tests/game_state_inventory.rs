@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_game_inventory::{
-  InventoryCommand, InventoryConfig, InventoryMut, InventoryRefusal, ItemConfig, ItemConfigs, ItemPlace,
+  InventoryCommand, InventoryConfig, InventoryMut, InventoryRefusal, ItemDefinition, ItemDefinitions, ItemPlace,
 };
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper};
 use xrf_game_movement::MovementCamera;
@@ -27,12 +27,12 @@ fn game_with_rifle_at(position: Vec3) -> (GameState, ObjectId) {
   let mut game: GameState = state();
 
   game.world.objects.bring_online(player_id(), 0);
-  let rifle: ItemConfig = ItemConfig {
+  let rifle: ItemDefinition = ItemDefinition {
     slot: Some(InventoryConfig::RIFLE_SLOT),
     is_ruck_default: false,
-    ..ItemConfig::default()
+    ..ItemDefinition::new(ClsId::WpAk74)
   };
-  let items: ItemConfigs = ItemConfigs::new([(String::from(RIFLE), ClsId::WpAk74, rifle)]);
+  let items: ItemDefinitions = ItemDefinitions::new([(String::from(RIFLE), rifle)]);
 
   static_data_mut(&mut game).items = Arc::new(items);
 

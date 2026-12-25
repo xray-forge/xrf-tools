@@ -13,7 +13,7 @@ use xrf_game_contract::{Difficulty, MovementAction, MovementHeading, Shot, ShotA
 use xrf_game_effects::{
   ActiveEffect, ActiveEffects, EffectDefinition, EffectDefinitions, EffectDuration, EffectId, EffectStacking,
 };
-use xrf_game_inventory::{ItemConfig, ItemConfigs};
+use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper, LoopSystem, LoopTime};
 use xrf_game_movement::{CharacterBody, MovementCamera};
 use xrf_game_navigation::{GiveWay, MoveGoal, MoveStatus, PathFollower, PatrolCommand, PatrolRouteType};
@@ -474,7 +474,8 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
       "world.stores.inventory",
     ],
     |game| {
-      let items: ItemConfigs = ItemConfigs::new([(String::from("wpn_test"), ClsId::WpAk74, ItemConfig::default())]);
+      let items: ItemDefinitions =
+        ItemDefinitions::new([(String::from("wpn_test"), ItemDefinition::new(ClsId::WpAk74))]);
 
       let player: ObjectId = game.world.player;
 

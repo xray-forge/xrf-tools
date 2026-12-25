@@ -1,10 +1,13 @@
-pub(crate) mod item_config;
-pub(crate) mod item_config_read;
-pub(crate) mod item_configs;
-pub(crate) mod item_configs_made;
+pub(crate) mod item_category;
+pub(crate) mod item_class;
 pub(crate) mod item_definition;
+pub(crate) mod item_definitions;
+pub(crate) mod item_definitions_made;
 pub(crate) mod item_entry;
+pub(crate) mod item_gear;
 pub(crate) mod item_kind;
+pub(crate) mod item_picture;
+pub(crate) mod item_picture_place;
 pub(crate) mod item_place;
 pub(crate) mod item_usage;
 pub(crate) mod item_use;

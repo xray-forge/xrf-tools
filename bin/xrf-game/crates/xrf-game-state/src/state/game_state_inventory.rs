@@ -102,7 +102,7 @@ impl GameState {
     owner: ObjectId,
     values: AttributeValues<'_>,
   ) -> StaminaLoad {
-    let worn = |slot: u8| -> Option<f32> { inventory.find_worn(objects, owner, slot)?.power_loss };
+    let worn = |slot: u8| -> Option<f32> { Some(inventory.find_worn(objects, owner, slot)?.gear.power_loss) };
     let boost: f32 = values.get_current(AttributeId::CARRY_WEIGHT, 0.0);
 
     StaminaLoad {

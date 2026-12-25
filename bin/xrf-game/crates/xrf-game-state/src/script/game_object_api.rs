@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_game_inventory::ItemConfigs;
+use xrf_game_inventory::ItemDefinitions;
 use xrf_game_objects::ObjectId;
 use xrf_game_script::CallbackKind;
 use xrf_game_world::GameWorld;
@@ -18,7 +18,7 @@ use crate::state::game_stores::GameStores;
 /// Methods are grouped by domain beside this file.
 pub struct GameObjectApi<'w> {
   pub(crate) world: &'w mut GameWorld<GameStores>,
-  pub(crate) items: &'w ItemConfigs,
+  pub(crate) items: &'w ItemDefinitions,
   pub(crate) hooks: &'w ResolvedHooks,
   pub(crate) callbacks: &'w mut ScriptCallbacks,
   pub(crate) tick: u64,
@@ -37,7 +37,7 @@ impl<'w> GameObjectApi<'w> {
   /// `callbacks` scripts bind binders and set callbacks with.
   pub(crate) fn new(
     world: &'w mut GameWorld<GameStores>,
-    items: &'w ItemConfigs,
+    items: &'w ItemDefinitions,
     hooks: &'w ResolvedHooks,
     callbacks: &'w mut ScriptCallbacks,
     tick: u64,
@@ -99,8 +99,8 @@ impl<'w> GameObjectApi<'w> {
     }
   }
 
-  /// Ends the yield: every item created in it is filled as every made item is ([`ItemConfigs::fill_made`]: new, in its
-  /// visual, full) and comes online, as a spawn queued during a script is spawned once the script returns.
+  /// Ends the yield: every item created in it is filled as every made item is ([`ItemDefinitions::fill_made`]: new, in
+  /// its visual, full) and comes online, as a spawn queued during a script is spawned once the script returns.
   pub(crate) fn close(self) {
     let Self {
       world,

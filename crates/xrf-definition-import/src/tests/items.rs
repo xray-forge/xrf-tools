@@ -1,0 +1,211 @@
+use xrf_ltx::Ltx;
+
+use crate::import::definition_import::DefinitionImport;
+
+const SYSTEM: &str = "\
+[wpn_ak74]
+$spawn = weapons\\ak74
+class = W_AK74
+kind = w_rifle
+inv_name = st_ak74
+description = st_ak74_descr
+visual = weapons\\ak74.ogf
+inv_weight = 3.2
+cost = 9000.5
+slot = 2
+default_to_ruck = off
+inv_grid_x = 0
+inv_grid_y = 4
+inv_grid_width = 5
+inv_grid_height = 2
+
+[wpn_ak74_worn]
+$spawn = weapons\\ak74_worn
+class = WP_AK74
+parent_section = wpn_ak74
+inv_weight = 3
+cost = 10
+slot = -1
+default_to_ruck = false
+
+[ammo_5.45x39_ap]
+$spawn = ammo\\ap
+class = AMMO_S
+inv_weight = 0.33
+cost = 300
+box_size = 30
+inv_grid_width = 1
+inv_grid_height = 1
+inv_icon = ui\\ap
+inv_icon_render = none
+
+[ammo_5_45x39_ap]
+class = AMMO_S
+
+[ammo_base]
+class = AMMO_S
+
+[stalker_outfit]
+class = E_STLK
+kind = o_medium
+inv_weight = 8
+cost = 20000
+slot = 6
+additional_inventory_weight = 10
+additional_inventory_weight2 = 5
+artefact_count = 3
+helmet_avaliable = false
+power_loss = -0.05
+
+[helmet]
+class = E_HLMET
+slot = 11
+power_loss = 0.9
+additional_inventory_weight = 1
+
+[af_medusa]
+class = ARTEFACT
+slot = -2
+belt = true
+default_to_ruck = false
+additional_inventory_weight = 2
+power_loss = 0.5
+quest_item = true
+can_take = false
+can_trade = false
+$inventory_icon = false
+inv_grid_width = 1
+inv_grid_height = 1
+
+[esc_lamp]
+class = O_PHYS_S
+";
+
+#[test]
+fn writes_what_every_item_section_says_a_file_for_each_sort_of_class() {
+  let import: DefinitionImport =
+    DefinitionImport::read(&Ltx::read_from_str(SYSTEM).expect("the config")).expect("imported");
+  let files: Vec<(&str, usize, String)> = import
+    .files
+    .iter()
+    .map(|file| (file.path.as_str(), file.definitions, file.text.replace("\r\n", "\n")))
+    .collect();
+
+  assert_eq!(
+    files,
+    [
+      (
+        "items/ammo.ltx",
+        2,
+        String::from(
+          "\
+[item.ammo_5_45x39_ap]
+class = AMMO_S
+category = ammo
+weight = 0.33
+cost = 300
+box_size = 30
+picture.columns = 1
+picture.rows = 1
+picture.texture = ui\\ap
+picture.is_model_drawn = false
+
+[item.ammo_base]
+class = AMMO_S
+category = ammo
+is_listed = false
+weight = 0
+cost = 0
+box_size = 1
+"
+        )
+      ),
+      (
+        "items/artefacts.ltx",
+        1,
+        String::from(
+          "\
+[item.af_medusa]
+class = ARTEFACT
+category = quest
+is_listed = false
+weight = 0
+cost = 0
+is_belt = true
+is_ruck_default = false
+can_take = false
+can_trade = false
+is_quest = true
+gear.carry_weight = 2
+"
+        )
+      ),
+      (
+        "items/outfits.ltx",
+        2,
+        String::from(
+          "\
+[item.stalker_outfit]
+class = E_STLK
+category = outfits_medium
+is_listed = false
+weight = 8
+cost = 20000
+slot = 7
+gear.carry_weight = 10
+gear.npc_carry_weight = 5
+gear.power_loss = 0.0001
+gear.belt_width = 3
+gear.is_helmet_allowed = false
+
+[item.helmet]
+class = E_HLMET
+category = helmets
+is_listed = false
+weight = 0
+cost = 0
+slot = 12
+gear.power_loss = 0.9
+"
+        )
+      ),
+      (
+        "items/weapons.ltx",
+        2,
+        String::from(
+          "\
+[item.wpn_ak74]
+class = WP_AK74
+category = rifles
+name = st_ak74
+description = st_ak74_descr
+visual = weapons\\ak74.ogf
+weight = 3.2
+cost = 9000
+slot = 3
+is_ruck_default = false
+picture.columns = 5
+picture.rows = 2
+picture.sheet.column = 0
+picture.sheet.row = 4
+
+[item.wpn_ak74_worn]
+class = WP_AK74
+category = rifles
+is_listed = false
+weight = 3
+cost = 10
+"
+        )
+      ),
+    ]
+  );
+  assert_eq!(
+    import.notes.iter().map(ToString::to_string).collect::<Vec<String>>(),
+    [
+      "[ammo_5_45x39_ap]: is written as an item before it is, so it is defined as that one",
+      "[ammo_base] box_size: gives a box no rounds, so it is written with one",
+      "[af_medusa] slot: -2 is no slot, so it is written with none",
+    ]
+  );
+}

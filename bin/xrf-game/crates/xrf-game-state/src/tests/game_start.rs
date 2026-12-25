@@ -5,16 +5,16 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_character::Characters;
-use xrf_collections::BTreeMap;
 use xrf_engine_target::XrayEngine;
 use xrf_game_config::ConfigIssues;
-use xrf_game_inventory::{ItemDefinition, ItemUsage, ItemUses};
+use xrf_game_inventory::{ItemDefinition, ItemDefinitions, ItemUsage, ItemUses};
 use xrf_game_movement::{MovementCamera, MovementMode};
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_gamemtl::GameMtlFile;
 use xrf_job::testing::create_test_pool;
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
+use xrf_spawn::ClsId;
 
 use crate::fixtures::fixture_digests::assert_pinned;
 use crate::fixtures::fixture_starts::{OPENED, OPENED_FIELDS, SEED, SPAWN_GUID, START, SYSTEM, spawn_start};
@@ -86,11 +86,12 @@ fn opens_with_how_far_each_sound_its_configs_name_carries_read() {
       sound: Some(String::from("eat")),
       effects: Vec::new(),
     }),
+    ..ItemDefinition::new(ClsId::SFood)
   };
   let mut state: GameState = start(
     "[wpn_ak74]\nclass = WP_AK74\nsnd_shoot = shot\nsnd_empty = missing\n[bread]\nclass = II_FOOD\n",
     &GameDefinitions {
-      items: BTreeMap::from([(String::from("bread"), bread)]),
+      items: Arc::new(ItemDefinitions::new([(String::from("bread"), bread)])),
       ..GameDefinitions::default()
     },
     Arc::clone(&sounds),

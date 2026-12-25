@@ -1,9 +1,8 @@
 use serde::Serialize;
-use xrf_ltx::Section;
 use xrf_math::Rect;
 use xrf_vfs::{XrayAssetType, XrayLogicalPath};
 
-use crate::icon::{ItemIconRender, ItemIconSheet};
+use crate::icon::{ItemIconDeclaration, ItemIconRender};
 
 /// Where the pictures rendered from models lie, under the textures, each named for its item's section.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
@@ -25,18 +24,22 @@ pub enum ItemIconSource {
 }
 
 impl ItemIconSource {
-  /// Finds the picture of the section `name`: its own file, else one rendered from its model where `has_file` finds it,
-  /// else its place on the sheet, else none but what its model draws, where it says how.
-  pub(crate) fn find(name: &str, section: &Section, has_file: &dyn Fn(&XrayLogicalPath) -> bool) -> Option<Self> {
-    if let Some(reference) = section.get("inv_icon").map(str::trim).filter(|it| !it.is_empty()) {
+  /// Finds the picture of the item of section `name` by its `declaration`: its own file, else one rendered from its model
+  /// where `has_file` finds it, else its place on the sheet, else none but what its model draws, where it says how.
+  pub fn find(
+    name: &str,
+    declaration: ItemIconDeclaration<'_>,
+    has_file: &dyn Fn(&XrayLogicalPath) -> bool,
+  ) -> Option<Self> {
+    if let Some(reference) = declaration.texture.map(str::trim).filter(|it| !it.is_empty()) {
       return Self::locate(reference).map(|texture| Self::File { texture });
     }
 
     Self::locate(&format!("{RENDERED_ITEM_ICON_DIRECTORY}\\{name}"))
       .filter(has_file)
       .map(|texture| Self::Rendered { texture })
-      .or_else(|| ItemIconSheet::read_cells(section).map(|cells| Self::Sheet { cells }))
-      .or_else(|| matches!(ItemIconRender::read(section), ItemIconRender::Section { .. }).then_some(Self::Model))
+      .or_else(|| declaration.sheet.map(|cells| Self::Sheet { cells }))
+      .or_else(|| matches!(declaration.render, ItemIconRender::Section { .. }).then_some(Self::Model))
   }
 
   fn locate(reference: &str) -> Option<XrayLogicalPath> {

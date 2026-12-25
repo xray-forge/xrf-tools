@@ -1,19 +1,21 @@
 use std::time::Instant;
 
 use xrf_collections::HashMap;
-use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader, ConfigSource};
-use xrf_game_inventory::ItemConfig;
+use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
+use xrf_game_inventory::{ItemDefinition, ItemDefinitions, ItemPicture, ItemPicturePlace};
 use xrf_game_server::GameConfigs;
 use xrf_icon_renderer::{IconRenderConfig, ModelShape};
-use xrf_item::{Item, ItemIconRender, ItemIconSheet};
+use xrf_item::{Item, ItemCells, ItemIcon, ItemIconDeclaration, ItemIconRender, ItemIconSheet, ItemIconSource};
 use xrf_ltx::Ltx;
-use xrf_spawn::{AlifeClass, ClsId};
+use xrf_math::Rect;
 use xrf_translation::TranslationTable;
 use xrf_vfs::{XrayLogicalPath, XraySearch};
+use xrf_weapon::WeaponAddons;
 
 use crate::catalog::game_catalog_item::GameCatalogItem;
+use crate::catalog::game_item_category::GameItemCategory;
 
-/// Every item section a tree can make, as the developer tools and the player's screens show them: by category, then
+/// Every item a tree lists, as the developer tools and the player's screens show them: by category, then
 /// name, each with its name and description in the tree's language and where its icon comes from. Read once per tree,
 /// as its host is built; presentation alone, never read by the loop. It holds no pixels: `GameItemIcons` decodes
 /// pictures as screens show them.
@@ -35,17 +37,13 @@ impl GameItemCatalog {
   /// The language read where the tree names none.
   const DEFAULT_LANGUAGE: &'static str = "eng";
 
-  /// The key marking a section the SDK's spawn list offers; a template such as `[af_base]` lacks it.
-  const SPAWN_KEY: &'static str = "$spawn";
-
   /// The directory holding a language's string tables, its name appended.
   const TEXT_DIRECTORY: &'static str = "configs\\text\\";
 
-  /// Reads the catalog of `configs` over `search`: every section the spawn list offers (`$spawn`) whose `class` makes
-  /// an inventory item and that has an icon, a weapon's or ammo's variant naming another `parent_section` left out. A
-  /// string table that does not read is logged and leaves names untranslated, and a sheet's layout that does not is
-  /// logged and leaves the sheet read as every X-Ray one is.
-  pub(crate) fn read(configs: &GameConfigs, search: &XraySearch) -> Self {
+  /// Reads the catalog of `items` over `search`, their looks and addons from the sections of `configs`: every one
+  /// listed that has a picture. A string table that does not read is logged and leaves names untranslated, and a
+  /// sheet's layout that does not is logged and leaves the sheet read as every X-Ray one is.
+  pub(crate) fn read(configs: &GameConfigs, items: &ItemDefinitions, search: &XraySearch) -> Self {
     let started: Instant = Instant::now();
     let system: &ConfigFile = configs.get_system();
     let language: String = Self::read_language(system);
@@ -57,8 +55,9 @@ impl GameItemCatalog {
           TranslationTable::default()
         },
       );
-    let mut catalog: Self = Self::of_system(
-      system,
+    let mut catalog: Self = Self::of_definitions(
+      items,
+      system.get_ltx(),
       &strings,
       &|path| search.find(path.as_str()).is_ok_and(|asset| asset.is_some()),
       &|path| ModelShape::find(path, search),
@@ -84,25 +83,40 @@ impl GameItemCatalog {
     catalog
   }
 
-  /// The catalog of `system`'s item sections, their texts looked up in `strings`, `has_file` saying which files the
-  /// tree holds and `find_shape` the shape of a model of it.
-  pub(crate) fn of_system(
-    system: &ConfigFile,
+  /// The catalog of `items`, their looks and addons read from `ltx` and their texts looked up in `strings`, `has_file`
+  /// saying which files the tree holds and `find_shape` the shape of a model of it.
+  pub(crate) fn of_definitions(
+    items: &ItemDefinitions,
+    ltx: &Ltx,
     strings: &TranslationTable,
     has_file: &dyn Fn(&XrayLogicalPath) -> bool,
     find_shape: &dyn Fn(&XrayLogicalPath) -> ModelShape,
   ) -> Self {
-    let mut issues: ConfigIssues = ConfigIssues::default();
-    let mut items: Vec<GameCatalogItem> = system
-      .get_section_names()
-      .filter_map(|name| {
-        Self::read_item(
-          system.read_section(name, &mut issues)?,
-          system.get_ltx(),
-          strings,
-          has_file,
-          find_shape,
-        )
+    let mut items: Vec<GameCatalogItem> = items
+      .iter()
+      .filter(|(_, definition)| definition.is_listed)
+      .filter_map(|(section, definition)| {
+        let item: Item = Self::read_item(section, definition, ltx, has_file)?;
+
+        Some(GameCatalogItem {
+          render: Self::read_render(ltx, &item, find_shape),
+          item,
+          class: definition.class.get().get_class_name().to_owned(),
+          name: definition
+            .name
+            .as_deref()
+            .and_then(|id| strings.get(id))
+            .and_then(|text| GameCatalogItem::split_text(text).into_iter().next())
+            .unwrap_or_else(|| section.to_owned()),
+          description: definition
+            .description
+            .as_deref()
+            .and_then(|id| strings.get(id))
+            .map(GameCatalogItem::split_text)
+            .unwrap_or_default(),
+          weight: definition.weight,
+          cost: definition.cost,
+        })
       })
       .collect();
 
@@ -177,54 +191,43 @@ impl GameItemCatalog {
       .to_owned()
   }
 
-  /// The item `section` of `ltx` lists, its texts looked up in `strings` (an untranslated name shows the section, an
-  /// untranslated description none, never a string's ID) and its weight and cost as the inventory reads them
-  /// (`ItemConfig::read`), so the lists never show a value play reads apart, the rest as `Item::read` does; `None` for
-  /// one making no inventory item, having no icon, or a weapon's variant.
+  /// What `definition` says of the item of `section` to whoever shows it, its addons and light as its section of `ltx`
+  /// says them; `None` for one with no picture.
   fn read_item(
-    mut section: ConfigReader<'_, '_>,
+    section: &str,
+    definition: &ItemDefinition,
     ltx: &Ltx,
-    strings: &TranslationTable,
     has_file: &dyn Fn(&XrayLogicalPath) -> bool,
-    find_shape: &dyn Fn(&XrayLogicalPath) -> ModelShape,
-  ) -> Option<GameCatalogItem> {
-    let class: &str = section.get_text("class")?.trim();
-    let kind: AlifeClass = AlifeClass::from_cls_id(&ClsId::from_class_name(class)?);
+  ) -> Option<Item> {
+    let picture: &ItemPicture = definition.picture.as_ref()?;
+    let cells: ItemCells = ItemCells {
+      columns: picture.columns,
+      rows: picture.rows,
+    };
+    let icon_render: ItemIconRender = match &picture.model_look {
+      _ if !picture.is_model_drawn => ItemIconRender::Never,
+      Some(look) => ItemIconRender::parse(look),
+      None => ItemIconRender::Category,
+    };
+    let declaration: ItemIconDeclaration<'_> = ItemIconDeclaration {
+      texture: picture.texture.as_deref(),
+      sheet: picture
+        .sheet
+        .map(|ItemPicturePlace { column, row }| Rect::new(column, row, cells.columns, cells.rows)),
+      render: &icon_render,
+    };
 
-    if !kind.is_inventory_item() {
-      return None;
-    }
-
-    section.get_text(Self::SPAWN_KEY)?;
-
-    let name: &str = section.get_name();
-    let item: Item = Item::read(ltx, name, has_file)?;
-    let config: ItemConfig = ItemConfig::read(&mut section, kind);
-
-    if item.category.is_weapon()
-      && section
-        .get_text("parent_section")
-        .is_some_and(|parent| parent.trim() != name)
-    {
-      return None;
-    }
-
-    Some(GameCatalogItem {
-      render: Self::read_render(ltx, &item, find_shape),
-      item,
-      class: class.to_owned(),
-      name: section
-        .get_text("inv_name")
-        .and_then(|id| strings.get(id.trim()))
-        .and_then(|text| GameCatalogItem::split_text(text).into_iter().next())
-        .unwrap_or_else(|| name.to_owned()),
-      description: section
-        .get_text("description")
-        .and_then(|id| strings.get(id.trim()))
-        .map(GameCatalogItem::split_text)
-        .unwrap_or_default(),
-      weight: config.weight,
-      cost: config.cost,
+    Some(Item {
+      section: section.to_owned(),
+      category: GameItemCategory::get_listed(definition.category),
+      icon: ItemIcon {
+        cells,
+        source: ItemIconSource::find(section, declaration, has_file)?,
+      },
+      visual: definition.visual.as_deref().and_then(Item::locate_visual),
+      icon_render,
+      addons: WeaponAddons::read_declared(ltx, section),
+      light_color: ltx.section(section).and_then(Item::read_light_color),
     })
   }
 }

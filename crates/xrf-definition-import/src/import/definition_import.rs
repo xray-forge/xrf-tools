@@ -5,9 +5,9 @@ use xrf_error::XrfResult;
 use xrf_fs::{StagedFile, WrittenFiles};
 use xrf_ltx::Ltx;
 
-use crate::consumable::consumable_import::ConsumableImport;
 use crate::import::definition_import_file::DefinitionImportFile;
 use crate::import::definition_import_note::DefinitionImportNote;
+use crate::item::item_import::ItemImport;
 
 /// The definition files a tree's X-Ray configs give, with what they do not carry over.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize)]
@@ -24,7 +24,7 @@ impl DefinitionImport {
   /// Returns an error when a value would not read back from the file as it is.
   pub fn read(system: &Ltx) -> XrfResult<Self> {
     let mut notes: Vec<DefinitionImportNote> = Vec::new();
-    let files: Vec<DefinitionImportFile> = ConsumableImport::read(system, &mut notes)?.into_iter().collect();
+    let files: Vec<DefinitionImportFile> = ItemImport::read_all(system, &mut notes)?;
 
     Ok(Self { files, notes })
   }

@@ -86,7 +86,7 @@ impl InventoryMut<'_> {
 
     self
       .get()
-      .find_config(scene.registry, item)
+      .find_definition(scene.registry, item)
       .ok_or(InventoryRefusal::NoItem)?;
 
     if self.get().is_kept(scene.registry, item) {

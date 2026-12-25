@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
-use xrf_game_inventory::{HolderSearch, InventoryCommand, ItemConfig, ItemConfigs};
+use xrf_game_inventory::{HolderSearch, InventoryCommand, ItemDefinition, ItemDefinitions};
 use xrf_game_loop::{LoopState, LoopStepper, LoopTime};
 use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectVisual};
 use xrf_gamemtl::GameMtlFile;
@@ -33,10 +33,9 @@ const ITEM: &str = "wpn_test";
 fn game_in(physics: PhysicsWorld) -> GameState {
   let mut game: GameState = state_in(physics);
 
-  static_data_mut(&mut game).items = Arc::new(ItemConfigs::new([(
+  static_data_mut(&mut game).items = Arc::new(ItemDefinitions::new([(
     String::from(ITEM),
-    ClsId::WpAk74,
-    ItemConfig::default(),
+    ItemDefinition::new(ClsId::WpAk74),
   )]));
   game
     .world

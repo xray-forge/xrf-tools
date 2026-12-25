@@ -25,8 +25,8 @@ impl GenericCommand for ImportDefinitionsCommand {
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
       .about(
-        "Write the native game's definition files from a tree's X-Ray configs: how food and medicine are used and \
-         what they do. What the configs say that the definitions cannot is told. The files are what to edit from then \
+        "Write the native game's definition files from a tree's X-Ray configs: every inventory item, and what food \
+         and medicine do. What the configs say that the definitions cannot is told. The files are what to edit from then \
          on",
       )
       .arg(
@@ -63,7 +63,7 @@ impl GenericCommand for ImportDefinitionsCommand {
     import.write(destination, matches.get_flag("force"))?;
 
     for note in &import.notes {
-      xrf_output::info!(output, "Not imported, {note}");
+      xrf_output::info!(output, "Note, {note}");
     }
 
     if import.files.is_empty() {

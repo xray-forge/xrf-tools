@@ -19,7 +19,7 @@ impl<'a> Inventory<'a> {
     item: ObjectId,
   ) -> Result<&'a ItemUsage, InventoryRefusal> {
     let usage: Option<&'a ItemUsage> = self
-      .find_config(registry, item)
+      .find_definition(registry, item)
       .ok_or(InventoryRefusal::NoItem)?
       .usage
       .as_ref();
@@ -43,8 +43,8 @@ impl<'a> Inventory<'a> {
     let condition: f32 = registry.get_items().get(item).map_or(1.0, |row| row.condition);
 
     self
-      .find_config(registry, item)
-      .and_then(|config| config.usage.as_ref())
+      .find_definition(registry, item)
+      .and_then(|definition| definition.usage.as_ref())
       .map_or(0, |usage| usage.get_left(condition))
   }
 }

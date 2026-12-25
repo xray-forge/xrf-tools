@@ -58,9 +58,15 @@ fn reads_everything_an_import_writes_with_no_issue() {
       })
       .collect(),
   }]);
-  let definitions: GameDefinitions = GameDefinitions::read(&mut loader);
+  let definitions: GameDefinitions = GameDefinitions::read(&mut loader, None);
   let issues: Vec<String> = loader.finish().iter().map(ToString::to_string).collect();
-  let usage = |name: &str| definitions.items[name].usage.clone().expect("a use");
+  let usage = |name: &str| {
+    definitions
+      .items
+      .get(name)
+      .and_then(|item| item.usage.clone())
+      .expect("a use")
+  };
   let find = |name: &str| definitions.effects.find(name).expect("an effect");
 
   assert!(import.notes.is_empty() && issues.is_empty(), "{issues:?}");

@@ -11,6 +11,17 @@ pub struct DefinitionImportNote {
   pub message: String,
 }
 
+impl DefinitionImportNote {
+  /// A note on `section` as a whole.
+  pub(crate) fn of_section(section: &str, message: &str) -> Self {
+    Self {
+      section: String::from(section),
+      key: None,
+      message: String::from(message),
+    }
+  }
+}
+
 impl Display for DefinitionImportNote {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> FormatResult {
     match &self.key {

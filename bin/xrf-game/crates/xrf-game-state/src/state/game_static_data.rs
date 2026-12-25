@@ -15,7 +15,7 @@ use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_health::HealthConfigs;
-use xrf_game_inventory::{InventoryConfig, ItemConfigs};
+use xrf_game_inventory::{InventoryConfig, ItemDefinitions};
 use xrf_game_movement::{BodyBuild, MovementConfig};
 use xrf_game_navigation::NavigationConfig;
 use xrf_game_sound::{MaterialSoundTable, MaterialSoundsConfig};
@@ -37,7 +37,7 @@ pub struct GameStaticData {
   /// How owners carry: slots, belt and weights.
   pub(crate) inventory: InventoryConfig,
   /// Every item section as the inventory reads it, shared with scripts' objects.
-  pub items: Arc<ItemConfigs>,
+  pub items: Arc<ItemDefinitions>,
   /// The form each creature section stands in for the player to collide with.
   pub creature_shapes: CreatureShapes,
   /// The run's configs, which a visual's user data resolves against and a spawn reads its section from; `None` for a

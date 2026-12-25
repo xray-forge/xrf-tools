@@ -1,64 +1,28 @@
-use xrf_error::XrfResult;
-use xrf_ltx::{Ltx, Section};
-use xrf_spawn::ClsId;
+use xrf_ltx::Section;
 
 use crate::consumable::attribute_key::AttributeKey;
 use crate::consumable::consumable_effect::ConsumableEffect;
-use crate::import::definition_import_file::DefinitionImportFile;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 
-/// One `S_FOOD` section being read, as `CEatableItem` and `CActorCondition` read it.
+/// The use of one `S_FOOD` section being read, as `CEatableItem` and `CActorCondition` read it.
 pub(crate) struct ConsumableImport<'a> {
   /// The section's name.
-  name: &'a str,
-  section: &'a Section,
-  notes: &'a mut Vec<DefinitionImportNote>,
+  pub(crate) name: &'a str,
+  pub(crate) section: &'a Section,
+  pub(crate) notes: &'a mut Vec<DefinitionImportNote>,
 }
 
-impl<'a> ConsumableImport<'a> {
-  /// The file food and medicine are written to.
-  const FILE: &'static str = "items/consumables.ltx";
-
+impl ConsumableImport<'_> {
   /// Uses X-Ray never takes from (`CEatableItem::UseBy`).
   const UNLIMITED_USES: i32 = 255;
 
-  /// Reads every food and medicine section of `system` in its order; `None` where it has none a use does something of.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when a value would not read back from the file as it is.
-  pub(crate) fn read(system: &Ltx, notes: &mut Vec<DefinitionImportNote>) -> XrfResult<Option<DefinitionImportFile>> {
-    let mut text: DefinitionText = DefinitionText::default();
-
-    for (name, section) in system {
-      let is_eatable: bool = section
-        .get("class")
-        .and_then(ClsId::from_class_name)
-        .is_some_and(|class| class == ClsId::SFood);
-
-      if is_eatable {
-        ConsumableImport { name, section, notes }.write(&mut text);
-      }
-    }
-
-    if text.count_definitions() == 0 {
-      return Ok(None);
-    }
-
-    Ok(Some(DefinitionImportFile {
-      path: String::from(Self::FILE),
-      definitions: text.count_definitions(),
-      text: text.into_text()?,
-    }))
-  }
-
   /// Writes the item's usage and then its effects; nothing for a section whose use would do nothing.
-  fn write(&mut self, text: &mut DefinitionText) {
+  pub(crate) fn write(&mut self, text: &mut DefinitionText) {
     let uses: i32 = self.get_uses();
 
     if uses < 1 {
-      self.note(None, "holds no use, so it is left out");
+      self.note(None, "holds no use, so it is written as not for using");
 
       return;
     }
@@ -71,12 +35,12 @@ impl<'a> ConsumableImport<'a> {
       .filter(|sound| !sound.is_empty());
 
     if effects.is_empty() && sound.is_none() {
-      self.note(None, "does nothing when used, so it is left out");
+      self.note(None, "does nothing when used, so it is written as not for using");
 
       return;
     }
 
-    text.push_header(&format!("item.{}.usage", DefinitionText::get_name(self.name)));
+    text.push_part(&format!("item.{}.usage", DefinitionText::get_name(self.name)));
 
     if uses >= Self::UNLIMITED_USES {
       text.push_field("uses", "unlimited");

@@ -16,13 +16,19 @@ impl DefinitionText {
     section.replace('.', "_")
   }
 
-  /// Starts the definition `path` heads, such as `effect.bread`, a blank line after the last.
+  /// Starts the definition `path` heads, such as `effect.bread`.
   pub(crate) fn push_header(&mut self, path: &str) {
+    self.definitions += 1;
+    self.push_part(path);
+  }
+
+  /// Starts the part `path` heads of a definition started before, such as `item.bread.usage`, a blank line after the
+  /// last.
+  pub(crate) fn push_part(&mut self, path: &str) {
     if !self.text.is_empty() {
       self.text.push('\n');
     }
 
-    self.definitions += 1;
     self.push_line(format_args!("[{path}]"));
   }
 

@@ -5,8 +5,8 @@ use crate::inventory::inventory_config::InventoryConfig;
 use crate::inventory::inventory_owner::InventoryOwner;
 use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::inventory::inventory_stores::InventoryStores;
-use crate::item::item_config::ItemConfig;
-use crate::item::item_configs::ItemConfigs;
+use crate::item::item_definition::ItemDefinition;
+use crate::item::item_definitions::ItemDefinitions;
 use crate::item::item_entry::ItemEntry;
 use crate::item::item_place::ItemPlace;
 
@@ -16,7 +16,7 @@ use crate::item::item_place::ItemPlace;
 #[derive(Clone, Copy, Debug)]
 pub struct Inventory<'a> {
   pub config: &'a InventoryConfig,
-  pub items: &'a ItemConfigs,
+  pub items: &'a ItemDefinitions,
   pub stores: &'a InventoryStores,
 }
 
@@ -52,13 +52,15 @@ impl<'a> Inventory<'a> {
       .get_children(holder)
       .iter()
       .copied()
-      .filter(move |child| self.find_config(registry, *child).is_some())
+      .filter(move |child| self.find_definition(registry, *child).is_some())
   }
 
   /// Whether the game's rule leaves `item` with its owner, neither dropped nor put into a box or a body by its command:
   /// a quest item (`CInventoryItem::IsQuestItem`). The rule alone, for what a window may offer: no guard is asked.
   pub fn is_kept(self, registry: &ObjectRegistry, item: ObjectId) -> bool {
-    self.find_config(registry, item).is_some_and(|config| config.is_quest)
+    self
+      .find_definition(registry, item)
+      .is_some_and(|definition| definition.is_quest)
   }
 
   /// Every placed item `owner` holds: its slots by number, then the belt and the ruck, each in the order filled.
@@ -89,18 +91,18 @@ impl<'a> Inventory<'a> {
 
   /// The kilograms `item` weighs, `CInventoryItem::Weight` and `CWeaponAmmo::Weight`; nothing for one no item section.
   pub fn get_item_weight(self, registry: &ObjectRegistry, item: ObjectId) -> f32 {
-    let Some(config): Option<&ItemConfig> = self.find_config(registry, item) else {
+    let Some(definition): Option<&ItemDefinition> = self.find_definition(registry, item) else {
       return 0.0;
     };
 
-    match config.box_size {
+    match definition.box_size {
       Some(0) => 0.0,
       Some(size) => {
         let rounds: u16 = registry.get_ammo().get(item).map_or(size, |ammo| ammo.rounds);
 
-        config.weight * f32::from(rounds) / f32::from(size)
+        definition.weight * f32::from(rounds) / f32::from(size)
       }
-      None => config.weight,
+      None => definition.weight,
     }
   }
 
@@ -119,12 +121,12 @@ impl<'a> Inventory<'a> {
             _ => return None,
           };
 
-          Some(self.find_config(registry, *child)?.extra_weight * share)
+          Some(self.find_definition(registry, *child)?.gear.carry_weight * share)
         })
         .fold(0.0, |total, weight| total + weight),
       Some(InventoryOwner::Stalker) => self
         .find_worn(registry, owner, InventoryConfig::OUTFIT_SLOT)
-        .map_or(0.0, |config| config.extra_weight_npc),
+        .map_or(0.0, |outfit| outfit.gear.npc_carry_weight),
       None => 0.0,
     }
   }
@@ -150,7 +152,7 @@ impl<'a> Inventory<'a> {
 
     self
       .find_worn(registry, owner, InventoryConfig::OUTFIT_SLOT)
-      .map_or(0, |config| config.belt_width)
+      .map_or(0, |outfit| outfit.gear.belt_width)
   }
 
   /// `CInventory::CanPutInSlot`: a slot that exists and is empty, not an outfit or PDA for a stalker, and a helmet or
@@ -170,11 +172,11 @@ impl<'a> Inventory<'a> {
       return false;
     }
 
-    let outfit: Option<&ItemConfig> = self.find_worn(registry, owner, InventoryConfig::OUTFIT_SLOT);
+    let outfit: Option<&ItemDefinition> = self.find_worn(registry, owner, InventoryConfig::OUTFIT_SLOT);
 
     match slot {
-      InventoryConfig::HELMET_SLOT => outfit.is_none_or(|outfit| outfit.is_helmet_allowed),
-      InventoryConfig::BACKPACK_SLOT => outfit.is_none_or(|outfit| outfit.is_backpack_allowed),
+      InventoryConfig::HELMET_SLOT => outfit.is_none_or(|outfit| outfit.gear.is_helmet_allowed),
+      InventoryConfig::BACKPACK_SLOT => outfit.is_none_or(|outfit| outfit.gear.is_backpack_allowed),
       _ => true,
     }
   }
@@ -186,9 +188,9 @@ impl<'a> Inventory<'a> {
     registry: &ObjectRegistry,
     owner: ObjectId,
     kind: InventoryOwner,
-    config: &ItemConfig,
+    definition: &ItemDefinition,
   ) -> bool {
-    if kind != InventoryOwner::Actor || !config.is_belt {
+    if kind != InventoryOwner::Actor || !definition.is_belt {
       return false;
     }
 
@@ -201,15 +203,15 @@ impl<'a> Inventory<'a> {
     (on_belt as u64) < u64::from(self.get_belt_width(registry, owner))
   }
 
-  /// The config of the item in `owner`'s `slot`; `None` for an empty slot.
-  pub fn find_worn(self, registry: &ObjectRegistry, owner: ObjectId, slot: u8) -> Option<&'a ItemConfig> {
+  /// The definition of the item in `owner`'s `slot`; `None` for an empty slot.
+  pub fn find_worn(self, registry: &ObjectRegistry, owner: ObjectId, slot: u8) -> Option<&'a ItemDefinition> {
     self
       .get_slot_item(registry, owner, slot)
-      .and_then(|item| self.find_config(registry, item))
+      .and_then(|item| self.find_definition(registry, item))
   }
 
-  /// The config of `item`'s section; `None` for an object of no item section.
-  pub fn find_config(self, registry: &ObjectRegistry, item: ObjectId) -> Option<&'a ItemConfig> {
+  /// The definition of `item`'s section; `None` for an object of no item section.
+  pub fn find_definition(self, registry: &ObjectRegistry, item: ObjectId) -> Option<&'a ItemDefinition> {
     self.items.get(&registry.get_records().get(item)?.section)
   }
 
@@ -227,9 +229,9 @@ impl<'a> Inventory<'a> {
     item: ObjectId,
   ) -> Result<InventoryOwner, InventoryRefusal> {
     let kind: InventoryOwner = Self::find_owner(registry, owner).ok_or(InventoryRefusal::NoOwner)?;
-    let config: &ItemConfig = self.find_config(registry, item).ok_or(InventoryRefusal::NoItem)?;
+    let definition: &ItemDefinition = self.find_definition(registry, item).ok_or(InventoryRefusal::NoItem)?;
 
-    if !config.can_take {
+    if !definition.can_take {
       return Err(InventoryRefusal::CannotTake);
     }
 

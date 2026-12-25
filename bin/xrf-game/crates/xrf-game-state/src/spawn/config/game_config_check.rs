@@ -2,7 +2,6 @@ use std::time::{Duration, Instant};
 
 use xrf_game_body::SkeletonSource;
 use xrf_game_config::{ConfigIssues, ConfigSource};
-use xrf_game_inventory::ItemConfigs;
 
 use crate::spawn::config::game_weapon_configs::GameWeaponConfigs;
 use crate::spawn::game_definitions::GameDefinitions;
@@ -20,7 +19,7 @@ pub struct GameConfigCheck {
 
 impl GameConfigCheck {
   /// Reads every kind of definition checked today from `configs`: the weapons, their hands' model through `skeletons`,
-  /// and the items, used as `definitions` say.
+  /// and the item sections, which `definitions` say everything of.
   pub fn run_all(
     configs: &dyn ConfigSource,
     skeletons: &dyn SkeletonSource,
@@ -31,9 +30,7 @@ impl GameConfigCheck {
         GameWeaponConfigs::read(configs, skeletons, issues);
       }),
       Self::run("items", |issues| {
-        let items: ItemConfigs = ItemConfigs::read(configs.get_system(), &definitions.items);
-
-        if let Some(issue) = items.check_usages(configs.get_system()) {
+        if let Some(issue) = definitions.items.check_sections(configs.get_system()) {
           issues.push(issue);
         }
       }),

@@ -15,7 +15,7 @@ use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_health::HealthConfigs;
-use xrf_game_inventory::{InventoryConfig, InventoryMut, InventoryStores, ItemConfigs};
+use xrf_game_inventory::{InventoryConfig, InventoryMut, InventoryStores, ItemDefinitions};
 use xrf_game_navigation::LocomotionConfig;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_simulation::{SimulationCharacters, SimulationConfig, SimulationStart, SimulationStartReport, SmartSpawn};
@@ -84,7 +84,7 @@ pub struct GameStart {
   /// How owners carry, from `[inventory]`.
   pub(crate) inventory: InventoryConfig,
   /// Every item section as the inventory reads it.
-  pub(crate) items: Arc<ItemConfigs>,
+  pub(crate) items: Arc<ItemDefinitions>,
   /// Every owner's inventory, empty of places until owners come online, with the supplies stalkers and traders are
   /// made with.
   pub(crate) inventory_stores: InventoryStores,
@@ -145,12 +145,12 @@ impl GameStart {
     let effects: EffectDefinitions = definitions.effects.clone();
     let locomotion: LocomotionConfig = LocomotionConfig::read(configs.get_system(), &mut issues);
     let inventory: InventoryConfig = InventoryConfig::read(configs.get_system(), &mut issues);
-    let items: Arc<ItemConfigs> = Arc::new(ItemConfigs::read(configs.get_system(), &definitions.items));
+    let items: Arc<ItemDefinitions> = Arc::clone(&definitions.items);
     let mut inventory_stores: InventoryStores = InventoryStores::default();
     let death_loot: DeathLootConfig = GameStartConfigs::read_death_loot(configs, &mut issues);
     let body_release: BodyReleaseConfig = GameStartConfigs::read_body_release(configs, &mut issues);
 
-    if let Some(issue) = items.check_usages(configs.get_system()) {
+    if let Some(issue) = items.check_sections(configs.get_system()) {
       log::warn!("Items: {issue}");
     }
 

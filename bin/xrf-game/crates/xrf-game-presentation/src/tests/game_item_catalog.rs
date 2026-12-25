@@ -1,9 +1,11 @@
 //! The item catalog: which sections it lists, on which shelf, by what name and with which icon.
 
-use xrf_game_config::ConfigFile;
+use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_inventory::ItemDefinitions;
 use xrf_game_settings::GameItemPictureSource;
 use xrf_icon_renderer::{IconRenderConfig, IconView, ModelShape};
 use xrf_item::{Item, ItemCategory, ItemIconSource};
+use xrf_ltx::Ltx;
 use xrf_math::Rect;
 use xrf_translation::TranslationTable;
 use xrf_vfs::XrayLogicalPath;
@@ -12,73 +14,80 @@ use crate::catalog::game_catalog_item::GameCatalogItem;
 use crate::catalog::game_item_catalog::GameItemCatalog;
 use crate::catalog::game_item_icons::GameItemIcons;
 
-const SYSTEM: &str = "\
-[food_base]
-class = II_FOOD
-inv_grid_x = 0
-inv_grid_y = 0
-inv_grid_width = 1
-inv_grid_height = 1
+/// What the items are, the look of one alone read from a config.
+const DEFINITIONS: &str = "\
+[item.food_base]
+class = S_FOOD
+category = food
+weight = 0
+cost = 0
+is_listed = false
+picture.columns = 1
+picture.rows = 1
+picture.sheet.column = 0
+picture.sheet.row = 0
 
-[bread]
-$spawn = food\\bread
-class = II_FOOD
-inv_name = st_bread
+[item.bread]
+class = S_FOOD
+category = food
+name = st_bread
 description = st_bread_descr
-inv_weight = 0.3
+weight = 0.3
 cost = 10
-inv_grid_x = 2
-inv_grid_y = 1
-inv_grid_width = 1
-inv_grid_height = 1
+picture.columns = 1
+picture.rows = 1
+picture.sheet.column = 2
+picture.sheet.row = 1
 
-[wpn_ak74]
-$spawn = weapons\\ak74
+[item.wpn_ak74]
 class = WP_AK74
-kind = w_rifle
-inv_name = st_wpn_ak74
-inv_grid_x = 0
-inv_grid_y = 4
-inv_grid_width = 5
-inv_grid_height = 2
+category = rifles
+name = st_wpn_ak74
+weight = 3
+cost = 9000
+picture.columns = 5
+picture.rows = 2
+picture.sheet.column = 0
+picture.sheet.row = 4
 
-[wpn_ak74_worn]
-$spawn = weapons\\ak74_worn
-class = WP_AK74
-kind = w_rifle
-parent_section = wpn_ak74
-inv_grid_x = 0
-inv_grid_y = 4
-inv_grid_width = 5
-inv_grid_height = 2
-
-[quest_flash]
-$spawn = quest\\flash
-class = II_FOOD
-inv_name = st_quest_flash_untranslated
+[item.quest_flash]
+class = S_FOOD
+category = quest
+name = st_quest_flash_untranslated
 description = st_quest_flash_descr_untranslated
-quest_item = true
-inv_grid_x = 0
-inv_grid_y = 0
-inv_grid_width = 1
-inv_grid_height = 1
+weight = 0
+cost = 0
+picture.columns = 1
+picture.rows = 1
+picture.sheet.column = 0
+picture.sheet.row = 0
 
-[ghost_item]
-$spawn = food\\ghost
-class = II_FOOD
-inv_grid_x = 0
-inv_grid_y = 0
-inv_grid_width = 0
-inv_grid_height = 0
-
-[stalker]
-$spawn = characters\\stalker
-class = AI_STL_S
-inv_grid_x = 0
-inv_grid_y = 0
-inv_grid_width = 1
-inv_grid_height = 1
+[item.ghost_item]
+class = S_FOOD
+weight = 0
+cost = 0
 ";
+
+/// The catalog of `definitions`, their looks read from `system` and their texts from `strings`.
+fn catalog_of(definitions: &str, system: &str, strings: &TranslationTable) -> GameItemCatalog {
+  let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
+    files: vec![DefinitionSource {
+      path: String::from("items.ltx"),
+      bytes: definitions.as_bytes().to_vec(),
+    }],
+  }]);
+  let items: ItemDefinitions = ItemDefinitions::read(&mut loader, None);
+
+  assert_eq!(loader.finish().count_failures(), 0);
+
+  GameItemCatalog::of_definitions(
+    &items,
+    &Ltx::read_from_str(system).unwrap(),
+    strings,
+    &|_| false,
+    &|_| ModelShape::default(),
+  )
+}
 
 fn catalog() -> GameItemCatalog {
   let mut strings: TranslationTable = TranslationTable::default();
@@ -87,16 +96,11 @@ fn catalog() -> GameItemCatalog {
   strings.insert("st_bread_descr", "%c[d_cyan]Fresh.%c[default]\\nKeeps a day.");
   strings.insert("st_wpn_ak74", "AK-74");
 
-  GameItemCatalog::of_system(
-    &ConfigFile::parse("system.ltx", SYSTEM).unwrap(),
-    &strings,
-    &|_| false,
-    &|_| ModelShape::default(),
-  )
+  catalog_of(DEFINITIONS, "", &strings)
 }
 
 #[test]
-fn lists_spawnable_items_with_a_picture_by_shelf_leaving_out_templates_variants_and_what_is_no_item() {
+fn lists_items_with_a_picture_by_shelf_leaving_out_those_not_listed() {
   let catalog: GameItemCatalog = catalog();
   let listed: Vec<(&str, ItemCategory)> = catalog
     .get_items()
@@ -131,13 +135,12 @@ fn names_and_describes_an_item_in_the_tables_language_and_finds_its_icon() {
   assert_eq!(
     catalog.get("quest_flash").unwrap().name,
     "quest_flash",
-    "an untranslated inv_name shows the section, never the string's ID"
+    "an untranslated name shows the section, never the string's ID"
   );
   assert!(
     catalog.get("quest_flash").unwrap().description.is_empty(),
     "an untranslated description shows none"
   );
-  assert!(catalog.get("stalker").is_none());
 }
 
 #[test]
@@ -182,39 +185,28 @@ fn draws_an_items_model_unless_its_tree_chose_a_picture_whatever_kind_it_is() {
 }
 
 #[test]
-fn draws_an_item_as_its_section_says_or_as_its_category_where_that_is_wrong() {
-  let render_of = |name: &str, section: &str| -> Option<IconRenderConfig> {
-    let system: String = format!(
-      "{SYSTEM}\n[wpn_gold]\n$spawn = weapons\\gold\nclass = WP_AK74\nkind = w_rifle\ninv_grid_x = 0\n\
-       inv_grid_y = 4\ninv_grid_width = 5\ninv_grid_height = 2\ninv_icon_render = {name}\n\n{section}"
+fn draws_an_item_as_the_look_it_names_says_or_as_its_category_where_that_is_wrong() {
+  let render_of = |look: &str, system: &str| -> Option<IconRenderConfig> {
+    let rifle: String = format!(
+      "[item.wpn_gold]\nclass = WP_AK74\ncategory = rifles\nweight = 3\ncost = 1\npicture.columns = 5\n\
+       picture.rows = 2\npicture.sheet.column = 0\npicture.sheet.row = 4\n{look}\n"
     );
-    let strings: TranslationTable = TranslationTable::default();
 
-    GameItemCatalog::of_system(
-      &ConfigFile::parse("system.ltx", &system).unwrap(),
-      &strings,
-      &|_| false,
-      &|_| ModelShape::default(),
-    )
-    .get("wpn_gold")
-    .expect("the rifle is listed")
-    .render
-    .clone()
+    catalog_of(&rifle, system, &TranslationTable::default())
+      .get("wpn_gold")
+      .expect("the rifle is listed")
+      .render
+      .clone()
   };
+  let gold: &str = "picture.model_look = icon_gold";
 
-  assert_eq!(render_of("none", ""), None);
+  assert_eq!(render_of("picture.is_model_drawn = false", ""), None);
   assert_eq!(
-    render_of("icon_gold", "[icon_gold]\nyaw = 10\n")
-      .expect("drawn")
-      .view
-      .yaw,
+    render_of(gold, "[icon_gold]\nyaw = 10\n").expect("drawn").view.yaw,
     10.0
   );
 
   for wrong in ["[icon_gold]\nyaw = 999\n", "[icon_gold]\nyaww = 10\n", ""] {
-    assert_eq!(
-      render_of("icon_gold", wrong),
-      Some(IconRenderConfig::from(IconView::WEAPON))
-    );
+    assert_eq!(render_of(gold, wrong), Some(IconRenderConfig::from(IconView::WEAPON)));
   }
 }

@@ -137,7 +137,7 @@ impl<P: GameLoadParts> GameOpening<P> {
         // Before the rest, so a definition a game cannot take refuses it soon.
         let definitions: GameDefinitions =
           GameDefinitionFiles::read(&tree, Some(configs.get_system()))?.into_definitions()?;
-        let (materials, parts) = pool.join(|| tree.read_materials(), || P::read_host(&tree, &configs));
+        let (materials, parts) = pool.join(|| tree.read_materials(), || P::read_host(&tree, &configs, &definitions));
 
         XrfResult::Ok(GameHostRead::<P> {
           configs,
