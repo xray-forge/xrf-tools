@@ -1,6 +1,6 @@
 use xrf_collections::OrderedMap;
 use xrf_game_contract::{SoundCue, SoundKind};
-use xrf_game_effects::{EffectApplication, Effects, EffectsContext};
+use xrf_game_effects::{EffectApplication, EffectId, Effects, EffectsContext};
 use xrf_game_inventory::{InventoryMut, InventoryRefusal, ItemUse};
 use xrf_game_objects::ObjectId;
 use xrf_game_world::GameWorld;
@@ -12,7 +12,7 @@ use crate::state::game_stores::GameStores;
 impl GameState {
   /// Makes every item use creatures are asked, in id order and each creature's in the order given, as
   /// `CInventory::Eat` makes one: checked again, as the item may have gone since it was asked, and put to the
-  /// `inventory.use` guard by the inventory, then the item takes a use and its section's effects go on its user, their
+  /// `inventory.use` guard by the inventory, then the item takes a use and the effects it names go on its user, their
   /// instant changes to health, stamina and wounds into the attribute changes the systems keeping those take, and the
   /// use and its sound are told.
   pub(crate) fn step_uses(&mut self, phase: &ResolvePhase, tick: u64) {
@@ -61,10 +61,20 @@ impl GameState {
       tick,
     };
     let used: ItemUse = held.use_item(objects, &hooks.inventory, user, item)?;
+    let put: Vec<EffectId> = static_data
+      .items
+      .get(&used.section)
+      .and_then(|config| config.usage.as_ref())
+      .map(|usage| &usage.effects[..])
+      .unwrap_or_default()
+      .iter()
+      .filter_map(|effect| static_data.effects.find(effect.get_name()))
+      .collect();
+
     Effects::apply(
       EffectApplication {
         target: user,
-        effects: static_data.effects.get_item(&used.section),
+        effects: &put,
         source: &used.section,
       },
       EffectsContext {

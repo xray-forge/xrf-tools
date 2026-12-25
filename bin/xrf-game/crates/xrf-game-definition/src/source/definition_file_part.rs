@@ -13,3 +13,11 @@ pub(crate) struct DefinitionFilePart {
   pub(crate) location: DefinitionLocation,
   pub(crate) statements: Vec<DefinitionStatement>,
 }
+
+impl DefinitionFilePart {
+  /// Whether it heads a part inside a definition with no line under it. A definition's own header needs none, as it
+  /// declares the definition.
+  pub(crate) fn is_bare(&self) -> bool {
+    !self.path.is_empty() && self.statements.is_empty()
+  }
+}

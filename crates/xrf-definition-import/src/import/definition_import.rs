@@ -1,0 +1,49 @@
+use std::path::Path;
+
+use serde::Serialize;
+use xrf_error::XrfResult;
+use xrf_fs::{StagedFile, WrittenFiles};
+use xrf_ltx::Ltx;
+
+use crate::consumable::consumable_import::ConsumableImport;
+use crate::import::definition_import_file::DefinitionImportFile;
+use crate::import::definition_import_note::DefinitionImportNote;
+
+/// The definition files a tree's X-Ray configs give, with what they do not carry over.
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize)]
+pub struct DefinitionImport {
+  pub files: Vec<DefinitionImportFile>,
+  pub notes: Vec<DefinitionImportNote>,
+}
+
+impl DefinitionImport {
+  /// Reads the definitions of `system`, the resolved `system.ltx`. A kind of thing it has none of gives no file.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a value would not read back from the file as it is.
+  pub fn read(system: &Ltx) -> XrfResult<Self> {
+    let mut notes: Vec<DefinitionImportNote> = Vec::new();
+    let files: Vec<DefinitionImportFile> = ConsumableImport::read(system, &mut notes)?.into_iter().collect();
+
+    Ok(Self { files, notes })
+  }
+
+  /// Writes every file under `directory`, a tree's `definitions`.
+  ///
+  /// # Errors
+  ///
+  /// Returns an already-exists error, with nothing written, when a file is there and `is_forced` is not set; an IO
+  /// error when one cannot be written.
+  pub fn write(&self, directory: &Path, is_forced: bool) -> XrfResult {
+    WrittenFiles::new(directory)
+      .with_files(self.files.iter().map(|file| file.path.as_str()))
+      .ensure_free(is_forced)?;
+
+    for file in &self.files {
+      StagedFile::write_creating_directories(&directory.join(&file.path), file.text.as_bytes())?;
+    }
+
+    Ok(())
+  }
+}

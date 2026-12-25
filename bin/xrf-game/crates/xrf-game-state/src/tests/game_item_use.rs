@@ -2,12 +2,11 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_game_archive::StateReadNote;
-use xrf_game_attributes::AttributeId;
 use xrf_game_config::ConfigFile;
 use xrf_game_contract::{CreatureRequests, SoundCue, SoundKind, WeaponCommand};
-use xrf_game_effects::{AttributeChange, EffectDefinition, EffectDuration, EffectRefusal, EffectStacking, StackPolicy};
+use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_health::HealthConfigs;
-use xrf_game_inventory::{InventoryCommand, InventoryRefusal, ItemConfig, ItemConfigs, ItemUsage};
+use xrf_game_inventory::{InventoryCommand, InventoryRefusal, ItemConfig, ItemConfigs};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper};
 use xrf_game_objects::{ObjectCreature, ObjectId};
 use xrf_game_script::ScriptValue;
@@ -20,6 +19,7 @@ use crate::script::resolved_hooks::ResolvedHooks;
 use crate::script::script_callbacks::BinderUpdate;
 use crate::script::script_function::ScriptFunction;
 use crate::script::script_module::ScriptModule;
+use crate::spawn::game_definitions::GameDefinitions;
 use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
@@ -32,6 +32,18 @@ use crate::state::game_static_data::GameStaticData;
 
 /// The medkit's section.
 const MEDKIT: &str = "medkit";
+
+const DEFINITIONS: &str = "\
+[item.medkit.usage]
+sound = interface\\inv_medkit
+effects = medkit
+
+[effect.medkit]
+changes.1.attribute = health
+changes.1.amount = 0.3
+changes.2.attribute = power
+changes.2.amount = 0.2
+";
 
 const SYSTEM: &str = "\
 [creature_immunities]
@@ -51,36 +63,25 @@ condition_sect = stalker_condition
 fn holding_a_medkit() -> (GameState, ObjectId) {
   let system: ConfigFile = ConfigFile::parse("system.ltx", SYSTEM).expect("parsed");
   let mut game: GameState = state();
+  let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
+    files: vec![DefinitionSource {
+      path: String::from("medkit.ltx"),
+      bytes: DEFINITIONS.as_bytes().to_vec(),
+    }],
+  }]);
+  let definitions: GameDefinitions = GameDefinitions::read(&mut loader);
   let medkit: ItemConfig = ItemConfig {
-    usage: Some(ItemUsage {
-      uses: 1,
-      is_removed_when_spent: true,
-      sound: Some(String::from("interface\\inv_medkit")),
-    }),
+    usage: definitions.items[MEDKIT].usage.clone(),
     ..ItemConfig::default()
   };
-  let change = |attribute: AttributeId, amount: f32| AttributeChange { attribute, amount };
+
+  assert!(loader.finish().is_empty());
 
   let configs: &mut GameStaticData = static_data_mut(&mut game);
 
   configs.health = HealthConfigs::read(&system);
   configs.items = Arc::new(ItemConfigs::new([(String::from(MEDKIT), ClsId::SFood, medkit)]));
-  let refused: Vec<EffectRefusal> = configs.effects.add_item(
-    MEDKIT,
-    vec![EffectDefinition {
-      key: String::from(MEDKIT),
-      duration: EffectDuration::Instant,
-      changes: vec![change(AttributeId::HEALTH, 0.3), change(AttributeId::POWER, 0.2)],
-      modifiers: Vec::new(),
-      stacking: EffectStacking {
-        group: String::from(MEDKIT),
-        policy: StackPolicy::Replace,
-      },
-    }],
-    &configs.attributes,
-  );
-
-  assert!(refused.is_empty(), "{refused:?}");
+  configs.effects = definitions.effects;
   game
     .world
     .objects

@@ -1,71 +1,97 @@
 use std::time::Duration;
 
 use xrf_game_attributes::{AttributeRegistry, AttributeValues, CreatureAttributeChange, CreatureAttributes};
-use xrf_game_config::{ConfigFile, ConfigIssues};
+use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::ObjectId;
 use xrf_game_world::{Online, Store};
 
 use crate::active::active_effects::ActiveEffects;
 use crate::definition::effect_definitions::EffectDefinitions;
+use crate::definition::effect_id::EffectId;
 use crate::system::effect_application::EffectApplication;
 use crate::system::effect_event::EffectEvent;
 use crate::system::effects::Effects;
 use crate::system::effects_context::EffectsContext;
 
-/// Call of Pripyat's consumables as xrf-engine's `items\consumable.ltx` writes them, trimmed to the keys read, each
-/// class written out since a parsed file resolves no parents.
-pub(crate) const CONSUMABLES: &str = "\
-[booster]
-class = S_FOOD
-boost_health_restore = 0.0
-boost_time = 0.0
-eat_health = 0
-eat_satiety = 0
-wounds_heal_perc = 0
-[bread]
-class = S_FOOD
-boost_health_restore = 0.002
-boost_time = 5.0
-eat_satiety = 0.6
-[vodka]
-class = S_FOOD
-boost_radiation_restore = 0.005
-boost_time = 5.0
-eat_alcohol = 0.1
-eat_satiety = -0.2
-[medkit]
-class = S_FOOD
-boost_bleeding_restore = 0.005
-boost_health_restore = 0.01
-boost_time = 10.0
-[medkit_script]
-class = S_FOOD
-eat_health = 0.5
-eat_max_power = 0.1
-wounds_heal_perc = 0.1
-[drug_booster]
-class = S_FOOD
-boost_max_weight = 20.0
-boost_time = 300.0
-[drug_psy_blockade]
-class = S_FOOD
-boost_telepat_immunity = 0.05
-boost_time = 60.0
-[wpn_pm]
-class = WP_PM
+/// What Call of Pripyat's food and medicine put on, trimmed to what the tests use, with an effect of each policy.
+pub(crate) const EFFECTS: &str = "\
+[effect.bread]
+changes.1.attribute = satiety
+changes.1.amount = 0.6
+
+[effect.bread_health]
+duration = 5
+modifiers.1.attribute = health_restore
+modifiers.1.magnitude = 0.002
+stacking.group = health
+
+[effect.vodka]
+changes.1.attribute = satiety
+changes.1.amount = -0.2
+changes.2.attribute = alcohol
+changes.2.amount = 0.1
+
+[effect.medkit_health]
+duration = 10
+modifiers.1.attribute = health_restore
+modifiers.1.magnitude = 0.01
+stacking.group = health
+
+[effect.medkit_bleeding]
+duration = 10
+modifiers.1.attribute = wounds_healing
+modifiers.1.magnitude = 0.005
+stacking.group = bleeding
+
+[effect.medkit_script]
+changes.1.attribute = health
+changes.1.amount = 0.5
+changes.2.attribute = wounds
+changes.2.amount = 0.1
+
+[effect.drug_booster]
+duration = 300
+modifiers.1.attribute = carry_weight
+modifiers.1.magnitude = 20
+
+[effect.stacking]
+duration = 10
+modifiers.1.attribute = carry_weight
+modifiers.1.magnitude = 5
+stacking.policy = stack
+stacking.limit = 2
+
+[effect.extending]
+duration = 10
+modifiers.1.attribute = carry_weight
+modifiers.1.magnitude = 5
+stacking.policy = extend_duration
 ";
 
-/// The definitions of `CONSUMABLES`.
-pub(crate) fn definitions() -> EffectDefinitions {
-  EffectDefinitions::read(
-    &ConfigFile::parse("system.ltx", CONSUMABLES).expect("the consumables"),
-    &AttributeRegistry::default(),
-    &mut ConfigIssues::default(),
-  )
+/// Reads the effects of `text`, a definition file, with each issue as a line.
+pub(crate) fn read(text: &str) -> (EffectDefinitions, Vec<String>) {
+  let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
+    files: vec![DefinitionSource {
+      path: String::from("effects.ltx"),
+      bytes: text.as_bytes().to_vec(),
+    }],
+  }]);
+  let definitions: EffectDefinitions = EffectDefinitions::read(&mut loader, &AttributeRegistry::default());
+
+  (definitions, loader.finish().iter().map(ToString::to_string).collect())
 }
 
-/// `CONSUMABLES`' effects and the world's rows they write, with the events told and the changes left to other systems.
+/// The definitions of `EFFECTS`.
+pub(crate) fn definitions() -> EffectDefinitions {
+  let (definitions, issues): (EffectDefinitions, Vec<String>) = read(EFFECTS);
+
+  assert!(issues.is_empty(), "{issues:?}");
+
+  definitions
+}
+
+/// `EFFECTS` and the world's rows they write, with the events told and the changes left to other systems.
 pub(crate) struct Scene {
   pub definitions: EffectDefinitions,
   pub registry: AttributeRegistry,
@@ -89,15 +115,18 @@ impl Default for Scene {
 }
 
 impl Scene {
-  /// Uses an item of `section` on `target` at `tick`, returning the changes it left to other systems.
-  pub(crate) fn use_item(&mut self, target: ObjectId, section: &str, tick: u64) -> Vec<CreatureAttributeChange> {
-    let effects: Vec<_> = self.definitions.get_item(section).to_vec();
+  /// Puts the effects `names` on `target` at `tick`, returning the changes they left to other systems.
+  pub(crate) fn put_on(&mut self, target: ObjectId, names: &[&str], tick: u64) -> Vec<CreatureAttributeChange> {
+    let effects: Vec<EffectId> = names
+      .iter()
+      .map(|name| self.definitions.find(name).expect("a defined effect"))
+      .collect();
 
     Effects::apply(
       EffectApplication {
         target,
         effects: &effects,
-        source: section,
+        source: "test",
       },
       self.context(tick),
     );

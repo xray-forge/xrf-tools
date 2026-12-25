@@ -8,33 +8,38 @@ use crate::attribute::attribute_range::AttributeRange;
 #[derive(Clone, Debug, PartialEq)]
 pub struct AttributeDefinition {
   pub name: Cow<'static, str>,
+  /// What it is, for a person.
+  pub help: &'static str,
   pub base: AttributeBase,
   pub range: AttributeRange,
 }
 
 impl AttributeDefinition {
   /// An attribute the creature's row keeps, starting at `default`.
-  pub const fn stored(name: &'static str, default: f32, range: AttributeRange) -> Self {
+  pub const fn stored(name: &'static str, help: &'static str, default: f32, range: AttributeRange) -> Self {
     Self {
       name: Cow::Borrowed(name),
+      help,
       base: AttributeBase::Stored { default },
       range,
     }
   }
 
   /// An attribute whose base its reader's config gives.
-  pub const fn configured(name: &'static str, range: AttributeRange) -> Self {
+  pub const fn configured(name: &'static str, help: &'static str, range: AttributeRange) -> Self {
     Self {
       name: Cow::Borrowed(name),
+      help,
       base: AttributeBase::Configured,
       range,
     }
   }
 
   /// An attribute another system keeps.
-  pub const fn owned(name: &'static str) -> Self {
+  pub const fn owned(name: &'static str, help: &'static str) -> Self {
     Self {
       name: Cow::Borrowed(name),
+      help,
       base: AttributeBase::Owned,
       range: AttributeRange::ANY,
     }

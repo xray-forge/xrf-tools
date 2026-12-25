@@ -1,5 +1,8 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_archive::{Archived, StateKey, StateReader, StateWriter};
+use xrf_game_definition::{DefinitionValue, DefinitionValueType};
+
+use crate::attribute::attribute_registry::AttributeRegistry;
 
 /// A named condition value of creatures, Unreal's `FGameplayAttribute`: an index into the game's `AttributeRegistry`,
 /// the built-in ones fixed below in the registry's order and any a tree declares after them. The index holds only
@@ -23,6 +26,22 @@ impl Archived for AttributeId {
     u16::try_from(index)
       .map(Self)
       .map_err(|_| XrfError::serialization(format!("Attribute {index} is past the attributes' ids")))
+  }
+}
+
+impl DefinitionValue for AttributeId {
+  fn describe() -> DefinitionValueType {
+    DefinitionValueType::Choice(AttributeRegistry::list_choices())
+  }
+
+  /// Reads the name of a built-in attribute.
+  fn parse(text: &str) -> Result<Self, String> {
+    AttributeRegistry::list_choices()
+      .iter()
+      .position(|choice| choice.name == text)
+      .and_then(|index| u16::try_from(index).ok())
+      .map(Self)
+      .ok_or_else(|| <Self as DefinitionValue>::describe().describe_mismatch(text))
   }
 }
 

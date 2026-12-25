@@ -14,6 +14,8 @@ pub enum DefinitionValueType {
   Text,
   /// One of these words.
   Choice(&'static [DefinitionChoiceValue]),
+  /// A number, or one of these words in its place.
+  NumberOrChoice(&'static [DefinitionChoiceValue]),
   /// The name of a definition of this kind.
   Reference(&'static str),
 }

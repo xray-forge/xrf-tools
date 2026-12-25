@@ -1,123 +1,140 @@
-use xrf_game_attributes::{
-  AttributeDefinition, AttributeId, AttributeModifier, AttributeRange, AttributeRegistry, ModifierOperation,
-};
+use std::time::Duration;
 
-use crate::definition::attribute_change::AttributeChange;
+use xrf_game_archive::StateKeySpace;
+use xrf_game_attributes::{AttributeId, AttributeModifier, ModifierOperation};
+
 use crate::definition::effect_definition::EffectDefinition;
 use crate::definition::effect_definitions::EffectDefinitions;
 use crate::definition::effect_duration::EffectDuration;
-use crate::definition::effect_refusal::EffectRefusal;
+use crate::definition::effect_id::EffectId;
 use crate::definition::effect_stacking::EffectStacking;
 use crate::definition::stack_policy::StackPolicy;
+use crate::tests::fixtures::{definitions, read};
 
-/// An instant effect keyed `key` making `changes`.
-fn instant(key: &str, changes: Vec<AttributeChange>) -> EffectDefinition {
-  EffectDefinition {
-    key: String::from(key),
-    duration: EffectDuration::Instant,
-    changes,
-    modifiers: Vec::new(),
-    stacking: EffectStacking {
-      group: String::from(key),
-      policy: StackPolicy::Replace,
-    },
+#[test]
+fn reads_an_effect_whole_and_by_its_defaults() {
+  let (definitions, issues) = read(
+    "\
+[effect.rage]
+duration = 2.5
+modifiers.1.attribute = power_restore
+modifiers.1.operation = multiply
+modifiers.1.magnitude = 1.5
+stacking.group = mood
+stacking.policy = stack
+stacking.limit = 3
+
+[effect.worn]
+duration = infinite
+
+[effect.nothing]
+",
+  );
+  let get = |name: &str| definitions.find(name).and_then(|effect| definitions.get(effect));
+
+  assert!(issues.is_empty(), "{issues:?}");
+  assert_eq!(
+    get("rage"),
+    Some(&EffectDefinition {
+      duration: EffectDuration::HasDuration(Duration::from_millis(2_500)),
+      changes: Vec::new(),
+      modifiers: vec![AttributeModifier {
+        attribute: AttributeId::POWER_RESTORE,
+        operation: ModifierOperation::Multiply,
+        magnitude: 1.5,
+      }],
+      stacking: EffectStacking {
+        group: Some(String::from("mood")),
+        policy: StackPolicy::Stack,
+        limit: Some(3),
+      },
+    })
+  );
+  assert_eq!(
+    get("worn").map(|effect| effect.duration),
+    Some(EffectDuration::Infinite)
+  );
+  assert_eq!(
+    get("nothing"),
+    Some(&EffectDefinition {
+      duration: EffectDuration::Instant,
+      changes: Vec::new(),
+      modifiers: Vec::new(),
+      stacking: EffectStacking::default(),
+    })
+  );
+}
+
+#[test]
+fn fails_what_would_change_nothing_at_the_line_that_says_it() {
+  let (_, issues) = read(
+    "\
+[effect.food]
+changes.1.attribute = satiety
+changes.1.amount = 1
+changes.2.attribute = health_restore
+changes.2.amount = 1
+
+[effect.health]
+duration = infinite
+modifiers.1.attribute = health
+modifiers.1.magnitude = 1
+
+[effect.lost]
+modifiers.1.attribute = radiation
+modifiers.1.magnitude = 1
+stacking.limit = 2
+
+[effect.typo]
+duration = 0
+changes.1.attribute = helth
+changes.1.amount = 1
+",
+  );
+  let starts: [&str; 6] = [
+    "effects.ltx:4: failure: [effect.food] changes.2.attribute: is a rate or a factor",
+    "effects.ltx:9: failure: [effect.health] modifiers.1.attribute: is a value no system reads modifiers of",
+    "effects.ltx:13: failure: [effect.lost] modifiers: hold while an effect lasts, and this one is instant",
+    "effects.ltx:15: failure: [effect.lost] stacking.limit: counts only under the 'stack' policy",
+    "effects.ltx:18: failure: [effect.typo] duration: '0' is neither a number of seconds above 0",
+    "effects.ltx:19: failure: [effect.typo] changes.1.attribute: ",
+  ];
+
+  assert_eq!(issues.len(), starts.len(), "{issues:?}");
+
+  for (issue, start) in issues.iter().zip(starts) {
+    assert!(issue.starts_with(start), "{issue} is not {start}");
   }
+
+  assert!(issues[5].contains("'health'"), "names the nearest: {}", issues[5]);
 }
 
-/// An effect keyed `key` lasting until taken off, putting an addition on `attribute`.
-fn lasting(key: &str, attribute: AttributeId) -> EffectDefinition {
-  EffectDefinition {
-    duration: EffectDuration::Infinite,
-    modifiers: vec![AttributeModifier {
-      attribute,
-      operation: ModifierOperation::Add,
-      magnitude: 1.0,
-    }],
-    ..instant(key, Vec::new())
+#[test]
+fn stands_effects_of_one_group_in_for_each_other_and_an_ungrouped_one_for_itself() {
+  let definitions: EffectDefinitions = definitions();
+  let find = |name: &str| definitions.find(name).expect("a defined effect");
+  let is_same = |one: &str, other: &str| definitions.is_same_stack(find(one), find(other));
+
+  assert!(is_same("bread_health", "medkit_health"));
+  assert!(!is_same("medkit_health", "medkit_bleeding"));
+  assert!(is_same("drug_booster", "drug_booster"));
+  assert!(!is_same("drug_booster", "stacking"), "neither names a group");
+}
+
+#[test]
+fn finds_every_effect_by_the_name_a_save_keeps() {
+  let definitions: EffectDefinitions = definitions();
+  let count: u32 = definitions.get_count();
+
+  assert_eq!(count, 9);
+
+  for index in 0..count {
+    let name: &str = definitions.find_key(index).expect("a name");
+    let effect: EffectId = definitions.find(name).expect("found by it");
+
+    assert_eq!(definitions.find_index(name), Some(index));
+    assert_eq!(definitions.get_name(effect), Some(name));
   }
-}
 
-fn change(attribute: AttributeId) -> AttributeChange {
-  AttributeChange { attribute, amount: 0.5 }
-}
-
-#[test]
-fn takes_instant_changes_to_values_and_modifiers_on_what_is_read() {
-  let registry: AttributeRegistry = AttributeRegistry::default();
-  let mut definitions: EffectDefinitions = EffectDefinitions::default();
-  let changes: Vec<AttributeChange> = vec![change(AttributeId::SATIETY), change(AttributeId::HEALTH)];
-
-  assert!(definitions.add(instant("food", changes), &registry).is_ok());
-  assert!(
-    definitions
-      .add(lasting("rate", AttributeId::HEALTH_RESTORE), &registry)
-      .is_ok()
-  );
-  assert!(
-    definitions
-      .add(lasting("store", AttributeId::RADIATION), &registry)
-      .is_ok()
-  );
-}
-
-#[test]
-fn refuses_what_would_change_nothing_and_a_key_taken() {
-  let registry: AttributeRegistry = AttributeRegistry::default();
-  let mut other: AttributeRegistry = AttributeRegistry::default();
-  let unknown: AttributeId = other
-    .declare(AttributeDefinition::stored("thirst", 1.0, AttributeRange::SHARE))
-    .expect("a new attribute");
-  let mut definitions: EffectDefinitions = EffectDefinitions::default();
-
-  assert_eq!(
-    definitions.add(instant("rate", vec![change(AttributeId::HEALTH_RESTORE)]), &registry),
-    Err(EffectRefusal::NotChangeable {
-      key: String::from("rate"),
-      attribute: String::from("health_restore"),
-    })
-  );
-  assert_eq!(
-    definitions.add(lasting("health", AttributeId::HEALTH), &registry),
-    Err(EffectRefusal::NotModifiable {
-      key: String::from("health"),
-      attribute: String::from("health"),
-    })
-  );
-  assert!(matches!(
-    definitions.add(lasting("thirst", unknown), &registry),
-    Err(EffectRefusal::NotModifiable { .. })
-  ));
-  assert!(definitions.is_empty(), "nothing refused is kept");
-
-  definitions
-    .add(instant("food", vec![change(AttributeId::SATIETY)]), &registry)
-    .expect("added");
-
-  assert_eq!(
-    definitions.add(instant("food", Vec::new()), &registry),
-    Err(EffectRefusal::KeyTaken {
-      key: String::from("food"),
-    })
-  );
-}
-
-#[test]
-fn an_item_applies_the_definitions_kept_and_tells_those_refused() {
-  let registry: AttributeRegistry = AttributeRegistry::default();
-  let mut definitions: EffectDefinitions = EffectDefinitions::default();
-  let refused: Vec<EffectRefusal> = definitions.add_item(
-    "pill",
-    vec![
-      instant("pill", vec![change(AttributeId::HEALTH)]),
-      lasting("pill_power", AttributeId::POWER),
-    ],
-    &registry,
-  );
-
-  assert_eq!(refused.len(), 1);
-  assert_eq!(definitions.get_item("pill"), [definitions.find("pill").expect("kept")]);
-  assert_eq!(
-    refused[0].to_string(),
-    "effect 'pill_power' modifies 'power', whose modifiers no system reads"
-  );
+  assert_eq!(definitions.find("cake"), None);
 }

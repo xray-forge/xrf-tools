@@ -8348,10 +8348,12 @@ dependencies = [
  "xrf-asset-pipeline",
  "xrf-cli-core",
  "xrf-collections",
+ "xrf-definition-import",
  "xrf-engine-target",
  "xrf-error",
  "xrf-fs",
  "xrf-gamedata",
+ "xrf-ltx-project",
  "xrf-output",
  "xrf-report",
  "xrf-units",
@@ -8641,6 +8643,18 @@ dependencies = [
  "xrf-fs",
  "xrf-job",
  "xrf-math",
+ "xrf-testing",
+]
+
+[[package]]
+name = "xrf-definition-import"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "xrf-error",
+ "xrf-fs",
+ "xrf-ltx",
+ "xrf-spawn",
  "xrf-testing",
 ]
 
@@ -9482,6 +9496,7 @@ dependencies = [
  "xrf-collections",
  "xrf-error",
  "xrf-game-archive",
+ "xrf-game-definition",
  "xrf-game-objects",
 ]
 
@@ -9612,6 +9627,7 @@ dependencies = [
  "serde",
  "xrf-game-archive",
  "xrf-game-command",
+ "xrf-game-definition",
  "xrf-game-objects",
  "xrf-math",
 ]
@@ -9671,16 +9687,15 @@ dependencies = [
 name = "xrf-game-effects"
 version = "0.1.0"
 dependencies = [
- "log",
  "xrf-collections",
  "xrf-error",
  "xrf-game-archive",
  "xrf-game-attributes",
- "xrf-game-config",
+ "xrf-game-contract",
+ "xrf-game-definition",
  "xrf-game-loop",
  "xrf-game-objects",
  "xrf-game-world",
- "xrf-spawn",
 ]
 
 [[package]]
@@ -9746,12 +9761,15 @@ dependencies = [
  "xrf-collections",
  "xrf-game-archive",
  "xrf-game-config",
+ "xrf-game-contract",
+ "xrf-game-definition",
  "xrf-game-hooks",
  "xrf-game-objects",
  "xrf-game-world",
  "xrf-math",
  "xrf-random",
  "xrf-spawn",
+ "xrf-text",
 ]
 
 [[package]]
@@ -10096,6 +10114,7 @@ dependencies = [
  "xrf-bench",
  "xrf-character",
  "xrf-collections",
+ "xrf-definition-import",
  "xrf-engine-target",
  "xrf-error",
  "xrf-game-alife",
@@ -10109,6 +10128,7 @@ dependencies = [
  "xrf-game-config",
  "xrf-game-contract",
  "xrf-game-death",
+ "xrf-game-definition",
  "xrf-game-effects",
  "xrf-game-graph",
  "xrf-game-health",

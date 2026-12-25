@@ -18,10 +18,13 @@ These never belong here:
 - presentation text;
 - a type that only one crate names.
 
+The kind of a definition two systems name is a marker here, `EffectKind`, while the type its definitions read into stays
+with the system that reads it.
+
 Normal dependencies are limited to `xrf-game-objects` for ids, `xrf-game-archive` for the paths the `Archived` derive
-writes, `xrf-math` and `serde`. The crate never depends on `xrf-game-world`, `xrf-game-loop`, `xrf-game-config`,
-`xrf-game-hooks` or any system crate. Like `xrf-game-attributes`, it is a vocabulary crate, and no vocabulary crate
-depends on another.
+writes, `xrf-game-definition` for the kinds, `xrf-math` and `serde`. The crate never depends on `xrf-game-world`,
+`xrf-game-loop`, `xrf-game-config`, `xrf-game-hooks` or any system crate. Like `xrf-game-attributes`, it is a vocabulary
+crate, and no vocabulary crate depends on another.
 
 ## Intent
 

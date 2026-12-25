@@ -71,9 +71,9 @@ pub struct GameStart {
   pub(crate) perception: PerceptionConfigs,
   /// The form each creature section stands in for the player to collide with.
   pub(crate) creature_shapes: CreatureShapes,
-  /// The attributes creatures have, which the effects are checked against.
+  /// The attributes creatures have.
   pub(crate) attributes: AttributeRegistry,
-  /// What using each eatable item puts on its user.
+  /// Every effect the tree defines.
   pub(crate) effects: EffectDefinitions,
   /// Creatures' speeds and turning rates by section.
   pub(crate) locomotion: LocomotionConfig,
@@ -118,6 +118,7 @@ impl GameStart {
         ..
       },
       configs,
+      definitions,
       characters:
         GameStartCharacters {
           characters,
@@ -141,13 +142,17 @@ impl GameStart {
     let perception: PerceptionConfigs = PerceptionConfigs::read(configs.get_system());
     let creature_shapes: CreatureShapes = CreatureShapes::read(configs.get_system());
     let attributes: AttributeRegistry = AttributeRegistry::default();
-    let effects: EffectDefinitions = EffectDefinitions::read(configs.get_system(), &attributes, &mut issues);
+    let effects: EffectDefinitions = definitions.effects.clone();
     let locomotion: LocomotionConfig = LocomotionConfig::read(configs.get_system(), &mut issues);
     let inventory: InventoryConfig = InventoryConfig::read(configs.get_system(), &mut issues);
-    let items: Arc<ItemConfigs> = Arc::new(ItemConfigs::read(configs.get_system()));
+    let items: Arc<ItemConfigs> = Arc::new(ItemConfigs::read(configs.get_system(), &definitions.items));
     let mut inventory_stores: InventoryStores = InventoryStores::default();
     let death_loot: DeathLootConfig = GameStartConfigs::read_death_loot(configs, &mut issues);
     let body_release: BodyReleaseConfig = GameStartConfigs::read_body_release(configs, &mut issues);
+
+    if let Some(issue) = items.check_usages(configs.get_system()) {
+      log::warn!("Items: {issue}");
+    }
 
     log::info!("Locomotion: {} creature sections walk", locomotion.len());
     log::info!(

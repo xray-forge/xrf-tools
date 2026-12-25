@@ -9,8 +9,8 @@ use crate::item::item_use::ItemUse;
 
 impl InventoryMut<'_> {
   /// `owner` takes one use of `item` once `hooks`' `inventory.use` guard lets it, as `CEatableItem::UseBy` counts it
-  /// down: the item's condition falls to the uses left, and a spent item whose section removes it leaves its place and
-  /// the hand and is released, as `CInventory::Eat` drops it to be destroyed. What the use does to the owner is the
+  /// down: the item's condition falls to the uses left, and a spent item whose definition removes it leaves its place
+  /// and the hand and is released, as `CInventory::Eat` drops it to be destroyed. What the use does to the owner is the
   /// caller's to apply, by the section answered.
   ///
   /// # Errors
@@ -29,17 +29,12 @@ impl InventoryMut<'_> {
       return Err(InventoryRefusal::UseRefused);
     }
 
-    let left: u8 = self.get().get_uses_left(registry, item);
+    let left: u8 = usage.take_use(self.get().get_uses_left(registry, item));
     let section: String = registry
       .get_records()
       .get(item)
       .map(|record| record.section.clone())
       .ok_or(InventoryRefusal::NoItem)?;
-    let left: u8 = if usage.uses == ItemUsage::UNLIMITED {
-      left
-    } else {
-      left.saturating_sub(1)
-    };
     let is_spent: bool = left == 0;
 
     if is_spent && usage.is_removed_when_spent {

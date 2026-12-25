@@ -1,0 +1,176 @@
+use xrf_ltx::Ltx;
+
+use crate::import::definition_import::DefinitionImport;
+
+/// Imports `system`, sections as a resolved config gives them.
+fn import(system: &str) -> DefinitionImport {
+  DefinitionImport::read(&Ltx::read_from_str(system).expect("the config")).expect("imported")
+}
+
+/// The one file `import` gives, its lines ended by a line feed alone.
+fn text(import: &DefinitionImport) -> String {
+  assert_eq!(import.files.len(), 1);
+  assert_eq!(import.files[0].path, "items/consumables.ltx");
+
+  import.files[0].text.replace("\r\n", "\n")
+}
+
+#[test]
+fn writes_a_usage_then_its_instant_effect_and_one_for_each_booster() {
+  let import: DefinitionImport = import(
+    "\
+[bread]
+class = S_FOOD
+boost_health_restore = 0.002
+boost_max_weight = 0.0
+boost_time = 5.0
+eat_portions_num = 1
+eat_satiety = 0.6
+use_sound = interface\\inv_food
+
+[drug_psy_blockade]
+class = II_FOOD
+boost_telepat_immunity = 0.05
+boost_time = 60.0
+eat_alcohol = -0.1
+eat_health = 0.25
+wounds_heal_perc = 1.5
+",
+  );
+
+  assert_eq!(
+    text(&import),
+    "\
+[item.bread.usage]
+sound = interface\\inv_food
+effects = bread, bread_boost_health_restore
+
+[effect.bread]
+changes.1.attribute = satiety
+changes.1.amount = 0.6
+
+[effect.bread_boost_health_restore]
+duration = 5
+modifiers.1.attribute = health_restore
+modifiers.1.magnitude = 0.002
+stacking.group = boost_health_restore
+
+[item.drug_psy_blockade.usage]
+effects = drug_psy_blockade, drug_psy_blockade_boost_telepat_immunity
+
+[effect.drug_psy_blockade]
+changes.1.attribute = health
+changes.1.amount = 0.25
+changes.2.attribute = wounds
+changes.2.amount = 1
+changes.3.attribute = alcohol
+changes.3.amount = -0.1
+
+[effect.drug_psy_blockade_boost_telepat_immunity]
+duration = 60
+modifiers.1.attribute = immunity_telepatic
+modifiers.1.magnitude = -0.05
+stacking.group = boost_telepat_immunity
+"
+  );
+  assert_eq!(import.files[0].definitions, 6);
+  assert!(import.notes.is_empty(), "{:?}", import.notes);
+  assert!(Ltx::is_formatted(import.files[0].text.as_bytes()).expect("the text parses"));
+}
+
+#[test]
+fn reads_uses_by_max_uses_then_portions_and_names_an_item_without_dots() {
+  let import: DefinitionImport = import(
+    "\
+[flask]
+class = S_FOOD
+eat_portions_num = 7
+max_uses = 3
+remove_after_use = false
+use_sound = drink
+
+[Tea_1.5]
+class = S_FOOD
+eat_portions_num = 2
+use_sound = drink
+
+[well]
+class = S_FOOD
+max_uses = 255
+use_sound = drink
+",
+  );
+
+  assert_eq!(
+    text(&import),
+    "\
+[item.flask.usage]
+uses = 3
+is_removed_when_spent = false
+sound = drink
+
+[item.tea_1_5.usage]
+uses = 2
+sound = drink
+
+[item.well.usage]
+uses = unlimited
+sound = drink
+"
+  );
+}
+
+#[test]
+fn notes_what_it_leaves_out() {
+  let import: DefinitionImport = import(
+    "\
+[booster]
+class = S_FOOD
+boost_health_restore = 0.0
+eat_health = 0
+
+[empty]
+class = S_FOOD
+max_uses = 0
+eat_health = 1
+
+[medkit]
+class = S_FOOD
+apply_time_sec = 2
+boost_health_restore = 0.01
+eat_health = 0.5
+eat_max_power = 0.1
+
+[wpn_pm]
+class = WP_PM
+eat_health = 1
+",
+  );
+
+  assert_eq!(
+    text(&import),
+    "\
+[item.medkit.usage]
+effects = medkit
+
+[effect.medkit]
+changes.1.attribute = health
+changes.1.amount = 0.5
+"
+  );
+  assert_eq!(
+    import.notes.iter().map(ToString::to_string).collect::<Vec<String>>(),
+    [
+      "[booster]: does nothing when used, so it is left out",
+      "[empty]: holds no use, so it is left out",
+      "[medkit] eat_max_power: the game has no maximum stamina to raise yet",
+      "[medkit] apply_time_sec: the game makes a use's changes at once, not over time",
+      "[medkit] boost_health_restore: has no `boost_time` to last, so it is left out",
+    ]
+  );
+}
+
+#[test]
+fn gives_no_file_of_configs_with_no_food() {
+  assert_eq!(import("[wpn_pm]\nclass = WP_PM\n"), DefinitionImport::default());
+}

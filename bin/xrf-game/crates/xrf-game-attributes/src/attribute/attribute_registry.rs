@@ -1,7 +1,9 @@
 use std::borrow::Cow;
+use std::sync::LazyLock;
 
 use xrf_collections::HashMap;
 use xrf_game_archive::StateKeySpace;
+use xrf_game_definition::DefinitionChoiceValue;
 
 use crate::attribute::attribute_definition::AttributeDefinition;
 use crate::attribute::attribute_id::AttributeId;
@@ -34,30 +36,113 @@ impl AttributeRegistry {
   /// The built-in attributes, each at its `AttributeId` constant's index. Immunities never fall below 0, so a boost
   /// past an immunity leaves a hit harmless rather than healing as X-Ray's unclamped `GetHitImmunity() - boost` would.
   const BUILT_IN: [AttributeDefinition; 23] = [
-    AttributeDefinition::stored("satiety", 1.0, AttributeRange::SHARE),
-    AttributeDefinition::stored("radiation", 0.0, AttributeRange::SHARE),
-    AttributeDefinition::stored("alcohol", 0.0, AttributeRange::SHARE),
-    AttributeDefinition::owned("health"),
-    AttributeDefinition::owned("power"),
-    AttributeDefinition::owned("wounds"),
-    AttributeDefinition::configured("health_restore", AttributeRange::ANY),
-    AttributeDefinition::configured("wounds_healing", AttributeRange::ANY),
-    AttributeDefinition::configured("power_restore", AttributeRange::ANY),
-    AttributeDefinition::configured("radiation_decay", AttributeRange::ANY),
-    AttributeDefinition::configured("carry_weight", AttributeRange::ANY),
-    AttributeDefinition::configured("immunity_burn", AttributeRange::NON_NEGATIVE),
-    AttributeDefinition::configured("immunity_shock", AttributeRange::NON_NEGATIVE),
-    AttributeDefinition::configured("immunity_radiation", AttributeRange::NON_NEGATIVE),
-    AttributeDefinition::configured("immunity_telepatic", AttributeRange::NON_NEGATIVE),
-    AttributeDefinition::configured("immunity_chemical_burn", AttributeRange::NON_NEGATIVE),
-    AttributeDefinition::configured("immunity_explosion", AttributeRange::NON_NEGATIVE),
-    AttributeDefinition::configured("immunity_strike", AttributeRange::NON_NEGATIVE),
-    AttributeDefinition::configured("immunity_fire_wound", AttributeRange::NON_NEGATIVE),
-    AttributeDefinition::configured("immunity_wound", AttributeRange::NON_NEGATIVE),
-    AttributeDefinition::configured("protection_radiation", AttributeRange::ANY),
-    AttributeDefinition::configured("protection_telepatic", AttributeRange::ANY),
-    AttributeDefinition::configured("protection_chemical_burn", AttributeRange::ANY),
+    AttributeDefinition::stored("satiety", "How fed a creature is, 0 to 1", 1.0, AttributeRange::SHARE),
+    AttributeDefinition::stored(
+      "radiation",
+      "The radiation a creature holds, 0 to 1",
+      0.0,
+      AttributeRange::SHARE,
+    ),
+    AttributeDefinition::stored("alcohol", "How drunk a creature is, 0 to 1", 0.0, AttributeRange::SHARE),
+    AttributeDefinition::owned("health", "Health, 0 to 1"),
+    AttributeDefinition::owned("power", "Stamina, 0 to 1"),
+    AttributeDefinition::owned("wounds", "Open wounds: a change closes each by its size"),
+    AttributeDefinition::configured("health_restore", "Health regained a game second", AttributeRange::ANY),
+    AttributeDefinition::configured(
+      "wounds_healing",
+      "Size each wound closes by a game second",
+      AttributeRange::ANY,
+    ),
+    AttributeDefinition::configured(
+      "power_restore",
+      "Stamina restored a game second at full satiety",
+      AttributeRange::ANY,
+    ),
+    AttributeDefinition::configured("radiation_decay", "Radiation lost a game second", AttributeRange::ANY),
+    AttributeDefinition::configured(
+      "carry_weight",
+      "Kilograms added to what a creature carries",
+      AttributeRange::ANY,
+    ),
+    AttributeDefinition::configured(
+      "immunity_burn",
+      "The factor a burn hit's power is taken by",
+      AttributeRange::NON_NEGATIVE,
+    ),
+    AttributeDefinition::configured(
+      "immunity_shock",
+      "The factor a shock hit's power is taken by",
+      AttributeRange::NON_NEGATIVE,
+    ),
+    AttributeDefinition::configured(
+      "immunity_radiation",
+      "The factor a radiation hit's power is taken by",
+      AttributeRange::NON_NEGATIVE,
+    ),
+    AttributeDefinition::configured(
+      "immunity_telepatic",
+      "The factor a telepatic hit's power is taken by",
+      AttributeRange::NON_NEGATIVE,
+    ),
+    AttributeDefinition::configured(
+      "immunity_chemical_burn",
+      "The factor a chemical burn hit's power is taken by",
+      AttributeRange::NON_NEGATIVE,
+    ),
+    AttributeDefinition::configured(
+      "immunity_explosion",
+      "The factor a explosion hit's power is taken by",
+      AttributeRange::NON_NEGATIVE,
+    ),
+    AttributeDefinition::configured(
+      "immunity_strike",
+      "The factor a strike hit's power is taken by",
+      AttributeRange::NON_NEGATIVE,
+    ),
+    AttributeDefinition::configured(
+      "immunity_fire_wound",
+      "The factor a fire wound hit's power is taken by",
+      AttributeRange::NON_NEGATIVE,
+    ),
+    AttributeDefinition::configured(
+      "immunity_wound",
+      "The factor a wound hit's power is taken by",
+      AttributeRange::NON_NEGATIVE,
+    ),
+    AttributeDefinition::configured(
+      "protection_radiation",
+      "What a zone's radiation harm is lessened by",
+      AttributeRange::ANY,
+    ),
+    AttributeDefinition::configured(
+      "protection_telepatic",
+      "What a zone's telepatic harm is lessened by",
+      AttributeRange::ANY,
+    ),
+    AttributeDefinition::configured(
+      "protection_chemical_burn",
+      "What a zone's chemical burn harm is lessened by",
+      AttributeRange::ANY,
+    ),
   ];
+
+  /// Returns the built-in attributes as the words a definition file names them by.
+  pub(crate) fn list_choices() -> &'static [DefinitionChoiceValue] {
+    static CHOICES: LazyLock<Vec<DefinitionChoiceValue>> = LazyLock::new(|| {
+      AttributeRegistry::BUILT_IN
+        .into_iter()
+        .filter_map(|definition| match definition.name {
+          Cow::Borrowed(name) => Some(DefinitionChoiceValue {
+            name,
+            help: definition.help,
+          }),
+          Cow::Owned(_) => None,
+        })
+        .collect()
+    });
+
+    &CHOICES
+  }
 
   /// Declares `definition` after those known and returns its id; `None` where its name is taken or no index is left.
   pub fn declare(&mut self, definition: AttributeDefinition) -> Option<AttributeId> {

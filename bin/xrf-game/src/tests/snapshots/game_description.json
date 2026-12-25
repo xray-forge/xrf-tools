@@ -1707,7 +1707,7 @@
       },
       {
         "name": "inventory use",
-        "about": "has a living owner eat, drink or apply a held item at the next tick: one of its uses taken, its effects put on, an item spent released where its section says so",
+        "about": "has a living owner eat, drink or apply a held item at the next tick: one of its uses taken, its effects put on, an item spent released where its definition says so",
         "availability": "development",
         "usage": "<item> [owner]",
         "input": {

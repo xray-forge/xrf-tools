@@ -27,6 +27,11 @@ impl DefinitionEntry {
       .map_while(move |(path, text)| Some((path.strip_prefix(&prefix)?, text)))
   }
 
+  /// Whether anything is written at `path` or under it.
+  pub(crate) fn holds(&self, path: &str) -> bool {
+    self.fields.contains_key(path) || self.list_under(path).next().is_some()
+  }
+
   /// Returns the numbers the records of the list at `path` are written under, in order.
   pub(crate) fn list_numbers(&self, path: &str) -> BTreeSet<u32> {
     self
@@ -35,11 +40,14 @@ impl DefinitionEntry {
       .collect()
   }
 
-  /// Returns the line to name for something missing under `path`: the first field written there, else the header.
+  /// Returns the line to name for something wrong with `path`: the first field written at or under it, else the header.
   pub(crate) fn locate(&self, path: &str) -> &DefinitionLocation {
     self
-      .list_under(path)
-      .map(|(_, text)| &text.location)
+      .fields
+      .get(path)
+      .into_iter()
+      .chain(self.list_under(path).map(|(_, text)| text))
+      .map(|text| &text.location)
       .min()
       .unwrap_or(&self.location)
   }

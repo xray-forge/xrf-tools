@@ -1,0 +1,3 @@
+//! The kinds of definition more than one system names, each a marker apart from the type its definitions read into.
+
+pub(crate) mod effect_kind;

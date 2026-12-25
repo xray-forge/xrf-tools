@@ -1,69 +1,44 @@
-use xrf_collections::HashMap;
+use xrf_collections::BTreeMap;
 use xrf_game_archive::StateKeySpace;
 use xrf_game_attributes::{AttributeBase, AttributeId, AttributeRegistry};
+use xrf_game_definition::DefinitionLoader;
 
 use crate::definition::effect_definition::EffectDefinition;
+use crate::definition::effect_duration::EffectDuration;
 use crate::definition::effect_id::EffectId;
-use crate::definition::effect_refusal::EffectRefusal;
+use crate::definition::stack_policy::StackPolicy;
 
 /// Every effect a game knows, read once at its start and kept with its static data, never saved or digested: each
-/// definition by id and key, and the effects using an item of a section applies, in the order they apply.
+/// definition by id and by name.
 #[derive(Clone, Debug, Default)]
 pub struct EffectDefinitions {
+  /// Sorted, so a name's place is its id.
+  names: Vec<String>,
+  /// Each name's definition, by the same index.
   definitions: Vec<EffectDefinition>,
-  by_key: HashMap<String, EffectId>,
-  by_item: HashMap<String, Vec<EffectId>>,
 }
 
 impl EffectDefinitions {
-  /// Adds `definition` and returns its id, once `registry` shows each of its parts changes something: an instant change
-  /// goes to an attribute with a value (stored or owned), a modifier to one whose modifiers are read (stored or
-  /// configured).
-  ///
-  /// # Errors
-  ///
-  /// Refuses a key taken, no id left, and a part acting on an attribute where it changes nothing.
-  pub fn add(&mut self, definition: EffectDefinition, registry: &AttributeRegistry) -> Result<EffectId, EffectRefusal> {
-    Self::check(&definition, registry)?;
+  /// The effects of `definitions` by name.
+  pub fn new(definitions: BTreeMap<String, EffectDefinition>) -> Self {
+    let (names, definitions): (Vec<String>, Vec<EffectDefinition>) = definitions.into_iter().unzip();
 
-    if self.by_key.contains_key(&definition.key) {
-      return Err(EffectRefusal::KeyTaken { key: definition.key });
-    }
-
-    let Ok(index) = u32::try_from(self.definitions.len()) else {
-      return Err(EffectRefusal::Full { key: definition.key });
-    };
-    let id: EffectId = EffectId::new(index, &definition.key);
-
-    self.by_key.insert(definition.key.clone(), id);
-    self.definitions.push(definition);
-
-    Ok(id)
+    Self { names, definitions }
   }
 
-  /// Adds `definitions` as what using an item of `section` applies, in order, by `registry` as `add` checks each, and
-  /// returns those refused; the item applies the rest.
-  pub fn add_item(
-    &mut self,
-    section: &str,
-    definitions: Vec<EffectDefinition>,
-    registry: &AttributeRegistry,
-  ) -> Vec<EffectRefusal> {
-    let mut ids: Vec<EffectId> = Vec::with_capacity(definitions.len());
-    let mut refused: Vec<EffectRefusal> = Vec::new();
+  /// Reads every effect of `loader`. A part that would change nothing is a failure: an instant change to an attribute
+  /// of `registry` with no value of its own, a modifier on one whose modifiers no system reads, modifiers of an effect
+  /// that never stays on, a limit nothing counts to.
+  pub fn read(loader: &mut DefinitionLoader, registry: &AttributeRegistry) -> Self {
+    let definitions: BTreeMap<String, EffectDefinition> = loader.read::<EffectDefinition>();
 
-    for definition in definitions {
-      match self.add(definition, registry) {
-        Ok(id) => ids.push(id),
-        Err(refusal) => refused.push(refusal),
-      }
+    for (name, definition) in &definitions {
+      Self::check(definition, registry, &mut |path, message| {
+        loader.push_failure::<EffectDefinition>(name, path, message);
+      });
     }
 
-    if !ids.is_empty() {
-      self.by_item.insert(String::from(section), ids);
-    }
-
-    refused
+    Self::new(definitions)
   }
 
   /// Returns what `effect` is; `None` for an id of other definitions.
@@ -71,14 +46,27 @@ impl EffectDefinitions {
     self.definitions.get(effect.get_index())
   }
 
-  /// Returns the effect keyed `key`.
-  pub fn find(&self, key: &str) -> Option<EffectId> {
-    self.by_key.get(key).copied()
+  /// Returns the name `effect` is defined by; `None` for an id of other definitions.
+  pub fn get_name(&self, effect: EffectId) -> Option<&str> {
+    self.names.get(effect.get_index()).map(String::as_str)
   }
 
-  /// Returns the effects using an item of `section` applies, in order; empty for an item that applies none.
-  pub fn get_item(&self, section: &str) -> &[EffectId] {
-    self.by_item.get(section).map_or(&[], Vec::as_slice)
+  /// Returns the effect named `name`.
+  pub fn find(&self, name: &str) -> Option<EffectId> {
+    let index: usize = self.names.binary_search_by(|known| known.as_str().cmp(name)).ok()?;
+
+    Some(EffectId::new(u32::try_from(index).ok()?, name))
+  }
+
+  /// Whether `effect` and `other` stand in for each other on a creature: the same effect, or two of one stack group.
+  pub fn is_same_stack(&self, effect: EffectId, other: EffectId) -> bool {
+    let group = |effect: EffectId| {
+      self
+        .get(effect)
+        .and_then(|definition| definition.stacking.group.as_ref())
+    };
+
+    effect == other || group(effect).is_some_and(|name| group(other) == Some(name))
   }
 
   pub fn len(&self) -> usize {
@@ -89,41 +77,44 @@ impl EffectDefinitions {
     self.definitions.is_empty()
   }
 
-  /// Checks that each of `definition`'s instant changes and modifiers acts on an attribute of `registry` where it
-  /// changes something.
-  fn check(definition: &EffectDefinition, registry: &AttributeRegistry) -> Result<(), EffectRefusal> {
+  /// Tells `refuse` of each part of `definition` that would change nothing, by the path of the field to blame.
+  fn check(definition: &EffectDefinition, registry: &AttributeRegistry, refuse: &mut dyn FnMut(&str, String)) {
     let base = |attribute: AttributeId| registry.get(attribute).map(|known| known.base);
-    let name = |attribute: AttributeId| {
-      registry
-        .get(attribute)
-        .map_or_else(|| format!("{attribute:?}"), |known| known.name.to_string())
-    };
 
-    for change in &definition.changes {
+    for (index, change) in definition.changes.iter().enumerate() {
       if !matches!(
         base(change.attribute),
         Some(AttributeBase::Stored { .. } | AttributeBase::Owned)
       ) {
-        return Err(EffectRefusal::NotChangeable {
-          key: definition.key.clone(),
-          attribute: name(change.attribute),
-        });
+        refuse(
+          &format!("changes.{}.attribute", index + 1),
+          String::from("is a rate or a factor, with no value to change at once: write it under modifiers"),
+        );
       }
     }
 
-    for modifier in &definition.modifiers {
+    for (index, modifier) in definition.modifiers.iter().enumerate() {
       if !matches!(
         base(modifier.attribute),
         Some(AttributeBase::Stored { .. } | AttributeBase::Configured)
       ) {
-        return Err(EffectRefusal::NotModifiable {
-          key: definition.key.clone(),
-          attribute: name(modifier.attribute),
-        });
+        refuse(
+          &format!("modifiers.{}.attribute", index + 1),
+          String::from("is a value no system reads modifiers of: write it under changes"),
+        );
       }
     }
 
-    Ok(())
+    if definition.duration == EffectDuration::Instant && !definition.modifiers.is_empty() {
+      refuse(
+        "modifiers",
+        String::from("hold while an effect lasts, and this one is instant: give it a duration"),
+      );
+    }
+
+    if definition.stacking.limit.is_some() && definition.stacking.policy != StackPolicy::Stack {
+      refuse("stacking.limit", String::from("counts only under the 'stack' policy"));
+    }
   }
 }
 
@@ -133,10 +124,7 @@ impl StateKeySpace for EffectDefinitions {
   }
 
   fn find_key(&self, index: u32) -> Option<&str> {
-    self
-      .definitions
-      .get(usize::try_from(index).ok()?)
-      .map(|definition| definition.key.as_str())
+    self.names.get(usize::try_from(index).ok()?).map(String::as_str)
   }
 
   fn find_index(&self, key: &str) -> Option<u32> {

@@ -1,6 +1,7 @@
 //! Values, parts and lists read into their types, and what is told of one that does not read.
 
-use crate::tests::fixtures::{Effect, EffectChange, FireMode, Loaded, RIFLE, Weapon, load};
+use crate::load::definition_loader::DefinitionLoader;
+use crate::tests::fixtures::{BASE, Effect, EffectChange, FireMode, Loaded, RIFLE, Weapon, layer, load, load_mod};
 
 #[test]
 fn a_definition_reads_into_its_type_with_its_parts_lists_and_defaults() {
@@ -96,6 +97,18 @@ fn a_part_that_may_be_left_out_is_read_whole_once_any_of_it_is_written() {
 }
 
 #[test]
+fn a_part_s_header_with_nothing_of_it_written_is_a_warning() {
+  assert_eq!(
+    load("[weapon.a]\nfire.rate = 1\n[weapon.a.sway]\n[weapon.a.fire]\n[effect.b]\nkind = timed\n").lines(),
+    ["base.ltx:3: warning: [weapon.a] sway: holds nothing, so it reads as left out"]
+  );
+  assert_eq!(
+    load_mod("![weapon.wpn_ak74.sway]\n").lines(),
+    ["mod.ltx:1: warning: [weapon.wpn_ak74] sway: holds nothing, so it reads as left out"]
+  );
+}
+
+#[test]
 fn what_nothing_reads_is_a_warning_and_the_definition_still_loads() {
   let loaded: Loaded = load(
     "\
@@ -179,9 +192,37 @@ fn a_text_reads_in_one_way_alone() {
 
   assert!(f32::parse("inf").is_err() && f32::parse("NaN").is_err() && f32::parse("1e99").is_err());
   assert!(u32::parse("2.5").is_err() && u32::parse("-1").is_err());
+  assert_eq!(
+    u8::parse("256"),
+    Err(String::from("'256' is no whole number from 0 to 255"))
+  );
   assert!(bool::parse("on").is_err() && bool::parse("true") == Ok(true));
   assert_eq!(String::parse("\"a; b\""), Ok(String::from("a; b")));
   assert!(String::parse("").is_err() && String::parse("\"\"").is_err());
   // What a comma inside quotes leaves of a list's text.
   assert!(String::parse("\"a").is_err() && String::parse("b\"").is_err() && String::parse("\"").is_err());
+}
+
+#[test]
+fn a_system_s_own_failure_stands_at_the_field_it_blames() {
+  let mut loader: DefinitionLoader = DefinitionLoader::new(&[layer(&[(BASE, RIFLE)])]);
+
+  loader.push_failure::<Weapon>("wpn_ak74", "fire.modes", "two modes are one too many");
+  loader.push_failure::<Weapon>("wpn_ak74", "fire", "shoots");
+  loader.push_failure::<Weapon>("wpn_ak74", "sway", "is missing");
+  loader.push_failure::<Weapon>("wpn_ak47", "fire", "is a definition nothing declares");
+
+  let told: Vec<String> = loader.finish().iter().map(ToString::to_string).collect();
+
+  assert_eq!(
+    told
+      .iter()
+      .filter(|line| line.contains("failure"))
+      .collect::<Vec<&String>>(),
+    [
+      "base.ltx:1: failure: [weapon.wpn_ak74] sway: is missing",
+      "base.ltx:6: failure: [weapon.wpn_ak74] fire: shoots",
+      "base.ltx:7: failure: [weapon.wpn_ak74] fire.modes: two modes are one too many",
+    ]
+  );
 }

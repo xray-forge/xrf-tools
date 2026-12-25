@@ -42,7 +42,7 @@ pub struct ItemConfig {
   pub power_loss: Option<f32>,
   /// Ammo sections a weapon fires (`ammo_class`), its first the one it is made with; empty for anything else.
   pub ammo_classes: Vec<String>,
-  /// How an eatable item (`S_FOOD`, which `CEatableItem` is) is used; `None` for anything else.
+  /// How an owner uses it up, from its definition; `None` for an item not for using.
   pub usage: Option<ItemUsage>,
 }
 

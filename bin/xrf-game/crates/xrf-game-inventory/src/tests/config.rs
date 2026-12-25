@@ -1,3 +1,4 @@
+use xrf_collections::BTreeMap;
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_objects::ObjectVisual;
 
@@ -63,7 +64,7 @@ fn read() -> (InventoryConfig, ItemConfigs, ConfigIssues) {
   let system: ConfigFile = ConfigFile::parse("system.ltx", SYSTEM).expect("parsed");
   let mut issues: ConfigIssues = ConfigIssues::default();
   let inventory: InventoryConfig = InventoryConfig::read(&system, &mut issues);
-  let items: ItemConfigs = ItemConfigs::read(&system);
+  let items: ItemConfigs = ItemConfigs::read(&system, &BTreeMap::new());
 
   (inventory, items, issues)
 }

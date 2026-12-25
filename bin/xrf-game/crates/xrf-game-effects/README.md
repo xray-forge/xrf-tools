@@ -9,28 +9,28 @@ for a while, stacked by group, and summed into the creature's attribute modifier
 
 ## Definitions
 
-An `EffectDefinition` has:
+An effect is a definition of kind `effect` ([xrf-game-definition](../xrf-game-definition/README.md)), which saves and
+scripts know by its name:
 
-- a key that saves and scripts name it by;
-- a duration: instant, timed, or until its source removes it;
-- instant changes, and modifiers held while it lasts;
-- a stack group and a stacking policy.
+```ltx
+[effect.medkit_health]
+duration = 10
+modifiers.1.attribute = health_restore
+modifiers.1.magnitude = 0.01
+stacking.group = health
+```
 
-An item's section names the effects using it applies (`EffectDefinitions::get_item`).
+- `duration` is a number of seconds, `infinite` until its source takes it off, or `instant`, the default.
+- `changes` are made once, as it is put on; `modifiers` hold while it lasts, each an `add` unless its `operation` is
+  `multiply`.
+- `stacking` names the `group` whose effects stand in for each other, the effect alone without one, and the `policy`:
+  `replace` (the default), `refresh_duration`, `extend_duration`, or `stack` up to a `limit`.
 
-## X-Ray items
+`EffectDefinitions::read` fails a definition that would change nothing, at the line to blame: a change to a rate or a
+factor, a modifier on a value no system reads modifiers of (health, stamina, wounds), modifiers of an instant effect, or
+a limit under another policy than `stack`.
 
-`EffectDefinitions::read` reads every `S_FOOD` section (food, medkits, antirad, drinks) as X-Ray's
-`CEatableItem::UseBy` applies it:
-
-- one instant effect, keyed by the section, from its `eat_*` changes and `wounds_heal_perc`;
-- one lasting effect per booster above 0, keyed `<section>_<booster key>`, lasting `boost_time`. Boosters of a kind
-  share a stack group with the replace policy, so a new booster replaces the old one of its kind from any item.
-
-Immunity boosters lower the immunity; the others raise their rate, weight or protection.
-
-Not modelled (a warning of the read): `eat_max_power`, since stamina has no maximum yet, and `apply_time_sec`, since
-changes apply at once.
+An item's definition names the effects a use of it puts on.
 
 ## Applying
 
@@ -40,9 +40,6 @@ changes apply at once.
   go out as `CreatureAttributeChange`s for the owning system.
 - A lasting effect takes its group's slot by the group's policy: replace, refresh, extend, or stack up to a limit. A
   different definition in the same group is replaced.
-
-At game start, `EffectDefinitions::add` refuses a definition that would change nothing, such as an instant change to a
-configured or unknown attribute, or a modifier on an owned one. The reader logs a warning for each.
 
 ## Stepping
 

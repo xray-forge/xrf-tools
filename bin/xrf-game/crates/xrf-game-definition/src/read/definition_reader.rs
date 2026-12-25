@@ -72,9 +72,7 @@ impl<'a> DefinitionReader<'a> {
 
   /// Returns whether the part holds `name`, as a value or as fields under it.
   pub(crate) fn has(&self, name: &str) -> bool {
-    let path: String = self.join(name);
-
-    self.entry.fields.contains_key(&path) || self.entry.list_under(&path).next().is_some()
+    self.entry.holds(&self.join(name))
   }
 
   /// Reads `field` as one value, or as its default where it is left out.

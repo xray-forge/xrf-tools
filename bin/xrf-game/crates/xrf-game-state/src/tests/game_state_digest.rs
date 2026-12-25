@@ -11,7 +11,7 @@ use xrf_game_behaviour::{AttackOrder, CreatureMemory, Sense, Stagger, Stimulus};
 use xrf_game_body::CreatureBodiesContext;
 use xrf_game_contract::{Difficulty, MovementAction, MovementHeading, Shot, ShotAim, WeaponCommand};
 use xrf_game_effects::{
-  ActiveEffect, ActiveEffects, EffectDefinition, EffectDuration, EffectId, EffectStacking, StackPolicy,
+  ActiveEffect, ActiveEffects, EffectDefinition, EffectDefinitions, EffectDuration, EffectId, EffectStacking,
 };
 use xrf_game_inventory::{ItemConfig, ItemConfigs};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper, LoopSystem, LoopTime};
@@ -440,17 +440,13 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
   moves(&["world.stores.effects"], |game| {
     let tick: u64 = game.progress.time.get_tick();
     let lasting: EffectDefinition = EffectDefinition {
-      key: String::from("test"),
       duration: EffectDuration::Infinite,
       changes: Vec::new(),
       modifiers: Vec::new(),
-      stacking: EffectStacking {
-        group: String::from("test"),
-        policy: StackPolicy::Replace,
-      },
+      stacking: EffectStacking::default(),
     };
-    let configs: &mut GameStaticData = static_data_mut(game);
-    let effect: EffectId = configs.effects.add(lasting, &configs.attributes).expect("a new effect");
+    let definitions: EffectDefinitions = EffectDefinitions::new(BTreeMap::from([(String::from("test"), lasting)]));
+    let effect: EffectId = definitions.find("test").expect("the effect");
     let effects: ActiveEffects = ActiveEffects {
       effects: vec![ActiveEffect {
         effect,
@@ -460,6 +456,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
       }],
     };
 
+    static_data_mut(game).effects = definitions;
     game.world.stores.effects.insert(game.world.player, effects, tick);
   });
   // A given item is a new object the player holds, placed in its inventory as the player is online.

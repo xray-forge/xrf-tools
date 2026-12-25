@@ -10,7 +10,7 @@ use xrf_report::{CheckId, CheckReport, Finding, Report, RuleId};
 use xrf_vfs::XrayLogicalPath;
 
 use crate::host::game_configs::GameConfigs;
-use crate::host::game_definitions::GameDefinitions;
+use crate::host::game_definition_files::GameDefinitionFiles;
 use crate::host::game_file_system::GameFileSystem;
 use crate::validation::game_tree_visual_source::GameTreeVisualSource;
 
@@ -48,28 +48,33 @@ impl GameConfigsValidator {
 
         return Ok(Report::new(vec![
           Self::judge(Self::RESOLVE_CHECK, started.elapsed(), vec![refusal])?,
-          Self::check_definitions(files)?,
+          Self::report_definitions(&GameDefinitionFiles::read(files, None)?)?,
         ]));
       }
       Err(error) => return Err(error),
     };
     let resolved: CheckReport = Self::judge(Self::RESOLVE_CHECK, started.elapsed(), Vec::new())?;
-    let checks: Vec<GameConfigCheck> = GameConfigCheck::run_all(&configs, &GameTreeVisualSource::new(files.search()?));
+    let definitions: GameDefinitionFiles = GameDefinitionFiles::read(files, Some(configs.get_system()))?;
+    let checks: Vec<GameConfigCheck> = GameConfigCheck::run_all(
+      &configs,
+      &GameTreeVisualSource::new(files.search()?),
+      &definitions.definitions,
+    );
 
     let mut reports: Vec<CheckReport> = vec![resolved];
 
     reports.extend(Self::report_checks(&configs, &checks)?);
-    reports.push(Self::check_definitions(files)?);
+    reports.push(Self::report_definitions(&definitions)?);
 
     Ok(Report::new(reports))
   }
 
-  /// Checks the definition files of `files` as a start loads them. They stand apart from the configs, so either tells
-  /// its issues whatever the other holds.
-  fn check_definitions(files: &GameFileSystem) -> XrfResult<CheckReport> {
-    let started: Instant = Instant::now();
+  /// Reports the definition files as a start loads them. They stand apart from the configs, so either tells its issues
+  /// whatever the other holds.
+  fn report_definitions(definitions: &GameDefinitionFiles) -> XrfResult<CheckReport> {
     let rule: RuleId = Self::create_rule(Self::DEFINITIONS_CHECK)?;
-    let findings: Vec<Finding> = GameDefinitions::check(files)?
+    let findings: Vec<Finding> = definitions
+      .issues
       .iter()
       .map(|issue| {
         let create = match issue.severity {
@@ -81,7 +86,7 @@ impl GameConfigsValidator {
       })
       .collect();
 
-    Self::judge(Self::DEFINITIONS_CHECK, started.elapsed(), findings)
+    Self::judge(Self::DEFINITIONS_CHECK, definitions.elapsed, findings)
   }
 
   /// Reports each of `checks` with its issues placed. `system.ltx` is resolved again, recording where each value comes

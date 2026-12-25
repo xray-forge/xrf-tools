@@ -1,14 +1,13 @@
+use xrf_collections::BTreeMap;
 use xrf_game_attributes::{AttributeId, AttributeModifier, ModifierOperation};
 use xrf_game_effects::{
-  EffectApplication, EffectDefinition, EffectDuration, EffectEvent, EffectId, EffectStacking, Effects, EffectsContext,
-  StackPolicy,
+  EffectApplication, EffectDefinition, EffectDefinitions, EffectDuration, EffectEvent, EffectId, EffectStacking,
+  Effects, EffectsContext,
 };
 use xrf_game_loop::{LoopModelRead, LoopStepper};
 use xrf_game_objects::ObjectCreature;
 use xrf_game_state::fixtures::fixture_states::{STEP, player_id, state, static_data_mut};
-use xrf_game_state::{
-  GameConditionModel, GameConditionModelRead, GameEffectModel, GameEvent, GameState, GameStaticData,
-};
+use xrf_game_state::{GameConditionModel, GameConditionModelRead, GameEffectModel, GameEvent, GameState};
 
 use crate::read::game_read::GameRead;
 use crate::read::inventory::game_inventory_read::GameInventoryRead;
@@ -25,7 +24,6 @@ fn a_booster_raises_the_players_carry_limit_until_it_runs_out_in_real_time() {
     .set_creature(player_id(), ObjectCreature { health: 1.0 });
 
   let booster: EffectDefinition = EffectDefinition {
-    key: String::from("drug_booster_boost_max_weight"),
     duration: EffectDuration::HasDuration(STEP * 5),
     changes: Vec::new(),
     modifiers: vec![AttributeModifier {
@@ -33,13 +31,17 @@ fn a_booster_raises_the_players_carry_limit_until_it_runs_out_in_real_time() {
       operation: ModifierOperation::Add,
       magnitude: 20.0,
     }],
-    stacking: EffectStacking {
-      group: String::from("boost_max_weight"),
-      policy: StackPolicy::Replace,
-    },
+    stacking: EffectStacking::default(),
   };
-  let configs: &mut GameStaticData = static_data_mut(&mut game);
-  let effect: EffectId = configs.effects.add(booster, &configs.attributes).expect("a new effect");
+  let definitions: EffectDefinitions = EffectDefinitions::new(BTreeMap::from([(
+    String::from("drug_booster_boost_max_weight"),
+    booster,
+  )]));
+  let effect: EffectId = definitions
+    .find("drug_booster_boost_max_weight")
+    .expect("the booster's effect");
+
+  static_data_mut(&mut game).effects = definitions;
 
   Effects::apply(
     EffectApplication {

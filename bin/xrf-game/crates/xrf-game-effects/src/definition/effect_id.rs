@@ -2,7 +2,7 @@ use xrf_error::XrfResult;
 use xrf_game_archive::{Archived, StateKey, StateReader, StateWriter};
 
 /// An effect the game knows, an entry of its `EffectDefinitions`. Its index holds only within one game: a save names
-/// the effect by its definition's key, and the digest takes that key too.
+/// the effect by its definition's name, and the digest takes that name too.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct EffectId(StateKey);
 
@@ -20,9 +20,9 @@ impl EffectId {
   /// The key space effects are saved by.
   pub const SPACE: &'static str = "effects";
 
-  /// The effect `key` at `index` in its definitions.
-  pub(crate) fn new(index: u32, key: &str) -> Self {
-    Self(StateKey::named(index, key))
+  /// The effect `name` at `index` in its definitions.
+  pub(crate) fn new(index: u32, name: &str) -> Self {
+    Self(StateKey::named(index, name))
   }
 
   /// Returns its index in its definitions as stored.

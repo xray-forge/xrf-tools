@@ -3,13 +3,14 @@ use std::task::Waker;
 use std::time::Instant;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_state::GameSpawnStart;
+use xrf_game_config::ConfigSource;
+use xrf_game_state::{GameDefinitions, GameSpawnStart};
 use xrf_gamemtl::GameMtlFile;
 use xrf_job::parallel::ThreadPool;
 use xrf_streaming::{LoadPriority, LoadWorkers};
 
 use crate::host::game_configs::GameConfigs;
-use crate::host::game_definitions::GameDefinitions;
+use crate::host::game_definition_files::GameDefinitionFiles;
 use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
 use crate::load::game_load_parts::GameLoadParts;
@@ -29,10 +30,11 @@ pub(crate) struct GameOpening<P: GameLoadParts> {
   task: GameLoadTask<GameOpened<P>>,
 }
 
-/// What building a host reads from its tree beside the spawn: its configs, its materials and the parts' host, joined
-/// with the tree once the spawn's read lets it go.
+/// What building a host reads from its tree beside the spawn: its configs, its definitions, its materials and the
+/// parts' host, joined with the tree once the spawn's read lets it go.
 struct GameHostRead<P: GameLoadParts> {
   configs: GameConfigs,
+  definitions: GameDefinitions,
   materials: GameMtlFile,
   parts: P::Host,
 }
@@ -131,14 +133,15 @@ impl<P: GameLoadParts> GameOpening<P> {
     let (host_read, spawn) = pool.join(
       || {
         xrf_profiler::scope!("load host");
-        // First, so a definition a game cannot take refuses it before anything else is read.
-        GameDefinitions::load(&tree)?;
-
         let configs: GameConfigs = tree.open_configs()?;
+        // Before the rest, so a definition a game cannot take refuses it soon.
+        let definitions: GameDefinitions =
+          GameDefinitionFiles::read(&tree, Some(configs.get_system()))?.into_definitions()?;
         let (materials, parts) = pool.join(|| tree.read_materials(), || P::read_host(&tree, &configs));
 
         XrfResult::Ok(GameHostRead::<P> {
           configs,
+          definitions,
           materials: materials?,
           parts: parts?,
         })
@@ -152,11 +155,16 @@ impl<P: GameLoadParts> GameOpening<P> {
     );
     let GameHostRead {
       configs,
+      definitions,
       materials,
       parts,
     } = host_read?;
     let host: GameRunHost<P> = GameRunHost {
-      game: Arc::new(GameHost::new(tree, configs, materials).with_derived_data(derived_data.clone())),
+      game: Arc::new(
+        GameHost::new(tree, configs, materials)
+          .with_definitions(definitions)
+          .with_derived_data(derived_data.clone()),
+      ),
       parts: Arc::new(parts),
     };
 

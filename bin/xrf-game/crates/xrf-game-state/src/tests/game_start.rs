@@ -5,8 +5,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_character::Characters;
+use xrf_collections::BTreeMap;
 use xrf_engine_target::XrayEngine;
 use xrf_game_config::ConfigIssues;
+use xrf_game_inventory::{ItemDefinition, ItemUsage, ItemUses};
 use xrf_game_movement::{MovementCamera, MovementMode};
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_gamemtl::GameMtlFile;
@@ -18,6 +20,7 @@ use crate::fixtures::fixture_digests::assert_pinned;
 use crate::fixtures::fixture_starts::{OPENED, OPENED_FIELDS, SEED, SPAWN_GUID, START, SYSTEM, spawn_start};
 use crate::fixtures::fixture_states::fixture_visuals;
 use crate::fixtures::text_config_source::TextConfigSource;
+use crate::spawn::game_definitions::GameDefinitions;
 use crate::spawn::game_start::GameStart;
 use crate::spawn::game_start_characters::GameStartCharacters;
 use crate::spawn::game_start_parts::GameStartParts;
@@ -27,12 +30,13 @@ use crate::state::game_state::GameState;
 use crate::state::game_state_parts::GameStateParts;
 use crate::state::level::game_level_map::GameLevelMap;
 
-/// Starts the test spawn's game from `system`, its sounds read through `sounds`.
-fn start(system: &str, sounds: Arc<FixtureSoundRanges>) -> GameState {
+/// Starts the test spawn's game from `system` and `definitions`, its sounds read through `sounds`.
+fn start(system: &str, definitions: &GameDefinitions, sounds: Arc<FixtureSoundRanges>) -> GameState {
   let configs: Arc<TextConfigSource> = Arc::new(TextConfigSource::new(system, &[]));
   let start: GameStart = GameStart::read(GameStartParts {
     spawn: spawn_start(SPAWN_GUID),
     configs: &*configs,
+    definitions,
     characters: GameStartCharacters {
       characters: Characters::default(),
       issues: ConfigIssues::default(),
@@ -67,7 +71,7 @@ fn start(system: &str, sounds: Arc<FixtureSoundRanges>) -> GameState {
 
 #[test]
 fn starts_a_game_from_text_configs_and_a_spawn_in_memory_at_the_pinned_digest() {
-  let state: GameState = start(SYSTEM, Arc::default());
+  let state: GameState = start(SYSTEM, &GameDefinitions::default(), Arc::default());
 
   assert_pinned(&GameStateDigests::of(0, &state), "OPENED", OPENED, OPENED_FIELDS);
 }
@@ -75,8 +79,20 @@ fn starts_a_game_from_text_configs_and_a_spawn_in_memory_at_the_pinned_digest() 
 #[test]
 fn opens_with_how_far_each_sound_its_configs_name_carries_read() {
   let sounds: Arc<FixtureSoundRanges> = Arc::new(FixtureSoundRanges::new([("shot", 90.0), ("eat", 10.0)]));
+  let bread: ItemDefinition = ItemDefinition {
+    usage: Some(ItemUsage {
+      uses: ItemUses::Limited(1),
+      is_removed_when_spent: true,
+      sound: Some(String::from("eat")),
+      effects: Vec::new(),
+    }),
+  };
   let mut state: GameState = start(
-    "[wpn_ak74]\nclass = WP_AK74\nsnd_shoot = shot\nsnd_empty = missing\n[bread]\nclass = II_FOOD\nuse_sound = eat\n",
+    "[wpn_ak74]\nclass = WP_AK74\nsnd_shoot = shot\nsnd_empty = missing\n[bread]\nclass = II_FOOD\n",
+    &GameDefinitions {
+      items: BTreeMap::from([(String::from("bread"), bread)]),
+      ..GameDefinitions::default()
+    },
     Arc::clone(&sounds),
   );
 

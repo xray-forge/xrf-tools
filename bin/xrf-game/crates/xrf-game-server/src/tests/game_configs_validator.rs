@@ -8,7 +8,7 @@ use xrf_error::XrfResult;
 use xrf_report::{CheckReport, Finding, Report, Status};
 use xrf_testing::GeneratedTree;
 
-use crate::host::game_definitions::GameDefinitions;
+use crate::host::game_definition_files::GameDefinitionFiles;
 use crate::host::game_file_system::GameFileSystem;
 use crate::validation::game_configs_validator::GameConfigsValidator;
 
@@ -22,7 +22,7 @@ const SYSTEM: &str = "\
 visual = hands\\missing
 ";
 
-/// A rifle inheriting its rate of fire, naming a hud nothing declares, and a medkit with a key not modelled.
+/// A rifle inheriting its rate of fire, naming a hud nothing declares.
 const ITEMS: &str = "\
 [wpn_base]
 rpm = fast
@@ -30,11 +30,6 @@ rpm = fast
 [wpn_ak74]:wpn_base
 class = WP_AK74
 hud = wpn_none_hud
-
-[medkit]
-class = S_FOOD
-eat_health = 0.5
-eat_max_power = 0.1
 ";
 
 /// Checks a tree generated as `name` holding `files`.
@@ -69,7 +64,6 @@ fn places_each_issue_at_the_line_that_writes_the_value() {
   )
   .expect("the configs are checked");
   let weapons: &CheckReport = check(&report, "weapons");
-  let effects: &CheckReport = check(&report, "effects");
 
   assert_eq!(report.status(), Status::Failed);
   assert_eq!(check(&report, "configs").status(), Status::Passed);
@@ -89,14 +83,6 @@ fn places_each_issue_at_the_line_that_writes_the_value() {
   assert!(
     has(weapons, "configs\\system.ltx:6", "[actor_hud_05] visual: "),
     "{weapons:?}"
-  );
-
-  assert_eq!(effects.status(), Status::Passed, "a warning refuses nothing");
-  assert_eq!(effects.findings().len(), 1);
-  assert!(!effects.findings()[0].is_failure());
-  assert!(
-    has(effects, "configs\\items.ltx:11", "[medkit] eat_max_power: "),
-    "{effects:?}"
   );
 }
 
@@ -126,9 +112,10 @@ fn names_the_included_file_a_syntax_error_is_in() {
   assert!(message.ends_with("(configs\\items.ltx)"), "{message}");
 }
 
-/// A definition nothing reads yet, a patch of one nothing declares, and a file beside them that is no definition file.
+/// A definition of a kind nothing reads, a patch of one nothing declares, and a file beside them that is no definition
+/// file.
 const DEFINITIONS: [(&str, &str); 3] = [
-  ("definitions/effects/base.ltx", "[effect.bleeding]\nkind = timed\n"),
+  ("definitions/ai/base.ltx", "[schedule.patrol]\nsteps = 4\n"),
   ("definitions/weapons.ltx", "\n![weapon.wpn_ak47]\nfire.rate = 600\n"),
   ("definitions/notes.txt", "[no definition"),
 ];
@@ -156,8 +143,8 @@ fn checks_the_definition_files_whether_or_not_the_configs_resolve() {
     assert!(
       has(
         definitions,
-        "definitions\\effects\\base.ltx:1",
-        "[effect.bleeding]: nothing reads"
+        "definitions\\ai\\base.ltx:1",
+        "[schedule.patrol]: nothing reads"
       ),
       "{definitions:?}"
     );
@@ -165,11 +152,43 @@ fn checks_the_definition_files_whether_or_not_the_configs_resolve() {
 }
 
 #[test]
+fn warns_of_items_the_configs_and_the_definitions_do_not_share() {
+  let configs: (&str, &str) = ("configs/system.ltx", "[medkit]\nclass = II_FOOD\n");
+  let undefined: Report = validate("undefined", &[configs]).expect("the tree is checked");
+  let misspelt: Report = validate(
+    "misspelt",
+    &[configs, ("definitions/items.ltx", "[item.medkti.usage]\nuses = 2\n")],
+  )
+  .expect("the tree is checked");
+
+  for report in [&undefined, &misspelt] {
+    let items: &CheckReport = check(report, "items");
+
+    assert_eq!(items.status(), Status::Passed);
+    assert!(
+      has(items, "system.ltx", "none of its 1 food and medicine sections"),
+      "{items:?}"
+    );
+  }
+
+  let definitions: &CheckReport = check(&misspelt, "definitions");
+
+  assert!(
+    has(
+      definitions,
+      "definitions\\items.ltx:1",
+      "[item.medkti]: no config section makes an item of this name; did you mean 'medkit'?"
+    ),
+    "{definitions:?}"
+  );
+}
+
+#[test]
 fn a_game_does_not_start_on_definitions_with_errors() {
   let load = |name: &str, files: &[(&str, &str)]| {
     let root: PathBuf = GeneratedTree::fill(&format!("game/definitions-{name}"), files).expect("the tree is written");
 
-    GameDefinitions::load(&GameFileSystem::mount(&root).expect("the tree mounts"))
+    GameDefinitionFiles::read(&GameFileSystem::mount(&root).expect("the tree mounts"), None)?.into_definitions()
   };
   let refusal: String = load("refused", &DEFINITIONS)
     .expect_err("the patch is refused")
@@ -180,7 +199,7 @@ fn a_game_does_not_start_on_definitions_with_errors() {
     "{refusal}"
   );
   assert!(
-    !refusal.contains("effect.bleeding"),
+    !refusal.contains("schedule.patrol"),
     "a warning refuses nothing: {refusal}"
   );
   assert!(load("warned", &DEFINITIONS[..1]).is_ok());

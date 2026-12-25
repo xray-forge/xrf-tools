@@ -11,6 +11,7 @@ use crate::inventory::inventory_stores::InventoryStores;
 use crate::item::item_config::ItemConfig;
 use crate::item::item_configs::ItemConfigs;
 use crate::item::item_usage::ItemUsage;
+use crate::item::item_uses::ItemUses;
 use crate::scene::inventory_scene_mut::InventorySceneMut;
 use crate::scene::inventory_world::InventoryWorld;
 
@@ -142,9 +143,10 @@ pub(crate) fn items() -> Arc<ItemConfigs> {
       ItemConfig {
         weight: 0.3,
         usage: Some(ItemUsage {
-          uses: 2,
+          uses: ItemUses::Limited(2),
           is_removed_when_spent: true,
           sound: Some(String::from("interface\\inv_food")),
+          effects: Vec::new(),
         }),
         ..ItemConfig::default()
       },
@@ -155,9 +157,10 @@ pub(crate) fn items() -> Arc<ItemConfigs> {
       ItemConfig {
         weight: 0.5,
         usage: Some(ItemUsage {
-          uses: 1,
+          uses: ItemUses::Limited(1),
           is_removed_when_spent: false,
           sound: None,
+          effects: Vec::new(),
         }),
         ..ItemConfig::default()
       },

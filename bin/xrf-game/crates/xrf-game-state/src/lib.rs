@@ -29,6 +29,7 @@ pub use crate::model::search::game_search_model_read::GameSearchModelRead;
 pub use crate::model::weapon::game_weapon_model::GameWeaponModel;
 pub use crate::model::weapon::game_weapon_model_read::GameWeaponModelRead;
 pub use crate::spawn::config::game_config_check::GameConfigCheck;
+pub use crate::spawn::game_definitions::GameDefinitions;
 pub use crate::spawn::game_ladders::GameLadders;
 pub use crate::spawn::game_spawn::GameSpawn;
 pub use crate::spawn::game_spawn_start::GameSpawnStart;

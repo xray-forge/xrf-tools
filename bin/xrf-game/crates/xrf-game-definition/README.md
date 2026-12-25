@@ -86,9 +86,10 @@ assert_eq!(weapons["wpn_ak74"].rate, 570.0);
 assert_eq!(weapons["wpn_ak74"].hud_scale, 1.0);
 ```
 
-A field is an `f32`, `u32`, `bool`, `String`, an enum deriving `DefinitionChoice`, a `DefinitionReference` to another
-definition, or a struct deriving `Definition`. `Option` lets it be left out and `Vec` makes it a list. The
-[derive's README](../xrf-game-definition-derive/README.md) lists the attributes.
+A field is an `f32`, `u8`, `u16`, `u32`, `bool`, `String`, an enum deriving `DefinitionChoice`, a `DefinitionReference`
+to another definition, or a struct deriving `Definition`. A type of another text implements `DefinitionValue`. `Option`
+lets a field be left out and `Vec` makes it a list. The [derive's README](../xrf-game-definition-derive/README.md) lists
+the attributes.
 
 A reference names the marker of its kind (`WeaponKind`), so a system refers to another's definitions without its struct.
 
@@ -98,8 +99,9 @@ A reference names the marker of its kind (`WeaponKind`), so a system refers to a
 
 - **A failure refuses the game**: a file that does not parse, a missing field, a value of the wrong type or out of
   bounds, a name nothing declares, a definition declared twice, or a patch of nothing.
-- **A warning passes**: a field or a kind nothing reads, told with the nearest name, or a patch undoing what is not
-  there.
+  A system adds its own with `DefinitionLoader::push_failure`, such as two fields that do not go together.
+- **A warning passes**: a field or a kind nothing reads, told with the nearest name, a part's header with nothing under
+  it, or a patch undoing what is not there. A system adds its own with `DefinitionLoader::push_warning`.
 
 While a file does not parse, the loader does not report missing names, since that file may hold them.
 

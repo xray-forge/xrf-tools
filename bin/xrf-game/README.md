@@ -113,16 +113,16 @@ settled, for example `start all`, `pause on`, `step 1`, `travel jupiter`, `statu
 ### Checking configs
 
 `xrf-game validate-configs --root <path> [--json]` reads the tree's configs with the readers a new game uses, and
-lists everything they object to in one run. It checks that `system.ltx` resolves, then the weapons and the effects, and
-last the definition files.
+lists everything they object to in one run. It checks that `system.ltx` resolves, then the weapons and the items,
+and last the definition files.
 
 ```text
 configs\weapons\w_ak74.ltx:41: failure: [wpn_ak74] hud: names [wpn_ak74_hud2], which no config declares
-configs\misc\items.ltx:120: warning: [medkit] eat_max_power: stamina has no maximum to raise yet
+definitions\items\consumables.ltx:12: warning: [effect.medkit] durration: nothing reads it; did you mean 'duration'?
 configs: passed, 0 failures, 0 warnings, 43.7ms
 weapons: failed, 1 failures, 0 warnings, 14.0ms
-effects: passed, 0 failures, 1 warnings, 1.1ms
-definitions: passed, 0 failures, 0 warnings, 0.1ms
+items: passed, 0 failures, 0 warnings, 2.4ms
+definitions: passed, 0 failures, 1 warnings, 0.3ms
 ```
 
 - The file and line are where the value is written: the parent's line for an inherited value, the section's header for
@@ -140,8 +140,14 @@ A game started on configs that fail still starts: it logs the failures and plays
 files fail does not start, and its error lists every failure.
 
 Definition files are every `.ltx` under the tree's `definitions` directory, written as
-[xrf-game-definition](crates/xrf-game-definition/README.md) describes. No system reads a kind from them yet, so each
-definition is a warning that nothing reads it.
+[xrf-game-definition](crates/xrf-game-definition/README.md) describes. The game takes from them, and from nowhere else:
+
+- `effect`: what is put on a creature ([xrf-game-effects](crates/xrf-game-effects/README.md));
+- `item`: how an item is used and what a use puts on ([xrf-game-inventory](crates/xrf-game-inventory/README.md)). The
+  rest of an item is still read from its section of `system.ltx`.
+
+`xrf-cli gamedata import-definitions <gamedata> --dest <gamedata>/definitions` writes them from a tree's X-Ray configs.
+In a tree without them no food or medicine can be used, which the log warns of at the start.
 
 ## Controls
 

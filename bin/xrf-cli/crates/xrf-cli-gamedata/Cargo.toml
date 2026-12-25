@@ -2,7 +2,7 @@
 name = "xrf-cli-gamedata"
 version = "0.1.0"
 publish = false
-description = "XRF command line: the gamedata commands, listing, verifying, decompiling, compiling and comparing whole gamedata"
+description = "XRF command line: the gamedata commands, listing, verifying, decompiling, compiling, comparing and importing whole gamedata"
 authors = ["Neloreck"]
 edition.workspace = true
 rust-version.workspace = true
@@ -13,10 +13,12 @@ serde = { workspace = true }
 xrf-asset-pipeline = { workspace = true }
 xrf-cli-core = { workspace = true }
 xrf-collections = { workspace = true }
+xrf-definition-import = { workspace = true }
 xrf-engine-target = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-gamedata = { workspace = true }
+xrf-ltx-project = { workspace = true }
 xrf-output = { workspace = true }
 xrf-report = { workspace = true }
 xrf-units = { workspace = true }

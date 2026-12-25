@@ -60,7 +60,7 @@ impl LoopModelRead<GameState> for GameConditionModelRead {
             .iter()
             .filter_map(|effect| {
               Some(GameEffectModel {
-                key: state.static_data.effects.get(effect.effect)?.key.clone(),
+                key: String::from(state.static_data.effects.get_name(effect.effect)?),
                 remaining: effect.remaining,
                 stacks: effect.stacks,
               })

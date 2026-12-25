@@ -61,7 +61,7 @@ pub struct GameStaticData {
   pub(crate) perception: PerceptionConfigs,
   /// Every attribute creatures have, the built-in ones alone until scripts declare more.
   pub attributes: AttributeRegistry,
-  /// Every effect the game knows and what each eatable item puts on.
+  /// Every effect the game knows.
   pub effects: EffectDefinitions,
   /// The speeds walking creatures' cycles are chosen by and the death motions they draw from.
   pub(crate) animation: AnimationConfig,

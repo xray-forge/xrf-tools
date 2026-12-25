@@ -32,6 +32,7 @@ xrf-game-collision = { workspace = true }
 xrf-game-config = { workspace = true }
 xrf-game-contract = { workspace = true }
 xrf-game-death = { workspace = true }
+xrf-game-definition = { workspace = true }
 xrf-game-effects = { workspace = true }
 xrf-game-graph = { workspace = true }
 xrf-game-health = { workspace = true }
@@ -60,6 +61,7 @@ xrf-visual = { workspace = true }
 
 [dev-dependencies]
 xrf-bench = { workspace = true }
+xrf-definition-import = { workspace = true }
 xrf-game-body = { workspace = true, features = ["fixtures"] }
 xrf-game-collision = { workspace = true, features = ["fixtures"] }
 xrf-game-sound = { workspace = true, features = ["fixtures"] }

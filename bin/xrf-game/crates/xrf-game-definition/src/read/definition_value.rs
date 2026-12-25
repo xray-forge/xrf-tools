@@ -33,17 +33,24 @@ impl DefinitionValue for f32 {
   }
 }
 
-impl DefinitionValue for u32 {
-  fn describe() -> DefinitionValueType {
-    DefinitionValueType::Whole
-  }
+/// Reads each of these types from a whole number it holds.
+macro_rules! impl_whole_value {
+  ($($whole:ty),+) => {
+    $(impl DefinitionValue for $whole {
+      fn describe() -> DefinitionValueType {
+        DefinitionValueType::Whole
+      }
 
-  fn parse(text: &str) -> Result<Self, String> {
-    text
-      .parse()
-      .map_err(|_| format!("'{text}' is no whole number from 0 to {}", Self::MAX))
-  }
+      fn parse(text: &str) -> Result<Self, String> {
+        text
+          .parse()
+          .map_err(|_| format!("'{text}' is no whole number from 0 to {}", Self::MAX))
+      }
+    })+
+  };
 }
+
+impl_whole_value!(u8, u16, u32);
 
 impl DefinitionValue for bool {
   fn describe() -> DefinitionValueType {

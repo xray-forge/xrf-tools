@@ -73,6 +73,30 @@ impl DefinitionLoader {
     definitions
   }
 
+  /// Fails definition `name` of `T`'s kind for what only the system reading it knows is wrong, such as two fields that
+  /// do not go together, at the line that writes the field at `path`, else at the definition's own.
+  pub fn push_failure<T: DefinitionType>(&mut self, name: &str, path: &str, message: impl Into<String>) {
+    let key: DefinitionKey = Self::create_key::<T>(name);
+
+    if let Some(entry) = self.tree.get(&key) {
+      self
+        .issues
+        .push(DefinitionIssue::of_field(entry.locate(path), &key, path, message));
+    }
+  }
+
+  /// Warns of definition `name` of `T`'s kind as a whole, for what only the system reading it knows is odd, such as
+  /// one nothing in the game is made by.
+  pub fn push_warning<T: DefinitionType>(&mut self, name: &str, message: impl Into<String>) {
+    let key: DefinitionKey = Self::create_key::<T>(name);
+
+    if let Some(entry) = self.tree.get(&key) {
+      self
+        .issues
+        .push(DefinitionIssue::of_definition(&entry.location, &key, message).into_warning());
+    }
+  }
+
   /// Checks what only the whole game shows, once every kind is read, and returns every issue in the order of the files:
   /// a name nothing declares is a failure, a kind nothing read a warning.
   pub fn finish(mut self) -> DefinitionIssues {
@@ -119,5 +143,13 @@ impl DefinitionLoader {
 
     self.issues.sort();
     self.issues
+  }
+
+  /// The key of `T`'s definition `name`.
+  fn create_key<T: DefinitionType>(name: &str) -> DefinitionKey {
+    DefinitionKey {
+      kind: String::from(<T::Kind as DefinitionKind>::NAME),
+      name: String::from(name),
+    }
   }
 }

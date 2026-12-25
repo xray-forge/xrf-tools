@@ -24,7 +24,7 @@ impl CommandDeclaration for GameInventoryUseCommand {
   const NAME: &'static str = "use";
   const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
   const ABOUT: &'static str = "has a living owner eat, drink or apply a held item at the next tick: one of its uses \
-    taken, its effects put on, an item spent released where its section says so";
+    taken, its effects put on, an item spent released where its definition says so";
 
   type Availability = Development;
   type Arguments = GameInventoryUseArguments;

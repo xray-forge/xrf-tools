@@ -26,13 +26,17 @@ impl DefinitionTree {
     let mut tree: Self = Self::default();
 
     for (layer, files) in layers.into_iter().enumerate() {
-      let (patches, declarations): (Vec<DefinitionFilePart>, Vec<DefinitionFilePart>) = files
+      let parts: Vec<DefinitionFilePart> = files
         .into_iter()
         .flat_map(|file| Self::drop_repeats(file.parts, issues))
-        .partition(|part| part.is_patch);
+        .collect();
+      let bare: Vec<DefinitionFilePart> = parts.iter().filter(|part| part.is_bare()).cloned().collect();
+      let (patches, declarations): (Vec<DefinitionFilePart>, Vec<DefinitionFilePart>) =
+        parts.into_iter().partition(|part| part.is_patch);
 
       tree.declare(layer, declarations, issues);
       tree.patch(patches, is_complete, issues);
+      tree.check_bare(&bare, issues);
     }
 
     for (kind, entries) in &tree.kinds {
@@ -77,7 +81,7 @@ impl DefinitionTree {
     }
   }
 
-  fn get(&self, key: &DefinitionKey) -> Option<&DefinitionEntry> {
+  pub(crate) fn get(&self, key: &DefinitionKey) -> Option<&DefinitionEntry> {
     self.kinds.get(&key.kind)?.get(&key.name)
   }
 
@@ -152,6 +156,28 @@ impl DefinitionTree {
             },
           );
         }
+      }
+    }
+  }
+
+  /// Warns of each of `bare`, headers of a part with no line under them, whose part no other line writes either: it
+  /// reads as left out, which its author did not mean. One of a definition another file declares is refused already.
+  fn check_bare(&self, bare: &[DefinitionFilePart], issues: &mut DefinitionIssues) {
+    for part in bare {
+      let is_left_out: bool = self
+        .get(&part.key)
+        .is_some_and(|entry| (part.is_patch || entry.location.file == part.location.file) && !entry.holds(&part.path));
+
+      if is_left_out {
+        issues.push(
+          DefinitionIssue::of_field(
+            &part.location,
+            &part.key,
+            &part.path,
+            "holds nothing, so it reads as left out",
+          )
+          .into_warning(),
+        );
       }
     }
   }

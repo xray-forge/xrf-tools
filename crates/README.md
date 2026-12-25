@@ -69,20 +69,21 @@ README is also its crate's rustdoc page.
 
 ### Game data, assets, and verification
 
-| Crate                                              | Purpose                                                     |
-| -------------------------------------------------- | ----------------------------------------------------------- |
-| [xrf-asset-pipeline](xrf-asset-pipeline/README.md) | Decompile a whole gamedata into rawdata and compile it back |
-| [xrf-character](xrf-character/README.md)           | Read NPC profiles and specific characters                   |
-| [xrf-gamedata](xrf-gamedata/README.md)             | Validate assembled game data and asset references           |
-| [xrf-icon-renderer](xrf-icon-renderer/README.md)   | Draw inventory icons from models, with no window            |
-| [xrf-item](xrf-item/README.md)                     | Read inventory items: their sort, icon, model and addons    |
-| [xrf-level-source](xrf-level-source/README.md)     | Open a compiled level for a host as data, part by part      |
-| [xrf-material](xrf-material/README.md)             | Resolve THM dependencies and shader alpha behavior          |
-| [xrf-object-visual](xrf-object-visual/README.md)   | Compile SDK `.object` files into models a renderer draws    |
-| [xrf-sprite](xrf-sprite/README.md)                 | Pack, unpack and check UI and inventory sprite sheets       |
-| [xrf-texture](xrf-texture/README.md)               | Build texture recipes and bump pairs, read and fit images   |
-| [xrf-visual](xrf-visual/README.md)                 | Prepare OGF geometry and animation data for viewers         |
-| [xrf-weapon](xrf-weapon/README.md)                 | Read the addons a weapon takes and the bones that show them |
+| Crate                                                    | Purpose                                                     |
+| -------------------------------------------------------- | ----------------------------------------------------------- |
+| [xrf-asset-pipeline](xrf-asset-pipeline/README.md)       | Decompile a whole gamedata into rawdata and compile it back |
+| [xrf-character](xrf-character/README.md)                 | Read NPC profiles and specific characters                   |
+| [xrf-gamedata](xrf-gamedata/README.md)                   | Validate assembled game data and asset references           |
+| [xrf-icon-renderer](xrf-icon-renderer/README.md)         | Draw inventory icons from models, with no window            |
+| [xrf-item](xrf-item/README.md)                           | Read inventory items: their sort, icon, model and addons    |
+| [xrf-definition-import](xrf-definition-import/README.md) | Write the native game's definitions from X-Ray configs      |
+| [xrf-level-source](xrf-level-source/README.md)           | Open a compiled level for a host as data, part by part      |
+| [xrf-material](xrf-material/README.md)                   | Resolve THM dependencies and shader alpha behavior          |
+| [xrf-object-visual](xrf-object-visual/README.md)         | Compile SDK `.object` files into models a renderer draws    |
+| [xrf-sprite](xrf-sprite/README.md)                       | Pack, unpack and check UI and inventory sprite sheets       |
+| [xrf-texture](xrf-texture/README.md)                     | Build texture recipes and bump pairs, read and fit images   |
+| [xrf-visual](xrf-visual/README.md)                       | Prepare OGF geometry and animation data for viewers         |
+| [xrf-weapon](xrf-weapon/README.md)                       | Read the addons a weapon takes and the bones that show them |
 
 ### Rendering
 

@@ -50,7 +50,6 @@ impl GameSessionRead {
     // Kept apart from the spawn, which the new game's read takes.
     let level_name: String = spawn.level.name.clone();
     let tree: &GameFileSystem = host.get_file_system();
-    let configs: &GameConfigs = host.get_configs();
     // The new game and the level's map read different files and share nothing until the state is put together, so
     // both read on the pool at once. The map reads well inside the start's time, so it reports under no stage of its
     // own.
@@ -63,7 +62,7 @@ impl GameSessionRead {
         || {
           GameSessionReadStage::Start.run(observer, || {
             xrf_profiler::scope!("load new game");
-            Self::read_start(tree, configs, spawn, seed)
+            Self::read_start(&host, spawn, seed)
           })
         },
       )
@@ -80,23 +79,20 @@ impl GameSessionRead {
     })
   }
 
-  /// Reads the new game's start from `spawn` with `configs` on `tree`, every draw keyed by `seed`, and logs what its
+  /// Reads the new game's start from `spawn` on `host`, every draw keyed by `seed`, and logs what its
   /// objects wear and trade.
   ///
   /// # Errors
   ///
   /// Returns the start's error.
-  fn read_start(
-    tree: &GameFileSystem,
-    configs: &GameConfigs,
-    spawn: GameSpawnStart,
-    seed: u64,
-  ) -> XrfResult<GameStart> {
+  fn read_start(host: &GameHost, spawn: GameSpawnStart, seed: u64) -> XrfResult<GameStart> {
+    let configs: &GameConfigs = host.get_configs();
     let start: GameStart = GameStart::read(GameStartParts {
       spawn,
       configs,
+      definitions: host.get_definitions(),
       characters: configs.read_characters(),
-      engine: tree.get_engine().engine,
+      engine: host.get_file_system().get_engine().engine,
       seed,
     })?;
 

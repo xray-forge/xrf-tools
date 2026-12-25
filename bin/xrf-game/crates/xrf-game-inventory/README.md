@@ -61,12 +61,14 @@ X-Ray's 3 s wait after a death is not kept.
 
 ## Using items
 
-`check_use` and `use_item` let a living owner use an eatable item it holds:
+`check_use` and `use_item` let a living owner use an item it holds whose definition says how, `[item.<section>.usage]`:
 
-- Uses come from `max_uses`, else `eat_portions_num`, else one; 255 means unlimited. Uses left are the item's condition
-  times its uses, a partial use counting as whole.
-- Each use takes one. A spent item is released if its section says `remove_after_use`, else kept at zero condition.
-- The `inventory.use` guard hook can refuse a use before it happens. The effects themselves are the game's.
+- `uses` is how many a new item holds, one unless given, or `unlimited`. Uses left are the item's condition times its
+  uses, a partial use counting as whole.
+- Each use takes one, save where they are unlimited. A spent item is released, or kept at zero condition where
+  `is_removed_when_spent` is false.
+- The `inventory.use` guard hook can refuse a use before it happens. The game puts on the `effects` it names, in order,
+  and plays its `sound`.
 
 ## Quick slots
 
