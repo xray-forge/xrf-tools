@@ -81,7 +81,7 @@ fn raises_a_rate_while_a_booster_lasts_in_real_seconds_then_takes_it_off() {
       target: PLAYER,
       effect: scene
         .definitions
-        .find("medkit:boost_health_restore")
+        .find("medkit_boost_health_restore")
         .expect("the medkit's booster"),
     })
   );
@@ -109,7 +109,7 @@ fn replaces_a_booster_of_one_kind_whatever_item_put_it_on() {
       target: PLAYER,
       effect: scene
         .definitions
-        .find("medkit:boost_health_restore")
+        .find("medkit_boost_health_restore")
         .expect("the medkit's booster"),
     })
   );

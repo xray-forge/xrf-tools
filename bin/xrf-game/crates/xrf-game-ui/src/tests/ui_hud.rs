@@ -41,7 +41,7 @@ fn paints_the_condition_bars_bottom_left_filled_by_their_share() {
       color: [0, 0, 255, 255],
       mark: Some(String::from("bleeding")),
     }],
-    effects: vec![String::from("bread:boost_health_restore 5 s")],
+    effects: vec![String::from("bread_boost_health_restore 5 s")],
     ..UiHud::default()
   };
   let vertices: Vec<Vertex> = paint(&hud);

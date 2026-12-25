@@ -30,6 +30,7 @@ pub use crate::encoding::state_encoder::StateEncoder;
 pub use crate::encoding::state_read_mode::StateReadMode;
 pub use crate::encoding::state_read_note::StateReadNote;
 pub use crate::encoding::state_reader::StateReader;
+pub use crate::reference::state_key::StateKey;
 pub use crate::reference::state_key_space::StateKeySpace;
 pub use crate::reference::state_keys::StateKeys;
 pub use crate::reference::state_resources::StateResources;

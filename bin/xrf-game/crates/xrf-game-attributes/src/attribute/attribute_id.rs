@@ -1,5 +1,5 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_archive::{Archived, StateReader, StateWriter};
+use xrf_game_archive::{Archived, StateKey, StateReader, StateWriter};
 
 /// A named condition value of creatures, Unreal's `FGameplayAttribute`: an index into the game's `AttributeRegistry`,
 /// the built-in ones fixed below in the registry's order and any a tree declares after them. The index holds only
@@ -9,16 +9,16 @@ pub struct AttributeId(u16);
 
 impl Archived for AttributeId {
   /// Writes its registry name to a save, and its index at its own width to the digest, as digests have always taken
-  /// it: a key's index digests as 32 bits.
+  /// it.
   fn write<W: StateWriter>(&self, writer: &mut W) {
     match writer.is_digest() {
       true => writer.write_u16(self.0),
-      false => writer.write_key(Self::SPACE, u32::from(self.0)),
+      false => writer.write_key(Self::SPACE, StateKey::fixed(u32::from(self.0))),
     }
   }
 
   fn read(reader: &mut StateReader<'_>) -> XrfResult<Self> {
-    let index: u32 = reader.read_key(Self::SPACE)?;
+    let index: u32 = reader.read_key(Self::SPACE)?.get_index();
 
     u16::try_from(index)
       .map(Self)

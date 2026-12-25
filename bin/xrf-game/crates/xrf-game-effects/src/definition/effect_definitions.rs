@@ -33,7 +33,7 @@ impl EffectDefinitions {
     let Ok(index) = u32::try_from(self.definitions.len()) else {
       return Err(EffectRefusal::Full { key: definition.key });
     };
-    let id: EffectId = EffectId::new(index);
+    let id: EffectId = EffectId::new(index, &definition.key);
 
     self.by_key.insert(definition.key.clone(), id);
     self.definitions.push(definition);
@@ -133,7 +133,10 @@ impl StateKeySpace for EffectDefinitions {
   }
 
   fn find_key(&self, index: u32) -> Option<&str> {
-    self.get(EffectId::new(index)).map(|definition| definition.key.as_str())
+    self
+      .definitions
+      .get(usize::try_from(index).ok()?)
+      .map(|definition| definition.key.as_str())
   }
 
   fn find_index(&self, key: &str) -> Option<u32> {

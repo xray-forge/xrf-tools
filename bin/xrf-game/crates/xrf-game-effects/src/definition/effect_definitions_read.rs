@@ -106,7 +106,7 @@ impl EffectDefinitions {
       };
 
       read.push(EffectDefinition {
-        key: format!("{name}:{key}"),
+        key: format!("{name}_{key}"),
         duration: EffectDuration::HasDuration(Duration::from_secs_f32(time.max(0.0))),
         changes: Vec::new(),
         modifiers: vec![modifier],

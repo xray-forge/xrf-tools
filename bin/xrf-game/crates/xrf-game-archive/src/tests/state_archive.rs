@@ -6,10 +6,12 @@ use xrf_spawn::ClsId;
 use crate::archived::archived::Archived;
 use crate::archived::state_handle::StateHandle;
 use crate::archived::state_writer::StateWriter;
+use crate::digest::digest_writer::DigestWriter;
 use crate::digest::state_hasher::StateHasher;
 use crate::encoding::state_encoder::StateEncoder;
 use crate::encoding::state_read_mode::StateReadMode;
 use crate::encoding::state_reader::StateReader;
+use crate::reference::state_key::StateKey;
 use crate::reference::state_keys::StateKeys;
 use crate::{Archived as ArchivedDerive, StateReadNote};
 
@@ -284,11 +286,11 @@ struct EffectRef(u32);
 
 impl Archived for EffectRef {
   fn write<W: StateWriter>(&self, writer: &mut W) {
-    writer.write_key("effects", self.0);
+    writer.write_key("effects", StateKey::fixed(self.0));
   }
 
   fn read(reader: &mut StateReader<'_>) -> xrf_error::XrfResult<Self> {
-    reader.read_key("effects").map(Self)
+    reader.read_key("effects").map(|key| Self(key.get_index()))
   }
 }
 
@@ -354,6 +356,23 @@ fn drops_an_entry_naming_a_key_the_game_no_longer_has() {
   let mut strict: StateReader<'_> = StateReader::new(&bytes, StateReadMode::Strict, &keys).expect("a name table");
 
   assert!(strict.read_whole::<Afflictions>().is_err());
+}
+
+/// A table that grew or was reordered moves an entry's index, never what the digest takes for it.
+#[test]
+fn digests_a_named_key_the_same_wherever_its_table_puts_it() {
+  let digest = |key: StateKey| {
+    let mut hasher: StateHasher = StateHasher::default();
+
+    DigestWriter::new(&mut hasher).write_key("effects", key);
+    hasher.get_hash()
+  };
+
+  assert_eq!(digest(StateKey::named(0, "psy")), digest(StateKey::named(7, "psy")));
+  assert_ne!(
+    digest(StateKey::named(0, "psy")),
+    digest(StateKey::named(0, "bleeding"))
+  );
 }
 
 /// One field of each form a save writes a value in.

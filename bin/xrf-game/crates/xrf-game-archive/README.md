@@ -61,7 +61,7 @@ create the object again.
   read. `Tolerant` gives a missing field its default, skips an unknown one, and records a `StateReadNote` for each. It
   checks every length against the bytes left and refuses a damaged save.
 - References into game data tables are saved by key through a `StateKeySpace`, collected in `StateKeys`, never by
-  index. The digest takes the index.
+  index. The digest takes a hash of the key's name, so a table that grew moves no digest of what was in it.
 - Shared resources loaded from files, such as a body's body model, are never saved. A load finds them again by key
   through `StateResources`.
 

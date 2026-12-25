@@ -73,7 +73,7 @@ fn refuses_what_would_change_nothing_and_a_key_taken() {
     definitions.add(instant("rate", vec![change(AttributeId::HEALTH_RESTORE)]), &registry),
     Err(EffectRefusal::NotChangeable {
       key: String::from("rate"),
-      attribute: String::from("health.restore"),
+      attribute: String::from("health_restore"),
     })
   );
   assert_eq!(
@@ -109,7 +109,7 @@ fn an_item_applies_the_definitions_kept_and_tells_those_refused() {
     "pill",
     vec![
       instant("pill", vec![change(AttributeId::HEALTH)]),
-      lasting("pill:power", AttributeId::POWER),
+      lasting("pill_power", AttributeId::POWER),
     ],
     &registry,
   );
@@ -118,6 +118,6 @@ fn an_item_applies_the_definitions_kept_and_tells_those_refused() {
   assert_eq!(definitions.get_item("pill"), [definitions.find("pill").expect("kept")]);
   assert_eq!(
     refused[0].to_string(),
-    "effect 'pill:power' modifies 'power', whose modifiers no system reads"
+    "effect 'pill_power' modifies 'power', whose modifiers no system reads"
   );
 }

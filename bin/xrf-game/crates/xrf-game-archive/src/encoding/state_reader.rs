@@ -8,6 +8,7 @@ use crate::encoding::state_read_mode::StateReadMode;
 use crate::encoding::state_read_note::StateReadNote;
 use crate::encoding::state_varint::StateVarint;
 use crate::encoding::state_wire::StateWire;
+use crate::reference::state_key::StateKey;
 use crate::reference::state_keys::StateKeys;
 use crate::reference::state_resources::StateResources;
 
@@ -182,19 +183,21 @@ impl<'a> StateReader<'a> {
     Ok(self.read_slice()?.to_vec())
   }
 
-  /// Reads a reference into the game data's table `space`, written by key, as its index in this game's table.
+  /// Reads a reference into the game data's table `space`, written by key, as the key of this game's table.
   ///
   /// # Errors
   ///
   /// When this game's table has no entry by the saved key.
-  pub fn read_key(&mut self, space: &str) -> XrfResult<u32> {
+  pub fn read_key(&mut self, space: &str) -> XrfResult<StateKey> {
     let key: &'a str = self.read_name()?;
 
-    self.keys.find_index(space, key).inspect_err(|_| {
+    let index: u32 = self.keys.find_index(space, key).inspect_err(|_| {
       if self.mode == StateReadMode::Tolerant {
         self.missing_key = Some((space.to_owned(), key.to_owned()));
       }
-    })
+    })?;
+
+    Ok(StateKey::named(index, key))
   }
 
   /// Reads one item of a list, set or map with `read`. A tolerant reader drops an item naming a key the game no longer

@@ -1,3 +1,5 @@
+use crate::reference::state_key::StateKey;
+
 /// What an [`crate::Archived`] value writes into, once for each writing: the digest, which takes values in order and
 /// ignores names and shape, or a save, which names each field and frames each nested value so a reader can skip it.
 /// Integers keep their width, as the digest hashes them by it; a save writes them as varints.
@@ -37,9 +39,9 @@ pub trait StateWriter {
 
   fn write_bytes(&mut self, value: &[u8]);
 
-  /// Writes `index` into the game data's table `space`, which a save names by its key so a table that grew or moved
-  /// keeps its meaning; the digest takes the index.
-  fn write_key(&mut self, space: &'static str, index: u32);
+  /// Writes `key` of the game data's table `space`, which a save names by its text so a table that grew or moved keeps
+  /// its meaning; the digest takes what the key digests as.
+  fn write_key(&mut self, space: &'static str, key: StateKey);
 
   /// Starts a struct, whose fields follow each after [`StateWriter::write_field`], up to [`StateWriter::end_struct`].
   fn begin_struct(&mut self);

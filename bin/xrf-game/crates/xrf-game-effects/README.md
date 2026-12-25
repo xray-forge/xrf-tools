@@ -24,7 +24,7 @@ An item's section names the effects using it applies (`EffectDefinitions::get_it
 `CEatableItem::UseBy` applies it:
 
 - one instant effect, keyed by the section, from its `eat_*` changes and `wounds_heal_perc`;
-- one lasting effect per booster above 0, keyed `<section>:<booster key>`, lasting `boost_time`. Boosters of a kind
+- one lasting effect per booster above 0, keyed `<section>_<booster key>`, lasting `boost_time`. Boosters of a kind
   share a stack group with the replace policy, so a new booster replaces the old one of its kind from any item.
 
 Immunity boosters lower the immunity; the others raise their rate, weight or protection.

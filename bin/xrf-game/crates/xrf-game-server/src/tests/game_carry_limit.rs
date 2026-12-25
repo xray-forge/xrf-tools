@@ -25,7 +25,7 @@ fn a_booster_raises_the_players_carry_limit_until_it_runs_out_in_real_time() {
     .set_creature(player_id(), ObjectCreature { health: 1.0 });
 
   let booster: EffectDefinition = EffectDefinition {
-    key: String::from("drug_booster:boost_max_weight"),
+    key: String::from("drug_booster_boost_max_weight"),
     duration: EffectDuration::HasDuration(STEP * 5),
     changes: Vec::new(),
     modifiers: vec![AttributeModifier {
@@ -83,7 +83,7 @@ fn a_booster_raises_the_players_carry_limit_until_it_runs_out_in_real_time() {
   assert_eq!(
     condition.effects,
     vec![GameEffectModel {
-      key: String::from("drug_booster:boost_max_weight"),
+      key: String::from("drug_booster_boost_max_weight"),
       remaining: Some(STEP * 4),
       stacks: 1,
     }]

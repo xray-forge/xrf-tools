@@ -27,7 +27,7 @@ fn reads_an_instant_effect_and_one_lasting_effect_a_booster_above_zero() {
   assert_eq!(bread[0].duration, EffectDuration::Instant);
   assert_eq!(bread[0].changes.len(), 1);
   assert_eq!(bread[0].changes[0].attribute, AttributeId::SATIETY);
-  assert_eq!(bread[1].key, "bread:boost_health_restore");
+  assert_eq!(bread[1].key, "bread_boost_health_restore");
   assert_eq!(bread[1].duration, EffectDuration::HasDuration(Duration::from_secs(5)));
   assert_eq!(bread[1].stacking.group, "boost_health_restore");
   assert_eq!(bread[1].stacking.policy, StackPolicy::Replace);
@@ -46,7 +46,7 @@ fn reads_a_medkit_with_boosters_alone_and_lowers_an_immunity_by_its_booster() {
       .iter()
       .map(|definition| definition.key.as_str())
       .collect::<Vec<_>>(),
-    ["medkit:boost_health_restore", "medkit:boost_bleeding_restore"]
+    ["medkit_boost_health_restore", "medkit_boost_bleeding_restore"]
   );
   assert_eq!(blockade[0].modifiers[0].attribute, AttributeId::IMMUNITY_TELEPATIC);
   assert!((blockade[0].modifiers[0].magnitude + 0.05).abs() < f32::EPSILON);

@@ -5,7 +5,7 @@
 //! failure names each such write.
 
 use xrf_collections::{BTreeMap, BTreeSet};
-use xrf_game_archive::{Archived, DigestWriter, StateHasher, StateWriter};
+use xrf_game_archive::{Archived, DigestWriter, StateHasher, StateKey, StateWriter};
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
@@ -278,8 +278,8 @@ impl StateWriter for RowWalk {
     self.feed(|writer| writer.write_bytes(value), None);
   }
 
-  fn write_key(&mut self, space: &'static str, index: u32) {
-    self.feed(|writer| writer.write_key(space, index), None);
+  fn write_key(&mut self, space: &'static str, key: StateKey) {
+    self.feed(|writer| writer.write_key(space, key), None);
   }
 
   fn begin_struct(&mut self) {

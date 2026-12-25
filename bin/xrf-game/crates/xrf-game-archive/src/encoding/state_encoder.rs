@@ -4,6 +4,7 @@ use xrf_error::{XrfError, XrfResult};
 use crate::archived::state_writer::StateWriter;
 use crate::encoding::state_varint::StateVarint;
 use crate::encoding::state_wire::StateWire;
+use crate::reference::state_key::StateKey;
 use crate::reference::state_keys::StateKeys;
 
 /// A save's writing: a name table, then the value, each field under a header naming it by its index in the table and
@@ -194,8 +195,8 @@ impl StateWriter for StateEncoder<'_> {
     frame.extend_from_slice(value);
   }
 
-  fn write_key(&mut self, space: &'static str, index: u32) {
-    let name: u64 = match self.keys.find_key(space, index) {
+  fn write_key(&mut self, space: &'static str, key: StateKey) {
+    let name: u64 = match self.keys.find_key(space, key.get_index()) {
       Ok(key) => self.intern(key),
       Err(error) => {
         self.error.get_or_insert(error);

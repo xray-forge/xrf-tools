@@ -3,6 +3,7 @@ use xrf_collections::HashMap;
 use crate::archived::state_writer::StateWriter;
 use crate::digest::digest_writer::DigestWriter;
 use crate::digest::state_hasher::StateHasher;
+use crate::reference::state_key::StateKey;
 
 /// A digest kept for each field apart, by its path of names from the root (`world.stores.movers`), beside the whole
 /// digest of the same values: two states that digest apart tell which fields they part in. Each value is taken as the
@@ -240,8 +241,8 @@ impl StateWriter for FieldDigests {
     self.feed(|writer| writer.write_bytes(value));
   }
 
-  fn write_key(&mut self, space: &'static str, index: u32) {
-    self.feed(|writer| writer.write_key(space, index));
+  fn write_key(&mut self, space: &'static str, key: StateKey) {
+    self.feed(|writer| writer.write_key(space, key));
   }
 
   fn begin_struct(&mut self) {

@@ -161,12 +161,12 @@ fn shows_the_players_condition_as_bars_under_its_lasting_effects_health_marked_w
     bleeding: 0.02,
     effects: vec![
       GameEffectModel {
-        key: String::from("bread:boost_health_restore"),
+        key: String::from("bread_boost_health_restore"),
         remaining: Some(Duration::from_millis(4_200)),
         stacks: 1,
       },
       GameEffectModel {
-        key: String::from("vodka:boost_radiation_restore"),
+        key: String::from("vodka_boost_radiation_restore"),
         remaining: None,
         stacks: 2,
       },
@@ -192,8 +192,8 @@ fn shows_the_players_condition_as_bars_under_its_lasting_effects_health_marked_w
   assert_eq!(
     hud.effects,
     vec![
-      String::from("bread:boost_health_restore 5 s"),
-      String::from("vodka:boost_radiation_restore x2"),
+      String::from("bread_boost_health_restore 5 s"),
+      String::from("vodka_boost_radiation_restore x2"),
     ]
   );
 
@@ -238,7 +238,7 @@ fn leaves_out_the_crosshair_or_every_indicator_hidden_the_hands_being_no_part_of
     radiation: 0.0,
     bleeding: 0.0,
     effects: vec![GameEffectModel {
-      key: String::from("vodka:boost_radiation_restore"),
+      key: String::from("vodka_boost_radiation_restore"),
       remaining: None,
       stacks: 1,
     }],
