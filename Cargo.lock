@@ -9410,6 +9410,7 @@ dependencies = [
  "xrf-game-command",
  "xrf-game-console",
  "xrf-game-contract",
+ "xrf-game-definition",
  "xrf-game-devtools",
  "xrf-game-endpoint",
  "xrf-game-hooks",

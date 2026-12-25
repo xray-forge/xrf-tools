@@ -1,0 +1,36 @@
+# Definitions
+
+What the game is made of is written in `.ltx` files, anywhere under a tree's `definitions` directory. These pages list
+every kind of definition the game reads and every field of each. The game wrote them from the code that reads the files,
+so they hold for the build that wrote them.
+
+## Writing one
+
+```ltx
+[item.my_vest]
+class = E_STLK
+category = outfits_light
+slot = 7
+weight = 5
+cost = 3000
+
+[armor.my_vest]
+bullets.hit_fraction = 0.5
+bullets.plates.1.bones = bip01_spine, bip01_spine1
+bullets.plates.1.armor = 0.3
+
+[armor.my_vest.protection]
+burn = 0.1
+```
+
+- A header is the kind, then the definition's own name: lowercase letters, digits, `_` and `-`.
+- An item that protects or fires is two definitions of one name: its `item`, and its `armor` or `weapon`.
+- A dot goes one level deeper, in a header or in a field. `protection.burn` under `[armor.my_vest]` means the same.
+- A list of values stands on one line, split by commas. A list of records is numbered from 1 with no gap.
+- `;` and `//` start a comment. A text holding either stands in quotes.
+- A header starting with `!` changes a definition declared already: `![armor.my_vest]`. Without the mark, a second
+  definition of one name is refused.
+
+A template names every field of its kind. Copy it into `definitions`, name the definition, fill in what is left empty,
+and take the `;` off the other fields you want. `xrf-game validate-configs --root <tree>` then tells every mistake with
+its file and line.

@@ -38,6 +38,7 @@ The game takes a verb and its own arguments, as `xrf-cli` does. With no verb it 
 | `xrf-game console [file\|-]`                 | Console lines from a file or standard input against games with no window; answers on standard output. See below.              |
 | `xrf-game validate-configs [--json]`         | The tree's configs checked with no game or window; prints each issue with its file and line. See below.                       |
 | `xrf-game export-shaders [directory]`        | The built-in shaders written as `.wgsl` files (default: `gamedata\shaders\xrf` under the tree), then exits.                   |
+| `xrf-game export-definition-docs <dir>`      | How to write each kind of [definition file](#definition-files): a page and a commented template, written to `<dir>`.          |
 | `xrf-game help [--json]`                     | This help, or with `--json` the game's description.                                                                           |
 
 Options go after the verb. `--root <path>` names the game tree for every verb that reads one: an installation with
@@ -62,10 +63,9 @@ archives, a directory of volumes, or loose `gamedata`; it defaults to the direct
 | `--development`          | window                    | Runs as a development run: development commands and options are taken. The default in `dev` and `dev-optimized` builds.                         |
 | `--no-development`       | window                    | Runs as a release run, refusing development commands and options. The default in a release build. The last of the two wins.                     |
 
-The window options go with the menu, `start`, `load` and `replay`. `verify`, `console`, `validate-configs` and
-`export-shaders` open no window and take none of them, except that `console` takes `--development` and
-`--no-development`. Without `--mcp` or
-`--listen`, the game reads no endpoint input and opens no port.
+The window options go with the menu, `start`, `load` and `replay`. The other verbs open no window and take none of them,
+except that `console` takes `--development` and `--no-development`. Without `--mcp` or `--listen`, the game reads no
+endpoint input and opens no port.
 
 A release run refuses development features:
 
@@ -139,6 +139,8 @@ definitions: passed, 0 failures, 1 warnings, 0.3ms
 A game started on configs that fail still starts: it logs the failures and plays on with defaults. One whose definition
 files fail does not start, and its error lists every failure.
 
+### Definition files
+
 Definition files are every `.ltx` under the tree's `definitions` directory, written as
 [xrf-game-definition](crates/xrf-game-definition/README.md) describes. The game takes from them, and from nowhere else:
 
@@ -148,6 +150,16 @@ Definition files are every `.ltx` under the tree's `definitions` directory, writ
 - `armor`: what an outfit or helmet protects its wearer from ([xrf-game-health](crates/xrf-game-health/README.md));
 - `weapon`, `weapon_hud` and `ammo`: everything of a firearm, how it is drawn in the player's hands, and what a round
   does to its shot ([xrf-game-weapons](crates/xrf-game-weapons/README.md)).
+
+`xrf-game export-definition-docs <dir>` writes how to write each of them, from the declarations the game reads the files
+by. It needs no tree:
+
+- `index.md`: how any definition is written, with every kind;
+- `<kind>.md`: every field of the kind, with what it takes, its bounds and unit, and what leaving it out means;
+- `templates/<kind>.ltx`: a definition to copy, its required fields left empty and every other a comment at its default.
+
+It writes over files of the same names. Keep `<dir>` out of a tree's `definitions`, where the game would read the
+templates.
 
 `xrf-cli gamedata import-definitions <gamedata> --dest <gamedata>/definitions` writes them from a tree's X-Ray configs.
 A tree without them has no items, armour or firing weapons, which the log warns of at the start.

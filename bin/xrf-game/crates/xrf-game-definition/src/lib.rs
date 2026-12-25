@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 
+pub(crate) mod documentation;
 pub(crate) mod issue;
 pub(crate) mod load;
 pub(crate) mod read;
@@ -15,6 +16,8 @@ extern crate self as xrf_game_definition;
 
 pub use xrf_game_definition_derive::{Definition, DefinitionChoice};
 
+pub use crate::documentation::definition_document::DefinitionDocument;
+pub use crate::documentation::definition_documentation::DefinitionDocumentation;
 pub use crate::issue::definition_issue::DefinitionIssue;
 pub use crate::issue::definition_issues::DefinitionIssues;
 pub use crate::issue::definition_location::DefinitionLocation;
@@ -30,6 +33,7 @@ pub use crate::schema::definition_bounds::DefinitionBounds;
 pub use crate::schema::definition_choice_value::DefinitionChoiceValue;
 pub use crate::schema::definition_field_schema::DefinitionFieldSchema;
 pub use crate::schema::definition_kind::DefinitionKind;
+pub use crate::schema::definition_kind_schema::DefinitionKindSchema;
 pub use crate::schema::definition_presence::DefinitionPresence;
 pub use crate::schema::definition_schema::DefinitionSchema;
 pub use crate::schema::definition_shape::DefinitionShape;

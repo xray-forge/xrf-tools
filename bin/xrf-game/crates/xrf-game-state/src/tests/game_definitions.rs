@@ -1,6 +1,8 @@
 use xrf_definition_import::DefinitionImport;
 use xrf_game_config::ConfigFile;
-use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
+use xrf_game_definition::{
+  DefinitionDocument, DefinitionDocumentation, DefinitionIssue, DefinitionLayer, DefinitionLoader, DefinitionSource,
+};
 use xrf_game_health::ArmorDefinition;
 use xrf_game_inventory::ItemUses;
 use xrf_game_weapons::WeaponDefinition;
@@ -400,4 +402,66 @@ fn warns_of_an_outfit_with_no_armour_and_of_armour_no_outfit_is() {
       "outfits.ltx:6: warning: [armor.coat]: is no outfit's or helmet's, so nothing in the game is protected by it",
     ]
   );
+}
+
+/// Reads `text` alone and holds that nothing is wrong with it but the fields left empty, returning their lines.
+fn read_left_empty(path: &str, text: &str) -> Vec<String> {
+  let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
+    files: vec![DefinitionSource {
+      path: String::from(path),
+      bytes: text.as_bytes().to_vec(),
+    }],
+  }]);
+
+  GameDefinitions::read(&mut loader, None);
+
+  loader
+    .finish()
+    .iter()
+    .map(|issue: &DefinitionIssue| {
+      let line: Option<&str> = text
+        .lines()
+        .enumerate()
+        .find(|(index, _)| issue.to_string().starts_with(&format!("{path}:{}: failure", index + 1)))
+        .map(|(_, line)| line);
+
+      line
+        .filter(|line| line.ends_with(" ="))
+        .map(String::from)
+        .unwrap_or_else(|| panic!("{issue}"))
+    })
+    .collect()
+}
+
+/// A template goes stale in no field: what it writes and what it only offers are all read by the game.
+#[test]
+fn reads_every_field_the_template_of_each_kind_writes() {
+  let documents: Vec<DefinitionDocument> = DefinitionDocumentation::write("", &GameDefinitions::list_kinds());
+  let templates: Vec<&DefinitionDocument> = documents
+    .iter()
+    .filter(|document| document.path.starts_with("templates/"))
+    .collect();
+
+  assert_eq!(templates.len(), 6);
+
+  for DefinitionDocument { path, text } in templates {
+    let required: Vec<&str> = text
+      .lines()
+      .filter(|line| !line.starts_with(';') && line.ends_with(" ="))
+      .collect();
+    let offered: String = text
+      .lines()
+      .map(|line| {
+        let field: &str = line.trim_start_matches("; ");
+
+        match field.split_once(" =") {
+          Some((name, _)) if !name.contains(' ') => format!("{field}\n"),
+          _ => format!("{line}\n"),
+        }
+      })
+      .collect();
+
+    assert_eq!(read_left_empty(path, text), required, "{path}");
+    read_left_empty(path, &offered);
+  }
 }

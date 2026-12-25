@@ -19,7 +19,7 @@ pub struct ItemDefinition {
   /// The sort of item lists show it among.
   #[field(default = "other")]
   pub category: ItemCategory,
-  /// The string its name is translated from; without it, it is shown by its section's name.
+  /// The string its name is translated from; without it, it is shown by its definition's name.
   pub name: Option<String>,
   /// The string its description is translated from.
   pub description: Option<String>,
@@ -34,7 +34,8 @@ pub struct ItemDefinition {
   pub weight: f32,
   /// Its price before a trader's own terms.
   pub cost: u32,
-  /// The one slot it fits, numbered from 1; without it, it fits none.
+  /// The one slot it fits: 1 knife, 2 pistol, 3 rifle, 4 grenade, 5 binoculars, 6 bolt, 7 outfit, 8 PDA, 9 detector,
+  /// 10 torch, 11 artefact, 12 helmet, 13 backpack. Without it, it fits none.
   #[field(min = 1)]
   pub slot: Option<u8>,
   /// Whether it may hang on the belt.

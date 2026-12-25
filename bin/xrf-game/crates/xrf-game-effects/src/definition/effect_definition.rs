@@ -6,8 +6,8 @@ use crate::definition::attribute_change::AttributeChange;
 use crate::definition::effect_duration::EffectDuration;
 use crate::definition::effect_stacking::EffectStacking;
 
-/// What an effect does to the creature it is put on, Unreal's `UGameplayEffect` asset. Saves and scripts know it by its
-/// definition's name.
+/// What is put on a creature: a medkit's healing, what food gives, a drug's protection. Saves and scripts know it by
+/// its definition's name.
 #[derive(Clone, Debug, Definition, PartialEq)]
 #[definition(kind = EffectKind)]
 pub struct EffectDefinition {

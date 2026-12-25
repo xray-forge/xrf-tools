@@ -54,8 +54,8 @@ impl GameRun {
   /// # Errors
   ///
   /// Returns an error for a missing tree, a save or recording that does not read, a game started for the bridge that
-  /// does not open (`GameSession::open`), a window, renderer, loop or endpoint that cannot start, or the `help` verb,
-  /// which answers before any run.
+  /// does not open (`GameSession::open`), a window, renderer, loop or endpoint that cannot start, or the
+  /// `export-definition-docs` or `help` verb, which answers before any run.
   pub fn run(plan: &GameLaunchPlan, directories: &GameDirectories, log: GameLog) -> XrfResult<GameRunEnd> {
     let window: &GameWindowOptions = match &plan.run {
       GameLaunchRun::Verify(replay) => return Self::run_headless(plan, directories, replay),
@@ -78,7 +78,9 @@ impl GameRun {
 
         return Ok(GameRunEnd::Quit(GameQuitReason::ShadersExported));
       }
-      GameLaunchRun::Help { .. } => return Err(XrfError::internal("the help verb answers before any run starts")),
+      GameLaunchRun::ExportDefinitionDocs { .. } | GameLaunchRun::Help { .. } => {
+        return Err(XrfError::internal("the verb answers before any run starts"));
+      }
       GameLaunchRun::Menu { window, .. }
       | GameLaunchRun::Start { window, .. }
       | GameLaunchRun::Load { window, .. }

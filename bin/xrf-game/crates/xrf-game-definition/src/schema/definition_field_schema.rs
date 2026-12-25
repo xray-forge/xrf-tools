@@ -3,6 +3,7 @@ use crate::read::definition_value::DefinitionValue;
 use crate::schema::definition_bounds::DefinitionBounds;
 use crate::schema::definition_presence::DefinitionPresence;
 use crate::schema::definition_shape::DefinitionShape;
+use crate::schema::definition_value_type::DefinitionValueType;
 
 /// One field a definition or a part of one holds.
 #[derive(Clone, Copy, Debug)]
@@ -57,5 +58,49 @@ impl DefinitionFieldSchema {
   #[must_use]
   pub fn with_bounds(self, bounds: DefinitionBounds) -> Self {
     Self { bounds, ..self }
+  }
+
+  /// Whether what holds it does not read without it: a value with no default, or a part holding one.
+  pub(crate) fn is_required(&self) -> bool {
+    self.presence == DefinitionPresence::Required
+      && match self.shape {
+        DefinitionShape::Part(part) => part().is_required(),
+        _ => true,
+      }
+  }
+
+  /// Returns what one `value` of the field may be, for a person: `number from 0 to 1, in metres`.
+  pub(crate) fn describe_value(&self, value: DefinitionValueType) -> String {
+    let mut text: String = match value {
+      DefinitionValueType::Number | DefinitionValueType::NumberOrChoice(_) => String::from("number"),
+      DefinitionValueType::Whole => String::from("whole number"),
+      DefinitionValueType::Vector => String::from("three numbers split by commas"),
+      DefinitionValueType::Flag => String::from("true or false"),
+      DefinitionValueType::Text => String::from("text"),
+      DefinitionValueType::Choice(_) => String::from("one word"),
+      DefinitionValueType::Reference(kind) => format!("name of {kind}"),
+    };
+
+    if self.bounds != DefinitionBounds::UNBOUNDED {
+      let each: &str = if value == DefinitionValueType::Vector {
+        ", each"
+      } else {
+        ""
+      };
+
+      text.push_str(&format!("{each} {}", self.bounds));
+    }
+
+    if let Some(unit) = self.unit {
+      text.push_str(&format!(", in {unit}"));
+    }
+
+    if let DefinitionValueType::NumberOrChoice(choices) = value {
+      for choice in choices {
+        text.push_str(&format!(", or {}", choice.name));
+      }
+    }
+
+    text
   }
 }

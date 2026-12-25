@@ -4,6 +4,7 @@ mod game_console;
 mod game_crash_report;
 mod game_crate_tiers;
 mod game_declared_commands;
+mod game_definition_docs;
 mod game_description;
 mod game_directories;
 mod game_launch_plan;

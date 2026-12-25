@@ -4,14 +4,15 @@ Usage: xrf-game [OPTIONS]
        xrf-game <VERB>
 
 Commands:
-  start             Starts a new game from a spawn at once, as the console's `start` does
-  load              Opens a game from a save file at once, as the saves window opens one with no game running
-  replay            Replays a recording in the window, then plays on unless told to end at its end
-  verify            Replays a recording to its end with no window, renderer, audio, settings or control endpoint, fast-forwarded, the exit code its verdict
-  console           Runs console lines from a file or standard input against games with no window, answering on standard output
-  validate-configs  Checks the tree's configs with no game, exiting 3 when one fails
-  export-shaders    Writes the shaders compiled into the game as `.wgsl` files and quits
-  help              Prints this help; with `--json`, the game's description: its command line and console commands, their arguments and answers as JSON Schema
+  start                   Starts a new game from a spawn at once, as the console's `start` does
+  load                    Opens a game from a save file at once, as the saves window opens one with no game running
+  replay                  Replays a recording in the window, then plays on unless told to end at its end
+  verify                  Replays a recording to its end with no window, renderer, audio, settings or control endpoint, fast-forwarded, the exit code its verdict
+  console                 Runs console lines from a file or standard input against games with no window, answering on standard output
+  validate-configs        Checks the tree's configs with no game, exiting 3 when one fails
+  export-shaders          Writes the shaders compiled into the game as `.wgsl` files and quits
+  export-definition-docs  Writes how to write definition files: a page and a commented template for each kind the game reads
+  help                    Prints this help; with `--json`, the game's description: its command line and console commands, their arguments and answers as JSON Schema
 
 Options:
       --root <ROOT>

@@ -93,6 +93,7 @@ impl GameLaunchPlan {
       | GameLaunchRun::Console { .. }
       | GameLaunchRun::ValidateConfigs { .. }
       | GameLaunchRun::ExportShaders { .. }
+      | GameLaunchRun::ExportDefinitionDocs { .. }
       | GameLaunchRun::Help { .. } => Ok(None),
       GameLaunchRun::Start {
         spawn,

@@ -106,6 +106,13 @@ A reference names the marker of its kind (`WeaponKind`), so a system refers to a
 
 While a file does not parse, the loader does not report missing names, since that file may hold them.
 
+## Documentation
+
+A kind's struct is its documentation: every field's doc comment, type, default, bounds and unit. The derive refuses a
+field with no doc comment. `DefinitionDocumentation::write` turns the kinds a loader read
+(`DefinitionLoader::list_kinds`) into an index, a Markdown page for each and a commented template for each. Write the
+comments for the people who write definitions.
+
 ## Checks
 
 Run `cargo test --locked -p xrf-game-definition -p xrf-game-definition-derive`.

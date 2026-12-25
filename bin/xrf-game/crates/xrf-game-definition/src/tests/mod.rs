@@ -1,3 +1,4 @@
+mod documentation;
 mod files;
 mod fixtures;
 mod layers;

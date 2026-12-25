@@ -5,7 +5,7 @@ use crate::arguments::game_development_arguments::GameDevelopmentArguments;
 use crate::arguments::game_window_input_argument::GameWindowInputArgument;
 
 /// What a windowed run takes for its window, its control endpoint and its settings, as the menu and each verb opening a
-/// window take it; `verify` and `export-shaders` open none and take none of it.
+/// window take it; any other opens none and takes none of it.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Args)]
 pub struct GameWindowArguments {
   /// Serves control endpoint requests over standard input and output, as the MCP bridge (`xrf-game-mcp`) starts the

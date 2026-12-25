@@ -14,6 +14,11 @@ pub struct DefinitionSchema {
 }
 
 impl DefinitionSchema {
+  /// Whether a part of it cannot be left out, as some field it holds has to be written.
+  pub(crate) fn is_required(&self) -> bool {
+    self.fields.iter().any(DefinitionFieldSchema::is_required)
+  }
+
   /// Checks that a field stands at `path` and holds a text.
   pub(crate) fn check_path(&self, path: &str) -> Result<(), DefinitionPathError> {
     let (name, rest) = path

@@ -1,8 +1,7 @@
 use xrf_game_attributes::AttributeId;
 use xrf_game_definition::Definition;
 
-/// An instant change an effect makes once, a stored attribute's in the creature's row, an owned one's by the system
-/// that keeps it.
+/// A change an effect makes once, as it is put on.
 #[derive(Clone, Copy, Debug, Definition, PartialEq)]
 pub struct AttributeChange {
   /// The attribute it changes.

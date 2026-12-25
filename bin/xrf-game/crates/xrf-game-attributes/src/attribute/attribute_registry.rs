@@ -91,7 +91,7 @@ impl AttributeRegistry {
     ),
     AttributeDefinition::configured(
       "immunity_explosion",
-      "The factor a explosion hit's power is taken by",
+      "The factor an explosion hit's power is taken by",
       AttributeRange::NON_NEGATIVE,
     ),
     AttributeDefinition::configured(

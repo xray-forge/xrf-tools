@@ -4,8 +4,7 @@ use xrf_game_definition::Definition;
 use crate::attribute::attribute_id::AttributeId;
 use crate::modifier::modifier_operation::ModifierOperation;
 
-/// One change an active effect makes to an attribute's current value while it lasts, Unreal's `FGameplayModifierInfo`;
-/// the base is never written, so the change ends with its effect.
+/// A change an effect makes to an attribute for as long as it lasts, and which ends with it.
 #[derive(Clone, Copy, Debug, PartialEq, Archived, Definition)]
 pub struct AttributeModifier {
   /// The attribute it changes.

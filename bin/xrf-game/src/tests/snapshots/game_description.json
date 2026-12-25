@@ -862,7 +862,7 @@
       },
       {
         "name": "validate-configs",
-        "about": "Checks the tree's configs with no game, exiting 3 when one fails\n\nReads the tree's configs as a new game reads them, with no game, window or settings, and prints every issue on standard output with the file and line that write the value. Checks the weapons and the effects. Exits 0 when nothing fails, warnings aside, 3 when something does, and 1 when the tree cannot be checked.",
+        "about": "Checks the tree's configs with no game, exiting 3 when one fails\n\nReads the tree's configs as a new game reads them, with no game, window or settings, and prints every issue on standard output with the file and line that write the value. Exits 0 when nothing fails, warnings aside, 3 when something does, and 1 when the tree cannot be checked.",
         "arguments": [],
         "options": [
           {
@@ -943,6 +943,34 @@
             "required": false,
             "availability": "release"
           },
+          {
+            "name": "help",
+            "help": "Print help",
+            "value_name": null,
+            "possible_values": [],
+            "default": null,
+            "flag": true,
+            "required": false,
+            "availability": "release"
+          }
+        ]
+      },
+      {
+        "name": "export-definition-docs",
+        "about": "Writes how to write definition files: a page and a commented template for each kind the game reads",
+        "arguments": [
+          {
+            "name": "directory",
+            "help": "Directory the files are written to, over any of the same names: `index.md`, a page for each kind, and `templates` holding a template for each. Keep it out of a tree's `definitions`, where the game would read the templates as definitions",
+            "value_name": "DIRECTORY",
+            "possible_values": [],
+            "default": null,
+            "flag": false,
+            "required": true,
+            "availability": "release"
+          }
+        ],
+        "options": [
           {
             "name": "help",
             "help": "Print help",

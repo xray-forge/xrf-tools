@@ -7,6 +7,7 @@ use xrf_game_state::GameRules;
 use crate::arguments::game_arguments::GameArguments;
 use crate::arguments::game_verb_argument::GameVerbArgument;
 use crate::arguments::verb::game_console_arguments::GameConsoleArguments;
+use crate::arguments::verb::game_export_definition_docs_arguments::GameExportDefinitionDocsArguments;
 use crate::arguments::verb::game_export_shaders_arguments::GameExportShadersArguments;
 use crate::arguments::verb::game_load_arguments::GameLoadArguments;
 use crate::arguments::verb::game_recording_arguments::GameRecordingArguments;
@@ -180,6 +181,11 @@ impl GameLaunchPlan {
         root: tree.root,
         is_caching: !tree.no_cache,
         run: GameLaunchRun::ExportShaders { directory },
+      }),
+      GameVerbArgument::ExportDefinitionDocs(GameExportDefinitionDocsArguments { directory }) => Ok(Self {
+        root: None,
+        is_caching: true,
+        run: GameLaunchRun::ExportDefinitionDocs { directory },
       }),
       GameVerbArgument::Help { json } => Ok(Self {
         root: None,

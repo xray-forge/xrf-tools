@@ -47,6 +47,7 @@ xrf-fs = { workspace = true }
 xrf-game-command = { workspace = true }
 xrf-game-console = { workspace = true }
 xrf-game-contract = { workspace = true }
+xrf-game-definition = { workspace = true }
 xrf-game-endpoint = { workspace = true }
 xrf-game-movement = { workspace = true }
 xrf-game-platform = { workspace = true }

@@ -20,6 +20,7 @@ pub use crate::arguments::game_window_input_argument::GameWindowInputArgument;
 pub use crate::crash::game_crash_handler::GameCrashHandler;
 pub use crate::crash::game_crash_report::GameCrashReport;
 pub use crate::crash::game_crash_reports::GameCrashReports;
+pub use crate::description::game_definition_docs::GameDefinitionDocs;
 pub use crate::description::game_describer::GameDescriber;
 pub use crate::directories::game_directories::GameDirectories;
 pub use crate::launch::game_launch_endpoint::GameLaunchEndpoint;

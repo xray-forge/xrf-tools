@@ -1,6 +1,7 @@
 use clap::Subcommand;
 
 use crate::arguments::verb::game_console_arguments::GameConsoleArguments;
+use crate::arguments::verb::game_export_definition_docs_arguments::GameExportDefinitionDocsArguments;
 use crate::arguments::verb::game_export_shaders_arguments::GameExportShadersArguments;
 use crate::arguments::verb::game_load_arguments::GameLoadArguments;
 use crate::arguments::verb::game_replay_arguments::GameReplayArguments;
@@ -32,11 +33,13 @@ pub enum GameVerbArgument {
   /// Checks the tree's configs with no game, exiting 3 when one fails
   ///
   /// Reads the tree's configs as a new game reads them, with no game, window or settings, and prints every issue on
-  /// standard output with the file and line that write the value. Checks the weapons and the effects. Exits 0 when
-  /// nothing fails, warnings aside, 3 when something does, and 1 when the tree cannot be checked.
+  /// standard output with the file and line that write the value. Exits 0 when nothing fails, warnings aside, 3
+  /// when something does, and 1 when the tree cannot be checked.
   ValidateConfigs(GameValidateConfigsArguments),
   /// Writes the shaders compiled into the game as `.wgsl` files and quits
   ExportShaders(GameExportShadersArguments),
+  /// Writes how to write definition files: a page and a commented template for each kind the game reads
+  ExportDefinitionDocs(GameExportDefinitionDocsArguments),
   /// Prints this help; with `--json`, the game's description: its command line and console commands, their arguments
   /// and answers as JSON Schema
   Help {

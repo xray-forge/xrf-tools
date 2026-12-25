@@ -5,7 +5,7 @@ use crate::config::weapon_pdm::WeaponPdm;
 /// How wide a weapon's shots scatter.
 #[derive(Clone, Debug, Definition, PartialEq)]
 pub struct WeaponDispersionDefinition {
-  /// Its own part, at full condition.
+  /// How wide it scatters by itself, at full condition.
   #[field(min = 0, unit = "degrees")]
   pub base: f32,
   /// How many times `base` is added once it is fully worn.

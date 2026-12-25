@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_config::{ConfigFile, SectionNames};
-use xrf_game_definition::DefinitionLoader;
+use xrf_game_definition::{DefinitionKindSchema, DefinitionLoader};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_health::{ArmorDefinition, ArmorDefinitions};
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions};
@@ -43,6 +43,14 @@ impl GameDefinitions {
       weapons: Arc::new(weapons),
       armors: Arc::new(armors),
     }
+  }
+
+  /// Lists every kind [`read`](Self::read) reads, by name, with what its definitions hold.
+  pub fn list_kinds() -> Vec<DefinitionKindSchema> {
+    let mut loader: DefinitionLoader = DefinitionLoader::new(&[]);
+
+    Self::read(&mut loader, None);
+    loader.list_kinds()
   }
 
   /// Warns of a firearm `weapons` does not say the fire of, and of a weapon no item is.

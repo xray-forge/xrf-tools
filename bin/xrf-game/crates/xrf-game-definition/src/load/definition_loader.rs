@@ -1,12 +1,15 @@
-use xrf_collections::{BTreeMap, BTreeSet};
+use xrf_collections::BTreeMap;
 use xrf_text::EditDistance;
 
 use crate::issue::definition_issue::DefinitionIssue;
 use crate::issue::definition_issues::DefinitionIssues;
+use crate::read::definition_part::DefinitionPart;
 use crate::read::definition_reader::DefinitionReader;
 use crate::read::definition_reference_use::DefinitionReferenceUse;
 use crate::read::definition_type::DefinitionType;
 use crate::schema::definition_kind::DefinitionKind;
+use crate::schema::definition_kind_schema::DefinitionKindSchema;
+use crate::schema::definition_schema::DefinitionSchema;
 use crate::source::definition_file::DefinitionFile;
 use crate::source::definition_layer::DefinitionLayer;
 use crate::tree::definition_key::DefinitionKey;
@@ -21,8 +24,8 @@ pub struct DefinitionLoader {
   tree: DefinitionTree,
   issues: DefinitionIssues,
   references: Vec<DefinitionReferenceUse>,
-  /// The kinds read so far.
-  kinds: BTreeSet<&'static str>,
+  /// What each kind read so far holds.
+  kinds: BTreeMap<&'static str, &'static DefinitionSchema>,
   /// Whether every file read. Where one did not, what seems missing may be in it.
   is_complete: bool,
 }
@@ -47,7 +50,7 @@ impl DefinitionLoader {
       tree: DefinitionTree::merge(files, is_complete, &mut issues),
       issues,
       references: Vec::new(),
-      kinds: BTreeSet::new(),
+      kinds: BTreeMap::new(),
       is_complete,
     }
   }
@@ -57,7 +60,7 @@ impl DefinitionLoader {
     let kind: &'static str = <T::Kind as DefinitionKind>::NAME;
     let mut definitions: BTreeMap<String, T> = BTreeMap::new();
 
-    self.kinds.insert(kind);
+    self.kinds.insert(kind, <T as DefinitionPart>::describe());
 
     for (name, entry) in self.tree.list_kind(kind) {
       let key: DefinitionKey = DefinitionKey {
@@ -71,6 +74,15 @@ impl DefinitionLoader {
     }
 
     definitions
+  }
+
+  /// Returns every kind read so far, by name.
+  pub fn list_kinds(&self) -> Vec<DefinitionKindSchema> {
+    self
+      .kinds
+      .iter()
+      .map(|(name, schema)| DefinitionKindSchema { name, schema })
+      .collect()
   }
 
   /// Fails definition `name` of `T`'s kind for what only the system reading it knows is wrong, such as two fields that
@@ -119,8 +131,8 @@ impl DefinitionLoader {
       }
     }
 
-    for kind in self.tree.list_kinds().filter(|kind| !self.kinds.contains(kind)) {
-      let advice: String = EditDistance::find_closest(kind, self.kinds.iter().copied())
+    for kind in self.tree.list_kinds().filter(|kind| !self.kinds.contains_key(kind)) {
+      let advice: String = EditDistance::find_closest(kind, self.kinds.keys().copied())
         .map(|closest| format!("; did you mean '{closest}'?"))
         .unwrap_or_default();
 

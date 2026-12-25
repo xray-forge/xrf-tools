@@ -6,10 +6,10 @@ use std::sync::Arc;
 use std::{io, thread};
 
 use xrf_cpu_check::CpuCheck;
-use xrf_error::XrfResult;
+use xrf_error::{XrfError, XrfResult};
 use xrf_game::{
-  GameCrashHandler, GameCrashReports, GameDescriber, GameDirectories, GameLaunchPlan, GameLaunchRun, GameLog,
-  GameLogSetup, GameRun,
+  GameCrashHandler, GameCrashReports, GameDefinitionDocs, GameDescriber, GameDirectories, GameLaunchPlan,
+  GameLaunchRun, GameLog, GameLogSetup, GameRun,
 };
 use xrf_game_presentation::GameRunEnd;
 use xrf_game_wire::GameLaunch;
@@ -44,8 +44,18 @@ fn run() -> ExitCode {
   };
 
   // A verb answers in place of a game, before the log, the crash handler or the game's directories start.
-  if let GameLaunchRun::Help { is_json } = plan.run {
-    return match GameDescriber::write_help(&mut io::stdout().lock(), is_json) {
+  let answered: Option<XrfResult<()>> = match &plan.run {
+    GameLaunchRun::Help { is_json } => {
+      Some(GameDescriber::write_help(&mut io::stdout().lock(), *is_json).map_err(XrfError::from))
+    }
+    GameLaunchRun::ExportDefinitionDocs { directory } => {
+      Some(GameDefinitionDocs::write(directory, &mut io::stdout().lock()))
+    }
+    _ => None,
+  };
+
+  if let Some(answered) = answered {
+    return match answered {
       Ok(()) => ExitCode::SUCCESS,
       #[expect(
         clippy::print_stderr,

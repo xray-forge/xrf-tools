@@ -1,4 +1,6 @@
-use xrf_game_definition::{DefinitionValue, DefinitionValueType};
+use std::sync::LazyLock;
+
+use xrf_game_definition::{DefinitionChoiceValue, DefinitionValue, DefinitionValueType};
 use xrf_spawn::{AlifeClass, ClsId};
 use xrf_text::EditDistance;
 
@@ -23,11 +25,42 @@ impl ItemClass {
   fn list() -> impl Iterator<Item = ClsId> {
     ClsId::all().filter(|class| AlifeClass::from_cls_id(class).is_inventory_item())
   }
+
+  /// Returns what an item of `class` is, for the person choosing one.
+  fn describe_class(class: &ClsId) -> &'static str {
+    match AlifeClass::from_cls_id(class) {
+      AlifeClass::CseAlifeItemAmmo => "Rounds, or a grenade a launcher fires",
+      AlifeClass::CseAlifeItemArtefact => "An artefact",
+      AlifeClass::CseAlifeItemBolt => "The bolt",
+      AlifeClass::CseAlifeItemCustomOutfit => "An outfit",
+      AlifeClass::CseAlifeItemDetector => "A detector of artefacts",
+      AlifeClass::CseAlifeItemDocument => "A document",
+      AlifeClass::CseAlifeItemExplosive => "A thing that can blow up",
+      AlifeClass::CseAlifeItemGrenade => "A grenade thrown by hand",
+      AlifeClass::CseAlifeItemHelmet => "A helmet",
+      AlifeClass::CseAlifeItemPda => "A PDA",
+      AlifeClass::CseAlifeItemTorch => "The torch",
+      AlifeClass::CseAlifeItemWeapon => "A knife",
+      AlifeClass::CseAlifeItemWeaponMagazined => "A weapon fed from a magazine, or binoculars",
+      AlifeClass::CseAlifeItemWeaponMagazinedWGl => "A weapon fed from a magazine that may carry a grenade launcher",
+      AlifeClass::CseAlifeItemWeaponShotgun => "A weapon loaded a round at a time",
+      _ => "A plain item: food, a medkit, a scope, a quest thing",
+    }
+  }
 }
 
 impl DefinitionValue for ItemClass {
   fn describe() -> DefinitionValueType {
-    DefinitionValueType::Text
+    static CHOICES: LazyLock<Vec<DefinitionChoiceValue>> = LazyLock::new(|| {
+      ItemClass::list()
+        .map(|class| DefinitionChoiceValue {
+          name: class.get_class_name(),
+          help: ItemClass::describe_class(&class),
+        })
+        .collect()
+    });
+
+    DefinitionValueType::Choice(&CHOICES)
   }
 
   /// Reads a class by its own name alone, never by another spelling X-Ray's configs know it by.

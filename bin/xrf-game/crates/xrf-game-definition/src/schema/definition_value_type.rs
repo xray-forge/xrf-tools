@@ -23,6 +23,14 @@ pub enum DefinitionValueType {
 }
 
 impl DefinitionValueType {
+  /// Returns the words it takes, each with what it means; none for a type that takes any other text.
+  pub fn get_choices(&self) -> &'static [DefinitionChoiceValue] {
+    match self {
+      Self::Choice(choices) | Self::NumberOrChoice(choices) => choices,
+      _ => &[],
+    }
+  }
+
   /// Returns why `text` is none of a choice's words, naming the one it is a typo of, else all of them.
   pub fn describe_mismatch(&self, text: &str) -> String {
     let Self::Choice(values) = self else {

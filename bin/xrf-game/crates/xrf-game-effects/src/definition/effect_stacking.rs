@@ -2,8 +2,7 @@ use xrf_game_definition::Definition;
 
 use crate::definition::stack_policy::StackPolicy;
 
-/// Which effects stand in for each other on a creature, Unreal's stacking by target and Baldur's Gate 3's `StackId`:
-/// one active effect a group, applied by its policy.
+/// What putting an effect on does where one of its group is on the creature already: only one of a group stays on.
 #[derive(Clone, Debug, Definition, Eq, PartialEq)]
 pub struct EffectStacking {
   /// The name effects of one group share; without it an effect stands in for itself alone.
