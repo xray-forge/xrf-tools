@@ -196,7 +196,7 @@ const STEAM_AUDIO_MACOS_FILES = [
  */
 function createJoltArchive(name, hash, target, files) {
   return {
-    url: `https://github.com/pockerhead/oxijolt/releases/download/v1.6.0/${name}.tar.gz`,
+    url: `https://github.com/pockerhead/oxijolt/releases/download/v2.0.1/${name}.tar.gz`,
     hash,
     files: { [target]: files.map(([file, fileHash]) => ({ member: `${name}/${file}`, file, hash: fileHash })) },
   };
@@ -347,7 +347,7 @@ const ARCHIVED_TOOLS = [
     ],
   },
   {
-    // Jolt Physics 5.6.0 through joltc, as `oxijolt-sys` 1.6.0's release builds them, an archive for each target (its
+    // Jolt Physics 5.7.0 through joltc, as `oxijolt-sys` 2.0.1's release builds them, an archive for each target (its
     // prebuilt list, `prebuilt.txt`, pins their hashes). `JOLTC_LIB_DIR` (`.cargo/config.toml`) points the build here,
     // so it neither downloads nor runs CMake, and refuses to build where nothing is fetched. The Visual C++ one is
     // built with AVX2 and FMA, so it needs a CPU with them. They move in step with `oxijolt`'s version in
@@ -355,16 +355,16 @@ const ARCHIVED_TOOLS = [
     name: "jolt",
     archives: [
       createJoltArchive(
-        "oxijolt-sys-1.6.0-x86_64-pc-windows-msvc-debug-renderer",
-        "a44f7421a7540a0ff8464ed8ca91e695006ae761b006ea0da2fcb00abf23d7c2",
+        "oxijolt-sys-2.0.1-x86_64-pc-windows-msvc-debug-renderer",
+        "306557390fcd42e1b08d3ecef25844a482ff1de08280f004c4a17b88a4297434",
         "win32-x64",
         [
-          ["lib/Jolt.lib", "824ac6a9f759f0b09676baff733fb758461cc585044bc234cb82f9241b9d279b"],
-          ["lib/joltc.lib", "70bc9f329904f7215a87d03a961eb7823bc0cbafa99ab74d5f7f68111447b9ee"],
-          ["include/joltc.h", "c96b072e1c5f1baa40658a70ac604468525ba2adb79a33b926f948bcaebe1db9"],
+          ["lib/Jolt.lib", "b4b1512500f05b34fcb6d0cd692bce2155ae0656ba8da4827c041b3a8fef47f6"],
+          ["lib/joltc.lib", "2ddddeebfcf3adc1114a30bfd1481dc9c3ff6020e7d1ea3e1fcc16a7973fa24a"],
+          ["include/joltc.h", "8f9145d7ac0a3778e0cee2dfa227a077cf1ea71959964eaf423b693a9731b926"],
           ["include/joltc_ext.h", "ff01db494338e8c658ec06e8ec4fd4928ea36c4dde799295a0a5d4ee6ab477ec"],
-          ["oxijolt-sys-manifest.txt", "e38a58a89488c2c7aa66aff15bc542489ee25a3540ba00da4cbffd8e07deae37"],
-          ["PROVENANCE.txt", "cb3defbd29bbf3daac071c9ba9d2b95e74197821f4879b61dddf958861c65ac6"],
+          ["oxijolt-sys-manifest.txt", "cd27992488c92dc88c94946133461f6f66484313747316ad2f6b2e359950cd79"],
+          ["PROVENANCE.txt", "5d735c36f29fcf11963cf7544c5ab557a01a41066c9b30377b1a3d217a62a963"],
           ["LICENSE-MIT", "99c484fc2089a910258d328ce3081fd8801252d1a31562b72713b9c8dcc290df"],
           ["LICENSE-APACHE", "e03ba41d7fab20700769fe4118bab50d800cb74f990353a05d2f5fff1c228363"],
           ["licenses/joltc-LICENSE", "34feedb17b9792e6044c302c60fe9d9394f2b5a49f535c77f72f401e8f4c93e3"],
@@ -372,16 +372,16 @@ const ARCHIVED_TOOLS = [
         ]
       ),
       createJoltArchive(
-        "oxijolt-sys-1.6.0-aarch64-apple-darwin-debug-renderer",
-        "d03be3a14ec831106ef9539f4921397055e4f16195f699a78f0e7ff96b47e1c5",
+        "oxijolt-sys-2.0.1-aarch64-apple-darwin-debug-renderer",
+        "17b7c36c2a4ca7f047b20e966fdd2a222100f01967b2073d2e4881a4b0b9decf",
         "darwin-arm64",
         [
-          ["lib/libJolt.a", "d88798e443562d4d66f9b34f614095b77b590c59c3aeb0290aa10455c7f78521"],
-          ["lib/libjoltc.a", "19e1928f1195b738f4cd51d917836a19016840fbaa53bf4278744d688d2dba69"],
-          ["include/joltc.h", "5b6e2ca74170bb0c7760463e965f9958691a15bbf7b80ffd005886c9895759a7"],
+          ["lib/libJolt.a", "2aaa28171f59977217aa179caf55d79f7ae65fee2dd96b897033a589a745b20b"],
+          ["lib/libjoltc.a", "a54292310b9eec2b69b5c7a85eb4b0bc817488389f59f4c2ff84e4e44e612d67"],
+          ["include/joltc.h", "4887e062e60ea6debc5dcacef79cbf1faa1a045c7141e1941dc6e106dfbdaa5d"],
           ["include/joltc_ext.h", "c82736fad45f921e5fb7dfc70b44852a375476d04348add29f25af8a207b0a38"],
-          ["oxijolt-sys-manifest.txt", "6ce7628c06926623c60d738af2a49d6d9a7d7cd45f80e8e911e1f6f3f6f4ba54"],
-          ["PROVENANCE.txt", "e80dbbdcc4f2424bd4d8438b9f2250386d32c4ba38bc72427a82cf21ff510007"],
+          ["oxijolt-sys-manifest.txt", "0276e2c932b60f4a12d83356ed47622446c5d7b3a490339c4173e7a1d154aecd"],
+          ["PROVENANCE.txt", "2dfb5d80b78f8ad3fbbcc22749c325ccfdc735f26366b1f9998ab6a8449ae3a5"],
           ["LICENSE-MIT", "f36989bfe584863fa00d5ca49306d40af070f49903c9b55d5fc2f7a5b9ca746a"],
           ["LICENSE-APACHE", "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1"],
           ["licenses/joltc-LICENSE", "afdd2e799fae375a71ce7ff6addb35b77f064c19321593aa869a662c2dc213b1"],

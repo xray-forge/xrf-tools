@@ -4161,18 +4161,18 @@ dependencies = [
 
 [[package]]
 name = "oxijolt"
-version = "1.6.0+jolt-5.6.0"
+version = "2.0.1+jolt-5.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0b3fdc26c5669aa620ba2f620211d9f441df4fdaa9348c82efe025dd7fbc8b3a"
+checksum = "9f339821f682f4d59c7a1810477981b12c2eb522fade95de3737e567ee1bc32f"
 dependencies = [
  "oxijolt-sys",
 ]
 
 [[package]]
 name = "oxijolt-sys"
-version = "1.6.0+jolt-5.6.0"
+version = "2.0.1+jolt-5.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9fa134ca843d82f8c1bef1b60e036452010ffc7bda2e728176d7391dc937d891"
+checksum = "024b01e08f3ca3c4c3836efd82d8f6f9606755bca80d2fda5f8849f3d03ad471"
 dependencies = [
  "anyhow",
  "cmake",

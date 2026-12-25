@@ -14,7 +14,7 @@ path = "src/lib.rs"
 # Without its `prebuilt` feature, so the build never downloads: `.cargo/config.toml` points `JOLTC_LIB_DIR` at the
 # library `cargo make fetch-sdks` places in `.sdks/jolt`, which the build script takes first. `debug-renderer` matches
 # that library, whose manifest the build script checks.
-oxijolt = { version = "=1.6.0", default-features = false, features = ["debug-renderer"] }
+oxijolt = { version = "=2.0.1", default-features = false, features = ["debug-renderer"] }
 log = { workspace = true }
 xrf-chunk = { workspace = true }
 xrf-collections = { workspace = true }
