@@ -188,8 +188,8 @@ impl SequenceWriter {
     picture: RenderCapture,
     flags: &SequenceGBufferFlags,
   ) -> TauriResult {
-    let due: SequenceSample = self.sum.as_ref().map_or_else(
-      || SequenceSample {
+    let due: SequenceSample = self.sum.as_ref().map_or(
+      SequenceSample {
         index: self.outcome.times.len() as u32,
         sample: 0,
       },

@@ -382,7 +382,7 @@ impl WalkMode {
       .map(|material| (material.get_contact_speed(fall, slide), material))
       .max_by(|a, b| a.0.total_cmp(&b.0))?;
 
-    (speed > self.crash_speed_min).then(|| MovementCrash {
+    (speed > self.crash_speed_min).then_some(MovementCrash {
       power: (speed - self.crash_speed_min) / (self.crash_speed_max - self.crash_speed_min),
       speed,
       is_injurious: material.is_injurious,

@@ -102,7 +102,7 @@ impl LightAnimItem {
 
   /// How long the animation runs, in seconds, which is its frames over its own rate.
   pub fn get_duration_seconds(&self) -> Option<f32> {
-    (self.fps > 0.0).then(|| self.frame_count as f32 / self.fps)
+    (self.fps > 0.0).then_some(self.frame_count as f32 / self.fps)
   }
 
   /// The keys as `CLAItem::Keys` holds them once `ELightAnimLibrary::Load` has read them: by signed frame, a frame
