@@ -29,6 +29,7 @@ modes = single, automatic
 
 - Names are lowercase letters, digits, `_` and `-`.
 - A list of values stands on one line, split by commas. A list of records is numbered from 1 with no gap.
+- A position, a turn or a colour is three numbers split by commas: `position = 0.02, -0.01, 0.15`.
 - A text may stand in quotes, which lets it hold `;` or `//`. A text in a list holds no comma, quoted or not.
 - A file is UTF-8, and one file writes a whole definition. There is no `#include`, parent or deletion.
 
@@ -86,10 +87,10 @@ assert_eq!(weapons["wpn_ak74"].rate, 570.0);
 assert_eq!(weapons["wpn_ak74"].hud_scale, 1.0);
 ```
 
-A field is an `f32`, `u8`, `u16`, `u32`, `bool`, `String`, an enum deriving `DefinitionChoice`, a `DefinitionReference`
-to another definition, or a struct deriving `Definition`. A type of another text implements `DefinitionValue`. `Option`
-lets a field be left out and `Vec` makes it a list. The [derive's README](../xrf-game-definition-derive/README.md) lists
-the attributes.
+A field is an `f32`, `u8`, `u16`, `u32`, `bool`, `String`, a `Vec3`, an enum deriving `DefinitionChoice`, a
+`DefinitionReference` to another definition, or a struct deriving `Definition`. A type of another text implements
+`DefinitionValue`. `Option` lets a field be left out and `Vec` makes it a list. The
+[derive's README](../xrf-game-definition-derive/README.md) lists the attributes.
 
 A reference names the marker of its kind (`WeaponKind`), so a system refers to another's definitions without its struct.
 

@@ -19,7 +19,7 @@ The derive takes a struct with named fields and writes both what it holds (`Defi
 `#[field(..)]` takes:
 
 - `default = ..`: what a value left out reads as, a literal written as the file would write it.
-- `min`, `max`: the bounds of a number, or of each number of a list. `above` and `below` leave the bound itself out.
+- `min`, `max`: the bounds of a number, or of each number of a list or a vector. `above` and `below` leave the bound itself out.
 - `unit = ".."`: what the number counts, such as `"metres"`.
 
 ## `DefinitionChoice`

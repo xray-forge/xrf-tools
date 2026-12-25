@@ -1,11 +1,14 @@
+use xrf_game_definition::Definition;
 use xrf_math::glam::Vec3;
 
-/// Where a weapon's first-person model fires from, as `hud_item_measures::load` reads it: a point in one of its bones'
-/// space, which its flame, smoke and flash stand at.
-#[derive(Clone, Debug, PartialEq)]
+/// Where a weapon's first-person model fires from: a point in one of its bones' space, which its flame, smoke and flash
+/// stand at. xray16: `hud_item_measures::load`.
+#[derive(Clone, Debug, Definition, PartialEq)]
 pub struct WeaponFirePoint {
-  /// The bone (`fire_bone`, `wpn_body` where it names none).
+  /// The bone it moves with.
+  #[field(default = "wpn_body")]
   pub bone: String,
-  /// The point in the bone's space, in engine space (`fire_point`).
+  /// Where it stands from the bone: right, up and ahead.
+  #[field(unit = "metres")]
   pub offset: Vec3,
 }

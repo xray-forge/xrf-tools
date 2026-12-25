@@ -69,3 +69,18 @@ fn refuses_an_addon_where_one_is_built_in_and_one_that_is_no_item() {
     ]
   );
 }
+
+#[test]
+fn refuses_a_hud_nothing_defines_and_a_layer_with_nothing_to_play() {
+  assert_eq!(
+    change("hud = wpn_ak74_hud", "hud = wpn_ak47_hud"),
+    [
+      "weapons.ltx:40: failure: [weapon.wpn_ak74] hud: nothing declares [weapon_hud.wpn_ak47_hud]; did you mean \
+       'wpn_ak74_hud'?"
+    ]
+  );
+  assert_eq!(
+    change("sounds.shot.2.files = weapons\\ak74_tail\n", ""),
+    ["weapons.ltx:1: failure: [weapon.wpn_ak74] sounds.shot.2.files: is missing, so the layer has nothing to play"]
+  );
+}

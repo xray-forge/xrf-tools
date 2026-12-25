@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 
 use xrf_error::XrfResult;
-use xrf_game_state::fixtures::combat_fixtures::RIFLE_DEFINITIONS;
+use xrf_game_state::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, RIFLE_HUD};
 use xrf_report::{CheckReport, Finding, Report, Status};
 use xrf_testing::GeneratedTree;
 
@@ -13,24 +13,20 @@ use crate::host::game_definition_files::GameDefinitionFiles;
 use crate::host::game_file_system::GameFileSystem;
 use crate::validation::game_configs_validator::GameConfigsValidator;
 
-/// Hands whose model the tree lacks, and an actor with no dispersion.
+/// Hands whose model the tree lacks, and an actor giving no dispersion but what it inherits.
 const SYSTEM: &str = "\
 #include \"items.ltx\"
 
-[actor]
+[actor]:actor_base
 
 [actor_hud_05]
 visual = hands\\missing
 ";
 
-/// A rifle inheriting how fast it aims, naming a hud nothing declares.
+/// How steady an actor is, written as no number.
 const ITEMS: &str = "\
-[wpn_base]
-zoom_rotate_time = fast
-
-[wpn_ak74]:wpn_base
-class = WP_AK74
-hud = wpn_none_hud
+[actor_base]
+disp_base = steady
 ";
 
 /// Checks a tree generated as `name` holding `files`.
@@ -64,7 +60,7 @@ fn places_each_issue_at_the_line_that_writes_the_value() {
     &[
       ("configs/system.ltx", SYSTEM),
       ("configs/items.ltx", ITEMS),
-      ("definitions/weapons.ltx", RIFLE_DEFINITIONS),
+      ("definitions/weapons.ltx", &format!("{RIFLE_DEFINITIONS}{RIFLE_HUD}")),
     ],
   )
   .expect("the configs are checked");
@@ -73,21 +69,15 @@ fn places_each_issue_at_the_line_that_writes_the_value() {
   assert_eq!(report.status(), Status::Failed);
   assert_eq!(check(&report, "configs").status(), Status::Passed);
   assert_eq!(weapons.status(), Status::Failed);
-  // The time is written by the parent, the hud named by the rifle, and a key nothing writes is told at the rifle's
-  // header.
+  // The value is written by the parent, and a key nothing writes is told at the actor's own header.
   assert!(
-    has(weapons, "configs\\items.ltx:2", "[wpn_ak74] zoom_rotate_time: "),
+    has(weapons, "configs\\items.ltx:2", "[actor] disp_base: "),
     "{weapons:?}"
   );
   assert!(
-    has(
-      weapons,
-      "configs\\items.ltx:6",
-      "[wpn_ak74] hud: names [wpn_none_hud], which no config declares"
-    ),
+    has(weapons, "configs\\system.ltx:3", "[actor] disp_aim: "),
     "{weapons:?}"
   );
-  assert!(has(weapons, "configs\\items.ltx:4", "[wpn_ak74] "), "{weapons:?}");
   assert!(
     has(weapons, "configs\\system.ltx:6", "[actor_hud_05] visual: "),
     "{weapons:?}"

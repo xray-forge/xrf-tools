@@ -1,6 +1,6 @@
-//! The player's first-person hands and firearm: the hands before the eye where the hud section stands them, eased
+//! The player's first-person hands and firearm: the hands before the eye where the weapon's hud stands them, eased
 //! toward the sights while aiming, the weapon hanging from their anchor bone by its root, both playing the weapon
-//! state's motion from its start, the first-person lens the weapon's `hud_fov` gives, what each shot leaves at the
+//! state's motion from its start, the first-person lens the weapon gives, what each shot leaves at the
 //! muzzle, and its push on the grass.
 
 use std::sync::Arc;
@@ -27,32 +27,31 @@ use crate::view::game_view_provider::GameViewProvider;
 use crate::visual::game_hands::GameHands;
 use crate::visual::game_player_hud::GamePlayerHud;
 
-const SYSTEM: &str = "\
-[wpn_ak74]
-class = WP_AK74
-hud = wpn_ak74_hud
-zoom_rotate_time = 0.4
-hud_fov = 0.5
-flame_particles = weapons\\generic_weapon05
-smoke_particles = weapons\\generic_shoot_00
-light_color = 0.6, 0.5, 0.3
-light_range = 5
-light_time = 0.2
-light_var_color = 0.05
-light_var_range = 0.5
+/// How the rifle aims, and what its shots leave at the muzzle, of its definition begun by [`RIFLE_DEFINITIONS`].
+const RIFLE: &str = "hud = wpn_ak74_hud
+hud_field_of_view = 41.5
+aim.hands_time = 0.4
+muzzle.flame = weapons\\generic_weapon05
+muzzle.smoke = weapons\\generic_shoot_00
+muzzle.light.color = 0.6, 0.5, 0.3
+muzzle.light.range = 5
+muzzle.light.time = 0.2
+muzzle.light.color_spread = 0.05
+muzzle.light.range_spread = 0.5
+";
 
-[wpn_ak74_hud]
-fire_bone = wpn_body
-fire_point = 0, 0.042, 0.684
-item_visual = weapons\\wpn_ak74_hud.ogf
-hands_position = 0.1, -0.2, 0.3
-hands_orientation = 90, 0, 0
-item_position = 0, 0, 0.5
-item_orientation = 0, 0, 0
-attach_place_idx = 1
-aim_hud_offset_pos = 0, 0.1, 0
-aim_hud_offset_rot = 0, 0, 0
-anm_idle = hand_idle, wpn_idle, 2
+const HUD: &str = "
+[weapon_hud.wpn_ak74_hud]
+visual = weapons\\wpn_ak74_hud.ogf
+fire_point.offset = 0, 0.042, 0.684
+placement.hands.position = 0.1, -0.2, 0.3
+placement.hands.orientation = 90, 0, 0
+placement.item.position = 0, 0, 0.5
+placement.anchor = 1
+placement.aim_offset.position = 0, 0.1, 0
+motions.idle.motion = hand_idle
+motions.idle.item_motion = wpn_idle
+motions.idle.speed = 2
 ";
 
 fn player_hud() -> GamePlayerHud {
@@ -62,10 +61,11 @@ fn player_hud() -> GamePlayerHud {
     is_stopped_at_end: false,
     marks: Vec::new(),
   };
-  let system: ConfigFile = ConfigFile::parse("system.ltx", SYSTEM).expect("parsed");
+  let system: ConfigFile = ConfigFile::parse("system.ltx", "[wpn_ak74]\n").expect("parsed");
+  let rifle: String = RIFLE_DEFINITIONS.replace("hud = wpn_ak74_hud\n", RIFLE);
   let weapons: WeaponConfigs = WeaponConfigs::read(
     &system,
-    &read_weapon_definitions(&system, RIFLE_DEFINITIONS),
+    &read_weapon_definitions(&system, &format!("{rifle}{HUD}")),
     &HandsMotions::new([(String::from("hand_idle"), motion)]),
     &mut ConfigIssues::default(),
   );
@@ -201,7 +201,7 @@ fn stands_the_hands_before_the_eye_and_hangs_the_weapon_from_their_anchor() {
   assert!(objects.is_empty(), "empty hands draw nothing");
 }
 
-// Aiming eases the hands toward the sights: nothing the first frame, then two fifths of `zoom_rotate_time` lands them.
+// Aiming eases the hands toward the sights: nothing the first frame, then two fifths of `aim.hands_time` lands them.
 #[test]
 fn eases_the_hands_toward_the_sights_while_aiming() {
   let hud: GamePlayerHud = player_hud();
@@ -224,7 +224,7 @@ fn eases_the_hands_toward_the_sights_while_aiming() {
 }
 
 // Both play the state's motion at its alias's speed from the start it began at, the weapon its `idle` where it lacks
-// its own, still while paused; the lens sees `hud_fov` of 83 degrees.
+// its own, still while paused; the lens sees what the weapon gives.
 #[test]
 fn plays_the_weapon_state_s_motion_on_the_hands_and_the_weapon() {
   let hud: GamePlayerHud = player_hud();
@@ -251,7 +251,7 @@ fn plays_the_weapon_state_s_motion_on_the_hands_and_the_weapon() {
   assert_eq!(hud.get_field_of_view(&fixture_states::latest_frame(1).state), None);
 }
 
-// A shot starts the flame, following the muzzle, and the smoke, left behind, at the hud section's fire point mirrored
+// A shot starts the flame, following the muzzle, and the smoke, left behind, at the hud's fire point mirrored
 // into renderer space, each taken once; its flash stands there while the weapon is drawn, its colour and range strayed
 // no further than their spreads, and fades out over `light_time`.
 #[test]

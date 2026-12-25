@@ -18,6 +18,7 @@ xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-game-definition-derive = { workspace = true }
 xrf-ltx = { workspace = true }
+xrf-math = { workspace = true }
 xrf-report = { workspace = true }
 xrf-text = { workspace = true }
 

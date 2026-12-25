@@ -18,7 +18,7 @@ impl Weapons<'_> {
   const BULLETS_MARK: &'static str = "lmg_reload";
 
   /// `CHudItem::PlayHUDMotion`: plays a variant of `alias` drawn at random, ending as `state` at its length; an alias
-  /// the hud section lacks plays nothing and leaves the last motion running, as X-Ray does. A reload's motion keeps
+  /// the hud lacks plays nothing and leaves the last motion running, as X-Ray does. A reload's motion keeps
   /// its first mark that reloads.
   pub(crate) fn play(
     &mut self,
@@ -67,7 +67,7 @@ impl Weapons<'_> {
     });
   }
 
-  /// Whether the weapon's hud section names `alias`, `HudAnimationExist`.
+  /// Whether the weapon's hud has `alias`, `HudAnimationExist`.
   pub(crate) fn has_motion(&self, config: &WeaponConfig, alias: &str) -> bool {
     self
       .get_configs()

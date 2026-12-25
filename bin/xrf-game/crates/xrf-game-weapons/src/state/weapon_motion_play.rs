@@ -6,7 +6,7 @@ use crate::state::weapon_state::WeaponState;
 /// started, and when and as which state it ends. Times are microseconds of loop time.
 #[derive(Clone, Debug, PartialEq, Eq, Archived)]
 pub struct WeaponMotionPlay {
-  /// The hud section's `anm_*` alias.
+  /// What plays it, by the `anm_*` key X-Ray names it by in a hud section.
   pub alias: String,
   /// The variant drawn among the alias's motions.
   pub variant: u8,

@@ -5,7 +5,7 @@ use xrf_game_config::{ConfigIssues, ConfigReader, ConfigSource};
 use xrf_game_weapons::{HandsMotion, HandsMotions, WeaponConfigs, WeaponDefinitions};
 use xrf_visual::{AnimatedSkeleton, AnimationClipInfo};
 
-/// Reads the firearms a new game runs from their definitions and the tree's configs, their hud motions timed by the
+/// Makes the firearms a new game runs of their definitions, their hud motions timed by the
 /// motions of the hands `[actor_hud_05]` draws, as `player_hud::load_default` loads them.
 pub(crate) struct GameWeaponConfigs;
 

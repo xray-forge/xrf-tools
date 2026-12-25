@@ -9,6 +9,8 @@ pub enum DefinitionValueType {
   Number,
   /// A whole number from 0.
   Whole,
+  /// Three numbers split by commas, such as a position or a colour.
+  Vector,
   /// `true` or `false`.
   Flag,
   Text,

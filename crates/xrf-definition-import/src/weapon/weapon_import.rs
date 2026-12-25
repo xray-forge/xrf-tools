@@ -9,6 +9,8 @@ use xrf_weapon::{WeaponAddon, WeaponAddonKind, WeaponAddonStatus, WeaponAddons};
 use crate::import::definition_import_file::DefinitionImportFile;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
+use crate::weapon::config_vector::ConfigVector;
+use crate::weapon::weapon_sound_import::WeaponSoundImport;
 
 /// One firearm section being read, as `CWeapon::Load`, `CShootingObject::Load` and the firearm classes' loads read it.
 pub(crate) struct WeaponImport<'a> {
@@ -30,8 +32,14 @@ impl WeaponImport<'_> {
   /// Rounds a minute standing in for a rate that is missing or not above nothing.
   const FALLBACK_RATE: f32 = 600.0;
 
-  /// Reads every firearm section of `system` in its order, those taking ammo of `ammo`, the names defined; no file
-  /// where there is none.
+  /// The share of [`LENS_DEGREES`](Self::LENS_DEGREES) the first-person lens sees where a section gives none.
+  const LENS_SHARE: f32 = 0.45;
+
+  /// Degrees of vertical view a first-person lens of share one sees.
+  const LENS_DEGREES: f32 = 83.0;
+
+  /// Reads every firearm section of `system` in its order, those taking ammo of `ammo`, the names defined, answering
+  /// the hud sections they name and their file; none where there is none.
   ///
   /// # Errors
   ///
@@ -40,9 +48,10 @@ impl WeaponImport<'_> {
     system: &Ltx,
     ammo: &BTreeSet<String>,
     notes: &mut Vec<DefinitionImportNote>,
-  ) -> XrfResult<Option<DefinitionImportFile>> {
+  ) -> XrfResult<(BTreeSet<String>, Option<DefinitionImportFile>)> {
     let mut text: DefinitionText = DefinitionText::default();
     let mut names: BTreeSet<String> = BTreeSet::new();
+    let mut huds: BTreeSet<String> = BTreeSet::new();
 
     for (name, section) in system {
       let Some(class) = section.get("class").and_then(ClsId::from_class_name) else {
@@ -68,15 +77,17 @@ impl WeaponImport<'_> {
           text: &mut text,
           notes,
         }
-        .write(system, ammo);
+        .write(system, ammo, &mut huds);
       }
     }
 
-    if names.is_empty() {
-      return Ok(None);
-    }
+    let file: Option<DefinitionImportFile> = if names.is_empty() {
+      None
+    } else {
+      Some(text.into_file(Self::PATH)?)
+    };
 
-    text.into_file(Self::PATH).map(Some)
+    Ok((huds, file))
   }
 
   /// Returns the word for how a firearm of `class` loads; `None` for one the game does not fire.
@@ -96,14 +107,15 @@ impl WeaponImport<'_> {
     }
   }
 
-  /// Writes the firearm, leaving out what stands at the game's default.
-  fn write(&mut self, system: &Ltx, ammo: &BTreeSet<String>) {
+  /// Writes the firearm, leaving out what stands at the game's default, and puts the hud section it names in `huds`.
+  fn write(&mut self, system: &Ltx, ammo: &BTreeSet<String>, huds: &mut BTreeSet<String>) {
     let name: String = DefinitionText::get_name(self.name);
 
     self.text.push_header(&format!("weapon.{name}"));
     self.text.push_field("kind", self.kind);
     self.write_ammo(ammo);
     self.write_magazine_size();
+    self.write_hud(system, huds);
     self.push_part("fire");
     self.write_fire();
     self.write_reload();
@@ -142,6 +154,94 @@ impl WeaponImport<'_> {
     }
 
     self.write_addons(system);
+    self.write_aim();
+    self.write_muzzle();
+
+    WeaponSoundImport {
+      name: self.name,
+      section: self.section,
+      system,
+    }
+    .write(self.text, self.notes);
+  }
+
+  /// Writes the hud it is drawn by and the view it is seen through.
+  fn write_hud(&mut self, system: &Ltx, huds: &mut BTreeSet<String>) {
+    let hud: &str = self.section.get("hud").unwrap_or_default();
+
+    if system.section(hud).is_some() {
+      huds.insert(String::from(hud));
+      self.text.push_field("hud", DefinitionText::get_name(hud));
+    } else {
+      self.note(
+        "hud",
+        "names no hud section, so the game refuses it until its `hud` is written",
+      );
+    }
+
+    // `CHudItem::GetBaseHudFov`: a share of 0 is the default one, and the modifier is added to either.
+    let share: f32 = self
+      .section
+      .get_f32("hud_fov")
+      .filter(|share| *share != 0.0)
+      .unwrap_or(Self::LENS_SHARE)
+      + self.section.get_f32("hud_fov_addition_modifier").unwrap_or(0.0);
+
+    if share != Self::LENS_SHARE {
+      self.text.push_field("hud_field_of_view", share * Self::LENS_DEGREES);
+    }
+  }
+
+  /// Writes how it is aimed, where not as the game's default.
+  fn write_aim(&mut self) {
+    let is_enabled: bool = self.section.get_bool("zoom_enabled") == Some(true);
+    let hands_time: Option<f32> = self.section.get_f32("zoom_rotate_time").filter(|time| *time != 0.25);
+
+    if !is_enabled || hands_time.is_some() {
+      self.push_part("aim");
+    }
+
+    if !is_enabled {
+      self.text.push_field("is_enabled", false);
+    }
+
+    if let Some(hands_time) = hands_time {
+      self.text.push_field("hands_time", hands_time);
+    }
+  }
+
+  /// Writes the particles and the flash a shot leaves; nothing where it leaves none.
+  fn write_muzzle(&mut self) {
+    let particles: Vec<(&str, &str)> = [("flame", "flame_particles"), ("smoke", "smoke_particles")]
+      .into_iter()
+      .filter_map(|(field, key)| self.section.get(key).map(|particles| (field, particles)))
+      .filter(|(_, particles)| !particles.is_empty())
+      .collect();
+    let is_lit: bool = self.section.get_bool("light_disabled") != Some(true);
+
+    if particles.is_empty() && !is_lit {
+      return;
+    }
+
+    self.push_part("muzzle");
+
+    for (field, particles) in particles {
+      self.text.push_field(field, particles);
+    }
+
+    if is_lit {
+      let color: ConfigVector = ConfigVector::read(self.section, "light_color").unwrap_or_else(|| {
+        self.note("light_color", "is no three numbers, so it is written as 0");
+
+        ConfigVector::default()
+      });
+
+      self.text.push_field("light.color", color);
+      self.write_required("light.range", "light_range", 0.0);
+      self.write_required("light.time", "light_time", 0.0);
+      self.write_optional("light.color_spread", "light_var_color", 0.0);
+      self.write_optional("light.range_spread", "light_var_range", 0.0);
+    }
   }
 
   /// Writes the addons it takes, as `xrf-weapon` reads them for every viewer; nothing where it takes none.
@@ -299,23 +399,35 @@ impl WeaponImport<'_> {
     }
   }
 
-  /// Writes how a shotgun loads, where not as the game's default.
+  /// Writes how it loads, where not as the game's default.
   fn write_reload(&mut self) {
-    let reload: Vec<&str> = [
-      ("is_by_round", "tri_state_reload"),
-      ("is_empty_close", "bas_state_reload"),
+    let is_shotgun: bool = self.kind != Self::MAGAZINED;
+    let mark: Option<&str> = self.section.get("motion_mark_reload").filter(|mark| !mark.is_empty());
+    let flags: Vec<&str> = [
+      (
+        "is_by_round",
+        is_shotgun && self.section.get_bool("tri_state_reload") == Some(true),
+      ),
+      (
+        "is_empty_close",
+        is_shotgun && self.section.get_bool("bas_state_reload") == Some(true),
+      ),
+      ("has_round_bones", self.section.get("bullet_bones").is_some()),
     ]
     .into_iter()
-    .filter(|(_, key)| self.kind != Self::MAGAZINED && self.section.get_bool(key) == Some(true))
-    .map(|(field, _)| field)
+    .filter_map(|(field, is_set)| is_set.then_some(field))
     .collect();
 
-    if !reload.is_empty() {
+    if mark.is_some() || !flags.is_empty() {
       self.push_part("reload");
+    }
 
-      for field in reload {
-        self.text.push_field(field, true);
-      }
+    for flag in flags {
+      self.text.push_field(flag, true);
+    }
+
+    if let Some(mark) = mark {
+      self.text.push_field("mark", mark);
     }
   }
 

@@ -4,7 +4,8 @@ Firearms as X-Ray's `CWeapon`, `CWeaponMagazined`, `CWeaponShotgun` and `CWeapon
 
 ## Definitions
 
-A firearm is its `[weapon.<name>]` and a round its `[ammo.<name>]`, each named as the item it is
+A firearm is its `[weapon.<name>]` and a round its `[ammo.<name>]`, each named as the item it is; how a firearm is drawn
+in the player's hands is the `[weapon_hud.<name>]` it names, which several may share
 ([xrf-game-definition](../xrf-game-definition/README.md) has the syntax):
 
 ```ini
@@ -12,6 +13,7 @@ A firearm is its `[weapon.<name>]` and a round its `[ammo.<name>]`, each named a
 kind = magazined
 ammo = ammo_5_45x39_fmj, ammo_5_45x39_ap
 magazine_size = 30
+hud = wpn_ak74_hud
 
 [weapon.wpn_ak74.fire]
 rate = 570
@@ -46,6 +48,38 @@ grenade_launcher.fits.1.item = wpn_addon_grenade_launcher
 grenade_launcher.fits.1.picture_x = 2.28
 grenade_launcher.fits.1.picture_y = 0.42
 
+[weapon.wpn_ak74.muzzle]
+flame = weapons\generic_weapon05
+smoke = weapons\generic_shoot_00
+light.color = 0.6, 0.5, 0.3
+light.range = 5
+light.time = 0.2
+
+[weapon.wpn_ak74.sounds]
+draw.1.files = weapons\ak74\ak74_draw
+shot.1.files = weapons\ak74\ak74_shoot
+shot.2.files = weapons\_distance_shooting_mid\ak_distant
+empty_click.1.files = weapons\ak_empty
+empty_click.1.volume = 0.7
+
+[weapon_hud.wpn_ak74_hud]
+visual = dynamics\weapons\wpn_ak74\wpn_ak74_hud.ogf
+
+[weapon_hud.wpn_ak74_hud.placement]
+hands.position = 0.0195, -0.00672, 0.15
+hands.orientation = 2, 1.3198, -0.3
+aim_offset.position = -0.07269, 0.04719, -0.19
+
+[weapon_hud.wpn_ak74_hud.fire_point]
+offset = 0, 0.042, 0.684
+
+[weapon_hud.wpn_ak74_hud.motions]
+draw.motion = ak74_draw
+idle.motion = ak74_idle
+shot.motion = ak74_shoot
+reload.motion = ak74_reload
+reload.speed = 1.538
+
 [ammo.ammo_5_45x39_ap]
 armor_piercing = 0.65
 ```
@@ -59,24 +93,33 @@ armor_piercing = 0.65
   from 1, with where the item's picture starts over the weapon's in inventory cells; or it says `is_built_in`, which
   leaves no room for others. A place left out takes nothing. `is_scope_own_model` marks a weapon whose scope draws as
   its own model.
-- An `ammo` field left out changes nothing of the shot. A weapon that names no ammo, or ammo nothing defines, is
-  refused, as is an addon no item defines.
+- `aim` says whether it aims down the sights and how fast; `hud_field_of_view` is the view its model is seen through.
+- `muzzle` is a shot's flame, smoke and flash, at the hud's `fire_point`. Each may be left out.
+- `sounds` has a field for each thing the weapon does. Its layers, numbered from 1, all play at once, each one of its
+  `files` at its `volume`. What differs in the player's hands is under `sounds.player`.
+- `placement` stands the hands before the eye and the weapon on the hands, in metres and degrees; `rest_offset` and
+  `aim_offset` move the hands, turns in radians.
+- `motions` has a field for each thing the hands play. `motion` is the hands' and `item_motion` the weapon model's, the
+  same name where left out. A field ending in `_empty` is for a weapon with nothing loaded, and one ending in a number
+  is a double barrel's with that many rounds.
+- An `ammo` field left out changes nothing of the shot. Refused: a weapon that names no ammo; ammo, a hud or an addon
+  nothing defines; a sound layer with no files.
 
-`WeaponDefinitions` reads both and puts each under its config section, by which the game names items.
+`WeaponDefinitions` reads all three, weapons and rounds put under their config section, by which the game names items.
 
 ## Configs
 
-- **`WeaponConfigs`** is what the system runs by, made once a game from the definitions and the tree's configs:
-  - every firearm (`WeaponConfig`): its definition's values, angles in radians and rates in seconds a shot, its addons
-    as [xrf-weapon](../../../../crates/xrf-weapon/README.md) dresses a model by them, and what is still its section's:
-    aiming, sounds, flame and flash;
-  - each HUD section the firearms name (`WeaponHudConfig`): the first-person model and its `anm_*` motions;
+- **`WeaponConfigs`** is what the system runs by, made once a game from the definitions, but for the actor:
+  - every firearm (`WeaponConfig`): its definition's values, angles in radians and rates in seconds a shot, and its
+    addons as [xrf-weapon](../../../../crates/xrf-weapon/README.md) dresses a model by them;
+  - each hud (`WeaponHudConfig`): the first-person model and its motions, timed by the hands. A motion the hands do not
+    play is a config issue;
   - each round (`AmmoDefinition`);
-  - `[actor]`'s own dispersion (`ShooterAccuracy`).
+  - `[actor]`'s own dispersion (`ShooterAccuracy`), from the tree's configs.
 - **HUD motions** are timed as X-Ray's `CHudItem::PlayHUDMotion` times them. A motion that holds at its end lasts its
-  length over its rate, minus the line's early end; a looping one never ends a state. An alias plays its base motion or
-  `hand_idle_doun`, plus numbered variants 1 to 8 drawn at random. Timing uses the hands from `[actor_hud_05]`, read
-  once per game, so an outfit's own hands are drawn but never change timing.
+  length over its rate, minus its `early_end`; a looping one never ends a state. The hands' motion of the name plays, or
+  `hand_idle_doun` where they lack it, or one of its numbered variants 1 to 8, drawn at random. Timing uses the hands
+  from `[actor_hud_05]`, read once per game, so an outfit's own hands are drawn but never change timing.
 
 ## The system
 
@@ -113,10 +156,10 @@ armor_piercing = 0.65
     `can_be_unlimited`, returns the rounds it held to its boxes, and makes no new box.
   - Shotguns load one cartridge at a time when `reload.is_by_round` says so; the tube holds one ammo type, where X-Ray
     would stack both. The BM16 plays its own sound when reloading a single barrel.
-- **Sounds** are chosen in the step as X-Ray's `PlaySound` does, the actor's variant first (`snd_shoot_actor_first`,
-  `snd_shoot_actor`, then `snd_shoot`, and likewise for misfire, empty, reload, draw, holster, mode switch and the
-  shotgun's open, add and close). Every layer of a layered line plays at once, with one numbered variant drawn per
-  layer, as `SoundCue`s ([xrf-game-contract](../xrf-game-contract/README.md)) at the holder's head. Each cue's
+- **Sounds** are chosen in the step as X-Ray's `PlaySound` does, the player's own first (`player.first_shot`,
+  `player.shot`, then `shot`, and likewise for a misfire, an empty click, a reload, drawing and holstering). Every layer
+  plays at once, one of its files drawn at random, as `SoundCue`s
+  ([xrf-game-contract](../xrf-game-contract/README.md)) at the holder's head. Each cue's
   `SoundKind` follows its event: a draw, a holster, a shot, an empty click, or a reload for any other handling.
 - **Random draws** (motion variants, misfires, recoil) come from the game's keyed random streams.
 - **Hooks:** the `weapon.misfire` modifier changes a shot's misfire chance. Scripts hear each `WeaponEvent` after the

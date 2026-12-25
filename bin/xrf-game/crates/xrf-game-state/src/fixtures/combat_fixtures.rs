@@ -27,20 +27,11 @@ use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
 use crate::state::game_world_command::GameWorldCommand;
 
-/// A rifle drawn in half a second and fired with the sound [`SHOT`], its two ammo types, and the stalker section every
-/// fixture creature names, whose immunity takes a bullet whole.
+/// The sections of a rifle and its two ammo types, and the stalker section every fixture creature names, whose immunity
+/// takes a bullet whole.
 const SYSTEM: &str = "\
 [wpn_ak74]
 class = WP_AK74
-hud = wpn_ak74_hud
-snd_shoot = weapons\\ak74_shot
-
-[wpn_ak74_hud]
-anm_idle = hand_idle
-anm_shots = hand_shoot
-anm_show = hand_draw
-anm_hide = hand_hide
-anm_reload = hand_reload
 
 [ammo_5.45x39_fmj]
 
@@ -58,7 +49,8 @@ immunities_sect = creature_immunities
 condition_sect = stalker_condition
 ";
 
-/// The rifle fired at 600 rounds a minute, and its two ammo types, for the sections of a `system.ltx` naming them.
+/// The rifle fired at 600 rounds a minute with the sound [`SHOT`], and its two ammo types, for the sections of a
+/// `system.ltx` naming them. The hud it names is [`RIFLE_HUD`], or a test's own.
 pub const RIFLE_DEFINITIONS: &str = "\
 [weapon.wpn_ak74]
 kind = magazined
@@ -84,12 +76,25 @@ recoil.is_returning = false
 misfire.start_condition = 0.5
 misfire.end_probability = 0
 wear.first_shot = 0
+hud = wpn_ak74_hud
+sounds.shot.1.files = weapons\\ak74_shot
 
 [ammo.ammo_5_45x39_fmj]
 wear_factor = 1
 
 [ammo.ammo_5_45x39_ap]
 wear_factor = 1
+";
+
+/// The rifle's hud, whose hands draw it in half a second.
+pub const RIFLE_HUD: &str = "
+[weapon_hud.wpn_ak74_hud]
+visual = weapons\\wpn_ak74_hud
+motions.idle.motion = hand_idle
+motions.shot.motion = hand_shoot
+motions.draw.motion = hand_draw
+motions.holster.motion = hand_hide
+motions.reload.motion = hand_reload
 ";
 
 /// The sound the rifle fires with, which no creature hears until a test gives it a range.
@@ -143,7 +148,7 @@ fn arm_game(mut game: GameState) -> GameState {
 
   configs.weapons = Arc::new(WeaponConfigs::read(
     &system,
-    &read_weapon_definitions(&system, RIFLE_DEFINITIONS),
+    &read_weapon_definitions(&system, &format!("{RIFLE_DEFINITIONS}{RIFLE_HUD}")),
     &hands,
     &mut ConfigIssues::default(),
   ));

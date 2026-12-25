@@ -16,16 +16,17 @@ use crate::fixtures::weapon_definition_fixtures::read_weapon_definitions;
 use crate::spawn::config::game_weapon_configs::GameWeaponConfigs;
 use crate::state::game_state::GameState;
 
-/// A rifle whose hud names the hands' draw and idle motions.
-const RIFLE: &str = "\
-[wpn_ak74]
-class = WP_AK74
-hud = wpn_ak74_hud
+/// The rifle's section.
+const RIFLE: &str = "[wpn_ak74]\nclass = WP_AK74\n";
 
-[wpn_ak74_hud]
-item_visual = weapons\\wpn_ak74_hud.ogf
-anm_show = hand_draw, wpn_draw
-anm_idle = hand_idle, wpn_idle
+/// Its hud, naming the hands' draw and idle motions.
+const HUD: &str = "
+[weapon_hud.wpn_ak74_hud]
+visual = weapons\\wpn_ak74_hud.ogf
+motions.draw.motion = hand_draw
+motions.draw.item_motion = wpn_draw
+motions.idle.motion = hand_idle
+motions.idle.item_motion = wpn_idle
 ";
 
 /// The hands `FixtureSkeletons` holds.
@@ -40,7 +41,7 @@ fn configs(text: &str) -> TextConfigSource {
 
 /// The rifle's definition, for the sections of `configs`.
 fn definitions(configs: &TextConfigSource) -> WeaponDefinitions {
-  read_weapon_definitions(configs.get_system(), RIFLE_DEFINITIONS)
+  read_weapon_definitions(configs.get_system(), &format!("{RIFLE_DEFINITIONS}{HUD}"))
 }
 
 /// The rifle's hud as it reads with the hands playing nothing.

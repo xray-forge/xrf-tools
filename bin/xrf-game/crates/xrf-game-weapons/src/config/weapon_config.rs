@@ -1,19 +1,20 @@
-use xrf_collections::BTreeMap;
 use xrf_weapon::{WeaponAddons, WeaponBoneVisibility};
 
 use crate::config::camera_recoil::CameraRecoil;
 use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::config::weapon_kind::WeaponKind;
-use crate::config::weapon_light::WeaponLight;
 use crate::config::weapon_misfire::WeaponMisfire;
-use crate::config::weapon_sound::WeaponSound;
+use crate::definition::defined_weapon::DefinedWeapon;
+use crate::definition::fire_mode::FireMode;
+use crate::definition::weapon_definition::WeaponDefinition;
+use crate::definition::weapon_muzzle::WeaponMuzzle;
+use crate::definition::weapon_sounds::WeaponSounds;
 
-/// Everything of a firearm the game runs it by: how it fires, loads and wears by its definition, the rest by its config
-/// section, as X-Ray's weapon classes load it.
+/// Everything of a firearm the game runs it by, made of its definition: angles in radians, rates in seconds a shot.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WeaponConfig {
   pub kind: WeaponKind,
-  /// The section of its first-person motions and model (`hud`).
+  /// The name of the hud it is drawn by.
   pub hud: String,
   /// Seconds between shots, and in a burst of two or more or a cycled-down start.
   pub shot_time: f32,
@@ -36,29 +37,18 @@ pub struct WeaponConfig {
   pub is_empty_close: bool,
   /// The addons it takes, and the bones of its model they show.
   pub addons: WeaponAddons,
-  /// Whether it aims down the sights (`zoom_enabled`).
+  /// Whether it aims down the sights.
   pub is_zoom_enabled: bool,
-  /// Seconds the hands take toward the sights and back, about two fifths of the way in that time
-  /// (`zoom_rotate_time`).
-  pub zoom_rotate_time: f32,
-  /// The share of 83 degrees the first-person lens sees vertically while it is drawn (`hud_fov`, else X-Ray's
-  /// default, with `hud_fov_addition_modifier`), `CHudItem::GetBaseHudFov`.
-  pub hud_fov: f32,
-  /// The motion mark a reload fills the magazine at (`motion_mark_reload`); `None` for the first mark the reload
-  /// motion reaches, else its end.
+  /// Seconds the hands take toward the sights and back, about two fifths of the way in that time.
+  pub aim_hands_time: f32,
+  /// Degrees the first-person lens sees vertically while it is drawn.
+  pub hud_field_of_view: f32,
+  /// The motion mark a reload fills the magazine at; `None` for the first mark the reload motion reaches, else its end.
   pub reload_mark: Option<String>,
-  /// Whether its model shows the rounds left (`bullet_bones`), whose `lmg_reload` mark then only shows them.
+  /// Whether its model shows the rounds left, whose `lmg_reload` mark then only shows them.
   pub has_bullet_bones: bool,
-  /// The sound lines its class loads that it gives, by key (`snd_shoot`, `snd_reload` and the rest); silencer and
-  /// grenade launcher lines are not read.
-  pub sounds: BTreeMap<String, WeaponSound>,
-  /// The muzzle flame particles (`flame_particles`), and with a silencer (`silencer_flame_particles`).
-  pub flame_particles: Option<String>,
-  pub silencer_flame_particles: Option<String>,
-  /// The smoke a shot leaves at the muzzle (`smoke_particles`).
-  pub smoke_particles: Option<String>,
-  /// The shot's flash; `None` where `light_disabled` turns it off.
-  pub light: Option<WeaponLight>,
+  pub sounds: WeaponSounds,
+  pub muzzle: WeaponMuzzle,
   pub ballistics: WeaponBallistics,
   /// How its shots climb the view from the hip, and while aiming.
   pub recoil: CameraRecoil,
@@ -66,6 +56,46 @@ pub struct WeaponConfig {
 }
 
 impl WeaponConfig {
+  /// Makes the firearm `weapon` defines.
+  pub fn of_definition(weapon: &DefinedWeapon) -> Self {
+    let definition: &WeaponDefinition = &weapon.definition;
+    let shot_time: f32 = 60.0 / definition.fire.rate;
+    let recoil: CameraRecoil = CameraRecoil::of_definition(&definition.recoil);
+
+    Self {
+      kind: definition.kind,
+      hud: String::from(definition.hud.get_name()),
+      shot_time,
+      mode_shot_time: definition.fire.burst_rate.map_or(shot_time, |rate| 60.0 / rate),
+      is_cycle_down: definition.fire.is_burst_rate_first,
+      fire_modes: definition
+        .fire
+        .modes
+        .iter()
+        .copied()
+        .map(FireMode::get_queue_size)
+        .collect(),
+      magazine_size: definition.magazine_size,
+      ammo_classes: weapon.ammo_classes.clone(),
+      misfire: definition.misfire,
+      condition_shot_dec: definition.wear.first_shot,
+      condition_queue_shot_dec: definition.wear.next_shot.unwrap_or(definition.wear.first_shot),
+      is_tri_state_reload: definition.reload.is_by_round,
+      is_empty_close: definition.reload.is_empty_close,
+      addons: weapon.addons.clone(),
+      is_zoom_enabled: definition.aim.is_enabled,
+      aim_hands_time: definition.aim.hands_time,
+      hud_field_of_view: definition.hud_field_of_view,
+      reload_mark: definition.reload.mark.clone(),
+      has_bullet_bones: definition.reload.has_round_bones,
+      sounds: definition.sounds.clone(),
+      muzzle: definition.muzzle.clone(),
+      ballistics: WeaponBallistics::of_definition(&definition.bullet, &definition.dispersion),
+      zoom_recoil: recoil.with_zoom(&definition.zoom_recoil),
+      recoil,
+    }
+  }
+
   /// Shots a pull fires in mode `index`, -1 for automatic: a weapon listing no modes keeps `CWeaponMagazined`'s endless
   /// queue (`WEAPON_ININITE_QUEUE`).
   pub fn get_queue_size(&self, index: u8) -> i8 {

@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 
 use xrf_collections::{BTreeMap, HashMap};
-use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
+use xrf_game_config::{ConfigFile, ConfigIssues};
 
 use crate::config::shooter_accuracy::ShooterAccuracy;
 use crate::config::weapon_config::WeaponConfig;
@@ -10,7 +10,7 @@ use crate::definition::weapon_definitions::WeaponDefinitions;
 use crate::hud::hands_motions::HandsMotions;
 use crate::hud::weapon_hud_config::WeaponHudConfig;
 
-/// Every firearm a game defines by section, the hud sections they name, each round by its ammo section, and the
+/// Every firearm a game defines by section, the huds they are drawn by, each round by its ammo section, and the
 /// player's own accuracy, read once at a new game.
 #[derive(Clone, Debug, Default)]
 pub struct WeaponConfigs {
@@ -24,45 +24,33 @@ impl WeaponConfigs {
   /// The player's section, whose dispersion keys `CActor::Load` reads.
   const ACTOR_SECTION: &'static str = "actor";
 
-  /// Reads every firearm of `definitions`, what a definition does not say yet from its section in `system`, each hud
-  /// section they name with its motions timed by `hands`, and `[actor]`'s accuracy. A missing key keeps its default,
-  /// and is an issue in `issues`, as is a hud section that does not exist, said of the key naming it. A firearm with no
-  /// section is an issue and is left out.
+  /// Makes every firearm and hud of `definitions`, the huds' motions timed by `hands`, and reads the player's accuracy
+  /// from `[actor]` of `system`. A missing key keeps its default, and is an issue in `issues`, as is a motion the hands
+  /// do not play.
   pub fn read(
     system: &ConfigFile,
     definitions: &WeaponDefinitions,
     hands: &HandsMotions,
     issues: &mut ConfigIssues,
   ) -> Self {
-    let mut weapons: HashMap<String, WeaponConfig> = HashMap::new();
-    let mut huds: HashMap<String, WeaponHudConfig> = HashMap::new();
     let accuracy: ShooterAccuracy = system
       .require_section(Self::ACTOR_SECTION, issues)
       .map(|mut section| ShooterAccuracy::read(&mut section))
       .unwrap_or_default();
 
-    for (name, weapon) in definitions.get_weapons() {
-      let Some(mut section): Option<ConfigReader<'_, '_>> = system.require_section(name, issues) else {
-        continue;
-      };
-      let config: WeaponConfig = WeaponConfig::read(&mut section, weapon, system.get_ltx());
-
-      if !config.hud.is_empty() && !system.has_section(&config.hud) {
-        section.push_key("hud", format!("names [{}], which no config declares", config.hud));
-      }
-
-      if !config.hud.is_empty()
-        && !huds.contains_key(&config.hud)
-        && let Some(mut hud) = system.read_section(&config.hud, issues)
-      {
-        huds.insert(config.hud.clone(), WeaponHudConfig::read(&mut hud, hands));
-      }
-
-      weapons.insert(name.clone(), config);
-    }
+    let weapons: HashMap<String, WeaponConfig> = definitions
+      .get_weapons()
+      .iter()
+      .map(|(section, weapon)| (section.clone(), WeaponConfig::of_definition(weapon)))
+      .collect();
+    let huds: HashMap<String, WeaponHudConfig> = definitions
+      .get_huds()
+      .iter()
+      .map(|(name, hud)| (name.clone(), WeaponHudConfig::of_definition(name, hud, hands, issues)))
+      .collect();
 
     log::info!(
-      "Weapons: {} firearm sections and {} hud sections over {} hands motions",
+      "Weapons: {} firearms and {} huds over {} hands motions",
       weapons.len(),
       huds.len(),
       hands.len()
@@ -94,19 +82,20 @@ impl WeaponConfigs {
     self.weapons.get(section)
   }
 
-  /// The hud section `name`, as a firearm's `hud` names it.
+  /// The hud `name`, as a firearm's `hud` names it.
   pub fn get_hud(&self, name: &str) -> Option<&WeaponHudConfig> {
     self.huds.get(name)
   }
 
-  /// Returns every sound the firearms' lines may play, one several name each time.
+  /// Returns every sound the firearms may play, one several name each time.
   pub fn list_sounds(&self) -> impl Iterator<Item = &str> {
     self
       .weapons
       .values()
-      .flat_map(|config| config.sounds.values())
-      .flat_map(|sound| sound.layers.iter().flatten())
-      .map(|variant| variant.reference.as_str())
+      .flat_map(|config| config.sounds.list_lines())
+      .flat_map(|line| line.layers)
+      .flat_map(|layer| &layer.files)
+      .map(String::as_str)
   }
 
   pub fn len(&self) -> usize {

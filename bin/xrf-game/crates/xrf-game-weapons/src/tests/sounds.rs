@@ -2,6 +2,9 @@ use xrf_game_contract::{SoundKind, WeaponCommand};
 use xrf_game_objects::ObjectId;
 
 use crate::config::weapon_kind::WeaponKind;
+use crate::definition::weapon_player_sounds::WeaponPlayerSounds;
+use crate::definition::weapon_sound_layer::WeaponSoundLayer;
+use crate::definition::weapon_sounds::WeaponSounds;
 use crate::event::weapon_event_kind::WeaponEventKind;
 use crate::system::weapons::Weapons;
 use crate::tests::fixtures::{BUCK, FMJ, PUMP, RIFLE};
@@ -80,61 +83,85 @@ fn a_pump_sounds_each_stage_of_its_reload() {
   );
 }
 
+/// One layer playing `file`.
+fn layers(file: &str) -> Vec<WeaponSoundLayer> {
+  vec![WeaponSoundLayer {
+    files: vec![String::from(file)],
+    volume: 1.0,
+  }]
+}
+
+/// What `sounds` play at `event`; empty where they are silent.
+fn played(sounds: &WeaponSounds, event: WeaponEventKind, kind: WeaponKind, is_player: bool) -> String {
+  sounds
+    .find_played(event, kind, is_player)
+    .iter()
+    .flat_map(|layer| layer.files.clone())
+    .collect()
+}
+
 #[test]
-fn the_actors_lines_come_first_and_a_double_barrel_reloads_on_its_own_two() {
-  let shot = |is_first: bool, is_misfired: bool| {
-    Weapons::list_sound_keys(
-      WeaponEventKind::Shot { is_first, is_misfired },
-      WeaponKind::Magazined,
-      true,
-    )
+fn a_shot_falls_back_through_the_players_own_sounds_and_then_everyones() {
+  let misfired: WeaponEventKind = WeaponEventKind::Shot {
+    is_first: true,
+    is_misfired: true,
   };
-  let reload = |is_empty: bool, is_single: bool, weapon: WeaponKind| {
-    Weapons::list_sound_keys(
-      WeaponEventKind::Reload {
-        is_empty,
-        is_misfired: false,
-        is_single,
-      },
-      weapon,
-      true,
-    )
+  let mut sounds: WeaponSounds = WeaponSounds {
+    shot: layers("shot"),
+    misfired_shot: layers("misfired"),
+    player: WeaponPlayerSounds {
+      first_shot: layers("player first"),
+      shot: layers("player shot"),
+      misfired_shot: layers("player misfired"),
+      ..WeaponPlayerSounds::default()
+    },
+    ..WeaponSounds::default()
+  };
+  let play = |sounds: &WeaponSounds, is_player: bool| played(sounds, misfired, WeaponKind::Magazined, is_player);
+
+  assert_eq!(play(&sounds, true), "player misfired");
+  assert_eq!(
+    play(&sounds, false),
+    "misfired",
+    "another holder plays none of the player's own"
+  );
+  sounds.player.misfired_shot.clear();
+  assert_eq!(play(&sounds, true), "player first");
+  sounds.player.first_shot.clear();
+  assert_eq!(play(&sounds, true), "player shot");
+  sounds.player.shot.clear();
+  assert_eq!(play(&sounds, true), "misfired");
+  sounds.misfired_shot.clear();
+  assert_eq!(play(&sounds, true), "shot");
+  sounds.shot.clear();
+  assert_eq!(play(&sounds, true), "");
+}
+
+#[test]
+fn a_double_barrel_reloads_on_its_own_two_sounds_in_anyones_hands() {
+  let sounds: WeaponSounds = WeaponSounds {
+    reload: layers("both"),
+    reload_1: layers("one"),
+    reload_empty: layers("empty"),
+    player: WeaponPlayerSounds {
+      reload: layers("player"),
+      ..WeaponPlayerSounds::default()
+    },
+    ..WeaponSounds::default()
+  };
+  let reload = |is_empty: bool, is_single: bool, kind: WeaponKind| {
+    let event: WeaponEventKind = WeaponEventKind::Reload {
+      is_empty,
+      is_misfired: false,
+      is_single,
+    };
+
+    played(&sounds, event, kind, true)
   };
 
-  assert_eq!(
-    shot(true, true),
-    [
-      "snd_shot_misfire_actor",
-      "snd_shoot_actor_first",
-      "snd_shoot_actor",
-      "snd_shot_misfire",
-      "snd_shoot"
-    ]
-  );
-  assert_eq!(shot(false, false), ["snd_shoot_actor", "snd_shoot"]);
-  assert_eq!(
-    reload(true, false, WeaponKind::Magazined),
-    [
-      "snd_reload_empty_actor",
-      "snd_reload_actor",
-      "snd_reload_empty",
-      "snd_reload"
-    ]
-  );
-  assert_eq!(
-    Weapons::list_sound_keys(
-      WeaponEventKind::Shot {
-        is_first: true,
-        is_misfired: true
-      },
-      WeaponKind::Magazined,
-      false
-    ),
-    ["snd_shot_misfire", "snd_shoot"],
-    "another holder plays none of the actor's own lines"
-  );
-  assert_eq!(reload(true, false, WeaponKind::DoubleBarrel), ["snd_reload"]);
-  assert_eq!(reload(false, true, WeaponKind::DoubleBarrel), ["snd_reload_1"]);
+  assert_eq!(reload(true, false, WeaponKind::DoubleBarrel), "both");
+  assert_eq!(reload(false, true, WeaponKind::DoubleBarrel), "one");
+  assert_eq!(reload(true, false, WeaponKind::Magazined), "player");
 }
 
 #[test]

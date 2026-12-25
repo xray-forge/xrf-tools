@@ -8,19 +8,23 @@ use crate::definition::ammo_definition::AmmoDefinition;
 use crate::definition::defined_weapon::DefinedWeapon;
 use crate::definition::weapon_addon_slot_definition::WeaponAddonSlotDefinition;
 use crate::definition::weapon_definition::WeaponDefinition;
+use crate::definition::weapon_hud_definition::WeaponHudDefinition;
 
-/// Every firearm and round a game knows, read once with its definitions, by the section objects made of it name.
+/// Every firearm and round a game knows, read once with its definitions, by the section objects made of it name, and
+/// every hud firearms are drawn by, by its own name.
 #[derive(Clone, Debug, Default)]
 pub struct WeaponDefinitions {
   weapons: BTreeMap<String, DefinedWeapon>,
   ammo: BTreeMap<String, AmmoDefinition>,
+  huds: BTreeMap<String, WeaponHudDefinition>,
 }
 
 impl WeaponDefinitions {
-  /// Reads every weapon and round of `loader`, put under the sections `sections` says they are for.
+  /// Reads every weapon, round and hud of `loader`, weapons and rounds put under the sections `sections` says they are
+  /// for.
   ///
-  /// A weapon taking no ammo is a failure, as is one loading a magazine a round at a time, and one taking an addon
-  /// where it has one built in.
+  /// A weapon taking no ammo is a failure, as is one loading a magazine a round at a time, one taking an addon where it
+  /// has one built in, and a layer of its sounds naming none.
   pub fn read(loader: &mut DefinitionLoader, sections: &SectionNames) -> Self {
     let weapons: BTreeMap<String, WeaponDefinition> = loader.read::<WeaponDefinition>();
     let ammo: BTreeMap<String, AmmoDefinition> = loader.read::<AmmoDefinition>();
@@ -39,6 +43,18 @@ impl WeaponDefinitions {
             &format!("addons.{}.is_built_in", Self::get_slot_name(entry.kind)),
             "leaves no room for what `fits` lists",
           );
+        }
+      }
+
+      for line in weapon.sounds.list_lines() {
+        for (index, layer) in line.layers.iter().enumerate() {
+          if layer.files.is_empty() {
+            loader.push_failure::<WeaponDefinition>(
+              name,
+              &format!("sounds.{}.{}.files", line.field, index + 1),
+              "is missing, so the layer has nothing to play",
+            );
+          }
         }
       }
 
@@ -73,6 +89,7 @@ impl WeaponDefinitions {
         })
         .collect(),
       ammo: sections.key_by_section(ammo),
+      huds: loader.read::<WeaponHudDefinition>(),
     }
   }
 
@@ -98,5 +115,10 @@ impl WeaponDefinitions {
   /// Every round by section.
   pub const fn get_ammo(&self) -> &BTreeMap<String, AmmoDefinition> {
     &self.ammo
+  }
+
+  /// Every hud by name.
+  pub const fn get_huds(&self) -> &BTreeMap<String, WeaponHudDefinition> {
+    &self.huds
   }
 }

@@ -1,3 +1,5 @@
+use xrf_math::glam::Vec3;
+
 use crate::schema::definition_value_type::DefinitionValueType;
 use crate::tree::definition_key::DefinitionKey;
 
@@ -25,7 +27,7 @@ impl DefinitionValue for f32 {
 
   fn parse(text: &str) -> Result<Self, String> {
     text
-      .parse()
+      .parse::<Self>()
       .ok()
       // Rust reads `inf` and `nan` as numbers, and a number past the type's range as infinite.
       .filter(|number: &Self| number.is_finite())
@@ -51,6 +53,24 @@ macro_rules! impl_whole_value {
 }
 
 impl_whole_value!(u8, u16, u32);
+
+/// Its commas part its own numbers, so a list of vectors is a list of parts that each hold one.
+impl DefinitionValue for Vec3 {
+  fn describe() -> DefinitionValueType {
+    DefinitionValueType::Vector
+  }
+
+  fn parse(text: &str) -> Result<Self, String> {
+    let numbers: Vec<f32> = text
+      .split(',')
+      .map(|number| f32::parse(number.trim()))
+      .collect::<Result<_, _>>()?;
+
+    <[f32; 3]>::try_from(numbers)
+      .map(Self::from)
+      .map_err(|numbers| format!("holds {} numbers, and takes three split by commas", numbers.len()))
+  }
+}
 
 impl DefinitionValue for bool {
   fn describe() -> DefinitionValueType {

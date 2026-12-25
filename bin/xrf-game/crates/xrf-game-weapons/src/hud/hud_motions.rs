@@ -2,7 +2,7 @@ use xrf_collections::BTreeMap;
 
 use crate::hud::hud_motion::HudMotion;
 
-/// A hud section's motion aliases resolved against the hands, each with the variants a play draws one of.
+/// A hud's motions by alias, resolved against the hands, each with the variants a play draws one of.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct HudMotions {
   motions: BTreeMap<String, Vec<HudMotion>>,

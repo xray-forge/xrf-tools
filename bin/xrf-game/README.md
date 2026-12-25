@@ -113,11 +113,11 @@ settled, for example `start all`, `pause on`, `step 1`, `travel jupiter`, `statu
 ### Checking configs
 
 `xrf-game validate-configs --root <path> [--json]` reads the tree's configs with the readers a new game uses, and
-lists everything they object to in one run. It checks that `system.ltx` resolves, then the weapons, that every
-item section has a definition, and last the definition files.
+lists everything they object to in one run. It checks that `system.ltx` resolves, then the hands' motions
+and the actor's accuracy (`weapons`), that every item section has a definition, and last the definition files.
 
 ```text
-configs\weapons\w_ak74.ltx:41: failure: [wpn_ak74] hud: names [wpn_ak74_hud2], which no config declares
+configs\creatures\actor.ltx:41: failure: [actor] disp_base: 'steady' is no number
 definitions\items\consumables.ltx:12: warning: [effect.medkit] durration: nothing reads it; did you mean 'duration'?
 configs: passed, 0 failures, 0 warnings, 43.7ms
 weapons: failed, 1 failures, 0 warnings, 14.0ms
@@ -145,9 +145,8 @@ Definition files are every `.ltx` under the tree's `definitions` directory, writ
 - `effect`: what is put on a creature ([xrf-game-effects](crates/xrf-game-effects/README.md));
 - `item`: everything of an inventory item but what it does as armour or an artefact, which is still read from its
   section of `system.ltx` ([xrf-game-inventory](crates/xrf-game-inventory/README.md));
-- `weapon` and `ammo`: how a firearm fires, which addons it takes and what a round does to its shot
-  ([xrf-game-weapons](crates/xrf-game-weapons/README.md)). A firearm's first-person model, sounds and flash are still
-  read from its section.
+- `weapon`, `weapon_hud` and `ammo`: everything of a firearm, how it is drawn in the player's hands, and what a round
+  does to its shot ([xrf-game-weapons](crates/xrf-game-weapons/README.md)).
 
 `xrf-cli gamedata import-definitions <gamedata> --dest <gamedata>/definitions` writes them from a tree's X-Ray configs.
 A tree without them has no items and fires no weapon, which the log warns of at the start.

@@ -9,6 +9,7 @@ use crate::import::definition_import_file::DefinitionImportFile;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::item::item_import::ItemImport;
 use crate::weapon::ammo_import::AmmoImport;
+use crate::weapon::weapon_hud_import::WeaponHudImport;
 use crate::weapon::weapon_import::WeaponImport;
 
 /// The definition files a tree's X-Ray configs give, with what they do not carry over.
@@ -29,8 +30,11 @@ impl DefinitionImport {
     let mut files: Vec<DefinitionImportFile> = ItemImport::read_all(system, &mut notes)?;
     let (ammo, ammo_file) = AmmoImport::read_all(system)?;
 
+    let (huds, firearm_file) = WeaponImport::read_all(system, &ammo, &mut notes)?;
+
     files.extend(ammo_file);
-    files.extend(WeaponImport::read_all(system, &ammo, &mut notes)?);
+    files.extend(firearm_file);
+    files.extend(WeaponHudImport::read_all(system, &huds, &mut notes)?);
 
     Ok(Self { files, notes })
   }

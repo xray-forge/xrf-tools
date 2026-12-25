@@ -9,28 +9,26 @@ use crate::config::weapon_configs::WeaponConfigs;
 use crate::config::weapon_kind::WeaponKind;
 use crate::config::weapon_light::WeaponLight;
 use crate::config::weapon_misfire::WeaponMisfire;
-use crate::config::weapon_sound::WeaponSound;
-use crate::config::weapon_sound_variant::WeaponSoundVariant;
 use crate::definition::ammo_definition::AmmoDefinition;
+use crate::definition::weapon_sound_layer::WeaponSoundLayer;
 use crate::hud::weapon_fire_point::WeaponFirePoint;
+use crate::hud::weapon_hud_offset::WeaponHudOffset;
 use crate::hud::weapon_hud_placement::WeaponHudPlacement;
+use crate::hud::weapon_hud_transform::WeaponHudTransform;
 use crate::tests::fixtures::{AP, BUCK, PUMP, RIFLE, RIFLE_HUD, SHOTGUN, configs};
 
 #[test]
-fn firearms_read_by_their_definitions_and_others_do_not() {
+fn firearms_rounds_and_huds_are_found_by_name() {
   let configs: WeaponConfigs = configs();
 
-  assert_eq!(configs.len(), 3, "binoculars are no firearm here");
+  assert_eq!(configs.len(), 3);
   assert_eq!(configs.get(SHOTGUN).map(|it| it.kind), Some(WeaponKind::DoubleBarrel));
   assert_eq!(configs.get(PUMP).map(|it| it.is_tri_state_reload), Some(true));
   assert_eq!(configs.get_ammo(AP).wear_factor, 2.0);
   assert_eq!(*configs.get_ammo("ammo_unknown"), AmmoDefinition::default());
   assert!(configs.get("wpn_binoc").is_none());
   assert!(configs.get_hud(RIFLE_HUD).is_some());
-  assert!(
-    configs.get_hud("wpn_toz34_hud").is_none(),
-    "a missing hud section is an issue"
-  );
+  assert!(configs.get_hud("wpn_none_hud").is_none());
 }
 
 #[test]
@@ -47,50 +45,26 @@ fn a_rifle_reads_its_rates_modes_magazine_and_flash() {
   assert_eq!(rifle.ammo_classes, ["ammo_5.45x39_fmj", "ammo_5.45x39_ap"]);
   assert_eq!(rifle.condition_queue_shot_dec, rifle.condition_shot_dec);
   assert!(rifle.is_zoom_enabled);
-  // A line the classes load is kept; any other `snd_*` key is not.
   assert_eq!(
-    rifle.sounds.keys().map(String::as_str).collect::<Vec<&str>>(),
+    rifle.sounds.shot,
     [
-      "snd_draw",
-      "snd_empty",
-      "snd_reload",
-      "snd_reload_empty",
-      "snd_shoot",
-      "snd_shoot_actor_first"
+      WeaponSoundLayer {
+        files: vec![String::from("weapons\\ak74_shot"), String::from("weapons\\ak74_shot1")],
+        volume: 1.0,
+      },
+      WeaponSoundLayer {
+        files: vec![String::from("weapons\\ak74_tail")],
+        volume: 0.5,
+      },
     ]
   );
   assert_eq!(
-    rifle.sounds.get("snd_shoot"),
-    Some(&WeaponSound {
-      layers: vec![
-        vec![
-          WeaponSoundVariant {
-            reference: String::from("weapons\\ak74_shot"),
-            volume: 1.0,
-          },
-          WeaponSoundVariant {
-            reference: String::from("weapons\\ak74_shot1"),
-            volume: 0.8,
-          },
-        ],
-        vec![WeaponSoundVariant {
-          reference: String::from("weapons\\ak74_tail"),
-          volume: 0.5,
-        }],
-      ],
-    })
+    configs.list_sounds().count(),
+    14,
+    "every weapon's, the player's own included"
   );
   assert_eq!(
-    rifle.sounds.get("snd_shoot_actor_first"),
-    Some(&WeaponSound {
-      layers: vec![vec![WeaponSoundVariant {
-        reference: String::from("weapons\\ak74_first"),
-        volume: 0.9,
-      }]],
-    })
-  );
-  assert_eq!(
-    rifle.light,
+    rifle.muzzle.light,
     Some(WeaponLight {
       color: Vec3::new(0.6, 0.5, 0.3),
       range: 3.0,
@@ -99,13 +73,12 @@ fn a_rifle_reads_its_rates_modes_magazine_and_flash() {
       time: 0.2,
     })
   );
-  assert_eq!(rifle.flame_particles.as_deref(), Some("weapons\\generic_weapon05"));
-  assert_eq!(rifle.smoke_particles.as_deref(), Some("weapons\\generic_shoot_00"));
+  assert_eq!(rifle.muzzle.flame.as_deref(), Some("weapons\\generic_weapon05"));
+  assert_eq!(rifle.muzzle.smoke.as_deref(), Some("weapons\\generic_shoot_00"));
 }
 
-// The hud section's fire point stands in its `fire_bone`'s space; a section naming no bone has none.
 #[test]
-fn a_rifle_reads_its_fire_point_and_a_shotgun_naming_no_bone_has_none() {
+fn a_rifle_reads_its_fire_point_and_a_shotgun_giving_none_has_none() {
   let configs: WeaponConfigs = configs();
 
   assert_eq!(
@@ -118,26 +91,31 @@ fn a_rifle_reads_its_fire_point_and_a_shotgun_naming_no_bone_has_none() {
   assert_eq!(configs.get_hud("wpn_spas12_hud").expect("read").fire_point, None);
 }
 
-// The hud section stands the hands by its widescreen line where it gives one, the rest at nothing; the weapon section
-// widens the default first-person lens by its modifier.
 #[test]
 fn a_rifle_reads_where_its_hud_stands_the_hands_and_the_weapon() {
   let configs: WeaponConfigs = configs();
   let rifle: &WeaponConfig = configs.get(RIFLE).expect("read");
   let placement: &WeaponHudPlacement = &configs.get_hud(RIFLE_HUD).expect("read").placement;
 
-  assert!((rifle.zoom_rotate_time - 0.2).abs() < 1e-6);
-  assert!((rifle.hud_fov - (WeaponConfig::DEFAULT_HUD_FOV + 0.05)).abs() < 1e-6);
+  assert!((rifle.aim_hands_time - 0.2).abs() < 1e-6);
+  assert!((rifle.hud_field_of_view - 41.5).abs() < 1e-6);
   assert_eq!(
     *placement,
     WeaponHudPlacement {
-      hands_position: Vec3::new(0.02, -0.01, 0.15),
-      hands_orientation: Vec3::new(2.0, 1.0, 0.0),
-      item_position: Vec3::new(-0.003, 0.011, 0.008),
-      item_orientation: Vec3::new(-0.5, 0.7, 0.0),
+      hands: WeaponHudTransform {
+        position: Vec3::new(0.02, -0.01, 0.15),
+        orientation: Vec3::new(2.0, 1.0, 0.0),
+      },
+      item: WeaponHudTransform {
+        position: Vec3::new(-0.003, 0.011, 0.008),
+        orientation: Vec3::new(-0.5, 0.7, 0.0),
+      },
       anchor: 0,
-      rest_offset: (Vec3::ZERO, Vec3::ZERO),
-      aim_offset: (Vec3::new(-0.07, 0.05, -0.19), Vec3::new(0.03, 0.02, 0.0)),
+      rest_offset: WeaponHudOffset::default(),
+      aim_offset: WeaponHudOffset {
+        position: Vec3::new(-0.07, 0.05, -0.19),
+        rotation: Vec3::new(0.03, 0.02, 0.0),
+      },
     }
   );
 }
@@ -156,7 +134,7 @@ fn modes_start_at_the_last_and_bursts_fire_at_the_burst_rate() {
   assert_eq!(shotgun.get_queue_size(0), -1, "no modes fire an endless queue");
   assert_eq!(shotgun.get_wear(1), 0.002);
   assert_eq!(shotgun.get_wear(2), 0.004);
-  assert_eq!(shotgun.light, None);
+  assert_eq!(shotgun.muzzle.light, None);
 }
 
 #[test]

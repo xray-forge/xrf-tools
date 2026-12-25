@@ -16,7 +16,7 @@ use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 use xrf_spawn::ClsId;
 
-use crate::fixtures::combat_fixtures::RIFLE_DEFINITIONS;
+use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, RIFLE_HUD};
 use crate::fixtures::fixture_digests::assert_pinned;
 use crate::fixtures::fixture_starts::{OPENED, OPENED_FIELDS, SEED, SPAWN_GUID, START, SYSTEM, spawn_start};
 use crate::fixtures::fixture_states::fixture_visuals;
@@ -90,14 +90,18 @@ fn opens_with_how_far_each_sound_its_configs_name_carries_read() {
     }),
     ..ItemDefinition::new(ClsId::SFood)
   };
-  let system: &str = "[wpn_ak74]\nsnd_shoot = shot\nsnd_empty = missing\n";
+  let system: &str = "[wpn_ak74]\n";
+  let rifle: String = RIFLE_DEFINITIONS.replace(
+    "sounds.shot.1.files = weapons\\ak74_shot",
+    "sounds.shot.1.files = shot\nsounds.empty_click.1.files = missing",
+  );
   let mut state: GameState = start(
     system,
     &GameDefinitions {
       items: Arc::new(ItemDefinitions::new([(String::from("bread"), bread)])),
       weapons: Arc::new(read_weapon_definitions(
         &ConfigFile::parse("system.ltx", system).expect("parsed"),
-        RIFLE_DEFINITIONS,
+        &format!("{rifle}{RIFLE_HUD}"),
       )),
       ..GameDefinitions::default()
     },

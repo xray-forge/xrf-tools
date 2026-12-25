@@ -9660,6 +9660,7 @@ dependencies = [
  "xrf-error",
  "xrf-game-definition-derive",
  "xrf-ltx",
+ "xrf-math",
  "xrf-report",
  "xrf-text",
 ]
@@ -10252,7 +10253,6 @@ dependencies = [
  "xrf-game-loop",
  "xrf-game-objects",
  "xrf-game-world",
- "xrf-ltx",
  "xrf-math",
  "xrf-random",
  "xrf-spawn",

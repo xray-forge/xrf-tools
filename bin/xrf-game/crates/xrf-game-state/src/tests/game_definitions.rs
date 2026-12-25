@@ -5,7 +5,7 @@ use xrf_game_inventory::ItemUses;
 use xrf_game_weapons::WeaponDefinition;
 use xrf_weapon::WeaponAddons;
 
-use crate::fixtures::combat_fixtures::RIFLE_DEFINITIONS;
+use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, RIFLE_HUD};
 use crate::spawn::game_definitions::GameDefinitions;
 
 /// A drug doing everything a consumable's section can say, and an item sharing a booster with it.
@@ -146,12 +146,106 @@ misfire_end_prob = 0.1
 condition_shot_dec = 0.002
 condition_queue_shot_dec = 0.003
 modular_attachments = true
+hud = wpn_spas12_hud
+hud_fov_addition_modifier = 0.05
+motion_mark_reload = filled
+bullet_bones = shell
+zoom_enabled = false
+zoom_rotate_time = 0.5
+flame_particles = flame
+smoke_particles = smoke
+light_color = 0.6, 0.5, 0.3
+light_range = 5
+light_var_color = 0.05
+light_var_range = 0.5
+light_time = 0.2
+snd_draw = draw, 0.5
+snd_holster = holster, 0.5
+snd_shoot = shoot, 0.5
+snd_shot_misfire = shot_misfire, 0.5
+snd_empty = empty, 0.5
+snd_misfire = misfire, 0.5
+snd_reload = reload, 0.5
+snd_reload_empty = reload_empty, 0.5
+snd_reload_misfire = reload_misfire, 0.5
+snd_reload_1 = reload_1, 0.5
+snd_switch_mode = switch_mode, 0.5
+snd_open_weapon = open_weapon, 0.5
+snd_add_cartridge = add_cartridge, 0.5
+snd_close_weapon = close_weapon, 0.5
+snd_close_weapon_empty = close_weapon_empty, 0.5
+snd_draw_actor = draw_actor, 0.5
+snd_holster_actor = holster_actor, 0.5
+snd_shoot_actor_first = shoot_actor_first, 0.5
+snd_shoot_actor = shoot_actor, 0.5
+snd_shot_misfire_actor = shot_misfire_actor, 0.5
+snd_empty_actor = empty_actor, 0.5
+snd_misfire_actor = misfire_actor, 0.5
+snd_reload_actor = reload_actor, 0.5
+snd_reload_empty_actor = reload_empty_actor, 0.5
+snd_reload_misfire_actor = reload_misfire_actor, 0.5
 scope_status = 2
 scope_name = wpn_addon_scope_x2.7
 scope_x = 47
 scope_y = -1
 silencer_status = 1
 grenade_launcher_status = 0
+
+[wpn_spas12_hud]
+item_visual = hud.ogf
+rpm_anim_fix = false
+hands_position = 1, 2, 3
+hands_orientation = 4, 5, 6
+item_position = 1, 1, 1
+item_orientation = 2, 2, 2
+attach_place_idx = 1
+base_hud_offset_pos = 3, 3, 3
+base_hud_offset_rot = 4, 4, 4
+aim_hud_offset_pos = 5, 5, 5
+aim_hud_offset_rot = 6, 6, 6
+fire_bone = muzzle
+fire_point = 7, 7, 7
+anm_show = hands_show, item, 2, 0.1
+anm_show_empty = hands_show_empty, item, 2, 0.1
+anm_show_0 = hands_show_0, item, 2, 0.1
+anm_show_1 = hands_show_1, item, 2, 0.1
+anm_show_2 = hands_show_2, item, 2, 0.1
+anm_hide = hands_hide, item, 2, 0.1
+anm_hide_empty = hands_hide_empty, item, 2, 0.1
+anm_hide_0 = hands_hide_0, item, 2, 0.1
+anm_hide_1 = hands_hide_1, item, 2, 0.1
+anm_hide_2 = hands_hide_2, item, 2, 0.1
+anm_idle = hands_idle, item, 2, 0.1
+anm_idle_empty = hands_idle_empty, item, 2, 0.1
+anm_idle_0 = hands_idle_0, item, 2, 0.1
+anm_idle_1 = hands_idle_1, item, 2, 0.1
+anm_idle_2 = hands_idle_2, item, 2, 0.1
+anm_idle_aim = hands_idle_aim, item, 2, 0.1
+anm_idle_aim_empty = hands_idle_aim_empty, item, 2, 0.1
+anm_idle_aim_0 = hands_idle_aim_0, item, 2, 0.1
+anm_idle_aim_1 = hands_idle_aim_1, item, 2, 0.1
+anm_idle_aim_2 = hands_idle_aim_2, item, 2, 0.1
+anm_idle_aim_start = hands_idle_aim_start, item, 2, 0.1
+anm_idle_aim_start_empty = hands_idle_aim_start_empty, item, 2, 0.1
+anm_idle_aim_end = hands_idle_aim_end, item, 2, 0.1
+anm_idle_aim_end_empty = hands_idle_aim_end_empty, item, 2, 0.1
+anm_shots = hands_shots, item, 2, 0.1
+anm_shots_aim = hands_shots_aim, item, 2, 0.1
+anm_shot_l = hands_shot_l, item, 2, 0.1
+anm_shots_aim_l = hands_shots_aim_l, item, 2, 0.1
+anm_shot_1 = hands_shot_1, item, 2, 0.1
+anm_shot_2 = hands_shot_2, item, 2, 0.1
+anm_reload = hands_reload, item, 2, 0.1
+anm_reload_empty = hands_reload_empty, item, 2, 0.1
+anm_reload_misfire = hands_reload_misfire, item, 2, 0.1
+anm_reload_1 = hands_reload_1, item, 2, 0.1
+anm_reload_2 = hands_reload_2, item, 2, 0.1
+anm_switch_mode = hands_switch_mode, item, 2, 0.1
+anm_switch_mode_empty = hands_switch_mode_empty, item, 2, 0.1
+anm_open = hands_open, item, 2, 0.1
+anm_add_cartridge = hands_add_cartridge, item, 2, 0.1
+anm_close = hands_close, item, 2, 0.1
+anm_close_empty = hands_close_empty, item, 2, 0.1
 
 [wpn_addon_scope_x2.7]
 class = WP_SCOPE
@@ -182,6 +276,7 @@ fn reads_every_field_of_a_firearm_and_a_round_an_import_writes() {
     "{:?} {issues:?}",
     import.notes
   );
+  assert_eq!(shotgun.sounds.player.reload_jammed[0].files, ["reload_misfire_actor"]);
   // Everything is written away from its default, so a field spelt wrong in the import is a warning above.
   assert_eq!(shotgun.recoil.relax_speed, 5.0);
   assert_eq!(shotgun.zoom_recoil.step_horizontal, Some(1.0));
@@ -214,7 +309,8 @@ fn warns_of_a_firearm_with_no_fire_and_of_a_weapon_no_item_is() {
   let (_, issues) = read(
     vec![DefinitionSource {
       path: String::from("weapons.ltx"),
-      bytes: format!("[item.wpn_ak47]\nclass = WP_AK74\nweight = 3\ncost = 1\n\n{RIFLE_DEFINITIONS}").into_bytes(),
+      bytes: format!("[item.wpn_ak47]\nclass = WP_AK74\nweight = 3\ncost = 1\n\n{RIFLE_DEFINITIONS}{RIFLE_HUD}")
+        .into_bytes(),
     }],
     None,
   );

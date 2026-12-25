@@ -18,51 +18,8 @@ pub(crate) const BUCK: &str = "ammo_12x70_buck";
 
 pub(crate) const SYSTEM: &str = "\
 [wpn_ak74]
-class = WP_AK74
-hud = wpn_ak74_hud
-zoom_enabled = true
-zoom_rotate_time = 0.2
-hud_fov_addition_modifier = 0.05
-snd_draw = weapons\\generic_draw
-snd_shoot = wpn_ak74_snd_shoot
-snd_shoot_actor_first = weapons\\ak74_first, 0.9
-snd_empty = weapons\\generic_empty
-snd_reload = weapons\\ak74_reload
-snd_reload_empty = weapons\\ak74_reload_empty
-snd_silncer_shot = weapons\\ak74_silenced
-flame_particles = weapons\\generic_weapon05
-smoke_particles = weapons\\generic_shoot_00
-light_color = 0.6, 0.5, 0.3
-light_range = 3
-light_var_color = 0.05
-light_var_range = 0.5
-light_time = 0.2
 
 [wpn_addon_scope_x2.7]
-
-[wpn_ak74_snd_shoot]
-snd_1_layer = weapons\\ak74_shot, 1.0, 0
-snd_1_layer1 = weapons\\ak74_shot1, 0.8
-snd_2_layer = weapons\\ak74_tail, 0.5
-
-[wpn_ak74_hud]
-item_visual = dynamics\\weapons\\wpn_ak74\\wpn_ak74_hud
-hands_position = 0.01, -0.01, 0.1
-hands_position_16x9 = 0.02, -0.01, 0.15
-hands_orientation = 2, 1, 0
-item_position = -0.003, 0.011, 0.008
-item_orientation = -0.5, 0.7, 0
-attach_place_idx = 0
-aim_hud_offset_pos = -0.07, 0.05, -0.19
-aim_hud_offset_rot = 0.03, 0.02, 0
-fire_bone = wpn_body
-fire_point = 0, 0.042, 0.684
-anm_idle = hand_idle
-anm_idle_aim = hand_aim
-anm_reload = hand_reload, wpn_reload, 2, 0.1
-anm_shots = hand_shoot
-anm_show = hand_draw
-anm_hide = hand_hide
 
 [ammo_5.45x39_fmj]
 
@@ -77,36 +34,6 @@ disp_vel_factor = 1
 disp_accel_factor = 0.5
 disp_crouch_factor = -0.25
 disp_crouch_no_acc_factor = -0.5
-
-[wpn_toz34]
-class = WP_BM16
-hud = wpn_toz34_hud
-zoom_enabled = false
-light_disabled = true
-snd_reload = weapons\\bm16_reload
-snd_reload_1 = weapons\\bm16_reload_one
-snd_reload_empty = weapons\\bm16_reload_empty
-
-[wpn_spas12]
-class = WP_ASHTG
-hud = wpn_spas12_hud
-zoom_enabled = false
-snd_open_weapon = weapons\\spas12_open
-snd_add_cartridge = weapons\\spas12_add
-snd_close_weapon = weapons\\spas12_close
-
-[wpn_spas12_hud]
-item_visual = dynamics\\weapons\\wpn_spas12\\wpn_spas12_hud
-anm_idle = hand_idle
-anm_show = hand_draw
-anm_hide = hand_hide
-anm_shots = hand_shoot
-anm_open = hand_open
-anm_add_cartridge = hand_add
-anm_close = hand_close
-
-[wpn_binoc]
-class = WP_BINOC
 ";
 
 pub(crate) const DEFINITIONS: &str = "\
@@ -149,6 +76,25 @@ addons.scope.fits.2.item = wpn_addon_scope_x2_7
 addons.silencer.fits.1.item = wpn_addon_silencer
 addons.silencer.fits.1.picture_x = 4.54
 addons.silencer.fits.1.picture_y = 0.24
+hud = wpn_ak74_hud
+hud_field_of_view = 41.5
+aim.hands_time = 0.2
+muzzle.flame = weapons\\generic_weapon05
+muzzle.smoke = weapons\\generic_shoot_00
+muzzle.light.color = 0.6, 0.5, 0.3
+muzzle.light.range = 3
+muzzle.light.color_spread = 0.05
+muzzle.light.range_spread = 0.5
+muzzle.light.time = 0.2
+sounds.draw.1.files = weapons\\generic_draw
+sounds.shot.1.files = weapons\\ak74_shot, weapons\\ak74_shot1
+sounds.shot.2.files = weapons\\ak74_tail
+sounds.shot.2.volume = 0.5
+sounds.empty_click.1.files = weapons\\generic_empty
+sounds.reload.1.files = weapons\\ak74_reload
+sounds.reload_empty.1.files = weapons\\ak74_reload_empty
+sounds.player.first_shot.1.files = weapons\\ak74_first
+sounds.player.first_shot.1.volume = 0.9
 
 [weapon.wpn_toz34]
 kind = double_barrel
@@ -169,6 +115,11 @@ misfire.start_condition = 0.5
 misfire.end_probability = 0.1
 wear.first_shot = 0.002
 wear.next_shot = 0.004
+hud = wpn_toz34_hud
+aim.is_enabled = false
+sounds.reload.1.files = weapons\\bm16_reload
+sounds.reload_1.1.files = weapons\\bm16_reload_one
+sounds.reload_empty.1.files = weapons\\bm16_reload_empty
 
 [weapon.wpn_spas12]
 kind = shotgun
@@ -189,6 +140,43 @@ recoil.step_horizontal = 0
 misfire.start_condition = 0.5
 misfire.end_probability = 0.1
 wear.first_shot = 0.002
+hud = wpn_spas12_hud
+aim.is_enabled = false
+sounds.open.1.files = weapons\\spas12_open
+sounds.add_cartridge.1.files = weapons\\spas12_add
+sounds.close.1.files = weapons\\spas12_close
+
+[weapon_hud.wpn_ak74_hud]
+visual = dynamics\\weapons\\wpn_ak74\\wpn_ak74_hud
+placement.hands.position = 0.02, -0.01, 0.15
+placement.hands.orientation = 2, 1, 0
+placement.item.position = -0.003, 0.011, 0.008
+placement.item.orientation = -0.5, 0.7, 0
+placement.aim_offset.position = -0.07, 0.05, -0.19
+placement.aim_offset.rotation = 0.03, 0.02, 0
+fire_point.offset = 0, 0.042, 0.684
+motions.idle.motion = hand_idle
+motions.aim.motion = hand_aim
+motions.reload.motion = hand_reload
+motions.reload.item_motion = wpn_reload
+motions.reload.speed = 2
+motions.reload.early_end = 0.1
+motions.shot.motion = hand_shoot
+motions.draw.motion = hand_draw
+motions.holster.motion = hand_hide
+
+[weapon_hud.wpn_toz34_hud]
+visual = dynamics\\weapons\\wpn_bm16\\wpn_bm16_hud
+
+[weapon_hud.wpn_spas12_hud]
+visual = dynamics\\weapons\\wpn_spas12\\wpn_spas12_hud
+motions.idle.motion = hand_idle
+motions.draw.motion = hand_draw
+motions.holster.motion = hand_hide
+motions.shot.motion = hand_shoot
+motions.open.motion = hand_open
+motions.add_cartridge.motion = hand_add
+motions.close.motion = hand_close
 
 [ammo.ammo_5_45x39_fmj]
 wear_factor = 1

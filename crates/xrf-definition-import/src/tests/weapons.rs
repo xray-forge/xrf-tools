@@ -39,6 +39,42 @@ grenade_launcher_status = 2
 grenade_launcher_name = wpn_addon_lost
 grenade_launcher_x = 114
 grenade_launcher_y = 21
+hud = wpn_ak74_hud
+hud_fov = 0.5
+motion_mark_reload = filled
+zoom_enabled = true
+zoom_rotate_time = 0.5
+flame_particles = weapons\\flame
+light_color = 1.3, 0.5, 0.3
+light_range = 5
+light_time = 0.2
+light_var_color = 0
+light_var_range = 0.5
+snd_shoot = ak74_shot_layers
+snd_empty = weapons\\empty, 0.7
+snd_empty1 = weapons\\empty_1, 0.5
+snd_shoot_actor_first = weapons\\first
+
+[ak74_shot_layers]
+snd_1_layer = weapons\\shot
+snd_1_layer1 = weapons\\shot_1
+snd_2_layer = weapons\\tail, 0.4
+
+[wpn_ak74_hud]
+item_visual = weapons\\ak74_hud.ogf
+hands_position = 9, 9, 9
+hands_position_16x9 = 0.02, -0.01, 0.15
+hands_orientation_16x9 = 0, 0, 0
+item_position = -0.003, 0.011, 0
+attach_place_idx = 1
+aim_hud_offset_pos_16x9 = 0, 0.1, 0
+aim_hud_offset_rot_16x9 = 0.03, 0, 0
+fire_bone = muzzle
+fire_point = 0, 0.042, 0.684
+anm_reload = ak74_reload, wpn_reload, 1.5, 0.1
+anm_shots = ak74_shot, ak74_shot
+anm_bore = ak74_bore
+anm_show =
 
 [scope_ak74]
 scope_name = wpn_addon_scope_x2.7
@@ -92,10 +128,15 @@ fn writes_what_firearms_and_rounds_say_away_from_the_games_defaults() {
 kind = magazined
 ammo = ammo_5_45x39_ap
 magazine_size = 30
+hud = wpn_ak74_hud
+hud_field_of_view = 41.5
 
 [weapon.wpn_ak74.fire]
 rate = 570
 modes = single, 3, automatic
+
+[weapon.wpn_ak74.reload]
+mark = filled
 
 [weapon.wpn_ak74.bullet]
 speed = 550
@@ -130,6 +171,49 @@ first_shot = 0.001
 scope.fits.1.item = wpn_addon_scope_x2_7
 scope.fits.1.picture_x = 0.94
 silencer.is_built_in = true
+
+[weapon.wpn_ak74.aim]
+hands_time = 0.5
+
+[weapon.wpn_ak74.muzzle]
+flame = weapons\\flame
+light.color = 1.3, 0.5, 0.3
+light.range = 5
+light.time = 0.2
+light.range_spread = 0.5
+
+[weapon.wpn_ak74.sounds]
+shot.1.files = weapons\\shot, weapons\\shot_1
+shot.2.files = weapons\\tail
+shot.2.volume = 0.4
+empty_click.1.files = weapons\\empty, weapons\\empty_1
+empty_click.1.volume = 0.7
+player.first_shot.1.files = weapons\\first
+"
+  );
+  assert_eq!(
+    text(&import, "weapons/huds.ltx"),
+    "\
+[weapon_hud.wpn_ak74_hud]
+visual = weapons\\ak74_hud.ogf
+
+[weapon_hud.wpn_ak74_hud.placement]
+hands.position = 0.02, -0.01, 0.15
+item.position = -0.003, 0.011, 0
+aim_offset.position = 0, 0.1, 0
+aim_offset.rotation = 0.03, 0, 0
+anchor = 1
+
+[weapon_hud.wpn_ak74_hud.fire_point]
+bone = muzzle
+offset = 0, 0.042, 0.684
+
+[weapon_hud.wpn_ak74_hud.motions]
+shot.motion = ak74_shot
+reload.motion = ak74_reload
+reload.item_motion = wpn_reload
+reload.speed = 1.5
+reload.early_end = 0.1
 "
   );
   assert!(
@@ -144,6 +228,10 @@ silencer.is_built_in = true
     "[wpn_ak74] fire_modes: '0' is no count of shots, so it is left out",
     "[wpn_ak74] scope_name: of [scope_lost] is missing, so no addon is written of it",
     "[wpn_ak74]: takes the addon 'wpn_addon_lost', which is no item, so it is left out",
+    "[wpn_ak74] snd_empty: plays one layer's sounds at different volumes, so all are written at 0.7",
+    "[wpn_ak74_hud] item_orientation: is no three numbers, so it is written as nothing",
+    "[wpn_ak74_hud] anm_show: names no motion, so it is left out",
+    "[wpn_broken] hud: names no hud section, so the game refuses it until its `hud` is written",
     "[wpn_rpg7]: is no firearm the game fires yet, so it is written as an item alone",
     "[wpn_broken] ammo_class: names no ammo, so the game refuses it until its `ammo` is written",
     "[wpn_broken] rpm: fires nothing, so it is written as 600",

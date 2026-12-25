@@ -151,9 +151,11 @@ impl<'a> DefinitionReader<'a> {
     location: &DefinitionLocation,
   ) -> Option<T> {
     let value: Result<T, String> = T::parse(text).and_then(|value| {
-      // Compared as written: an `f32` nearest to 0.1 stands past a bound of 0.1.
-      let is_inside: bool =
-        field.bounds == DefinitionBounds::UNBOUNDED || text.parse().is_ok_and(|number| field.bounds.contains(number));
+      // Compared as written: an `f32` nearest to 0.1 stands past a bound of 0.1. A vector's numbers each keep to them.
+      let is_inside: bool = field.bounds == DefinitionBounds::UNBOUNDED
+        || text
+          .split(',')
+          .all(|number| number.trim().parse().is_ok_and(|number| field.bounds.contains(number)));
 
       if is_inside {
         Ok(value)
