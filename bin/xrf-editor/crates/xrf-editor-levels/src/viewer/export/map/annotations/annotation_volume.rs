@@ -43,6 +43,6 @@ impl AnnotationVolume {
     let (x, z): (f32, f32) = (to.x - from.x, to.z - from.z);
     let length: f32 = x.hypot(z);
 
-    (length > f32::EPSILON).then(|| [x / length, z / length])
+    (length > f32::EPSILON).then_some([x / length, z / length])
   }
 }

@@ -45,7 +45,7 @@ impl ArchiveOmfMotion {
       duration_seconds,
       // `CKinematicsAnimated::LL_MotionTime` divides the span by the speed it reads, so a bank declaring zero has no
       // playback time rather than an infinite one.
-      playback_seconds: (speed.value > 0.0).then(|| duration_seconds / speed.value),
+      playback_seconds: (speed.value > 0.0).then_some(duration_seconds / speed.value),
       speed,
       power: ArchiveOmfQuantized::of(definition.power),
       blend: ArchiveOmfBlend::of(definition),

@@ -1,6 +1,8 @@
+use std::str::FromStr;
+
 use ddsfile::DxgiFormat;
 use image_dds::ImageFormat;
-use xrf_error::XrfError;
+use xrf_error::{XrfError, XrfResult};
 
 use crate::renderer::dds_format_support::DdsFormatSupport;
 use crate::renderer::dds_renderer::DdsRenderer;
@@ -131,11 +133,15 @@ impl DdsEncodeCandidate {
   }
 }
 
-impl TryFrom<&str> for DdsEncodeCandidate {
-  type Error = XrfError;
+impl FromStr for DdsEncodeCandidate {
+  type Err = XrfError;
 
   /// The candidate [`DdsEncodeCandidate::as_str`] spells `value`.
-  fn try_from(value: &str) -> Result<Self, Self::Error> {
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for any other spelling, uppercase names included.
+  fn from_str(value: &str) -> XrfResult<Self> {
     Self::ALL
       .into_iter()
       .find(|candidate| candidate.as_str() == value)
@@ -150,9 +156,28 @@ impl TryFrom<&str> for DdsEncodeCandidate {
 
 #[cfg(test)]
 mod tests {
+  use std::str::FromStr;
+
   use crate::encode::dds_encode_candidate::DdsEncodeCandidate;
   use crate::renderer::dds_format_support::DdsFormatSupport;
   use crate::renderer::dds_renderer::DdsRenderer;
+
+  #[test]
+  fn parses_every_name_it_writes_and_no_other_spelling() {
+    for candidate in DdsEncodeCandidate::ALL {
+      assert_eq!(
+        DdsEncodeCandidate::from_str(candidate.as_str()).expect("a candidate's own name parses"),
+        candidate
+      );
+    }
+
+    for spelling in ["", "BC1", "dxt1", "bc7 "] {
+      assert!(
+        DdsEncodeCandidate::from_str(spelling).is_err(),
+        "'{spelling}' names no candidate"
+      );
+    }
+  }
 
   #[test]
   fn the_legacy_families_load_everywhere_that_was_checked() {

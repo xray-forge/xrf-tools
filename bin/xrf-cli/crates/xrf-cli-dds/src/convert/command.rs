@@ -1,4 +1,5 @@
 use std::path::PathBuf;
+use std::str::FromStr;
 
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xrf_cli_core::arguments::InputArgument;
@@ -111,7 +112,7 @@ impl GenericCommand for ConvertCommand {
 
 impl ConvertCommand {
   fn get_candidate(matches: &ArgMatches) -> XrfResult<DdsEncodeCandidate> {
-    DdsEncodeCandidate::try_from(
+    DdsEncodeCandidate::from_str(
       matches
         .get_one::<String>("format")
         .map(String::as_str)

@@ -119,7 +119,7 @@ impl LightsFeature {
     };
     let marched: Option<LightContactParameters> =
       (contact_lights > 0).then(|| Self::add_contact_pass(&mut *graph, record, parameters, contact_lights));
-    let light_threshold: GraphTexture = marched.map_or_else(|| targets.nothing, |marched| marched.light_threshold_out);
+    let light_threshold: GraphTexture = marched.map_or(targets.nothing, |marched| marched.light_threshold_out);
     let light_visibility: GraphTexture = match traced {
       _ if marched.is_none() && !self.is_any_shadowed() => {
         bindings.import_view(&mut *graph, "light visibility none", &passes.stand_ins.layers)

@@ -13,7 +13,7 @@ members = [
 
 [workspace.package]
 edition = "2024"
-rust-version = "1.100.1"
+rust-version = "1.101.0"
 
 [workspace.dependencies]
 # Pictures alone, read and written as RGBA: the sprite editor copies and pastes them.
