@@ -4,7 +4,7 @@ use xrf_game_settings::GamePreset;
 use crate::arguments::game_development_arguments::GameDevelopmentArguments;
 use crate::arguments::game_window_arguments::GameWindowArguments;
 use crate::arguments::game_window_input_argument::GameWindowInputArgument;
-use crate::launch::game_launch_endpoint::GameLaunchEndpoint;
+use crate::launch::windowed::game_launch_endpoint::GameLaunchEndpoint;
 
 /// What a windowed run takes from the command line for its window, its control endpoint, its settings and its level,
 /// none of which a headless run has.

@@ -5,11 +5,11 @@ use xrf_ltx::{Ltx, Section};
 use xrf_spawn::{AlifeClass, ClsId};
 
 use crate::consumable::consumable_import::ConsumableImport;
+use crate::import::config_vector::ConfigVector;
 use crate::import::definition_import_file::DefinitionImportFile;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
 use crate::item::item_file::ItemFile;
-use crate::weapon::config_vector::ConfigVector;
 
 /// One item section being read, as `CInventoryItem::Load`, the equipment classes' loads and the inventory's screens
 /// read it.
@@ -142,11 +142,11 @@ impl<'a> ItemImport<'a> {
     let size: u32 = self.get_whole("box_size");
 
     if size == 0 {
-      notes.push(DefinitionImportNote {
-        section: String::from(self.name),
-        key: Some(String::from("box_size")),
-        message: String::from("gives a box no rounds, so it is written with one"),
-      });
+      notes.push(DefinitionImportNote::of_key(
+        self.name,
+        "box_size",
+        "gives a box no rounds, so it is written with one",
+      ));
     }
 
     text.push_field("box_size", size.clamp(1, u32::from(u16::MAX)));
@@ -247,11 +247,11 @@ impl<'a> ItemImport<'a> {
     }
 
     if slot != -1.0 {
-      notes.push(DefinitionImportNote {
-        section: String::from(name),
-        key: Some(String::from("slot")),
-        message: format!("{slot} is no slot, so it is written with none"),
-      });
+      notes.push(DefinitionImportNote::of_key(
+        name,
+        "slot",
+        format!("{slot} is no slot, so it is written with none"),
+      ));
     }
 
     None

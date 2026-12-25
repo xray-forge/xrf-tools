@@ -6,14 +6,18 @@ use std::time::{Duration, Instant};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::File;
 use xrf_game_console::{ConsoleAnswer, ConsoleLine, ConsoleRegistry, ConsoleReply};
-use xrf_game_presentation::{GameConsoleFlights, GameQuitReason, GameRunEnd};
+use xrf_game_presentation::GameConsoleFlights;
 use xrf_game_server::{
   GameFlowStage, GameFollowedLine, GameLoadKind, GameServer, GameServerCommands, GameServerEffect, GameServerFamily,
-  GameServerLine, GameServerNotice, GameSimulation,
+  GameServerLine, GameServerNotice, GameServerSaves, GameSimulation,
 };
 use xrf_logging::LogLevels;
 
+use crate::directories::game_directories::GameDirectories;
+use crate::launch::game_console_plan::GameConsolePlan;
+use crate::run::game_exit::GameExit;
 use crate::run::game_run::GameRun;
+use crate::run::headless::game_headless_server::GameHeadlessServer;
 
 /// Console lines run against games with no window, renderer, audio, settings or endpoint (`console`): the server's
 /// commands over `GameServer<()>`, each line once the game settled. A line prints after `> ` with its answer's lines on
@@ -47,6 +51,25 @@ impl GameRunConsole {
   /// publishes no frame.
   const POLL: Duration = Duration::from_millis(10);
 
+  /// Runs the lines `plan` names, `log level` setting `log_levels`, as [`Self::run`] does.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when no tree is found or the file of the lines cannot be opened, and as [`Self::run`] does.
+  pub(crate) fn run_plan(
+    plan: &GameConsolePlan,
+    directories: &GameDirectories,
+    log_levels: Arc<LogLevels>,
+  ) -> XrfResult<GameExit> {
+    let mut server: GameServer<()> = GameHeadlessServer::create(&plan.tree, directories)?;
+
+    if let Some(directory) = &plan.saves {
+      server = server.with_saves(GameServerSaves::new(directory.clone()));
+    }
+
+    Self::new(server, log_levels, plan.is_development).run_input(plan.file.as_deref())
+  }
+
   /// Creates the run of lines against `server`'s games, `log level` setting `log_levels`, development commands run when
   /// `is_development`.
   pub(crate) fn new(server: GameServer<()>, log_levels: Arc<LogLevels>, is_development: bool) -> Self {
@@ -68,7 +91,7 @@ impl GameRunConsole {
   /// # Errors
   ///
   /// Returns an error when the file cannot be opened, and as [`Self::run`] does.
-  pub(crate) fn run_input(self, file: Option<&Path>) -> XrfResult<GameRunEnd> {
+  fn run_input(self, file: Option<&Path>) -> XrfResult<GameExit> {
     let output: &mut io::StdoutLock<'static> = &mut io::stdout().lock();
 
     match file {
@@ -93,8 +116,8 @@ impl GameRunConsole {
   ///
   /// Returns an error when the input cannot be read or the output written, or the server's (`GameServer::pump`): a
   /// loop that did not start or stopped stepping.
-  pub(crate) fn run(mut self, input: impl BufRead, output: &mut impl Write) -> XrfResult<GameRunEnd> {
-    let ended: XrfResult<GameRunEnd> = self.run_lines(input, output);
+  pub(crate) fn run(mut self, input: impl BufRead, output: &mut impl Write) -> XrfResult<GameExit> {
+    let ended: XrfResult<GameExit> = self.run_lines(input, output);
 
     self.server.stop();
     self.settle_followed();
@@ -103,7 +126,7 @@ impl GameRunConsole {
   }
 
   /// Runs the lines of `input` as [`Self::run`] says, short of stopping the game.
-  fn run_lines(&mut self, input: impl BufRead, output: &mut impl Write) -> XrfResult<GameRunEnd> {
+  fn run_lines(&mut self, input: impl BufRead, output: &mut impl Write) -> XrfResult<GameExit> {
     for line in input.lines() {
       let line: String = line?;
       let text: &str = line.trim();
@@ -117,13 +140,13 @@ impl GameRunConsole {
       }
     }
 
-    Ok(GameRunEnd::Quit(GameQuitReason::InputEnded))
+    Ok(GameExit::new(GameExit::SUCCESS_CODE, "the console's input ended"))
   }
 
   /// Runs line `text` with the game settled, as the line before it left it: applies the effects it asks, waits for its
   /// answer and writes both, then waits until the game settles again, writing why a load failed. Returns the run's end
   /// at `quit` or a failed line; `None` to go on.
-  fn run_line(&mut self, text: &str, output: &mut impl Write) -> XrfResult<Option<GameRunEnd>> {
+  fn run_line(&mut self, text: &str, output: &mut impl Write) -> XrfResult<Option<GameExit>> {
     let mut effects: Vec<GameServerEffect> = Vec::new();
     let reply: ConsoleReply = match self.find_windowed(text) {
       Some(name) => ConsoleReply::Now(ConsoleAnswer::fail(format!(
@@ -189,9 +212,12 @@ impl GameRunConsole {
     output.flush()?;
 
     Ok(if answer.is_failed || !failures.is_empty() {
-      Some(GameRunEnd::LineFailed(String::from(text)))
+      Some(GameExit::new(
+        GameExit::FAILURE_CODE,
+        format!("the console line '{text}' failed"),
+      ))
     } else if is_quit {
-      Some(GameRunEnd::Quit(GameQuitReason::InputQuit))
+      Some(GameExit::new(GameExit::SUCCESS_CODE, "`quit` from the console's input"))
     } else {
       None
     })

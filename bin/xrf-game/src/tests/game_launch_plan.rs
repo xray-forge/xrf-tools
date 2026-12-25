@@ -1,5 +1,5 @@
 use std::num::NonZeroU64;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use clap::Parser;
 use clap::error::ErrorKind;
@@ -15,16 +15,45 @@ use xrf_testing::{GeneratedResources, SnapshotFile};
 use crate::arguments::game_arguments::GameArguments;
 use crate::arguments::game_development_arguments::GameDevelopmentArguments;
 use crate::arguments::game_window_input_argument::GameWindowInputArgument;
-use crate::launch::game_launch_endpoint::GameLaunchEndpoint;
+use crate::launch::game_console_plan::GameConsolePlan;
+use crate::launch::game_launch_answer::GameLaunchAnswer;
 use crate::launch::game_launch_plan::GameLaunchPlan;
 use crate::launch::game_launch_run::GameLaunchRun;
 use crate::launch::game_replay_mode::GameReplayMode;
 use crate::launch::game_replay_plan::GameReplayPlan;
-use crate::launch::game_window_options::GameWindowOptions;
+use crate::launch::game_tree_options::GameTreeOptions;
+use crate::launch::windowed::game_launch_endpoint::GameLaunchEndpoint;
+use crate::launch::windowed::game_window_options::GameWindowOptions;
+use crate::launch::windowed::game_windowed_plan::GameWindowedPlan;
+use crate::launch::windowed::game_windowed_start::GameWindowedStart;
 
 /// Reads the command line `words` into its plan, which must be taken.
 fn plan(words: &[&str]) -> GameLaunchPlan {
   GameLaunchPlan::read(GameArguments::try_parse_from(words).expect("the command line reads")).expect("the plan reads")
+}
+
+/// Reads the command line `words` into its run, which it must ask for.
+fn run(words: &[&str]) -> GameLaunchRun {
+  match plan(words) {
+    GameLaunchPlan::Run(run) => run,
+    GameLaunchPlan::Answer(answer) => panic!("{words:?} asks for {answer:?}, not a run"),
+  }
+}
+
+/// Reads the command line `words` into its run in a window, which it must ask for.
+fn windowed(words: &[&str]) -> GameWindowedPlan {
+  match run(words) {
+    GameLaunchRun::Windowed(plan) => plan,
+    run => panic!("{words:?} asks for {run:?}, not a window"),
+  }
+}
+
+/// The tree at `root`, what is derived from it kept.
+fn tree(root: Option<&str>) -> GameTreeOptions {
+  GameTreeOptions {
+    root: root.map(PathBuf::from),
+    is_caching: true,
+  }
 }
 
 /// Returns why the command line `words` after `xrf-game` is refused by the plan.
@@ -155,17 +184,16 @@ fn verifies_a_replay_fast_forwarded_to_its_end_recorded_again_or_saved_along_the
       GameReplayMode::SaveEvery(NonZeroU64::new(100).expect("not zero")),
     ),
   ] {
-    let verified: GameLaunchPlan =
-      plan(&[["xrf-game", "verify", "a.jsonl", "--root", "r"].as_slice(), &words].concat());
-
-    assert_eq!(verified.root, Some(PathBuf::from("r")));
     assert_eq!(
-      verified.run,
-      GameLaunchRun::Verify(GameReplayPlan {
-        file: PathBuf::from("a.jsonl"),
-        mode,
-        is_fast_forward: true,
-      }),
+      run(&[["xrf-game", "verify", "a.jsonl", "--root", "r"].as_slice(), &words].concat()),
+      GameLaunchRun::Verify {
+        tree: tree(Some("r")),
+        replay: GameReplayPlan {
+          file: PathBuf::from("a.jsonl"),
+          mode,
+          is_fast_forward: true,
+        },
+      },
       "{words:?}"
     );
   }
@@ -180,25 +208,27 @@ fn reads_each_windowed_run_with_its_window_and_the_endpoint_mcp_wins() {
   };
 
   assert_eq!(
-    plan(&["xrf-game"]).run,
-    GameLaunchRun::Menu {
-      mode: MovementMode::Walk,
+    windowed(&["xrf-game"]),
+    GameWindowedPlan {
+      tree: tree(None),
+      start: GameWindowedStart::Menu {
+        mode: MovementMode::Walk,
+      },
       window,
     }
   );
   assert_eq!(
-    plan(&["xrf-game", "--root", "r", "--mode", "fly", "--development"]),
-    GameLaunchPlan {
-      root: Some(PathBuf::from("r")),
-      is_caching: true,
-      run: GameLaunchRun::Menu {
+    windowed(&["xrf-game", "--root", "r", "--mode", "fly", "--development"]),
+    GameWindowedPlan {
+      tree: tree(Some("r")),
+      start: GameWindowedStart::Menu {
         mode: MovementMode::Fly,
-        window: developing.clone(),
       },
+      window: developing.clone(),
     }
   );
   assert_eq!(
-    plan(&[
+    windowed(&[
       "xrf-game",
       "start",
       "all",
@@ -207,20 +237,22 @@ fn reads_each_windowed_run_with_its_window_and_the_endpoint_mcp_wins() {
       "--mode",
       "fly",
       "--development"
-    ])
-    .run,
-    GameLaunchRun::Start {
-      spawn: String::from("all"),
-      seed: Some(7),
-      rules: GameRules::default(),
-      record: None,
-      is_paused: true,
-      mode: MovementMode::Fly,
+    ]),
+    GameWindowedPlan {
+      tree: tree(None),
+      start: GameWindowedStart::Start {
+        spawn: String::from("all"),
+        seed: Some(7),
+        rules: GameRules::default(),
+        record: None,
+        is_paused: true,
+        mode: MovementMode::Fly,
+      },
       window: developing.clone(),
     }
   );
   assert_eq!(
-    plan(&[
+    windowed(&[
       "xrf-game",
       "load",
       "q.xrfgs",
@@ -230,18 +262,20 @@ fn reads_each_windowed_run_with_its_window_and_the_endpoint_mcp_wins() {
       "--mode",
       "walk",
       "--development"
-    ])
-    .run,
-    GameLaunchRun::Load {
-      file: PathBuf::from("q.xrfgs"),
-      record: Some(PathBuf::from("b.jsonl")),
-      is_paused: true,
-      mode: MovementMode::Walk,
+    ]),
+    GameWindowedPlan {
+      tree: tree(None),
+      start: GameWindowedStart::Load {
+        file: PathBuf::from("q.xrfgs"),
+        record: Some(PathBuf::from("b.jsonl")),
+        is_paused: true,
+        mode: MovementMode::Walk,
+      },
       window: developing,
     }
   );
   assert_eq!(
-    plan(&[
+    windowed(&[
       "xrf-game",
       "replay",
       "a.jsonl",
@@ -258,16 +292,18 @@ fn reads_each_windowed_run_with_its_window_and_the_endpoint_mcp_wins() {
       "--set",
       "view.x=1",
       "--development"
-    ])
-    .run,
-    GameLaunchRun::Replay {
-      replay: GameReplayPlan {
-        file: PathBuf::from("a.jsonl"),
-        mode: GameReplayMode::Compare,
-        is_fast_forward: true,
+    ]),
+    GameWindowedPlan {
+      tree: tree(None),
+      start: GameWindowedStart::Replay {
+        replay: GameReplayPlan {
+          file: PathBuf::from("a.jsonl"),
+          mode: GameReplayMode::Compare,
+          is_fast_forward: true,
+        },
+        is_exit_at_end: true,
+        is_paused: true,
       },
-      is_exit_at_end: true,
-      is_paused: true,
       window: GameWindowOptions {
         endpoint: Some(GameLaunchEndpoint::Streams),
         window_input: GameWindowInputArgument::Off,
@@ -280,10 +316,7 @@ fn reads_each_windowed_run_with_its_window_and_the_endpoint_mcp_wins() {
     }
   );
   assert_eq!(
-    plan(&["xrf-game", "--listen"])
-      .run
-      .get_window()
-      .and_then(|window| window.endpoint),
+    windowed(&["xrf-game", "--listen"]).window.endpoint,
     Some(GameLaunchEndpoint::Listen)
   );
 }
@@ -291,28 +324,28 @@ fn reads_each_windowed_run_with_its_window_and_the_endpoint_mcp_wins() {
 #[test]
 fn answers_the_help_verb_checks_configs_and_exports_shaders_and_docs_as_verbs_of_their_own() {
   assert_eq!(
-    plan(&["xrf-game", "validate-configs", "--json", "--root", "r"]),
-    GameLaunchPlan {
-      root: Some(PathBuf::from("r")),
-      is_caching: true,
-      run: GameLaunchRun::ValidateConfigs { is_json: true },
+    run(&["xrf-game", "validate-configs", "--json", "--root", "r"]),
+    GameLaunchRun::ValidateConfigs {
+      tree: tree(Some("r")),
+      is_json: true,
     }
   );
   assert_eq!(
-    plan(&["xrf-game", "help", "--json"]).run,
-    GameLaunchRun::Help { is_json: true }
+    plan(&["xrf-game", "help", "--json"]),
+    GameLaunchPlan::Answer(GameLaunchAnswer::Help { is_json: true })
   );
   assert_eq!(
-    plan(&["xrf-game", "export-shaders", "out"]).run,
-    GameLaunchRun::ExportShaders {
+    plan(&["xrf-game", "export-shaders", "out"]),
+    GameLaunchPlan::Answer(GameLaunchAnswer::ExportShaders {
       directory: Some(PathBuf::from("out")),
-    }
+      tree: tree(None),
+    })
   );
   assert_eq!(
-    plan(&["xrf-game", "export-definition-docs", "out"]).run,
-    GameLaunchRun::ExportDefinitionDocs {
+    plan(&["xrf-game", "export-definition-docs", "out"]),
+    GameLaunchPlan::Answer(GameLaunchAnswer::ExportDefinitionDocs {
       directory: PathBuf::from("out"),
-    }
+    })
   );
 }
 
@@ -321,7 +354,7 @@ fn answers_the_help_verb_checks_configs_and_exports_shaders_and_docs_as_verbs_of
 #[test]
 fn runs_console_lines_from_a_file_or_standard_input_at_the_level_named() {
   assert_eq!(
-    plan(&[
+    run(&[
       "xrf-game",
       "console",
       "lines.txt",
@@ -331,32 +364,27 @@ fn runs_console_lines_from_a_file_or_standard_input_at_the_level_named() {
       "s",
       "--no-development"
     ]),
-    GameLaunchPlan {
-      root: Some(PathBuf::from("r")),
-      is_caching: true,
-      run: GameLaunchRun::Console {
-        file: Some(PathBuf::from("lines.txt")),
-        saves: Some(PathBuf::from("s")),
-        is_development: false,
-      },
-    }
+    GameLaunchRun::Console(GameConsolePlan {
+      tree: tree(Some("r")),
+      file: Some(PathBuf::from("lines.txt")),
+      saves: Some(PathBuf::from("s")),
+      is_development: false,
+    })
   );
 
   for words in [vec!["xrf-game", "console"], vec!["xrf-game", "console", "-"]] {
     assert_eq!(
-      plan(&[words.as_slice(), &["--development"]].concat()).run,
-      GameLaunchRun::Console {
+      run(&[words.as_slice(), &["--development"]].concat()),
+      GameLaunchRun::Console(GameConsolePlan {
+        tree: tree(None),
         file: None,
         saves: None,
         is_development: true,
-      },
+      }),
       "{words:?}"
     );
   }
 
-  let run: GameLaunchRun = plan(&["xrf-game", "console"]).run;
-
-  assert!(run.get_window().is_none() && !run.is_attended());
   assert_eq!(
     refuse_parse(&["console", "--preset", "high"]),
     ErrorKind::UnknownArgument
@@ -410,7 +438,7 @@ fn refuses_through_clap_with_the_usage_and_prints_help_and_the_version_as_no_ref
 
 #[test]
 fn opens_a_save_named_by_its_file_and_says_which_file_does_not_read() {
-  let missing: String = plan(&[
+  let missing: String = windowed(&[
     "xrf-game",
     "load",
     "missing.xrfgs",
@@ -419,7 +447,7 @@ fn opens_a_save_named_by_its_file_and_says_which_file_does_not_read() {
     "--record",
     "b.jsonl",
   ])
-  .read_start()
+  .read_request()
   .expect_err("no such save")
   .to_string();
 
@@ -429,14 +457,14 @@ fn opens_a_save_named_by_its_file_and_says_which_file_does_not_read() {
 #[test]
 fn starts_no_game_unless_a_spawn_is_named_and_the_named_one_with_its_seed() {
   assert!(
-    plan(&["xrf-game", "--root", "r"])
-      .read_start()
+    windowed(&["xrf-game", "--root", "r"])
+      .read_request()
       .expect("the menu opens")
       .is_none()
   );
 
-  let request: GameLoadRequest = plan(&["xrf-game", "start", "all", "7", "--root", "r"])
-    .read_start()
+  let request: GameLoadRequest = windowed(&["xrf-game", "start", "all", "7", "--root", "r"])
+    .read_request()
     .expect("the start reads")
     .expect("a game starts");
 
@@ -458,8 +486,8 @@ fn starts_a_new_game_at_the_difficulty_its_words_name_as_the_console_reads_them(
     (vec!["start", "all", "veteran"], None),
     (vec!["start", "all", "VETERAN"], None),
   ] {
-    let request: GameLoadRequest = plan(&[["xrf-game"].as_slice(), &words, &["--root", "r"]].concat())
-      .read_start()
+    let request: GameLoadRequest = windowed(&[["xrf-game"].as_slice(), &words, &["--root", "r"]].concat())
+      .read_request()
       .expect("the start reads")
       .expect("a game starts");
 
@@ -496,8 +524,8 @@ fn starts_a_replay_as_the_game_its_header_names_with_its_rules() {
   .expect("the recording is written");
 
   let path: String = file.display().to_string();
-  let request: Option<GameLoadRequest> = plan(&["xrf-game", "replay", &path, "--root", "r", "--save-every", "50"])
-    .read_start()
+  let request: Option<GameLoadRequest> = windowed(&["xrf-game", "replay", &path, "--root", "r", "--save-every", "50"])
+    .read_request()
     .expect("the replay's start reads");
 
   xrf_fs::remove_file(&file).expect("the recording is removed");
@@ -528,21 +556,22 @@ fn starts_a_replay_as_the_game_its_header_names_with_its_rules() {
 
 #[test]
 fn caches_derived_data_unless_a_run_says_no_cache() {
-  assert!(plan(&["xrf-game"]).is_caching);
-  assert!(!plan(&["xrf-game", "--no-cache"]).is_caching);
-  assert!(!plan(&["xrf-game", "verify", "--root", "r", "--no-cache", "a.jsonl"]).is_caching);
+  assert!(windowed(&["xrf-game"]).tree.is_caching);
+  assert!(!windowed(&["xrf-game", "--no-cache"]).tree.is_caching);
+  assert!(matches!(
+    run(&["xrf-game", "verify", "--root", "r", "--no-cache", "a.jsonl"]),
+    GameLaunchRun::Verify {
+      tree: GameTreeOptions { is_caching: false, .. },
+      ..
+    }
+  ));
 }
 
 #[test]
 fn plays_the_named_root_or_else_the_directory_holding_the_executable() {
+  assert_eq!(tree(Some("r")).read_root().expect("the root reads"), PathBuf::from("r"));
   assert_eq!(
-    plan(&["xrf-game", "--root", "r"]).read_tree().expect("the root reads"),
-    PathBuf::from("r")
-  );
-  assert_eq!(
-    plan(&["xrf-game"])
-      .read_tree()
-      .expect("the executable's directory reads"),
+    tree(None).read_root().expect("the executable's directory reads"),
     std::env::current_exe()
       .expect("the test executable is known")
       .parent()
@@ -552,25 +581,15 @@ fn plays_the_named_root_or_else_the_directory_holding_the_executable() {
 
 #[test]
 fn exports_shaders_to_the_named_directory_or_else_under_the_tree() {
-  let directory = |words: &[&str]| -> Option<PathBuf> {
-    let plan: GameLaunchPlan = plan(words);
+  let tree: GameTreeOptions = tree(Some("r"));
 
-    match &plan.run {
-      GameLaunchRun::ExportShaders { directory } => {
-        Some(plan.read_shader_directory(directory.as_deref()).expect("reads"))
-      }
-      _ => None,
-    }
-  };
-
-  assert_eq!(directory(&["xrf-game", "--root", "r"]), None);
   assert_eq!(
-    directory(&["xrf-game", "export-shaders", "out"]),
-    Some(PathBuf::from("out"))
+    tree.read_shader_directory(Some(Path::new("out"))).expect("reads"),
+    PathBuf::from("out")
   );
   assert_eq!(
-    directory(&["xrf-game", "export-shaders", "--root", "r"]),
-    Some(PathBuf::from("r").join("gamedata").join("shaders").join("xrf"))
+    tree.read_shader_directory(None).expect("reads"),
+    PathBuf::from("r").join("gamedata").join("shaders").join("xrf")
   );
 }
 
@@ -590,11 +609,10 @@ fn takes_a_run_as_attended_unless_a_bridge_or_a_verb_with_no_person_watching_sta
     (vec!["xrf-game", "--mcp"], false),
     (vec!["xrf-game", "replay", "a.jsonl", "--exit-at-end"], false),
     (vec!["xrf-game", "validate-configs"], false),
-    (vec!["xrf-game", "export-shaders"], false),
-    (vec!["xrf-game", "export-definition-docs", "out"], false),
+    (vec!["xrf-game", "console"], false),
     (vec!["xrf-game", "verify", "a.jsonl"], false),
   ] {
-    assert_eq!(plan(&words).run.is_attended(), is_attended, "{words:?}");
+    assert_eq!(run(&words).is_attended(), is_attended, "{words:?}");
   }
 }
 
@@ -607,7 +625,7 @@ fn draws_a_hidden_window_as_the_bridge_starts_the_game_unless_it_is_told_not_to(
       .collect();
     let words: Vec<&str> = words.iter().map(String::as_str).collect();
 
-    plan(&words).run.get_window().expect("a windowed run").is_drawn_hidden
+    windowed(&words).window.is_drawn_hidden
   };
 
   for (arguments, is_drawn_hidden) in [
@@ -621,20 +639,15 @@ fn draws_a_hidden_window_as_the_bridge_starts_the_game_unless_it_is_told_not_to(
   }
 
   assert!(
-    !plan(&["xrf-game"]).run.get_window().expect("a window").is_drawn_hidden,
+    !windowed(&["xrf-game"]).window.is_drawn_hidden,
     "a player's run draws nothing hidden"
   );
 }
 
 #[test]
 fn opens_no_window_where_asked_and_lets_none_of_its_input_play_unless_told_to() {
-  let offscreen = |words: &[&str]| -> GameWindowOptions {
-    plan(&[&["xrf-game", "--offscreen"], words].concat())
-      .run
-      .get_window()
-      .expect("a run with window options")
-      .clone()
-  };
+  let offscreen =
+    |words: &[&str]| -> GameWindowOptions { windowed(&[&["xrf-game", "--offscreen"], words].concat()).window };
 
   assert_eq!(offscreen(&[]).display, PlatformDisplay::Offscreen);
   assert_eq!(offscreen(&[]).window_input, GameWindowInputArgument::Off);
@@ -661,7 +674,7 @@ fn read_launch(arguments: Value, is_headless: bool) -> GameLaunchRun {
     .collect();
   let words: Vec<&str> = words.iter().map(String::as_str).collect();
 
-  plan(&words).run
+  run(&words)
 }
 
 #[test]
@@ -680,65 +693,80 @@ fn reads_each_verb_line_the_bridge_writes_into_the_run_it_asks_for_with_the_brid
       }),
       false
     ),
-    GameLaunchRun::Start {
-      spawn: String::from("all"),
-      seed: Some(7),
-      rules: GameRules {
-        difficulty: Difficulty::Master,
+    GameLaunchRun::Windowed(GameWindowedPlan {
+      tree: tree(Some("r")),
+      start: GameWindowedStart::Start {
+        spawn: String::from("all"),
+        seed: Some(7),
+        rules: GameRules {
+          difficulty: Difficulty::Master,
+        },
+        record: Some(PathBuf::from("-b.jsonl")),
+        is_paused: true,
+        mode: MovementMode::Fly,
       },
-      record: Some(PathBuf::from("-b.jsonl")),
-      is_paused: true,
-      mode: MovementMode::Fly,
       window: window.clone(),
-    }
+    })
   );
   // A difficulty with no seed passes over it.
   assert!(matches!(
     read_launch(json!({ "root": "r", "spawn": "all", "difficulty": "novice" }), false),
-    GameLaunchRun::Start {
-      seed: None,
-      rules: GameRules {
-        difficulty: Difficulty::Novice
+    GameLaunchRun::Windowed(GameWindowedPlan {
+      start: GameWindowedStart::Start {
+        seed: None,
+        rules: GameRules {
+          difficulty: Difficulty::Novice
+        },
+        ..
       },
       ..
-    }
+    })
   ));
   assert_eq!(
     read_launch(json!({ "root": "r", "load": "-q.xrfgs", "window_input": "off" }), false),
-    GameLaunchRun::Load {
-      file: PathBuf::from("-q.xrfgs"),
-      record: None,
-      is_paused: false,
-      mode: MovementMode::Walk,
+    GameLaunchRun::Windowed(GameWindowedPlan {
+      tree: tree(Some("r")),
+      start: GameWindowedStart::Load {
+        file: PathBuf::from("-q.xrfgs"),
+        record: None,
+        is_paused: false,
+        mode: MovementMode::Walk,
+      },
       window: GameWindowOptions {
         window_input: GameWindowInputArgument::Off,
         ..window.clone()
       },
-    }
+    })
   );
   assert_eq!(
     read_launch(
       json!({ "root": "r", "replay": "--mcp", "fast_forward": true, "exit_at_end": true }),
       false
     ),
-    GameLaunchRun::Replay {
-      replay: GameReplayPlan {
-        file: PathBuf::from("--mcp"),
-        mode: GameReplayMode::Compare,
-        is_fast_forward: true,
+    GameLaunchRun::Windowed(GameWindowedPlan {
+      tree: tree(Some("r")),
+      start: GameWindowedStart::Replay {
+        replay: GameReplayPlan {
+          file: PathBuf::from("--mcp"),
+          mode: GameReplayMode::Compare,
+          is_fast_forward: true,
+        },
+        is_exit_at_end: true,
+        is_paused: false,
       },
-      is_exit_at_end: true,
-      is_paused: false,
       window,
-    }
+    })
   );
   assert_eq!(
     read_launch(json!({ "root": "r", "replay": "a.jsonl", "save_every": 100 }), true),
-    GameLaunchRun::Verify(GameReplayPlan {
-      file: PathBuf::from("a.jsonl"),
-      mode: GameReplayMode::SaveEvery(NonZeroU64::new(100).expect("not zero")),
-      is_fast_forward: true,
-    })
+    GameLaunchRun::Verify {
+      tree: tree(Some("r")),
+      replay: GameReplayPlan {
+        file: PathBuf::from("a.jsonl"),
+        mode: GameReplayMode::SaveEvery(NonZeroU64::new(100).expect("not zero")),
+        is_fast_forward: true,
+      },
+    }
   );
 }
 
@@ -746,7 +774,7 @@ fn reads_each_verb_line_the_bridge_writes_into_the_run_it_asks_for_with_the_brid
 /// assertions runs as a development one. Every windowed run takes the flags.
 #[test]
 fn runs_as_a_development_run_by_the_last_flag_named_else_by_the_build() {
-  let level = |words: &[&str]| plan(words).run.get_window().expect("a window").is_development;
+  let level = |words: &[&str]| windowed(words).window.is_development;
 
   for verb in [
     vec![],
@@ -778,14 +806,11 @@ fn runs_as_a_development_run_by_the_last_flag_named_else_by_the_build() {
       arguments["development"] = json!(development);
     }
 
-    assert_eq!(
-      read_launch(arguments, false)
-        .get_window()
-        .expect("a window")
-        .is_development,
-      is_development,
-      "{development:?}"
-    );
+    let GameLaunchRun::Windowed(plan) = read_launch(arguments, false) else {
+      panic!("a start opens a window");
+    };
+
+    assert_eq!(plan.window.is_development, is_development, "{development:?}");
   }
 
   assert_eq!(GameDevelopmentArguments::IS_DEVELOPMENT_UNNAMED, cfg!(debug_assertions));
@@ -815,10 +840,9 @@ fn refuses_each_development_option_without_development_with_the_usage() {
       "{words:?}"
     );
     assert!(
-      plan(&[["xrf-game"].as_slice(), &words, &["--no-development", "--development"]].concat())
-        .run
-        .get_window()
-        .is_some_and(|window| window.is_development),
+      windowed(&[["xrf-game"].as_slice(), &words, &["--no-development", "--development"]].concat())
+        .window
+        .is_development,
       "{words:?} taken in a development run"
     );
   }
@@ -834,17 +858,16 @@ fn refuses_each_development_option_without_development_with_the_usage() {
     "{written}"
   );
   assert!(
-    plan(&["xrf-game", "start", "all", "--no-development"])
-      .run
-      .get_window()
-      .is_some_and(|window| !window.is_development),
+    !windowed(&["xrf-game", "start", "all", "--no-development"])
+      .window
+      .is_development,
     "a release run starts a game"
   );
 }
 
 #[test]
 fn plays_window_input_on_unless_named_off() {
-  let window_input = |words: &[&str]| plan(words).run.get_window().expect("a window").window_input;
+  let window_input = |words: &[&str]| windowed(words).window.window_input;
 
   assert_eq!(window_input(&["xrf-game"]), GameWindowInputArgument::On);
   assert_eq!(

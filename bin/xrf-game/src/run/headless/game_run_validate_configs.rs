@@ -1,28 +1,38 @@
 use std::io::{self, Write};
-use std::path::Path;
 
 use xrf_error::XrfResult;
-use xrf_game_presentation::GameRunEnd;
 use xrf_game_server::{GameConfigsValidator, GameFileSystem};
 use xrf_report::{Report, Status};
 
-use crate::run::game_run::GameRun;
+use crate::launch::game_tree_options::GameTreeOptions;
+use crate::run::game_exit::GameExit;
 
-impl GameRun {
-  /// Checks the configs of the tree at `root` with no game (`validate-configs`), printing the report on standard
-  /// output, which carries nothing else, as JSON when `is_json`.
+/// The check of a tree's configs with no game (`validate-configs`).
+pub(crate) struct GameRunValidateConfigs;
+
+impl GameRunValidateConfigs {
+  /// Checks the configs of `tree`, printing the report on standard output, which carries nothing else, as JSON when
+  /// `is_json`.
   ///
   /// # Errors
   ///
   /// Returns an error for a tree that does not mount or holds no configs, or an output that cannot be written.
-  pub(crate) fn validate_configs(root: &Path, is_json: bool) -> XrfResult<GameRunEnd> {
-    let report: Report = GameConfigsValidator::validate(&GameFileSystem::mount(root)?)?;
+  pub(crate) fn run(tree: &GameTreeOptions, is_json: bool) -> XrfResult<GameExit> {
+    let report: Report = GameConfigsValidator::validate(&GameFileSystem::mount(&tree.read_root()?)?)?;
 
     Self::write_report(&report, &mut io::stdout().lock(), is_json)?;
 
-    Ok(GameRunEnd::ConfigsValidated {
-      is_valid: report.status() == Status::Passed,
-    })
+    Ok(Self::judge(&report))
+  }
+
+  /// Returns the exit of the checks `report` holds: a success where none failed, warnings aside, else
+  /// [`GameExit::INVALID_CONFIGS_CODE`].
+  pub(crate) fn judge(report: &Report) -> GameExit {
+    if report.status() == Status::Passed {
+      GameExit::new(GameExit::SUCCESS_CODE, "the configs are valid")
+    } else {
+      GameExit::new(GameExit::INVALID_CONFIGS_CODE, "the configs failed a check")
+    }
   }
 
   /// Writes `report` to `output`: as JSON when `is_json`, else each finding on a line as a compiler writes it

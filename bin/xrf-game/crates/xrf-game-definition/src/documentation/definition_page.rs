@@ -64,7 +64,7 @@ impl<'a> DefinitionPage<'a> {
       0 | 1 => {}
       2..=Self::NAMED_PATHS => self.push_line(format_args!(
         "The same fields are written under {}.\n",
-        Self::join_words(section.paths.iter().map(String::as_str), "and")
+        Self::join_words(section.paths.iter().map(String::as_str))
       )),
       _ => self.push_line("The same fields are written under every other field that links here.\n"),
     }
@@ -170,14 +170,14 @@ impl<'a> DefinitionPage<'a> {
   }
 
   /// Returns `words` as code, joined as a sentence lists them.
-  fn join_words<'w>(words: impl Iterator<Item = &'w str>, conjunction: &str) -> String {
+  fn join_words<'w>(words: impl Iterator<Item = &'w str>) -> String {
     let mut words: Vec<String> = words.map(|word| format!("`{word}`")).collect();
     let last: Option<String> = words.pop();
 
     match (words.is_empty(), last) {
       (_, None) => String::new(),
       (true, Some(last)) => last,
-      (false, Some(last)) => format!("{} {conjunction} {last}", words.join(", ")),
+      (false, Some(last)) => format!("{} and {last}", words.join(", ")),
     }
   }
 

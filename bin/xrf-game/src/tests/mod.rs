@@ -9,6 +9,7 @@ mod game_description;
 mod game_directories;
 mod game_launch_plan;
 mod game_module_direction;
+mod game_process;
 mod game_run_console;
 mod game_run_end;
 mod game_run_validate_configs;

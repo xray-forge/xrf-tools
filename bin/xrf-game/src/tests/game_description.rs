@@ -8,7 +8,7 @@ use xrf_testing::SnapshotFile;
 use crate::arguments::game_arguments::GameArguments;
 use crate::arguments::game_verb_argument::GameVerbArgument;
 use crate::description::game_describer::GameDescriber;
-use crate::launch::game_development_option::GameDevelopmentOption;
+use crate::launch::windowed::game_development_option::GameDevelopmentOption;
 use crate::tests::fixtures::console;
 
 /// The description of `name` among `description`'s console commands.

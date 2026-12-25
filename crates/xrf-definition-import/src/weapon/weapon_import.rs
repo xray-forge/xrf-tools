@@ -1,15 +1,13 @@
-use std::fmt::Display;
-
 use xrf_collections::BTreeSet;
 use xrf_error::XrfResult;
 use xrf_ltx::{Ltx, Section};
 use xrf_spawn::{AlifeClass, ClsId};
 use xrf_weapon::{WeaponAddon, WeaponAddonKind, WeaponAddonStatus, WeaponAddons};
 
+use crate::import::config_vector::ConfigVector;
 use crate::import::definition_import_file::DefinitionImportFile;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
-use crate::weapon::config_vector::ConfigVector;
 use crate::weapon::weapon_sound_import::WeaponSoundImport;
 
 /// One firearm section being read, as `CWeapon::Load`, `CShootingObject::Load` and the firearm classes' loads read it.
@@ -249,11 +247,11 @@ impl WeaponImport<'_> {
     let name: &str = self.name;
     let notes: &mut Vec<DefinitionImportNote> = self.notes;
     let addons: WeaponAddons = WeaponAddons::read(system, name, &mut |key, problem| {
-      notes.push(DefinitionImportNote {
-        section: String::from(name),
-        key: Some(String::from(key)),
-        message: format!("{problem}, so no addon is written of it"),
-      });
+      notes.push(DefinitionImportNote::of_key(
+        name,
+        key,
+        format!("{problem}, so no addon is written of it"),
+      ));
     });
     let mut fields: Vec<(String, String)> = Vec::new();
 
@@ -577,11 +575,7 @@ impl WeaponImport<'_> {
     }
   }
 
-  fn note(&mut self, key: &str, message: impl Display) {
-    self.notes.push(DefinitionImportNote {
-      section: String::from(self.name),
-      key: Some(String::from(key)),
-      message: message.to_string(),
-    });
+  fn note(&mut self, key: &str, message: impl Into<String>) {
+    self.notes.push(DefinitionImportNote::of_key(self.name, key, message));
   }
 }

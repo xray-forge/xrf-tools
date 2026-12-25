@@ -12,7 +12,7 @@ use xrf_game_wire::{
 use xrf_logging::{LogFilter, LogLevels};
 
 use crate::arguments::game_arguments::GameArguments;
-use crate::launch::game_development_option::GameDevelopmentOption;
+use crate::launch::windowed::game_development_option::GameDevelopmentOption;
 use crate::run::game_run::GameRun;
 
 /// Describes the game's interfaces from what this build holds (`GameDescription`): the command line from its parser,

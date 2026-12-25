@@ -67,6 +67,18 @@ impl GameDirectories {
     self.get_cache_root().map(AppCache::new)
   }
 
+  /// Returns the caches a run reads and keeps derived data in ([`Self::get_cache`]), when `is_caching`; with none,
+  /// every load derives its data again.
+  pub fn open_cache(&self, is_caching: bool) -> Option<AppCache> {
+    if !is_caching {
+      log::info!("Caching is off: every load derives its data from the tree again");
+
+      return None;
+    }
+
+    self.get_cache()
+  }
+
   /// Removes what went unused from the game's caches, once a day, on a thread of its own: every entry is listed, which
   /// grows with them.
   pub fn prune_cache(&self) {

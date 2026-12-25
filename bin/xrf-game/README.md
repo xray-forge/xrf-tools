@@ -11,8 +11,8 @@ command does, shows the actor's level in a window, and lets you walk the actor o
 | Settings                                                                        | [xrf-game-settings](crates/xrf-game-settings/README.md)         |
 | Developer tools                                                                 | [xrf-game-tools](crates/xrf-game-tools/README.md)               |
 
-This crate's library holds the rest except `main`: arguments and launch plan, the description, directories, crash
-reports, logging and the run's assembly. Keeping them out of `main` makes them testable.
+This crate's library holds the rest: arguments and launch plan, the description, directories, crash reports, logging,
+the runs' assembly and the process around them. `main` only checks the processor and calls it, so all of it is testable.
 
 ## Quick start
 
@@ -696,8 +696,9 @@ The game's crates live in `crates/`. Each declares its tier as `tier` under `[pa
   half (the drawer, the tools' keys, readouts, panels and menu bar) and the reads only they answer.
 
 **Root**, this crate, naming every tier: arguments and launch plan, the description, directories, crash reports,
-logging, and the run's assembly in `src/run/`. The assembly builds the console with the tools' commands, starts the
-endpoint and stacks the layers. `src/tests/game_module_direction.rs` fails if any other root file names a tools crate.
+logging, the process from its command line to its exit code (`src/process/`), and the runs' assembly in `src/run/`, a
+file for each run. A run in a window builds the console with the tools' commands, starts the endpoint and stacks the
+layers. `src/tests/game_module_direction.rs` fails if any other root file names a tools crate.
 
 The game's overlay in presentation holds the player's half (HUD, inventory, search, menu and screens). It reaches the
 tools only through the `GameOverlayTools` hooks; `()` implements them for a game without tools.

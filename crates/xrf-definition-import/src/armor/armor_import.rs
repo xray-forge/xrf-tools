@@ -203,11 +203,7 @@ impl ArmorImport<'_> {
   }
 
   fn note(&mut self, key: &str, message: &str) {
-    self.notes.push(DefinitionImportNote {
-      section: String::from(self.name),
-      key: Some(String::from(key)),
-      message: String::from(message),
-    });
+    self.notes.push(DefinitionImportNote::of_key(self.name, key, message));
   }
 
   /// Reads a bone line's armour, its second number, as `atof` does: a missing or unreadable one is 0, as is one below.

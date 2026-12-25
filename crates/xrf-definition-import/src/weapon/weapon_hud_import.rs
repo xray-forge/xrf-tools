@@ -1,13 +1,11 @@
-use std::fmt::Display;
-
 use xrf_collections::BTreeSet;
 use xrf_error::XrfResult;
 use xrf_ltx::{Ltx, Section};
 
+use crate::import::config_vector::ConfigVector;
 use crate::import::definition_import_file::DefinitionImportFile;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::import::definition_text::DefinitionText;
-use crate::weapon::config_vector::ConfigVector;
 
 /// One hud section being read, as `hud_item_measures::load` and `player_hud_motion_container::load` read it.
 pub(crate) struct WeaponHudImport<'a> {
@@ -234,11 +232,7 @@ impl WeaponHudImport<'_> {
     })
   }
 
-  fn note(&mut self, key: &str, message: impl Display) {
-    self.notes.push(DefinitionImportNote {
-      section: String::from(self.name),
-      key: Some(String::from(key)),
-      message: message.to_string(),
-    });
+  fn note(&mut self, key: &str, message: impl Into<String>) {
+    self.notes.push(DefinitionImportNote::of_key(self.name, key, message));
   }
 }

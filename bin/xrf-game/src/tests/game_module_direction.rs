@@ -590,7 +590,7 @@ use xrf_game_wire::GameLaunch;
     "a directory named like a home is not one"
   );
 
-  for home in ["run/game_run.rs", "run/game_app.rs", "main.rs"] {
+  for home in ["run/game_run.rs", "run/windowed/game_app.rs", "main.rs"] {
     assert!(
       refuse(home, planted).is_empty(),
       "{home}, the assembly's, names the tools"

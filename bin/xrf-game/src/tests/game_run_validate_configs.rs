@@ -4,10 +4,10 @@
 use std::time::Duration;
 
 use xrf_error::XrfResult;
-use xrf_game_presentation::GameRunEnd;
 use xrf_report::{CheckId, CheckReport, Finding, Report, RuleId};
 
-use crate::run::game_run::GameRun;
+use crate::run::game_exit::GameExit;
+use crate::run::headless::game_run_validate_configs::GameRunValidateConfigs;
 
 /// A report of one failure placed at a line and one warning.
 fn report() -> XrfResult<Report> {
@@ -31,7 +31,8 @@ fn report() -> XrfResult<Report> {
 fn write(is_json: bool) -> String {
   let mut output: Vec<u8> = Vec::new();
 
-  GameRun::write_report(&report().expect("the report"), &mut output, is_json).expect("the report is written");
+  GameRunValidateConfigs::write_report(&report().expect("the report"), &mut output, is_json)
+    .expect("the report is written");
 
   String::from_utf8(output).expect("the report is text")
 }
@@ -59,8 +60,13 @@ fn writes_the_report_as_json() {
 
 #[test]
 fn exits_with_a_code_of_its_own_for_configs_that_failed() {
-  let exit = |is_valid: bool| GameRun::get_exit_code(&GameRunEnd::ConfigsValidated { is_valid });
+  let failed: GameExit = GameRunValidateConfigs::judge(&report().expect("the report"));
+  let passed: GameExit = GameRunValidateConfigs::judge(&Report::new(vec![CheckReport::judge(
+    CheckId::new("weapons").expect("an id"),
+    None,
+    Vec::new(),
+  )]));
 
-  assert_eq!(exit(true), 0);
-  assert_eq!(exit(false), 3);
+  assert_eq!(failed, GameExit::new(3, "the configs failed a check"));
+  assert_eq!(passed, GameExit::new(0, "the configs are valid"));
 }

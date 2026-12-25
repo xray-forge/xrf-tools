@@ -58,11 +58,11 @@ impl WeaponSoundImport<'_> {
         }
 
         if layer.iter().any(|(_, other)| *other != volume) {
-          notes.push(DefinitionImportNote {
-            section: String::from(self.name),
-            key: Some(String::from(key)),
-            message: format!("plays one layer's sounds at different volumes, so all are written at {volume}"),
-          });
+          notes.push(DefinitionImportNote::of_key(
+            self.name,
+            key,
+            format!("plays one layer's sounds at different volumes, so all are written at {volume}"),
+          ));
         }
 
         let files: Vec<&str> = layer.into_iter().map(|(file, _)| file).collect();

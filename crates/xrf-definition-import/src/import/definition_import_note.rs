@@ -12,6 +12,15 @@ pub struct DefinitionImportNote {
 }
 
 impl DefinitionImportNote {
+  /// A note on `key` of `section`.
+  pub(crate) fn of_key(section: &str, key: &str, message: impl Into<String>) -> Self {
+    Self {
+      section: String::from(section),
+      key: Some(String::from(key)),
+      message: message.into(),
+    }
+  }
+
   /// A note on `section` as a whole.
   pub(crate) fn of_section(section: &str, message: &str) -> Self {
     Self {

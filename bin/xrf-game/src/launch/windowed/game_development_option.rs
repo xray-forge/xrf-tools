@@ -1,4 +1,4 @@
-use crate::launch::game_window_options::GameWindowOptions;
+use crate::launch::windowed::game_window_options::GameWindowOptions;
 
 /// A launch option only a development run takes, as a development command only a development run runs: refused in any
 /// other with the usage (`GameLaunchPlan::read`), and described `development` in the game's description. Each holds
