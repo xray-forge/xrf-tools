@@ -8,32 +8,30 @@ use crate::config::weapon_light::WeaponLight;
 use crate::config::weapon_misfire::WeaponMisfire;
 use crate::config::weapon_sound::WeaponSound;
 
-/// What a firearm's section says of how it fires, loads and wears, as `CWeapon::Load`, `CShootingObject::Load`,
-/// `CWeaponMagazined::Load` and `CWeaponShotgun::Load` read it.
+/// Everything of a firearm the game runs it by: how it fires, loads and wears by its definition, the rest by its config
+/// section, as X-Ray's weapon classes load it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WeaponConfig {
   pub kind: WeaponKind,
   /// The section of its first-person motions and model (`hud`).
   pub hud: String,
-  /// Seconds between shots, 60 over `rpm`, and in a burst of two or more or a cycled-down start (`rpm_mode_2`, else
-  /// `rpm`).
+  /// Seconds between shots, and in a burst of two or more or a cycled-down start.
   pub shot_time: f32,
   pub mode_shot_time: f32,
-  /// Whether the first shots of a burst fire at the burst rate (`cycle_down`).
+  /// Whether the first shots of a burst fire at the burst rate.
   pub is_cycle_down: bool,
-  /// Shots a trigger pull fires in each mode, -1 for automatic (`fire_modes`); empty for a weapon of one mode.
+  /// Shots a trigger pull fires in each mode, -1 for automatic; empty for a weapon of one mode.
   pub fire_modes: Vec<i8>,
-  /// Rounds a full magazine holds (`ammo_mag_size`).
+  /// Rounds a full magazine holds.
   pub magazine_size: u16,
-  /// Ammo sections it loads (`ammo_class`), its first the one a new weapon takes.
+  /// Ammo sections it loads, its first the one a new weapon takes.
   pub ammo_classes: Vec<String>,
   pub misfire: WeaponMisfire,
-  /// Condition the first shot of a pull wears off (`condition_shot_dec`), and each one after
-  /// (`condition_queue_shot_dec`, else the first's).
+  /// Condition the first shot of a pull wears off, and each one after.
   pub condition_shot_dec: f32,
   pub condition_queue_shot_dec: f32,
-  /// Whether a shotgun opens, loads a cartridge at a time and closes (`tri_state_reload`), and closes an action opened
-  /// empty after its first cartridge (`bas_state_reload`).
+  /// Whether a shotgun opens, loads a cartridge at a time and closes, and closes an action opened empty after its
+  /// first cartridge.
   pub is_tri_state_reload: bool,
   pub is_empty_close: bool,
   /// The addons it takes, and the bones of its model they show.

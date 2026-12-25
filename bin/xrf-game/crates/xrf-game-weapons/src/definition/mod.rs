@@ -1,0 +1,13 @@
+pub(crate) mod ammo_definition;
+pub(crate) mod ammo_kind;
+pub(crate) mod fire_mode;
+pub(crate) mod weapon_bullet;
+pub(crate) mod weapon_definition;
+pub(crate) mod weapon_definition_kind;
+pub(crate) mod weapon_definitions;
+pub(crate) mod weapon_dispersion_definition;
+pub(crate) mod weapon_fire;
+pub(crate) mod weapon_recoil_definition;
+pub(crate) mod weapon_reload;
+pub(crate) mod weapon_wear;
+pub(crate) mod weapon_zoom_recoil_definition;

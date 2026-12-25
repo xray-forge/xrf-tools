@@ -7,11 +7,12 @@ use std::sync::Arc;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_config::{ConfigIssues, ConfigSource};
 use xrf_game_loop::LoopStepper;
-use xrf_game_weapons::{HandsMotions, HudMotion, WeaponConfigs, WeaponHudConfig, WeaponState};
+use xrf_game_weapons::{HandsMotions, HudMotion, WeaponConfigs, WeaponDefinitions, WeaponHudConfig, WeaponState};
 
-use crate::fixtures::combat_fixtures::{arm, armed_state, run};
+use crate::fixtures::combat_fixtures::{RIFLE_DEFINITIONS, arm, armed_state, run};
 use crate::fixtures::fixture_states::{STEP, player_id, static_data_mut};
 use crate::fixtures::text_config_source::TextConfigSource;
+use crate::fixtures::weapon_definition_fixtures::read_weapon_definitions;
 use crate::spawn::config::game_weapon_configs::GameWeaponConfigs;
 use crate::state::game_state::GameState;
 
@@ -20,7 +21,6 @@ const RIFLE: &str = "\
 [wpn_ak74]
 class = WP_AK74
 hud = wpn_ak74_hud
-rpm = 600
 
 [wpn_ak74_hud]
 item_visual = weapons\\wpn_ak74_hud.ogf
@@ -38,10 +38,16 @@ fn configs(text: &str) -> TextConfigSource {
   TextConfigSource::new(text, &[])
 }
 
+/// The rifle's definition, for the sections of `configs`.
+fn definitions(configs: &TextConfigSource) -> WeaponDefinitions {
+  read_weapon_definitions(configs.get_system(), RIFLE_DEFINITIONS)
+}
+
 /// The rifle's hud as it reads with the hands playing nothing.
 fn untimed_hud(configs: &TextConfigSource) -> WeaponHudConfig {
   WeaponConfigs::read(
     configs.get_system(),
+    &definitions(configs),
     &HandsMotions::default(),
     &mut ConfigIssues::default(),
   )
@@ -51,7 +57,7 @@ fn untimed_hud(configs: &TextConfigSource) -> WeaponHudConfig {
 }
 
 fn read_hud(configs: &TextConfigSource, skeletons: &FixtureSkeletons) -> WeaponHudConfig {
-  GameWeaponConfigs::read(configs, skeletons, &mut ConfigIssues::default())
+  GameWeaponConfigs::read(configs, &definitions(configs), skeletons, &mut ConfigIssues::default())
     .get_hud("wpn_ak74_hud")
     .cloned()
     .expect("the rifle's hud")
@@ -88,7 +94,12 @@ fn leaves_the_firearms_untimed_where_the_hands_model_has_no_skeleton() {
 fn asks_for_the_hands_models_skeleton_once_and_reads_the_firearms() {
   let configs: TextConfigSource = configs(&format!("{RIFLE}{}", hands_section()));
   let skeletons: FixtureSkeletons = FixtureSkeletons::of_fixture();
-  let weapons: WeaponConfigs = GameWeaponConfigs::read(&configs, &skeletons, &mut ConfigIssues::default());
+  let weapons: WeaponConfigs = GameWeaponConfigs::read(
+    &configs,
+    &definitions(&configs),
+    &skeletons,
+    &mut ConfigIssues::default(),
+  );
 
   assert!(weapons.get("wpn_ak74").is_some());
   assert_eq!(skeletons.count_reads(), 1);
@@ -132,6 +143,7 @@ fn draws_a_rifle_for_as_long_as_the_hands_clip_plays() {
 
   static_data_mut(&mut game).weapons = Arc::new(GameWeaponConfigs::read(
     &configs,
+    &definitions(&configs),
     &FixtureSkeletons::of_hands(),
     &mut ConfigIssues::default(),
   ));

@@ -1,6 +1,7 @@
 #![doc = include_str!("../README.md")]
 
 pub(crate) mod config;
+pub(crate) mod definition;
 pub(crate) mod event;
 pub(crate) mod hooks;
 pub(crate) mod hud;
@@ -13,7 +14,6 @@ mod tests;
 
 pub use xrf_weapon::WeaponBoneVisibility;
 
-pub use crate::config::ammo_config::AmmoConfig;
 pub use crate::config::camera_recoil::CameraRecoil;
 pub use crate::config::shooter_accuracy::ShooterAccuracy;
 pub use crate::config::weapon_ballistics::WeaponBallistics;
@@ -25,6 +25,19 @@ pub use crate::config::weapon_misfire::WeaponMisfire;
 pub use crate::config::weapon_pdm::WeaponPdm;
 pub use crate::config::weapon_sound::WeaponSound;
 pub use crate::config::weapon_sound_variant::WeaponSoundVariant;
+pub use crate::definition::ammo_definition::AmmoDefinition;
+pub use crate::definition::ammo_kind::AmmoKind;
+pub use crate::definition::fire_mode::FireMode;
+pub use crate::definition::weapon_bullet::WeaponBullet;
+pub use crate::definition::weapon_definition::WeaponDefinition;
+pub use crate::definition::weapon_definition_kind::WeaponDefinitionKind;
+pub use crate::definition::weapon_definitions::WeaponDefinitions;
+pub use crate::definition::weapon_dispersion_definition::WeaponDispersionDefinition;
+pub use crate::definition::weapon_fire::WeaponFire;
+pub use crate::definition::weapon_recoil_definition::WeaponRecoilDefinition;
+pub use crate::definition::weapon_reload::WeaponReload;
+pub use crate::definition::weapon_wear::WeaponWear;
+pub use crate::definition::weapon_zoom_recoil_definition::WeaponZoomRecoilDefinition;
 pub use crate::event::weapon_event::WeaponEvent;
 pub use crate::event::weapon_event_kind::WeaponEventKind;
 pub use crate::hooks::weapon_hooks::{WeaponHooks, WeaponMisfireModifier};

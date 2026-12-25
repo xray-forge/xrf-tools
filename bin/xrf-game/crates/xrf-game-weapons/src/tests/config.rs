@@ -3,7 +3,6 @@ use xrf_math::Vector2d;
 use xrf_math::glam::Vec3;
 use xrf_weapon::{WeaponAddon, WeaponAddonKind, WeaponAddonStatus, WeaponBoneVisibility};
 
-use crate::config::ammo_config::AmmoConfig;
 use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
@@ -12,19 +11,20 @@ use crate::config::weapon_light::WeaponLight;
 use crate::config::weapon_misfire::WeaponMisfire;
 use crate::config::weapon_sound::WeaponSound;
 use crate::config::weapon_sound_variant::WeaponSoundVariant;
+use crate::definition::ammo_definition::AmmoDefinition;
 use crate::hud::weapon_fire_point::WeaponFirePoint;
 use crate::hud::weapon_hud_placement::WeaponHudPlacement;
 use crate::tests::fixtures::{AP, BUCK, PUMP, RIFLE, RIFLE_HUD, SHOTGUN, configs};
 
 #[test]
-fn firearms_read_by_their_class_and_others_do_not() {
+fn firearms_read_by_their_definitions_and_others_do_not() {
   let configs: WeaponConfigs = configs();
 
   assert_eq!(configs.len(), 3, "binoculars are no firearm here");
   assert_eq!(configs.get(SHOTGUN).map(|it| it.kind), Some(WeaponKind::DoubleBarrel));
   assert_eq!(configs.get(PUMP).map(|it| it.is_tri_state_reload), Some(true));
-  assert_eq!(configs.get_ammo(AP).impair, 2.0);
-  assert_eq!(*configs.get_ammo("ammo_unknown"), AmmoConfig::default());
+  assert_eq!(configs.get_ammo(AP).wear_factor, 2.0);
+  assert_eq!(*configs.get_ammo("ammo_unknown"), AmmoDefinition::default());
   assert!(configs.get("wpn_binoc").is_none());
   assert!(configs.get_hud(RIFLE_HUD).is_some());
   assert!(
@@ -197,7 +197,7 @@ fn a_rifle_reads_the_addons_it_takes_and_hides_those_it_does_not_carry() {
   assert!(rifle.list_addon_bones().iter().all(|it| !it.is_visible));
 }
 
-// Hit power lists the master's first, a missing difficulty taking the master's; the round's keys scale the weapon's.
+// A difficulty with no hit power of its own takes the master's; the round's factors scale the weapon's.
 #[test]
 fn a_rifle_reads_its_ballistics_and_a_round_its_factors() {
   let configs: WeaponConfigs = configs();
@@ -214,7 +214,7 @@ fn a_rifle_reads_its_ballistics_and_a_round_its_factors() {
   assert_eq!(ballistics.pdm.buckshot, 1.0, "no buckshot factor given");
   assert_eq!(
     *configs.get_ammo(AP),
-    AmmoConfig {
+    AmmoDefinition {
       distance_factor: 1.2,
       dispersion_factor: 0.8,
       camera_dispersion_factor: 2.0,
@@ -223,7 +223,7 @@ fn a_rifle_reads_its_ballistics_and_a_round_its_factors() {
       speed_factor: 1.05,
       armor_piercing: 0.3,
       pellets: 1,
-      impair: 2.0,
+      wear_factor: 2.0,
       is_ricochet_allowed: true,
       can_be_unlimited: true,
     }

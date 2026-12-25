@@ -1,4 +1,3 @@
-pub(crate) mod ammo_config;
 pub(crate) mod camera_recoil;
 pub(crate) mod shooter_accuracy;
 pub(crate) mod weapon_ballistics;

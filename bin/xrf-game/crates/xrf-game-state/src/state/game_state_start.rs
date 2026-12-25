@@ -62,6 +62,7 @@ impl GameState {
     let mut weapon_issues: ConfigIssues = ConfigIssues::default();
     let weapons: Arc<WeaponConfigs> = Arc::new(GameWeaponConfigs::read(
       &*configs,
+      &start.weapons,
       &*visuals.skeletons,
       &mut weapon_issues,
     ));

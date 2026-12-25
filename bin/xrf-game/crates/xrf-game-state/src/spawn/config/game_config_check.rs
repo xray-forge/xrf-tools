@@ -18,8 +18,8 @@ pub struct GameConfigCheck {
 }
 
 impl GameConfigCheck {
-  /// Reads every kind of definition checked today from `configs`: the weapons, their hands' model through `skeletons`,
-  /// and the item sections, which `definitions` say everything of.
+  /// Reads every kind of definition checked today from `configs`: what `definitions` do not say yet
+  /// of the weapons, their hands' model through `skeletons`, and the item sections, which they say everything of.
   pub fn run_all(
     configs: &dyn ConfigSource,
     skeletons: &dyn SkeletonSource,
@@ -27,7 +27,7 @@ impl GameConfigCheck {
   ) -> Vec<Self> {
     vec![
       Self::run("weapons", |issues| {
-        GameWeaponConfigs::read(configs, skeletons, issues);
+        GameWeaponConfigs::read(configs, &definitions.weapons, skeletons, issues);
       }),
       Self::run("items", |issues| {
         if let Some(issue) = definitions.items.check_sections(configs.get_system()) {

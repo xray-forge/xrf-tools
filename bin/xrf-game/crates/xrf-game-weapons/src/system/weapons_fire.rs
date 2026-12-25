@@ -3,10 +3,10 @@ use std::borrow::Cow;
 use xrf_game_contract::Shot;
 use xrf_game_objects::{ObjectItem, ObjectWeapon};
 
-use crate::config::ammo_config::AmmoConfig;
 use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
+use crate::definition::ammo_definition::AmmoDefinition;
 use crate::event::weapon_event_kind::WeaponEventKind;
 use crate::hooks::weapon_hooks::WeaponMisfireModifier;
 use crate::state::weapon_hand::WeaponHand;
@@ -117,14 +117,14 @@ impl Weapons<'_> {
       .ammo_classes
       .get(usize::from(row.ammo_type))
       .map_or("", String::as_str);
-    let ammo: Cow<'_, AmmoConfig> = configs.get_ammo(section);
+    let ammo: Cow<'_, AmmoDefinition> = configs.get_ammo(section);
 
     // Only a holder with a view of its own kicks, as only the actor's camera carries `CWeaponShotEffector`.
     if context.view.is_some() {
       self.kick(hand, config, &ammo, context.random);
     }
 
-    let worn: f32 = (condition - config.get_wear(hand.shots) * ammo.impair).clamp(0.0, 1.0);
+    let worn: f32 = (condition - config.get_wear(hand.shots) * ammo.wear_factor).clamp(0.0, 1.0);
 
     row.rounds = row.rounds.saturating_sub(1);
     context.objects.set_weapon(hand.item, row);
@@ -146,7 +146,7 @@ impl Weapons<'_> {
     hand: &WeaponHand,
     config: &WeaponConfig,
     section: &str,
-    ammo: &AmmoConfig,
+    ammo: &AmmoDefinition,
     condition: f32,
     context: &mut HolderContext<'_>,
   ) {

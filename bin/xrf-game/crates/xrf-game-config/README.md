@@ -12,6 +12,7 @@ parses or becomes an issue saying where it failed; nothing falls back silently. 
   live, and a broken file stops the search instead of being skipped.
 - **`ConfigFile`** is one config, shared or plain text such as custom data. `read_section` reads a section if present;
   `require_section` records an issue when it is missing.
+- **`SectionNames`** matches a definition's name, which writes a dot as an underscore, to the section it is for.
 - **`ConfigReader`** reads a section's keys as numbers (`f32`, `u32`), flags (`on`, `yes`, `true`, `1` and their
   opposites), text, three-number vectors and condlists. It also reads name lists (`read_names`), keys in engine order
   (`get_keys`), and all keys as one type (`read_all`).

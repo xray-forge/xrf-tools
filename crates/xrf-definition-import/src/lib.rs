@@ -3,6 +3,7 @@
 pub(crate) mod consumable;
 pub(crate) mod import;
 pub(crate) mod item;
+pub(crate) mod weapon;
 
 #[cfg(test)]
 mod tests;

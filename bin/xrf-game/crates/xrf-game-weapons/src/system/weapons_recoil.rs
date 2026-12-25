@@ -1,9 +1,9 @@
 use xrf_game_world::RandomStreams;
 use xrf_random::{RandomAddress, RandomStream};
 
-use crate::config::ammo_config::AmmoConfig;
 use crate::config::camera_recoil::CameraRecoil;
 use crate::config::weapon_config::WeaponConfig;
+use crate::definition::ammo_definition::AmmoDefinition;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_recoil::WeaponRecoil;
 use crate::system::holder_context::HolderContext;
@@ -19,7 +19,7 @@ impl Weapons<'_> {
     &mut self,
     hand: &WeaponHand,
     config: &WeaponConfig,
-    ammo: &AmmoConfig,
+    ammo: &AmmoDefinition,
     random: &mut RandomStreams,
   ) {
     let camera: CameraRecoil = if hand.is_zoomed {

@@ -1,11 +1,11 @@
 use xrf_game_objects::ObjectItem;
 use xrf_math::glam::Vec3;
 
-use crate::config::ammo_config::AmmoConfig;
 use crate::config::shooter_accuracy::ShooterAccuracy;
 use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::config::weapon_pdm::WeaponPdm;
+use crate::definition::ammo_definition::AmmoDefinition;
 use crate::system::holder_context::HolderContext;
 use crate::system::weapon_shooter::WeaponShooter;
 use crate::system::weapons::Weapons;
@@ -40,7 +40,7 @@ impl Weapons<'_> {
       .get_items()
       .get(hand.item)
       .map_or(ObjectItem::NEW_CONDITION, |item| item.condition);
-    let ammo: AmmoConfig = context
+    let ammo: AmmoDefinition = context
       .objects
       .get_weapons()
       .get(hand.item)
@@ -63,7 +63,7 @@ impl Weapons<'_> {
   }
 
   /// `CWeapon::GetBaseDispersion`: the base, by the round's factor, widened as wear takes the condition from 1.
-  pub fn get_weapon_dispersion(ballistics: &WeaponBallistics, ammo: &AmmoConfig, condition: f32) -> f32 {
+  pub fn get_weapon_dispersion(ballistics: &WeaponBallistics, ammo: &AmmoDefinition, condition: f32) -> f32 {
     ballistics.dispersion_base
       * ammo.dispersion_factor
       * (1.0 + ballistics.dispersion_condition_factor * (1.0 - condition))
@@ -76,7 +76,7 @@ impl Weapons<'_> {
     accuracy: &ShooterAccuracy,
     ballistics: &WeaponBallistics,
     shooter: &WeaponShooter,
-    ammo: &AmmoConfig,
+    ammo: &AmmoDefinition,
     angular_speed: f32,
     is_aiming: bool,
   ) -> f32 {

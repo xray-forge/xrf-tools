@@ -20,6 +20,7 @@ use xrf_game_navigation::LocomotionConfig;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_simulation::{SimulationCharacters, SimulationConfig, SimulationStart, SimulationStartReport, SmartSpawn};
 use xrf_game_sound::MaterialSoundsConfig;
+use xrf_game_weapons::WeaponDefinitions;
 
 use crate::script::resolved_hooks::ResolvedHooks;
 use crate::script::script_module::ScriptModule;
@@ -85,6 +86,8 @@ pub struct GameStart {
   pub(crate) inventory: InventoryConfig,
   /// Every item section as the inventory reads it.
   pub(crate) items: Arc<ItemDefinitions>,
+  /// How each firearm fires.
+  pub(crate) weapons: Arc<WeaponDefinitions>,
   /// Every owner's inventory, empty of places until owners come online, with the supplies stalkers and traders are
   /// made with.
   pub(crate) inventory_stores: InventoryStores,
@@ -327,6 +330,7 @@ impl GameStart {
       death_motions,
       inventory,
       items,
+      weapons: Arc::clone(&definitions.weapons),
       inventory_stores,
       death_loot,
       body_release,

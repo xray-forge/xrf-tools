@@ -1,23 +1,22 @@
 use std::borrow::Cow;
 
-use xrf_collections::HashMap;
+use xrf_collections::{BTreeMap, HashMap};
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
-use xrf_spawn::ClsId;
 
-use crate::config::ammo_config::AmmoConfig;
 use crate::config::shooter_accuracy::ShooterAccuracy;
 use crate::config::weapon_config::WeaponConfig;
-use crate::config::weapon_kind::WeaponKind;
+use crate::definition::ammo_definition::AmmoDefinition;
+use crate::definition::weapon_definitions::WeaponDefinitions;
 use crate::hud::hands_motions::HandsMotions;
 use crate::hud::weapon_hud_config::WeaponHudConfig;
 
-/// Every firearm section of a tree's configs by name, the hud sections they name, each ammo section they load, and the
+/// Every firearm a game defines by section, the hud sections they name, each round by its ammo section, and the
 /// player's own accuracy, read once at a new game.
 #[derive(Clone, Debug, Default)]
 pub struct WeaponConfigs {
   weapons: HashMap<String, WeaponConfig>,
   huds: HashMap<String, WeaponHudConfig>,
-  ammo: HashMap<String, AmmoConfig>,
+  ammo: BTreeMap<String, AmmoDefinition>,
   accuracy: ShooterAccuracy,
 }
 
@@ -25,59 +24,36 @@ impl WeaponConfigs {
   /// The player's section, whose dispersion keys `CActor::Load` reads.
   const ACTOR_SECTION: &'static str = "actor";
 
-  /// Configs of no player accuracy, which [`Self::with_accuracy`] sets.
-  pub fn new(
-    weapons: impl IntoIterator<Item = (String, WeaponConfig)>,
-    huds: impl IntoIterator<Item = (String, WeaponHudConfig)>,
-    ammo: impl IntoIterator<Item = (String, AmmoConfig)>,
+  /// Reads every firearm of `definitions`, what a definition does not say yet from its section in `system`, each hud
+  /// section they name with its motions timed by `hands`, and `[actor]`'s accuracy. A missing key keeps its default,
+  /// and is an issue in `issues`, as is a hud section that does not exist, said of the key naming it. A firearm with no
+  /// section is an issue and is left out.
+  pub fn read(
+    system: &ConfigFile,
+    definitions: &WeaponDefinitions,
+    hands: &HandsMotions,
+    issues: &mut ConfigIssues,
   ) -> Self {
-    Self {
-      weapons: weapons.into_iter().collect(),
-      huds: huds.into_iter().collect(),
-      ammo: ammo.into_iter().collect(),
-      accuracy: ShooterAccuracy::default(),
-    }
-  }
-
-  /// Returns the configs with the player's own `accuracy`.
-  #[must_use]
-  pub fn with_accuracy(self, accuracy: ShooterAccuracy) -> Self {
-    Self { accuracy, ..self }
-  }
-
-  /// Reads every section of `system` whose `class` makes a firearm modelled here, each hud section they name with its
-  /// motions timed by `hands`, each ammo section they load, and `[actor]`'s accuracy. A missing key keeps its default,
-  /// and is an issue in `issues`, as is a hud or ammo section that does not exist, said of the key naming it.
-  pub fn read(system: &ConfigFile, hands: &HandsMotions, issues: &mut ConfigIssues) -> Self {
     let mut weapons: HashMap<String, WeaponConfig> = HashMap::new();
     let mut huds: HashMap<String, WeaponHudConfig> = HashMap::new();
-    let mut ammo: HashMap<String, AmmoConfig> = HashMap::new();
     let accuracy: ShooterAccuracy = system
       .require_section(Self::ACTOR_SECTION, issues)
       .map(|mut section| ShooterAccuracy::read(&mut section))
       .unwrap_or_default();
 
-    for name in system.get_section_names() {
-      let Some(mut section): Option<ConfigReader<'_, '_>> = system.read_section(name, issues) else {
+    for (name, definition) in definitions.get_weapons() {
+      let Some(mut section): Option<ConfigReader<'_, '_>> = system.require_section(name, issues) else {
         continue;
       };
-      let Some(kind): Option<WeaponKind> = section
-        .get_text("class")
-        .and_then(|class| ClsId::from_class_name(class.trim()))
-        .and_then(|class| WeaponKind::from_cls_id(&class))
-      else {
-        continue;
-      };
-      let config: WeaponConfig = WeaponConfig::read(&mut section, kind, system.get_ltx());
+      let config: WeaponConfig = WeaponConfig::read(
+        &mut section,
+        definition,
+        definitions.get_ammo_classes(name),
+        system.get_ltx(),
+      );
 
       if !config.hud.is_empty() && !system.has_section(&config.hud) {
         section.push_key("hud", format!("names [{}], which no config declares", config.hud));
-      }
-
-      for class in &config.ammo_classes {
-        if !system.has_section(class) {
-          section.push_key("ammo_class", format!("names [{class}], which no config declares"));
-        }
       }
 
       if !config.hud.is_empty()
@@ -87,15 +63,7 @@ impl WeaponConfigs {
         huds.insert(config.hud.clone(), WeaponHudConfig::read(&mut hud, hands));
       }
 
-      for class in &config.ammo_classes {
-        if !ammo.contains_key(class)
-          && let Some(mut section) = system.read_section(class, issues)
-        {
-          ammo.insert(class.clone(), AmmoConfig::read(&mut section));
-        }
-      }
-
-      weapons.insert(String::from(name), config);
+      weapons.insert(name.clone(), config);
     }
 
     log::info!(
@@ -108,17 +76,17 @@ impl WeaponConfigs {
     Self {
       weapons,
       huds,
-      ammo,
+      ammo: definitions.get_ammo().clone(),
       accuracy,
     }
   }
 
-  /// The round of ammo `section`; one changing nothing for a section not loaded.
-  pub fn get_ammo(&self, section: &str) -> Cow<'_, AmmoConfig> {
+  /// The round of ammo `section`; one changing nothing for a section that defines none.
+  pub fn get_ammo(&self, section: &str) -> Cow<'_, AmmoDefinition> {
     self
       .ammo
       .get(section)
-      .map_or_else(|| Cow::Owned(AmmoConfig::default()), Cow::Borrowed)
+      .map_or_else(|| Cow::Owned(AmmoDefinition::default()), Cow::Borrowed)
   }
 
   /// The player's own accuracy, `[actor]`'s.

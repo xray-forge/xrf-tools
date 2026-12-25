@@ -19,6 +19,7 @@ use xrf_spawn::ClsId;
 use crate::fixtures::fixture_states::{
   LEVEL, STALKERS, edit_inventory, fixture_visuals, player_id, record, state, static_data_mut, walking_state,
 };
+use crate::fixtures::weapon_definition_fixtures::read_weapon_definitions;
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
@@ -26,30 +27,12 @@ use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
 use crate::state::game_world_command::GameWorldCommand;
 
-/// A rifle drawn in half a second and fired at 600 rounds a minute with the sound [`SHOT`], its two ammo types, and the
-/// stalker section every fixture creature names, whose immunity takes a bullet whole.
+/// A rifle drawn in half a second and fired with the sound [`SHOT`], its two ammo types, and the stalker section every
+/// fixture creature names, whose immunity takes a bullet whole.
 const SYSTEM: &str = "\
 [wpn_ak74]
 class = WP_AK74
 hud = wpn_ak74_hud
-rpm = 600
-fire_modes = 1, -1
-ammo_class = ammo_5.45x39_fmj, ammo_5.45x39_ap
-ammo_mag_size = 30
-fire_dispersion_base = 0.5
-hit_power = 0.6, 0.5, 0.4
-hit_impulse = 120
-fire_distance = 600
-bullet_speed = 900
-PDM_disp_base = 1
-cam_return = 0
-cam_relax_speed = 10
-cam_dispersion = 0.5
-cam_dispersion_frac = 1
-cam_dispersion_inc = 0.1
-cam_max_angle = 2
-cam_max_angle_horz = 50
-cam_step_angle_horz = 1
 snd_shoot = weapons\\ak74_shot
 
 [wpn_ak74_hud]
@@ -60,10 +43,8 @@ anm_hide = hand_hide
 anm_reload = hand_reload
 
 [ammo_5.45x39_fmj]
-impair = 1
 
 [ammo_5.45x39_ap]
-impair = 1
 
 [creature_immunities]
 fire_wound_immunity = 1
@@ -75,6 +56,40 @@ health_hit_part = 1
 class = AI_STL_S
 immunities_sect = creature_immunities
 condition_sect = stalker_condition
+";
+
+/// The rifle fired at 600 rounds a minute, and its two ammo types, for the sections of a `system.ltx` naming them.
+pub const RIFLE_DEFINITIONS: &str = "\
+[weapon.wpn_ak74]
+kind = magazined
+ammo = ammo_5_45x39_fmj, ammo_5_45x39_ap
+magazine_size = 30
+fire.rate = 600
+fire.modes = single, automatic
+bullet.speed = 900
+bullet.distance = 600
+bullet.hit_power = 0.6
+bullet.veteran_hit_power = 0.5
+bullet.stalker_hit_power = 0.4
+bullet.impulse = 120
+dispersion.base = 0.5
+recoil.relax_speed = 10
+recoil.dispersion = 0.5
+recoil.dispersion_increment = 0.1
+recoil.dispersion_fraction = 1
+recoil.max_vertical = 2
+recoil.max_horizontal = 50
+recoil.step_horizontal = 1
+recoil.is_returning = false
+misfire.start_condition = 0.5
+misfire.end_probability = 0
+wear.first_shot = 0
+
+[ammo.ammo_5_45x39_fmj]
+wear_factor = 1
+
+[ammo.ammo_5_45x39_ap]
+wear_factor = 1
 ";
 
 /// The sound the rifle fires with, which no creature hears until a test gives it a range.
@@ -126,7 +141,12 @@ fn arm_game(mut game: GameState) -> GameState {
 
   let configs: &mut GameStaticData = static_data_mut(&mut game);
 
-  configs.weapons = Arc::new(WeaponConfigs::read(&system, &hands, &mut ConfigIssues::default()));
+  configs.weapons = Arc::new(WeaponConfigs::read(
+    &system,
+    &read_weapon_definitions(&system, RIFLE_DEFINITIONS),
+    &hands,
+    &mut ConfigIssues::default(),
+  ));
   configs.health = HealthConfigs::read(&system);
   configs.items = Arc::new(
     ItemDefinitions::new([

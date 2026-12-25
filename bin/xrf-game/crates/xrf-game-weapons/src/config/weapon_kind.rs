@@ -1,19 +1,20 @@
+use xrf_game_definition::DefinitionChoice;
 use xrf_spawn::ClsId;
 
-/// How a firearm loads and fires, by the client class its section's `class` makes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// How a firearm loads and fires.
+#[derive(Clone, Copy, Debug, DefinitionChoice, PartialEq, Eq)]
 pub enum WeaponKind {
-  /// `CWeaponMagazined` and its grenade launcher child, the launcher left out: a magazine filled whole.
+  /// By a magazine filled whole, X-Ray's `CWeaponMagazined`.
   Magazined,
-  /// `CWeaponShotgun`: a tube filled a cartridge at a time where the section asks for it (`tri_state_reload`).
+  /// By a tube that may be filled a round at a time, X-Ray's `CWeaponShotgun`.
   Shotgun,
-  /// `CWeaponBM16`: a shotgun of two barrels with motions per rounds left.
+  /// By two barrels, with motions for the rounds left, X-Ray's `CWeaponBM16`.
   DoubleBarrel,
 }
 
 impl WeaponKind {
-  /// The kind `class` makes, as the server's class aliases collapse them; `None` for a knife, binoculars, a launcher or
-  /// anything else no firearm here models.
+  /// The kind objects of `class` are, as the server's class aliases collapse them; `None` for a knife, binoculars, a
+  /// launcher or anything else no firearm here models.
   pub fn from_cls_id(class: &ClsId) -> Option<Self> {
     match class {
       ClsId::WpAk74

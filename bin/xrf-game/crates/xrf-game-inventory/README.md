@@ -131,8 +131,9 @@ picture.sheet.row = 0
   `is_listed` off, is on no list of items.
 - The rest of the game names an item by its config section. A definition's name writes the section's dots as
   underscores, and the table puts each back under its own section.
-- A weapon's ammo, fire and addons are still read from its section, so a weapon with no section is a warning. So are
-  item sections with no definition (`check_sections`), told once with their number.
+- What a weapon fires is its `[weapon.<name>]`'s, which the game hands the table by section (`with_ammo_classes`) for
+  supplies to bring.
+- Item sections with no definition are a warning (`check_sections`), told once with their number.
 - `ItemDefinitions::fill_made` gives an item made during play the rows its class would start with: new condition, its
   visual, a full ammo box or an empty weapon. It is then drawn and solid like a spawned item.
 

@@ -1,12 +1,20 @@
-/// How a firearm jams as it wears, `CWeapon::GetConditionMisfireProbability`: no jam above the start condition, the end
-/// probability below the end condition, a straight line between.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+use xrf_game_definition::Definition;
+
+/// How a firearm jams as it wears: no jam above the start condition, the end probability below the end condition, a
+/// straight line between. xray16: `CWeapon::GetConditionMisfireProbability`.
+#[derive(Clone, Copy, Debug, Default, Definition, PartialEq)]
 pub struct WeaponMisfire {
-  /// Condition where jams begin (`misfire_start_condition`) and where they stop rising (`misfire_end_condition`).
+  /// The condition jams begin at.
+  #[field(above = 0, max = 1)]
   pub start_condition: f32,
+  /// The condition they stop rising at.
+  #[field(default = 0.0, min = 0, max = 1)]
   pub end_condition: f32,
-  /// Chance of a jam a shot at either end (`misfire_start_prob`, `misfire_end_prob`).
+  /// The chance a shot jams where they begin; below 0, they begin only further down the line.
+  #[field(default = 0.0, max = 1)]
   pub start_probability: f32,
+  /// The chance a shot jams where they stop rising.
+  #[field(max = 1)]
   pub end_probability: f32,
 }
 

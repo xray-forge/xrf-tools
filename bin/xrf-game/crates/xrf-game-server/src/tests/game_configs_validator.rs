@@ -5,6 +5,7 @@
 use std::path::PathBuf;
 
 use xrf_error::XrfResult;
+use xrf_game_state::fixtures::combat_fixtures::RIFLE_DEFINITIONS;
 use xrf_report::{CheckReport, Finding, Report, Status};
 use xrf_testing::GeneratedTree;
 
@@ -22,10 +23,10 @@ const SYSTEM: &str = "\
 visual = hands\\missing
 ";
 
-/// A rifle inheriting its rate of fire, naming a hud nothing declares.
+/// A rifle inheriting how fast it aims, naming a hud nothing declares.
 const ITEMS: &str = "\
 [wpn_base]
-rpm = fast
+zoom_rotate_time = fast
 
 [wpn_ak74]:wpn_base
 class = WP_AK74
@@ -60,7 +61,11 @@ fn has(check: &CheckReport, subject: &str, message: &str) -> bool {
 fn places_each_issue_at_the_line_that_writes_the_value() {
   let report: Report = validate(
     "issues",
-    &[("configs/system.ltx", SYSTEM), ("configs/items.ltx", ITEMS)],
+    &[
+      ("configs/system.ltx", SYSTEM),
+      ("configs/items.ltx", ITEMS),
+      ("definitions/weapons.ltx", RIFLE_DEFINITIONS),
+    ],
   )
   .expect("the configs are checked");
   let weapons: &CheckReport = check(&report, "weapons");
@@ -68,9 +73,12 @@ fn places_each_issue_at_the_line_that_writes_the_value() {
   assert_eq!(report.status(), Status::Failed);
   assert_eq!(check(&report, "configs").status(), Status::Passed);
   assert_eq!(weapons.status(), Status::Failed);
-  // The rate is written by the parent, the hud named by the rifle, and the class read of a key nothing writes stands at
-  // the rifle's header.
-  assert!(has(weapons, "configs\\items.ltx:2", "[wpn_ak74] rpm: "), "{weapons:?}");
+  // The time is written by the parent, the hud named by the rifle, and a key nothing writes is told at the rifle's
+  // header.
+  assert!(
+    has(weapons, "configs\\items.ltx:2", "[wpn_ak74] zoom_rotate_time: "),
+    "{weapons:?}"
+  );
   assert!(
     has(
       weapons,

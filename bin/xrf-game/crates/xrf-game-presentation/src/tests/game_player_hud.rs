@@ -8,7 +8,9 @@ use std::time::{Duration, Instant};
 
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_loop::{LoopFrame, LoopSnapshots};
+use xrf_game_state::fixtures::combat_fixtures::RIFLE_DEFINITIONS;
 use xrf_game_state::fixtures::fixture_states;
+use xrf_game_state::fixtures::weapon_definition_fixtures::read_weapon_definitions;
 use xrf_game_state::{GameFrame, GameHandFrame};
 use xrf_game_weapons::{HandsMotion, HandsMotions, WeaponConfigs, WeaponMotionPlay, WeaponState};
 use xrf_math::glam::{Mat4, Vec3};
@@ -29,7 +31,6 @@ const SYSTEM: &str = "\
 [wpn_ak74]
 class = WP_AK74
 hud = wpn_ak74_hud
-rpm = 600
 zoom_rotate_time = 0.4
 hud_fov = 0.5
 flame_particles = weapons\\generic_weapon05
@@ -61,8 +62,10 @@ fn player_hud() -> GamePlayerHud {
     is_stopped_at_end: false,
     marks: Vec::new(),
   };
+  let system: ConfigFile = ConfigFile::parse("system.ltx", SYSTEM).expect("parsed");
   let weapons: WeaponConfigs = WeaponConfigs::read(
-    &ConfigFile::parse("system.ltx", SYSTEM).expect("parsed"),
+    &system,
+    &read_weapon_definitions(&system, RIFLE_DEFINITIONS),
     &HandsMotions::new([(String::from("hand_idle"), motion)]),
     &mut ConfigIssues::default(),
   );

@@ -79,13 +79,7 @@ impl<'a> ItemImport<'a> {
 
     texts
       .into_iter()
-      .map(|(file, text)| {
-        Ok(DefinitionImportFile {
-          path: String::from(file.get_path()),
-          definitions: text.count_definitions(),
-          text: text.into_text()?,
-        })
-      })
+      .map(|(file, text)| text.into_file(file.get_path()))
       .collect()
   }
 

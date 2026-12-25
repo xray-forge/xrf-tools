@@ -8,6 +8,8 @@ use xrf_ltx::Ltx;
 use crate::import::definition_import_file::DefinitionImportFile;
 use crate::import::definition_import_note::DefinitionImportNote;
 use crate::item::item_import::ItemImport;
+use crate::weapon::ammo_import::AmmoImport;
+use crate::weapon::weapon_import::WeaponImport;
 
 /// The definition files a tree's X-Ray configs give, with what they do not carry over.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize)]
@@ -24,7 +26,11 @@ impl DefinitionImport {
   /// Returns an error when a value would not read back from the file as it is.
   pub fn read(system: &Ltx) -> XrfResult<Self> {
     let mut notes: Vec<DefinitionImportNote> = Vec::new();
-    let files: Vec<DefinitionImportFile> = ItemImport::read_all(system, &mut notes)?;
+    let mut files: Vec<DefinitionImportFile> = ItemImport::read_all(system, &mut notes)?;
+    let (ammo, ammo_file) = AmmoImport::read_all(system)?;
+
+    files.extend(ammo_file);
+    files.extend(WeaponImport::read_all(system, &ammo, &mut notes)?);
 
     Ok(Self { files, notes })
   }

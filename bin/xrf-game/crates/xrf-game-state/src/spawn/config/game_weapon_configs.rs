@@ -2,25 +2,26 @@ use std::time::Instant;
 
 use xrf_game_body::SkeletonSource;
 use xrf_game_config::{ConfigIssues, ConfigReader, ConfigSource};
-use xrf_game_weapons::{HandsMotion, HandsMotions, WeaponConfigs};
+use xrf_game_weapons::{HandsMotion, HandsMotions, WeaponConfigs, WeaponDefinitions};
 use xrf_visual::{AnimatedSkeleton, AnimationClipInfo};
 
-/// Reads the firearms a new game runs from the tree's configs, their hud motions timed by the motions of the hands
-/// `[actor_hud_05]` draws, as `player_hud::load_default` loads them.
+/// Reads the firearms a new game runs from their definitions and the tree's configs, their hud motions timed by the
+/// motions of the hands `[actor_hud_05]` draws, as `player_hud::load_default` loads them.
 pub(crate) struct GameWeaponConfigs;
 
 impl GameWeaponConfigs {
-  /// Reads every firearm section of `configs` with the motions of the hands' model, whose skeleton `skeletons` reads;
-  /// firearms keep no timed motion where the hands do not read, each state then lasting the missing motion's time.
-  /// What does not read, the hands' model with it, is an issue in `issues`.
+  /// Reads every firearm of `definitions` from `configs` with the motions of the hands' model, whose skeleton
+  /// `skeletons` reads; firearms keep no timed motion where the hands do not read, each state then lasting the missing
+  /// motion's time. What does not read, the hands' model with it, is an issue in `issues`.
   pub(crate) fn read(
     configs: &dyn ConfigSource,
+    definitions: &WeaponDefinitions,
     skeletons: &dyn SkeletonSource,
     issues: &mut ConfigIssues,
   ) -> WeaponConfigs {
     let started: Instant = Instant::now();
     let motions: HandsMotions = Self::read_hands(configs, skeletons, issues).unwrap_or_default();
-    let weapons: WeaponConfigs = WeaponConfigs::read(configs.get_system(), &motions, issues);
+    let weapons: WeaponConfigs = WeaponConfigs::read(configs.get_system(), definitions, &motions, issues);
 
     log::info!("Weapons read in {:.1?}", started.elapsed());
 

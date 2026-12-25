@@ -1,7 +1,7 @@
 //! The item table: definitions put under the sections they define, what an item says by them alone, and what is wrong
 //! or odd in one told at its line.
 
-use xrf_game_config::{ConfigFile, ConfigIssue};
+use xrf_game_config::{ConfigFile, ConfigIssue, SectionNames};
 use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_spawn::ClsId;
 
@@ -22,7 +22,7 @@ fn read(system: &ConfigFile, definitions: &str) -> (ItemDefinitions, Vec<String>
       bytes: definitions.as_bytes().to_vec(),
     }],
   }]);
-  let items: ItemDefinitions = ItemDefinitions::read(&mut loader, Some(system));
+  let items: ItemDefinitions = ItemDefinitions::read(&mut loader, &SectionNames::of_system(Some(system)));
 
   (items, loader.finish().iter().map(ToString::to_string).collect())
 }
@@ -128,11 +128,6 @@ fn puts_a_definition_under_the_dotted_section_its_name_stands_for() {
   assert!(issues.is_empty(), "{issues:?}");
   assert_eq!(sections, ["ammo_5.45x39_ap", "ammo_9.18", "ammo_9_18", "wpn_ak74"]);
   assert_eq!(items.get_class("ammo_5.45x39_ap"), Some(&ClsId::AmmoS));
-  assert_eq!(
-    items.get_ammo_classes("wpn_ak74"),
-    ["ammo_5.45x39_fmj", "ammo_5.45x39_ap"]
-  );
-  assert!(items.get_ammo_classes("ammo_9.18").is_empty());
 }
 
 #[test]
@@ -155,11 +150,6 @@ box_size = 2
 class = II_FOOD
 weight = 0.3
 cost = 1
-
-[item.wpn_ak47]
-class = WP_AK74
-weight = 3
-cost = 1
 ",
   );
 
@@ -169,7 +159,6 @@ cost = 1
       "items.ltx:1: failure: [item.ammo] box_size: is missing, and AMMO_S is ammo",
       "items.ltx:10: failure: [item.bread] box_size: is for ammo alone, and S_FOOD is none",
       "items.ltx:13: failure: [item.tea] class: 'II_FOOD' is no class of item; did you mean 'S_FOOD'?",
-      "items.ltx:17: warning: [item.wpn_ak47]: is a weapon no config section says the fire of, so it has none",
     ]
   );
 }

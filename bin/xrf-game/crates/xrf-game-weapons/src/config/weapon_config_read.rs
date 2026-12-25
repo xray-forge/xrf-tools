@@ -7,15 +7,12 @@ use xrf_weapon::WeaponAddons;
 use crate::config::camera_recoil::CameraRecoil;
 use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::config::weapon_config::WeaponConfig;
-use crate::config::weapon_kind::WeaponKind;
 use crate::config::weapon_light::WeaponLight;
-use crate::config::weapon_misfire::WeaponMisfire;
 use crate::config::weapon_sound::WeaponSound;
+use crate::definition::fire_mode::FireMode;
+use crate::definition::weapon_definition::WeaponDefinition;
 
 impl WeaponConfig {
-  /// Rounds a minute standing in for a rate that is missing or not above nothing, which X-Ray only verifies.
-  const FALLBACK_RPM: f32 = 600.0;
-
   /// Seconds standing in for a missing `zoom_rotate_time`, which X-Ray requires: the value firearms give.
   const FALLBACK_ZOOM_ROTATE_TIME: f32 = 0.25;
 
@@ -52,38 +49,39 @@ impl WeaponConfig {
     "snd_close_weapon_empty",
   ];
 
-  /// Reads a firearm of `kind` from its section in `ltx` as its class's `Load` does, its sound lines taking the layer
+  /// Reads the firearm `definition` defines, taking the ammo of the sections `ammo_classes`. What its definition does
+  /// not say yet comes of its section in `ltx` as its class's `Load` reads it, its sound lines taking the layer
   /// sections they name from `ltx`. Keys X-Ray reads unconditionally are issues when missing and keep a default.
-  pub fn read(section: &mut ConfigReader<'_, '_>, kind: WeaponKind, ltx: &Ltx) -> Self {
-    let rpm: f32 = Self::read_rpm(section, "rpm", None);
-    let mode_rpm: f32 = Self::read_rpm(section, "rpm_mode_2", Some(rpm));
-    let fire_modes: Vec<i8> = section
-      .get_text("fire_modes")
-      .map(|modes| Self::read_fire_modes(section, modes))
-      .unwrap_or_default();
-    let condition_shot_dec: f32 = section.require_or("condition_shot_dec", 0.0);
+  pub fn read(
+    section: &mut ConfigReader<'_, '_>,
+    definition: &WeaponDefinition,
+    ammo_classes: &[String],
+    ltx: &Ltx,
+  ) -> Self {
+    let shot_time: f32 = 60.0 / definition.fire.rate;
+    let recoil: CameraRecoil = CameraRecoil::of_definition(&definition.recoil);
     let is_light_enabled: bool = !section.read_or("light_disabled", false);
-    let recoil: CameraRecoil = CameraRecoil::read(section);
 
     Self {
-      kind,
+      kind: definition.kind,
       hud: section.require_or("hud", String::new()),
-      shot_time: 60.0 / rpm,
-      mode_shot_time: 60.0 / mode_rpm,
-      is_cycle_down: section.read_or("cycle_down", false),
-      fire_modes,
-      magazine_size: u16::try_from(section.require_or::<i32>("ammo_mag_size", 0).max(0)).unwrap_or(u16::MAX),
-      ammo_classes: section.read_names("ammo_class"),
-      misfire: WeaponMisfire {
-        start_condition: section.require_or("misfire_start_condition", 0.0),
-        end_condition: section.read_or("misfire_end_condition", 0.0),
-        start_probability: section.read_or("misfire_start_prob", 0.0),
-        end_probability: section.require_or("misfire_end_prob", 0.0),
-      },
-      condition_shot_dec,
-      condition_queue_shot_dec: section.read_or("condition_queue_shot_dec", condition_shot_dec),
-      is_tri_state_reload: kind != WeaponKind::Magazined && section.read_or("tri_state_reload", false),
-      is_empty_close: kind != WeaponKind::Magazined && section.read_or("bas_state_reload", false),
+      shot_time,
+      mode_shot_time: definition.fire.burst_rate.map_or(shot_time, |rate| 60.0 / rate),
+      is_cycle_down: definition.fire.is_burst_rate_first,
+      fire_modes: definition
+        .fire
+        .modes
+        .iter()
+        .copied()
+        .map(FireMode::get_queue_size)
+        .collect(),
+      magazine_size: definition.magazine_size,
+      ammo_classes: ammo_classes.to_vec(),
+      misfire: definition.misfire,
+      condition_shot_dec: definition.wear.first_shot,
+      condition_queue_shot_dec: definition.wear.next_shot.unwrap_or(definition.wear.first_shot),
+      is_tri_state_reload: definition.reload.is_by_round,
+      is_empty_close: definition.reload.is_empty_close,
       addons: WeaponAddons::read(ltx, section.get_name(), &mut |key, problem| {
         section.push_key(key, problem);
       }),
@@ -106,8 +104,8 @@ impl WeaponConfig {
         range_spread: section.require_or("light_var_range", 0.0),
         time: section.require_or("light_time", 0.0),
       }),
-      ballistics: WeaponBallistics::read(section),
-      zoom_recoil: recoil.read_zoom(section),
+      ballistics: WeaponBallistics::of_definition(&definition.bullet, &definition.dispersion),
+      zoom_recoil: recoil.with_zoom(&definition.zoom_recoil),
       recoil,
     }
   }
@@ -119,41 +117,6 @@ impl WeaponConfig {
     let base: f32 = if base != 0.0 { base } else { Self::DEFAULT_HUD_FOV };
 
     base + section.read_or("hud_fov_addition_modifier", 0.0)
-  }
-
-  /// Reads a rate in rounds a minute; `fallback` where X-Ray reads it only if present, else required.
-  fn read_rpm(section: &mut ConfigReader<'_, '_>, key: &str, fallback: Option<f32>) -> f32 {
-    let rpm: Option<f32> = match fallback {
-      Some(fallback) => Some(section.read_or(key, fallback)),
-      None => section.require(key),
-    };
-
-    match rpm {
-      Some(rpm) if rpm > 0.0 => rpm,
-      Some(rpm) => {
-        section.push_key(key, format!("{rpm} fires nothing: give rounds a minute above 0"));
-
-        Self::FALLBACK_RPM
-      }
-      None => fallback.unwrap_or(Self::FALLBACK_RPM),
-    }
-  }
-
-  /// Reads `fire_modes` as `atoi` reads each comma item, a mode that is no number an issue.
-  fn read_fire_modes(section: &mut ConfigReader<'_, '_>, modes: &str) -> Vec<i8> {
-    let mut parsed: Vec<i8> = Vec::new();
-
-    for mode in modes.split(',').map(str::trim) {
-      match mode.parse::<i8>() {
-        Ok(mode) => parsed.push(mode),
-        Err(_) => section.push_key(
-          "fire_modes",
-          format!("'{mode}' is no shot count: give -1 for automatic"),
-        ),
-      }
-    }
-
-    parsed
   }
 
   fn read_sounds(section: &str, ltx: &Ltx) -> BTreeMap<String, WeaponSound> {

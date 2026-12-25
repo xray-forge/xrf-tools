@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use xrf_character::Characters;
 use xrf_engine_target::XrayEngine;
-use xrf_game_config::ConfigIssues;
+use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_inventory::{ItemDefinition, ItemDefinitions, ItemUsage, ItemUses};
 use xrf_game_movement::{MovementCamera, MovementMode};
 use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
@@ -16,10 +16,12 @@ use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 use xrf_spawn::ClsId;
 
+use crate::fixtures::combat_fixtures::RIFLE_DEFINITIONS;
 use crate::fixtures::fixture_digests::assert_pinned;
 use crate::fixtures::fixture_starts::{OPENED, OPENED_FIELDS, SEED, SPAWN_GUID, START, SYSTEM, spawn_start};
 use crate::fixtures::fixture_states::fixture_visuals;
 use crate::fixtures::text_config_source::TextConfigSource;
+use crate::fixtures::weapon_definition_fixtures::read_weapon_definitions;
 use crate::spawn::game_definitions::GameDefinitions;
 use crate::spawn::game_start::GameStart;
 use crate::spawn::game_start_characters::GameStartCharacters;
@@ -88,10 +90,15 @@ fn opens_with_how_far_each_sound_its_configs_name_carries_read() {
     }),
     ..ItemDefinition::new(ClsId::SFood)
   };
+  let system: &str = "[wpn_ak74]\nsnd_shoot = shot\nsnd_empty = missing\n";
   let mut state: GameState = start(
-    "[wpn_ak74]\nclass = WP_AK74\nsnd_shoot = shot\nsnd_empty = missing\n[bread]\nclass = II_FOOD\n",
+    system,
     &GameDefinitions {
       items: Arc::new(ItemDefinitions::new([(String::from("bread"), bread)])),
+      weapons: Arc::new(read_weapon_definitions(
+        &ConfigFile::parse("system.ltx", system).expect("parsed"),
+        RIFLE_DEFINITIONS,
+      )),
       ..GameDefinitions::default()
     },
     Arc::clone(&sounds),

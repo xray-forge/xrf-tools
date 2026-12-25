@@ -2,17 +2,66 @@
 
 Firearms as X-Ray's `CWeapon`, `CWeaponMagazined`, `CWeaponShotgun` and `CWeaponBM16` model them.
 
-## Kinds and configs
+## Definitions
 
-- **Kinds** (`WeaponKind`, by the section's `class`): magazine rifles and pistols (without the grenade launcher),
-  shotguns that may load one cartridge at a time (`tri_state_reload`), and the double-barrelled shotgun.
-- **`WeaponConfigs`** reads:
-  - every firearm section (`WeaponConfig`): rate of fire and burst rate, fire modes, magazine, ammo classes, the
-    misfire curve, wear per shot, addons ([xrf-weapon](../../../../crates/xrf-weapon/README.md)), sounds, flame and
-    flash, recoil, and ballistics (dispersion, hit power by difficulty, impulse, range, bullet speed, crosshair
-    inertia, piercing, the chance to hit the player and the holder's dispersion factors);
+A firearm is its `[weapon.<name>]` and a round its `[ammo.<name>]`, each named as the item it is
+([xrf-game-definition](../xrf-game-definition/README.md) has the syntax):
+
+```ini
+[weapon.wpn_ak74]
+kind = magazined
+ammo = ammo_5_45x39_fmj, ammo_5_45x39_ap
+magazine_size = 30
+
+[weapon.wpn_ak74.fire]
+rate = 570
+modes = single, automatic
+
+[weapon.wpn_ak74.bullet]
+speed = 550
+distance = 200
+hit_power = 0.31
+impulse = 100
+
+[weapon.wpn_ak74.dispersion]
+base = 0.33
+holder.base = 0.5
+
+[weapon.wpn_ak74.recoil]
+relax_speed = 10
+dispersion = 1
+max_vertical = 50
+max_horizontal = 5
+step_horizontal = 0.35
+
+[weapon.wpn_ak74.misfire]
+start_condition = 0.6
+end_probability = 0.043
+
+[weapon.wpn_ak74.wear]
+first_shot = 0.001
+
+[ammo.ammo_5_45x39_ap]
+armor_piercing = 0.65
+```
+
+- `kind` (`WeaponKind`) is how it loads: `magazined` for rifles and pistols (without the grenade launcher), `shotgun`
+  for one that may load a round at a time (`reload.is_by_round`), and `double_barrel`.
+- A mode is `single`, `automatic` or the shots of a burst; a new weapon starts in the last.
+- Angles are in degrees and rates in rounds a minute. `zoom_recoil` says only what differs down the sights.
+- `hit_power` is the hardest difficulty's and every other holder's; an easier one may have its own.
+- An `ammo` field left out changes nothing of the shot. A weapon that names no ammo, or ammo nothing defines, is
+  refused.
+
+`WeaponDefinitions` reads both and puts each under its config section, by which the game names items.
+
+## Configs
+
+- **`WeaponConfigs`** is what the system runs by, made once a game from the definitions and the tree's configs:
+  - every firearm (`WeaponConfig`): its definition's values, angles in radians and rates in seconds a shot, with what is
+    still its section's: addons ([xrf-weapon](../../../../crates/xrf-weapon/README.md)), aiming, sounds, flame and flash;
   - each HUD section the firearms name (`WeaponHudConfig`): the first-person model and its `anm_*` motions;
-  - each ammo section they load (`AmmoConfig`): the cartridge factors, piercing, pellets, wear and ricochet;
+  - each round (`AmmoDefinition`);
   - `[actor]`'s own dispersion (`ShooterAccuracy`).
 - **HUD motions** are timed as X-Ray's `CHudItem::PlayHUDMotion` times them. A motion that holds at its end lasts its
   length over its rate, minus the line's early end; a looping one never ends a state. An alias plays its base motion or
@@ -36,23 +85,23 @@ Firearms as X-Ray's `CWeapon`, `CWeaponMagazined`, `CWeaponShotgun` and `CWeapon
   weapon cannot act on at that moment is ignored, as X-Ray ignores a key. Commands to a creature that is not a holder
   are dropped.
 - **Firing** runs at the configured rate (the burst rate within a burst), wears the weapon's condition by the round's
-  `impair`, and draws a misfire from the condition curve. A jammed weapon clicks until a reload clears it. Each round
+  `wear_factor`, and draws a misfire from the condition curve. A jammed weapon clicks until a reload clears it. Each round
   fired leaves as a `Shot` ([xrf-game-contract](../xrf-game-contract/README.md)) aimed from the shooter's eye, with its
   pellets, dispersion, speed, hit power, impulse, range and piercing. The player's hit power is the game's
   `Difficulty`'s, which the step's context carries; every other holder's is the master's, as X-Ray's NPCs fire.
-- **Dispersion** eases as X-Ray's `CFireDispertionController` does, at the weapon's `crosshair_inertion`, toward the
+- **Dispersion** eases as X-Ray's `CFireDispertionController` does, at the weapon's `dispersion.crosshair_time`, toward the
   weapon's base (widened by wear) plus the holder's. Aiming holds it at `disp_aim`; otherwise turning, speed, moving
   fast, standing, crouching and buckshot scale `disp_base`. A shot uses the current target value, not the eased one the
   crosshair shows.
-- **Recoil** follows X-Ray's `CWeaponShotEffector`: each shot climbs the view by the weapon's `cam_*` values (or
-  `zoom_cam_*` while aiming) times the round's `k_cam_dispersion`, more with each shot of a burst, and swings it
-  sideways. A returning recoil relaxes back; one that never returns (`cam_return = 0`, as many sections set) ends with
+- **Recoil** follows X-Ray's `CWeaponShotEffector`: each shot climbs the view by the weapon's `recoil` (with
+  `zoom_recoil` while aiming) times the round's `camera_dispersion_factor`, more with each shot of a burst, and swings it
+  sideways. A returning recoil relaxes back; one that never returns (`is_returning = false`, as most weapons have it) ends with
   each shot unless firing single shots. Each step's turn goes onto the holder's `ViewState`.
 - **Ammo** lives in the registry's weapon row (rounds and one ammo type). A reload draws from the player's ammo boxes of
   that type, discards emptied boxes, and first unloads rounds of another type into boxes.
   - A living holder with infinite ammo (every stalker) fills the magazine from nothing with any round that
     `can_be_unlimited`, returns the rounds it held to its boxes, and makes no new box.
-  - Shotguns load one cartridge at a time when `tri_state_reload` says so; the tube holds one ammo type, where X-Ray
+  - Shotguns load one cartridge at a time when `reload.is_by_round` says so; the tube holds one ammo type, where X-Ray
     would stack both. The BM16 plays its own sound when reloading a single barrel.
 - **Sounds** are chosen in the step as X-Ray's `PlaySound` does, the actor's variant first (`snd_shoot_actor_first`,
   `snd_shoot_actor`, then `snd_shoot`, and likewise for misfire, empty, reload, draw, holster, mode switch and the

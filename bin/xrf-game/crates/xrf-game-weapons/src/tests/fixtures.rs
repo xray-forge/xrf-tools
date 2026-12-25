@@ -1,6 +1,8 @@
-use xrf_game_config::{ConfigFile, ConfigIssues};
+use xrf_game_config::{ConfigFile, ConfigIssues, SectionNames};
+use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
 
 use crate::config::weapon_configs::WeaponConfigs;
+use crate::definition::weapon_definitions::WeaponDefinitions;
 use crate::hud::hands_motion::HandsMotion;
 use crate::hud::hands_motions::HandsMotions;
 
@@ -18,16 +20,6 @@ pub(crate) const SYSTEM: &str = "\
 [wpn_ak74]
 class = WP_AK74
 hud = wpn_ak74_hud
-rpm = 600
-rpm_mode_2 = 1200
-fire_modes = 1, 3, -1
-ammo_class = ammo_5.45x39_fmj, ammo_5.45x39_ap
-ammo_mag_size = 30
-misfire_start_condition = 0.7
-misfire_end_condition = 0.1
-misfire_start_prob = 0.01
-misfire_end_prob = 0.2
-condition_shot_dec = 0.001
 scope_status = 2
 scopes_sect = scope_ak74
 silencer_status = 2
@@ -52,31 +44,6 @@ light_range = 3
 light_var_color = 0.05
 light_var_range = 0.5
 light_time = 0.2
-fire_dispersion_base = 0.5
-fire_dispersion_condition_factor = 2
-hit_power = 0.6, 0.5, 0.4
-hit_impulse = 120
-fire_distance = 600
-bullet_speed = 900
-crosshair_inertion = 2
-ap_modifier = 1.5
-hit_probability_gd_novice = 0.8
-hit_probability_gd_stalker = 0.6
-hit_probability_gd_master = 0.4
-PDM_disp_base = 2
-PDM_disp_vel_factor = 1
-PDM_disp_accel_factor = 1
-PDM_disp_crouch = 1
-PDM_disp_crouch_no_acc = 1
-cam_return = 0
-cam_relax_speed = 10
-cam_dispersion = 0.5
-cam_dispersion_frac = 1
-cam_dispersion_inc = 0.1
-cam_max_angle = 2
-cam_max_angle_horz = 50
-cam_step_angle_horz = 1
-zoom_cam_dispersion = 0.25
 
 [scope_ak74]
 scope_name = wpn_addon_scope
@@ -108,24 +75,10 @@ anm_show = hand_draw
 anm_hide = hand_hide
 
 [ammo_5.45x39_fmj]
-impair = 1
 
 [ammo_5.45x39_ap]
-k_dist = 1.2
-k_disp = 0.8
-k_hit = 1.1
-k_impulse = 1
-k_bullet_speed = 1.05
-k_ap = 0.3
-k_cam_dispersion = 2
-buck_shot = 1
-impair = 2
 
 [ammo_12x70_buck]
-buck_shot = 8
-allow_ricochet = false
-can_be_unlimited = false
-impair = 1.5
 
 [actor]
 disp_base = 0.5
@@ -138,13 +91,6 @@ disp_crouch_no_acc_factor = -0.5
 [wpn_toz34]
 class = WP_BM16
 hud = wpn_toz34_hud
-rpm = 300
-ammo_class = ammo_12x70_buck
-ammo_mag_size = 2
-misfire_start_condition = 0.5
-misfire_end_prob = 0.1
-condition_shot_dec = 0.002
-condition_queue_shot_dec = 0.004
 scope_status = 0
 silencer_status = 0
 grenade_launcher_status = 0
@@ -157,13 +103,6 @@ snd_reload_empty = weapons\\bm16_reload_empty
 [wpn_spas12]
 class = WP_ASHTG
 hud = wpn_spas12_hud
-rpm = 120
-ammo_class = ammo_12x70_buck
-ammo_mag_size = 4
-tri_state_reload = true
-misfire_start_condition = 0.5
-misfire_end_prob = 0.1
-condition_shot_dec = 0.002
 scope_status = 0
 silencer_status = 0
 grenade_launcher_status = 0
@@ -184,6 +123,100 @@ anm_close = hand_close
 
 [wpn_binoc]
 class = WP_BINOC
+";
+
+pub(crate) const DEFINITIONS: &str = "\
+[weapon.wpn_ak74]
+kind = magazined
+ammo = ammo_5_45x39_fmj, ammo_5_45x39_ap
+magazine_size = 30
+fire.rate = 600
+fire.burst_rate = 1200
+fire.modes = single, 3, automatic
+bullet.speed = 900
+bullet.distance = 600
+bullet.hit_power = 0.6
+bullet.veteran_hit_power = 0.5
+bullet.stalker_hit_power = 0.4
+bullet.impulse = 120
+bullet.armor_piercing_factor = 1.5
+bullet.hit_probability = 0.8
+dispersion.base = 0.5
+dispersion.worn_factor = 2
+dispersion.crosshair_time = 2
+dispersion.holder.base = 2
+recoil.relax_speed = 10
+recoil.dispersion = 0.5
+recoil.dispersion_increment = 0.1
+recoil.dispersion_fraction = 1
+recoil.max_vertical = 2
+recoil.max_horizontal = 50
+recoil.step_horizontal = 1
+recoil.is_returning = false
+zoom_recoil.dispersion = 0.25
+misfire.start_condition = 0.7
+misfire.end_condition = 0.1
+misfire.start_probability = 0.01
+misfire.end_probability = 0.2
+wear.first_shot = 0.001
+
+[weapon.wpn_toz34]
+kind = double_barrel
+ammo = ammo_12x70_buck
+magazine_size = 2
+fire.rate = 300
+bullet.speed = 0
+bullet.distance = 0
+bullet.hit_power = 0
+bullet.impulse = 0
+dispersion.base = 0
+recoil.relax_speed = 0
+recoil.dispersion = 0
+recoil.max_vertical = 0
+recoil.max_horizontal = 0
+recoil.step_horizontal = 0
+misfire.start_condition = 0.5
+misfire.end_probability = 0.1
+wear.first_shot = 0.002
+wear.next_shot = 0.004
+
+[weapon.wpn_spas12]
+kind = shotgun
+ammo = ammo_12x70_buck
+magazine_size = 4
+fire.rate = 120
+reload.is_by_round = true
+bullet.speed = 0
+bullet.distance = 0
+bullet.hit_power = 0
+bullet.impulse = 0
+dispersion.base = 0
+recoil.relax_speed = 0
+recoil.dispersion = 0
+recoil.max_vertical = 0
+recoil.max_horizontal = 0
+recoil.step_horizontal = 0
+misfire.start_condition = 0.5
+misfire.end_probability = 0.1
+wear.first_shot = 0.002
+
+[ammo.ammo_5_45x39_fmj]
+wear_factor = 1
+
+[ammo.ammo_5_45x39_ap]
+distance_factor = 1.2
+dispersion_factor = 0.8
+camera_dispersion_factor = 2
+hit_factor = 1.1
+speed_factor = 1.05
+wear_factor = 2
+armor_piercing = 0.3
+
+[ammo.ammo_12x70_buck]
+wear_factor = 1.5
+pellets = 8
+is_ricochet_allowed = false
+can_be_unlimited = false
 ";
 
 pub(crate) fn hands() -> HandsMotions {
@@ -211,9 +244,23 @@ pub(crate) fn motion(length: f32, is_stopped_at_end: bool) -> HandsMotion {
 }
 
 pub(crate) fn configs() -> WeaponConfigs {
-  WeaponConfigs::read(
-    &ConfigFile::parse("system.ltx", SYSTEM).expect("parsed"),
-    &hands(),
-    &mut ConfigIssues::default(),
-  )
+  let system: ConfigFile = ConfigFile::parse("system.ltx", SYSTEM).expect("parsed");
+  let (definitions, issues) = read_definitions(&system, DEFINITIONS);
+
+  assert!(issues.is_empty(), "{issues:?}");
+
+  WeaponConfigs::read(&system, &definitions, &hands(), &mut ConfigIssues::default())
+}
+
+/// Reads `definitions` for the sections of `system`, answering the weapons and each issue as it is shown.
+pub(crate) fn read_definitions(system: &ConfigFile, definitions: &str) -> (WeaponDefinitions, Vec<String>) {
+  let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
+    files: vec![DefinitionSource {
+      path: String::from("weapons.ltx"),
+      bytes: definitions.as_bytes().to_vec(),
+    }],
+  }]);
+  let weapons: WeaponDefinitions = WeaponDefinitions::read(&mut loader, &SectionNames::of_system(Some(system)));
+
+  (weapons, loader.finish().iter().map(ToString::to_string).collect())
 }

@@ -1,5 +1,6 @@
 //! The item catalog: which sections it lists, on which shelf, by what name and with which icon.
 
+use xrf_game_config::SectionNames;
 use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_inventory::ItemDefinitions;
 use xrf_game_settings::GameItemPictureSource;
@@ -76,7 +77,7 @@ fn catalog_of(definitions: &str, system: &str, strings: &TranslationTable) -> Ga
       bytes: definitions.as_bytes().to_vec(),
     }],
   }]);
-  let items: ItemDefinitions = ItemDefinitions::read(&mut loader, None);
+  let items: ItemDefinitions = ItemDefinitions::read(&mut loader, &SectionNames::default());
 
   assert_eq!(loader.finish().count_failures(), 0);
 

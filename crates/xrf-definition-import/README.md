@@ -21,6 +21,18 @@ class, weight and cost are always written, and of the rest only what is not the 
   another section (`parent_section`);
 - the picture is its own texture (`inv_icon`) and its cells on the sheet, unless `$inventory_icon` is off.
 
+## Firearms and ammo
+
+- `[weapon.<section>]` in `weapons/firearms.ltx`: how every section whose class is a rifle, pistol or shotgun fires,
+  loads, wears and jams. Angles stay in degrees and rates in rounds a minute.
+  - `fire_modes` become `single`, `automatic` (-1) or the shots of a burst.
+  - `hit_power` lists the hardest difficulty first; an easier one is written only where it differs.
+  - Down the sights (`zoom_cam_*`), only what differs from the hip is written.
+- `[ammo.<section>]` in `weapons/ammo.ltx`: what each ammo section's round does to a shot, factors of 1 left out.
+
+Noted: a key X-Ray requires and the section lacks, written as nothing; ammo with no section, left out; a weapon of
+another class with ammo, such as a grenade launcher, which the game does not fire yet.
+
 ## Food and medicine
 
 Every section of class `S_FOOD` also gives, after its item:

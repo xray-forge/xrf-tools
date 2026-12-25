@@ -88,6 +88,7 @@ fn writes_what_every_item_section_says_a_file_for_each_sort_of_class() {
   let files: Vec<(&str, usize, String)> = import
     .files
     .iter()
+    .filter(|file| file.path.starts_with("items/"))
     .map(|file| (file.path.as_str(), file.definitions, file.text.replace("\r\n", "\n")))
     .collect();
 
@@ -201,7 +202,12 @@ cost = 10
     ]
   );
   assert_eq!(
-    import.notes.iter().map(ToString::to_string).collect::<Vec<String>>(),
+    import
+      .notes
+      .iter()
+      .filter(|note| !note.section.starts_with("wpn_"))
+      .map(ToString::to_string)
+      .collect::<Vec<String>>(),
     [
       "[ammo_5_45x39_ap]: is written as an item before it is, so it is defined as that one",
       "[ammo_base] box_size: gives a box no rounds, so it is written with one",

@@ -1,7 +1,5 @@
-use std::borrow::Cow;
-
-use xrf_collections::{BTreeMap, BTreeSet, HashMap};
-use xrf_game_config::{ConfigFile, ConfigIssue, ConfigIssues, Severity};
+use xrf_collections::{BTreeMap, HashMap};
+use xrf_game_config::{ConfigFile, ConfigIssue, ConfigIssues, SectionNames, Severity};
 use xrf_game_definition::DefinitionLoader;
 use xrf_spawn::{AlifeClass, ClsId};
 
@@ -12,7 +10,7 @@ use crate::item::item_definition::ItemDefinition;
 #[derive(Clone, Debug, Default)]
 pub struct ItemDefinitions {
   items: HashMap<String, ItemDefinition>,
-  /// The ammo sections each weapon fires, its first the one it is made with, as its config section names them.
+  /// The ammo sections each weapon fires, its first the one it is made with.
   ammo_classes: HashMap<String, Vec<String>>,
 }
 
@@ -31,12 +29,10 @@ impl ItemDefinitions {
     self
   }
 
-  /// Reads every item of `loader`. `system`, the tree's resolved `system.ltx`, says which section a name standing
-  /// for a dotted one is, and the ammo of each weapon; without it, an item goes by its definition's name.
+  /// Reads every item of `loader`, put under the sections `sections` says they are for, none firing anything.
   ///
-  /// An ammo box with no size, or a size of anything else, is a failure; a weapon with no section to fire by is a
-  /// warning.
-  pub fn read(loader: &mut DefinitionLoader, system: Option<&ConfigFile>) -> Self {
+  /// An ammo box with no size, or a size of anything else, is a failure.
+  pub fn read(loader: &mut DefinitionLoader, sections: &SectionNames) -> Self {
     let definitions: BTreeMap<String, ItemDefinition> = loader.read::<ItemDefinition>();
 
     for (name, definition) in &definitions {
@@ -54,54 +50,7 @@ impl ItemDefinitions {
       }
     }
 
-    let Some(system) = system else {
-      return Self::new(definitions);
-    };
-    let table: Self = Self::of_sections(definitions, system);
-
-    for (section, definition) in &table.items {
-      if definition.class.get_alife_class().is_weapon() && !system.has_section(section) {
-        loader.push_warning::<ItemDefinition>(
-          section,
-          "is a weapon no config section says the fire of, so it has none",
-        );
-      }
-    }
-
-    table
-  }
-
-  /// Puts each of `definitions` under the section of `system` it defines, with the ammo that section names.
-  fn of_sections(definitions: BTreeMap<String, ItemDefinition>, system: &ConfigFile) -> Self {
-    let mut items: HashMap<String, ItemDefinition> = HashMap::new();
-    let mut dotted: BTreeSet<Cow<'_, str>> = BTreeSet::new();
-
-    for section in system.get_section_names().filter(|section| section.contains('.')) {
-      let name: Cow<'_, str> = Self::get_name(section);
-
-      if let Some(definition) = definitions.get(name.as_ref()) {
-        items.insert(String::from(section), definition.clone());
-        dotted.insert(name);
-      }
-    }
-
-    items.extend(
-      definitions
-        .into_iter()
-        .filter(|(name, _)| !dotted.contains(name.as_str()) || system.has_section(name)),
-    );
-
-    let mut issues: ConfigIssues = ConfigIssues::default();
-    let ammo_classes: HashMap<String, Vec<String>> = items
-      .keys()
-      .filter_map(|section| {
-        let names: Vec<String> = system.read_section(section, &mut issues)?.read_names("ammo_class");
-
-        (!names.is_empty()).then(|| (section.clone(), names))
-      })
-      .collect();
-
-    Self { items, ammo_classes }
+    Self::new(sections.key_by_section(definitions))
   }
 
   /// Returns the warning that `system` holds item sections nothing defines, as a tree whose definitions were never
@@ -134,16 +83,6 @@ impl ItemDefinitions {
       ),
       severity: Severity::Warning,
     })
-  }
-
-  /// Returns the name `section`'s item is defined by: its own, where a dot, which no definition's name holds, stands as
-  /// an underscore.
-  fn get_name(section: &str) -> Cow<'_, str> {
-    if section.contains('.') {
-      Cow::Owned(section.replace('.', "_"))
-    } else {
-      Cow::Borrowed(section)
-    }
   }
 
   /// The item of `section`; `None` for a section that makes no inventory item.

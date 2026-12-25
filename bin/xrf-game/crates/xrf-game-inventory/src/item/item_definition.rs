@@ -9,7 +9,8 @@ use crate::item::item_picture::ItemPicture;
 use crate::item::item_usage::ItemUsage;
 
 /// An inventory item: what it weighs and costs, where it is held, what it gives its wearer, how it is used up and how
-/// it is shown. What it does as a weapon, armour or an artefact is still read from the config section of its name.
+/// it is shown. How a weapon fires is its weapon definition's, and what armour and artefacts
+/// do is still read from the config section of its name.
 #[derive(Clone, Debug, Definition, PartialEq)]
 #[definition(kind = ItemKind)]
 pub struct ItemDefinition {

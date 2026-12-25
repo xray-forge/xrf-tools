@@ -1,4 +1,5 @@
 mod config;
+mod definitions;
 mod fixtures;
 mod holders;
 mod hud;
