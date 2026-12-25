@@ -2,15 +2,15 @@ use std::time::Instant;
 
 use xrf_collections::HashMap;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
-use xrf_game_inventory::{ItemDefinition, ItemDefinitions, ItemPicture, ItemPicturePlace};
+use xrf_game_inventory::{ItemDefinition, ItemPicture, ItemPicturePlace};
 use xrf_game_server::GameConfigs;
+use xrf_game_state::GameDefinitions;
 use xrf_icon_renderer::{IconRenderConfig, ModelShape};
 use xrf_item::{Item, ItemCells, ItemIcon, ItemIconDeclaration, ItemIconRender, ItemIconSheet, ItemIconSource};
 use xrf_ltx::Ltx;
 use xrf_math::Rect;
 use xrf_translation::TranslationTable;
 use xrf_vfs::{XrayLogicalPath, XraySearch};
-use xrf_weapon::WeaponAddons;
 
 use crate::catalog::game_catalog_item::GameCatalogItem;
 use crate::catalog::game_item_category::GameItemCategory;
@@ -40,10 +40,10 @@ impl GameItemCatalog {
   /// The directory holding a language's string tables, its name appended.
   const TEXT_DIRECTORY: &'static str = "configs\\text\\";
 
-  /// Reads the catalog of `items` over `search`, their looks and addons from the sections of `configs`: every one
-  /// listed that has a picture. A string table that does not read is logged and leaves names untranslated, and a
+  /// Reads the catalog of the items of `definitions` over `search`, their looks from the sections of `configs`: every
+  /// one listed that has a picture. A string table that does not read is logged and leaves names untranslated, and a
   /// sheet's layout that does not is logged and leaves the sheet read as every X-Ray one is.
-  pub(crate) fn read(configs: &GameConfigs, items: &ItemDefinitions, search: &XraySearch) -> Self {
+  pub(crate) fn read(configs: &GameConfigs, definitions: &GameDefinitions, search: &XraySearch) -> Self {
     let started: Instant = Instant::now();
     let system: &ConfigFile = configs.get_system();
     let language: String = Self::read_language(system);
@@ -56,7 +56,7 @@ impl GameItemCatalog {
         },
       );
     let mut catalog: Self = Self::of_definitions(
-      items,
+      definitions,
       system.get_ltx(),
       &strings,
       &|path| search.find(path.as_str()).is_ok_and(|asset| asset.is_some()),
@@ -83,20 +83,24 @@ impl GameItemCatalog {
     catalog
   }
 
-  /// The catalog of `items`, their looks and addons read from `ltx` and their texts looked up in `strings`, `has_file`
-  /// saying which files the tree holds and `find_shape` the shape of a model of it.
+  /// The catalog of the items of `definitions`, their looks read from `ltx` and their texts looked up in `strings`,
+  /// `has_file` saying which files the tree holds and `find_shape` the shape of a model of it.
   pub(crate) fn of_definitions(
-    items: &ItemDefinitions,
+    definitions: &GameDefinitions,
     ltx: &Ltx,
     strings: &TranslationTable,
     has_file: &dyn Fn(&XrayLogicalPath) -> bool,
     find_shape: &dyn Fn(&XrayLogicalPath) -> ModelShape,
   ) -> Self {
-    let mut items: Vec<GameCatalogItem> = items
+    let mut items: Vec<GameCatalogItem> = definitions
+      .items
       .iter()
       .filter(|(_, definition)| definition.is_listed)
       .filter_map(|(section, definition)| {
-        let item: Item = Self::read_item(section, definition, ltx, has_file)?;
+        let item: Item = Item {
+          addons: definitions.weapons.get(section).map(|weapon| weapon.addons.clone()),
+          ..Self::read_item(section, definition, ltx, has_file)?
+        };
 
         Some(GameCatalogItem {
           render: Self::read_render(ltx, &item, find_shape),
@@ -191,8 +195,8 @@ impl GameItemCatalog {
       .to_owned()
   }
 
-  /// What `definition` says of the item of `section` to whoever shows it, its addons and light as its section of `ltx`
-  /// says them; `None` for one with no picture.
+  /// What `definition` says of the item of `section` to whoever shows it, its light as its section of `ltx` says it
+  /// and no addons, which a weapon's definition says; `None` for one with no picture.
   fn read_item(
     section: &str,
     definition: &ItemDefinition,
@@ -226,7 +230,7 @@ impl GameItemCatalog {
       },
       visual: definition.visual.as_deref().and_then(Item::locate_visual),
       icon_render,
-      addons: WeaponAddons::read_declared(ltx, section),
+      addons: None,
       light_color: ltx.section(section).and_then(Item::read_light_color),
     })
   }

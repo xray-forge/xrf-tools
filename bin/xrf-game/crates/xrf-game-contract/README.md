@@ -18,8 +18,8 @@ These never belong here:
 - presentation text;
 - a type that only one crate names.
 
-The kind of a definition two systems name is a marker here, `EffectKind`, while the type its definitions read into stays
-with the system that reads it.
+The kind of a definition two systems name is a marker here, `EffectKind` and `ItemKind`, while the type its definitions
+read into stays with the system that reads it.
 
 Normal dependencies are limited to `xrf-game-objects` for ids, `xrf-game-archive` for the paths the `Archived` derive
 writes, `xrf-game-definition` for the kinds, `xrf-math` and `serde`. The crate never depends on `xrf-game-world`,

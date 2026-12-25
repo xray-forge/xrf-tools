@@ -28,10 +28,12 @@ class, weight and cost are always written, and of the rest only what is not the 
   - `fire_modes` become `single`, `automatic` (-1) or the shots of a burst.
   - `hit_power` lists the hardest difficulty first; an easier one is written only where it differs.
   - Down the sights (`zoom_cam_*`), only what differs from the hip is written.
+  - Its addons are read as [xrf-weapon](../xrf-weapon/README.md) reads them: a status of 1 is written `is_built_in`, and
+    one of 2 the items that fit, a scope for each section `scopes_sect` lists. Offsets become inventory cells.
 - `[ammo.<section>]` in `weapons/ammo.ltx`: what each ammo section's round does to a shot, factors of 1 left out.
 
-Noted: a key X-Ray requires and the section lacks, written as nothing; ammo with no section, left out; a weapon of
-another class with ammo, such as a grenade launcher, which the game does not fire yet.
+Noted: a key X-Ray requires and the section lacks, written as nothing; ammo with no section and an addon that is no
+item, left out; a weapon of another class with ammo, such as a grenade launcher, which the game does not fire yet.
 
 ## Food and medicine
 

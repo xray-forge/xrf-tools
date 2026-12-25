@@ -13,6 +13,7 @@ xrf-fs = { workspace = true }
 xrf-item = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-spawn = { workspace = true }
+xrf-weapon = { workspace = true }
 
 [dev-dependencies]
 xrf-testing = { workspace = true }

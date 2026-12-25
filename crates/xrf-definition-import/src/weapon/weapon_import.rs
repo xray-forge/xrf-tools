@@ -4,6 +4,7 @@ use xrf_collections::BTreeSet;
 use xrf_error::XrfResult;
 use xrf_ltx::{Ltx, Section};
 use xrf_spawn::{AlifeClass, ClsId};
+use xrf_weapon::{WeaponAddon, WeaponAddonKind, WeaponAddonStatus, WeaponAddons};
 
 use crate::import::definition_import_file::DefinitionImportFile;
 use crate::import::definition_import_note::DefinitionImportNote;
@@ -67,7 +68,7 @@ impl WeaponImport<'_> {
           text: &mut text,
           notes,
         }
-        .write(ammo);
+        .write(system, ammo);
       }
     }
 
@@ -96,7 +97,7 @@ impl WeaponImport<'_> {
   }
 
   /// Writes the firearm, leaving out what stands at the game's default.
-  fn write(&mut self, ammo: &BTreeSet<String>) {
+  fn write(&mut self, system: &Ltx, ammo: &BTreeSet<String>) {
     let name: String = DefinitionText::get_name(self.name);
 
     self.text.push_header(&format!("weapon.{name}"));
@@ -139,6 +140,82 @@ impl WeaponImport<'_> {
     {
       self.text.push_field("next_shot", next_shot);
     }
+
+    self.write_addons(system);
+  }
+
+  /// Writes the addons it takes, as `xrf-weapon` reads them for every viewer; nothing where it takes none.
+  fn write_addons(&mut self, system: &Ltx) {
+    let name: &str = self.name;
+    let notes: &mut Vec<DefinitionImportNote> = self.notes;
+    let addons: WeaponAddons = WeaponAddons::read(system, name, &mut |key, problem| {
+      notes.push(DefinitionImportNote {
+        section: String::from(name),
+        key: Some(String::from(key)),
+        message: format!("{problem}, so no addon is written of it"),
+      });
+    });
+    let mut fields: Vec<(String, String)> = Vec::new();
+
+    for slot in addons.slots {
+      let field: &str = match slot.kind {
+        WeaponAddonKind::Scope => "scope",
+        WeaponAddonKind::Silencer => "silencer",
+        WeaponAddonKind::GrenadeLauncher => "grenade_launcher",
+      };
+
+      if slot.status == WeaponAddonStatus::Permanent {
+        fields.push((format!("{field}.is_built_in"), String::from("true")));
+      }
+
+      let items: Vec<WeaponAddon> = slot
+        .addons
+        .into_iter()
+        .filter(|addon| self.is_addon_item(system, &addon.section))
+        .collect();
+
+      for (index, WeaponAddon { section, offset }) in items.into_iter().enumerate() {
+        let fit: String = format!("{field}.fits.{}", index + 1);
+
+        fields.push((format!("{fit}.item"), DefinitionText::get_name(&section)));
+
+        for (axis, cells) in [("picture_x", offset.x), ("picture_y", offset.y)] {
+          if cells != 0.0 {
+            fields.push((format!("{fit}.{axis}"), cells.to_string()));
+          }
+        }
+      }
+    }
+
+    if self.section.get_bool("modular_attachments") == Some(true) {
+      fields.push((String::from("is_scope_own_model"), String::from("true")));
+    }
+
+    if !fields.is_empty() {
+      self.push_part("addons");
+
+      for (field, value) in fields {
+        self.text.push_field(&field, value);
+      }
+    }
+  }
+
+  /// Returns whether `section` makes an item, noting one that makes none, as the game would refuse it.
+  fn is_addon_item(&mut self, system: &Ltx, section: &str) -> bool {
+    let is_item: bool = system
+      .section(section)
+      .and_then(|section| section.get("class"))
+      .and_then(ClsId::from_class_name)
+      .is_some_and(|class| AlifeClass::from_cls_id(&class).is_inventory_item());
+
+    if !is_item {
+      self.notes.push(DefinitionImportNote::of_section(
+        self.name,
+        &format!("takes the addon '{section}', which is no item, so it is left out"),
+      ));
+    }
+
+    is_item
   }
 
   /// Writes the ammo it takes, but for that nothing defines.

@@ -41,6 +41,11 @@ end_probability = 0.043
 [weapon.wpn_ak74.wear]
 first_shot = 0.001
 
+[weapon.wpn_ak74.addons]
+grenade_launcher.fits.1.item = wpn_addon_grenade_launcher
+grenade_launcher.fits.1.picture_x = 2.28
+grenade_launcher.fits.1.picture_y = 0.42
+
 [ammo.ammo_5_45x39_ap]
 armor_piercing = 0.65
 ```
@@ -50,16 +55,21 @@ armor_piercing = 0.65
 - A mode is `single`, `automatic` or the shots of a burst; a new weapon starts in the last.
 - Angles are in degrees and rates in rounds a minute. `zoom_recoil` says only what differs down the sights.
 - `hit_power` is the hardest difficulty's and every other holder's; an easier one may have its own.
+- `addons` has a place for a `scope`, a `silencer` and a `grenade_launcher`. Each lists the items that fit, numbered
+  from 1, with where the item's picture starts over the weapon's in inventory cells; or it says `is_built_in`, which
+  leaves no room for others. A place left out takes nothing. `is_scope_own_model` marks a weapon whose scope draws as
+  its own model.
 - An `ammo` field left out changes nothing of the shot. A weapon that names no ammo, or ammo nothing defines, is
-  refused.
+  refused, as is an addon no item defines.
 
 `WeaponDefinitions` reads both and puts each under its config section, by which the game names items.
 
 ## Configs
 
 - **`WeaponConfigs`** is what the system runs by, made once a game from the definitions and the tree's configs:
-  - every firearm (`WeaponConfig`): its definition's values, angles in radians and rates in seconds a shot, with what is
-    still its section's: addons ([xrf-weapon](../../../../crates/xrf-weapon/README.md)), aiming, sounds, flame and flash;
+  - every firearm (`WeaponConfig`): its definition's values, angles in radians and rates in seconds a shot, its addons
+    as [xrf-weapon](../../../../crates/xrf-weapon/README.md) dresses a model by them, and what is still its section's:
+    aiming, sounds, flame and flash;
   - each HUD section the firearms name (`WeaponHudConfig`): the first-person model and its `anm_*` motions;
   - each round (`AmmoDefinition`);
   - `[actor]`'s own dispersion (`ShooterAccuracy`).
@@ -85,18 +95,18 @@ armor_piercing = 0.65
   weapon cannot act on at that moment is ignored, as X-Ray ignores a key. Commands to a creature that is not a holder
   are dropped.
 - **Firing** runs at the configured rate (the burst rate within a burst), wears the weapon's condition by the round's
-  `wear_factor`, and draws a misfire from the condition curve. A jammed weapon clicks until a reload clears it. Each round
-  fired leaves as a `Shot` ([xrf-game-contract](../xrf-game-contract/README.md)) aimed from the shooter's eye, with its
-  pellets, dispersion, speed, hit power, impulse, range and piercing. The player's hit power is the game's
+  `wear_factor`, and draws a misfire from the condition curve. A jammed weapon clicks until a reload clears it. Each
+  round fired leaves as a `Shot` ([xrf-game-contract](../xrf-game-contract/README.md)) aimed from the shooter's eye,
+  with its pellets, dispersion, speed, hit power, impulse, range and piercing. The player's hit power is the game's
   `Difficulty`'s, which the step's context carries; every other holder's is the master's, as X-Ray's NPCs fire.
-- **Dispersion** eases as X-Ray's `CFireDispertionController` does, at the weapon's `dispersion.crosshair_time`, toward the
-  weapon's base (widened by wear) plus the holder's. Aiming holds it at `disp_aim`; otherwise turning, speed, moving
+- **Dispersion** eases as X-Ray's `CFireDispertionController` does, at the weapon's `dispersion.crosshair_time`, toward
+  the weapon's base (widened by wear) plus the holder's. Aiming holds it at `disp_aim`; otherwise turning, speed, moving
   fast, standing, crouching and buckshot scale `disp_base`. A shot uses the current target value, not the eased one the
   crosshair shows.
 - **Recoil** follows X-Ray's `CWeaponShotEffector`: each shot climbs the view by the weapon's `recoil` (with
-  `zoom_recoil` while aiming) times the round's `camera_dispersion_factor`, more with each shot of a burst, and swings it
-  sideways. A returning recoil relaxes back; one that never returns (`is_returning = false`, as most weapons have it) ends with
-  each shot unless firing single shots. Each step's turn goes onto the holder's `ViewState`.
+  `zoom_recoil` while aiming) times the round's `camera_dispersion_factor`, more with each shot of a burst, and swings
+  it sideways. A returning recoil relaxes back; one that never returns (`is_returning = false`, as most weapons have it)
+  ends with each shot unless firing single shots. Each step's turn goes onto the holder's `ViewState`.
 - **Ammo** lives in the registry's weapon row (rounds and one ammo type). A reload draws from the player's ammo boxes of
   that type, discards emptied boxes, and first unloads rounds of another type into boxes.
   - A living holder with infinite ammo (every stalker) fills the magazine from nothing with any round that
@@ -114,8 +124,8 @@ armor_piercing = 0.65
 
 ## Not modelled
 
-Knives, grenades, binoculars and the grenade launcher; NPCs' firearms; addons beyond their statuses (so no addon
-dispersion factors); sound delays, exclusive stops and silenced shots. Bullets and hits belong to
+Knives, grenades, binoculars and the grenade launcher; NPCs' firearms; attaching an addon, and what one changes
+of the shot; sound delays, exclusive stops and silenced shots. Bullets and hits belong to
 [xrf-game-ballistics](../xrf-game-ballistics/README.md) and [xrf-game-health](../xrf-game-health/README.md).
 
 ## Checks

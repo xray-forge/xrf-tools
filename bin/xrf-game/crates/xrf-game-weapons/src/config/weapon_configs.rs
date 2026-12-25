@@ -41,16 +41,11 @@ impl WeaponConfigs {
       .map(|mut section| ShooterAccuracy::read(&mut section))
       .unwrap_or_default();
 
-    for (name, definition) in definitions.get_weapons() {
+    for (name, weapon) in definitions.get_weapons() {
       let Some(mut section): Option<ConfigReader<'_, '_>> = system.require_section(name, issues) else {
         continue;
       };
-      let config: WeaponConfig = WeaponConfig::read(
-        &mut section,
-        definition,
-        definitions.get_ammo_classes(name),
-        system.get_ltx(),
-      );
+      let config: WeaponConfig = WeaponConfig::read(&mut section, weapon, system.get_ltx());
 
       if !config.hud.is_empty() && !system.has_section(&config.hud) {
         section.push_key("hud", format!("names [{}], which no config declares", config.hud));

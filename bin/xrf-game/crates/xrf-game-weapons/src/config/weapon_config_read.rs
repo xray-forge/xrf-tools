@@ -2,13 +2,13 @@ use xrf_collections::BTreeMap;
 use xrf_game_config::ConfigReader;
 use xrf_ltx::Ltx;
 use xrf_math::glam::Vec3;
-use xrf_weapon::WeaponAddons;
 
 use crate::config::camera_recoil::CameraRecoil;
 use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_light::WeaponLight;
 use crate::config::weapon_sound::WeaponSound;
+use crate::definition::defined_weapon::DefinedWeapon;
 use crate::definition::fire_mode::FireMode;
 use crate::definition::weapon_definition::WeaponDefinition;
 
@@ -49,15 +49,11 @@ impl WeaponConfig {
     "snd_close_weapon_empty",
   ];
 
-  /// Reads the firearm `definition` defines, taking the ammo of the sections `ammo_classes`. What its definition does
-  /// not say yet comes of its section in `ltx` as its class's `Load` reads it, its sound lines taking the layer
-  /// sections they name from `ltx`. Keys X-Ray reads unconditionally are issues when missing and keep a default.
-  pub fn read(
-    section: &mut ConfigReader<'_, '_>,
-    definition: &WeaponDefinition,
-    ammo_classes: &[String],
-    ltx: &Ltx,
-  ) -> Self {
+  /// Reads the firearm `weapon`. What its definition does not say yet comes of its section in `ltx` as its class's
+  /// `Load` reads it, its sound lines taking the layer sections they name from `ltx`. Keys X-Ray reads unconditionally
+  /// are issues when missing and keep a default.
+  pub fn read(section: &mut ConfigReader<'_, '_>, weapon: &DefinedWeapon, ltx: &Ltx) -> Self {
+    let definition: &WeaponDefinition = &weapon.definition;
     let shot_time: f32 = 60.0 / definition.fire.rate;
     let recoil: CameraRecoil = CameraRecoil::of_definition(&definition.recoil);
     let is_light_enabled: bool = !section.read_or("light_disabled", false);
@@ -76,15 +72,13 @@ impl WeaponConfig {
         .map(FireMode::get_queue_size)
         .collect(),
       magazine_size: definition.magazine_size,
-      ammo_classes: ammo_classes.to_vec(),
+      ammo_classes: weapon.ammo_classes.clone(),
       misfire: definition.misfire,
       condition_shot_dec: definition.wear.first_shot,
       condition_queue_shot_dec: definition.wear.next_shot.unwrap_or(definition.wear.first_shot),
       is_tri_state_reload: definition.reload.is_by_round,
       is_empty_close: definition.reload.is_empty_close,
-      addons: WeaponAddons::read(ltx, section.get_name(), &mut |key, problem| {
-        section.push_key(key, problem);
-      }),
+      addons: weapon.addons.clone(),
       is_zoom_enabled: section.require_or("zoom_enabled", false),
       zoom_rotate_time: section.require_or("zoom_rotate_time", Self::FALLBACK_ZOOM_ROTATE_TIME),
       hud_fov: Self::read_hud_fov(section),

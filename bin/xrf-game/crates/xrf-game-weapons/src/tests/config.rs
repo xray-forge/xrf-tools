@@ -171,7 +171,8 @@ fn a_cycled_down_weapon_opens_at_the_burst_rate() {
   assert_eq!(rifle.get_shot_time(-1, 2), rifle.shot_time);
 }
 
-// What fits comes from the config's other sections, and an attachable addon's bone is hidden while weapons carry none.
+// What fits is named by the section its item is made by, and an attachable addon's bone is hidden while weapons carry
+// none.
 #[test]
 fn a_rifle_reads_the_addons_it_takes_and_hides_those_it_does_not_carry() {
   let configs: WeaponConfigs = configs();
@@ -182,10 +183,16 @@ fn a_rifle_reads_the_addons_it_takes_and_hides_those_it_does_not_carry() {
     (scope.kind, &scope.addons),
     (
       WeaponAddonKind::Scope,
-      &vec![WeaponAddon {
-        section: String::from("wpn_addon_scope"),
-        offset: Vector2d::new(0.94, 0.0),
-      }]
+      &vec![
+        WeaponAddon {
+          section: String::from("wpn_addon_scope"),
+          offset: Vector2d::new(0.94, 0.0),
+        },
+        WeaponAddon {
+          section: String::from("wpn_addon_scope_x2.7"),
+          offset: Vector2d::new(0.0, 0.0),
+        },
+      ]
     )
   );
   assert_eq!(silencer.addons.len(), 1);

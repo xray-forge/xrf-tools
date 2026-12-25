@@ -82,7 +82,6 @@ xrf-translation = { workspace = true }
 xrf-units = { workspace = true }
 xrf-vfs = { workspace = true }
 xrf-visual = { workspace = true }
-xrf-weapon = { workspace = true }
 xrf-world = { workspace = true }
 
 [dev-dependencies]

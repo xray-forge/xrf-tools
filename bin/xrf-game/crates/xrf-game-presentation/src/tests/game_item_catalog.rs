@@ -1,9 +1,8 @@
 //! The item catalog: which sections it lists, on which shelf, by what name and with which icon.
 
-use xrf_game_config::SectionNames;
 use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
-use xrf_game_inventory::ItemDefinitions;
 use xrf_game_settings::GameItemPictureSource;
+use xrf_game_state::GameDefinitions;
 use xrf_icon_renderer::{IconRenderConfig, IconView, ModelShape};
 use xrf_item::{Item, ItemCategory, ItemIconSource};
 use xrf_ltx::Ltx;
@@ -77,12 +76,12 @@ fn catalog_of(definitions: &str, system: &str, strings: &TranslationTable) -> Ga
       bytes: definitions.as_bytes().to_vec(),
     }],
   }]);
-  let items: ItemDefinitions = ItemDefinitions::read(&mut loader, &SectionNames::default());
+  let definitions: GameDefinitions = GameDefinitions::read(&mut loader, None);
 
   assert_eq!(loader.finish().count_failures(), 0);
 
   GameItemCatalog::of_definitions(
-    &items,
+    &definitions,
     &Ltx::read_from_str(system).unwrap(),
     strings,
     &|_| false,

@@ -1,24 +1,26 @@
 use xrf_collections::BTreeMap;
 use xrf_game_config::SectionNames;
 use xrf_game_definition::DefinitionLoader;
+use xrf_weapon::{WEAPON_ADDON_KINDS, WeaponAddonKind};
 
 use crate::config::weapon_kind::WeaponKind;
 use crate::definition::ammo_definition::AmmoDefinition;
+use crate::definition::defined_weapon::DefinedWeapon;
+use crate::definition::weapon_addon_slot_definition::WeaponAddonSlotDefinition;
 use crate::definition::weapon_definition::WeaponDefinition;
 
 /// Every firearm and round a game knows, read once with its definitions, by the section objects made of it name.
 #[derive(Clone, Debug, Default)]
 pub struct WeaponDefinitions {
-  weapons: BTreeMap<String, WeaponDefinition>,
+  weapons: BTreeMap<String, DefinedWeapon>,
   ammo: BTreeMap<String, AmmoDefinition>,
-  /// The ammo sections each weapon takes, in its definition's order.
-  ammo_classes: BTreeMap<String, Vec<String>>,
 }
 
 impl WeaponDefinitions {
   /// Reads every weapon and round of `loader`, put under the sections `sections` says they are for.
   ///
-  /// A weapon taking no ammo is a failure, as is one loading a magazine a round at a time.
+  /// A weapon taking no ammo is a failure, as is one loading a magazine a round at a time, and one taking an addon
+  /// where it has one built in.
   pub fn read(loader: &mut DefinitionLoader, sections: &SectionNames) -> Self {
     let weapons: BTreeMap<String, WeaponDefinition> = loader.read::<WeaponDefinition>();
     let ammo: BTreeMap<String, AmmoDefinition> = loader.read::<AmmoDefinition>();
@@ -26,6 +28,18 @@ impl WeaponDefinitions {
     for (name, weapon) in &weapons {
       if weapon.ammo.is_empty() {
         loader.push_failure::<WeaponDefinition>(name, "ammo", "is missing, so it has nothing to fire");
+      }
+
+      for entry in WEAPON_ADDON_KINDS {
+        let slot: &WeaponAddonSlotDefinition = weapon.addons.get_slot(entry.kind);
+
+        if slot.is_built_in && !slot.fits.is_empty() {
+          loader.push_failure::<WeaponDefinition>(
+            name,
+            &format!("addons.{}.is_built_in", Self::get_slot_name(entry.kind)),
+            "leaves no room for what `fits` lists",
+          );
+        }
       }
 
       if weapon.kind == WeaponKind::Magazined {
@@ -40,38 +54,44 @@ impl WeaponDefinitions {
       }
     }
 
-    let weapons: BTreeMap<String, WeaponDefinition> = sections.key_by_section(weapons);
-
     Self {
-      ammo_classes: weapons
-        .iter()
-        .map(|(section, weapon)| {
-          let ammo: Vec<String> = weapon
-            .ammo
-            .iter()
-            .map(|ammo| String::from(sections.get_section(ammo.get_name())))
-            .collect();
+      weapons: sections
+        .key_by_section(weapons)
+        .into_iter()
+        .map(|(section, definition)| {
+          let weapon: DefinedWeapon = DefinedWeapon {
+            ammo_classes: definition
+              .ammo
+              .iter()
+              .map(|ammo| String::from(sections.get_section(ammo.get_name())))
+              .collect(),
+            addons: definition.addons.to_addons(sections),
+            definition,
+          };
 
-          (section.clone(), ammo)
+          (section, weapon)
         })
         .collect(),
       ammo: sections.key_by_section(ammo),
-      weapons,
+    }
+  }
+
+  /// The field of a weapon's addons its place for `kind` is written in.
+  const fn get_slot_name(kind: WeaponAddonKind) -> &'static str {
+    match kind {
+      WeaponAddonKind::Scope => "scope",
+      WeaponAddonKind::Silencer => "silencer",
+      WeaponAddonKind::GrenadeLauncher => "grenade_launcher",
     }
   }
 
   /// The firearm of `section`; `None` for a section that makes none modelled here.
-  pub fn get(&self, section: &str) -> Option<&WeaponDefinition> {
+  pub fn get(&self, section: &str) -> Option<&DefinedWeapon> {
     self.weapons.get(section)
   }
 
-  /// The ammo sections a weapon of `section` takes; none for anything else.
-  pub fn get_ammo_classes(&self, section: &str) -> &[String] {
-    self.ammo_classes.get(section).map_or(&[], Vec::as_slice)
-  }
-
   /// Every firearm by section.
-  pub const fn get_weapons(&self) -> &BTreeMap<String, WeaponDefinition> {
+  pub const fn get_weapons(&self) -> &BTreeMap<String, DefinedWeapon> {
     &self.weapons
   }
 

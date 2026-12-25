@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use xrf_collections::BTreeMap;
 use xrf_error::XrfResult;
-use xrf_game_inventory::ItemDefinitions;
 use xrf_game_server::{GameConfigs, GameFileSystem};
+use xrf_game_state::GameDefinitions;
 use xrf_level_presentation::LevelAudio;
 use xrf_renderer::EmbeddedShaders;
 use xrf_renderer_host::ShaderOverrides;
@@ -20,13 +20,13 @@ pub struct GamePresentationHost {
 }
 
 impl GamePresentationHost {
-  /// Reads presentation's host from `tree`, its `configs` and its `items`: the shader overrides and the item catalog,
-  /// each left out with a warning when it does not read, then the audio server started.
+  /// Reads presentation's host from `tree`, its `configs` and its `definitions`: the shader overrides and the item
+  /// catalog, each left out with a warning when it does not read, then the audio server started.
   ///
   /// # Errors
   ///
   /// Returns an error when the audio server cannot start.
-  pub(crate) fn read(tree: &GameFileSystem, configs: &GameConfigs, items: &ItemDefinitions) -> XrfResult<Self> {
+  pub(crate) fn read(tree: &GameFileSystem, configs: &GameConfigs, definitions: &GameDefinitions) -> XrfResult<Self> {
     // Overrides that do not read leave the game drawing with the embedded shaders.
     let shader_overrides: BTreeMap<String, String> = Self::read_shader_overrides(tree).unwrap_or_else(|error| {
       log::warn!("The shader overrides did not read, so the embedded shaders draw: {error}");
@@ -36,7 +36,7 @@ impl GamePresentationHost {
       xrf_profiler::scope!("load item catalog");
       tree
         .search()
-        .map(|search| GameItemCatalog::read(configs, items, &search))
+        .map(|search| GameItemCatalog::read(configs, definitions, &search))
         .unwrap_or_else(|error| {
           log::warn!("The tree's items cannot be listed, so screens show none: {error}");
           GameItemCatalog::default()

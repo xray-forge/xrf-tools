@@ -3,6 +3,7 @@ use xrf_game_definition::{Definition, DefinitionReference};
 use crate::config::weapon_kind::WeaponKind;
 use crate::config::weapon_misfire::WeaponMisfire;
 use crate::definition::ammo_kind::AmmoKind;
+use crate::definition::weapon_addons_definition::WeaponAddonsDefinition;
 use crate::definition::weapon_bullet::WeaponBullet;
 use crate::definition::weapon_definition_kind::WeaponDefinitionKind;
 use crate::definition::weapon_dispersion_definition::WeaponDispersionDefinition;
@@ -12,8 +13,8 @@ use crate::definition::weapon_reload::WeaponReload;
 use crate::definition::weapon_wear::WeaponWear;
 use crate::definition::weapon_zoom_recoil_definition::WeaponZoomRecoilDefinition;
 
-/// How a firearm fires, loads and wears. Its addons, first-person model, sounds and flash are still read from the
-/// config section of its name.
+/// How a firearm fires, loads and wears, and which addons it takes. Its first-person model, sounds and flash are still
+/// read from the config section of its name.
 #[derive(Clone, Debug, Definition, PartialEq)]
 #[definition(kind = WeaponDefinitionKind)]
 pub struct WeaponDefinition {
@@ -40,4 +41,6 @@ pub struct WeaponDefinition {
   pub misfire: WeaponMisfire,
   /// What its shots wear off it.
   pub wear: WeaponWear,
+  /// The addons it takes.
+  pub addons: WeaponAddonsDefinition,
 }

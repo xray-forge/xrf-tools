@@ -1,8 +1,8 @@
 # xrf-weapon
 
 Reads a weapon's addons from its config section: which kinds it takes, which addon items fit, where each addon icon sits
-over the weapon icon, and which model bones show them. The native game and [xrf-sprite](../xrf-sprite/README.md) both
-read weapons through it, so they dress a weapon the same way.
+over the weapon icon, and which model bones show them. [xrf-sprite](../xrf-sprite/README.md) reads weapons through it.
+The native game makes the same `WeaponAddons` from its own definitions, so both dress a weapon the same way.
 
 ```rust
 use xrf_ltx::Ltx;

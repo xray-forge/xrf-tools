@@ -1,10 +1,10 @@
+use xrf_game_contract::ItemKind;
 use xrf_game_definition::Definition;
 use xrf_spawn::ClsId;
 
 use crate::item::item_category::ItemCategory;
 use crate::item::item_class::ItemClass;
 use crate::item::item_gear::ItemGear;
-use crate::item::item_kind::ItemKind;
 use crate::item::item_picture::ItemPicture;
 use crate::item::item_usage::ItemUsage;
 

@@ -3,6 +3,7 @@ use xrf_game_config::ConfigFile;
 use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
 use xrf_game_inventory::ItemUses;
 use xrf_game_weapons::WeaponDefinition;
+use xrf_weapon::WeaponAddons;
 
 use crate::fixtures::combat_fixtures::RIFLE_DEFINITIONS;
 use crate::spawn::game_definitions::GameDefinitions;
@@ -144,6 +145,16 @@ misfire_start_prob = -0.001
 misfire_end_prob = 0.1
 condition_shot_dec = 0.002
 condition_queue_shot_dec = 0.003
+modular_attachments = true
+scope_status = 2
+scope_name = wpn_addon_scope_x2.7
+scope_x = 47
+scope_y = -1
+silencer_status = 1
+grenade_launcher_status = 0
+
+[wpn_addon_scope_x2.7]
+class = WP_SCOPE
 
 [ammo_12.70_buck]
 class = AMMO_S
@@ -164,7 +175,7 @@ can_be_unlimited = false
 #[test]
 fn reads_every_field_of_a_firearm_and_a_round_an_import_writes() {
   let (import, definitions, issues) = import(SHOTGUN);
-  let shotgun: &WeaponDefinition = definitions.weapons.get("wpn_spas12").expect("read");
+  let shotgun: &WeaponDefinition = &definitions.weapons.get("wpn_spas12").expect("read").definition;
 
   assert!(
     import.notes.is_empty() && issues.is_empty(),
@@ -186,6 +197,15 @@ fn reads_every_field_of_a_firearm_and_a_round_an_import_writes() {
     definitions.items.get_ammo_classes("wpn_spas12"),
     ["ammo_12.70_buck"],
     "supplies bring its ammo by section"
+  );
+  assert_eq!(
+    definitions.weapons.get("wpn_spas12").map(|weapon| &weapon.addons),
+    Some(&WeaponAddons::read(
+      ConfigFile::parse("system.ltx", SHOTGUN).expect("the configs").get_ltx(),
+      "wpn_spas12",
+      &mut |key, problem| panic!("{key} {problem}"),
+    )),
+    "the addons every other viewer reads of the section"
   );
 }
 

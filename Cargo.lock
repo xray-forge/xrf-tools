@@ -8658,6 +8658,7 @@ dependencies = [
  "xrf-ltx",
  "xrf-spawn",
  "xrf-testing",
+ "xrf-weapon",
 ]
 
 [[package]]
@@ -9957,7 +9958,6 @@ dependencies = [
  "xrf-units",
  "xrf-vfs",
  "xrf-visual",
- "xrf-weapon",
  "xrf-world",
 ]
 
@@ -10162,6 +10162,7 @@ dependencies = [
  "xrf-spawn",
  "xrf-testing",
  "xrf-visual",
+ "xrf-weapon",
 ]
 
 [[package]]

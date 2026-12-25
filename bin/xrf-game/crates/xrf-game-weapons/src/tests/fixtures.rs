@@ -1,4 +1,4 @@
-use xrf_game_config::{ConfigFile, ConfigIssues, SectionNames};
+use xrf_game_config::{ConfigFile, ConfigIssues, SectionNames, Severity};
 use xrf_game_definition::{DefinitionLayer, DefinitionLoader, DefinitionSource};
 
 use crate::config::weapon_configs::WeaponConfigs;
@@ -20,13 +20,6 @@ pub(crate) const SYSTEM: &str = "\
 [wpn_ak74]
 class = WP_AK74
 hud = wpn_ak74_hud
-scope_status = 2
-scopes_sect = scope_ak74
-silencer_status = 2
-silencer_name = wpn_addon_silencer
-silencer_x = 227
-silencer_y = 12
-grenade_launcher_status = 0
 zoom_enabled = true
 zoom_rotate_time = 0.2
 hud_fov_addition_modifier = 0.05
@@ -45,10 +38,7 @@ light_var_color = 0.05
 light_var_range = 0.5
 light_time = 0.2
 
-[scope_ak74]
-scope_name = wpn_addon_scope
-scope_x = 47
-scope_y = 0
+[wpn_addon_scope_x2.7]
 
 [wpn_ak74_snd_shoot]
 snd_1_layer = weapons\\ak74_shot, 1.0, 0
@@ -91,9 +81,6 @@ disp_crouch_no_acc_factor = -0.5
 [wpn_toz34]
 class = WP_BM16
 hud = wpn_toz34_hud
-scope_status = 0
-silencer_status = 0
-grenade_launcher_status = 0
 zoom_enabled = false
 light_disabled = true
 snd_reload = weapons\\bm16_reload
@@ -103,9 +90,6 @@ snd_reload_empty = weapons\\bm16_reload_empty
 [wpn_spas12]
 class = WP_ASHTG
 hud = wpn_spas12_hud
-scope_status = 0
-silencer_status = 0
-grenade_launcher_status = 0
 zoom_enabled = false
 snd_open_weapon = weapons\\spas12_open
 snd_add_cartridge = weapons\\spas12_add
@@ -159,6 +143,12 @@ misfire.end_condition = 0.1
 misfire.start_probability = 0.01
 misfire.end_probability = 0.2
 wear.first_shot = 0.001
+addons.scope.fits.1.item = wpn_addon_scope
+addons.scope.fits.1.picture_x = 0.94
+addons.scope.fits.2.item = wpn_addon_scope_x2_7
+addons.silencer.fits.1.item = wpn_addon_silencer
+addons.silencer.fits.1.picture_x = 4.54
+addons.silencer.fits.1.picture_y = 0.24
 
 [weapon.wpn_toz34]
 kind = double_barrel
@@ -217,6 +207,10 @@ wear_factor = 1.5
 pellets = 8
 is_ricochet_allowed = false
 can_be_unlimited = false
+
+[item.wpn_addon_scope]
+[item.wpn_addon_scope_x2_7]
+[item.wpn_addon_silencer]
 ";
 
 pub(crate) fn hands() -> HandsMotions {
@@ -252,7 +246,8 @@ pub(crate) fn configs() -> WeaponConfigs {
   WeaponConfigs::read(&system, &definitions, &hands(), &mut ConfigIssues::default())
 }
 
-/// Reads `definitions` for the sections of `system`, answering the weapons and each issue as it is shown.
+/// Reads `definitions` for the sections of `system`, answering the weapons and each failure as it is shown:
+/// the items they name are another system's to read, which a warning tells of here.
 pub(crate) fn read_definitions(system: &ConfigFile, definitions: &str) -> (WeaponDefinitions, Vec<String>) {
   let mut loader: DefinitionLoader = DefinitionLoader::new(&[DefinitionLayer {
     files: vec![DefinitionSource {
@@ -262,5 +257,12 @@ pub(crate) fn read_definitions(system: &ConfigFile, definitions: &str) -> (Weapo
   }]);
   let weapons: WeaponDefinitions = WeaponDefinitions::read(&mut loader, &SectionNames::of_system(Some(system)));
 
-  (weapons, loader.finish().iter().map(ToString::to_string).collect())
+  let failures: Vec<String> = loader
+    .finish()
+    .iter()
+    .filter(|issue| issue.severity == Severity::Failure)
+    .map(ToString::to_string)
+    .collect();
+
+  (weapons, failures)
 }

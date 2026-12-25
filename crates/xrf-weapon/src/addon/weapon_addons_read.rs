@@ -4,15 +4,10 @@ use xrf_text::read_engine_integer;
 
 use crate::addon::weapon_addon_keys::WeaponAddonKeys;
 use crate::addon::{
-  WEAPON_ADDON_KINDS, WeaponAddon, WeaponAddonBone, WeaponAddonKind, WeaponAddonKindEntry, WeaponAddonSlot,
-  WeaponAddonStatus, WeaponAddons,
+  WEAPON_ADDON_KINDS, WeaponAddon, WeaponAddonKind, WeaponAddonSlot, WeaponAddonStatus, WeaponAddons,
 };
 
 impl WeaponAddons {
-  /// The bones a modular weapon shows without a scope, such as its iron sights, and with one, such as its mount.
-  const SCOPED_HIDE_BONE: &'static str = "wpn_scoped_hide";
-  const SCOPED_UNHIDE_BONE: &'static str = "wpn_scoped_unhide";
-
   /// What a config counts an addon's offset in: fiftieths of a cell, the pixels of the sheets it was written for, which
   /// stay so whatever a sheet's pixels are.
   const OFFSET_UNITS: f32 = 50.0;
@@ -31,16 +26,13 @@ impl WeaponAddons {
         .map(|entry| {
           let status: WeaponAddonStatus = Self::read_status(weapon, WeaponAddonKeys::of(entry.kind).status, report);
 
-          WeaponAddonSlot {
-            kind: entry.kind,
-            status,
-            addons: if status == WeaponAddonStatus::Attachable {
-              Self::read_fitting(ltx, weapon, entry.kind, report)
-            } else {
-              Vec::new()
-            },
-            bones: Self::list_slot_bones(entry, status, is_modular),
-          }
+          let addons: Vec<WeaponAddon> = if status == WeaponAddonStatus::Attachable {
+            Self::read_fitting(ltx, weapon, entry.kind, report)
+          } else {
+            Vec::new()
+          };
+
+          WeaponAddonSlot::new(entry, status, addons, is_modular)
         })
         .collect(),
     }
@@ -139,41 +131,5 @@ impl WeaponAddons {
     }
 
     text
-  }
-
-  /// The bones a slot shows or hides. A modular weapon's scope draws as a model of its own over the scope bone, and an
-  /// attachable one swaps the scoped pair.
-  fn list_slot_bones(
-    entry: &WeaponAddonKindEntry,
-    status: WeaponAddonStatus,
-    is_modular: bool,
-  ) -> Vec<WeaponAddonBone> {
-    let is_own_model: bool = is_modular && entry.kind == WeaponAddonKind::Scope;
-    let mut bones: Vec<WeaponAddonBone> = entry
-      .bones
-      .iter()
-      .map(|name| WeaponAddonBone {
-        name,
-        is_shown_fitted: !is_own_model,
-        is_shown_bare: false,
-      })
-      .collect();
-
-    if is_own_model && status == WeaponAddonStatus::Attachable {
-      bones.extend([
-        WeaponAddonBone {
-          name: Self::SCOPED_HIDE_BONE,
-          is_shown_fitted: false,
-          is_shown_bare: true,
-        },
-        WeaponAddonBone {
-          name: Self::SCOPED_UNHIDE_BONE,
-          is_shown_fitted: true,
-          is_shown_bare: false,
-        },
-      ]);
-    }
-
-    bones
   }
 }

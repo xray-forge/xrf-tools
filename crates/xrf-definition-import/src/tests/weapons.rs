@@ -32,6 +32,21 @@ misfire_start_condition = 0.6
 misfire_end_prob = 0.043
 condition_shot_dec = 0.001
 condition_queue_shot_dec = 0.001
+scope_status = 2
+scopes_sect = scope_ak74, scope_lost
+silencer_status = 1
+grenade_launcher_status = 2
+grenade_launcher_name = wpn_addon_lost
+grenade_launcher_x = 114
+grenade_launcher_y = 21
+
+[scope_ak74]
+scope_name = wpn_addon_scope_x2.7
+scope_x = 47
+scope_y = 0
+
+[wpn_addon_scope_x2.7]
+class = WP_SCOPE
 
 [ammo_5.45x39_ap]
 class = AMMO_S
@@ -110,6 +125,11 @@ end_probability = 0.043
 
 [weapon.wpn_ak74.wear]
 first_shot = 0.001
+
+[weapon.wpn_ak74.addons]
+scope.fits.1.item = wpn_addon_scope_x2_7
+scope.fits.1.picture_x = 0.94
+silencer.is_built_in = true
 "
   );
   assert!(
@@ -122,6 +142,8 @@ first_shot = 0.001
   for note in [
     "[wpn_ak74] ammo_class: 'ammo_lost' is no ammo section, so it is left out",
     "[wpn_ak74] fire_modes: '0' is no count of shots, so it is left out",
+    "[wpn_ak74] scope_name: of [scope_lost] is missing, so no addon is written of it",
+    "[wpn_ak74]: takes the addon 'wpn_addon_lost', which is no item, so it is left out",
     "[wpn_rpg7]: is no firearm the game fires yet, so it is written as an item alone",
     "[wpn_broken] ammo_class: names no ammo, so the game refuses it until its `ammo` is written",
     "[wpn_broken] rpm: fires nothing, so it is written as 600",

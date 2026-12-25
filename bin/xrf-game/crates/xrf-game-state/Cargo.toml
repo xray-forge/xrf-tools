@@ -72,6 +72,7 @@ xrf-ltx = { workspace = true }
 xrf-ogf = { workspace = true, features = ["fixtures"] }
 xrf-skeleton = { workspace = true }
 xrf-testing = { workspace = true }
+xrf-weapon = { workspace = true }
 
 [features]
 # Test games, their builders and the shared test helpers for a dependent crate's tests. Nothing in a normal build turns

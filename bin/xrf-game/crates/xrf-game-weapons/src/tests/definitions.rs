@@ -51,3 +51,21 @@ fn refuses_to_load_a_magazine_a_round_at_a_time() {
     ["weapons.ltx:6: failure: [weapon.wpn_ak74] reload.is_by_round: is for a shotgun, and a magazine is filled whole"]
   );
 }
+
+#[test]
+fn refuses_an_addon_where_one_is_built_in_and_one_that_is_no_item() {
+  assert_eq!(
+    change(
+      "wear.first_shot = 0.001\n",
+      "wear.first_shot = 0.001\naddons.scope.is_built_in = true\n"
+    ),
+    ["weapons.ltx:34: failure: [weapon.wpn_ak74] addons.scope.is_built_in: leaves no room for what `fits` lists"]
+  );
+  assert_eq!(
+    change("fits.1.item = wpn_addon_silencer", "fits.1.item = wpn_addon_silenser"),
+    [
+      "weapons.ltx:37: failure: [weapon.wpn_ak74] addons.silencer.fits.1.item: nothing declares \
+       [item.wpn_addon_silenser]; did you mean 'wpn_addon_silencer'?"
+    ]
+  );
+}

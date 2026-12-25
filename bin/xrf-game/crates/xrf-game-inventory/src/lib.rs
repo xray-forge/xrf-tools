@@ -27,7 +27,6 @@ pub use crate::item::item_definition::ItemDefinition;
 pub use crate::item::item_definitions::ItemDefinitions;
 pub use crate::item::item_entry::ItemEntry;
 pub use crate::item::item_gear::ItemGear;
-pub use crate::item::item_kind::ItemKind;
 pub use crate::item::item_picture::ItemPicture;
 pub use crate::item::item_picture_place::ItemPicturePlace;
 pub use crate::item::item_place::ItemPlace;

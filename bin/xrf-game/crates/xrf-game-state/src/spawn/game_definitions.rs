@@ -24,9 +24,9 @@ impl GameDefinitions {
     let weapons: WeaponDefinitions = WeaponDefinitions::read(loader, &sections);
     let items: ItemDefinitions = weapons
       .get_weapons()
-      .keys()
-      .fold(ItemDefinitions::read(loader, &sections), |items, section| {
-        items.with_ammo_classes(section, weapons.get_ammo_classes(section).to_vec())
+      .iter()
+      .fold(ItemDefinitions::read(loader, &sections), |items, (section, weapon)| {
+        items.with_ammo_classes(section, weapon.ammo_classes.clone())
       });
 
     Self::check_weapons(loader, &items, &weapons);

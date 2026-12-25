@@ -24,7 +24,7 @@ impl GameLoadParts for GamePresentationLoad {
   type Level = LevelRenderSource;
 
   fn read_host(tree: &GameFileSystem, configs: &GameConfigs, definitions: &GameDefinitions) -> XrfResult<Self::Host> {
-    GamePresentationHost::read(tree, configs, &definitions.items)
+    GamePresentationHost::read(tree, configs, definitions)
   }
 
   fn read_picture(tree: &GameFileSystem, level: &str, seed: u64) -> Option<Self::Picture> {

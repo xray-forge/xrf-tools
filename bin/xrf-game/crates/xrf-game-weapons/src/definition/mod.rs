@@ -1,6 +1,10 @@
 pub(crate) mod ammo_definition;
 pub(crate) mod ammo_kind;
+pub(crate) mod defined_weapon;
 pub(crate) mod fire_mode;
+pub(crate) mod weapon_addon_fit;
+pub(crate) mod weapon_addon_slot_definition;
+pub(crate) mod weapon_addons_definition;
 pub(crate) mod weapon_bullet;
 pub(crate) mod weapon_definition;
 pub(crate) mod weapon_definition_kind;
