@@ -120,20 +120,6 @@ default is left out, unless it is all that says an optional part or a list's rec
 a value of another type or out of its bounds, are issues of the `WrittenDefinition` it finishes as, which is given its
 name last, so definitions alike in all but the name are equal.
 
-## Editing
-
-`DefinitionSourceEditor` changes a definition in the file that declares it, given the kinds the game reads. `set` writes
-one field and `unset` takes out a field, a part, a list or its last record. Every other line stays as it was written, its
-comments and alignment too, and a change refused leaves the file untouched.
-
-- A field is changed where it stands, whichever way its path is parted between the header and the line. A new one goes
-  under the nearest header, or under a header of its own beside the definition.
-- It refuses an unknown field, a value the field does not take, taking out a field with no default, and a gap in a
-  list's numbers. What takes other fields or files to tell, such as a missing reference, is for a load to find.
-- Taking out the one field that says an optional part is there writes its default, so the part stays. The part goes by
-  its own path, and its empty header with it.
-- It does not change patches.
-
 ## Checks
 
 Run `cargo test --locked -p xrf-game-definition -p xrf-game-definition-derive`.

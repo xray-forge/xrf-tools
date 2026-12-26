@@ -14,7 +14,7 @@ runs, is [xrf-ltx-project](../xrf-ltx-project/README.md).
 
 - `LtxDocument` is one file as written: statements with spans, for formatting or inspection. It performs no I/O and
   applies no dialect.
-- `LtxSourceEditor` changes the text of one file: it sets and removes fields and adds and removes sections, leaving every
+- `LtxSourceEditor` changes the text of one file: it sets and removes fields and adds sections, leaving every
   other line, comment and column as it was written.
 - `Ltx` and `Section` are a resolved config. Read it with `section`, `get_from`, `iter` and `len`; sections and fields
   keep their written order.

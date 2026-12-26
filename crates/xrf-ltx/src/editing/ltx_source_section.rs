@@ -3,8 +3,6 @@ use crate::editing::LtxSourceLine;
 /// The lines of a file from one header to the next, or those before the first header.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct LtxSourceSection {
-  /// Declared name; `None` for the lines before the first header and for a patch.
-  name: Option<Box<str>>,
   /// The header first, for all but the lines before the first one.
   lines: Vec<LtxSourceLine>,
   /// Whether the header names parents.
@@ -12,21 +10,11 @@ pub(crate) struct LtxSourceSection {
 }
 
 impl LtxSourceSection {
-  pub(crate) fn new(name: Option<&str>, header: LtxSourceLine, is_inheriting: bool) -> Self {
+  pub(crate) fn new(header: LtxSourceLine, is_inheriting: bool) -> Self {
     Self {
-      name: name.map(Box::from),
       lines: vec![header],
       is_inheriting,
     }
-  }
-
-  pub(crate) fn get_name(&self) -> Option<&str> {
-    self.name.as_deref()
-  }
-
-  /// Returns the names of its fields, in order.
-  pub(crate) fn list_fields(&self) -> impl Iterator<Item = &str> {
-    self.lines.iter().filter_map(LtxSourceLine::get_key)
   }
 
   pub(crate) fn is_inheriting(&self) -> bool {
@@ -64,38 +52,6 @@ impl LtxSourceSection {
     self.lines.insert(last + 1, line);
 
     Some(())
-  }
-
-  /// Removes and returns the comments at the end that follow a blank line: they describe the next header.
-  pub(crate) fn take_next_comments(&mut self) -> Vec<LtxSourceLine> {
-    let count: usize = self.lines.iter().rev().take_while(|line| line.is_comment()).count();
-    let at: usize = self.lines.len() - count;
-
-    if at > 0 && self.lines[at - 1].is_blank() {
-      self.lines.split_off(at)
-    } else {
-      Vec::new()
-    }
-  }
-
-  /// Appends the lines of `section` without its header, and without doubling a blank line.
-  pub(crate) fn absorb(&mut self, section: Self) {
-    let is_blank: bool = self.lines.last().is_none_or(LtxSourceLine::is_blank);
-
-    self.lines.extend(
-      section
-        .lines
-        .into_iter()
-        .skip(1)
-        .skip_while(|line| is_blank && line.is_blank()),
-    );
-  }
-
-  /// Removes the blank lines at the end.
-  pub(crate) fn trim_end(&mut self) {
-    while self.lines.last().is_some_and(LtxSourceLine::is_blank) {
-      self.lines.pop();
-    }
   }
 
   /// Takes out the line of every field `is_kept` does not name.
