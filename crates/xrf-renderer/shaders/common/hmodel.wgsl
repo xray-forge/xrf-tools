@@ -86,7 +86,7 @@ fn light_terms(table: texture_3d<f32>, table_sampler: sampler, to_light: vec3<f3
 // Returns a light's terms at a surface the frame's own passes do not light, such as a traced hit or a translucent
 // surface.
 //
-// They are the material table's (`light_terms`), except that at the anchored levels the diffuse is Lambert's cosine, as
+// They are the material table's (`light_terms`), except that under the shared BRDF the diffuse is Lambert's cosine, as
 // in the sun and lights passes there (`fs_sun_split`, `fs_lights_split`), so a mirrored surface matches the surface
 // itself. The specular stays the table's: a traced hit has no gloss to weigh it by, and a translucent surface's gloss
 // joins it in `hmodel`.
@@ -94,7 +94,7 @@ fn surface_light_terms(state: Lighting, table: texture_3d<f32>, table_sampler: s
   normal: vec3<f32>, view_ray: vec3<f32>, slice: f32) -> vec4<f32> {
   let terms: vec4<f32> = light_terms(table, table_sampler, to_light, normal, view_ray, slice);
 
-  return select(terms, vec4<f32>(saturate(dot(normal, to_light)), terms.yzw), is_light_anchored(state));
+  return select(terms, vec4<f32>(saturate(dot(normal, to_light)), terms.yzw), is_brdf_shared(state));
 }
 
 // Returns the sun's light as in `plight_infinity`, from a view space normal and point: its colour by the diffuse term

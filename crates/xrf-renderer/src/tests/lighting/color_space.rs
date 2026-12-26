@@ -104,6 +104,47 @@ fn only_the_authored_levels_sum_their_diffuse_light() {
 }
 
 #[test]
+fn the_levels_whose_light_adds_shade_by_the_shared_brdf() {
+  let levels: Vec<RenderViewOptions> = [
+    RenderLightLevel::Authored,
+    RenderLightLevel::Anchored,
+    RenderLightLevel::Physical,
+  ]
+  .map(|light_level| {
+    let mut options: RenderViewOptions = linear();
+
+    options.features.light_level = light_level;
+
+    options
+  })
+  .into_iter()
+  .chain([RenderViewOptions::default()])
+  .collect();
+  let uniforms: Vec<LightingUniform> = levels
+    .iter()
+    .map(|options| lighting_with(options, &RenderLighting::default()))
+    .collect();
+  let shared: Vec<bool> = uniforms.iter().map(LightingUniform::is_brdf_shared).collect();
+
+  assert_eq!(shared, [false, true, true, false]);
+
+  let cases: Vec<(Vec4, Vec4)> = uniforms.iter().map(|it| (it.engine, it.summed_light)).collect();
+  let Some(answers) = run_gpu_probe(
+    "common/lighting",
+    "var state: Lighting;
+  state.engine = first;
+  state.summed_light = second;
+  answer = vec3<f32>(f32(is_brdf_shared(state)));",
+    &cases,
+  ) else {
+    return;
+  };
+  let shaded: Vec<bool> = answers.iter().map(|it| it.x > 0.5).collect();
+
+  assert_eq!(shaded, shared, "the shaders");
+}
+
+#[test]
 fn only_the_physical_levels_weigh_the_specular_by_the_light() {
   let lighting: RenderLighting = RenderLighting {
     sun_color: Vec3::splat(0.1),

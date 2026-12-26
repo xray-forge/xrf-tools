@@ -243,8 +243,15 @@ fn authored_local_scale(state: Lighting) -> f32 {
   return local_light_scale(state) * state.summed_light.x;
 }
 
-// Returns whether the light is at the anchored levels (`LightingUniform::environment.w`): every light is additive and
-// shaded by one BRDF (`common/brdf`), with its coloured specular in a target of its own.
+// Returns whether surfaces are shaded by the shared BRDF (`common/brdf`) in place of the engine's material table, their
+// coloured specular in a target of its own. They are wherever the lights add as linear light, at the anchored and the
+// physical levels.
+fn is_brdf_shared(state: Lighting) -> bool {
+  return is_lighting_physical(state) && !is_light_summed(state);
+}
+
+// Returns whether the light is at the anchored levels (`LightingUniform::environment.w`): each light is decoded over
+// the lights under it (`anchored_light`).
 fn is_light_anchored(state: Lighting) -> bool {
   return state.environment.w > 0.5;
 }

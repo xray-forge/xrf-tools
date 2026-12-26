@@ -251,11 +251,11 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
     }
 
     // Sun glint on a surface's water film, which the engine's specular leaves out: the sun's disc in the film's lobe,
-    // by the coverage of the puddle's coat or the wet reach and by the sun pass's shadow. At the anchored levels the
+    // by the coverage of the puddle's coat or the wet reach and by the sun pass's shadow. Under the shared BRDF the
     // sun reflects off the wet gloss itself (below).
     let film: f32 = saturate(wet.r + reach.x);
 
-    if (film > 0.0 && !is_light_anchored(lighting)) {
+    if (film > 0.0 && !is_brdf_shared(lighting)) {
       let seen: f32 = textureLoad(sun_seen, texel, 0).x;
 
       shaded += lighting.sun.rgb * sun_glint(normal, -camera_view_ray(position), lighting.to_sun.xyz, roughness, head_on) *
@@ -275,9 +275,8 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
       light_scale(lighting);
   }
 
-  // At the anchored levels the sun and the lamps share one BRDF, wet gloss included, and their coloured specular has
-  // its own target.
-  if (is_light_anchored(lighting)) {
+  // The sun and the lamps shade by the shared BRDF, wet gloss included, their coloured specular in its own target.
+  if (is_brdf_shared(lighting)) {
     shaded += textureLoad(specular_target, texel, 0).rgb;
   }
 
@@ -313,7 +312,7 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
 fn reflecting_surface(texel: vec2<i32>, albedo: vec4<f32>, material: vec4<f32>, wet: vec4<f32>, reach: vec4<f32>)
   -> SurfaceMaterial {
   return surface_material(albedo, material, water_film(wet, reach),
-    wet.a + surface_variance(normal_target, depth_target, texel, wet.g), is_light_anchored(lighting));
+    wet.a + surface_variance(normal_target, depth_target, texel, wet.g), is_brdf_shared(lighting));
 }
 
 // Returns the sky's high part, the bloom's source: the picture as drawn over `def_hdr`, as in the engine. Under linear

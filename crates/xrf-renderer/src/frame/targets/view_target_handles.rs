@@ -20,7 +20,7 @@ pub(crate) struct ViewTargetHandles {
   pub relief: GraphTexture,
   pub depth: GraphTexture,
   pub light: GraphTexture,
-  /// Coloured specular light of the sun and lamps, split from the diffuse in `light` at the anchored light levels.
+  /// Coloured specular light of the sun and lamps, split from the diffuse in `light` under the shared BRDF.
   pub specular: Option<GraphTexture>,
   /// One-texel placeholder for targets the frame does not create.
   pub nothing: GraphTexture,

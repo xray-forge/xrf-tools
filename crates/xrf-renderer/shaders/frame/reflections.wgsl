@@ -926,7 +926,7 @@ fn material_at(texel: vec2<i32>) -> SurfaceMaterial {
 
   return surface_material(vec4<f32>(authored_colour(stored.rgb), stored.a), textureLoad(material_target, texel, 0),
     water_film(wet, load_frame_target(wet_reach, texel)),
-    wet.a + surface_variance(normal_target, depth_target, texel, wet.g), is_light_anchored(lighting));
+    wet.a + surface_variance(normal_target, depth_target, texel, wet.g), is_brdf_shared(lighting));
 }
 
 // Returns the normal, distance and position at a frame's texel, with a roughness of zero, for callers that do not need

@@ -18,7 +18,7 @@ pub(crate) struct CombineParameters<'a> {
   pub depth_target: GraphTexture,
   #[texture(d2, unfilterable)]
   pub light_target: GraphTexture,
-  /// Coloured specular of the sun and the lamps at the anchored levels; an empty texel elsewhere.
+  /// Coloured specular of the sun and the lamps under the shared BRDF; an empty texel elsewhere.
   #[texture(d2, unfilterable)]
   pub specular_target: GraphTexture,
   #[texture(d3, float)]

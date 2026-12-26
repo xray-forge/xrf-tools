@@ -1,7 +1,7 @@
 /// Per-frame targets a view's frame writes, each created in the graph only when used.
 ///
 /// They are the ambient occlusion pair, the haze map while the sky is hazed, the engine bloom's pair while the bloom is
-/// shown or read by the distortion, and the specular target at the anchored light levels.
+/// shown or read by the distortion, and the specular target under the shared BRDF.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct ViewTargetUses {
   pub is_occluded: bool,

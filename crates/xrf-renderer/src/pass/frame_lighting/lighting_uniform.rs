@@ -272,10 +272,10 @@ impl LightingUniform {
     }
   }
 
-  /// Returns whether lighting uses the anchored levels, as `is_light_anchored` in `common/lighting` does: the sun and
-  /// the lamps share one BRDF, with coloured specular in its own target.
-  pub(crate) fn is_light_anchored(&self) -> bool {
-    self.environment.w > 0.5
+  /// Returns whether surfaces are shaded by the shared BRDF, as `is_brdf_shared` in `common/lighting` does: the
+  /// coloured specular of the sun and the lamps then has a target of its own.
+  pub(crate) fn is_brdf_shared(&self) -> bool {
+    self.engine.w > 0.5 && self.summed_light.x <= 0.0
   }
 
   /// Returns whether the sun has a colour. A black sun, as at night between sun and moon, lights and shadows nothing.

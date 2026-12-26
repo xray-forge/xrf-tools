@@ -365,7 +365,7 @@ impl SceneView {
       is_occluded: self.stages.lighting.is_occluded(),
       is_hazed: self.features.sky.is_hazing(),
       is_engine_bloomed: self.features.bloom.is_engine_built(),
-      is_specular_split: self.shared.lighting.is_light_anchored(),
+      is_specular_split: self.shared.lighting.is_brdf_shared(),
     };
     let handles: ViewTargetHandles =
       ViewTargetHandles::import(&mut *graph, &mut *bindings, targets, uses, &passes.stand_ins.flat);

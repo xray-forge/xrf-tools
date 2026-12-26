@@ -383,7 +383,7 @@ fn water_film(wet: vec4<f32>, reach: vec4<f32>) -> WaterFilm {
 // Material of a surface for every path that shades it: the reflections and their guides, combine, the sun and the
 // lamps.
 //
-// `shadowing` weighs the direct and the reflected specular. It is one except at the anchored levels where the
+// `shadowing` weighs the direct and the reflected specular. It is one except under the shared BRDF where the
 // reflectance falls under 2%, the least of a real material, and there stands for the specular's shadowing (Unreal's
 // `saturate(50 · F0)`; Karis, "Physically Based Shading on Mobile", 2014). A surface with no gloss then reflects
 // nothing at any angle.
@@ -393,7 +393,7 @@ struct SurfaceMaterial {
   shadowing: f32,
 };
 
-// Roughness of a plant's lobe at the anchored levels. A plant's normal is its clump's or its crown's, turned up, and
+// Roughness of a plant's lobe under the shared BRDF. A plant's normal is its clump's or its crown's, turned up, and
 // not a leaf's, so a lobe about it would make a clump under a low sun one smooth surface seen edge on, its Fresnel
 // paler than its leaves. At a roughness of one GGX's facets face every way alike, as leaves do.
 const PLANT_ROUGHNESS: f32 = 1.0;
@@ -401,18 +401,18 @@ const PLANT_ROUGHNESS: f32 = 1.0;
 // Returns the material from a surface's G-buffer albedo and gloss (`albedo`), its texel of the G-buffer's material
 // (`material`), the water over it and the variance that widens its lobe.
 //
-// The authored levels read the gloss as the lobe's width. The anchored levels take the width of the engine's own lobe
-// (`engine_lobe_roughness`) and read the dry gloss, without the wetting's, as the specular's intensity
+// The authored levels read the gloss as the lobe's width. The shared BRDF takes the width of the engine's own lobe
+// (`engine_lobe_roughness`) and reads the dry gloss, without the wetting's, as the specular's intensity
 // (`GLOSS_REFLECTANCE`); water's smoothness and reflectance replace them where its film covers the surface. Read as a
 // width there, a dry terrain gloss would look polished, and the wetting's gloss read as an intensity would reflect up
 // to four times what water does. A plant's lobe is as wide as they get (`PLANT_ROUGHNESS`).
 fn surface_material(albedo: vec4<f32>, material: vec4<f32>, water: WaterFilm, variance: f32,
-  is_anchored: bool) -> SurfaceMaterial {
+  is_shared: bool) -> SurfaceMaterial {
   let slice: f32 = material.z;
   let gloss: f32 = albedo.a;
   let wet_roughness: f32 = traced_roughness(gloss, variance);
 
-  if (!is_anchored) {
+  if (!is_shared) {
     return SurfaceMaterial(wet_roughness, reflectance_head_on(albedo.rgb, gloss, water.coat, slice), 1.0);
   }
 

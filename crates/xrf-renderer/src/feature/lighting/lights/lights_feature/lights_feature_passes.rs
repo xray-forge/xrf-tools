@@ -113,7 +113,7 @@ impl LightsFeature {
   ///
   /// While a light in view is shadowed, the share of each shadowed light every pixel sees is found first: traced
   /// through `traced`, or read from the shadow `atlas` and from contact shadows marched towards each texel's
-  /// `contact_lights` strongest shadowed lights at half the frame's size. At the anchored levels the lights also light
+  /// `contact_lights` strongest shadowed lights at half the frame's size. Under the shared BRDF the lights also light
   /// the water film of wet surfaces. Each pass runs over the listed tiles alone.
   pub(crate) fn add_draw_passes<'a>(
     &self,

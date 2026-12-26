@@ -14,8 +14,8 @@ enable wgpu_binding_array;
 // colour and specular to alpha, on top of the sun's. Shadows and contact shadows come from the light's slot in the
 // output of `frame/light_visibility`.
 //
-// At the anchored levels (`fs_lights_split`) one BRDF is used instead: Lambert's cosine into the light target, and
-// GGX's coloured specular into the specular target.
+// Where the lights add as linear light (`fs_lights_split`) the shared BRDF is used instead: Lambert's cosine into the
+// light target, and GGX's coloured specular into the specular target.
 
 @group(2) @binding(0) var textures: binding_array<texture_2d<f32>>;
 @group(2) @binding(1) var texture_sampler: sampler;

@@ -38,7 +38,7 @@ pub(crate) struct SunParameters<'a> {
   pub contact: UniformBinding<ContactShadowUniform>,
   #[texture(d2, unfilterable)]
   pub sun_traced: GraphTexture,
-  /// Wet surface and the gloss the wet reach added, which give the surface its water film at the anchored levels.
+  /// Wet surface and the gloss the wet reach added, which give the surface its water film under the shared BRDF.
   #[texture(d2, unfilterable)]
   pub wet_surface: GraphTexture,
   #[texture(d2, unfilterable)]

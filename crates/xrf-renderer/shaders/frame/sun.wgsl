@@ -14,8 +14,8 @@
 // share from the cascades' maps or the traced shadow, and from the contact shadows. Diffuse goes to colour and specular
 // to alpha. A second target keeps the visible share, which shadows combine's glint on a water film.
 //
-// At the anchored levels (`fs_sun_split`) one BRDF is used instead: Lambert's cosine into the light, and GGX's coloured
-// specular, widened by the sun's disc (`sun_glint`), into its own target.
+// Where the lights add as linear light (`fs_sun_split`) the shared BRDF is used instead: Lambert's cosine into the
+// light, and GGX's coloured specular, widened by the sun's disc (`sun_glint`), into its own target.
 
 #import "generated/frame/sun"
 
