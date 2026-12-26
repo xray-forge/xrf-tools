@@ -123,6 +123,10 @@ struct SpriteCase<'a> {
   lens: Option<FirstPersonLens>,
   /// Depth the scene holds behind or before it.
   depth: f32,
+  /// Opacity its particle is painted with.
+  opacity: u8,
+  /// Light the scene holds behind it.
+  behind: f32,
 }
 
 fn create_camera() -> CameraView {
@@ -143,6 +147,8 @@ fn draw_sprite(gpu: &GpuState, shaders: &ShaderLibrary, case: SpriteCase<'_>) ->
     is_first_person,
     lens,
     depth: stored,
+    opacity,
+    behind,
   } = case;
   let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&gpu.context.device, &gpu.context.queue);
   let passes: LevelPasses<'_> = gpu.get_level_passes(shaders);
@@ -200,7 +206,7 @@ fn draw_sprite(gpu: &GpuState, shaders: &ShaderLibrary, case: SpriteCase<'_>) ->
   let corners: [ParticleVertex; 4] =
     [(-10.0, -10.0), (-10.0, 10.0), (10.0, -10.0), (10.0, 10.0)].map(|(x, y)| ParticleVertex {
       position: Vec3::new(x, y, -distance),
-      color: u32::MAX,
+      color: u32::from_le_bytes([u8::MAX, u8::MAX, u8::MAX, opacity]),
       uv: Vec2::splat(0.5),
       surface: 0,
       flags: if is_first_person {
@@ -272,7 +278,12 @@ fn draw_sprite(gpu: &GpuState, shaders: &ShaderLibrary, case: SpriteCase<'_>) ->
       .add_raster_pass("particles test")
       .color(GraphColorAttachment::new(
         target,
-        wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+        wgpu::LoadOp::Clear(wgpu::Color {
+          r: f64::from(behind),
+          g: f64::from(behind),
+          b: f64::from(behind),
+          a: 1.0,
+        }),
       ))
       .depth(GraphDepthAttachment::new_read_only(depth_target))
       .parameters(&parameters)
@@ -346,6 +357,8 @@ fn only_covering_sprites_show_the_light_on_them_and_only_under_linear_lighting()
           is_first_person: false,
           lens: None,
           depth: 0.0,
+          opacity: u8::MAX,
+          behind: 0.0,
         },
       )
     };
@@ -382,6 +395,54 @@ fn only_covering_sprites_show_the_light_on_them_and_only_under_linear_lighting()
   }
 }
 
+#[test]
+fn faint_smoke_veils_a_dark_land_as_it_would_in_display_values() {
+  let Some(context) = create_test_context("to draw with") else {
+    return;
+  };
+  let shaders: ShaderLibrary = ShaderLibrary::default();
+  let gpu: GpuState = build_test_gpu(context, &shaders).unwrap();
+  let land: f32 = get_depth(create_camera().get_view_projection(), 50.0);
+  let options: RenderViewOptions = options_at(Some(RenderLightLevel::Authored));
+  let draw = |opacity: u8, behind: f32, depth: f32| {
+    draw_sprite(
+      &gpu,
+      &shaders,
+      SpriteCase {
+        blend: ParticleBlend::Blend,
+        options: &options,
+        lighting: &noon_at(1.0),
+        is_shadowed: false,
+        distance: 5.0,
+        is_first_person: false,
+        lens: None,
+        depth,
+        opacity,
+        behind,
+      },
+    )
+    .y
+  };
+  let smoke: f32 = draw(u8::MAX, 0.0, land);
+  // Shown half as bright as the smoke.
+  let behind: f32 = smoke * 0.5_f32.powf(2.2);
+
+  for opacity in [15, 60, 180] {
+    let share: f32 = f32::from(opacity) / 255.0;
+    let veiled: f32 = smoke * (0.5 + 0.5 * share).powf(2.2);
+    let over_sky: f32 = behind + (smoke - behind) * share;
+
+    assert!(
+      (draw(opacity, behind, land) - veiled).abs() < smoke * 2e-3,
+      "{opacity} over the land"
+    );
+    assert!(
+      (draw(opacity, behind, 0.0) - over_sky).abs() < smoke * 2e-3,
+      "{opacity} over the sky"
+    );
+  }
+}
+
 // Only a nearer first-person surface covers a first-person sprite, and it fades into a farther one by their true
 // distances. A view without the lens draws none of it.
 #[test]
@@ -408,6 +469,8 @@ fn first_person_sprites_draw_before_the_world_and_among_first_person_objects() {
       is_first_person: false,
       lens: Some(lens),
       depth: 0.0,
+      opacity: u8::MAX,
+      behind: 0.0,
     };
     let first_person: SpriteCase<'_> = SpriteCase {
       is_first_person: true,

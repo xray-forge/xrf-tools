@@ -50,6 +50,21 @@ fn srgb_encoded(color: vec3<f32>) -> vec3<f32> {
   return pow(max(color, vec3<f32>(0.0)), vec3<f32>(1.0 / SRGB_DISPLAY_POWER));
 }
 
+// Returns the opacity that blends a colour in linear light as `opacity` blends display values, which painted opacities
+// are tuned for. Unconverted, a faint grey over a dark land shows about twice as strong.
+//
+// `behind` is the shown brightness of what lies behind as a share of the colour's. The conversion is exact there.
+fn linear_opacity(opacity: f32, behind: f32) -> f32 {
+  let land: f32 = pow(behind, SRGB_DISPLAY_POWER);
+
+  // Both blends agree on a background as bright as the colour.
+  if (abs(1.0 - land) < 1e-2) {
+    return opacity;
+  }
+
+  return (pow(mix(behind, 1.0, opacity), SRGB_DISPLAY_POWER) - land) / (1.0 - land);
+}
+
 // Returns the linear light that a light authored as a display value adds over the lights `under` it: per channel, the
 // decode of their sum less the decode of `under`, as `anchored_light` on the CPU.
 fn anchored_light(light: vec3<f32>, under: vec3<f32>) -> vec3<f32> {

@@ -155,7 +155,11 @@ fn fs_particle_covering(in: ParticleVarying) -> @location(0) vec4<f32> {
     return as_painted(drawn);
   }
 
-  return vec4<f32>(scene_from_light(authored_colour(drawn.rgb) * in.light, frame_scale(lighting, exposure)), drawn.a);
+  // The sky is about as bright as the sprite, so its opacity stays as painted there.
+  let is_over_sky: bool = textureLoad(depth_target, vec2<i32>(in.clip.xy), 0) <= 0.0;
+  let opacity: f32 = select(authored_opacity(drawn.a, LAND_SHARE), drawn.a, is_over_sky);
+
+  return vec4<f32>(scene_from_light(authored_colour(drawn.rgb) * in.light, frame_scale(lighting, exposure)), opacity);
 }
 
 // Draws a multiplied sprite unconverted, since its texel is a factor on the scene, not a colour.

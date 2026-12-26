@@ -16,6 +16,7 @@ use crate::lighting::unit::light_units::LightUnits;
 use crate::pass::frame_lighting::lighting_frame::LightingFrame;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 use crate::pass::view::camera_uniform::CameraUniform;
+use crate::tests::shader::gpu_probe::run_gpu_probe;
 
 fn linear() -> RenderViewOptions {
   let mut options: RenderViewOptions = RenderViewOptions::default();
@@ -161,6 +162,37 @@ fn srgb_decoding_inverts_the_encoding_and_continues_past_white() {
 
   // A lumscale of two makes the sun brighter than white.
   assert!(srgb_decoded(2.0) > 4.0);
+}
+
+#[test]
+fn a_painted_opacity_blends_in_linear_light_as_it_does_in_display_values() {
+  let mut cases: Vec<(Vec4, Vec4)> = Vec::new();
+
+  for behind in [0.0, 0.2, 0.5, 0.9, 0.999, 1.0, 2.0] {
+    for opacity in [0.0, 0.06, 0.35, 1.0] {
+      cases.push((Vec4::new(opacity, behind, 0.0, 0.0), Vec4::ZERO));
+    }
+  }
+
+  let Some(answers) = run_gpu_probe(
+    "common/srgb",
+    "answer = vec3<f32>(linear_opacity(first.x, first.y));",
+    &cases,
+  ) else {
+    return;
+  };
+
+  // Over a background shown at `behind` of the colour's brightness.
+  for ((case, _), answer) in cases.iter().zip(answers) {
+    let (opacity, behind): (f32, f32) = (case.x, case.y);
+    let blended: f32 = (behind.powf(2.2) * (1.0 - answer.x) + answer.x).powf(1.0 / 2.2);
+
+    assert!(
+      (blended - (behind + (1.0 - behind) * opacity)).abs() < 2e-3,
+      "{opacity} over {behind}: {}",
+      answer.x
+    );
+  }
 }
 
 #[test]

@@ -445,11 +445,11 @@ fn fs_ring(in: RingVarying) -> @location(0) vec4<f32> {
 }
 
 // `effects\rain` over `stub_default`: the texture times the rain's colour, blended by alpha and unlit. It is painted
-// for the engine's display, so it enters the scene through the frame's.
+// for the engine's display, so it enters the scene through the frame's, and its opacity through `authored_opacity`.
 fn shade(texel: vec4<f32>) -> vec4<f32> {
   let shown: vec3<f32> = picture_for_display(texel.rgb * rain.color.rgb, rain.display);
 
-  return vec4<f32>(scene_from_shown(shown), texel.a * rain.color.a);
+  return vec4<f32>(scene_from_shown(shown), authored_opacity(texel.a * rain.color.a, LAND_SHARE));
 }
 
 @fragment
@@ -538,7 +538,8 @@ fn scattered(view_at: vec3<f32>) -> vec3<f32> {
 // 1. The blurred image behind the drop is read, bent by its map where the bend lands on something behind the drop.
 // 2. The light around it, read with a wider bend, is screened over as a fake reflection.
 // 3. The result is mixed by `look.y` towards the light the drop scatters (`scattered`), where SSS adds the hemisphere.
-// 4. It is blended by the map's alpha times the drops' cover, where nothing nearer hides it.
+// 4. It is blended by the map's alpha times the drops' cover, where nothing nearer hides it, as display values blend
+//    over the image behind.
 //
 // The depth is tested here, since no depth attachment has the displayed image's size. The arithmetic is on displayed
 // colours, as in the engine's forward passes, converted by `picture_from_display` and back. The light is read
@@ -564,9 +565,13 @@ fn fs_streak_refractive(in: RainVarying) -> @location(0) vec4<f32> {
   let shown: vec3<f32> =
     mix(1.0 - (1.0 - seen) * (1.0 - glint), picture_from_display(scattered(in.view_at), display), rain.look.y);
 
-  let cover: f32 = drop_cover(texel, in.view_at) * rain.look.x * share_behind(at, in.clip.z);
+  let cover: f32 = drop_cover(texel, in.view_at) * rain.look.x;
+  let opacity: f32 = authored_opacity(cover, luminance(seen) / max(luminance(shown), 1e-4));
 
-  return vec4<f32>(scene_from_shown(picture_for_display(saturate(shown), display)), cover);
+  return vec4<f32>(
+    scene_from_shown(picture_for_display(saturate(shown), display)),
+    opacity * share_behind(at, in.clip.z),
+  );
 }
 
 // `effects_rain_splash.ps`: the light the splash scatters, covered by its map's alpha times `splash_look.x` and fading
@@ -577,9 +582,10 @@ fn fs_splash_refractive(in: RainVarying) -> RainLook {
   let texel: vec4<f32> = textureSample(splash_map, map_sampler, in.uv);
   let outward: vec2<f32> = texel.xy * 2.0 - 1.0;
   let cover: f32 = texel.a * (1.0 - in.life) * (1.0 - in.life) * mix(1.0, SPLASH_ON_WATER, in.on_water);
+  let opacity: f32 = authored_opacity(cover * rain.splash_look.x, LAND_SHARE);
   var out: RainLook;
 
-  out.color = vec4<f32>(scene_from_shown(scattered(in.view_at)), cover * rain.splash_look.x);
+  out.color = vec4<f32>(scene_from_shown(scattered(in.view_at)), opacity);
   out.distortion = vec4<f32>(vec2<f32>(NEUTRAL_DISTORTION) + outward * rain.splash_look.y, 0.0, cover);
 
   return out;
