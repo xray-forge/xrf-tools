@@ -1,6 +1,6 @@
 use xrf_game_definition::Definition;
 
-use crate::config::weapon_pdm::WeaponPdm;
+use crate::definition::holder_dispersion_factors::HolderDispersionFactors;
 
 /// How wide a weapon's shots scatter.
 #[derive(Clone, Debug, Definition, PartialEq)]
@@ -15,5 +15,5 @@ pub struct WeaponDispersionDefinition {
   #[field(default = 5.91, min = 0, unit = "seconds")]
   pub crosshair_time: f32,
   /// What it makes of its holder's own dispersion.
-  pub holder: WeaponPdm,
+  pub holder: HolderDispersionFactors,
 }

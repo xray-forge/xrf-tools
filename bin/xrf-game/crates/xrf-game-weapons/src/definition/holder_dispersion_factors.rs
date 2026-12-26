@@ -3,7 +3,7 @@ use xrf_game_definition::Definition;
 
 /// How a firearm scales its holder's own dispersion, each a factor on the holder's. xray16: `CWeapon::m_pdm`.
 #[derive(Clone, Debug, Definition, PartialEq, Serialize)]
-pub struct WeaponPdm {
+pub struct HolderDispersionFactors {
   /// Standing still.
   #[field(default = 1.0)]
   pub base: f32,
@@ -24,7 +24,7 @@ pub struct WeaponPdm {
   pub buckshot: f32,
 }
 
-impl Default for WeaponPdm {
+impl Default for HolderDispersionFactors {
   fn default() -> Self {
     Self {
       base: 1.0,

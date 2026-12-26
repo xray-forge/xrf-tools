@@ -4,7 +4,7 @@ use xrf_game_world::RowMut;
 
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
-use crate::config::weapon_kind::WeaponKind;
+use crate::definition::weapon_kind::WeaponKind;
 use crate::event::weapon_event_kind::WeaponEventKind;
 use crate::hooks::weapon_hooks::WeaponMisfireModifier;
 use crate::state::weapon_hand::WeaponHand;

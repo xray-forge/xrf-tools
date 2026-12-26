@@ -4,8 +4,8 @@ use xrf_math::glam::Vec3;
 use crate::config::shooter_accuracy::ShooterAccuracy;
 use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::config::weapon_configs::WeaponConfigs;
-use crate::config::weapon_pdm::WeaponPdm;
 use crate::definition::ammo_definition::AmmoDefinition;
+use crate::definition::holder_dispersion_factors::HolderDispersionFactors;
 use crate::system::holder_context::HolderContext;
 use crate::system::weapon_shooter::WeaponShooter;
 use crate::system::weapons::Weapons;
@@ -84,27 +84,27 @@ impl Weapons<'_> {
       return accuracy.aim;
     }
 
-    let pdm: &WeaponPdm = &ballistics.pdm;
-    let velocity: f32 = accuracy.velocity_factor * pdm.velocity;
-    let mut dispersion: f32 = accuracy.base * pdm.base;
+    let factors: &HolderDispersionFactors = &ballistics.holder_factors;
+    let velocity: f32 = accuracy.velocity_factor * factors.velocity;
+    let mut dispersion: f32 = accuracy.base * factors.base;
 
     dispersion *= 1.0 + angular_speed / Self::FULL_SPEED * velocity;
     dispersion *= 1.0 + shooter.speed / Self::FULL_SPEED * velocity;
 
     if shooter.is_accelerated || !shooter.is_crouched {
-      dispersion *= 1.0 + accuracy.acceleration_factor * pdm.acceleration;
+      dispersion *= 1.0 + accuracy.acceleration_factor * factors.acceleration;
     }
 
     if shooter.is_crouched {
-      dispersion *= 1.0 + accuracy.crouch_factor * pdm.crouch;
+      dispersion *= 1.0 + accuracy.crouch_factor * factors.crouch;
 
       if !shooter.is_accelerated {
-        dispersion *= 1.0 + accuracy.crouch_still_factor * pdm.crouch_still;
+        dispersion *= 1.0 + accuracy.crouch_still_factor * factors.crouch_still;
       }
     }
 
     if ammo.pellets > 1 {
-      dispersion *= pdm.buckshot;
+      dispersion *= factors.buckshot;
     }
 
     dispersion

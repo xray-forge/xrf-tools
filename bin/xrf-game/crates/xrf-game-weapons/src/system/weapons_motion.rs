@@ -2,7 +2,7 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
-use crate::config::weapon_kind::WeaponKind;
+use crate::definition::weapon_kind::WeaponKind;
 use crate::event::weapon_event::WeaponEvent;
 use crate::event::weapon_event_kind::WeaponEventKind;
 use crate::hud::hud_motion::HudMotion;

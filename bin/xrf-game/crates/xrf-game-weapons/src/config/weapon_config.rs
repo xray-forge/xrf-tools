@@ -3,11 +3,11 @@ use xrf_weapon::{WeaponAddons, WeaponBoneVisibility};
 
 use crate::config::camera_recoil::CameraRecoil;
 use crate::config::weapon_ballistics::WeaponBallistics;
-use crate::config::weapon_kind::WeaponKind;
-use crate::config::weapon_misfire::WeaponMisfire;
 use crate::definition::defined_weapon::DefinedWeapon;
 use crate::definition::fire_mode::FireMode;
 use crate::definition::weapon_definition::WeaponDefinition;
+use crate::definition::weapon_kind::WeaponKind;
+use crate::definition::weapon_misfire::WeaponMisfire;
 use crate::definition::weapon_muzzle::WeaponMuzzle;
 use crate::definition::weapon_sounds::WeaponSounds;
 

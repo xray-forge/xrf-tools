@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_game_definition::Definition;
 
-use crate::config::weapon_kind::WeaponKind;
+use crate::definition::weapon_kind::WeaponKind;
 use crate::definition::weapon_sound_layer::WeaponSoundLayer;
 use crate::definition::weapon_sound_line::WeaponSoundLine;
 use crate::event::weapon_event_kind::WeaponEventKind;

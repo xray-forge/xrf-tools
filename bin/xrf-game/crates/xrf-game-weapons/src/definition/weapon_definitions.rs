@@ -3,12 +3,12 @@ use xrf_game_config::SectionNames;
 use xrf_game_definition::DefinitionLoader;
 use xrf_weapon::{WEAPON_ADDON_KINDS, WeaponAddonKind};
 
-use crate::config::weapon_kind::WeaponKind;
 use crate::definition::ammo_definition::AmmoDefinition;
 use crate::definition::defined_weapon::DefinedWeapon;
 use crate::definition::weapon_addon_slot_definition::WeaponAddonSlotDefinition;
 use crate::definition::weapon_definition::WeaponDefinition;
 use crate::definition::weapon_hud_definition::WeaponHudDefinition;
+use crate::definition::weapon_kind::WeaponKind;
 
 /// Every firearm and round a game knows, read once with its definitions, by the section objects made of it name, and
 /// every hud firearms are drawn by, by its own name.

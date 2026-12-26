@@ -6,10 +6,10 @@ use xrf_weapon::{WeaponAddon, WeaponAddonKind, WeaponAddonStatus, WeaponBoneVisi
 use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
-use crate::config::weapon_kind::WeaponKind;
-use crate::config::weapon_light::WeaponLight;
-use crate::config::weapon_misfire::WeaponMisfire;
 use crate::definition::ammo_definition::AmmoDefinition;
+use crate::definition::weapon_kind::WeaponKind;
+use crate::definition::weapon_light::WeaponLight;
+use crate::definition::weapon_misfire::WeaponMisfire;
 use crate::definition::weapon_sound_layer::WeaponSoundLayer;
 use crate::hud::weapon_fire_point::WeaponFirePoint;
 use crate::hud::weapon_hud_offset::WeaponHudOffset;
@@ -195,8 +195,8 @@ fn a_rifle_reads_its_ballistics_and_a_round_its_factors() {
   assert_eq!(ballistics.bullet_speed, 900.0);
   assert_eq!(ballistics.armor_piercing_factor, 1.5);
   assert_eq!(ballistics.hit_probability, 0.8, "the novice's at every difficulty");
-  assert_eq!(ballistics.pdm.base, 2.0);
-  assert_eq!(ballistics.pdm.buckshot, 1.0, "no buckshot factor given");
+  assert_eq!(ballistics.holder_factors.base, 2.0);
+  assert_eq!(ballistics.holder_factors.buckshot, 1.0, "no buckshot factor given");
   assert_eq!(
     *configs.get_ammo(AP),
     AmmoDefinition {

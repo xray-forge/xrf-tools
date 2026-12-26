@@ -1,7 +1,5 @@
 use xrf_game_definition::{Definition, DefinitionReference};
 
-use crate::config::weapon_kind::WeaponKind;
-use crate::config::weapon_misfire::WeaponMisfire;
 use crate::definition::ammo_kind::AmmoKind;
 use crate::definition::weapon_addons_definition::WeaponAddonsDefinition;
 use crate::definition::weapon_aim::WeaponAim;
@@ -10,6 +8,8 @@ use crate::definition::weapon_definition_kind::WeaponDefinitionKind;
 use crate::definition::weapon_dispersion_definition::WeaponDispersionDefinition;
 use crate::definition::weapon_fire::WeaponFire;
 use crate::definition::weapon_hud_kind::WeaponHudKind;
+use crate::definition::weapon_kind::WeaponKind;
+use crate::definition::weapon_misfire::WeaponMisfire;
 use crate::definition::weapon_muzzle::WeaponMuzzle;
 use crate::definition::weapon_recoil_definition::WeaponRecoilDefinition;
 use crate::definition::weapon_reload::WeaponReload;

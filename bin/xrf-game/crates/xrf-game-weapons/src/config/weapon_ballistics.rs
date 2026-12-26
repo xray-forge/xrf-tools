@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_game_contract::Difficulty;
 
-use crate::config::weapon_pdm::WeaponPdm;
+use crate::definition::holder_dispersion_factors::HolderDispersionFactors;
 use crate::definition::weapon_bullet::WeaponBullet;
 use crate::definition::weapon_dispersion_definition::WeaponDispersionDefinition;
 
@@ -28,7 +28,7 @@ pub struct WeaponBallistics {
   pub armor_piercing_factor: f32,
   /// Chance, from 0 to 1, that a round meeting the player from afar hits it, at every difficulty.
   pub hit_probability: f32,
-  pub pdm: WeaponPdm,
+  pub holder_factors: HolderDispersionFactors,
 }
 
 impl Default for WeaponBallistics {
@@ -43,7 +43,7 @@ impl Default for WeaponBallistics {
       crosshair_inertion: Self::DEFAULT_CROSSHAIR_INERTION,
       armor_piercing_factor: 1.0,
       hit_probability: 1.0,
-      pdm: WeaponPdm::default(),
+      holder_factors: HolderDispersionFactors::default(),
     }
   }
 }
@@ -71,7 +71,7 @@ impl WeaponBallistics {
       crosshair_inertion: dispersion.crosshair_time,
       armor_piercing_factor: bullet.armor_piercing_factor,
       hit_probability: bullet.hit_probability,
-      pdm: dispersion.holder.clone(),
+      holder_factors: dispersion.holder.clone(),
     }
   }
 
