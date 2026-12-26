@@ -1,5 +1,5 @@
-//! Travels of the game played: seamlessly to a level held or preloading, the loop playing on or held by a person's
-//! pause, and a travel waiting for its preload given up for whatever moves the game after it.
+//! Travels of the game played: seamlessly to a level held, the loop playing on or held by a person's pause, and under a
+//! load of its own to a level still preloading.
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
@@ -23,7 +23,7 @@ use crate::level::game_level::GameLevel;
 use crate::load::game_load_id::GameLoadId;
 use crate::load::game_load_kind::GameLoadKind;
 use crate::load::game_load_parts::GameLoadParts;
-use crate::tests::fixtures::ShownParts;
+use crate::tests::fixtures::{ShownParts, wait_load_pause};
 use crate::tests::session::fixtures::level_files;
 
 /// Held by a test for as long as `hilltop` must not be read ([`GatedParts`]).
@@ -82,25 +82,19 @@ fn get_paused_tick(pace: &LoopPace) -> u64 {
   }
 }
 
-/// Pumps `server` until it tells a notice `is_awaited` takes, returning the levels it began to move the game to.
-fn wait_moves<P: GameLoadParts>(
+/// Pumps `server` until it tells a notice `is_awaited` takes, returning every notice told, that one's pump the last.
+fn wait_notices<P: GameLoadParts>(
   server: &mut GameServer<P>,
   is_awaited: impl Fn(&GameServerNotice<P>) -> bool,
-) -> Vec<String> {
+) -> Vec<GameServerNotice<P>> {
   let deadline: Instant = Instant::now() + WAIT;
-  let mut moves: Vec<String> = Vec::new();
+  let mut told: Vec<GameServerNotice<P>> = Vec::new();
 
   loop {
-    let notices: Vec<GameServerNotice<P>> = server.take_notices();
-    let is_told: bool = notices.iter().any(&is_awaited);
+    told.extend(server.take_notices());
 
-    moves.extend(notices.into_iter().filter_map(|notice| match notice {
-      GameServerNotice::Loading { name, .. } => Some(name),
-      _ => None,
-    }));
-
-    if is_told {
-      return moves;
+    if told.iter().any(&is_awaited) {
+      return told;
     }
 
     assert!(Instant::now() < deadline, "the server never told it");
@@ -195,48 +189,69 @@ fn refuses_a_travel_while_a_seamless_one_runs() {
   drop(held);
 }
 
+/// The level has no scene to show yet, so the game stands under the loading view from the travel on, and the level its
+/// preload reads is not read beside it.
 #[test]
-fn joins_a_travel_to_a_level_still_preloading_and_moves_seamlessly_once_it_is_read() {
-  let mut server: GameServer<ShownParts> = create_played_server_with("preloading-travel", &level_files(), |_| {});
-  let host: Arc<GameHost> = Arc::clone(simulation(&server).get_levels().get_host());
-  // The test parts keep nothing of a level read, so this stands in for the view's preloaded level holding it.
-  let held: GameLevel = GameLevel::open(&host, "hilltop", &create_test_pool(1)).expect("the level opens");
+fn holds_the_game_for_a_travel_to_a_level_still_preloading_and_reads_it_once() {
+  let mut server: GameServer<GatedParts> = create_played_server_with("preloading-travel", &level_files(), |_| {});
+  let gate: MutexGuard<'_, ()> = HILLTOP_GATE.lock().unwrap_or_else(PoisonError::into_inner);
 
   server.preload("hilltop").expect("a played game preloads");
   server.travel("hilltop").expect("a settled game travels");
+  server
+    .preload("hilltop")
+    .expect("a level travelled to is asked for again");
 
-  assert!(
-    server.take_notices().is_empty(),
-    "the travel waits for the preload rather than reading the level a second time"
-  );
+  assert!(matches!(
+    server.take_notices().as_slice(),
+    [GameServerNotice::Loading {
+      kind: GameLoadKind::Travel,
+      ..
+    }]
+  ));
+  assert_eq!(server.get_stage(), GameFlowStage::Loading);
+  wait_load_pause(&server, true);
+  assert!(server.travel("shore").is_err(), "the load is not cut short");
 
-  let deadline: Instant = Instant::now() + WAIT;
-  let mut told: Vec<GameLoadKind> = Vec::new();
+  drop(gate);
 
-  while simulation(&server).get_level() != "hilltop" {
-    server.wait(WAIT);
-    server.pump().expect("the game runs on");
+  let told: Vec<&str> = wait_notices(&mut server, |notice| matches!(notice, GameServerNotice::Entered(_)))
+    .iter()
+    .map(|notice| match notice {
+      GameServerNotice::Preloaded(_) => "preloaded",
+      GameServerNotice::Entered(_) => "entered",
+      _ => "other",
+    })
+    .collect();
 
-    for notice in server.take_notices() {
-      match notice {
-        GameServerNotice::Loading { load, kind, .. } => {
-          told.push(kind);
-          server.release(load);
-        }
-        GameServerNotice::Failed { failure, .. } => panic!("{failure}"),
-        _ => {}
-      }
-    }
+  assert_eq!(told, ["preloaded", "entered"]);
+  assert_eq!(simulation(&server).get_level(), "hilltop");
+  assert_eq!(server.get_stage(), GameFlowStage::Playing);
+  wait_load_pause(&server, false);
+}
 
-    assert!(Instant::now() < deadline, "the level was never entered");
-  }
+/// A preload that does not read is no reason to stay: the travel reads the level itself, and fails for its own reason.
+#[test]
+fn reads_a_level_travelled_to_whose_preload_failed() {
+  let mut server: GameServer<GatedParts> = create_played_server_with("preloading-failed", &level_files(), |_| {});
 
-  assert_eq!(
-    told,
-    [GameLoadKind::SeamlessTravel],
-    "the preload read, the level is held and the travel seamless"
-  );
-  drop(held);
+  // The tree has no such level.
+  server.preload("cavern").expect("a played game preloads");
+  server.travel("cavern").expect("a settled game travels");
+
+  let told: Vec<GameServerNotice<GatedParts>> =
+    wait_notices(&mut server, |notice| matches!(notice, GameServerNotice::Failed { .. }));
+
+  assert!(matches!(
+    told.last(),
+    Some(GameServerNotice::Failed {
+      kind: GameLoadKind::Travel,
+      ..
+    })
+  ));
+  assert_eq!(simulation(&server).get_level(), "shore");
+  assert_eq!(server.get_stage(), GameFlowStage::Playing);
+  wait_load_pause(&server, false);
 }
 
 /// A menu or a developer's pause open over the game, taken before the travel or once the view covers it: the level is
@@ -290,54 +305,4 @@ fn travels_seamlessly_under_a_persons_hold_which_stands_after_it() {
     );
     drop(held);
   }
-}
-
-/// The later travel is where the player asked to go last, so the level waited for before it, read only after it, is
-/// kept loaded and not entered.
-#[test]
-fn gives_up_a_travel_waiting_for_its_preload_for_a_later_one() {
-  let mut server: GameServer<GatedParts> = create_played_server_with("preloading-replaced", &level_files(), |_| {});
-  let gate: MutexGuard<'_, ()> = HILLTOP_GATE.lock().unwrap_or_else(PoisonError::into_inner);
-
-  server.preload("hilltop").expect("a played game preloads");
-  server.travel("hilltop").expect("a settled game travels");
-  server.travel("shore").expect("a travel waiting refuses no other");
-
-  assert_eq!(
-    wait_moves(&mut server, |notice| matches!(notice, GameServerNotice::Entered(_))),
-    ["shore"]
-  );
-  assert_eq!(server.get_stage(), GameFlowStage::Playing);
-
-  drop(gate);
-
-  let moves: Vec<String> = wait_moves(&mut server, |notice| matches!(notice, GameServerNotice::Preloaded(_)));
-
-  // The pump that told the preload would have begun its travel too.
-  assert!(moves.is_empty(), "{moves:?}");
-  assert_eq!(server.get_stage(), GameFlowStage::Playing);
-  assert_eq!(simulation(&server).get_level(), "shore");
-}
-
-/// Two levels preloading and both asked for: only the last asked for is entered, whichever is read last.
-#[test]
-fn joins_a_travel_to_the_last_preloading_level_asked_for_alone() {
-  let mut server: GameServer<GatedParts> = create_played_server_with("preloading-rejoined", &level_files(), |_| {});
-  let gate: MutexGuard<'_, ()> = HILLTOP_GATE.lock().unwrap_or_else(PoisonError::into_inner);
-
-  server.preload("hilltop").expect("a played game preloads");
-  server.preload("cavern").expect("a second level preloads beside it");
-  server.travel("hilltop").expect("a settled game travels");
-  server.travel("cavern").expect("a travel waiting refuses no other");
-
-  // The tree has no such level, so its preload is not read and its travel fails.
-  let moves: Vec<String> = wait_moves(&mut server, |notice| matches!(notice, GameServerNotice::Failed { .. }));
-
-  assert_eq!(moves, ["cavern"]);
-  drop(gate);
-
-  let moves: Vec<String> = wait_moves(&mut server, |notice| matches!(notice, GameServerNotice::Preloaded(_)));
-
-  assert!(moves.is_empty(), "{moves:?}");
-  assert_eq!(simulation(&server).get_level(), "shore");
 }

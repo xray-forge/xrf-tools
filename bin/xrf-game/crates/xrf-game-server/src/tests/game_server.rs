@@ -22,7 +22,7 @@ use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;
-use crate::tests::fixtures::ShownParts;
+use crate::tests::fixtures::{ShownParts, wait_load_pause};
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(10);
@@ -40,19 +40,6 @@ fn server<P: GameLoadParts>() -> GameServer<P> {
 /// Returns `server`'s running game.
 fn simulation<P: GameLoadParts>(server: &GameServer<P>) -> &GameSimulation {
   server.get_simulation().expect("a game runs")
-}
-
-/// Waits until `server`'s loop is held for a level change, or not, as `is_held` asks.
-fn wait_load_pause<P: GameLoadParts>(server: &GameServer<P>, is_held: bool) {
-  let deadline: Instant = Instant::now() + WAIT;
-
-  while simulation(server).get_pace().is_held_by(GamePauseReason::LOAD) != is_held {
-    assert!(
-      Instant::now() < deadline,
-      "the loop's pace never followed the level change"
-    );
-    std::thread::sleep(Duration::from_millis(1));
-  }
 }
 
 /// Starts a new game from spawn `all` on `server`, returning its load and the notice of it.

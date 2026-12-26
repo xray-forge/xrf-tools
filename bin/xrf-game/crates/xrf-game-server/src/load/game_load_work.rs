@@ -9,7 +9,7 @@ pub(crate) enum GameLoadWork<P: GameLoadParts> {
   /// A game opening on its own thread.
   Opening(GameOpening<P>),
   /// The running game's level change.
-  Travel(GameTravel<P>),
+  Travel(Box<GameTravel<P>>),
   /// A save the running game's loop puts in place.
   Restore(GameRestore),
 }

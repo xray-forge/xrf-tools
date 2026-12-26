@@ -1,17 +1,20 @@
-//! The server's test fixtures: its commands run over a test game with no window, as presentation lends them a line, and
-//! the parts of a run showing each load.
+//! The server's test fixtures: its commands run over a test game with no window, as presentation lends them a line, the
+//! parts of a run showing each load, and the wait for a load's hold on the loop.
+
+use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
 use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleRegistry, ConsoleReply};
 use xrf_game_loop::LoopSession;
-use xrf_game_state::{GameDefinitions, GameSpawnStart, GameState};
+use xrf_game_state::{GameDefinitions, GamePauseReason, GameSpawnStart, GameState};
 use xrf_job::parallel::ThreadPool;
 use xrf_logging::{LogFilter, LogLevels};
 
 use crate::console::game_server_commands::GameServerCommands;
 use crate::console::game_server_effect::GameServerEffect;
 use crate::console::game_server_family::GameServerFamily;
-use crate::fixtures::fixture_server::GameServerFixture;
+use crate::fixtures::fixture_server::{GameServerFixture, WAIT};
+use crate::flow::game_server::GameServer;
 use crate::host::game_configs::GameConfigs;
 use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
@@ -42,6 +45,25 @@ impl GameLoadParts for ShownParts {
   }
 
   fn read_level(_: &Self::Host, _: &GameFileSystem, _: &GameLevel, _: &ThreadPool) -> Self::Level {}
+}
+
+/// Waits until `server`'s loop is held for a level change, or not, as `is_held` asks.
+pub(crate) fn wait_load_pause<P: GameLoadParts>(server: &GameServer<P>, is_held: bool) {
+  let deadline: Instant = Instant::now() + WAIT;
+
+  while server
+    .get_simulation()
+    .expect("a game runs")
+    .get_pace()
+    .is_held_by(GamePauseReason::LOAD)
+    != is_held
+  {
+    assert!(
+      Instant::now() < deadline,
+      "the loop's pace never followed the level change"
+    );
+    std::thread::sleep(Duration::from_millis(1));
+  }
 }
 
 /// The server's commands run over a test game with no window: its registry, the game, the logger's levels and the

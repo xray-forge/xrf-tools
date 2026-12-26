@@ -16,16 +16,14 @@ use crate::session::game_level_loader::GameLevelLoader;
 
 /// A level read as a load while the running game plays on, unheld: what the parts `P` show it by, read through the
 /// level opened for the world, for a run showing the game to keep loaded beside the level played. Its simulated part is
-/// not read, so no loop takes it. It reads under a handle of its own, behind the loads of the level played, while no
-/// travel to its level waits for it. Dropped early, its read never starts where it has not, else finishes alone with
-/// its result discarded.
+/// not read, so no loop takes it. It reads under a handle of its own, behind the loads of the level played, unless a
+/// travel to its level takes it over ([`Self::hurry`]). Dropped early, its read never starts where it has not, else
+/// finishes alone with its result discarded.
 pub(crate) struct GamePreload<P: GameLoadParts> {
   /// The level's name.
   name: String,
   reading: GameLoadTask<XrfResult<GameServerPreloaded<P>>>,
   handle: LoadHandle,
-  /// Whether a travel to its level waits for it, to enter it once read.
-  is_joined: bool,
   started: Instant,
 }
 
@@ -57,26 +55,13 @@ impl<P: GameLoadParts> GamePreload<P> {
       name,
       reading,
       handle,
-      is_joined: false,
       started: Instant::now(),
     }
   }
 
-  /// Has a travel to its level wait for it, its read raised to the priority of a level shown, as the player waits.
-  pub(crate) fn join(&mut self) {
-    self.is_joined = true;
+  /// Raises its read to the priority of a level shown, as a travel to its level waits for it.
+  pub(crate) fn hurry(&self) {
     self.handle.set_priority(StreamingPriority::Highest);
-  }
-
-  /// Has no travel wait for it any more, its read back to a preload's priority.
-  pub(crate) fn leave(&mut self) {
-    self.is_joined = false;
-    self.handle.set_priority(Self::PRIORITY);
-  }
-
-  /// Whether a travel to its level waits for it.
-  pub(crate) fn is_joined(&self) -> bool {
-    self.is_joined
   }
 
   /// Returns the name of the level it reads.
@@ -84,22 +69,27 @@ impl<P: GameLoadParts> GamePreload<P> {
     &self.name
   }
 
-  /// Tells the level in `notices` once read. Returns `None` while it reads, else whether it was read or why not.
-  pub(crate) fn advance(&self, notices: &mut Vec<GameServerNotice<P>>) -> Option<Result<(), String>> {
-    let read: XrfResult<GameServerPreloaded<P>> = self
+  /// Tells the level in `notices` once read, or logs why it was not. Returns whether its read ended.
+  pub(crate) fn advance(&self, notices: &mut Vec<GameServerNotice<P>>) -> bool {
+    let read: Option<XrfResult<GameServerPreloaded<P>>> = self
       .reading
       .take(|_| true, || Err(XrfError::internal("reading the level panicked")))
-      .pop()?;
+      .pop();
 
-    Some(match read {
-      Ok(preloaded) => {
+    match read {
+      Some(Ok(preloaded)) => {
         log::info!("Preloaded level '{}' read in {:.1?}", self.name, self.started.elapsed());
         notices.push(GameServerNotice::Preloaded(Box::new(preloaded)));
 
-        Ok(())
+        true
       }
-      Err(error) => Err(error.to_string()),
-    })
+      Some(Err(error)) => {
+        log::error!("The level '{}' was not preloaded: {error}", self.name);
+
+        true
+      }
+      None => false,
+    }
   }
 
   /// Reads level `name` for the world and what the parts show it by through their run `host`, on `pool`.

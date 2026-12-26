@@ -4,5 +4,5 @@
 pub(crate) mod game_arrival;
 pub(crate) mod game_travel;
 pub(crate) mod game_travel_level;
+pub(crate) mod game_travel_reader;
 pub(crate) mod game_travel_request;
-pub(crate) mod game_travelled;

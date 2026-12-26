@@ -244,9 +244,9 @@ impl<P: GameLoadParts> GameServer<P> {
   /// (`GamePauseReason::LOAD`) until the load settles, reads the level beside it, enters it at a stepped tick and tells
   /// it `Entered`. A level the world still holds, its preload done, travels seamlessly: the loop plays on while it
   /// reads and enters it at its next tick, which a menu or a developer's pause does not keep from it. A level still
-  /// preloading joins that read, raised to a shown level's priority, and travels seamlessly once it is read, the game
-  /// playing on meanwhile; any load begun or other level joined before then takes its place. A level that does not read
-  /// or that the loop refuses leaves the game on its level, told as `Failed`.
+  /// preloading is not held yet, so it holds the game as any other, its load taking that read over rather than reading
+  /// the level twice. A level that does not read or that the loop refuses leaves the game on its level, told as
+  /// `Failed`.
   ///
   /// # Errors
   ///
@@ -269,23 +269,19 @@ impl<P: GameLoadParts> GameServer<P> {
       ));
     }
 
-    // A level still preloading joins its read rather than reading it again, and is entered once it is held.
-    if let Some(joined) = self.preloads.iter().position(|preload| preload.get_name() == level) {
-      if !self.preloads[joined].is_joined() {
-        self.leave_preloads();
-        log::info!("Moving the game to level '{level}' once its preload is read");
-        self.preloads[joined].join();
-      }
+    let preload: Option<GamePreload<P>> = self
+      .preloads
+      .iter()
+      .position(|preload| preload.get_name() == level)
+      .map(|index| self.preloads.remove(index));
+    // The view shows the scene of a level held at once, while one still preloading has none yet.
+    let is_seamless: bool = preload.is_none()
+      && self
+        .simulation
+        .as_ref()
+        .is_some_and(|simulation| simulation.get_levels().get_host().get_levels().is_held(level));
 
-      return Ok(());
-    }
-
-    let is_seamless: bool = self
-      .simulation
-      .as_ref()
-      .is_some_and(|simulation| simulation.get_levels().get_host().get_levels().is_held(level));
-
-    self.begin_travel(level.to_owned(), is_seamless)
+    self.begin_travel(level.to_owned(), is_seamless, preload)
   }
 
   /// Reads game graph level `level` as a load behind the level played while the running game plays on, unheld, and
@@ -301,7 +297,12 @@ impl<P: GameLoadParts> GameServer<P> {
       return Err(XrfError::invalid("no game runs to preload a level for"));
     };
 
-    if self.preloads.iter().any(|preload| preload.get_name() == level) {
+    let is_travelled_to: bool = self
+      .load
+      .as_ref()
+      .is_some_and(|load| matches!(&load.work, Some(GameLoadWork::Travel(travel)) if travel.is_preloading(level)));
+
+    if is_travelled_to || self.preloads.iter().any(|preload| preload.get_name() == level) {
       return Ok(());
     }
 
@@ -423,12 +424,13 @@ impl<P: GameLoadParts> GameServer<P> {
     Ok(())
   }
 
-  /// Starts reading level `name` under a load of its own, the running game's loop held unless `is_seamless`.
+  /// Starts reading level `name` under a load of its own, the running game's loop held unless `is_seamless`,
+  /// once its `preload` is read where one still reads.
   ///
   /// # Errors
   ///
   /// Returns an error with no game running.
-  fn begin_travel(&mut self, name: String, is_seamless: bool) -> XrfResult<()> {
+  fn begin_travel(&mut self, name: String, is_seamless: bool, preload: Option<GamePreload<P>>) -> XrfResult<()> {
     let (Some(simulation), Some(host)) = (&self.simulation, &self.host) else {
       return Err(XrfError::invalid("no game runs to change the level of"));
     };
@@ -437,7 +439,11 @@ impl<P: GameLoadParts> GameServer<P> {
 
     log::info!(
       "Moving the game to level '{name}'{}",
-      if is_seamless { ", playing on" } else { "" }
+      match (is_seamless, &preload) {
+        (true, _) => ", playing on",
+        (false, Some(_)) => " once its preload is read",
+        (false, None) => "",
+      }
     );
 
     let travel: GameTravel<P> = GameTravel::start(
@@ -446,6 +452,7 @@ impl<P: GameLoadParts> GameServer<P> {
         host: Arc::clone(&host.parts),
         name: name.clone(),
         is_seamless,
+        preload,
         seed: simulation.get_seed(),
       },
       &self.workers,
@@ -458,38 +465,16 @@ impl<P: GameLoadParts> GameServer<P> {
       drop(simulation.get_loop().pause(GamePauseReason::LOAD));
     }
 
-    self.begin_load(GameLoadWork::Travel(travel), name, progress);
+    self.begin_load(GameLoadWork::Travel(Box::new(travel)), name, progress);
 
     Ok(())
   }
 
-  /// Tells each level preloaded once read, a failure logged, forgets the reads ended, and moves the game to a level
-  /// whose travel joined its read: held once read, it is entered playing on, else read again as a travel of its own.
+  /// Tells each level preloaded once read, a failure logged, and forgets the reads ended.
   fn advance_preloads(&mut self) {
     let notices: &mut Vec<GameServerNotice<P>> = &mut self.notices;
-    let mut joined: Option<String> = None;
 
-    self.preloads.retain(|preload| {
-      let Some(read) = preload.advance(notices) else {
-        return true;
-      };
-
-      if let Err(failure) = read {
-        log::error!("The level '{}' was not preloaded: {failure}", preload.get_name());
-      }
-
-      if preload.is_joined() {
-        joined = Some(preload.get_name().to_owned());
-      }
-
-      false
-    });
-
-    if let Some(level) = joined
-      && let Err(error) = self.travel(&level)
-    {
-      log::error!("The game did not move to level '{level}': {error}");
-    }
+    self.preloads.retain(|preload| !preload.advance(notices));
   }
 
   /// Follows the load's work in the running game, its level change or the save put in place: work done ends, and a
@@ -525,7 +510,7 @@ impl<P: GameLoadParts> GameServer<P> {
       return;
     };
 
-    if let Err(error) = self.begin_travel(level, false)
+    if let Err(error) = self.begin_travel(level, false, None)
       && let Some(simulation) = &self.simulation
     {
       simulation.get_loop().fault(&error);
@@ -541,23 +526,9 @@ impl<P: GameLoadParts> GameServer<P> {
     load
   }
 
-  /// Gives up the travel waiting for its preload, if any, for what moves the game instead; the level is read on as a
-  /// preload.
-  fn leave_preloads(&mut self) {
-    for preload in self.preloads.iter_mut().filter(|preload| preload.is_joined()) {
-      log::info!(
-        "The game no longer moves to level '{}' once it is read",
-        preload.get_name()
-      );
-      preload.leave();
-    }
-  }
-
   /// Begins the load of `work` named `name` from now, its stages reported to `progress`, told as `Loading` and holding
-  /// the game until it settles. A travel still waiting for its preload is given up for it.
+  /// the game until it settles.
   fn begin_load(&mut self, work: GameLoadWork<P>, name: String, progress: Arc<GameLoadProgress>) -> GameLoadId {
-    self.leave_preloads();
-
     let load: GameLoad<P> = GameLoad::new(self.next_load(), work);
     let GameLoad { id, kind, .. } = load;
 
