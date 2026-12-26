@@ -21,11 +21,11 @@ impl McpReadTool {
   const WHAT: &'static str = "what";
 
   /// Description text that holds for every read.
-  const ABOUT: &'static str = "Read the running game as JSON, changing nothing, paused or not: the read `what` names, \
-    its arguments beside it. Unless the read says otherwise, positions are in engine space, a number's name carries \
-    its unit unless it is a count, an id or a ratio, and no field is left out: a value not known is `null`, an \
-    `...Absent` field saying why where there is a reason. An argument of another read, or a value past its bound, is \
-    refused. The reads:";
+  const ABOUT: &'static str = "Read the running game as JSON without changing it, paused or not. `what` names the \
+    read, and the read's arguments go beside it. Unless a read says otherwise, positions are in engine space, and a \
+    number's name carries its unit unless it is a count, an id or a ratio. No field is left out: an unknown value is \
+    `null`, and an `...Absent` field gives the reason if there is one. An argument of another read or a value past \
+    its bound is refused. The reads:";
 
   /// Creates the tool over `reads`; `None` when there are none.
   pub(crate) fn of(reads: &[GameReadDescription]) -> Option<Self> {

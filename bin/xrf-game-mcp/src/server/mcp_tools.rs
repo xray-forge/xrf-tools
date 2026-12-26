@@ -233,7 +233,7 @@ impl McpTools {
         "type": "string",
         "minLength": 1,
         "maxLength": GameLaunch::LONGEST_NAME,
-        "description": "A preset of the game's own in place of the settings file's, as `high`"
+        "description": "Preset to use instead of the one in the settings file, such as `high`"
       })
     };
     let save_every = || {
@@ -241,10 +241,10 @@ impl McpTools {
         "type": "integer",
         "minimum": 1,
         "maximum": GameLaunch::MOST_SAVE_EVERY,
-        "description": "Every so many ticks of the replay, save its state in memory and load it back in place, as a \
-          heavy check of saving: a load that does not put back the state saved stops the game (exit code 1), its \
-          save kept beside the recording, and the replay's digests after each load tell whether the loaded game \
-          steps on as the saved one; not with `record`. None unless given"
+        "description": "Ticks between checks of saving, in which the replay's state is saved in memory and loaded \
+          back in place. A load that does not restore the saved state stops the game (exit code 1) and keeps the save \
+          beside the recording. The digests after each load show whether the loaded game continues as the saved one \
+          would. Cannot be used with `record`. None by default"
       })
     };
     let sets = || {
@@ -252,28 +252,29 @@ impl McpTools {
         "type": "array",
         "maxItems": GameLaunch::MOST_SETS,
         "items": { "type": "string", "maxLength": GameLaunch::LONGEST_SET },
-        "description": "Settings for this run, each `path=value`, as `window.mode=windowed`; never written back"
+        "description": "Settings for this run only, each as `path=value`, such as `window.mode=windowed`. They are \
+          never saved"
       })
     };
     let no_cache = || {
       json!({
         "type": "boolean",
-        "description": "Derive every load's data from the tree again, reading and keeping nothing in the game's \
-          caches, as a test that must not depend on an earlier run wants; false unless given"
+        "description": "Whether every load derives its data from the tree again and leaves the game's caches unread \
+          and unwritten, for a test that must not depend on earlier runs. False by default"
       })
     };
     let offscreen = || {
       json!({
         "type": "boolean",
-        "description": "Whether the game opens no window and is drawn offscreen, seen in captures alone \
-          (`--offscreen`): for a check that should take no place on the desktop, or a machine with none. Not with \
-          `draw_hidden` true. False unless given"
+        "description": "Whether the game opens no window and is drawn offscreen, visible only in captures \
+          (`--offscreen`), for a check that should take no place on the desktop or a machine without one. Cannot be \
+          used with `draw_hidden` true. False by default"
       })
     };
     // Options of a windowed verify, refused beside a headless one.
     let windowed = |mut schema: Value| {
       let described: String = format!(
-        "{}; only with `headless` false",
+        "{}. Only with `headless` false",
         schema["description"].as_str().unwrap_or_default()
       );
 
@@ -285,7 +286,7 @@ impl McpTools {
       json!({
         "type": "string",
         "maxLength": GameLogMark::LONGEST,
-        "description": "A mark an earlier game_log or game_errors answered"
+        "description": "Mark from an earlier answer of game_log or game_errors"
       })
     };
     // A single step may take as long as all of a request's steps together.
@@ -294,74 +295,74 @@ impl McpTools {
     json!([
       {
         "name": "game_start",
-        "description": "Start the native game on an X-Ray game tree and wait until it stands ready, up to 300 s: with \
-          `spawn` a new game starts from that spawn at once, with `load` the game opens from that save file, and \
-          either is ready once it is played, its level drawn whole, so the next call needs no game_wait; without \
-          either the game opens on its menu, and game_console `start <spawn>` starts one later. A first run compiles \
-          shaders for a while, and a game not ready by then is stopped. One game at a time. The answer names the \
-          run's level, `development` or `release`: a release run refuses the development commands and options and \
-          lists no tool for them. Unset, each option is the game's default: the \
-          player walks (`mode` `walk`), a new seed is made from the clock and logged, the game runs, the settings \
-          file's preset and values hold, the build's level holds, and the window's keyboard and mouse play. Pass \
-          `window_input` `off` when testing, checking, measuring or capturing: input reaching the focused window has moved the player in earlier runs, and off only this bridge's input plays. \
-          Leave it on when the user asked for help in a game they play or will test after your setup, or hand it back \
-          once the scene is set with game_console `window_input on`. A person at the machine can take the input back \
-          with Ctrl+Shift+F10, after which the pose may move; game_read `status` tells whether it plays \
-          (`windowInput`). The window is drawn while covered, or minimised on macOS, so loads settle and game_capture \
-          answers wherever it is, at the background frame rate; pass `draw_hidden` false only for a run a person \
-          watches as a player would, or `offscreen` true to open no window at all, for a check on its own or a machine \
-          with no desktop: everything else works alike, captures included. Contradictions (`replay` with `load`, `spawn`, `mode`, `seed` or `difficulty`, \
-          which a replay takes from its recording, or with `record` naming the same file; `load` with `spawn`, `seed` \
-          or `difficulty`, which the save names; `seed`, `difficulty`, `record` or `paused` with no `spawn`, `load` \
-          or `replay`; `fast_forward` without `replay`) and values past their bounds are refused before a game \
-          starts. To check a recording replays to \
-          its digests, game_verify_replay does it in one call.",
+        "description": "Start the native game on an X-Ray game tree and wait up to 300 s until it is ready. With \
+          `spawn`, a new game starts from that spawn. With `load`, the game opens from that save file. Either is \
+          ready once it is playing with its level drawn whole, so no game_wait is needed. Without both, the game \
+          opens its menu, and game_console `start <spawn>` starts a game later. A first run compiles shaders for a \
+          while, and a game that is not ready in time is stopped. Only one game runs at a time. The answer names the \
+          run's level, `development` or `release`. A release run refuses the development commands and options, and \
+          lists no tool for them.\n\nAn option left out keeps the game's default: the player walks, the seed comes \
+          from the clock and is logged, the game is not paused, the settings file's preset and values apply, the \
+          build decides the run's level, and the window's keyboard and mouse control the game. Pass `window_input` \
+          `off` for testing, checking, measuring or capturing, so that only this bridge's input plays and none that \
+          reaches the focused window moves the player. Leave it on when the user plays or will test the game, or \
+          return it with game_console `window_input on` once the scene is set. A person at the machine can take the \
+          input back with Ctrl+Shift+F10, after which the pose may change; `windowInput` in game_read `status` shows \
+          its state.\n\nThe window is drawn even while covered, or minimised on macOS, at the background frame rate, \
+          so loads settle and game_capture works. Pass `draw_hidden` false only for a run that a person watches as a \
+          player would. Pass `offscreen` true to open no window, for a check on its own or a machine without a \
+          desktop; everything else works the same, captures included.\n\nRefused before a game starts:\n- values past \
+          their bounds;\n- `replay` with `load`, `spawn`, `mode`, `seed` or `difficulty`, which the recording gives, \
+          or with `record` naming the same file;\n- `load` with `spawn`, `seed` or `difficulty`, which the save \
+          gives;\n- `seed`, `difficulty`, `record` or `paused` without `spawn`, `load` or `replay`;\n- `fast_forward` \
+          without `replay`.\n\nTo check that a recording replays to its digests, use game_verify_replay.",
         "inputSchema": {
           "type": "object",
           "properties": {
-            "root": path("The game tree's root directory: an installation, volumes or gamedata"),
+            "root": path("Root directory of the game tree: an installation, volumes or gamedata"),
             "spawn": {
               "type": "string",
               "minLength": 1,
               "maxLength": GameLaunch::LONGEST_NAME,
-              "description": "The spawn a new game starts from at once, by name under the tree's `spawns`, as `all`; \
-                its actor's level is the level shown"
+              "description": "Name of the spawn to start a new game from, under the tree's `spawns`, such as `all`. \
+                The game starts on the level of its actor"
             },
-            "load": path("A save file the game opens from at once, its spawn and seed its own; with `record`, the \
+            "load": path("Save file to open the game from, with the save's own spawn and seed. With `record`, the \
               recording starts from it"),
             "mode": {
               "type": "string",
               "enum": ["fly", "walk"],
-              "description": "How the player moves: `walk` on foot over the level's collision (the default) or `fly`; \
-                a development option, which a release run refuses"
+              "description": "How the player moves: `walk` over the level's collision (the default) or `fly`. A \
+                development option, which a release run refuses"
             },
             "seed": {
               "type": "integer",
               "minimum": 0,
               "maximum": GameLaunch::MOST_SEED,
-              "description": "The new game's seed, the same seed starting the same game; from the clock unless given"
+              "description": "Seed of the new game; the same seed starts the same game. From the clock by default"
             },
             "difficulty": {
               "type": "string",
               "minLength": 1,
               "maxLength": GameLaunch::LONGEST_NAME,
-              "description": "The difficulty the new game is played at, one the game lists for its `start`; the \
-                game's own unless given. A save keeps it, and game_console `rules difficulty <difficulty>` changes a \
-                running game's"
+              "description": "Difficulty of the new game, one that the game lists for its `start`; the game's own by \
+                default. A save keeps it, and game_console `rules difficulty <difficulty>` changes it in a running \
+                game"
             },
-            "replay": path("A recording to step again on this tree, its spawn, seed and mode its own"),
-            "record": path("A file to record the session to, made anew; beside `replay`, the replay recorded again \
-              to its end with this build's state digests"),
+            "replay": path("Recording to replay on this tree, with its own spawn, seed and mode"),
+            "record": path("File to record the session to, created anew. With `replay`, the replay is recorded again \
+              to its end, with this build's state digests"),
             "paused": {
               "type": "boolean",
-              "description": "Start held, drawing on, until `pause off` or `step`, after the one tick that puts a new \
-                game's objects online; false unless given; a development option, which a release run refuses"
+              "description": "Whether the game starts paused, until `pause off` or `step`. Drawing goes on, and a new \
+                game first runs the one tick that puts its objects online. False by default. A development option, \
+                which a release run refuses"
             },
             "fast_forward": {
               "type": "boolean",
-              "description": "Step the replay's ticks back to back rather than each at its instant, to reach a \
-                recorded moment in seconds; the game then plays on at its rate. Its ticks play no sound and flash \
-                no shot, since many pass in one frame. False unless given"
+              "description": "Whether the replay's ticks run as fast as they can, to reach a recorded moment in \
+                seconds. They play no sounds and no shot flashes, since many pass in one frame. After the replay the \
+                game plays at its normal rate. False by default"
             },
             "save_every": save_every(),
             "no_cache": no_cache(),
@@ -370,22 +371,22 @@ impl McpTools {
             "window_input": {
               "type": "string",
               "enum": ["on", "off"],
-              "description": "Whether the window's keyboard and mouse play: `on` unless given; `off` for tests, \
-                checks, measurements and captures"
+              "description": "Whether the window's keyboard and mouse control the game: `on` by default, `off` for \
+                tests, checks, measurements and captures"
             },
             "draw_hidden": {
               "type": "boolean",
-              "description": "Whether the window's frames are drawn while it is covered, or minimised on macOS, \
-                presenting nothing, so loads settle and captures answer wherever it is: true unless given; false \
-                draws nothing hidden, as a player's run does"
+              "description": "Whether frames are drawn, but not presented, while the window is covered, or minimised \
+                on macOS, so loads settle and captures work. True by default; false draws nothing while hidden, as in \
+                a player's run"
             },
             "offscreen": offscreen(),
             "development": {
               "type": "boolean",
-              "description": "Whether the run is a development one, running the development commands and options \
-                and offering their tools (`--development`), or a release one refusing them (`--no-development`): \
-                false checks a true release run, true runs a release build as a development one. The build's own \
-                level unless given: development in a dev build, release in a release one"
+              "description": "Whether this is a development run, which takes the development commands and options and \
+                offers their tools (`--development`), or a release run, which refuses them (`--no-development`). \
+                False tests a true release run, and true runs a release build as a development one. By default the \
+                build decides: development for a dev build, release for a release one"
             }
           },
           "required": ["root"],
@@ -394,33 +395,33 @@ impl McpTools {
       },
       {
         "name": "game_verify_replay",
-        "description": "Check that a recording replays on this build: run the game on it fast-forwarded, wait for \
-          the game to exit at the recording's end and answer its verdict with the seconds taken and the log's lines \
-          about the replay: passed (every state digest matched, exit code 0), or a failed call opening `The replay \
-          parted from its recording` (exit code 2), the tick it parted by among the lines. The game runs headless \
-          unless `headless` is false: no window, renderer, audio, settings or control endpoint, so no shaders to \
-          compile and the quickest verdict. Keep that default for every check of a recording. `headless` false runs \
-          it windowed with window input off, as game_start does, only to check the windowed replay path, such as a \
-          level change's load or the presentation following the replay; `preset`, `set` and `offscreen` go with it alone. With \
-          `record`, the replay is recorded again to that file with this build's digests and passes however they \
-          moved: how a recording is kept once a change moved the state on purpose. With `save_every`, the replay \
-          saves and loads its state back every so many ticks and must still pass. A game that ends otherwise, or not \
-          within `timeout_s`, fails with its log's errors. Refused while a game is driven; no game is left driven \
-          after.",
+        "description": "Check that a recording replays on this build. Runs the game on it, fast-forwarded, until it \
+          exits at the end of the recording. The answer gives the verdict, the seconds taken and the log's lines \
+          about the replay. A replay passes when every state digest matched (exit code 0). Otherwise the call fails \
+          with `The replay parted from its recording` (exit code 2), and the lines name the tick where it \
+          diverged.\n\nBy default the game runs headless, without a window, renderer, audio, settings or control \
+          endpoint, so no shaders compile and the verdict comes fastest. Keep this default for every check of a \
+          recording. `headless` false runs it in a window with window input off, as game_start does, only to check \
+          the windowed replay path, such as a level change's load or the presentation following the replay. `preset`, \
+          `set` and `offscreen` work only then.\n\nWith `record`, the replay is recorded again to that file with this \
+          build's digests, and passes even when they changed. Use it to keep a recording after an intended change to \
+          the state. With `save_every`, the replay also saves its state and loads it back at that interval, and must \
+          still pass. A game that ends otherwise, or not within `timeout_s`, fails with the errors of its log. \
+          Refused while a game is driven. No game is left driven after.",
         "inputSchema": {
           "type": "object",
           "properties": {
-            "root": path("The game tree's root directory: an installation, volumes or gamedata"),
-            "replay": path("The recording to verify, its spawn, seed and mode its own"),
-            "record": path("A file to record the replay again to, made anew, with this build's state digests; not \
-              the replayed file"),
+            "root": path("Root directory of the game tree: an installation, volumes or gamedata"),
+            "replay": path("Recording to verify, with its own spawn, seed and mode"),
+            "record": path("File to record the replay again to, created anew, with this build's state digests. Must \
+              not be the replayed file"),
             "save_every": save_every(),
             "no_cache": no_cache(),
             "headless": {
               "type": "boolean",
-              "description": "Whether the game replays with no window, renderer, audio, settings or control \
-                endpoint, the check to use: true unless given; false runs it windowed, to check the windowed replay \
-                path"
+              "description": "Whether the game replays without a window, renderer, audio, settings or control \
+                endpoint. True by default, and right for checks; false runs it in a window, to check the windowed \
+                replay path"
             },
             "preset": windowed(preset()),
             "set": windowed(sets()),
@@ -430,8 +431,8 @@ impl McpTools {
               "minimum": 1,
               "maximum": Self::MOST_REPLAY_WAIT_S,
               "description": format!(
-                "How long the game may take to end, its load included and a windowed first run's shader \
-                 compile: {} s unless given",
+                "Seconds the game may take to end, including its load and, in a first windowed run, compiling \
+                  shaders; {} by default",
                 Self::REPLAY_WAIT_S
               )
             }
@@ -442,43 +443,43 @@ impl McpTools {
       },
       {
         "name": "game_attach",
-        "description": "Attach to a game the user started by hand with `--listen`, instead of starting one, and \
-          drive it with every other tool. Reads how from the game's attach.json; one game at a time. The answer \
-          names the run's level, `development` or `release`, as game_start's does.",
+        "description": "Attach to a game that the user started with `--listen`, instead of starting one, and drive it \
+          with every other tool. The game's attach.json says how to reach it. Only one game is driven at a time. The \
+          answer names the run's level, `development` or `release`, as game_start's does.",
         "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }
       },
       {
         "name": "game_detach",
-        "description": "Stop driving the game attached to, leaving it running: the game drops what this bridge asked \
-          and has not been answered, and lets go of every key and button this bridge's input holds down. A game \
-          started by game_start is quit instead. The bridge's own input ending does the same.",
+        "description": "Stop driving the attached game and leave it running. The game drops this bridge's unanswered \
+          requests and releases every key and button that the bridge's input holds down. A game started by game_start \
+          quits instead. The same happens when the bridge's own input ends.",
         "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }
       },
       {
         "name": "game_input",
         "description": "Play keyboard and mouse input into the game, as the window would deliver it, and answer once \
-          the last step has run out, its last wait included. Steps run in order, after any played before: press, down \
-          and up a key by SDL's name (`W`, `Grave` opens the console, `Return`, `Escape`, `Space`, `Left Shift`, \
-          `Up`); text typed while the console is open; turn (`dx`, `dy` mouse counts over `ms`, 300 unless given, a \
-          motion each tick); move (`dx`, `dy` in one event; `x`, `y` also place the pointer); click at `x`, `y`; \
-          mouse_down and mouse_up at `x`, `y`; drag from `x`, `y` to `to_x`, `to_y` over `ms` (300 unless given), \
-          which drags a panel by its title or a value field; wheel; wait `ms`. To walk, hold the key: down `W`, wait \
-          the time, up `W` (the actor runs about 2.8 m/s); a press is a tap, held 40 ms, which moves the actor about 4 \
-          cm. To steer, turn, before walking or while the key is held: a count is 0.0025 rad at the default \
-          sensitivity, so `dx` 628 turns 90 degrees right, `dy` positive looks down. A move turns the whole count in \
-          one frame, a jump of the view that bends a walk: use it for one jump of the look or to place the pointer. A \
-          game_pose on a walking actor moves it at once and stops it, a key still held walking it on from standing. \
-          The free camera turns the same way while it flies. Steps with no wait between them arrive in one frame: hold \
-          a button with mouse_down, wait 50 ms, the moves with waits, mouse_up (a drag waits by itself); wait about \
-          100 ms after opening the console before typing. Refused: waits, presses, turns and drags past 20 s in all, a \
-          count past 100000, a place past 100000 pixels, a wheel past 1000 lines. Keys this bridge holds down are let \
-          go as it detaches.",
+          the last step has ended, including a last wait. Steps run in order, after any sent before:\n- press, down \
+          and up: a key by its SDL name (`W`, `Grave` opens the console, `Return`, `Escape`, `Space`, `Left Shift`, \
+          `Up`). A press holds it for 40 ms.\n- text: typed while the console is open.\n- turn: `dx`, `dy` mouse \
+          counts spread over `ms`, 300 by default, with a motion each tick.\n- move: `dx`, `dy` in one event. `x`, \
+          `y` also place the pointer.\n- click, mouse_down and mouse_up: at `x`, `y`.\n- drag: from `x`, `y` to \
+          `to_x`, `to_y` over `ms`, 300 by default. Drags a panel by its title, or a value field.\n- wheel: `dy` \
+          lines.\n- wait: for `ms`.\n\nTo walk, hold the key: down `W`, wait, up `W`. The actor runs at about 2.8 \
+          m/s, and a press moves it about 4 cm. To steer, turn before walking or while the key is held: a count is \
+          0.0025 rad at the default sensitivity, so `dx` 628 turns 90 degrees right, and a positive `dy` looks down. \
+          A move turns the whole count in one frame, which bends a walk; use it for a single jump of the view or to \
+          place the pointer. A game_pose on a walking actor moves it at once and stops it; a key still held makes it \
+          walk on from standing. The free camera turns the same way while it flies.\n\nSteps without a wait between \
+          them arrive in one frame. To hold a button, use mouse_down, wait 50 ms, the moves with waits, then \
+          mouse_up; a drag waits by itself. Wait about 100 ms after opening the console before typing.\n\nRefused: \
+          waits, presses, turns and drags past 20 s in a call, a count past 100000, a place past 100000 pixels, and a \
+          wheel past 1000 lines. Keys held down by this bridge are released when it detaches.",
         "inputSchema": {
           "type": "object",
           "properties": {
             "inputs": {
               "type": "array",
-              "description": "The steps, in order",
+              "description": "Steps, in order",
               "items": {
                 "type": "object",
                 "properties": {
@@ -492,44 +493,45 @@ impl McpTools {
                   "key": {
                     "type": "string",
                     "maxLength": GameInput::MOST_KEY_CHARS,
-                    "description": "SDL's name for the key: press, down, up"
+                    "description": "SDL name of the key: press, down, up"
                   },
                   "text": {
                     "type": "string",
                     "maxLength": GameInput::MOST_TEXT_CHARS,
-                    "description": "What to type: text"
+                    "description": "Text to type: text"
                   },
                   "dx": {
                     "type": "number",
                     "minimum": -GameInput::MOST_COUNTS,
                     "maximum": GameInput::MOST_COUNTS,
-                    "description": "Mouse counts, right for more: turn, move"
+                    "description": "Mouse counts, positive to the right: turn, move"
                   },
                   "dy": {
                     "type": "number",
                     "minimum": -GameInput::MOST_COUNTS,
                     "maximum": GameInput::MOST_COUNTS,
                     "description": format!(
-                      "Mouse counts, down for more: turn, move; wheel lines, up for more, {} at most either way: wheel",
+                      "Mouse counts, positive downwards: turn, move. Wheel lines, positive upwards, at most {} either \
+                        way: wheel",
                       GameInput::MOST_WHEEL_LINES
                     )
                   },
-                  "x": place("Pointer position in window coordinates: click, mouse_down, mouse_up, a drag's start; \
-                    move with y (without, the pointer stays)"),
+                  "x": place("Pointer position in window coordinates: click, mouse_down, mouse_up, the start of a \
+                    drag, and move, together with y. Without them, a move leaves the pointer in place"),
                   "y": place("Pointer position in window coordinates: as x"),
-                  "to_x": place("Where a drag ends: drag"),
-                  "to_y": place("Where a drag ends: drag"),
+                  "to_x": place("End of the drag in window coordinates: drag"),
+                  "to_y": place("End of the drag in window coordinates: drag"),
                   "button": {
                     "type": "string",
                     "enum": ["left", "right", "middle"],
-                    "description": "click, mouse_down, mouse_up, drag; left unless given"
+                    "description": "Mouse button, left by default: click, mouse_down, mouse_up, drag"
                   },
                   "ms": {
                     "type": "integer",
                     "minimum": 0,
                     "maximum": longest_ms,
-                    "description": "How long: wait; turn and drag, 300 unless given; the steps' times summed are held \
-                      to the same bound"
+                    "description": "Duration in milliseconds: wait, turn and drag; 300 by default for turn and drag. \
+                      The sum of all steps has the same bound"
                   }
                 },
                 "required": ["type"],
@@ -543,18 +545,18 @@ impl McpTools {
       },
       {
         "name": "game_console",
-        "description": "Run a line in the game's console, as typed into its drawer, and answer its lines. `help` lists \
-          the commands; `help <command>` says how one is written and lists the values each of its words takes (`help \
-          draw`, `help view debug`); `help <variable>` says what a setting takes and the bounds it is held to. \
-          `settings list <part>` lists the variables (the settings, by dotted path); a variable alone shows it, with \
-          a value sets it, as `view.shadows.resolution 2048`. A refused line is an error.",
+        "description": "Run a line in the game's console, as if typed there, and answer its lines. `help` lists the \
+          commands. `help <command>` shows how to write one and the values its arguments take (`help draw`, `help \
+          view debug`). `help <variable>` shows what a setting takes and its bounds. `settings list <part>` lists the \
+          variables, which are the settings by dotted path. A variable alone shows its value, and a value after it \
+          sets it, such as `view.shadows.resolution 2048`. A refused line is an error.",
         "inputSchema": {
           "type": "object",
           "properties": {
             "line": {
               "type": "string",
               "maxLength": GameRequestKind::MOST_LINE_CHARS,
-              "description": "The line, as `noclip` or `settings list shadows`"
+              "description": "Console line, such as `noclip` or `settings list shadows`"
             }
           },
           "required": ["line"],
@@ -563,61 +565,62 @@ impl McpTools {
       },
       {
         "name": "game_wait",
-        "description": "Wait in the game for exactly one goal: `tick` (the loop's latest frame at that tick), `ticks` \
-          (that many past the latest as the game takes the request), `game_seconds` (that much game time past the \
-          latest frame's), `log` (a record whose message or target holds the text, case and all, logged after the \
-          game took the request) or `flow` (the game's flow standing at `menu`, `loading` or `playing`, as game_read \
-          `status` gives it: pass `console` `start all` with `flow` `playing` to wait for a game started late, or \
-          `stop` with `menu`), `level_loaded` (the level named, in any case, kept loaded beside the level shown or \
-          shown, every part of it resident and settled: pass `console` `preload <level>` to wait for a preload) or \
-          `level_active` (that level shown, every part of it resident and settled), as game_read `status` `levels` \
-          gives them. Answers `met`, the `flow`, the tick, time of day and simulation state (`simState`) it \
-          stood at (null with no game), and the record met. A tick or time goal fails at once while the game is \
-          paused short of it (`pause`; a `step` that ends short fails as it ends) or its loop stopped, and every goal \
-          fails at `timeout_ms` naming where it stood. A log wait sees only the records the logger takes at the \
-          levels standing (`log level`), and never a console line's own echo (`xrf_game::console::line`), its own \
-          `console` line's or another's: only what the game logs otherwise meets it. The bridge takes one request at \
-          a time, so pass `console` to run a line once the wait is armed, as `game_console` runs it (`step 10` with \
-          `ticks` 10, `pause` with `log` `Game loop paused`); its answer comes with the wait's.",
+        "description": "Wait in the game for exactly one goal:\n- `tick`: the loop's latest frame is at that tick.\n- \
+          `ticks`: that many ticks have passed since the latest frame when the game took the request.\n- \
+          `game_seconds`: that much game time has passed since the latest frame.\n- `log`: a record logged after the \
+          game took the request holds the text in its message or target, with the same case.\n- `flow`: the game's \
+          flow is `menu`, `loading` or `playing`, as in game_read `status`. To wait for a game started late, pass \
+          `console` `start all` with `flow` `playing`; for its end, `stop` with `menu`.\n- `level_loaded`: the level, \
+          in any case, is shown or kept loaded beside the shown one, with every part resident and settled. To wait \
+          for a preload, pass `console` `preload <level>`.\n- `level_active`: the level is shown, with every part \
+          resident and settled. `levels` in game_read `status` gives the state of both.\n\nThe answer holds `met`, \
+          the `flow`, the tick, time of day and simulation state (`simState`) at that moment, which are null without \
+          a game, and the record met. A tick or time goal fails at once when its loop has stopped, or when the game \
+          is paused before the goal, by `pause` or by a `step` that ends too early. Every goal fails at `timeout_ms`, \
+          and the failure names the state reached.\n\nA log goal sees only the records that the current log levels \
+          let through (`log level`), and never the echo of a console line (`xrf_game::console::line`), its own \
+          `console` line included. The bridge takes one request at a time, so pass `console` to run a line once the \
+          wait is armed, as game_console does (`step 10` with `ticks` 10, `pause` with `log` `Game loop paused`). The \
+          line's answer comes with the wait's.",
         "inputSchema": {
           "type": "object",
           "properties": {
-            "tick": { "type": "integer", "minimum": 0, "description": "The tick the loop's latest frame reaches" },
+            "tick": { "type": "integer", "minimum": 0, "description": "Tick that the loop's latest frame reaches" },
             "ticks": { "type": "integer", "minimum": 0, "description": "Ticks past the latest frame" },
             "game_seconds": { "type": "number", "minimum": 0, "description": "Game seconds past the latest frame" },
             "log": {
               "type": "string",
               "minLength": 1,
               "maxLength": GameWaitUntil::LONGEST_TEXT,
-              "description": "Text a record's message or target holds, as written"
+              "description": "Text in a record's message or target, with the same case"
             },
             "flow": {
               "type": "string",
               "enum": ["menu", "loading", "playing"],
-              "description": "Where the game's flow stands: the menu with no game, a load, or a game played"
+              "description": "State of the game: its menu without a game, a load, or a game being played"
             },
             "level_loaded": {
               "type": "string",
               "minLength": 1,
               "maxLength": GameWaitUntil::LONGEST_TEXT,
-              "description": "A level, in any case, standing loaded: kept loaded or shown, resident and settled"
+              "description": "Name of a level, in any case, that is loaded and settled, whether shown or not"
             },
             "level_active": {
               "type": "string",
               "minLength": 1,
               "maxLength": GameWaitUntil::LONGEST_TEXT,
-              "description": "A level, in any case, shown and settled"
+              "description": "Name of a level, in any case, that is shown and settled"
             },
             "timeout_ms": {
               "type": "integer",
               "minimum": 0,
               "maximum": GameWaitRequest::MOST_TIMEOUT_MS,
-              "description": "How long the game waits, 30000 unless given, 120000 at most"
+              "description": "Longest wait in milliseconds; 30000 by default, at most 120000"
             },
             "console": {
               "type": "string",
               "maxLength": GameRequestKind::MOST_LINE_CHARS,
-              "description": "A console line run once the wait is armed"
+              "description": "Console line to run once the wait is armed"
             }
           },
           "additionalProperties": false
@@ -625,25 +628,24 @@ impl McpTools {
       },
       {
         "name": "game_capture",
-        "description": "Write the view's next frame to a PNG file in the game's captures directory and answer once the \
-          file is written, so it can be read next: `path`, the picture's `widthPx` and `heightPx`, the file's \
-          `sizeBytes`, and the `metadata` the PNG carries in its `xrf-game` text chunk (the kind, level, tick, time \
-          of day, seed, whether paused or replaying, what the view follows and the camera it was drawn through, \
-          the weather cycle, what is drawn and the debug view, the drawn and render sizes, the antialiasing, the \
-          version). `mode` `tools` (the default) is the frame the window presents, the developer's readouts, \
-          panels, menu bar and what `draw` draws included: how a panel is read. `clean` is the world alone, drawn \
-          again by the renderer's screenshot with no egui overlay, no `draw` overlay, no volumes, no outline of the \
-          inspected object and no actor marker; a `view debug` view shows in both. Written off the game's main thread; \
-          a frame not drawn within 10 s, or eight shots still being written, is refused with its reason. Taken \
-          while paused, from a free camera and in a replay; while the level loads a `tools` capture takes the \
-          loading view.",
+        "description": "Write the view's next frame to a PNG file in the game's captures directory. The answer comes \
+          once the file is written, so it can be read next. It holds the `path`, the picture's `widthPx` and \
+          `heightPx`, the file's `sizeBytes`, and the `metadata` that the PNG carries in its `xrf-game` text chunk: \
+          the kind, level, tick, time of day, seed, whether paused or replaying, what the view follows and its \
+          camera, the weather cycle, what is drawn and the debug view, the drawn and render sizes, the antialiasing \
+          and the version.\n\n`mode` `tools` (the default) is the frame that the window presents, with the \
+          developer's readouts, panels, menu bar and what `draw` draws. Use it to read a panel. `clean` is the world \
+          alone: no egui or `draw` overlay, no volumes, no outline of the inspected object and no actor marker. A \
+          `view debug` view shows in both.\n\nCaptures work while paused, from a free camera and in a replay. While \
+          the level loads, a `tools` capture shows the loading view. A capture is refused, with its reason, when no \
+          frame is drawn within 10 s or eight captures are still being written.",
         "inputSchema": {
           "type": "object",
           "properties": {
             "mode": {
               "type": "string",
               "enum": ["tools", "clean"],
-              "description": "What the picture holds: `tools` (the default), the presented frame; `clean`, the \
+              "description": "Contents of the picture: `tools` (the default) for the presented frame, `clean` for the \
                 world alone"
             }
           },
@@ -652,11 +654,11 @@ impl McpTools {
       },
       {
         "name": "game_log",
-        "description": "The newest records of a game's log, read from disk: the driven game's while one is driven, \
-          else the newest log, which the answer's first line says; works while no game runs, or after one crashed. \
-          A record is its first line and its indented further lines, kept or dropped whole. The answer starts with \
-          the log's path and a `Mark:`; pass that mark as `after` to read only what was logged since, which also \
-          says when the log is a new game's file.",
+        "description": "Read the newest records of a game's log from disk: the log of the driven game, or else the \
+          newest one, as the answer's first line says. It works while no game runs and after a crash. A record is its \
+          first line with its indented further lines, kept or dropped whole. The answer starts with the log's path \
+          and a `Mark:`. Pass that mark as `after` to read only what was logged since; the answer then also says when \
+          the log is a new game's file.",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -664,17 +666,18 @@ impl McpTools {
               "type": "integer",
               "minimum": 1,
               "maximum": GameLogQuery::MOST_LINES,
-              "description": "Lines the records may take, 100 unless given, 2000 at most; the newest record is whole"
+              "description": "Most lines of records to return; 100 by default, at most 2000. The newest record is \
+                always whole"
             },
             "level": {
               "type": "string",
               "enum": ["error", "warn", "info", "debug", "trace"],
-              "description": "The least level shown, every level unless given"
+              "description": "Least severe level to return; every level by default"
             },
             "match": {
               "type": "string",
               "maxLength": GameLogQuery::LONGEST_MATCH,
-              "description": "Text a record's message or target holds, case aside"
+              "description": "Text in a record's message or target, ignoring case"
             },
             "after": mark()
           },
@@ -683,11 +686,11 @@ impl McpTools {
       },
       {
         "name": "game_errors",
-        "description": "The warnings and errors of a game's log since the game started, read from disk, the driven \
-          game's while one is driven, else the newest log, which the answer's first line says: each \
-          panic first and whole with its backtrace, then the rest grouped by level, target and identical message \
-          with a count and the first and last time, errors first, 40 groups at most. Call it after each step of a \
-          check to learn whether anything went wrong; pass its `Mark:` as `after` to see only what came since.",
+        "description": "List the warnings and errors logged since a game started, read from disk: the log of the \
+          driven game, or else the newest one, as the answer's first line says. Each panic comes first and whole, \
+          with its backtrace. The rest are grouped by level, target and identical message, errors first, with a count \
+          and the first and last time, at most 40 groups. Call it after each step of a check to learn whether \
+          anything went wrong, and pass its `Mark:` as `after` to see only what came since.",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -698,8 +701,8 @@ impl McpTools {
       },
       {
         "name": "game_quit",
-        "description": "Quit the game driven: one started by game_start is waited for until it exits; an attached one \
-          is asked to quit, as its close button does. To leave an attached game running, use game_detach.",
+        "description": "Quit the driven game. A game started by game_start is waited for until it exits. An attached \
+          one is asked to quit, as its close button does. To leave an attached game running, use game_detach.",
         "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }
       }
     ])

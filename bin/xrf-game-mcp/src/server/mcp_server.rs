@@ -36,51 +36,39 @@ impl McpServer {
   const INVALID_PARAMS: i64 = -32_602;
 
   /// Agent instructions shown with the tools.
-  const INSTRUCTIONS: &'static str = "Tools for the native XRF game (xrf-tools' xrf-game), a separate program from the \
-    C++ game the xrf-engine-game server drives. Build it with `cargo make build-game` in xrf-tools, then call \
-    game_start with a tree's root and a spawn, as `all`, or with no spawn to open the game's menu and start one \
-    later with game_console `start <spawn>` (`stop` goes back to the menu), waiting for it with game_wait `flow` \
-    `playing`; `menu` opens the menu over a game, holding it paused. Its answer says where a newer build of this \
-    bridge stands, which runs once the server is reconnected, and names the run's level, as game_attach's does: \
-    the developer advice below (`step`, `draw`, `view debug`, `find`, the `camera` commands, game_pose, game_start \
-    `mode` and `paused`) needs a development run, which a dev build's game runs by default; a release run refuses \
-    it and lists no game_pose. game_start `development` `false` checks a true release run. For testing, checking, \
-    measuring and captures pass game_start `window_input` `off`, so input reaching the focused window cannot move \
-    the player; leave it on when the user asked for help in a game they play or will test after your setup, and hand the \
-    keyboard and mouse back with game_console `window_input on` once a scene is set. A person at the machine can take \
-    them back with Ctrl+Shift+F10, so a pose may move after that: game_read `status` tells whether window input \
-    plays (`windowInput`). A game this bridge starts is drawn while its window is covered, or minimised on macOS, \
-    so loads settle and captures answer wherever the window is (`drawHidden` in game_read `status`); one attached \
-    to draws so only when started with `--draw-hidden`. game_start `offscreen` true opens no window at all, drawn and \
-    captured alike, so a check takes no place on the desktop. Call game_errors after each step \
-    of a check, passing its mark as `after`, and read game_log after a failure: both read the log from disk. Wait for \
-    a tick, game time, a log line or the game's flow with game_wait rather than sleeping, passing the console line \
-    that should meet it as its `console`; `pause` and `step` in game_console hold the game still and step it. To walk, hold the key \
-    through game_input (`down` `W`, `wait`, `up` `W`): a `press` is a tap of a few centimetres. Steer with `turn`, \
-    which spreads its counts over its time as a hand does, before walking or while the key is held; a `move` turns \
-    its whole count in one frame, a jump of the view that bends the path, so keep it for one jump of the look or for \
-    placing the pointer. A game_pose on a walking actor moves it at once and stops it, a key still held walking it \
-    on from standing; game_pose is the console's `camera pose`, answered with its lines and, as structured \
-    content, where it stood and the tick that took the actor's pose (`taken`), at that tick. To frame a view \
-    without moving the actor, call game_pose with `free` true (taken while paused and in a replay) and capture; \
-    game_console `camera goto <id>` stands the free camera a few metres off an object, \
-    `find <text>` giving its id, and `camera free off` puts the view back on the actor; while the view is elsewhere \
-    a cyan post marks where the actor stands. \
-    game_console `draw` lists what can be drawn into the view of A-Life and the level (squads, smart terrains, the \
-    switch distances, the game graph, volumes) with its colours, `draw <kind> on|off` switches one for a capture, and \
-    game_read `status` names those drawn (`drawn`). `view debug` lists the renderer's debug views (the AI map's \
-    missing links and covers, albedo, normals, light, overdraw and more) with how their colours read, \
-    `view debug <view>` shows one in place of the normal picture and `view debug off` goes back; game_read `status` \
-    names it (`debugView`). `hud off` hides the player's HUD, hands and weapon for a capture and `hud on` shows them, \
-    `hud` listing the parts each can name; game_read `status` names those hidden (`hudHidden`). game_capture \
-    answers once its PNG is written, so read the file next: `mode` `tools` \
-    (the default) is the frame the window shows, panels and overlays included; `clean` the world alone, a debug view \
-    still shown; its answer carries the metadata the PNG holds. A game that dies is said so \
-    by the next tool, with its exit and its last errors; game_start then starts a new one. A failed call starts with \
-    `The bridge refused:` (an argument, a bound, no game), `The game refused:` (the game's own answer) or `The game \
-    refused its start:` (options its command line cannot take together, in its own words), says how a \
-    check did not pass (game_verify_replay's `The replay parted`), or says the game is gone or did not answer. Every tool refuses an argument it does not list and a value past its bound. \
-    Ending this session detaches from a game attached to, which plays on, and quits one game_start started.";
+  const INSTRUCTIONS: &'static str = "Tools for the native XRF game (xrf-tools' xrf-game), a separate program from \
+    the C++ game of the xrf-engine-game server. Every tool refuses unlisted arguments and values past their \
+    bounds.\n\nStart: build with `cargo make build-game` in xrf-tools, then call game_start with a tree's root and a \
+    spawn, such as `all`. Without a spawn the game opens its menu; start a game later with game_console `start \
+    <spawn>` and game_wait `flow` `playing`. `stop` returns to the menu, and `menu` opens it over the paused game. \
+    The answers of game_start and game_attach name the run's level and report a newer build of this bridge, which \
+    runs once the server is reconnected.\n\nDevelopment runs: `step`, `draw`, `view debug`, `find`, the `camera` \
+    commands, game_pose, and game_start `mode` and `paused` need a development run, the default of a dev build. A \
+    release run refuses them and lists no game_pose. game_start `development` false tests a true release \
+    run.\n\nWindow input: pass game_start `window_input` `off` for tests, checks, measurements and captures, so input \
+    reaching the focused window cannot move the player. Leave it on when the user plays or will test the game, or \
+    return it with game_console `window_input on` once the scene is set. A person can take it back with \
+    Ctrl+Shift+F10, after which the pose may change; `windowInput` in game_read `status` shows its state.\n\nChecks: \
+    call game_errors after each step, with its last mark as `after`, and read game_log after a failure. Both read the \
+    log from disk. Wait with game_wait, not by sleeping, for a tick, game time, a log line or the game's flow, and \
+    pass the console line that causes it as `console`. game_console `pause` holds the game and `step` steps \
+    it.\n\nFailures: `The bridge refused:` means an argument, a bound or no game. `The game refused:` is the game's \
+    own answer. `The game refused its start:` means options it cannot combine. Other failures say that a replay \
+    parted from its recording, or that the game is gone or did not answer. After a game dies, the next tool reports \
+    its exit and last errors, and game_start starts a new one. Ending the session quits a started game, and detaches \
+    from an attached one, which plays on.\n\nDrawing: a started game is drawn even while its window is covered, or \
+    minimised on macOS, so loads settle and captures work (`drawHidden` in game_read `status`). An attached game does \
+    so only if started with `--draw-hidden`. game_start `offscreen` true opens no window.\n\nMovement: to walk, hold \
+    the key with game_input: `down` `W`, `wait`, `up` `W`. A `press` moves the actor only a few centimetres. Steer \
+    with `turn`; `move` turns the view in one frame, which bends the path. game_pose moves the actor at once and \
+    stops it, and answers its place and the tick that took the pose (`taken`).\n\nViews: to frame a view without \
+    moving the actor, call game_pose with `free` true, also while paused or in a replay, then game_capture. \
+    game_console `camera goto <id>` places the free camera near an object (`find <text>` gives its id), and `camera \
+    free off` returns to the actor, which a cyan post marks meanwhile. `draw` lists what can be drawn of A-Life and \
+    the level, and `draw <kind> on|off` switches one. `view debug` lists the debug views, `view debug <view>` shows \
+    one, and `view debug off` ends it. `hud off` hides the HUD, hands and weapon. game_read `status` reports these \
+    (`drawn`, `debugView`, `hudHidden`). game_capture answers once its PNG is written: `tools` (the default) is the \
+    window's frame with panels, `clean` the world alone.";
 
   /// Notification that the tool list changed.
   const LIST_CHANGED: &'static str = "notifications/tools/list_changed";
